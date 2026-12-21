@@ -139,6 +139,19 @@ DOAJ also silently clamps pageSize at 50 (verified live: a
 larger pageSize is served as 50), so that collector refuses
 a larger limit rather than pretend it was served.
 
+RESEARCH-COLLECT-IA-1 adds the fourteenth: Internet Archive
+item search, at the end of this module under the same
+contract, with the differences stated plainly in its section
+note — the item date is the record ``publicdate`` (the day
+the item became public on archive.org, named as what it
+is), not the item-supplied ``date`` field, the query is
+escaped as plain search terms so it cannot inject its own
+fielded clauses, and engagement is the ``downloads`` count
+the response itself returns. OpenAlex and Semantic Scholar
+were re-probed first for this slot and dropped again (both
+HTTP 429, 2026-12-21); DataCite answered 200 but slowly
+(9.4s) and largely overlaps the Zenodo/Crossref coverage.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -215,6 +228,10 @@ __all__ = [
     "doaj_search_url",
     "parse_doaj_items",
     "collect_doaj",
+    "IA_SOURCE",
+    "internetarchive_search_url",
+    "parse_internetarchive_items",
+    "collect_internetarchive",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -1998,10 +2015,183 @@ def collect_doaj(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-IA-1: fourteenth keyless collector -------
+#
+# Internet Archive item search (archive.org/advancedsearch.php)
+# needs no key, login or token. Same contract as the collectors
+# above, with the differences stated plainly:
+#
+# - the item date is the record's ``publicdate`` — the exact
+#   timestamp the item became public on archive.org, which the
+#   search honours as a fielded range (verified live
+#   2026-12-21), so the window is applied server-side with
+#   that range and re-checked client-side (the Europe PMC
+#   precedent). The item's own ``date`` field is NOT the item
+#   date: it is item-supplied and often coarse (a bare year),
+# - the query is escaped term by term before it enters the
+#   search syntax, so user text searches as plain terms and
+#   cannot inject its own fielded or range clauses,
+# - the item text is the item description with any HTML
+#   markup stripped, honestly empty when an item carries
+#   none (a description carried as a list is joined),
+# - the item URL is the item's archive.org details page,
+#   built from its identifier; an item with no identifier
+#   is skipped, because it has no honest link,
+# - engagement is the ``downloads`` count the response
+#   itself returns (an invalid or negative count is
+#   honestly 0),
+# - rows above 50 answered slowly in live probing
+#   (rows=100 took 12.2s against the shared fetcher's 15s
+#   timeout, verified live 2026-12-21), so
+#   ``internetarchive_search_url`` refuses a larger limit
+#   rather than risk a timeout on every live collect,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+IA_SOURCE = "Internet Archive"
+_IA_SEARCH = "https://archive.org/advancedsearch.php"
+_IA_DETAILS = "https://archive.org/details/"
+_IA_LIMIT_MAX = 50
+_IA_QUERY_SPECIALS = set('\\+-!(){}[]^"~*?:/|&')
+
+
+def _ia_escape_term(term: str) -> str:
+    """One query term with every search-syntax character
+    backslash-escaped, so the term searches as literal text."""
+    return "".join("\\" + char if char in _IA_QUERY_SPECIALS
+                   else char for char in term)
+
+
+def internetarchive_search_url(query: str, days: int = 30,
+                               reference: date | None = None,
+                               limit: int = 50) -> str:
+    """The Internet Archive advanced-search URL for ``query``,
+    windowed server-side on the record ``publicdate`` range
+    for the ``days`` days up to ``reference`` (inclusive).
+    ``limit`` is a row count this collector actually serves
+    in time (1..50, see the section note above)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _IA_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_IA_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    terms = " ".join(_ia_escape_term(term)
+                     for term in query.split())
+    ranged = (f"{terms} AND publicdate:"
+              f"[{start.isoformat()}T00:00:00Z TO "
+              f"{reference.isoformat()}T23:59:59Z]")
+    params = urllib.parse.urlencode({
+        "q": ranged,
+        "fl[]": ["identifier", "title", "description",
+                 "publicdate", "downloads"],
+        "rows": str(limit),
+        "output": "json",
+    }, doseq=True)
+    return f"{_IA_SEARCH}?{params}"
+
+
+def parse_internetarchive_items(text: str) -> list:
+    """Internet Archive search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"Internet Archive response is not JSON: {e}") from None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("response"), dict) or \
+            not isinstance(data["response"].get("docs"), list):
+        raise ValueError(
+            "Internet Archive response holds no 'response.docs' list")
+    items = []
+    for doc in data["response"]["docs"]:
+        if not isinstance(doc, dict):
+            continue
+        title = doc.get("title")
+        if isinstance(title, list):
+            title = next((str(part) for part in title
+                          if str(part).strip()), "")
+        title = " ".join(str(title or "").split())
+        if not title:
+            continue  # an item without a title is not a result
+        identifier = str(doc.get("identifier") or "").strip()
+        if not identifier:
+            continue  # no identifier: no honest details-page link
+        raw_date = str(doc.get("publicdate") or "").strip()
+        try:
+            day = date.fromisoformat(raw_date[:10])
+        except ValueError:
+            continue  # undated: the brief cannot window it honestly
+        if raw_date[:10] != day.isoformat():
+            continue
+        description = doc.get("description")
+        if isinstance(description, list):
+            description = " ".join(str(part) for part in description)
+        description = " ".join(html.unescape(re.sub(
+            r"<[^>]+>", " ", str(description or ""))).split())
+        downloads = doc.get("downloads")
+        if isinstance(downloads, bool):
+            engagement = 0
+        elif isinstance(downloads, int):
+            engagement = max(downloads, 0)
+        elif isinstance(downloads, str) and \
+                downloads.strip().isdigit():
+            engagement = int(downloads.strip())
+        else:
+            engagement = 0
+        items.append({
+            "source": IA_SOURCE,
+            "date": day.isoformat(),
+            "title": title,
+            "text": description,
+            "url": _IA_DETAILS + urllib.parse.quote(identifier,
+                                                     safe=""),
+            "engagement": engagement,
+        })
+    return items
+
+
+def collect_internetarchive(query: str, days: int = 30,
+                            reference: date | None = None,
+                            limit: int = 50, fetcher=None) -> list:
+    """Collect Internet Archive items for ``query``, windowed
+    on the record ``publicdate`` against the ``days`` days up
+    to ``reference`` (inclusive) — server-side via the range
+    query in ``internetarchive_search_url`` and re-checked
+    here. ``fetcher`` is injectable for tests; the default
+    fetcher is the only code path in this module that touches
+    the network, and this collector makes exactly one request
+    per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = internetarchive_search_url(query, days=days,
+                                     reference=reference,
+                                     limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Internet Archive fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_internetarchive_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not thirteen separate runs. ``collect_all`` runs each collector
+# not fourteen separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -2019,7 +2209,7 @@ def collect_doaj(query: str, days: int = 30,
 
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
-            "huggingface", "zenodo", "doaj")
+            "huggingface", "zenodo", "doaj", "internetarchive")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -2035,6 +2225,7 @@ _COLLECTORS = {
     "huggingface": (HF_SOURCE, collect_huggingface),
     "zenodo": (ZN_SOURCE, collect_zenodo),
     "doaj": (DJ_SOURCE, collect_doaj),
+    "internetarchive": (IA_SOURCE, collect_internetarchive),
 }
 
 

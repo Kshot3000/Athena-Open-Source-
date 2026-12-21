@@ -1293,7 +1293,7 @@ def main(argv: list[str] | None = None) -> int:
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
                  "hn|github|polymarket|arxiv|crossref|europepmc|"
-                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|all "
+                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|internetarchive|all "
                  "<query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
@@ -1301,7 +1301,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(argv) < 3 or argv[1] not in (
                 "hn", "github", "polymarket", "arxiv", "crossref",
                 "europepmc", "stackoverflow", "plos", "hal", "openaire",
-                "huggingface", "zenodo", "doaj", "all"):
+                "huggingface", "zenodo", "doaj", "internetarchive", "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
@@ -1313,6 +1313,7 @@ def main(argv: list[str] | None = None) -> int:
                        "huggingface": "Hugging Face",
                        "zenodo": "Zenodo",
                        "doaj": "DOAJ",
+                       "internetarchive": "Internet Archive",
                        "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
@@ -1322,6 +1323,7 @@ def main(argv: list[str] | None = None) -> int:
                                        collect_europepmc,
                                        collect_github, collect_hal,
                                        collect_hn, collect_huggingface,
+                                       collect_internetarchive,
                                        collect_openaire,
                                        collect_plos,
                                        collect_polymarket,
@@ -1382,7 +1384,8 @@ def main(argv: list[str] | None = None) -> int:
                    "openaire": collect_openaire,
                    "huggingface": collect_huggingface,
                    "zenodo": collect_zenodo,
-                   "doaj": collect_doaj}.get(argv[1])
+                   "doaj": collect_doaj,
+                   "internetarchive": collect_internetarchive}.get(argv[1])
         failed_sources = []
         try:
             if collect is None:
