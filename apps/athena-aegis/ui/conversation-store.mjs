@@ -1,0 +1,239 @@
+import { deviceStorage } from "./device-storage.mjs";
+
+// ATHENA-ALIVE-1: versioned conversation persistence — pure logic plus
+// a thin storage adapter. Until now every chat vanished when the window
+// closed (README: "Versioned persistent storage and migrations must be
+// developed before the commercial launch"). Without it she cannot pick
+// up where you left off, so she cannot feel continuous.
+//
+// Rules:
+// - Opt-in setting (KEEP_KEY). Off = the old behaviour, nothing written,
+//   and turning it off erases what was kept. The README's "no raw prompts
+//   stored persistently by default" stays true until Kyle decides the
+//   default.
+// - Local only: the webview's own storage on this device. No sync, no
+//   upload.
+// - Bounded: thread/message/byte caps; retention is a newest-first
+//   prefix — the oldest threads go first, and a thread that no longer
+//   fits the byte budget takes every older thread with it (never skip
+//   a newer thread and keep an older one). The result says how many
+//   were left out so the UI can be honest.
+// - Versioned envelope with a migration hook; unreadable data loads as
+//   empty with a reason, never a crash.
+// - Only finished messages are kept: role user/assistant, non-empty
+//   string content.
+// - COMPOSER-DRAFT-PERSIST-1 (Kyle, 2026-12-18: "Make Athena drafts
+//   survive a reload"): each thread's unsent composer draft is kept
+//   with its conversation and restored on reload, replacing the old
+//   session-only rule above. A draft is capped at the composer's own
+//   length limit and counts toward the byte budget like any message;
+//   a thread with no finished messages is kept only when it carries a
+//   draft, so the fresh empty conversation the app opens with never
+//   lands on disk. The field is optional in the v1 envelope: older
+//   builds reading a store written by this one keep the messages and
+//   simply see no drafts.
+
+export const CONVERSATION_STORAGE_KEY = "athena.conversations.v1";
+export const KEEP_KEY = "athena.keepConversations";
+export const CONVERSATION_VERSION = 1;
+export const STORE_LIMITS = Object.freeze({
+  maxThreads: 40,
+  maxMessagesPerThread: 200,
+  maxBytes: 1_500_000,
+  maxTitleChars: 80,
+  maxDraftChars: 12_000,
+});
+
+const utf8 = new TextEncoder();
+const MODES = new Set(["athena", "aegis"]);
+const ROLES = new Set(["user", "assistant"]);
+
+function cleanMessage(m) {
+  if (!m || !ROLES.has(m.role) || typeof m.content !== "string" || !m.content.trim()) return null;
+  const ts = m.ts instanceof Date ? m.ts : new Date(m.ts);
+  if (Number.isNaN(ts.getTime())) return null;
+  const out = { role: m.role, content: m.content, mode: MODES.has(m.mode) ? m.mode : "athena", ts };
+  if (m.source === "memory" || m.source === "reminder") out.source = m.source;
+  return out;
+}
+
+/** Slicing by UTF-16 code units can land between the halves of a
+ *  surrogate pair; the lone high surrogate left behind would be
+ *  written into the persisted JSON. Drop that half character. */
+function wholeCharacters(text) {
+  const last = text.charCodeAt(text.length - 1);
+  return last >= 0xD800 && last <= 0xDBFF ? text.slice(0, -1) : text;
+}
+
+/** The title a conversation takes from its first message: the old
+ *  38-unit cut with whitespace flattened and an ellipsis when the
+ *  message ran longer, except the cut never leaves half a character
+ *  in front of that ellipsis — the store's trailing-half guard above
+ *  cannot see a lone surrogate the ellipsis already covers. */
+export function conversationTitle(content) {
+  const text = String(content ?? "");
+  const cut = text.length > 38 ? wholeCharacters(text.slice(0, 38)) : text;
+  return cut.replace(/\s+/g, " ") + (text.length > 38 ? "…" : "");
+}
+
+/** A kept draft is the composer's own text, capped at the composer's
+ *  length limit on a whole character, exactly like a kept title. A
+ *  non-string draft is no draft; a bad draft never condemns the
+ *  thread's finished messages. */
+function cleanDraft(d) {
+  if (typeof d !== "string" || !d) return "";
+  return wholeCharacters(d.slice(0, STORE_LIMITS.maxDraftChars));
+}
+
+function cleanThread(t) {
+  if (!t || typeof t.id !== "string" || !t.id || t.id.length > 64 || !Array.isArray(t.messages)) return null;
+  const messages = t.messages.map(cleanMessage).filter(Boolean).slice(-STORE_LIMITS.maxMessagesPerThread);
+  const draft = cleanDraft(t.draft);
+  // A thread is kept for its finished messages, or — since
+  // COMPOSER-DRAFT-PERSIST-1 — for a draft alone, so a half-written
+  // first message survives a reload too. A thread with neither is the
+  // fresh empty conversation and is never written.
+  if (!messages.length && !draft) return null;
+  const title = typeof t.title === "string" && t.title.trim()
+    ? wholeCharacters(t.title.slice(0, STORE_LIMITS.maxTitleChars)) || "Conversation" : "Conversation";
+  return { id: t.id, title, messages, draft };
+}
+
+/**
+ * Serialise threads (newest first, as the app holds them) within the
+ * caps. `memoryOnlyIds` are the owner's session-only exclusions: those
+ * threads are left out of the encoding entirely and the exclusion
+ * itself is never stored. Returns {json, kept, omitted, oversized,
+ * oversizedIds}: an oversized thread exceeds the whole budget by
+ * itself, wherever it sits — including behind an ordinary byte stop,
+ * where the prefix alone would never see it — so no snapshot
+ * containing it can ever be written and `json` must not be committed.
+ */
+export function encodeConversations(threads, now = Date.now(), memoryOnlyIds = []) {
+  const excluded = new Set(memoryOnlyIds || []);
+  const entries = threads.map(cleanThread).filter(Boolean)
+    .filter(clean => !excluded.has(clean.id))
+    .map(clean => {
+      const wire = { ...clean, messages: clean.messages.map(m => ({ ...m, ts: m.ts.toISOString() })) };
+      // An empty draft writes no field at all, so a store holding no
+      // drafts keeps the exact shape it had before drafts persisted.
+      if (!wire.draft) delete wire.draft;
+      return { wire, size: utf8.encode(JSON.stringify(wire)).length + 1 };
+    });
+  const oversizedIds = entries
+    .filter(entry => 64 + entry.size > STORE_LIMITS.maxBytes)
+    .map(entry => entry.wire.id);
+  const kept = [];
+  let omitted = 0;
+  let bytes = 64;
+  for (const { wire, size } of entries) {
+    if (kept.length >= STORE_LIMITS.maxThreads) { omitted++; continue; }
+    if (bytes + size > STORE_LIMITS.maxBytes) {
+      // Newest-first prefix: this thread and every older one are left
+      // out. Skipping it and keeping a smaller older thread would drop
+      // a newer conversation while an older one survives.
+      omitted = entries.length - kept.length;
+      break;
+    }
+    kept.push(wire);
+    bytes += size;
+  }
+  return {
+    json: JSON.stringify({ v: CONVERSATION_VERSION, savedAt: new Date(now).toISOString(), threads: kept }),
+    kept: kept.length,
+    omitted,
+    oversized: oversizedIds.length > 0,
+    oversizedIds,
+  };
+}
+
+// Future versions migrate here, one step at a time.
+const MIGRATIONS = Object.freeze({});
+
+export function decodeConversations(raw) {
+  if (raw == null) return { threads: [], savedAt: null, problem: null };
+  let data;
+  try { data = JSON.parse(raw); } catch { return { threads: [], savedAt: null, problem: "unreadable" }; }
+  while (data && typeof data.v === "number" && data.v < CONVERSATION_VERSION && MIGRATIONS[data.v]) {
+    data = MIGRATIONS[data.v](data);
+  }
+  if (!data || data.v !== CONVERSATION_VERSION || !Array.isArray(data.threads)) {
+    return { threads: [], savedAt: null, problem: "unreadable" };
+  }
+  let incomplete = false;
+  const threads = data.threads.map(rawThread => {
+    const thread = cleanThread(rawThread);
+    if (!thread || thread.messages.length !== rawThread.messages.length) incomplete = true;
+    return thread;
+  }).filter(Boolean).slice(0, STORE_LIMITS.maxThreads);
+  const savedAt = typeof data.savedAt === "string" && !Number.isNaN(Date.parse(data.savedAt))
+    ? new Date(data.savedAt) : null;
+  return { threads, savedAt, problem: !incomplete && threads.length === data.threads.length ? null : "partly_unreadable" };
+}
+
+export function keepConversationsEnabled(storage = deviceStorage()) {
+  try { return storage?.getItem(KEEP_KEY) === "on"; } catch { return false; }
+}
+
+/** Turning keep off erases what was kept: off means nothing on disk. */
+export function setKeepConversations(on, storage = deviceStorage()) {
+  try {
+    if (on) storage.setItem(KEEP_KEY, "on");
+    else {
+      // History goes first, so a failure never reports "off" with chats
+      // still on disk. If the flag then refuses to clear, put the
+      // snapshot back: a failed switch must not erase it either.
+      const saved = storage.getItem(CONVERSATION_STORAGE_KEY);
+      storage.removeItem(CONVERSATION_STORAGE_KEY);
+      try { storage.removeItem(KEEP_KEY); }
+      catch (error) {
+        if (saved != null) { try { storage.setItem(CONVERSATION_STORAGE_KEY, saved); } catch {} }
+        throw error;
+      }
+    }
+    return true;
+  } catch { return false; }
+}
+
+export function loadConversations(storage = deviceStorage()) {
+  if (!keepConversationsEnabled(storage)) return { threads: [], savedAt: null, problem: null };
+  try { return decodeConversations(storage.getItem(CONVERSATION_STORAGE_KEY)); }
+  catch { return { threads: [], savedAt: null, problem: "unavailable" }; }
+}
+
+/**
+ * Why a session that did not load the saved store must not write over
+ * it: the store's own read problem, "existing" for readable chats this
+ * session never adopted (an orphan left by a failed switch-off), or
+ * null when there is nothing to protect. Call after turning keep on.
+ */
+export function savedHistoryBlocker(storage = deviceStorage()) {
+  const restored = loadConversations(storage);
+  return restored.problem || (restored.threads.length ? "existing" : null);
+}
+
+export function saveConversations(threads, storage = deviceStorage(), now = Date.now(), memoryOnlyIds = []) {
+  if (!keepConversationsEnabled(storage)) return { saved: false, kept: 0, omitted: 0, oversizedIds: [] };
+  // A store this build cannot fully read — damaged, partly unreadable
+  // or from a newer version — is never overwritten here, whatever the
+  // caller believes or the owner excluded. The app already pauses on
+  // its load problem; this keeps a store damaged mid-session safe too.
+  let existing;
+  try { existing = storage.getItem(CONVERSATION_STORAGE_KEY); }
+  catch { return { saved: false, kept: 0, omitted: 0, oversizedIds: [], problem: "unavailable" }; }
+  const problem = existing == null ? null : decodeConversations(existing).problem;
+  if (problem) return { saved: false, kept: 0, omitted: 0, oversizedIds: [], problem };
+  const plan = encodeConversations(threads, now, memoryOnlyIds);
+  // A thread larger than the whole budget can never be saved, wherever
+  // it sits: committing the prefix before it would erase every saved
+  // chat behind it (the next small chat included). Keep the previous
+  // snapshot instead and name the blocking threads, so the owner can
+  // keep one in memory only for this session. Ordinary trimming of
+  // the oldest chats, where every thread would fit on its own, still
+  // saves.
+  if (plan.oversized) {
+    return { saved: false, kept: 0, omitted: plan.omitted, oversizedIds: plan.oversizedIds, problem: "oversized" };
+  }
+  try { storage.setItem(CONVERSATION_STORAGE_KEY, plan.json); return { saved: true, kept: plan.kept, omitted: plan.omitted, oversizedIds: [] }; }
+  catch { return { saved: false, kept: 0, omitted: plan.kept + plan.omitted, oversizedIds: [] }; }
+}

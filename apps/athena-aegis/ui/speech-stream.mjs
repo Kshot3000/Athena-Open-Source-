@@ -1,0 +1,268 @@
+// Streaming speech decision layer — APP-FACE-2 slice 1 (pure logic).
+// No synthesis, no audio, no engine: given an answer the UI has
+// already rendered and the events playback produces, this module
+// decides the ONE streaming plan both platforms follow. The rules
+// pinned here, from the board:
+//
+// - ONLY POST-GATE TEXT IS SPEAKABLE. The caller passes the Aegis
+//   output gate's verdict for the exact text (gatePassed). Text
+//   the gate withheld or never judged produces no chunks at all —
+//   not a truncated version, not a summary. Aegis verdicts are
+//   never auto-spoken: this layer plans Athena's answer speech
+//   only, and refuses the aegis persona outright.
+// - SENTENCE-CHUNKED, START FAST. The answer is split at sentence
+//   boundaries (long sentences at clause boundaries) so synthesis
+//   of the first chunk can begin immediately and prosody pauses
+//   land where a reader would pause — never word-by-word. Short
+//   sentences are then coalesced (a small first chunk, fuller ones
+//   after): one synthesis round trip per short sentence left audible
+//   gaps between chunks on the phone, and the engine pauses at the
+//   sentence punctuation inside a chunk anyway.
+// - BARGE-IN IS FINAL. Owner speech (or an owner stop) during
+//   playback stops synthesis NOW — the stop-to-silence budget is
+//   250 ms, a target the device run in APP-FACE-5 must measure,
+//   never a number this module claims. The partial answer is
+//   marked interrupted, the unspoken queue is discarded, and
+//   NOTHING resumes silently: the only way back to speaking is an
+//   explicit owner replay, which starts the answer over.
+// - The state machine feeds the goddess presence layer
+//   (goddess-presence.mjs): speaking presents as "speaking";
+//   interrupted/done/error present as "idle" — the figure never
+//   claims to be speaking when playback has stopped.
+// - NO ENGINE IS CHOSEN HERE. The caller reads the plan in
+//   Athena's Kokoro-82M bf_isabella voice only (Kyle, 2026-12-12)
+//   or stays silent with the reason shown; a Kokoro failure or
+//   absence ends the stream through playback_error below, never
+//   in another voice. This layer stays engine-free.
+// - Malformed input throws: a speech plan that guesses would
+//   misstate what Athena is about to say.
+
+import { speechText } from "./voice.mjs";
+
+export const SPEECH_STREAM_STATES = Object.freeze([
+  "idle", "speaking", "interrupted", "done", "error",
+]);
+
+export const SPEECH_STREAM_EVENTS = Object.freeze([
+  "start", "barge_in", "owner_stop", "queue_end",
+  "playback_error", "owner_replay", "owner_dismiss",
+]);
+
+// The board's budgets, recorded as TARGETS for the APP-FACE-5
+// device run to measure — this module observes none of them.
+export const SPEECH_STREAM_BUDGETS = Object.freeze({
+  stopToSilenceMs: 250,
+  warmFirstAudioMsDesktop: 500,
+  warmFirstAudioMsPhone: 900,
+});
+
+// A chunk longer than this is split at a clause boundary so the
+// first audio starts fast and no single utterance runs away.
+export const MAX_CHUNK_CHARS = 180;
+
+// Coalescing cap for the FIRST chunk only, so first audio still
+// starts fast. A single sentence longer than this is kept whole
+// (up to MAX_CHUNK_CHARS) rather than cut mid-thought.
+export const FIRST_CHUNK_CHARS = 80;
+
+const TRANSITIONS = Object.freeze({
+  idle: Object.freeze({ start: "speaking" }),
+  speaking: Object.freeze({
+    barge_in: "interrupted", owner_stop: "idle",
+    queue_end: "done", playback_error: "error",
+  }),
+  interrupted: Object.freeze({
+    owner_replay: "speaking", owner_dismiss: "idle",
+  }),
+  done: Object.freeze({ start: "speaking" }),
+  error: Object.freeze({ start: "speaking", owner_dismiss: "idle" }),
+});
+
+export function speechStreamTransition(state, event) {
+  if (!SPEECH_STREAM_STATES.includes(state))
+    throw new TypeError(`speech-stream: unknown state ${String(state)}`);
+  if (!SPEECH_STREAM_EVENTS.includes(event))
+    throw new TypeError(`speech-stream: unknown event ${String(event)}`);
+  const next = TRANSITIONS[state][event];
+  if (next === undefined)
+    throw new TypeError(`speech-stream: event ${event} is not valid in state ${state}`);
+  return next;
+}
+
+const PRESENCE_BY_STATE = Object.freeze({
+  idle: "idle", speaking: "speaking", interrupted: "idle",
+  done: "idle", error: "idle",
+});
+
+// The Listen button's label is a voice-state surface, not
+// decoration: while this message speaks it must read Stop; after
+// a barge-in it must read Replay — an interrupted partial looks
+// identical to a never-spoken answer otherwise, and the owner
+// cannot tell that tapping restarts the answer from the beginning
+// (the owner_replay path) instead of resuming mid-answer. Any
+// other message keeps the plain Listen label even while another
+// message is interrupted (starting it dismisses that partial).
+export function speechListenLabel({ speaking = false, streamState = "idle", isStreamMessage = false } = {}) {
+  if (typeof speaking !== "boolean" || typeof isStreamMessage !== "boolean")
+    throw new TypeError("speech-stream label: speaking and isStreamMessage must be booleans");
+  if (!SPEECH_STREAM_STATES.includes(streamState))
+    throw new TypeError(`speech-stream label: unknown state ${String(streamState)}`);
+  if (speaking)
+    return Object.freeze({ label: "■ Stop", ariaLabel: "Stop speaking", interrupted: false });
+  if (streamState === "interrupted" && isStreamMessage)
+    return Object.freeze({
+      label: "↻ Replay", interrupted: true,
+      ariaLabel: "Replay this message from the start — playback was interrupted",
+    });
+  return Object.freeze({ label: "▶ Listen", ariaLabel: "Listen to this message", interrupted: false });
+}
+
+export function speechStreamPresenceActivity(state) {
+  if (!SPEECH_STREAM_STATES.includes(state))
+    throw new TypeError(`speech-stream: unknown state ${String(state)}`);
+  return PRESENCE_BY_STATE[state];
+}
+
+function splitSentences(clean) {
+  // Periods that are not sentence ends are masked before splitting
+  // and restored after, so "16.4 tok/s" is never read as "16. 4",
+  // a numbered-list marker stays with its item, and "Dr. Smith" /
+  // "e.g. this" do not break. A short number ending a sentence
+  // ("...was 606. Next") is masked too — the restored period still
+  // gives the engine its pause; only the chunk boundary moves.
+  const dot = ["\uE000", "\uE001", "\uE002"].find(c => !clean.includes(c)) ?? "\uE003";
+  const masked = clean
+    .replace(/\b(?:[A-Za-z]\.){2,}/g, m => m.replaceAll(".", dot))
+    .replace(/(\d)\.(?=\d)/g, `$1${dot}`)
+    .replace(/\b(\d{1,3})\.(?=\s)/g, `$1${dot}`)
+    .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St)\.(?=\s)/g, `$1${dot}`);
+  const sentences = [];
+  const re = /[^.!?…]+[.!?…]+["')\]]*|[^.!?…]+$/g;
+  for (const match of masked.matchAll(re)) {
+    const s = match[0].split(dot).join(".").trim();
+    if (s) sentences.push(s);
+  }
+  return sentences;
+}
+
+function splitLong(sentence) {
+  if (sentence.length <= MAX_CHUNK_CHARS) return [sentence];
+  const parts = [];
+  let rest = sentence;
+  while (rest.length > MAX_CHUNK_CHARS) {
+    const window = rest.slice(0, MAX_CHUNK_CHARS + 1);
+    let cut = Math.max(
+      window.lastIndexOf(", "), window.lastIndexOf("; "),
+      window.lastIndexOf(": "), window.lastIndexOf(" — "),
+    );
+    if (cut < MAX_CHUNK_CHARS / 3) cut = window.lastIndexOf(" ");
+    if (cut <= 0) cut = MAX_CHUNK_CHARS - 1; // unbroken run: slice(cut + 1) must stay under the cap
+    // A unit cut can land between the halves of a surrogate pair,
+    // leaving both chunks ill-formed for the native JSON parser.
+    // Move the cut back one unit so the whole character is spoken
+    // in the next chunk instead.
+    const last = rest.charCodeAt(cut);
+    if (cut > 0 && last >= 0xD800 && last <= 0xDBFF) cut -= 1;
+    parts.push(rest.slice(0, cut + 1).trim());
+    rest = rest.slice(cut + 1).trim();
+  }
+  if (rest) parts.push(rest);
+  return parts;
+}
+
+// Merge neighbouring pieces up to the caps: FIRST_CHUNK_CHARS while
+// building the first chunk, MAX_CHUNK_CHARS after. Order and text
+// are preserved exactly (pieces rejoined with the single space
+// speechText collapsed whitespace to); a piece already over the
+// first cap stands alone.
+function coalesce(pieces) {
+  const chunks = [];
+  let current = "";
+  for (const piece of pieces) {
+    const cap = chunks.length === 0 ? FIRST_CHUNK_CHARS : MAX_CHUNK_CHARS;
+    if (!current) current = piece;
+    else if (current.length + 1 + piece.length <= cap) current += " " + piece;
+    else { chunks.push(current); current = piece; }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+// The chunk plan for one answer. `gatePassed` is the Aegis output
+// gate's verdict on this exact text (the UI renders only passed
+// answers as messages; withheld drafts never become messages and
+// must never reach this function as speakable). The text is
+// reduced with voice.mjs speechText first (markup read as words,
+// the MAX_SPEECH_CHARS cap), so what is chunked is exactly what
+// the existing speak path would have said — in pieces.
+export function speechChunkPlan({ text, gatePassed = false, persona = "athena" } = {}) {
+  if (typeof text !== "string")
+    throw new TypeError("speech-stream plan: text must be a string");
+  if (typeof gatePassed !== "boolean")
+    throw new TypeError("speech-stream plan: gatePassed must be a boolean");
+  if (persona === "aegis")
+    return Object.freeze({
+      speakable: false, chunks: Object.freeze([]), truncated: false,
+      refused: "aegis-verdict",
+      reason: "Aegis verdicts are never auto-spoken; they are rendered visually.",
+    });
+  if (persona !== "athena")
+    throw new TypeError(`speech-stream plan: unknown persona ${String(persona)}`);
+  if (!gatePassed)
+    return Object.freeze({
+      speakable: false, chunks: Object.freeze([]), truncated: false,
+      refused: "not-gate-passed",
+      reason: "Only text that passed the Aegis output gate is speakable; this text has no passing verdict.",
+    });
+  const { text: clean, truncated } = speechText(text);
+  if (!clean)
+    return Object.freeze({
+      speakable: false, chunks: Object.freeze([]), truncated: false,
+      refused: "empty",
+      reason: "Nothing speakable remains after markup is reduced to words.",
+    });
+  const pieces = coalesce(splitSentences(clean).flatMap(splitLong));
+  const chunks = pieces.map((piece, index) => Object.freeze({
+    index, text: piece, final: index === pieces.length - 1,
+  }));
+  return Object.freeze({
+    speakable: true, chunks: Object.freeze(chunks), truncated,
+    refused: null,
+    reason: "Gate-passed answer, sentence-chunked for streaming synthesis.",
+  });
+}
+
+// The next chunk to synthesise, or null when the queue is done
+// (the caller then fires queue_end). Indexes are the plan's own;
+// an out-of-range index throws rather than skipping silently.
+export function nextSpeechChunk(plan, index) {
+  if (!plan || typeof plan !== "object" || !Array.isArray(plan.chunks))
+    throw new TypeError("speech-stream queue: plan must be a speechChunkPlan result");
+  if (!Number.isInteger(index) || index < 0)
+    throw new TypeError("speech-stream queue: index must be a non-negative integer");
+  if (index > plan.chunks.length)
+    throw new TypeError("speech-stream queue: index is past the end of the plan");
+  return index === plan.chunks.length ? null : plan.chunks[index];
+}
+
+// The barge-in decision: the owner spoke (or stopped playback)
+// while Athena was speaking. Synthesis stops now, the partial
+// answer is marked interrupted, the unspoken queue is discarded,
+// and there is no silent resume — an owner replay starts over.
+export function speechBargeIn({ spokenChunks = 0, totalChunks = 0 } = {}) {
+  for (const [name, value] of [["spokenChunks", spokenChunks], ["totalChunks", totalChunks]])
+    if (!Number.isInteger(value) || value < 0)
+      throw new TypeError(`speech-stream barge-in: ${name} must be a non-negative integer`);
+  if (spokenChunks > totalChunks)
+    throw new TypeError("speech-stream barge-in: spokenChunks cannot exceed totalChunks");
+  return Object.freeze({
+    action: "stop-now",
+    stopBudgetMs: SPEECH_STREAM_BUDGETS.stopToSilenceMs,
+    state: "interrupted",
+    markInterrupted: true,
+    discardQueue: true,
+    unspokenChunks: totalChunks - spokenChunks,
+    resume: "never-silent",
+    reason: "Owner interrupted: stop synthesis, mark the partial answer interrupted, discard the queue; speaking again needs an explicit owner replay from the start.",
+  });
+}

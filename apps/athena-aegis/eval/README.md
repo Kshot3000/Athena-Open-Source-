@@ -1,0 +1,7 @@
+# Matched application comparison
+
+This suite measures structured answers, multi-turn recall, extraction and following an approval rule. It does not measure coding autonomy or overall product superiority.
+
+Generate cases with `python compare_apps.py --seed 42`. Choose a fresh seed before a scored run. Use the actual Athena Aegis and LM Studio Bionic user interfaces. Include Hermes if available. Run them on the same machine with the same model file, context size and enabled tools. Record exact app versions. Run in alternating product order after an unscored warmup. Start a fresh conversation per task and deliver each listed turn in order. Record the final answer verbatim and time the full task in milliseconds. Include failures, with the time spent and an empty answer on timeout; use the same timeout for all products. Keep transcripts and timings with the run. Evaluate Windows and Android separately; indicate a missing baseline if an application cannot run on that device.
+
+Each run JSON contains product (Athena Aegis, LM Studio Bionic or Hermes), version, platform, hardware, suite_sha256, model_sha256, context_tokens, tool_policy, and responses (one object per task with id, elapsed_ms and text). Run `python compare_apps.py --seed 42 athena.json bionic.json` for exact-answer counts and median elapsed time. Compare offline installation, permissions, peak memory, useful code edits and restart recovery separately using real tasks and independently judged outputs.

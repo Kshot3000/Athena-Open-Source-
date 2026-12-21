@@ -1,0 +1,59 @@
+name: Windows PC installer
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/athena-aegis/release/**'
+      - 'apps/athena-aegis/package.json'
+      - 'apps/athena-aegis/src-tauri/Cargo.toml'
+      - 'apps/athena-aegis/src-tauri/src/**'
+      - 'apps/athena-aegis/tests/pc_installer_smoke.ps1'
+      - '.github/workflows/pc-installer.yml'
+permissions:
+  contents: read
+jobs:
+  signed-offline-package:
+    if: >-
+      vars.ATHENA_WINDOWS_RUNNER == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Tauri build tools
+        working-directory: apps/athena-aegis
+        run: npm install --no-package-lock --ignore-scripts --no-audit --no-fund
+      - name: Prepare disposable Windows signing identity
+        shell: pwsh
+        run: |
+          $expires = (Get-Date).AddDays(1)
+          $authority = New-SelfSignedCertificate -Type Custom -Subject 'CN=Athena CI test CA' -CertStoreLocation Cert:\CurrentUser\My -HashAlgorithm SHA256 -KeyUsage CertSign -TextExtension '2.5.29.19={critical}{text}ca=1&pathlength=0' -NotAfter $expires
+          "PC_TEST_CA=$($authority.Thumbprint)" >> $env:GITHUB_ENV
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=AthenaPcPackagingFixture' -Signer $authority -CertStoreLocation Cert:\CurrentUser\My -HashAlgorithm SHA256 -NotAfter ($expires.AddMinutes(-1))
+          "PC_TEST_SIGNER=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+          $public = Join-Path $env:RUNNER_TEMP 'athena-test-ca.cer'
+          Export-Certificate -Cert $authority -FilePath $public | Out-Null
+          Import-Certificate -FilePath $public -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+      - name: Verify compilation, signing, payload, and Windows installation with a synthetic model larger than 4 GiB
+        shell: pwsh
+        run: ./apps/athena-aegis/tests/pc_installer_smoke.ps1
+      - name: Remove disposable test certificates
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:PC_TEST_CA -and (Test-Path "Cert:\LocalMachine\Root\$env:PC_TEST_CA")) {
+            Remove-Item "Cert:\LocalMachine\Root\$env:PC_TEST_CA" -Force
+          }
+          foreach ($thumb in @($env:PC_TEST_SIGNER, $env:PC_TEST_CA)) {
+            if ($thumb -and (Test-Path "Cert:\CurrentUser\My\$thumb")) {
+              Remove-Item "Cert:\CurrentUser\My\$thumb" -DeleteKey -Force
+            }
+          }

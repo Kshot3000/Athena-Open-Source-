@@ -1,0 +1,2386 @@
+import { deviceStorage } from "./device-storage.mjs";
+import { manualDialog } from "./manual-tools.mjs";
+import { mountPhotos } from "./photo-view.mjs";
+import { micMotion, meter } from "./portrait-audio.mjs";
+import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
+import { nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
+import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, stopClip } from "./voice.mjs";
+import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
+import { progressFor } from "./chat-progress.mjs";
+import { PERMISSIONS, TOOLS, TOOL_IDS, loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
+import { activeModelIdFor, catalogView } from "./model-catalog.mjs";
+import { planModelAction } from "./model-manage.mjs";
+import { findConversationMatches } from "./conversation-search.mjs";
+import { createObelisk } from "./obelisk.mjs";
+import { goddessFormPlan } from "./goddess-presence.mjs";
+import { setupPortrait } from "./universe.mjs";
+import { startLivingGoddess, heroFrameRate } from "./goddess-living.mjs";
+import { voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
+import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
+import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
+import { screenInput } from "./aegis-screen.mjs";
+import { loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes } from "./athena-memory.mjs";
+import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
+import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
+import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
+import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
+import { noticeSchedule, noticeHint, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
+import { parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
+import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
+import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
+import { renderMarkdown } from "./markdown.mjs";
+import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
+import { AGENT_TOOL_NAMES, agentWindow, canContinueAgent, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
+import { replyStats, formatReplyStats } from "./reply-stats.mjs";
+import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
+
+const $ = id => document.getElementById(id);
+const body = document.body;
+const el = {
+  portrait: $("hero-portrait"),
+  name: $("workspace-name"), eyebrow: $("workspace-eyebrow"),
+  statusTitle: $("runtime-title"), statusDescription: $("runtime-description"),
+  statusBanner: $("runtime-banner"), statusAction: $("start-model"),
+  panel: $("workspace-menu"), sidebarModel: $("sidebar-model"),
+  composerModel: $("composer-model"), prompt: $("prompt"), send: $("send-button"),
+  cancel: $("cancel-chat"), clear: $("clear-prompt"), form: $("composer"),
+  workspace: $("workspace-body"), messages: $("messages"), threads: $("threads"),
+  jumpLatest: $("jump-latest"), backdrop: $("menu-backdrop"), main: $("workspace"),
+  historyCount: $("history-count"),
+  dialog: $("about-dialog"), aboutModel: $("about-model"), menu: $("mobile-menu"),
+  find: $("find-conversations"), searchDialog: $("search-dialog"), searchQuery: $("search-query"),
+  searchStatus: $("search-status"), searchResults: $("search-results"),
+};
+const portraits = Object.freeze({
+  athena: {
+    title: 'Your intelligence.<br><em>Your workspace.</em>', kicker:"ATHENA OBELISK",
+    description:"Explore your files, models and tools in a living workspace. Ask Athena to plan, write and reason with Qwen on your device.",
+    name:"Athena · Local intelligence", eyebrow:"THE DIGITAL ACROPOLIS",
+    image:"./assets/goddess/athena-launch.webp?v=235de49a",
+    placeholder:"Ask Athena anything…", glyph:"Α",
+    suggestions:[
+      ["Plan a project","Help me plan a new software project from idea to first release."],
+      ["Think it through","Analyze the tradeoffs in a difficult decision and give me a practical recommendation."],
+      ["Draft a message","Help me write a clear professional message for a business partner."]
+    ]
+  },
+  aegis: {
+    title:'Review with<br><em>Aegis.</em>', kicker:"THE SPARTAN CITADEL",
+    description:"Review risks, test assumptions, and strengthen a plan on your device.",
+    name:"Aegis · Defense and risk", eyebrow:"THE SPARTAN CITADEL",
+    image:"./assets/aegis-flaming-shield.webp?v=1ea345a2",
+    placeholder:"Ask Aegis to review a risk…", glyph:"⛨",
+    suggestions:[
+      ["Review a threat","Threat-model a typical customer support AI agent and suggest practical mitigations."],
+      ["Audit a workflow","Help me create a security review checklist for deploying a local AI assistant."],
+      ["Challenge a plan","Identify weak assumptions and propose safeguards for a new software launch."]
+    ]
+  }
+});
+// ── APP-UI-GOTO-1 · GUI_LABELS ─────────────────────────────────
+// Kyle's canonical GO-TO GUI (docs/GUI_BASE_DESIGN.md) fixes the
+// DESIGN exactly; Kyle ruled 2026-12-07 15:09 that the label
+// strings stay TRUTHFUL — the real model and its real load state,
+// the real systems line and editions, a truthful stage caption
+// and composer subline — in the same slots, same typography.
+// Every label the canonical design carries lives in this ONE
+// block, so a wording change is a single edit here.
+const GUI_LABELS = Object.freeze({
+  // Top-bar model block, line 1: last resort only — the live name
+  // wins, then the standard bundle (4B; Lite status names its 0.8B), so
+  // this stays platform-neutral rather than naming the wrong model.
+  modelNameFallback: "Qwen",
+  // Stage caption chip, bottom-left of the stage.
+  stageCaption: "Admitted objects only · The model runs on this device",
+  // Footer strip, left: the real systems line.
+  footerSystems: "ATHENA AEGIS SYSTEMS · LOCAL INTELLIGENCE",
+});
+const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
+const mobileLayout = matchMedia("(max-width: 820px)");
+// ATHENA-ALIVE-1: the whole memory load result is kept, not just the
+// notes - a load problem (notes screened out or unreadable on disk)
+// is surfaced at startup below, never silently forgotten.
+const initialMemory=loadMemory(deviceStorage(),screenInput);
+// ATHENA-PROACTIVE-1: owner-set reminders, re-screened on load like notes.
+const initialReminders=loadReminders(deviceStorage(),screenInput);
+const state = {
+  mode:"athena",
+  model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
+  loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
+  progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],approval:null,agentCancelled:false,recapping:null,
+  aegisBlock:0,
+  // APP-CHAT-EDIT-1: the owner's newest message being edited, or null.
+  editing:null,
+  voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
+  speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,
+  reasoning:loadReasoningSettings(deviceStorage(),platform==="android"?"phone":"bundled"),
+  toolPermissions:loadToolPermissions(),
+  registry:null,
+  // APP-PC-MODELS-1: which PC models are on this PC (native report).
+  pcModels:[],
+  // ATHENA-ALIVE-1: owner-asked memory notes, kept-conversation opt-in,
+  // and when the app was last open (read once, before this launch
+  // overwrites it, so the greeting can say "welcome back" truthfully).
+  memory:initialMemory.notes,
+  // ATHENA-ALIVE-1 slice 2: notes the owner turned down this session,
+  // so the same proposal is not offered twice. Never persisted.
+  declinedProposals:new Set(),
+  reminders:initialReminders.reminders,
+  reminderNotices:loadNoticeSetting(),noticesScheduled:null,noticesPermission:null,
+  keepConversations:keepConversationsEnabled(),
+  historyProblem:null,
+  // Chats too large to save at all, and the ones the owner chose to
+  // keep in memory only so the rest can save. Session-only: the
+  // exclusion is never stored, so next launch asks again.
+  unsavableChatIds:[],memoryOnlyChatIds:new Set(),
+  lastSeenAt:loadLastSeen(),
+  // ATHENA-PROACTIVE-2: the day of the last daily brief (read once, before
+  // this launch records today) and follow-ups the owner dismissed.
+  lastBriefDay:loadBriefDay(),followUpsDismissed:loadDismissed(),
+  // ATHENA-VOICE-1: her own neural voice, when the native side has it.
+  neuralVoice:{available:false,reason:"Checking for Athena's Kokoro voice… She stays silent until it is ready."},neuralFailed:false
+};
+// Kyle's rule (2026-12-12): Kokoro-82M bf_isabella is the only
+// voice that reads Athena's text, PC and phone. No Kokoro means
+// silence with the reason shown — never another voice.
+const voiceAvailable=()=>state.neuralVoice.available;
+let neuralPlayer=null;
+const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(c,a)=>globalThis.__TAURI__.core.invoke(c,a)});
+const obelisk = createObelisk($("obelisk"), {
+  platform,
+  state: () => ({
+    model: state.model, registry: state.registry, busy: state.busy, speaking: !!state.speaking,
+    permissions: state.toolPermissions, hasDialog: () => !!document.querySelector("dialog[open]"), voiceOn: state.voice.autoSpeak, voiceAvailable: voiceAvailable(),
+  }),
+  getDraft: () => el.prompt.value,
+  setDraft: text => { el.prompt.value = text; scheduleDraftSave(); renderComposer(); },
+  closeMenu,
+  selectModel: id => runModelActionFromUi("select", id),
+  toggleVoice: () => $("nav-voice").click(),
+  playVerdict: () => playClip("aegisBlocked"),
+  send: async (text, preservedDraft) => {
+    if (state.busy || state.model.state !== "ready") return;
+    // An open edit ends first; its pre-edit stash is the draft to
+    // preserve when the Obelisk caller preserved none of its own.
+    const stash = state.editing ? state.editing.stash : undefined;
+    if(state.editing)cancelEdit(false);
+    const keep = preservedDraft || stash;
+    el.prompt.value = text;
+    const thread = current();
+    const response = sendMessage();
+    if (keep && thread) {
+      thread.draft = keep;
+      if (current() === thread) el.prompt.value = keep;
+    }
+    await response;
+    if (keep && thread) {
+      thread.draft = keep;
+      if (current() === thread) {
+        el.prompt.value = keep;
+        renderComposer();
+      }
+    }
+    $("conversation").focus({ preventScroll: true });
+  },
+  openSurface: ({ id, kind }) => {
+    const surfaces = {
+      runtime: "nav-model", readiness: "nav-diagnostics", voice: "voice-select", updates: "nav-updates",
+      conversations: "find-conversations", documents: "document-open", license: "nav-license",
+    };
+    const target = kind === "skill" ? "nav-skills" : kind === "tool" ? "tool-permissions" : surfaces[id];
+    if (target === "tool-permissions" || target === "voice-select") {
+      if (mobileLayout.matches && !body.classList.contains("menu-open")) el.menu.click();
+      const control = target === "tool-permissions" ? $(target).querySelector("select") : $(target);
+      control?.focus();
+    } else if (target) $(target).click();
+  },
+});
+for (const id of ["nav-all-objects", "open-obelisk"])
+  $(id).addEventListener("click", event => obelisk.open(event.currentTarget));
+// APP-UI-OVERALL-1: the still's rail names the Obelisk's scopes
+// directly — Files and Folders open the Obelisk and go straight
+// to the matching scope picker, exactly like Choose files does.
+$("nav-files").addEventListener("click", event => {
+  closeMenu();
+  obelisk.open(event.currentTarget);
+  if (obelisk.isOpen) $("ob-file-input").click();
+});
+$("nav-folders").addEventListener("click", event => {
+  closeMenu();
+  obelisk.open(event.currentTarget);
+  if (obelisk.isOpen) $("ob-folder-input").click();
+});
+
+const hero = $("hero");
+let heroVisible = false;
+// Sound-reactive motion is local and separate from speech recognition.
+const micButton=$("mic-motion");
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
+let hearing=false, clipPlaying=false;
+const mic=micMotion({
+  request:constraints=>navigator.mediaDevices.getUserMedia(constraints),
+  context:()=>new AudioContext(), frame:fn=>requestAnimationFrame(fn), cancel:id=>cancelAnimationFrame(id),
+  update(mode,level,note){
+    const on=mode!=="off";
+    const label=!on?"Mic motion":mode==="pending"?"Cancel mic":mode==="hearing"?"Hearing · Stop":"Mic on · Stop";
+    if(micButton.textContent!==label){
+      micButton.textContent=label;
+      micButton.setAttribute("aria-pressed",String(on));
+    }
+    hero.dataset.hearing=String(level);
+    if(!voiceLevelFrame){
+      hero.dataset.voiceDriven=String(on);
+      body.style.setProperty("--athena-voice",String(level));
+    }
+    if(hearing!==(mode==="hearing")){ hearing=mode==="hearing"; syncPresence(); }
+    if(note) info(note);
+  }
+});
+function stopMic(){ if(mic.active)mic.stop(); }
+micButton.addEventListener("click",()=>{
+  if(mic.active)return stopMic();
+  if(state.busy||state.speaking||clipPlaying)return info("Wait for Athena to finish before turning on mic motion.");
+  if(reduceMotion.matches||document.documentElement.dataset.motion!=="running")return info("Enable motion to use microphone reactions.");
+  if(!navigator.mediaDevices?.getUserMedia)return info("Microphone access is unavailable in this build.");
+  $("mic-confirm").showModal();
+});
+$("mic-cancel").addEventListener("click",()=>$("mic-confirm").close());
+$("mic-start").addEventListener("click",()=>{
+  if(!$("mic-confirm").open)return;
+  $("mic-confirm").close();
+  if(state.busy||state.speaking||clipPlaying||document.hidden||reduceMotion.matches||
+    !document.hasFocus()||!heroVisible||document.documentElement.dataset.motion!=="running"){
+    info("Return to Athena with motion enabled to use mic motion.");return;
+  }
+  void mic.start();
+});
+window.addEventListener("pagehide",stopMic);
+reduceMotion.addEventListener("change",stopMic);
+new MutationObserver(()=>{
+  if(hero.dataset.live!=="true"||document.documentElement.dataset.motion!=="running")stopMic();
+}).observe(hero,{attributes:true,attributeFilter:["data-live"]});
+
+// APP-FACE-7 slice 3: the hero uses the LAUNCH asset (full
+// figure, sun-ray crown, hero texture held) until the owner's first
+// sent message performs the entry transition; from then the plan is
+// the CONVERSATION form and the full-figure hero texture is marked
+// released (kept out of the conversation texture set, per the
+// design). Data wiring only — no visual change in this slice.
+let heroEntered = false;
+let presence = null; // ATHENA-ALIVE-2: last stamped presence (syncPresence)
+function syncGoddessForm() {
+  const plan = goddessFormPlan({ entered: heroEntered });
+  hero.dataset.goddessForm = plan.form;
+  hero.dataset.goddessCrown = plan.crown;
+  hero.dataset.goddessHeroTexture = plan.heroTexture;
+}
+syncGoddessForm();
+function syncHeroMotion() {
+  if(state.busy||body.classList.contains("menu-open"))stopMic();
+  // PHONE-SPEED-1: while the phone model generates, ambient motion
+  // holds still so the CPU belongs to inference (functional only;
+  // the design itself is untouched and resumes with the answer).
+  hero.dataset.live = String(heroVisible && !document.hidden && document.hasFocus() &&
+    !(platform==="android"&&state.busy) &&
+    !document.querySelector("dialog[open]"));
+}
+new IntersectionObserver(([entry]) => {
+  heroVisible = entry.isIntersecting;
+  syncHeroMotion();
+}, { root: el.workspace }).observe(hero);
+new MutationObserver(syncHeroMotion).observe(body, {
+  subtree: true, attributes: true, attributeFilter: ["open", "class"],
+});
+window.addEventListener("focus", syncHeroMotion);
+// APP-GODDESS-LIVING-1: the launch figure comes to life over her own
+// pixels (goddess-living.mjs); the still <img> stays as the fallback.
+setupPortrait(hero, () =>
+  startLivingGoddess($("hero-portrait"), hero, { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)") }));
+window.addEventListener("blur", syncHeroMotion);
+document.addEventListener("visibilitychange", syncHeroMotion);
+
+
+const current = () => state.threads.find(t=>t.id===state.selectedId);
+const identity = () => Date.now().toString(36) + "-" + (++state.seq);
+const info = message => { $("composer-hint").textContent = message; };
+const nearLatest = () => el.workspace.scrollHeight-el.workspace.clientHeight-el.workspace.scrollTop<=32;
+function updateLatestControl(){
+  el.jumpLatest.hidden=!el.messages.children.length||nearLatest();
+}
+function scrollToLatest(){
+  el.workspace.scrollTop=el.workspace.scrollHeight;
+  updateLatestControl();
+}
+
+function renderThreads(){
+  el.threads.replaceChildren();
+  el.historyCount.textContent=state.threads.length + (state.threads.length===1?" CHAT":" CHATS");
+  for(const t of state.threads){
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="thread" + (state.selectedId===t.id?" selected":"");
+    button.setAttribute("aria-current",state.selectedId===t.id?"page":"false");
+    const symbol=document.createElement("span");
+    symbol.textContent="✧";symbol.setAttribute("aria-hidden","true");
+    const label=document.createElement("span");
+    label.className="thread-title";label.textContent=t.title;
+    button.append(symbol,label);
+    button.addEventListener("click",()=>{
+      if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
+      selectConversation(t);
+    });
+    el.threads.append(button);
+  }
+}
+
+function openSearchResult({thread,messageIndex}){
+  if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
+  el.searchDialog.close();
+  if(current()!==thread) selectConversation(thread);
+  if(!el.searchQuery.value.trim()){
+    $("conversation").focus({preventScroll:true});
+    updateLatestControl();
+    return;
+  }
+  const message=messageIndex===null?null:el.messages.children[messageIndex];
+  if(message){
+    message.tabIndex=-1;
+    message.focus({preventScroll:true});
+    message.scrollIntoView({block:"center",inline:"nearest"});
+  }else{
+    el.workspace.scrollTop=0;
+    $("conversation").focus({preventScroll:true});
+  }
+  updateLatestControl();
+}
+function renderSearch(){
+  const query=el.searchQuery.value.trim();
+  const {results,truncated}=query?findConversationMatches(state.threads,query):
+    {results:state.threads.map(thread=>({thread,messageIndex:null}))};
+  el.searchResults.replaceChildren();
+  el.searchResults.hidden=results.length===0;
+  el.searchStatus.textContent=!query?(state.keepConversations?(state.historyProblem?"Saving paused":"Kept on this device"):"Sessions clear when the app closes"):
+    truncated?`Showing the first ${results.length} matches. Refine your search to see fewer.`:
+    results.length?results.length+(results.length===1?" match":" matches"):"No matches in this session.";
+  for(const result of results){
+    const item=document.createElement("li");
+    const button=document.createElement("button");
+    button.type="button";
+    button.className="search-result";
+    const title=document.createElement("strong");
+    title.textContent=result.thread.title;
+    button.append(title);
+    if(!query){
+      const detail=document.createElement("span");
+      const count=result.thread.messages.length;
+      detail.textContent=(result.thread===current()?"Current · ":"")+count+(count===1?" message":" messages");
+      if(result.thread===current())button.setAttribute("aria-current","true");
+      button.append(detail);
+    }
+    if(result.preview){
+      const message=result.thread.messages[result.messageIndex];
+      const author=message.role==="user"?"You":message.mode==="aegis"?"Aegis":"Athena";
+      const preview=document.createElement("span");
+      preview.textContent=author+" · "+result.preview;
+      button.append(preview);
+    }
+    button.addEventListener("click",()=>openSearchResult(result));
+    item.append(button);
+    el.searchResults.append(item);
+  }
+}
+function openSearch(){
+  if(state.busy||document.querySelector("dialog[open]")) return;
+  closeMenu(true);
+  el.searchQuery.value="";
+  renderSearch();
+  el.searchDialog.showModal();
+  el.searchQuery.focus();
+}
+
+function renderMessages(){
+  const scrollTop=el.workspace.scrollTop;
+  el.messages.replaceChildren();
+  const thread=current();if(!thread)return;
+  for(const m of thread.messages){
+    const node=document.createElement("article");
+    node.className="message message-" + (m.role==="user"?"user":m.mode);
+    if(state.editing?.message===m)node.classList.add("message-editing");
+    const avatar=document.createElement("span");
+    avatar.className="message-avatar";avatar.setAttribute("aria-hidden","true");
+    avatar.textContent=m.role==="user"?"U":portraits[m.mode]?.glyph||"Α";
+    const right=document.createElement("div");right.className="message-body";
+    const heading=document.createElement("div");heading.className="message-heading";
+    const name=document.createElement("strong");
+    name.textContent=m.role==="user"?"You":m.mode==="aegis"?"Aegis":"Athena";
+    const time=document.createElement("small");
+    time.textContent=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(m.ts);
+    heading.append(name,time);
+    // ATHENA-ALIVE-1: memory replies come from the app's memory store,
+    // not from Qwen, and say so.
+    if(m.source==="memory"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Memory · on this device";heading.append(tag);
+    }
+    // ATHENA-PROACTIVE-1: reminder replies and deliveries come from the
+    // app's reminder store at a time the owner set, not from Qwen.
+    if(m.source==="reminder"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Reminder · on this device";heading.append(tag);
+    }
+    if(m.role!=="user"){
+      // Only rendered (post-Aegis-gate) text is ever offered to the
+      // speech engine; withheld drafts never become messages.
+      const listen=document.createElement("button");
+      listen.type="button";listen.className="message-listen";
+      const speaking=state.speaking===m;
+      const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
+      listen.textContent=listenLabel.label;
+      listen.setAttribute("aria-label",listenLabel.ariaLabel);
+      if(listenLabel.interrupted)listen.dataset.speechInterrupted="true";
+      listen.addEventListener("click",()=>toggleSpeak(m));
+      heading.append(listen);
+    }
+    const text=document.createElement("div");text.className="message-content";
+    // APP-CHAT-MD-1: answers are formatted from Markdown with
+    // createElement/textContent only (ui/markdown.mjs); user text stays
+    // literal. Nothing is ever interpreted as HTML.
+    if(m.role==="user") text.textContent=m.content;
+    else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText}));}
+    right.append(heading);
+    if(m.steps?.length) right.append(renderSteps(m.steps,true));
+    right.append(text);
+    if(m.role!=="user") right.append(messageActions(thread,m));
+    else{
+      if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
+      const edit=userMessageActions(thread,m);if(edit)right.append(edit);
+    }
+    node.append(avatar,right);el.messages.append(node);
+  }
+  // APP-CHAT-UX-1 + APP-STREAM-1: while a reply is generating, the
+  // conversation shows a live placeholder — staged status + elapsed
+  // clock — and, once the native Aegis stream gate releases text,
+  // the answer as it forms. Only gate-released text ever arrives here
+  // (src-tauri/src/stream_gate.rs), so the PR #25 property holds:
+  // ungated text is never rendered. The final screened answer
+  // replaces the draft when chatWithQwenStream resolves.
+  if(state.progress&&state.progress.threadId===thread.id){
+    const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase);
+    const node=document.createElement("article");
+    node.className="message message-"+state.progress.mode+" message-pending";
+    const avatar=document.createElement("span");
+    avatar.className="message-avatar";avatar.setAttribute("aria-hidden","true");
+    avatar.textContent=portraits[state.progress.mode]?.glyph||"Α";
+    const right=document.createElement("div");right.className="message-body";
+    const heading=document.createElement("div");heading.className="message-heading";
+    const name=document.createElement("strong");
+    name.textContent=state.progress.mode==="aegis"?"Aegis":"Athena";
+    const clock=document.createElement("small");
+    clock.id="chat-progress-elapsed";clock.textContent=p.elapsed;
+    heading.append(name,clock);
+    const text=document.createElement("div");text.className="message-content progress-content";
+    text.id="chat-progress-content";
+    if(state.progress.steps?.length) right.append(renderSteps(state.progress.steps,false));
+    if(state.progress.draft){
+      node.classList.add("message-streaming");
+      fillStreamingDraft(text);
+      right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
+      el.workspace.classList.add("has-messages");
+      el.workspace.scrollTop=scrollTop;
+      updateLatestControl();
+      return;
+    }
+    const dots=document.createElement("span");
+    dots.className="progress-dots";dots.setAttribute("aria-hidden","true");
+    dots.textContent="●●●";
+    const label=document.createElement("span");
+    label.id="chat-progress-label";label.textContent=p.label;
+    text.append(dots,label);
+    right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
+  }
+  el.workspace.classList.toggle("has-messages",thread.messages.length>0||!!state.progress);
+  el.workspace.scrollTop=scrollTop;
+  updateLatestControl();
+}
+function renderPanel(){
+  const {model,mode,busy,startingModel}=state;
+  const loading=startingModel||model.state==="starting";
+  const activity=busy?"thinking":loading?"loading":"idle";
+  el.panel.dataset.persona=mode;
+  el.panel.dataset.modelState=model.state;
+  el.panel.dataset.activity=activity;
+  const label=busy?"Thinking…":loading?"Loading…":model.state==="ready"?"Ready":
+    model.state==="error"?"Unavailable":model.state==="disconnected"?"Disconnected":
+    model.state==="preview"?"Native app required":"Not running";
+  const status=model.model+" · "+label;
+  // APP-UI-GOTO-1: the top bar's model block is the canonical
+  // design's two-line status — the model's name in gold over a
+  // truthful "Default · <load state>" line (Kyle's 15:09 ruling:
+  // exact design, honest words; see GUI_LABELS). The Inspector's
+  // runtime card keeps the full status string from this same
+  // render, so the surfaces can never disagree about the model.
+  const nameEl=$("sidebar-model-name");
+  const modelName=model.model||modelForPlatform(platform)||GUI_LABELS.modelNameFallback;
+  if(nameEl&&nameEl.textContent!==modelName) nameEl.textContent=modelName;
+  const loadWord=model.state==="ready"?"Ready":loading?"Loading…":
+    model.state==="error"?"Unavailable":model.state==="disconnected"?"Disconnected":"Not loaded";
+  const blockLine=(model.model===modelForPlatform(platform)?"Default":"Selected")+" · "+loadWord;
+  if(el.sidebarModel.textContent!==blockLine) el.sidebarModel.textContent=blockLine;
+  const inspRuntime=$("inspector-runtime");
+  if(inspRuntime&&inspRuntime.textContent!==status) inspRuntime.textContent=status;
+  // APP-UI-OVERALL-2: Aegis gets a card in the Inspector only while
+  // a block is live (Kyle's no-tab rule — he appears on a security
+  // event, never as furniture). state.aegisBlock is stamped by the
+  // send path when Aegis denies a message, cleared by Dismiss or
+  // by the next successful send.
+  const inspAegis=$("inspector-aegis");
+  if(inspAegis) inspAegis.hidden=!state.aegisBlock;
+  // APP-UI-GOTO-1: the blocked state also raises the denied strip
+  // under the stage and rings the halo red (body.aegis-blocked) —
+  // the canonical still IS the blocked state, element for element.
+  const strip=$("denied-strip");
+  if(strip) strip.hidden=!state.aegisBlock;
+  body.classList.toggle("aegis-blocked",!!state.aegisBlock);
+  obelisk.refresh();
+  syncPresence();
+}
+function tickProgress(){
+  if(!state.progress)return;
+  const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase);
+  const label=document.getElementById("chat-progress-label");
+  const clock=document.getElementById("chat-progress-elapsed");
+  if(label)label.textContent=p.label;
+  if(clock)clock.textContent=p.elapsed;
+}
+function startProgress(thread,mode){
+  stopProgress();
+  state.progress={threadId:thread.id,mode,phase:"thinking",startedAt:Date.now()};
+  state.progressTimer=setInterval(tickProgress,500);
+}
+function stopProgress(){
+  if(state.progressTimer)clearInterval(state.progressTimer);
+  if(state.progressFrame)cancelAnimationFrame(state.progressFrame);
+  state.progressTimer=0;state.progressFrame=0;state.progress=null;
+}
+// APP-STREAM-1: the streaming draft, formatted like a finished answer,
+// with a caret while text is still arriving.
+function fillStreamingDraft(text){
+  text.classList.add("md");
+  text.replaceChildren(renderMarkdown(document,state.progress.draft));
+  const caret=document.createElement("span");
+  caret.className="stream-caret";caret.setAttribute("aria-hidden","true");
+  (text.lastElementChild&&!/^(PRE|HR|DIV|UL|OL)$/.test(text.lastElementChild.tagName)?text.lastElementChild:text).append(caret);
+}
+function onStreamEvent(thread,id,event){
+  if(id!==state.requestSeq||!state.progress)return;
+  if(event.kind==="reasoning"){state.progress.reasoning=true;return;}
+  if(event.kind==="reset"){state.progress.draft="";}
+  else if(event.kind==="delta"){state.progress.draft+=event.text;}
+  if(state.progressFrame)return;
+  // Coalesce token bursts into one paint per frame.
+  state.progressFrame=requestAnimationFrame(()=>{
+    state.progressFrame=0;
+    if(!state.progress||current()!==thread)return;
+    const followLatest=nearLatest();
+    const text=document.getElementById("chat-progress-content");
+    if(text&&state.progress.draft&&text.closest(".message-streaming")) fillStreamingDraft(text);
+    else renderMessages();
+    if(followLatest) scrollToLatest();
+  });
+}
+// APP-AGENT-1: what Athena did on the way to an answer, shown as it
+// happens. Each step names the real tool call and its real outcome; an
+// "ask" step carries the owner's Allow / Don't allow choice.
+const STEP_STATES=Object.freeze({running:"Working",ask:"Needs your approval",done:"Done",failed:"Failed",denied:"Aegis denied",refused:"Refused",declined:"Not allowed"});
+function renderSteps(steps,finished){
+  const box=document.createElement(finished?"details":"div");
+  box.className="agent-steps";
+  if(finished){
+    const sum=document.createElement("summary");
+    sum.textContent=`Athena used ${steps.length} ${steps.length===1?"step":"steps"}`;
+    box.append(sum);
+  }
+  const list=document.createElement("ol");
+  for(const step of steps){
+    const li=document.createElement("li");li.className="agent-step";li.dataset.state=step.state;
+    const label=document.createElement("span");label.className="agent-step-label";label.textContent=step.label;
+    const badge=document.createElement("small");badge.className="agent-step-state";badge.textContent=STEP_STATES[step.state]||step.state;
+    li.append(label,badge);
+    if(step.summary&&step.state!=="ask"){const note=document.createElement("small");note.className="agent-step-note";note.textContent=step.summary;li.append(note);}
+    if(step.state==="ask"&&state.approval?.step===step){
+      // TOOLS-11: the full thing being approved (complete write
+      // content, complete URL, weather place + coordinates), held
+      // only on this transient approval - never a persisted step.
+      if(state.approval.preview){
+        const note=document.createElement("small");note.className="agent-step-note";note.textContent=state.approval.preview.title;li.append(note);
+        const pre=document.createElement("pre");pre.className="agent-step-preview";pre.textContent=state.approval.preview.body;li.append(pre);
+      }
+      const row=document.createElement("div");row.className="agent-step-ask";
+      const allow=document.createElement("button");allow.type="button";allow.className="message-action agent-allow";allow.textContent="Allow once";
+      const deny=document.createElement("button");deny.type="button";deny.className="message-action";deny.textContent="Don't allow";
+      allow.addEventListener("click",()=>resolveApproval(true));
+      deny.addEventListener("click",()=>resolveApproval(false));
+      row.append(allow,deny);li.append(row);
+    }
+    list.append(li);
+  }
+  box.append(list);
+  return box;
+}
+function askApproval(step,preview=null){
+  return new Promise(resolve=>{state.approval={step,preview,resolve};renderMessages();scrollToLatest();});
+}
+function resolveApproval(ok){
+  const pending=state.approval;if(!pending)return;
+  state.approval=null;pending.resolve(ok);
+}
+// The stage caption says what Athena is actually doing, then returns
+// to the truthful default (GUI_LABELS.stageCaption).
+function setActivity(text){
+  $("stage-caption").textContent=text||GUI_LABELS.stageCaption;
+  body.dataset.athenaActivity=text?"working":"idle";
+}
+async function refreshShared(){
+  state.shared=await sharedFolders();
+  state.writeShared=await writableFolders();
+  renderShared();
+}
+function renderShared(){
+  const box=$("shared-folders");if(!box)return;
+  const native=nativeAvailable()&&platform==="windows";
+  $("share-folder").hidden=!native;
+  $("share-folder-writing").hidden=!native;
+  box.replaceChildren();
+  box.hidden=!(state.shared.length||state.writeShared.length);
+  if(box.hidden)return;
+  if(state.shared.length){
+    const label=document.createElement("span");label.textContent="Athena can read:";
+    box.append(label);
+    for(const f of state.shared){const chip=document.createElement("span");chip.className="shared-chip";chip.textContent=f.name;chip.title=f.path+" (read-only)";box.append(chip);}
+  }
+  if(state.writeShared.length){
+    const label=document.createElement("span");label.textContent="Athena can create text files in:";
+    box.append(label);
+    for(const f of state.writeShared){const chip=document.createElement("span");chip.className="shared-chip";chip.textContent=f.name+" (new text files)";chip.title=f.path+" (new text files only, each approved by you)";box.append(chip);}
+  }
+  const stop=document.createElement("button");stop.type="button";stop.className="clear-button shared-stop";stop.textContent="Stop sharing";
+  stop.disabled=state.busy;
+  stop.addEventListener("click",async()=>{try{state.shared=await unshareFolders();state.writeShared=[];info("Athena no longer has any shared folders.");}catch(error){info(String(error));}renderShared();});
+  box.append(stop);
+}
+async function copyText(text,button){
+  try{
+    await navigator.clipboard.writeText(text);
+    if(button){const label=button.textContent;button.textContent="Copied";setTimeout(()=>{button.textContent=label;},1400);}
+    else info("Copied to the clipboard.");
+  }catch{info("This device did not allow copying to the clipboard.");}
+}
+// Copy for every answer; Regenerate for the newest one, which asks
+// Qwen again with the same message (the old answer is replaced).
+function messageActions(thread,m){
+  const bar=document.createElement("div");bar.className="message-actions";
+  const copy=document.createElement("button");
+  copy.type="button";copy.className="message-action";copy.textContent="Copy";
+  copy.setAttribute("aria-label","Copy this answer");
+  copy.addEventListener("click",()=>copyText(m.content,copy));
+  bar.append(copy);
+  // App-answered replies (memory, reminders) are not Qwen's to redo:
+  // asking again would repeat the command, not produce a new answer.
+  if(!m.source&&thread.messages.at(-1)===m&&thread.messages.at(-2)?.role==="user"){
+    const again=document.createElement("button");
+    again.type="button";again.className="message-action";again.textContent="Regenerate";
+    again.setAttribute("aria-label","Ask again for a new answer to the same message");
+    again.disabled=state.busy||state.model.state!=="ready";
+    again.addEventListener("click",()=>regenerate(thread));
+    bar.append(again);
+  }
+  // PERF-STATS-1: speed and context use, from the runtime's timings.
+  if(m.stats){
+    const f=formatReplyStats(m.stats);
+    const line=document.createElement("span");line.className="reply-stats";
+    line.textContent=f.text;line.title=f.title;
+    if(f.usedPercent>=80)line.dataset.full="true";
+    bar.append(line);
+  }
+  return bar;
+}
+// ATHENA-ALIVE-1 slice 2: a proposed note under the owner's message.
+// Nothing is stored until Remember is pressed, and that press goes
+// through planRemember (Aegis screen, secret refusal, limits) exactly
+// like a typed "remember that".
+function memoryProposalRow(m){
+  const p=m.memoryProposal;
+  const row=document.createElement("div");row.className="memory-proposal";
+  row.dataset.state=p.state;
+  if(p.state!=="open"){
+    const done=document.createElement("span");done.className="memory-proposal-result";
+    done.textContent=p.state==="kept"?PROPOSAL_LABELS.kept+" · "+p.note:p.reply;
+    row.append(done);return row;
+  }
+  const ask=document.createElement("span");ask.className="memory-proposal-ask";
+  ask.textContent=PROPOSAL_LABELS.ask;
+  const note=document.createElement("q");note.className="memory-proposal-note";note.textContent=p.note;
+  const keep=document.createElement("button");keep.type="button";keep.className="message-action memory-proposal-keep";
+  keep.textContent=PROPOSAL_LABELS.keep;keep.setAttribute("aria-label","Remember: "+p.note);
+  keep.addEventListener("click",()=>{
+    const plan=planRemember(state.memory,p.note,{findings:screenInput(p.note)});
+    state.memory=plan.notes;
+    if(plan.ok){p.state="kept";persistMemory();}
+    else{p.state="refused";p.reply=plan.reply;}
+    renderAll();
+  });
+  const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="message-action memory-proposal-dismiss";
+  dismiss.textContent=PROPOSAL_LABELS.dismiss;dismiss.setAttribute("aria-label","Do not remember this");
+  dismiss.addEventListener("click",()=>{p.state="dismissed";state.declinedProposals.add(p.note);renderMessages();});
+  row.append(ask,note,keep,dismiss);
+  return row;
+}
+// APP-CHAT-EDIT-1: Edit on the owner's newest message puts its text in
+// the composer; Ask then replaces that message and its answer. Cancel
+// (or Esc, or leaving the chat) puts everything back as it was.
+function userMessageActions(thread,m){
+  const editing=state.editing?.message===m;
+  if(!editing&&thread.messages[editableUserIndex(thread.messages)]!==m)return null;
+  const bar=document.createElement("div");bar.className="message-actions message-actions-user";
+  const button=document.createElement("button");
+  button.type="button";button.className="message-action";
+  if(editing){
+    button.textContent=EDIT_LABELS.cancel;button.setAttribute("aria-label",EDIT_LABELS.cancelAria);
+    button.addEventListener("click",()=>cancelEdit(true));
+  }else{
+    button.textContent=EDIT_LABELS.edit;button.setAttribute("aria-label",EDIT_LABELS.editAria);
+    button.disabled=state.busy;
+    button.addEventListener("click",()=>startEdit(thread));
+  }
+  bar.append(button);
+  return bar;
+}
+function startEdit(thread){
+  if(state.busy||current()!==thread)return;
+  if(state.pendingSend)cancelQueuedAsk();
+  if(state.editing)cancelEdit(false);
+  const edit=beginEdit(thread,el.prompt.value);
+  if(!edit)return;
+  state.editing=edit;
+  el.prompt.value=edit.original;
+  el.prompt.placeholder=EDIT_LABELS.promptHint;
+  renderMessages();renderComposer();
+  el.prompt.focus({preventScroll:true});
+  el.prompt.setSelectionRange(el.prompt.value.length,el.prompt.value.length);
+  info(EDIT_LABELS.started);
+}
+function cancelEdit(announce){
+  const edit=state.editing;if(!edit)return;
+  state.editing=null;
+  el.prompt.value=edit.stash;
+  el.prompt.placeholder=portraits[state.mode]?.placeholder||"";
+  renderMessages();renderComposer();
+  if(announce){info(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
+}
+const isLocalCommandText=text=>Boolean(parseMemoryCommand(text)||parseReminderCommand(text,new Date()));
+// Only a plain composer Ask (or the queued composer draft it becomes)
+// may trigger the owner tool shortcuts; programmatic plain sends — the
+// Obelisk and voice transcripts — always go to Qwen as written.
+let composerSend=false;
+function sendComposerMessage(){composerSend=true;void sendMessage();}
+function submitPrompt(){
+  const edit=state.editing;
+  if(!edit){sendComposerMessage();return;}
+  if(state.busy)return;
+  const t=current();
+  const plan=planEditSend(edit,t,el.prompt.value);
+  if(!plan.ok){
+    if(plan.reason==="empty"){
+      info("Write the edited message before pressing Ask, or press Esc to cancel the edit.");return;
+    }
+    if(plan.reason==="stale"){
+      const editedText=el.prompt.value;
+      cancelEdit(false);
+      el.prompt.value=editedText;t.draft=editedText;renderComposer();
+      info("That message changed before the edit was sent. Nothing was replaced; your edited words are kept as a draft.");
+    }
+    return;
+  }
+  // An edit never runs or replaces a memory/reminder command: the
+  // command would execute from an edit, and the old command's store
+  // effect would survive while the transcript claimed it was replaced.
+  if(editInvolvesCommand(edit,plan.content,isLocalCommandText)){
+    info("Edits can't start or replace a memory or reminder command. Cancel the edit and send it as a new message instead.");return;
+  }
+  if(state.model.state!=="ready"){
+    info("Load the included Qwen model first. Your message and its answer are unchanged.");return;
+  }
+  if(plan.removed.some(m=>m===state.speechMessage||m===state.speaking))stopSpeech();
+  const retitle=editRetitlesTitle(edit,t,conversationTitle);
+  state.editing=null;
+  el.prompt.placeholder=portraits[state.mode]?.placeholder||"";
+  // The old pair stays in the transcript until the new answer lands
+  // (replaceTail): a close or background-kill mid-generation can then
+  // never persist a transcript whose old answer is already gone.
+  void sendMessage({replaceTail:{index:edit.index,count:plan.removed.length},keepDraft:edit.stash,failureDraft:plan.content,retitle});
+}
+function regenerate(thread){
+  if(state.busy||state.model.state!=="ready"||current()!==thread)return;
+  const last=thread.messages.at(-1),ask=thread.messages.at(-2);
+  if(last?.role==="user"||ask?.role!=="user")return;
+  // The button already hides Regenerate for app-answered replies;
+  // the function refuses them too, so no caller can redo a store
+  // record (memory/reminder) as if it were a model answer. Every
+  // refusal runs before an open edit is ended, so a refused
+  // regenerate never costs the owner an edit in progress.
+  if(last?.source)return;
+  if(state.editing)cancelEdit(false);
+  if(state.speechMessage===last||state.speaking===last)stopSpeech();
+  const removed=thread.messages.splice(-2,2);
+  const keepDraft=el.prompt.value;
+  el.prompt.value=ask.content;
+  void sendMessage({restoreOnFailure:removed,keepDraft});
+}
+const modelLoading=()=>state.model.state==="starting"||state.startingModel;
+// A queued Ask belongs to one exact draft in one conversation. Inputs,
+// shortcuts and tool insertions can all change the composer during load.
+function queuedDraftMatches(){
+  return state.pendingSend && state.pendingSend.thread===current() &&
+    state.pendingSend.draft===el.prompt.value && !state.editing;
+}
+function cancelQueuedAsk(){
+  state.pendingSend=false;
+  info("Queued message cancelled. Choose Ask when your draft is ready.");
+}
+function renderComposer(){
+  if(state.pendingSend&&!queuedDraftMatches())cancelQueuedAsk();
+  // APP-LOAD-FAST-1: Ask works while she loads (the message waits).
+  // Match the Enter path. Local commands need neither a model nor a
+  // queue, and an edit always reaches submitPrompt, which explains a
+  // refusal instead of leaving a silently dead button.
+  const draft=el.prompt.value.trim();
+  const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
+    (draft && (parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
+      (!state.editing&&matchOwnerTool(draft))));
+  el.send.disabled=state.busy||!draft||!canAsk;
+  el.send.hidden=state.busy||!!state.pendingSend;
+  el.cancel.hidden=!state.busy&&!state.pendingSend;
+  el.cancel.textContent=state.pendingSend?"Cancel":"Stop";
+  el.prompt.disabled=state.busy;
+  el.clear.disabled=state.busy||!el.prompt.value;
+  $("document-open").disabled=state.busy;
+  $("skill-open").disabled=state.busy;
+  $("voice-in").disabled=state.busy;
+  el.find.disabled=state.busy||!!state.pendingSend;
+}
+function renderPersona(){
+  const p=portraits[state.mode];
+  // APP-UI-OVERALL-2 (Kyle, 2026-12-07 14:19): the home's center is
+  // the sanctuary stage itself — the bust hero card (headline,
+  // kicker, description, product entry) is gone at Kyle's verdict
+  // ("It still doesnt look like this image exactly"). The persona
+  // still names the workspace chip, the stage figure and the
+  // composer placeholder; the suggestions live on as the
+  // conversation's empty-state row under the stage.
+  el.name.textContent=p.name;el.eyebrow.textContent=p.eyebrow;
+  el.portrait.src=p.image;
+  el.prompt.placeholder=state.editing?EDIT_LABELS.promptHint:p.placeholder;
+  // APP-AEGIS-NO-TAB-1: Athena is the only persona a conversation can
+  // be in. Aegis has no mode and no tab — he surfaces only on security
+  // events (the Obelisk verdict plate, a blocked-message verdict).
+  // Historical messages stamped mode "aegis" still render under his
+  // name in renderMessages; nothing new can be stamped that way.
+  body.classList.add("mode-athena");
+  syncHeroMotion();
+  const suggestions=$("suggestions");suggestions.replaceChildren();
+  for(const [title,value] of p.suggestions){
+    const b=document.createElement("button");b.type="button";b.className="suggestion";
+    b.dataset.prompt=value;b.textContent=title+" ↗";suggestions.append(b);
+  }
+  renderComposer();
+}
+function renderStatus(){
+  renderGreeting();
+  const m=state.model,ready=m.state==="ready",starting=state.startingModel||m.state==="starting",preview=m.state==="preview";
+  const server=m.runtime_source==="local_server";
+  el.statusBanner.classList.toggle("ready",ready);
+  el.statusBanner.classList.toggle("error",m.state==="error");
+  el.aboutModel.textContent=m.model+" · "+m.platform.toUpperCase();
+  el.composerModel.textContent=m.model+" · "+(ready?"on-device ready":"on-device not ready")
+    +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
+  el.statusTitle.textContent=ready?"Local Qwen is ready":starting?(server?"Checking local Qwen":"Loading the on-device Qwen model"):
+    preview?"Native Qwen application required":server?"Local Qwen server is disconnected":m.state==="error"?"Qwen could not start":"Qwen model and runtime required";
+  el.statusDescription.textContent=state.startingModel
+    ? (server?"Verifying the selected local Qwen connection…":"Preparing the bundled Qwen runtime…")
+    : m.description||"Only the bundled Qwen model can power this app.";
+  el.statusAction.textContent=ready?"Ready":starting?"Loading…":preview?"Native app required":server?"Check local Qwen":"Start local Qwen";
+  el.statusAction.disabled=ready||starting||preview||!nativeAvailable()||state.loading;
+  el.statusAction.hidden=ready;
+  // APP-INSPECTOR-RUNTIME-1: the Inspector's runtime button only forwards a
+  // click to #start-model, so it must say and allow exactly what that does
+  // (it used to read "Start Qwen" while the model was Ready or in preview).
+  const inspStart=$("inspector-start");
+  if(inspStart){
+    inspStart.textContent=starting?"Loading…":preview?"Native app required":server?"Check local Qwen":"Start Qwen";
+    inspStart.disabled=el.statusAction.disabled;
+    inspStart.hidden=ready;
+  }
+  $("about-runtime").textContent=server
+    ?"This PC app uses the local Qwen server from its launch environment. Run athena doctor if the connection fails."
+    :"The Windows installer requires a verified Qwen3.5-4B bundle; Android standard requires the verified 4B on Hexagon, Lite the verified Qwen3.5-0.8B on CPU.";
+  renderPanel();
+  renderComposer();
+}
+function renderVoice(){
+  const supported=voiceAvailable(),on=state.voice.autoSpeak;
+  $("voice-state").textContent=!supported?"Unavailable":on?"On":"Off";
+  $("nav-voice").classList.toggle("selected",on&&supported);
+  $("nav-voice").setAttribute("aria-pressed",String(on));
+  renderPlaybackControl();
+  // There is no voice to pick: Kokoro bf_isabella or silence. The
+  // select stays disabled naming her one voice, and the hint is
+  // Kokoro itself or the native reason it cannot speak.
+  const select=$("voice-select"),hint=$("voice-hint");
+  if(!select||!hint) return;
+  select.innerHTML="";select.disabled=true;
+  const option=document.createElement("option");
+  option.value=NEURAL_VOICE.voice;
+  option.textContent=supported?`Athena — Kokoro-82M (${NEURAL_VOICE.voice})`:"Athena — Kokoro-82M unavailable";
+  select.appendChild(option);
+  hint.textContent=supported
+    ?`Athena speaks only in her Kokoro-82M voice (${NEURAL_VOICE.voice}), generated on this device.`
+    :voiceSilenceReason({status:state.neuralVoice,persona:"athena"});
+}
+// APP-FACE-1 slice 2: the composer Voice-in control, wired to the
+// voice-in.mjs decision layer (slice 1). The button is the owner's
+// start/stop: the microphone is never on before this click, and the
+// session state + the goddess presence it feeds are stamped on the
+// button and the composer form. NO capture or recogniser is bound
+// yet — the engine is chosen only by ADDON-VOICE-EVAL-1 verdicts
+// (Hermes' measurements), so with no passing verdict the toggle
+// refuses to start and says why instead of pretending to listen.
+const VOICE_IN_LABELS = Object.freeze({
+  off: "Off", listening: "Listening", hearing: "Listening",
+  transcribing: "Listening", blocked: "Blocked", error: "Unavailable",
+});
+// Keep the composer useful when the native input engines are absent.
+// Playback, local photo preview and mic motion are distinct capabilities.
+function renderPlaybackControl(){
+  const button=$("read-aloud");
+  const speaking=state.speechStream==="speaking";
+  button.hidden=!$("voice-in").hidden||(!speaking&&!voiceAvailable()&&!state.voice.autoSpeak);
+  $("read-aloud-state").textContent=speaking?"Stop":state.voice.autoSpeak?"On":"Off";
+  if(speaking){
+    button.removeAttribute("aria-pressed");
+    button.setAttribute("aria-label","Stop reading this answer");
+  }else{
+    button.setAttribute("aria-pressed",String(state.voice.autoSpeak));
+    button.setAttribute("aria-label","Read answers aloud");
+  }
+}
+function renderVoiceIn(){
+  const button=$("voice-in");
+  button.hidden=!voiceInEngineChoice([]).engine;
+  renderPlaybackControl();
+  button.dataset.voiceInState=state.voiceIn;
+  button.setAttribute("aria-pressed",String(state.voiceIn!=="off"));
+  $("voice-in-state").textContent=VOICE_IN_LABELS[state.voiceIn];
+  el.form.dataset.voiceIn=state.voiceIn;
+  el.form.dataset.goddessPresence=voiceInPresenceActivity(state.voiceIn);
+  syncPresence();
+}
+function toggleVoiceIn(){
+  if(state.voiceIn==="off"||state.voiceIn==="blocked"||state.voiceIn==="error"){
+    const choice=voiceInEngineChoice([]);
+    if(!choice.engine){info(choice.reason+" Mic motion reacts to sound without transcribing it.");renderVoiceIn();return;}
+    // APP-FACE-2 slice 2 barge-in hook: the owner starting to speak
+    // while Athena is speaking interrupts her first (see
+    // interruptSpeech) — she never talks over the owner.
+    if(state.speechStream==="speaking"&&state.speechMessage) interruptSpeech("barge_in");
+    state.voiceIn=voiceInSessionPlan({ownerStarted:true}).state;
+    info("Listening — speak, and Athena will screen the transcript before it is sent.");
+  }else{
+    state.voiceIn=voiceInTransition(state.voiceIn,"owner_stop");
+    info("Microphone off.");
+  }
+  renderVoiceIn();
+}
+// The transcript entry point the capture layer will call once an
+// engine is bound. Partials preview in the hint only; a final is
+// screened by Aegis (screenInput) and enters exactly as typed input
+// (prompt + sendMessage) only when the screen passes it; a flagged
+// final blocks the session and is never submitted or echoed back.
+function receiveVoiceTranscript(text,isFinal){
+  const plan=voiceInTranscript({text,final:isFinal,findings:screenInput(text)});
+  if(plan.action==="preview"){info(`Listening… ${plan.text}`);return plan;}
+  if(plan.action==="discard")return plan;
+  if(plan.action==="block"){
+    state.voiceIn=state.voiceIn==="transcribing"
+      ?voiceInTransition(state.voiceIn,"stt_final_blocked"):"blocked";
+    info(plan.reason);
+    renderVoiceIn();
+    return plan;
+  }
+  // A voice final is a new message; while an edit is open it would
+  // have to overwrite the edit text and strand the pre-edit stash,
+  // so it is refused plainly and the edit is left exactly as it was.
+  if(state.editing){info("Finish or cancel the edit before sending a voice message.");return plan;}
+  if(state.voiceIn==="transcribing")
+    state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");
+  el.prompt.value=plan.text;
+  renderComposer();
+  renderVoiceIn();
+  void sendMessage();
+  return plan;
+}
+// APP-FACE-3 slice 2: the composer Look control, wired to the
+// vision-look.mjs decision layer (slice 1). The button is the
+// owner's invocation: the camera never runs before this click,
+// one snapshot only. NO capture or vision runtime is bound in
+// this UI yet — the bundled model's on-device vision path is
+// device work (APP-FACE-5 / MOBILE-LAUNCH-2 measurements), so
+// visionRuntimeAvailable() honestly reports none bound and the
+// plan refuses with its reason instead of capturing a frame
+// nothing can analyse or pretending Athena saw anything. The
+// owner's current draft is the look prompt: it is Aegis
+// input-screened first, and a flagged prompt blocks the look
+// before any availability question is even asked.
+const VISION_LOOK_LABELS = Object.freeze({
+  off: "Off", capturing: "Looking", analysing: "Looking",
+  done: "Seen", blocked: "Blocked", error: "Unavailable",
+});
+function visionRuntimeAvailable(){return false;}
+function renderVisionLook(){
+  const button=$("vision-look");
+  button.hidden=!visionRuntimeAvailable();
+  $("open-photos").hidden=!button.hidden;
+  button.dataset.visionLookState=state.visionLook;
+  button.setAttribute("aria-pressed",String(state.visionLook!=="off"));
+  $("vision-look-state").textContent=VISION_LOOK_LABELS[state.visionLook];
+  el.form.dataset.visionLook=state.visionLook;
+  el.form.dataset.goddessPresence=visionLookPresenceActivity(state.visionLook);
+  syncPresence();
+}
+function invokeVisionLook(){
+  if(state.visionLook==="capturing"||state.visionLook==="analysing"){
+    state.visionLook=visionLookTransition(state.visionLook,"owner_cancel");
+    info("Look cancelled — the frame is discarded, nothing was stored or uploaded.");
+    renderVisionLook();
+    return;
+  }
+  const draft=el.prompt.value.trim();
+  const plan=visionLookPlan({ownerInvoked:true,
+    visionAvailable:visionRuntimeAvailable(),
+    promptFindings:draft?screenInput(draft):[]});
+  state.visionLook=plan.state;
+  info(plan.reason);
+  renderVisionLook();
+}
+// The frame/comment entry point the capture layer will call once
+// a vision runtime is bound. Frame metadata is validated by the
+// layer (never image bytes here): an invalid frame blocks the
+// look. The model's comment is shown only with a passing Aegis
+// output-gate verdict on its exact text — the caller passes
+// gatePassed from the same gate that judges chat answers; a
+// withheld or unjudged comment ends the look with nothing shown.
+function receiveVisionComment(frame,commentText,gatePassed){
+  if(state.visionLook==="capturing"){
+    const check=visionFrameCheck(frame);
+    if(!check.ok){
+      state.visionLook=visionLookTransition(state.visionLook,"frame_blocked");
+      info(check.reason);
+      renderVisionLook();
+      return check;
+    }
+    state.visionLook=visionLookTransition(state.visionLook,"frame_captured");
+  }
+  const plan=visionCommentPlan({text:commentText,gatePassed});
+  if(!plan.show){
+    state.visionLook=state.visionLook==="analysing"
+      ?visionLookTransition(state.visionLook,"frame_blocked"):"blocked";
+    info(plan.reason);
+    renderVisionLook();
+    return plan;
+  }
+  if(state.visionLook==="analysing")
+    state.visionLook=visionLookTransition(state.visionLook,"comment_ready");
+  info(plan.text);
+  renderVisionLook();
+  return plan;
+}
+// APP-FACE-2 slice 2: Athena's answer speech, wired to the
+// speech-stream.mjs decision layer (slice 1). Both entry points —
+// the per-message Listen button and auto-speak — go through
+// startSpeechStream, so an answer is spoken sentence-chunk by
+// sentence-chunk from ONE plan, and only gate-passed text is
+// speakable: a message exists in the thread only because the Aegis
+// output gate passed its exact text (withheld drafts never become
+// messages), which is the gatePassed this plan requires. Aegis
+// messages are never read aloud (toggleSpeak below says why): the
+// stream layer plans Athena's answers only and refuses the aegis
+// persona, Aegis is never auto-spoken, and his only voice is the
+// pre-rendered cast verdict clip.
+function renderSpeechStream(){
+  if(state.speechStream!=="speaking" && !clipPlaying && voiceLevelFrame)clearVoiceLevel();
+  renderPlaybackControl();
+  el.messages.dataset.speechStream=state.speechStream;
+  el.messages.dataset.goddessPresence=speechStreamPresenceActivity(state.speechStream);
+  syncPresence();
+}
+// ATHENA-ALIVE-2: her stage follows the ONE presence state folded
+// from the real signals (ui/athena-presence.mjs). Called by every
+// renderer whose state feeds it; a no-op when nothing changed.
+function syncPresence(){
+  const next=resolvePresence({
+    busy:state.busy, speechStream:clipPlaying?"speaking":state.speechStream, voiceIn:hearing?"hearing":state.voiceIn,
+    visionLook:state.visionLook, aegisBlocked:!!state.aegisBlock,
+    composing:document.activeElement===el.prompt&&!!el.prompt.value.trim(),
+  });
+  if(!presenceChanged(presence,next))return;
+  presence=next;
+  hero.dataset.presence=next.activity;
+  hero.dataset.attentive=String(next.attentive);
+  body.dataset.athenaPresence=next.activity;
+}
+// Kokoro unavailable or failed: the stream ends through the
+// machine's playback_error (speaking -> error, and error -> start
+// stays open for the next Listen), every speaking field clears so
+// nothing claims to be speaking, and the reason is shown. Silence
+// is the only fallback.
+function failSpeechStream(reason){
+  neuralPlayer?.stop();
+  if(state.speechStream==="speaking") state.speechStream=speechStreamTransition(state.speechStream,"playback_error");
+  state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
+  info(reason);
+  renderSpeechStream();renderMessages();obelisk.refresh();
+}
+function speakNextChunk(){
+  const m=state.speechMessage;
+  if(!m||state.speechStream!=="speaking")return;
+  const chunk=nextSpeechChunk(state.speechPlan,state.speechIndex);
+  if(!chunk){
+    state.speechStream=speechStreamTransition(state.speechStream,"queue_end");
+    state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
+    renderSpeechStream();renderMessages();obelisk.refresh();
+    return;
+  }
+  if(voiceEngineFor({status:state.neuralVoice,persona:"athena",failed:state.neuralFailed})!=="neural"){
+    failSpeechStream(voiceSilenceReason({status:state.neuralVoice,persona:"athena",failed:state.neuralFailed}));
+    return;
+  }
+  // ATHENA-VOICE-1: her Kokoro voice, from the frozen post-gate plan
+  // only. The player's ordered producer synthesises this chunk
+  // first, then keeps decoded chunks buffered ahead of playback.
+  // A rapid stop and replay can reuse the same message. Only the plan
+  // that owns this chunk may advance or fail the current playback.
+  const owner=state.speechPlan;
+  player().speakChunk(state.speechPlan.chunks,chunk.index).then(played=>{
+    if(state.speechPlan!==owner||state.speechMessage!==m||state.speechStream!=="speaking")return;
+    if(played){state.speechIndex+=1;speakNextChunk();}
+    else{state.neuralFailed=true;failSpeechStream(voiceSilenceReason({status:state.neuralVoice,persona:"athena",failed:true}));}
+  }).catch(()=>{
+    if(state.speechPlan!==owner||state.speechMessage!==m||state.speechStream!=="speaking")return;
+    state.neuralFailed=true;
+    failSpeechStream(voiceSilenceReason({status:state.neuralVoice,persona:"athena",failed:true}));
+  });
+  trackVoiceLevel();
+}
+function startSpeechStream(m){
+  stopMic();stopClip();
+  // Listening to a different answer while one is speaking stops
+  // the current stream first (the machine has no speaking->start).
+  if(state.speechStream==="speaking"&&state.speechMessage!==m) stopSpeech();
+  const replay=state.speechStream==="interrupted"&&state.speechMessage===m;
+  if(state.speechStream==="interrupted"&&!replay){
+    // A different message was chosen: dismiss the interrupted
+    // partial (the machine's only exit besides replay), then start.
+    state.speechStream=speechStreamTransition(state.speechStream,"owner_dismiss");
+    state.speechMessage=null;
+  }
+  const plan=speechChunkPlan({text:m.content,gatePassed:true,persona:"athena"});
+  if(!plan.speakable){info(plan.reason);return false;}
+  state.neuralFailed=false;
+  state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;
+  state.speechStream=speechStreamTransition(state.speechStream,replay?"owner_replay":"start");
+  renderSpeechStream();renderMessages();obelisk.refresh();
+  speakNextChunk();
+  // Unavailable Kokoro already ended the stream (with its reason
+  // shown) inside speakNextChunk; say so instead of claiming speech.
+  return state.speechStream==="speaking";
+}
+// The barge-in / owner-stop decision: synthesis stops now, the
+// partial answer is marked interrupted, the unspoken queue is
+// discarded, and nothing resumes silently — Listen on the same
+// message is an explicit owner replay that starts the answer over
+// (startSpeechStream's owner_replay path). Playback state is
+// cleared either way, so the goddess presence never claims
+// speaking once playback has stopped.
+function interruptSpeech(event){
+  const m=state.speechMessage;
+  const decision=speechBargeIn({spokenChunks:state.speechIndex,totalChunks:state.speechPlan?state.speechPlan.chunks.length:0});
+  neuralPlayer?.stop();
+  state.speaking=null;state.speechPlan=null;state.speechIndex=0;
+  state.speechStream=speechStreamTransition(state.speechStream,event);
+  if(event!=="barge_in"){state.speechMessage=null;}
+  info(decision.reason);
+  renderSpeechStream();renderMessages();obelisk.refresh();
+  return m;
+}
+function toggleSpeak(m){
+  if(state.speaking===m){
+    if(state.speechStream==="speaking"&&state.speechMessage===m){interruptSpeech("barge_in");return;}
+    neuralPlayer?.stop();state.speaking=null;renderMessages();obelisk.refresh();return;
+  }
+  if(m.mode!=="athena"){
+    // Aegis (or any non-Athena mode) has no text-reading voice:
+    // silent, with the reason shown, and any live Athena speech
+    // is left exactly as it was.
+    info(voiceSilenceReason({status:state.neuralVoice,persona:m.mode}));
+    return;
+  }
+  startSpeechStream(m);
+}
+// One signal drives lips, crown, filaments, halo and all six stars.
+// Clip playback and the live Kokoro queue never share a stale meter.
+let voiceLevelFrame=0, clipMeter=null;
+function clearVoiceLevel(){
+  cancelAnimationFrame(voiceLevelFrame);
+  voiceLevelFrame=0;
+  hero.dataset.voiceDriven="false";
+  hero.dataset.brightness="0";
+  body.style.setProperty("--athena-voice","0");
+}
+function trackVoiceLevel(){
+  if(voiceLevelFrame)return;
+  stopMic();
+  const step=()=>{
+    const live=state.speechStream==="speaking" && neuralPlayer;
+    if(!live&&!clipMeter){clearVoiceLevel();return;}
+    const audible=hero.dataset.live==="true" && !reduceMotion.matches &&
+      document.documentElement.dataset.motion==="running" && !state.aegisBlock;
+    const sound=audible?(live?neuralPlayer.sound():clipMeter()):null;
+    if(hero.dataset.voiceDriven!==String(audible))hero.dataset.voiceDriven=String(audible);
+    hero.dataset.brightness=String(sound?.bright??0);
+    body.style.setProperty("--athena-voice",mouthOpenness(sound?.rms??0).toFixed(3));
+    voiceLevelFrame=requestAnimationFrame(step);
+  };
+  voiceLevelFrame=requestAnimationFrame(step);
+}
+
+observeAthenaClip(audio=>{
+  if(!globalThis.AudioContext||reduceMotion.matches)return;
+  let context,finished=false;
+  try{
+    context=new AudioContext();
+    const analyser=context.createAnalyser();
+    const read=meter(analyser);
+    analyser.connect(context.destination);
+    context.createMediaElementSource(audio).connect(analyser);
+    const finish=()=>{
+      if(finished)return;
+      finished=true;
+      if(clipMeter===read){
+        clipMeter=null; clipPlaying=false;
+        if(state.speechStream!=="speaking")clearVoiceLevel();
+        syncPresence();
+      }
+      if(context.state!=="closed")void context.close().catch(()=>{});
+    };
+    audio.addEventListener("playing",()=>{
+      if(finished)return;
+      clipMeter=read;clipPlaying=true;syncPresence();trackVoiceLevel();
+    },{once:true});
+    for(const event of ["pause","ended","error"])audio.addEventListener(event,finish,{once:true});
+    void context.resume().catch(finish);
+    return finish;
+  }catch{ void context?.close().catch(()=>{}); }
+});
+function stopSpeech(){
+  stopClip();neuralPlayer?.stop();state.speaking=null;
+  // Keep the speech-stream state honest when a new send silences
+  // playback: a speaking stream is owner-stopped, an interrupted
+  // partial is dismissed — never left claiming a live state.
+  if(state.speechStream==="speaking") state.speechStream=speechStreamTransition(state.speechStream,"owner_stop");
+  else if(state.speechStream==="interrupted") state.speechStream=speechStreamTransition(state.speechStream,"owner_dismiss");
+  state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
+  renderSpeechStream();
+}
+function renderReasoning(){
+  $("reasoning-select").value=state.reasoning.level;
+}
+function renderToolPermissions(){
+  // HARNESS-GAP-TOOLS-2 settings UI: one select per declared tool,
+  // rendered from TOOLS so a new tool appears here automatically.
+  // The selects set the flags gateToolCall consults; writes and
+  // direct page reads still ask under Allow.
+  const box=$("tool-permissions");
+  if(!box) return;
+  box.replaceChildren();
+  for(const id of TOOL_IDS){
+    const row=document.createElement("div");row.className="reasoning-row tool-row";
+    const label=document.createElement("label");
+    label.htmlFor=`tool-perm-${id}`;label.textContent=TOOLS[id].label;
+    const select=document.createElement("select");
+    select.id=`tool-perm-${id}`;select.dataset.tool=id;
+    select.setAttribute("aria-label",`${TOOLS[id].label} permission`);
+    for(const permission of PERMISSIONS){
+      const option=document.createElement("option");
+      option.value=permission;option.textContent=permission[0].toUpperCase()+permission.slice(1);
+      select.appendChild(option);
+    }
+    select.value=state.toolPermissions[id];
+    select.addEventListener("change",event=>{
+      state.toolPermissions=saveToolPermissions({...state.toolPermissions,[id]:event.target.value});
+      renderToolPermissions();
+      obelisk.refresh();
+    });
+    row.append(label,select);box.appendChild(row);
+  }
+}
+async function runModelActionFromUi(action,targetId){
+  // HARNESS-GAP-MODELS-3 execution: the bridge re-plans the action
+  // against the CURRENT registry/status before invoking anything, so
+  // this handler passes live state, never the rendered row. A refusal
+  // is reported with its reason; an execution refreshes the status.
+  if(state.busy){const notice="Stop the current Qwen response before changing models.";info(notice);return notice;}
+  if(state.startingModel){const notice="Qwen is already loading.";info(notice);return notice;}
+  const activeModelId=activeModelIdFor(state.registry,state.model.model);
+  let plan;
+  try{
+    plan=await runModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId,action,targetId});
+  }catch(error){const notice=String(error?.message||error);info(notice);return notice;}
+  if(!plan.ok){info(plan.reason);renderModels();return plan.reason;}
+  if(plan.action==="select"&&plan.result) state.model=plan.result;
+  if(plan.action==="select"&&state.model.state==="not_installed"&&state.model.description) info(state.model.description);
+  void refreshStatus(true);
+  renderModels();
+  obelisk.refresh();
+}
+function renderModels(){
+  // HARNESS-GAP-MODELS-2 sidebar UI + HARNESS-GAP-MODELS-3 execution:
+  // render the catalogView rows for the bundled registry snapshot
+  // (ui/model-registry.json, a display projection of
+  // athena/models.json pinned by a repo test). Each action button is
+  // staged through planModelAction: executable actions (Use for the
+  // bundled model, Unload for the active model) render enabled and
+  // run the native start_qwen/stop_qwen commands via the bridge;
+  // everything else renders disabled with the honest reason (not
+  // bundled here, no download source, promotion eval-gated). Until
+  // the snapshot loads (or if it is unreadable) the section says so
+  // instead of guessing.
+  const box=$("model-catalog");
+  if(!box) return;
+  box.replaceChildren();
+  if(!state.registry){
+    const note=document.createElement("p");note.className="model-note";
+    note.textContent="Loading the bundled model catalogue…";
+    box.appendChild(note);return;
+  }
+  let rows;const activeModelId=activeModelIdFor(state.registry,state.model.model);
+  try{
+    rows=catalogView(state.registry,{platform,activeModelId,statusModelName:state.model.model});
+  }catch{
+    const note=document.createElement("p");note.className="model-note";
+    note.textContent="The bundled model catalogue is unreadable in this build.";
+    box.appendChild(note);return;
+  }
+  for(const row of rows){
+    const card=document.createElement("div");card.className="reasoning-row model-row";
+    const title=document.createElement("label");
+    title.textContent=row.name+(row.isActive?" · ACTIVE":"")+(row.isDefault?" · DEFAULT":"");
+    const meta=document.createElement("small");
+    meta.textContent=`${row.status} · ${row.tier} tier · ${row.size} ${row.quant} · ${row.licence||"licence unlisted"} · `
+      +(row.scores?`eval mean ${row.scores.mean} across ${row.scores.splits} splits`:"no eval scores logged");
+    card.append(title,meta);
+    for(const [key,label] of [["select","Use"],["unload","Unload"],["download","Download"],["promote","Make default"]]){
+      let plan=null;
+      try{plan=planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId,action:key,targetId:row.id});}catch{plan=null;}
+      const button=document.createElement("button");button.type="button";
+      button.className="model-action";
+      if(plan&&plan.ok){
+        button.disabled=false;
+        button.textContent=label;
+        button.title=key==="select"?"Load this model with the native runtime":"Unload the active model";
+        button.addEventListener("click",()=>void runModelActionFromUi(key,row.id));
+      }else{
+        const reason=plan?plan.reason:row.actions[key].reason;
+        button.disabled=true;
+        button.textContent=`${label} — ${reason}`;
+        button.title=reason;
+      }
+      card.appendChild(button);
+    }
+    // APP-PC-MODELS-1: a PC edition that is not bundled says where its
+    // file comes from, and offers the native picker to choose it.
+    const pc=platform==="windows"&&state.pcModels.find(m=>m.id===row.id&&!m.bundled);
+    if(pc){
+      const where=document.createElement("small");
+      where.textContent=pc.source==="owner_file"
+        ?`Your file: ${pc.file}`
+        :`Not on this PC yet. Choose its GGUF file, or put ${pc.expected_file} in Athena's models folder.`;
+      const choose=document.createElement("button");choose.type="button";choose.className="model-action";
+      choose.textContent=pc.source==="owner_file"?"Choose a different file…":"Choose file…";
+      choose.title=`Pick the ${pc.model} GGUF file on this PC`;
+      choose.addEventListener("click",async()=>{
+        try{state.pcModels=await choosePcModelFile(row.id);}catch(error){info(String(error?.message||error));}
+        renderModels();
+      });
+      card.append(where,choose);
+    }
+    box.appendChild(card);
+  }
+}
+async function loadRegistry(){
+  // The snapshot ships as a same-origin app asset; any failure leaves
+  // state.registry null and renderModels keeps its honest note.
+  try{
+    const response=await fetch("./model-registry.json");
+    if(!response.ok) return;
+    state.registry=await response.json();
+    obelisk.refresh();
+  }catch{ /* preview hosts without the asset keep the loading note */ }
+  if(platform==="windows") try{state.pcModels=await listPcModels();}catch{state.pcModels=[];}
+  renderModels();
+}
+// ATHENA-ALIVE-1: her greeting, the Memory panel, and persistence.
+function renderGreeting(){
+  const kept=state.threads.find(t=>t.messages.length&&t!==current());
+  const plan=greetingPlan({now:new Date(),lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
+    memoryCount:state.memory.length,modelState:state.startingModel?"starting":state.model.state,
+    ownerName:ownerNameFromNotes(state.memory)});
+  $("athena-greeting-line").textContent=plan.line;
+  const now=new Date();
+  const brief=briefPlan({now,lastBriefDay:state.lastBriefDay,reminders:state.reminders,
+    followUps:openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed})});
+  // The daily brief already names today's reminders; do not say it twice.
+  const reminders=brief.daily&&remindersToday(state.reminders,now).length?"":reminderGreeting(state.reminders,now);
+  $("athena-greeting-detail").textContent=[plan.detail,reminders].filter(Boolean).join(" ");
+  renderBrief(brief);
+}
+// ATHENA-PROACTIVE-2: her daily brief and the questions she left open.
+function renderBrief(brief){
+  const box=$("athena-brief"),list=$("athena-follow-ups");
+  box.hidden=!brief.lines.length;
+  $("athena-brief-heading").textContent=brief.heading;
+  $("athena-brief-lines").textContent=brief.lines.join(" ");
+  list.replaceChildren();
+  for(const f of brief.followUps){
+    const li=document.createElement("li");
+    const text=document.createElement("span");
+    const title=document.createElement("strong");title.textContent=f.title;
+    text.append(title,document.createTextNode(": “"+f.question+"”"));
+    const resume=document.createElement("button");resume.type="button";resume.textContent="Pick it up";
+    resume.setAttribute("aria-label","Pick up the chat: "+f.title);
+    resume.addEventListener("click",()=>{
+      if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
+      const t=state.threads.find(x=>x.id===f.threadId);if(t&&!state.pendingSend&&!state.busy)selectConversation(t);
+    });
+    const dismiss=document.createElement("button");dismiss.type="button";dismiss.textContent="Dismiss";
+    dismiss.setAttribute("aria-label","Dismiss the follow-up for: "+f.title);
+    dismiss.addEventListener("click",()=>{
+      state.followUpsDismissed.add(f.key);
+      if(!saveDismissed(state.followUpsDismissed))info("This device would not save that. The follow-up returns next launch.");
+      renderGreeting();
+    });
+    li.append(text,resume,dismiss);list.append(li);
+  }
+}
+function renderMemory(){
+  $("memory-count").textContent=String(state.memory.length);
+  const list=$("memory-list");list.replaceChildren();
+  for(const note of [...state.memory].reverse()){
+    const li=document.createElement("li");
+    const text=document.createElement("span");text.textContent=note.text;
+    const forget=document.createElement("button");forget.type="button";forget.textContent="Forget";
+    forget.setAttribute("aria-label","Forget: "+note.text);
+    forget.addEventListener("click",()=>{state.memory=state.memory.filter(n=>n!==note);persistMemory();});
+    li.append(text,forget);list.append(li);
+  }
+  $("memory-empty").hidden=state.memory.length>0;
+  const now=new Date(),reminderList=$("reminder-list");reminderList.replaceChildren();
+  for(const reminder of state.reminders){
+    const li=document.createElement("li");
+    const text=document.createElement("span");text.textContent=dueLabel(new Date(reminder.due),now)+": "+reminder.text;
+    const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";
+    cancel.setAttribute("aria-label","Cancel reminder: "+reminder.text);
+    cancel.addEventListener("click",()=>{state.reminders=state.reminders.filter(r=>r!==reminder);persistReminders();});
+    li.append(text,cancel);reminderList.append(li);
+  }
+  $("reminder-empty").hidden=state.reminders.length>0;
+  $("memory-forget-all").disabled=state.memory.length===0;
+  $("history-heading").textContent=state.keepConversations?"CHATS":"THIS SESSION";
+  el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
+  $("storage-disclosure").textContent=state.keepConversations
+    ?"Chat history is saved on this device. Drafts stay in this session."
+    :"Conversations are cleared when the app closes.";
+  $("keep-conversations").checked=state.keepConversations;
+  $("memory-keep-hint").textContent=state.keepConversations
+    ?"On: conversations are kept on this device. Turning this off erases them."
+    :"Off: conversations are cleared when the app closes.";
+  $("about-chat-storage").textContent=state.keepConversations?"Kept on this device":"Memory only · cleared on exit";
+  if(state.keepConversations&&state.historyProblem){
+    // Only a storage failure can read differently next launch; damaged
+    // or newer data pauses until it is erased, and say so plainly.
+    const p=state.historyProblem;
+    $("storage-disclosure").textContent=p==="existing"
+      ?"Saving paused. Saved chats from before were found."
+      :p==="unavailable"?"Saving paused. Saved chats could not be read this time."
+      :"Saving paused. Some saved chats could not be read.";
+    $("memory-keep-hint").textContent=p==="existing"
+      ?"Saving paused so this session cannot overwrite them. Reopen the app to load them. Turning this off erases saved chats."
+      :p==="unavailable"?"Saving paused to protect existing chats. Reopen the app to retry. Turning this off erases saved chats."
+      :"Saving stays paused to protect existing chats; reopening cannot repair them. Turning this off erases saved chats and lets saving start again.";
+    $("about-chat-storage").textContent="Saving paused";
+  }
+  renderUnsavableChat();
+  renderNoticeHint();
+}
+function persistMemory(){
+  if(!saveMemory(state.memory)) info("Memory changes are temporary. Previously saved notes may return when you reopen Athena.");
+  renderMemory();renderGreeting();
+}
+function persistReminders(){
+  if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
+  syncReminderNotices();
+  renderMemory();renderGreeting();
+}
+// ATHENA-NOTICE-1: hand the native side the schedule of open reminders
+// when the owner opted in; an empty list cancels any pending notice.
+function syncReminderNotices(){
+  if(!nativeAvailable())return;
+  const notices=noticeSchedule(state.reminders,{enabled:state.reminderNotices,now:new Date()});
+  // The opt-in is recorded natively first: the schedule command alone
+  // never turns notices on.
+  setReminderNoticesEnabled(state.reminderNotices)
+    .then(()=>scheduleReminderNotices(notices))
+    .then(outcome=>{state.noticesScheduled=state.reminderNotices&&outcome?outcome.scheduled:null;state.noticesPermission=state.reminderNotices&&outcome?outcome.permission:null;renderNoticeHint();})
+    .catch(()=>{state.noticesScheduled=null;state.noticesPermission=null;if(state.reminderNotices)info("Athena could not schedule system notifications. Reminders still appear in the chat.");});
+}
+function renderNoticeHint(){
+  $("reminder-notices").checked=state.reminderNotices;
+  $("reminder-notices").disabled=!nativeAvailable();
+  $("reminder-notices-hint").textContent=noticeHint({enabled:state.reminderNotices,native:nativeAvailable(),scheduled:state.noticesScheduled,permission:state.noticesPermission});
+}
+// COMPOSER-DRAFT-PERSIST-1: the composer is the live draft. Every code
+// path that changes it (typing, suggestions, dialogs, the clear button)
+// ends at the textarea, so the thread's draft is synced from it while
+// typing (debounced) and again at the close/background save triggers —
+// a reload or a crash then restores what was actually on screen. While
+// an edit is open the textarea holds the edited message, not the draft
+// (the draft is the edit's stash), so an edit never syncs.
+function syncComposerDraft(){
+  const t=current();
+  if(t&&!state.editing)t.draft=el.prompt.value;
+}
+let draftSaveTimer=null;
+function scheduleDraftSave(){
+  syncComposerDraft();
+  if(draftSaveTimer)clearTimeout(draftSaveTimer);
+  draftSaveTimer=setTimeout(()=>{draftSaveTimer=null;persistConversations();},500);
+}
+function persistConversations(completed=false){
+  // A background/close event may fire during a turn or edit. Keep the last
+  // committed history until the reply passes the output gate.
+  if(!state.keepConversations||(state.busy&&!completed))return;
+  // Do not overwrite an unreadable or newer store on visibilitychange.
+  if(state.historyProblem)return;
+  const result=saveConversations(state.threads,undefined,Date.now(),state.memoryOnlyChatIds);
+  state.unsavableChatIds=result.problem==="oversized"?result.oversizedIds||[]:[];
+  // A store that stopped being readable mid-session arms the same
+  // pause as boot, so no later save can overwrite it either.
+  if(result.problem&&result.problem!=="oversized")state.historyProblem=result.problem;
+  // Return the notice as well as showing it: a caller that writes its
+  // own final notice (turn timings) must fold this in, not erase it.
+  const notice=result.problem==="oversized"
+    ?"Saving paused: a chat is too large to save. Previously saved chats are unchanged. Open Memory to keep that chat in memory only."
+    :result.problem?"Saving paused to protect saved chats that could not be read."
+    :!result.saved?"This device would not save the conversation. It lasts until the app closes."
+    :result.omitted?`Kept the newest ${result.kept} conversations on this device; ${result.omitted} older ones were left out to stay within storage limits.`
+    :null;
+  if(notice)info(notice);
+  return notice;
+}
+function blockingChat(){
+  return (state.unsavableChatIds||[]).map(id=>state.threads.find(t=>t.id===id)).find(Boolean)||null;
+}
+function renderUnsavableChat(){
+  const hint=$("unsavable-chat-hint"),button=$("unsavable-chat-memory-only");
+  // Recovery applies only to the unsavable-chat case: a damaged or
+  // newer store keeps its own pause and offers no way around it.
+  const chat=state.keepConversations&&!state.historyProblem?blockingChat():null;
+  const memoryOnly=state.keepConversations&&!state.historyProblem?state.memoryOnlyChatIds.size:0;
+  button.hidden=!chat;
+  hint.hidden=!chat&&!memoryOnly;
+  hint.textContent=chat
+    ?`Saving paused: “${chat.title}” is too large to save on this device. Previously saved chats are unchanged. Keep it in memory only to save the other chats; it will be cleared when the app closes.`
+    :memoryOnly?`${memoryOnly} chat${memoryOnly===1?" is":"s are"} kept in memory only for this session and will be cleared when the app closes.`:"";
+}
+function keepBlockingChatInMemoryOnly(){
+  if(!state.keepConversations||state.historyProblem)return;
+  const chat=blockingChat();
+  if(!chat)return;
+  state.memoryOnlyChatIds.add(chat.id);
+  state.unsavableChatIds=state.unsavableChatIds.filter(id=>id!==chat.id);
+  // Resume saving the rest at once; a second unsavable chat re-refuses
+  // and is named next, and a busy turn saves when it completes.
+  const notice=state.busy?null:persistConversations();
+  if(!notice)info("That chat stays in memory only for this session and will be cleared when the app closes.");
+  renderMemory();
+}
+// A memory command is answered by the app's memory store, never sent to
+// Qwen, so it works even before the model has loaded.
+// A refused request must never become a chat title, search result, saved
+// conversation or input to the next model turn. Leave it editable only.
+function rejectLocalCommand(plan,t,options){
+  if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
+  if(options.failureDraft!==undefined)el.prompt.value=options.failureDraft;
+  else if(options.keepDraft!==undefined)el.prompt.value=options.keepDraft;
+  t.draft=el.prompt.value;
+  if(plan.reason==="aegis"||plan.reason==="secret"){
+    stopSpeech();
+    state.aegisBlock=Date.now();
+    if(state.voice.autoSpeak)playClip("aegisBlocked");
+  }
+  renderAll();
+  info(plan.reply);
+}
+function handleMemoryCommand(command,content,t,options={}){
+  const mode="athena";
+  let reply;
+  if(command.action==="remember"){
+    const plan=planRemember(state.memory,command.note,{findings:screenInput(command.note)});
+    if(!plan.ok)return rejectLocalCommand(plan,t,options);
+    state.memory=plan.notes;reply=plan.reply;
+  }else if(command.action==="forget"){
+    const plan=planForget(state.memory,command.query);state.memory=plan.notes;reply=plan.reply;
+  }else if(command.action==="forget_all"){
+    const plan=planForgetAll(state.memory);state.memory=plan.notes;reply=plan.reply;
+  }else reply=recallReply(state.memory);
+  state.aegisBlock=0;
+  if(!heroEntered){heroEntered=true;syncGoddessForm();}
+  t.messages.push({role:"user",content,mode,ts:new Date()});
+  const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
+  t.messages.push(message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistMemory();persistConversations();
+  if(state.voice.autoSpeak) startSpeechStream(message);
+  renderAll();scrollToLatest();
+}
+// ATHENA-PROACTIVE-1: reminder commands are answered by the app's own
+// reminder store with the exact time it understood, never by Qwen.
+function handleReminderCommand(command,content,t,options={}){
+  const mode="athena",now=new Date();
+  let reply;
+  if(command.action==="set"){
+    const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now});
+    if(!plan.ok)return rejectLocalCommand(plan,t,options);
+    state.reminders=plan.reminders;reply=plan.reply;
+  }else if(command.action==="cancel"){
+    const plan=planCancel(state.reminders,command.query,now);state.reminders=plan.reminders;reply=plan.reply;
+  }else if(command.action==="cancel_all"){
+    const plan=planCancelAll(state.reminders);state.reminders=plan.reminders;reply=plan.reply;
+  }else reply=listReply(state.reminders,now);
+  state.aegisBlock=0;
+  if(!heroEntered){heroEntered=true;syncGoddessForm();}
+  t.messages.push({role:"user",content,mode,ts:now});
+  const message={role:"assistant",content:reply,mode,ts:new Date(),source:"reminder"};
+  t.messages.push(message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistReminders();persistConversations();
+  if(state.voice.autoSpeak) startSpeechStream(message);
+  renderAll();scrollToLatest();
+}
+// Her first unprompted act: when a reminder comes due she speaks up in
+// the open conversation. Only while the app is open; one that fell due
+// while it was closed is delivered on the next launch and says so. A
+// reply in progress is never interrupted; the next check picks it up.
+function deliverDueReminders(){
+  if(state.busy||!state.reminders.length)return;
+  const now=new Date();
+  const {due,waiting}=takeDue(state.reminders,now);
+  if(!due.length)return;
+  const t=current();if(!t)return;
+  if(!heroEntered){heroEntered=true;syncGoddessForm();}
+  let first=null;
+  for(const reminder of due){
+    const message={role:"assistant",content:deliveryReply(reminder,now),mode:"athena",ts:now,source:"reminder"};
+    t.messages.push(message);first??=message;
+  }
+  if(t.title==="New conversation")t.title="Reminder";
+  state.reminders=waiting;
+  persistReminders();persistConversations();
+  if(state.voice.autoSpeak&&first) startSpeechStream(first);
+  renderAll();scrollToLatest();
+}
+// PHONE-SPEED-1: pace the living figure (goddess-living.mjs) so the
+// phone's CPU, GPU and thermal budget go to Qwen while she answers.
+function syncHeroPace(){
+  const fps=heroFrameRate({platform,busy:state.busy});
+  if(fps){if(hero.dataset.fps!==String(fps))hero.dataset.fps=String(fps);}
+  else if("fps" in hero.dataset)delete hero.dataset.fps;
+}
+function renderAll(){syncHeroPace();renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderToolPermissions();renderModels();renderShared();}
+function closeMenu(restoreFocus=false){
+  const wasOpen=body.classList.contains("menu-open");
+  body.classList.remove("menu-open");
+  el.menu.setAttribute("aria-expanded","false");
+  el.menu.setAttribute("aria-label","Open workspace menu");
+  el.backdrop.hidden=true;
+  el.main.inert=false;
+  if(wasOpen&&restoreFocus&&mobileLayout.matches) el.menu.focus();
+}
+function selectConversation(thread){
+  stopSpeech();
+  if(state.editing)cancelEdit(false);
+  const previous=current();
+  if(previous){
+    previous.draft=el.prompt.value;
+    previous.scrollTop=el.workspace.scrollTop;
+    previous.followLatest=nearLatest();
+  }
+  state.selectedId=thread.id;
+  el.prompt.value=thread.draft;
+  renderAll();
+  if(thread.followLatest) scrollToLatest();
+  else el.workspace.scrollTop=thread.scrollTop??0;
+  updateLatestControl();
+  const wasOpen=body.classList.contains("menu-open");
+  closeMenu();
+  if(wasOpen) $("conversation").focus({preventScroll:true});
+}
+function newConversation(focusPrompt=true){
+  if(state.pendingSend){info("Wait for the pending message before starting a session.");return;}
+  if(state.busy){info("Stop Qwen generation before starting a new conversation.");return;}
+  const t={id:identity(),title:"New conversation",messages:[],draft:""};
+  state.threads.unshift(t);
+  selectConversation(t);
+  if(focusPrompt) el.prompt.focus({preventScroll:true});
+}
+// APP-LOAD-FAST-1 (2026-12-10): while Qwen loads, readiness is checked
+// often (one loopback /health call), so she is usable the moment the
+// model is in memory instead of up to 2.3 s later. A message asked
+// while she loads waits in the composer and sends itself when she is
+// ready. It is never dropped silently: a failed load says so and
+// leaves the draft in place.
+const STARTING_POLL_MS=750,IDLE_POLL_MS=12000;
+function flushPendingSend(){
+  if(!state.pendingSend||state.busy||document.hidden)return;
+  if(!queuedDraftMatches()){cancelQueuedAsk();renderComposer();return;}
+  if(state.model.state==="ready"){state.pendingSend=false;renderComposer();sendComposerMessage();}
+  else if(state.model.state!=="starting"&&!state.startingModel){
+    state.pendingSend=false;renderComposer();
+    info("Qwen could not finish loading, so your message was not sent. Your draft is ready to edit or send again.");
+  }
+}
+async function refreshStatus(force=false){
+  if((document.hidden&&!force)||state.loading||state.startingModel||state.busy)return;
+  state.loading=true;
+  try{state.model=await getQwenStatus();state.lastStatusAt=Date.now();}
+  catch(error){state.model={...state.model,state:"error",description:String(error)};}
+  finally{
+    state.loading=false;renderStatus();renderModels();
+    clearTimeout(state.poll);
+    state.poll=setTimeout(()=>void refreshStatus(),state.model.state==="starting"?STARTING_POLL_MS:IDLE_POLL_MS);
+    flushPendingSend();
+  }
+}
+async function startModel(){
+  if(state.model.state==="ready"||state.model.state==="starting"||state.loading||state.startingModel)return;
+  state.startingModel=true;
+  clearTimeout(state.poll);
+  renderStatus();
+  try{state.model=await startQwen();}
+  catch(error){state.model={...state.model,state:"error",description:String(error)};}
+  finally{state.startingModel=false;renderStatus();}
+  if(state.model.state==="error"){state.poll=setTimeout(()=>void refreshStatus(),IDLE_POLL_MS);flushPendingSend();}
+  else await refreshStatus(true);
+}
+// Explicit owner shortcuts only (ported from PR #176). Opening a dialog
+// never approves a request; runner tools still go through manual review.
+function openOwnerTool(content){
+  const match=matchOwnerTool(content);
+  if(!match)return false;
+  const command=match[1].toLowerCase(),value=(match[2]||"").trim();
+  const clearCommand=()=>{el.prompt.value="";scheduleDraftSave();renderComposer();};
+  const runner={web:"web_fetch",weather:"get_weather"}[command];
+  if(runner){
+    const tool=READY_TOOLS.find(item=>item.runner===runner);
+    if(!tool){info("This tool is unavailable in this build.");return true;}
+    if(command==="web"&&value){
+      let url;
+      try{url=new URL(value);}catch{}
+      if(!url||!/^https:\/\//i.test(value)||url.username||url.password||/[\s\\]/.test(value)||value.length>2048){
+        info("Use /web followed by one HTTPS address without login details.");return true;
+      }
+    }
+    if(command==="weather"&&(value.length>120||/[\r\n]/.test(value))){
+      info("Use /weather followed by a US city and state.");return true;
+    }
+    if(!showManual(tool,value))info("A tool is still running.");
+    else clearCommand();
+  }else{
+    if(value){info("Use /"+command+" by itself to open the picker.");return true;}
+    const id={photos:"nav-photos",files:"nav-files",sessions:"find-conversations"}[command];
+    const target=READY_TOOLS.some(item=>item.target===id)&&$(id);
+    if(!target||target.disabled||target.hidden)info("This control is unavailable on this device.");
+    else {clearCommand();target.click();}
+  }
+  return true;
+}
+function matchOwnerTool(content){
+  return /^\/(web|weather|photos|files|sessions)(?:\s+([\s\S]*))?$/i.exec(content);
+}
+async function sendMessage(options={}){
+  const fromComposer=composerSend;composerSend=false;
+  const draft=el.prompt.value;
+  const content=draft.trim();
+  if(!content||state.busy||state.pendingSend)return;
+  if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
+  const reminderCommand=parseReminderCommand(content,new Date());
+  if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
+  const memoryCommand=parseMemoryCommand(content);
+  if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  if(state.model.state!=="ready"){
+    if(modelLoading()&&!Object.keys(options).length){
+      state.pendingSend={thread:current(),draft};
+      renderComposer();
+      info("Queued until Qwen is ready. Edit the draft or choose Cancel to stop it.");
+      return;
+    }
+    info("Load the included Qwen model first. No cloud fallback is available.");return;
+  }
+  const t=current();if(!t)return;
+  // ATHENA-RECAP-1: a recap still being written yields to the owner:
+  // cancel it (it is retried after this reply) and answer now.
+  if(state.recapping){
+    state.busy=true;
+    try{await cancelQwen();}catch{}
+    try{await state.recapping;}catch{}
+    state.busy=false;
+  }
+  if(!heroEntered){heroEntered=true;syncGoddessForm();}
+  const mode=state.mode;
+  // An edit-send (replaceTail) builds its context from the kept prefix
+  // only: the old pair is still in the transcript, but it is not part
+  // of this ask, and a recap covering it no longer applies.
+  const baseMessages=options.replaceTail?t.messages.slice(0,options.replaceTail.index):t.messages;
+  const recap=validRecap(baseMessages,t.recap);
+  const plan=prepareRecentMessages(baseMessages,content,{reserveTokens:recap?RECAP_RESERVE_TOKENS:0,contextTokens:state.model.context_tokens});
+  const notice=recapNotice(plan,recap);
+  // Validate before changing the transcript or clearing the editable draft.
+  const continuity={memory:memoryPromptNotes(state.memory,{query:content,context:baseMessages.slice(-8).map(m=>m.content)}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
+  try{validateRequest(mode,plan.messages,state.reasoning.level,continuity);}
+  catch(error){
+    if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
+    if(options.restoreOnFailure||options.replaceTail){el.prompt.value=options.failureDraft??options.keepDraft??"";t.draft=el.prompt.value;renderAll();}
+    info(String(error)+" Your draft is ready to edit.");return;
+  }
+  stopSpeech();
+  const id=++state.requestSeq;
+  state.busy=true;syncHeroMotion();syncMotion();
+  let recapAfter=null,tailReplaced=false;
+  const userMessage={role:"user",content,mode,ts:new Date()};
+  const proposal=proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
+  if(proposal) userMessage.memoryProposal={...proposal,state:"open"};
+  t.messages.push(userMessage);
+  t.draft="";
+  startProgress(t,mode);
+  state.progress.draft="";
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
+  scrollToLatest();
+  info("Qwen is reasoning on your own device…");
+  try{
+    // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
+    // allow. Search is available across topics when web access is enabled.
+    state.agentCancelled=false;
+    const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny";
+    // Retain the phone intent optimization when web fetching is disabled.
+    const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
+    const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
+    const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools);
+    const exchanges=[],steps=[];
+    let answer;
+    for(let step=0;;step++){
+      if(state.agentCancelled)throw new Error("Generation cancelled");
+      const offer=agentOn&&canContinueAgent(exchanges);
+      const work=agentWindow(plan.messages,exchanges);
+      setActivity(step?"Writing her answer from what she read":"");
+      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,continuity});
+      if(id!==state.requestSeq)return;
+      if(!answer.tool_call)break;
+      if(!offer)throw new Error("Athena requested another tool after this turn ended.");
+      state.progress.draft="";
+      const question=step===0?content:"";
+      const decision=planAgentToolCall(answer.tool_call,state.toolPermissions,question);
+      const entry={label:decision.label||"An unreadable tool request",state:"running"};
+      steps.push(entry);state.progress.steps=steps;
+      let outcome;
+      if(!decision.ok){outcome={ok:false,text:decision.reason};entry.state=decision.denied?"denied":"refused";entry.summary=decision.reason;}
+      else{
+        let approved=false;
+        if(decision.decision==="ask"){
+          entry.state="ask";setActivity("Waiting for your approval");
+          approved=await askApproval(entry,decision.preview);
+          if(id!==state.requestSeq)return;
+          if(state.agentCancelled)throw new Error("Generation cancelled");
+        }
+        if(decision.decision==="ask"&&!approved){
+          outcome={ok:false,text:"The owner did not allow this step. Answer without it, and say what you could not check."};
+          entry.state="declined";
+        }else{
+          entry.state="running";setActivity(decision.label);renderMessages();
+          outcome=await runAgentTool(agentInvoke,decision,approved,state.toolPermissions,question);
+          if(id!==state.requestSeq)return;
+          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
+        }
+      }
+      renderMessages();scrollToLatest();
+      if(!AGENT_TOOL_NAMES.includes(answer.tool_call.name))throw new Error(decision.reason);
+      exchanges.push({call:answer.tool_call,text:outcome.text,state:entry.state});
+    }
+    const stats=replyStats(answer.stats);
+    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(stats?{stats}:{})};
+    t.messages.push(reply);
+    if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
+    state.aegisBlock=0;
+    if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(content);
+    const saveNotice=persistConversations(true);
+    const followLatest=nearLatest();
+    renderAll();
+    if(followLatest) scrollToLatest();
+    info([notice,formatTurnTimings(answer.timings),saveNotice].filter(Boolean).join(" "));
+    // Auto-speak is Athena-only: Aegis is never spoken unbidden
+    // (docs/VOICE.md — Aegis speaks verdicts, and stays visual here).
+    // It starts after the timings notice so a Kokoro silence reason
+    // is the notice left standing, never overwritten by it.
+    if(state.voice.autoSpeak&&mode==="athena"){
+      // APP-FACE-2 slice 2: auto-speak streams through the same
+      // speech-stream plan as Listen (startSpeechStream above).
+      startSpeechStream(reply);
+    }
+    recapAfter=t;
+  }catch(error){
+    if(id!==state.requestSeq)return;
+    if(t.messages.at(-1)===userMessage)t.messages.pop();
+    // A failed edit (replaceTail) has nothing to restore: the old pair
+    // never left the transcript; only the edited words go back as draft.
+    // Past the splice (tailReplaced) the replacement already happened:
+    // the new pair stays and the composer returns to the owner's stash.
+    if(options.replaceTail&&tailReplaced){
+      t.draft=options.keepDraft??"";
+      el.prompt.value=t.draft;
+    }else if(options.replaceTail){
+      t.draft=options.failureDraft??options.keepDraft??"";
+      el.prompt.value=t.draft;
+    }else if(options.restoreOnFailure){
+      // A failed Regenerate keeps the answer the owner already had.
+      t.messages.push(...options.restoreOnFailure);
+      t.draft=options.failureDraft??options.keepDraft??"";
+      el.prompt.value=t.draft;
+    }else{
+      t.draft=draft;
+      el.prompt.value=draft;
+    }
+    const message=String(error);
+    // Aegis delivers his own verdict, in his own cast voice, when
+    // the user has voice on. The words stay laconic by design.
+    if(message.includes("Aegis blocked this message")){
+      // APP-UI-OVERALL-2: the block also raises his card in the
+      // Inspector (the still's blocked layout) until dismissed.
+      state.aegisBlock=Date.now();
+      if(state.voice.autoSpeak) playClip("aegisBlocked");
+    }
+    info(message+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
+    if(/Qwen did not respond|not started|could not start/i.test(message)){
+      state.model={...state.model,state:"error",description:message};
+    }
+  }finally{
+    stopProgress();
+    if(state.approval)resolveApproval(false);
+    setActivity("");
+    state.busy=false;syncHeroMotion();syncMotion();
+    deliverDueReminders();
+    const followLatest=nearLatest();
+    renderAll();
+    if(followLatest) scrollToLatest();
+    if(!mobileLayout.matches&&document.activeElement===body) el.prompt.focus({preventScroll:true});
+    // The periodic poll may have fired while busy and returned early.
+    // Restart it after every response so runtime status cannot go stale.
+    clearTimeout(state.poll);
+    void refreshStatus(true);
+    if(recapAfter) refreshRecap(recapAfter);
+  }
+}
+
+// ATHENA-RECAP-1: after a reply, bring her recap up to date with the
+// messages that left the window (ui/conversation-recap.mjs). Runs
+// quietly while the owner reads; a new message cancels it.
+function refreshRecap(t){
+  if(state.recapping||state.busy||!nativeAvailable()||state.model.state!=="ready")return;
+  const omitted=prepareRecentMessages(t.messages,"",{reserveTokens:RECAP_RESERVE_TOKENS,contextTokens:state.model.context_tokens}).omittedMessages;
+  const plan=recapPlan(t.messages,t.recap,omitted);
+  if(!plan)return;
+  state.recapping=(async()=>{
+    try{
+      const next=applyRecap(t.messages,plan,await recapConversation(plan.previous,plan.messages));
+      if(next) t.recap=next;
+    }catch{
+      // Cancelled, refused or failed: the chat keeps working on its
+      // recent turns, and the notice says so on the next send.
+    }finally{state.recapping=null;}
+  })();
+}
+
+$("new-chat").addEventListener("click",()=>newConversation());
+$("suggestions").addEventListener("click",event=>{
+  const btn=event.target.closest("[data-prompt]");if(!btn)return;
+  el.prompt.value=btn.dataset.prompt;scheduleDraftSave();renderComposer();el.prompt.focus();
+});
+el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();});
+el.prompt.addEventListener("focus",()=>syncPresence());
+el.prompt.addEventListener("blur",()=>syncPresence());
+el.prompt.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&state.editing&&!event.isComposing){event.preventDefault();event.stopPropagation();cancelEdit(true);return;}
+  if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){
+    event.preventDefault();el.form.requestSubmit();
+  }
+});
+el.form.addEventListener("submit",event=>{event.preventDefault();submitPrompt();});
+el.clear.addEventListener("click",()=>{el.prompt.value="";scheduleDraftSave();renderComposer();el.prompt.focus();});
+el.cancel.addEventListener("click",async()=>{
+  if(state.pendingSend){cancelQueuedAsk();renderComposer();el.prompt.focus();return;}
+  el.cancel.disabled=true;
+  state.agentCancelled=true;
+  if(state.approval)resolveApproval(false);
+  try{info("Stopping the Qwen generation…");await cancelQwen();}
+  catch(error){info(String(error));}
+  finally{el.cancel.disabled=false;}
+});
+el.statusAction.addEventListener("click",()=>void startModel());
+$("nav-conversations").addEventListener("click",()=>{closeMenu();$("conversation").focus();});
+el.find.addEventListener("click",openSearch);
+$("session-new").addEventListener("click",()=>{
+  if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
+  el.searchDialog.close();
+  newConversation();
+});
+$("search-close").addEventListener("click",()=>el.searchDialog.close());
+el.searchQuery.addEventListener("input",renderSearch);
+el.searchQuery.addEventListener("keydown",event=>{
+  if(event.key==="Enter"&&!event.isComposing){
+    event.preventDefault();
+    el.searchResults.querySelector("button")?.click();
+  }
+});
+$("open-photos").addEventListener("click",()=>$("nav-photos").click());
+$("read-aloud").addEventListener("click",()=>{
+  if(state.speechStream==="speaking"){interruptSpeech("barge_in");return;}
+  $("nav-voice").click();
+});
+$("voice-in").addEventListener("click",toggleVoiceIn);
+$("vision-look").addEventListener("click",invokeVisionLook);
+$("nav-voice").addEventListener("click",()=>{
+  closeMenu();
+  // Turning voice ON needs Kokoro; turning it off always works,
+  // even when a stored on-choice meets a device without her voice.
+  if(!voiceAvailable()&&!state.voice.autoSpeak){
+    info(voiceSilenceReason({status:state.neuralVoice,persona:"athena"}));return;
+  }
+  state.voice=saveVoiceSettings({...state.voice,autoSpeak:!state.voice.autoSpeak});
+  renderVoice();
+  if(state.voice.autoSpeak && state.speechStream==="speaking"){
+    // Keep the current answer in control of both sound and lip motion.
+    info("Voice on. Athena will read future answers aloud.");
+  }else if(state.voice.autoSpeak){
+    // Athena confirms in her own cast clip. A clip that cannot
+    // play stays silent with this visible notice — the line is
+    // never handed to another voice.
+    const clipNotice="Voice on. Athena will read her answers aloud in her Kokoro voice; the confirmation clip could not play.";
+    const clip=playClip("athenaVoiceOn",{onError:()=>info(clipNotice)});
+    if(!clip.ok) info(clipNotice);
+  }else{stopSpeech();renderMessages();}
+  obelisk.refresh();
+});
+$("reasoning-select").addEventListener("change",event=>{
+  state.reasoning=saveReasoningSettings({level:event.target.value});
+  renderReasoning();renderStatus();
+  info(state.reasoning.level==="default"
+    ?"Reasoning: model default."
+    :"Reasoning: "+REASONING_LABELS[state.reasoning.level]+" — applies to your next message.");
+});
+$("nav-model").addEventListener("click",()=>{closeMenu();el.dialog.showModal();});
+$("info-button").addEventListener("click",()=>el.dialog.showModal());
+$("dialog-close").addEventListener("click",()=>el.dialog.close());
+$("about-done").addEventListener("click",()=>el.dialog.close());
+el.menu.addEventListener("click",()=>{
+  if(!mobileLayout.matches) return;
+  if(body.classList.contains("menu-open")){closeMenu(true);return;}
+  body.classList.add("menu-open");
+  el.menu.setAttribute("aria-expanded","true");
+  el.menu.setAttribute("aria-label","Close workspace menu");
+  el.backdrop.hidden=false;
+  el.main.inert=true;
+  // New chat is below the model list. Start at the visible workspace links.
+  $("workspace-menu").scrollTop=0;
+  $("nav-all-objects").focus({preventScroll:true});
+});
+el.backdrop.addEventListener("click",()=>closeMenu(true));
+el.workspace.addEventListener("scroll",updateLatestControl,{passive:true});
+el.jumpLatest.addEventListener("click",()=>{
+  $("conversation").focus({preventScroll:true});
+  scrollToLatest();
+});
+window.addEventListener("resize",updateLatestControl);
+mobileLayout.addEventListener("change",()=>closeMenu());
+document.addEventListener("keydown",event=>{
+  if(event.defaultPrevented||event.isComposing||document.querySelector("dialog[open]")) return;
+  if((event.ctrlKey||event.metaKey)&&!event.altKey){
+    if(event.key.toLowerCase()==="n"){
+      event.preventDefault();newConversation();
+    }
+    if(event.key.toLowerCase()==="f"&&!state.busy){
+      event.preventDefault();openSearch();
+    }
+  }
+  if(event.key==="Escape"){
+    // An open edit is cancelled by Esc outside the composer (the
+    // composer's own handler covers the composer and stops
+    // propagation). A handler that already claimed this Esc keeps
+    // precedence via the defaultPrevented guard above. One Esc does
+    // one thing: the menu is not also closed on this press.
+    if(state.editing){event.preventDefault();cancelEdit(true);return;}
+    if(state.pendingSend){event.preventDefault();el.cancel.click();return;}
+    // Esc stops an answer while it is being written.
+    if(state.busy&&!el.cancel.hidden&&!el.cancel.disabled){event.preventDefault();el.cancel.click();}
+    closeMenu(true);
+  }
+});
+// APP-UI-OVERALL-1: the top bar's Pause button is the owner's own
+// motion switch (the still's Pause) — it holds every ambient
+// animation until resumed, and focus/visibility pausing composes
+// with it instead of overriding it.
+let motionHeld=false;
+function syncMotion(focused=document.hasFocus()){
+  if(motionHeld||document.hidden||!focused)stopMic();
+  document.documentElement.dataset.motion=motionHeld||document.hidden||!focused||(platform==="android"&&state.busy)?"paused":"running";
+}
+$("motion-pause").addEventListener("click",event=>{
+  motionHeld=!motionHeld;
+  event.currentTarget.textContent=motionHeld?"Resume":"Pause";
+  event.currentTarget.setAttribute("aria-pressed",String(motionHeld));
+  $("drawer-motion").textContent=motionHeld?"Resume motion":"Pause motion";
+  $("drawer-motion").setAttribute("aria-pressed",String(motionHeld));
+  syncMotion();
+});
+$("drawer-motion").addEventListener("click",()=>$("motion-pause").click());
+window.addEventListener("focus",()=>syncMotion(true));
+window.addEventListener("blur",()=>syncMotion(false));
+document.addEventListener("visibilitychange",()=>{
+  syncMotion();
+  // A poll timer that fired while hidden returned without scheduling its
+  // successor, so the throttled refresh could stall recovery indefinitely.
+  if(!document.hidden)void refreshStatus(true);
+});
+// Owner-operated tools use the same native bridge and approval plans as chat.
+mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
+  canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu});
+const READY_TOOLS=availableTools(nativeAvailable(),platform);
+const showManual=manualDialog({
+  invoke:agentInvoke,permissions:()=>state.toolPermissions,
+  available:()=>!state.busy&&!state.pendingSend&&nativeAvailable(),
+  folders:scope=>scope==="write"?state.writeShared:state.shared,
+  async share(scope){
+    if(scope==="write")state.writeShared=await shareFolderForWriting();
+    else state.shared=await shareFolder();
+    renderShared();
+  }
+});
+const library=$("tool-library-dialog");
+const readyList=$("tool-library-ready");
+const plannedList=$("tool-library-planned");
+const toolSearch=$("tool-library-search"), toolCount=$("tool-library-count");
+const toolRows=[];
+const toolClear=$("tool-library-clear"), toolAvailability=$("tool-library-availability");
+const plannedDetails=plannedList.closest("details");
+let plannedOpenBeforeSearch=null;
+for(const tool of READY_TOOLS){
+  const item=document.createElement("button");
+  item.type="button";item.className="tool-library-item";
+  const name=document.createElement("strong");name.textContent=tool.name;
+  const desc=document.createElement("small");const shortcut=({web_fetch:"/web",get_weather:"/weather (place + coordinates)","nav-files":"/files","nav-photos":"/photos","find-conversations":"/sessions"})[tool.runner||tool.target];
+  desc.textContent=tool.description+(shortcut?" · "+shortcut:"");
+  item.append(name,desc);
+  item.addEventListener("click",()=>{
+    if(state.busy||state.pendingSend){$("tool-library-status").textContent="Stop the active response before opening another tool.";return;}
+    if(tool.runner){
+      if(!showManual(tool))$("tool-library-status").textContent="A tool is still running.";
+      return;
+    }
+    const target=$(tool.target);
+    if(!target||target.disabled||target.hidden){
+      $("tool-library-status").textContent="This control is unavailable on this device.";
+      return;
+    }
+    library.close();
+    if(tool.target==="tool-permissions"||tool.target==="reasoning-select"){
+      if(mobileLayout.matches&&!body.classList.contains("menu-open"))el.menu.click();
+      (target.querySelector("select")||target).focus();
+    }else target.click();
+  });
+  readyList.append(item);
+  toolRows.push({item,ready:true,fields:[tool.name,tool.description]});
+}
+for(const tool of PLANNED_TOOLS){
+  const item=document.createElement("li");
+  const name=document.createElement("strong");name.textContent=tool.name;
+  const desc=document.createElement("small");desc.textContent=plannedToolNote(tool);
+  item.append(name,desc);plannedList.append(item);
+  toolRows.push({item,ready:false,fields:[tool.name,tool.engine,plannedToolNote(tool)]});
+}
+function filterToolLibrary(){
+  let ready=0,planned=0;
+  for(const {item,ready:isReady,fields} of toolRows){
+    const chosen=toolAvailability.value;
+    const visible=(chosen!=="ready"&&chosen!=="planned"||chosen==="ready"&&isReady||chosen==="planned"&&!isReady)&&matchesToolSearch(toolSearch.value,...fields);
+    item.hidden=!visible;
+    if(visible){if(isReady)ready++;else planned++;}
+  }
+  readyList.hidden=ready===0;
+  $("tool-library-ready-heading").hidden=ready===0;
+  plannedDetails.hidden=planned===0;
+  const query=toolSearch.value.trim();
+  const narrowed=Boolean(query)||toolAvailability.value==="planned";
+  toolCount.textContent=ready+planned===0 ? "No matching tools. Try a different search." : ready+" available in app · "+planned+" planned matches";
+  toolClear.disabled=!toolSearch.value&&toolAvailability.value==="all";
+  if(narrowed){
+    if(plannedOpenBeforeSearch===null)plannedOpenBeforeSearch=plannedDetails.open;
+    if(planned)plannedDetails.open=true;
+  }else if(plannedOpenBeforeSearch!==null){
+    plannedDetails.open=plannedOpenBeforeSearch;
+    plannedOpenBeforeSearch=null;
+  }
+}
+toolSearch.addEventListener("input",filterToolLibrary);
+toolAvailability.addEventListener("change",filterToolLibrary);
+toolClear.addEventListener("click",()=>{toolSearch.value="";toolAvailability.value="all";filterToolLibrary();toolSearch.focus();});
+$("nav-tools").addEventListener("click",()=>{
+  closeMenu();
+  $("tool-library-status").textContent="";
+  toolSearch.value="";toolAvailability.value="all";filterToolLibrary();
+  library.showModal();
+  library.scrollTop=0;
+});
+$("tool-library-close").addEventListener("click",()=>library.close());
+
+// APP-UI-OVERALL-1: Inspector card actions route to the real
+// surfaces they name, and the top bar's edition chip reports the
+// platform this client is actually running on.
+$("insp-review-tools").addEventListener("click",()=>$("nav-tools").click());
+$("insp-open-obelisk").addEventListener("click",event=>obelisk.open(event.currentTarget));
+$("inspector-start").addEventListener("click",()=>$("start-model").click());
+function dismissAegisNotice(){
+  state.aegisBlock=0;
+  renderPanel();
+  el.prompt.focus({preventScroll:true});
+}
+$("inspector-aegis-dismiss").addEventListener("click",dismissAegisNotice);
+$("dismiss-denial").addEventListener("click",dismissAegisNotice);
+{
+  const ua=navigator.userAgent||"";
+  $("edition-chip").textContent=/Android/i.test(ua)?"Android":/Windows/i.test(ua)?"Windows":"Desktop";
+}
+
+// APP-UI-GOTO-1: the canonical design's truthful labels are
+// applied from the one GUI_LABELS block (the HTML carries the
+// same strings as its no-JS default).
+$("stage-caption").textContent=GUI_LABELS.stageCaption;
+$("footer-systems").textContent=GUI_LABELS.footerSystems;
+
+syncMotion();
+// ATHENA-ALIVE-1: restore kept conversations (opt-in), then open a
+// fresh one on top so she greets you before you pick a thread up.
+{
+  const restored=loadConversations();
+  state.historyProblem=restored.problem;
+  if(state.historyProblem)info("Could not load all saved chats. Saving is paused to protect your history.");
+  state.threads=restored.threads;
+}
+if(initialMemory.problem)
+  info("Some remembered notes could not be read and were left out.");
+if(initialReminders.problem)
+  info("Some reminders could not be read and were left out.");
+$("nav-memory").addEventListener("click",()=>{closeMenu();renderMemory();$("memory-dialog").showModal();});
+$("memory-close").addEventListener("click",()=>$("memory-dialog").close());
+$("memory-forget-all").addEventListener("click",()=>{state.memory=planForgetAll(state.memory).notes;persistMemory();});
+$("unsavable-chat-memory-only").addEventListener("click",keepBlockingChatInMemoryOnly);
+$("keep-conversations").addEventListener("change",event=>{
+  state.keepConversations=!!event.target.checked;
+  if(!setKeepConversations(state.keepConversations)){
+    state.keepConversations=keepConversationsEnabled();
+    info("Conversation storage could not be updated. Previous chats may still be on this device.");
+  }
+  else if(!state.keepConversations){
+    // Off erased the store by the owner's choice; the session's
+    // memory-only choice goes with it, so turning keep back on asks
+    // again instead of silently dropping a too-large chat.
+    state.historyProblem=null;state.unsavableChatIds=[];state.memoryOnlyChatIds.clear();
+  }
+  else {
+    // This session never loaded a store that may already be on disk
+    // (an orphan from a failed switch-off, or another window's chats).
+    // Arm the same pause as boot instead of persisting over it.
+    state.historyProblem=savedHistoryBlocker();
+    if(state.historyProblem)info("Saved chats are already on this device. Saving is paused to protect them.");
+  }
+  persistConversations();renderMemory();
+});
+$("reminder-notices").addEventListener("change",event=>{
+  state.reminderNotices=!!event.target.checked;
+  if(!saveNoticeSetting(state.reminderNotices)) info("This device would not save the notification setting. It lasts until the app closes.");
+  syncReminderNotices();renderNoticeHint();
+});
+// ATHENA-VOICE-1: ask the native core whether her own voice is installed.
+if(nativeAvailable()){
+  globalThis.__TAURI__.core.invoke("athena_voice_status")
+    .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
+    .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
+    .finally(()=>{renderVoice();obelisk.refresh();});
+}else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
+saveLastSeen(new Date());
+saveBriefDay(dayKey(new Date()));
+document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});
+addEventListener("pagehide",()=>{saveLastSeen(new Date());syncComposerDraft();persistConversations();});
+newConversation(false);
+deliverDueReminders();
+syncReminderNotices();
+setInterval(deliverDueReminders,15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)deliverDueReminders();});
+// APP-AUTOLOAD-1: the installed app exists to run its bundled model, so
+// it loads Qwen as soon as it opens instead of waiting for a click on
+// Start. Only the bundled runtime is started (a rig's local server is
+// already running), only once per launch, and a missing or unverified
+// bundle surfaces start_qwen's own truthful error.
+async function autoLoadModel(){
+  await refreshStatus(true);
+  if(nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server")
+    await startModel();
+}
+void autoLoadModel();
+void refreshShared();
+$("share-folder").addEventListener("click",async()=>{
+  if(state.busy)return;
+  try{
+    const before=state.shared.length;
+    state.shared=await shareFolder();
+    if(state.shared.length>before)info(`Athena can now read ${state.shared.at(-1).name}. She asks before anything beyond reading, and Aegis hides credential files.`);
+  }catch(error){info(String(error));}
+  renderShared();
+});
+$("share-folder-writing").addEventListener("click",async()=>{
+  if(state.busy)return;
+  try{
+    const before=state.writeShared.length;
+    state.writeShared=await shareFolderForWriting();
+    if(state.writeShared.length>before)info(`Athena may now create new text files in ${state.writeShared.at(-1).name}. You approve the full content of every file first, and she can never overwrite or delete.`);
+  }catch(error){info(String(error));}
+  renderShared();
+});
+void loadRegistry();

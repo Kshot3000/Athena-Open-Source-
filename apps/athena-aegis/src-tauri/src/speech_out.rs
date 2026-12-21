@@ -1,0 +1,209 @@
+//! ATHENA-VOICE-1: Athena's own neural voice, offline.
+//!
+//! Kokoro-82M (Apache-2.0) run by sherpa-onnx (Apache-2.0), voice
+//! bf_isabella (speaker 22) chosen by Kyle on 2026-12-08. Built only
+//! with the `neural-voice` feature; without it, or when the voice files
+//! are not installed, `athena_voice_status` says so plainly and the
+//! renderer stays silent with that reason shown — Kokoro bf_isabella
+//! is the only voice that ever reads Athena's text (Kyle, 2026-12-12).
+//! Nothing here touches the
+//! network: the model is read from local files only.
+//!
+//! The renderer only ever sends text the Aegis gate already passed
+//! (ui/speech-stream.mjs chunks). This side re-checks length and
+//! credential shapes anyway, and phonemizes itself
+//! (speech_lexicon.rs) so no word is silently skipped.
+use serde::Serialize;
+use tauri::AppHandle;
+
+pub const ATHENA_SPEAKER: i32 = 22; // bf_isabella
+pub const ATHENA_SPEED: f32 = 1.0; // natural pace: 0.92 read slow on the Fold7 (2026-12-12)
+pub const MAX_CHUNK_CHARS: usize = 400;
+pub const VOICE_FILES: [&str; 5] =
+    ["model.onnx", "voices.bin", "tokens.txt", "lexicon-gb-en.txt", "lexicon-us-en.txt"];
+
+#[derive(Serialize)]
+pub struct VoiceStatus {
+    pub available: bool,
+    pub engine: &'static str,
+    pub voice: &'static str,
+    pub reason: String,
+}
+
+pub fn voice_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    use tauri::Manager;
+    // Android (PHONE-VOICE-BUNDLE-1): the voice files ship inside the
+    // signed APK and are extracted into the app-private bundle store —
+    // the same no-backup directory the model is reconstructed in — so
+    // the voice lives there, not in Tauri's app_data_dir.
+    #[cfg(target_os = "android")]
+    {
+        let _ = app;
+        crate::android_bundle::voice_dir()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let root = app.path().resource_dir();
+        Ok(root.map_err(|_| "Athena's Kokoro voice directory is unavailable, so she stays silent.".to_string())?.join("voice/kokoro"))
+    }
+}
+
+/// On Android, pull the bundled voice files out of the APK on first
+/// use (idempotent; a metadata check once installed). Best-effort:
+/// a failure leaves the status check to report the files missing.
+#[cfg(all(target_os = "android", feature = "neural-voice"))]
+fn ensure_voice_files() {
+    let _ = crate::android_bundle::prepare_voice();
+}
+
+pub fn missing_files(dir: &std::path::Path) -> Vec<&'static str> {
+    VOICE_FILES.iter().copied().filter(|f| !dir.join(f).is_file()).collect()
+}
+
+/// Validate one chunk before it is synthesised.
+pub fn check_chunk(text: &str) -> Result<&str, String> {
+    let text = text.trim();
+    if text.is_empty() { return Err("Nothing to speak".into()); }
+    if text.chars().count() > MAX_CHUNK_CHARS { return Err("Speech chunk is too long".into()); }
+    if crate::native_aegis::contains_secret_shape(text) {
+        return Err("Aegis withheld this text from speech".into());
+    }
+    Ok(text)
+}
+
+/// 16-bit mono WAV, so the webview can decode it with decodeAudioData.
+pub fn wav_bytes(samples: &[f32], sample_rate: u32) -> Vec<u8> {
+    let n = samples.len() as u32;
+    let mut w = Vec::with_capacity(44 + samples.len() * 2);
+    w.extend(b"RIFF"); w.extend((36 + n * 2).to_le_bytes()); w.extend(b"WAVEfmt ");
+    w.extend(16u32.to_le_bytes()); w.extend(1u16.to_le_bytes()); w.extend(1u16.to_le_bytes());
+    w.extend(sample_rate.to_le_bytes()); w.extend((sample_rate * 2).to_le_bytes());
+    w.extend(2u16.to_le_bytes()); w.extend(16u16.to_le_bytes()); w.extend(b"data"); w.extend((n * 2).to_le_bytes());
+    for s in samples { w.extend(((s.clamp(-1.0, 1.0) * 32767.0) as i16).to_le_bytes()); }
+    w
+}
+
+#[cfg(feature = "neural-voice")]
+mod engine {
+    use super::*;
+    use crate::speech_lexicon::Lexicon;
+    use sherpa_onnx::{GenerationConfig, OfflineTts, OfflineTtsConfig, OfflineTtsKokoroModelConfig, OfflineTtsModelConfig};
+    use std::sync::{Mutex, OnceLock};
+
+    pub struct Engine { tts: OfflineTts, lexicon: Lexicon }
+    static ENGINE: OnceLock<Mutex<Option<Engine>>> = OnceLock::new();
+
+    fn load(dir: &std::path::Path) -> Result<Engine, String> {
+        let missing = missing_files(dir);
+        if !missing.is_empty() { return Err(format!("Voice files not installed: {}", missing.join(", "))); }
+        let read = |f: &str| std::fs::read_to_string(dir.join(f)).map_err(|_| format!("Could not read {f}"));
+        let lexicon = Lexicon::from_sources(&[
+            include_str!("../voice/athena-lexicon.txt"),
+            &read("lexicon-gb-en.txt")?, &read("lexicon-us-en.txt")?]);
+        let path = |f: &str| Some(dir.join(f).to_string_lossy().into_owned());
+        let config = OfflineTtsConfig {
+            model: OfflineTtsModelConfig {
+                kokoro: OfflineTtsKokoroModelConfig {
+                    model: path("model.onnx"), voices: path("voices.bin"), tokens: path("tokens.txt"),
+                    ..Default::default()
+                },
+                num_threads: 4,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let tts = OfflineTts::create(&config).ok_or("The voice model could not be loaded")?;
+        Ok(Engine { tts, lexicon })
+    }
+
+    pub fn synthesize(dir: &std::path::Path, text: &str) -> Result<Vec<u8>, String> {
+        let cell = ENGINE.get_or_init(|| Mutex::new(None));
+        let mut guard = cell.lock().map_err(|_| "Voice engine lock unavailable".to_string())?;
+        if guard.is_none() { *guard = Some(load(dir)?); }
+        let engine = guard.as_ref().expect("engine just loaded");
+        let phonemes = engine.lexicon.phonemize(text);
+        let config = GenerationConfig {
+            sid: ATHENA_SPEAKER, speed: ATHENA_SPEED,
+            phoneme_codepoints: Some(vec![phonemes.chars().map(|c| c as i32).collect()]),
+            ..Default::default()
+        };
+        let audio = engine.tts.generate_with_config(text, &config, None::<fn(&[f32], f32) -> bool>)
+            .ok_or("The voice model produced no audio")?;
+        if audio.samples().is_empty() { return Err("The voice model produced no audio".into()); }
+        Ok(wav_bytes(audio.samples(), audio.sample_rate() as u32))
+    }
+}
+
+#[tauri::command]
+pub fn athena_voice_status(app: AppHandle) -> VoiceStatus {
+    let base = |available, reason: String| VoiceStatus { available, engine: "kokoro-82m/sherpa-onnx", voice: "bf_isabella", reason };
+    if !cfg!(feature = "neural-voice") {
+        return base(false, "This build does not include Athena's Kokoro voice, so she stays silent.".into());
+    }
+    #[cfg(all(target_os = "android", feature = "neural-voice"))]
+    ensure_voice_files();
+    match voice_dir(&app) {
+        Err(e) => base(false, e),
+        Ok(dir) => {
+            let missing = missing_files(&dir);
+            if missing.is_empty() { base(true, "Athena's own voice is installed on this device.".into()) }
+            else { base(false, format!("Athena's Kokoro voice files are not installed ({}), so she stays silent.", missing.join(", "))) }
+        }
+    }
+}
+
+#[tauri::command]
+pub async fn athena_speak(app: AppHandle, text: String) -> Result<tauri::ipc::Response, String> {
+    let text = check_chunk(&text)?.to_string();
+    #[cfg(feature = "neural-voice")]
+    {
+        #[cfg(target_os = "android")]
+        ensure_voice_files();
+        let dir = voice_dir(&app)?;
+        let wav = tauri::async_runtime::spawn_blocking(move || engine::synthesize(&dir, &text))
+            .await.map_err(|_| "Speech was interrupted".to_string())??;
+        Ok(tauri::ipc::Response::new(wav))
+    }
+    #[cfg(not(feature = "neural-voice"))]
+    {
+        let _ = (app, text);
+        Err("This build does not include Athena's neural voice".into())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Real synthesis, only where the voice files are present
+    /// (ATHENA_VOICE_DIR=/path/to/kokoro-multi-lang-v1_0).
+    #[cfg(feature = "neural-voice")]
+    #[test]
+    fn speaks_every_word_when_voice_files_are_installed() {
+        let Some(dir) = std::env::var_os("ATHENA_VOICE_DIR") else { return };
+        let wav = engine::synthesize(std::path::Path::new(&dir), "The shield logged it. Aegis passes nothing.").unwrap();
+        let seconds = (wav.len() - 44) as f32 / 2.0 / 24_000.0;
+        assert!(seconds > 1.5 && seconds < 8.0, "{seconds}s of audio");
+    }
+    #[test]
+    fn chunks_are_bounded_and_secret_screened() {
+        assert_eq!(check_chunk("  I am Athena.  ").unwrap(), "I am Athena.");
+        assert!(check_chunk("   ").is_err());
+        assert!(check_chunk(&"a".repeat(MAX_CHUNK_CHARS + 1)).is_err());
+        assert!(check_chunk("the key is sk-proj-9f8e7d6c5b4a39281706f5e4d3c2b1").is_err());
+    }
+    #[test]
+    fn wav_header_is_well_formed() {
+        let w = wav_bytes(&[0.0, 0.5, -0.5, 2.0], 24_000);
+        assert_eq!(&w[0..4], b"RIFF");
+        assert_eq!(&w[8..12], b"WAVE");
+        assert_eq!(u32::from_le_bytes(w[24..28].try_into().unwrap()), 24_000);
+        assert_eq!(u32::from_le_bytes(w[40..44].try_into().unwrap()), 8);
+        assert_eq!(i16::from_le_bytes(w[50..52].try_into().unwrap()), 32767, "clamped");
+        assert_eq!(w.len(), 44 + 8);
+    }
+    #[test]
+    fn missing_voice_files_are_named() {
+        let dir = std::env::temp_dir().join("athena-voice-missing-test");
+        assert_eq!(missing_files(&dir), VOICE_FILES.to_vec());
+    }
+}

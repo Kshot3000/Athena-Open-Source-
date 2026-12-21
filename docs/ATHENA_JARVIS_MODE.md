@@ -1,0 +1,102 @@
+# ATHENA-JARVIS-1 — Jarvis Mode, the Athena Way
+
+Direction set 2026-12-21: Athena should look and function like a
+voice-first Jarvis-style assistant — the reference is a voice
+assistant that watches a full video/sales call and answers questions
+about it with exact timestamps, coaches the speaker, condenses a
+long call into a short pitch, learns a repetitive computer task by
+being shown once and then does the next one itself, and switches its
+brain out loud by voice — rebuilt here with Athena's own twist:
+Greek-goddess presence, Aegis screening on everything, and approval
+before action. Home stays the close-up portrait; the God's-Eye globe
+view (ATHENA-WORLD-1) is the companion surface this mode builds on.
+The World view itself is built on the open-source God's Eye View
+project (https://github.com/bilawalsidhu/gods-eye-view, MIT,
+CesiumJS) — see `docs/ATHENA_WORLD.md` and
+`THIRD_PARTY_NOTICES.md`.
+
+## Model lineup (owner decision, 2026-12-21)
+
+- **Windows strong PC: Muse Glimmer 1.5 30B** — replaces
+  Qwen4-35B-A3B in the strong-PC slot; the PC brain below.
+- **Windows weak PC: Qwen3.5-4B.**
+- **Android: Qwen3.5-4B** — the same 4B already running on Android
+  (Hexagon build); the Android lineup is unchanged.
+
+## Brain: Muse Glimmer 1.5 30B (PC edition)
+
+- Athena's PC-edition brain target is **Muse Glimmer 1.5 30B**
+  (INT4 Q4_K GGUF, dflash speculative-decoding draft, mmproj vision
+  projector — the same model files already proven running a local
+  agent seat on a 2× RTX 3090 desktop, Apache-2.0 family per the
+  model registry).
+- It enters through the **model registry as a selectable entry**
+  (registry id `glimmer-30b` in `athena/models.json`, updated to the
+  1.5 30B Q4_K build in this export; its scores are `null` —
+  battery pending) and must pass Athena's own eval battery
+  (train/holdout, proposer ≠ verifier) before any promotion to
+  default — models are swappable registry config, never hard-coded
+  (see `docs/MODEL_POLICY.md`).
+- **Honest tier note:** 30B is PC/desktop-class. The phone edition
+  stays Qwen3.5-4B on Hexagon; Glimmer does not run on the phone.
+- Voice model switching: "Athena, use <model>" swaps the registry
+  entry for the session and she confirms out loud which brain she is
+  on — never a silent swap.
+
+## Staying current: last-30-days research
+
+Research is part of how a Jarvis-mode agent stays current. Athena
+gets a Last30Days-style research capability (ATHENA-RESEARCH-1,
+built on the open-source last30days-skill project —
+https://github.com/mvanhorn/last30days-skill, MIT — see
+`docs/ATHENA_WORLD.md` and `THIRD_PARTY_NOTICES.md`): asked what's
+been happening on a topic, she researches the last 30 days across
+public sources, synthesises it, and — in World view — flies the
+globe to the stories as she briefs them in Kokoro, post-Aegis, with
+sources and dates shown, engagement scores shown, and modeled or
+unverified claims labelled honestly. Source keys are the owner's
+own, environment-only, never committed; the keyless sources
+(Reddit, Hacker News, Polymarket, GitHub) work out of the box.
+
+## Watch & understand
+
+Athena watches a video or call recording the owner gives her
+(Glimmer mmproj vision + audio track) and can:
+
+- answer questions about what was said and shown,
+- find topics and moments **by exact timestamp**,
+- give coaching-style feedback on the call,
+- condense a long call into a short pitch or summary.
+
+All spoken output is Kokoro-only, and only post-Aegis text may
+render or speak.
+
+## Teach-once, then do — with the Athena twist
+
+1. The owner shows Athena a repetitive computer task once; she
+   records it as a **versioned, reviewable playbook entry** — the
+   same evidence-gated playbook Athena already versions today.
+2. After that, she can run the task herself — **but** every
+   computer-control run first passes Aegis screening and shows an
+   **approval card with the full steps** before acting.
+3. She **stops on any step that differs** from what was shown and
+   asks. No silent takeovers, ever.
+
+## Honest gaps (build targets, not claims)
+
+- **Voice-in / local speech-to-text is not yet proven in Athena.**
+  The Jarvis reference is voice-driven; Athena's mic path must be
+  proven on real hardware before any voice-command claim.
+- **Video-watch is unbuilt.** No part of Watch & understand above
+  exists yet beyond the model-registry and playbook foundations.
+- **Teach-once is unbuilt.** The playbook substrate exists; the
+  record-by-showing flow and the guarded runner do not.
+- PC Kokoro first listen is still owed — spoken output is not
+  claimed proven on PC until a human hears a long answer in the
+  real app.
+
+## Guardrails (unchanged)
+
+Free and open source (Apache-2.0), no billing, no personal
+information in this repo, design seat is Sol's, proposer ≠ verifier,
+tests green on the exact tree before merge.

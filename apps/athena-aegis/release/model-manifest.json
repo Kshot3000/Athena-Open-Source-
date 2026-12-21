@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "release_ready": false,
+  "platforms": {
+    "windows": {
+      "model_id": "qwen3.5-4b",
+      "display": "Qwen3.5-4B (Q4_K_M)",
+      "required": true,
+      "model_file": "models/athena.gguf",
+      "runtime_file": "runtime/llama-server.exe",
+      "model_sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "runtime_sha256": "04672f0e3d4b919a7304c4cca40ec99fd943d0503611e0ef25d1f3d57be3da26",
+      "estimated_bytes": 2740937888,
+      "license_review": "pending — Qwen3.5-4B Q4_K_M PC artifact; operator must confirm Windows packaging",
+      "quantization_review": "operator must verify exact GGUF compatibility",
+      "delivery": "website_signed_installer",
+      "bundled_model_required": true,
+      "signing_status": "not signed",
+      "release_filename": null,
+      "model_bytes": 2740937888,
+      "runtime_bytes": 9728,
+      "source_revision": "unsloth/Qwen3.5-4B-GGUF@e87f176479d0855a907a41277aca2f8ee7a09523"
+    },
+    "android": {
+      "model_id": "qwen3.5-4b",
+      "display": "Qwen3.5-4B (Q4_K_M)",
+      "required": true,
+      "delivery": "website_signed_apk",
+      "model_file": "qwen3-5-4b.gguf",
+      "model_sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "estimated_bytes": 2740937888,
+      "license_review": "pending",
+      "on_device_runtime": "Standard phone Athena (Kyle 2026-12-12 13:41 CST): in-process llama.cpp b13171 Snapdragon build on Hexagon HTP0 (-ngl 99) or a reason-coded error, never a silent CPU fallback; RAM-sized context (4096 base, 12288 on Fold7-class RAM). Evidence: Kyle's Fold7 fixed Hexagon-or-error test build 2026-12-12, Ready 16.4 tok/s (105 tokens, context 314/12288, prompt 414 tok/s, first token 0.5 s) vs 6.8 tok/s for the same 4B on CPU; one phone, one run, test package - a repo-built standard APK still owes its own device gate, and the HTP/CPU op split is read from on-device diagnostics, not claimed here.",
+      "play_store_status": "optional future channel; not an initial release dependency",
+      "bundled_model_required": true,
+      "signing_status": "not signed",
+      "developer_verification": "pending",
+      "release_filename": null,
+      "model_bytes": 2740937888,
+      "source_revision": "unsloth/Qwen3.5-4B-GGUF@e87f176479d0855a907a41277aca2f8ee7a09523"
+    },
+    "android_lite": {
+      "model_id": "qwen3.5-0.8b",
+      "display": "Qwen3.5-0.8B (Q4_K_M)",
+      "required": true,
+      "delivery": "website_signed_apk",
+      "model_file": "qwen3-5-0-8b.gguf",
+      "model_sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+      "estimated_bytes": 532517120,
+      "license_review": "pending",
+      "on_device_runtime": "Lite edition for slower phones (Kyle 2026-12-12 13:42 CST): bundled ARM64 llama.cpp CPU runner child process (generic + fast dotprod/fp16/i8mm runners picked from /proc/cpuinfo, PHONE-SPEED-1), RAM-sized context (4096 base), no Hexagon libraries. Kyle tested the 0.8B build 2026-12-12 ('It works good', no tok/s reported); the Lite variant packaging is not device-tested yet and eval scores are unmeasured.",
+      "play_store_status": "optional future channel; not an initial release dependency",
+      "bundled_model_required": true,
+      "signing_status": "not signed",
+      "developer_verification": "pending",
+      "release_filename": null,
+      "model_bytes": 532517120,
+      "source_revision": "unsloth/Qwen3.5-0.8B-GGUF@6ab461498e2023f6e3c1baea90a8f0fe38ab64d0"
+    }
+  },
+  "release_channel": "website-direct",
+  "required_before_publish": [
+    "verified model ids, licenses and redistribution permissions",
+    "quantized model and native runtime bundled and tested offline on real devices",
+    "sha256 of every distributable payload",
+    "Windows installer signing",
+    "Android APK signing and Android developer verification",
+    "cold-start install, privacy, battery, storage and permissions QA"
+  ]
+}

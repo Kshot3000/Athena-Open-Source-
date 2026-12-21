@@ -1,0 +1,277 @@
+# Athena + Aegis — Qwen-first Windows and Android app
+
+**Status: source-level application prototype, not a downloadable release.**
+
+The owner requires a **locally bundled Qwen model inside every customer installation**.
+Athena and Aegis are two interchangeable assistants on top of that model,
+not separate cloud AI providers. The core experience must work without an
+internet connection after installation. The installer must include the
+native inference runtime, verified model weights, required license notices,
+and a supported update path.
+
+| Edition | Core model | Distribution | Current status |
+|---|---|---|---|
+| Windows PC | **Qwen3.5-4B** | One signed Windows x64 MSIX with both modes, model and runtime included | Shared app UI + guarded local runner integration in source; **no signed installer, quantized GGUF, or runtime staged** |
+| Windows PC on the test rig | **Qwen3.5-4B** | The same PC app (`athena-aegis-app.exe`), built unbundled by the verified-tree launcher | The rig serves the PC model itself through its local server; there is no separate Dev app (DEV-COLLAPSE-1). See [the PC app on the test rig](../../docs/DEV_APP.md). |
+| Android mobile | **Qwen3.5-4B** | Signed APK from athenaaegissystems.com, model included | Mobile-responsive app UI only; **native Android inference adapter, signing and APK/model packaging not yet implemented** |
+
+Google Play can be considered later, but is not required for the initial
+distribution. All editions run inference on the device. The customer Windows
+app authenticates its bundled helper with a random session key, and Athena
+Dev reads the existing local server key in its native process.
+
+Official Qwen model repositories:
+- https://huggingface.co/Qwen/Qwen3.5-4B
+
+Qwen license pages currently identify Apache-2.0. Release operators must
+review the exact weights, quantization and bundled runtime licenses,
+copyright notices, attribution and redistribution terms before publishing.
+
+## What exists now
+
+- **One Tauri 2 app shell** with a responsive Windows/Android interface
+  in \`ui/\` and a Rust native core in \`src-tauri/\`.
+- High-resolution, owner-approved portraits of Athena and Aegis.
+- Blue water / Acropolis visuals for Athena; red fire / Spartan Citadel
+  visuals for Aegis.
+- Prominent **Athena ↔ Aegis** switch changing persona, appearance,
+  model prompt, sample requests and message attribution.
+- Chat composition, stop/cancel, temporary conversation history,
+  keyboard shortcuts, device-model display and explicit loading/error
+  states.
+- No raw prompts stored persistently by default: conversation lists are
+  memory-only and cleared when the window closes, unless the owner turns
+  on **Keep conversations on this device** in the Memory panel
+  (ATHENA-ALIVE-1: versioned, bounded, local-only; turning it off erases
+  what was kept).
+- Owner-directed memory (ATHENA-ALIVE-1): Athena keeps only notes the
+  owner asks for ("remember that ..."), shown in full in the Memory
+  panel, refused when they look like a credential, and sent to the
+  model framed as data and re-validated natively (src-tauri/src/persona.rs).
+  Up to 8 notes ride each request (ATHENA-RECALL-1): a note saying who
+  the owner is, then notes sharing words with the message or the last few
+  turns, then the newest. Plain word overlap on the device, no model call.
+- Rust-only localhost inference IPC. The renderer has **no fetch API,
+  arbitrary endpoint setting, or API keys**; no JavaScript shell/file
+  permissions. The native core restricts to user/assistant messages and
+  injects the chosen trusted system prompt.
+
+### Critical distinction: Aegis persona vs enforcement
+
+The Aegis toggle selects a defensive security-analysis **persona**; the
+enforcement layers are separate code, and their state is: the **output
+scan** is native (Rust `native_aegis.rs` withholds credential-shaped
+model replies for both personas), and the **input screen** runs in the
+bridge (`ui/aegis-screen.mjs`, a port of the Python Aegis screen whose
+verdicts are pinned case-for-case against the Python security suite and
+the SEC-5 corpus by `tests/aegis-screen.test.mjs`). Still outstanding:
+the same input screen inside the native `qwen_chat` path, so
+enforcement does not depend on the renderer.
+
+**Read-only folder tools (APP-AGENT-1).** On Windows the owner can
+share folders with Athena through the native folder picker (Share a
+folder). With at least one shared, Qwen is offered exactly three fixed
+tools, `list_folder`, `read_file` and `search_files`. Each step passes
+the Aegis action gate and sensitive-path denial plus the owner's
+"Read a file" setting (ask means the owner approves that step in the
+chat). Then `src-tauri/src/agent_tools.rs` re-validates natively: the
+canonical path must sit inside a shared folder, and credential stores
+and key files are refused or hidden. Results pass the Aegis input
+screen before Qwen sees them, and every step is shown in the
+conversation. Shares last for the session only. Neither persona can
+write, move or delete files, run programs, make payments or browse
+the internet in the app.
+
+### How Qwen runs locally
+
+Windows uses a verified, bundled inference helper compatible with the
+chosen Qwen GGUF build, launched by the Rust app with these restrictions:
+
+- The model and runtime are looked up only inside the app's **resource
+  directory**; no arbitrary binaries or remote addresses can be chosen.
+- SHA-256 hashes of both files are required in the embedded release
+  manifest. A missing or mismatched artifact refuses to start.
+- The child binds **127.0.0.1** on an ephemeral port and requires a
+  per-session random API key. Browser/renderer code cannot access it.
+- Conversation messages are bounded and output size capped.
+- Chat cancellation, model start, status and stop run through narrow
+  Tauri commands. The child is terminated when the app state drops.
+- No provider authentication, telemetry, web searches or cloud fallback.
+
+This is Qwen model inference, not a separate offline web service product.
+The helper is simply the computation engine that executes Qwen on the PC.
+
+The Android app must use a true native on-device model runtime. It must
+not quietly connect to a PC, localhost proxy or external inference server.
+Until that implementation exists, Android clearly reports model unavailable.
+
+## Skills
+
+Open **Skills** in the workspace sidebar. Choose one of eight built-in workflows,
+write a custom workflow, or import the instructions from a Markdown file such
+as a `SKILL.md`. The app understands a simple front-matter name or a Markdown
+heading. Saved skills stay on the device. Review the selected skill in the
+composer and send it through the current Athena or Aegis mode. The document
+picker can add source excerpts to the same draft.
+
+Skill imports contain text instructions. The app ignores tool declarations,
+scripts, and companion files. It does not install packages or automatically
+send or run anything when a skill is chosen.
+
+## License
+
+Open **License** in the workspace sidebar. Paste the license token from
+the purchase email: the app verifies it offline against the seller's
+public key (Ed25519, the token format in `the signed-token spec in athena/license.py`) and shows
+Licensed with plan and expiry, Not licensed with the verifier's reason,
+or the preview state when no token is stored. Verification never phones
+home. Until the seller's production key is published, the shipped key
+constant is empty and every token honestly answers `no_key`. The token
+is stored in app local storage for now; it moves into the encrypted
+vault when that lands.
+
+## Developer preview
+
+Prerequisites: Node.js 20+, Rust toolchain, supported Tauri 2 system
+dependencies and a device/emulator SDK for Android. Commands:
+
+\`\`\`bash
+cd apps/athena-aegis
+npm install
+npm run check
+npm run dev
+\`\`\`
+
+The frontend can also be inspected with a local static web server:
+
+\`\`\`bash
+python -m http.server 8090 --directory ui
+\`\`\`
+
+**Browser preview never generates fake AI answers**: chat cannot run
+without verified native Qwen files. This also protects users from
+mistaking a visual prototype for a functioning model.
+
+For Android UI work:
+
+\`\`\`bash
+npm run android:init
+npm run android:dev
+\`\`\`
+
+A build or browser preview does not imply Android's local inference engine
+is ready. Android SDK/NDK, packaging, device compatibility and signed
+APK delivery need real hardware validation.
+
+## Standard Windows PC installer
+
+Customers open one signed Windows x64 installer. It contains the Athena and
+Aegis desktop app, one shared Qwen3.5-4B GGUF, the native inference runtime,
+its reviewed dependencies and redistribution notices. Windows App Installer
+also applies newer signed versions with the same package name and publisher.
+Source ZIPs are for developers.
+
+The standard build command is `npm run desktop:build`. It validates the staged
+release files, builds the desktop app, signs the MSIX, verifies its Windows
+signature and reads the model and runtime back from the signed package to
+check their hashes. Stage the PC model in a separate release checkout so the
+rig checkout stays clean. See the [reference PC build](release/CANDIDATE_MODELS.md).
+On the test rig, use [the verified-tree launcher](../../docs/DEV_APP.md).
+
+## Android release blockers
+
+1. Implement and benchmark a Qwen3.5-4B compatible native Android
+   inference adapter, including its tokenizer/chat template, CPU/GPU/NPU
+   behavior, failure and cancellation paths.
+2. Select a quantized model and test on real devices for storage,
+   RAM, token speed, temperature, battery and model startup.
+3. Package the model with the signed APK or approved split-install
+   mechanism **such that customers receive the full model locally**.
+4. Validate current Android sideload, developer verification, permission,
+   signing key and update requirements.
+5. Verify actual cold-start chat **with Wi-Fi and mobile data disabled**.
+
+Google Play remains an optional future channel. No Android APK in this
+repository has been proven to run Qwen locally.
+
+## Testing and limits
+
+\`\`\`bash
+npm run check
+python -m unittest discover -s tests -v
+\`\`\`
+
+The repository tests validate the model bridge, UI structure, exact
+artwork, release manifest and browser safety. They are not a substitute
+for **Cargo compilation on Windows, Android SDK builds, actual inference
+benchmarks, security penetration testing, antivirus checks, accessibility
+QA, full device testing, signed release distribution, or model licensing
+review**. No downloadable package has been released by this work.
+
+Muse's voice system remains a separate workstream. The app does not
+pretend to include a native speech engine or lip-synced avatar yet.
+
+**Athena's own voice (ATHENA-VOICE-1; required since
+KOKORO-BOTH-APPS-1, Kyle 2026-12-12).** Every app build script and
+release packer enables `--features neural-voice` and requires the
+five pinned voice files: the native core speaks Athena's answers in
+the Kokoro-82M voice `bf_isabella` through sherpa-onnx, fully offline,
+and there is no system-voice build. The voice files go in
+`voice/kokoro/` under the app's resource directory (Windows) or
+inside the signed APK (Android, extracted to the private bundle
+store): `model.onnx`, `voices.bin`, `tokens.txt`,
+`lexicon-gb-en.txt`, `lexicon-us-en.txt` from sherpa-onnx's
+`kokoro-multi-lang-v1_0` release, each verified against its pinned
+size and SHA-256; the Android packer also refuses a base APK without
+the sherpa/onnxruntime engine libraries. Kyle has heard her on the
+phone; the Windows compile and first listen are still their own gate
+(`council/handoffs/kokoro_windows_gate_2026-12-12.md`). To
+build in a sandbox that cannot reach GitHub releases, point
+`SHERPA_ONNX_LIB_DIR` at an extracted sherpa-onnx static-lib archive.
+
+## Secure application updates (UPDATE-1)
+
+The application has an **Updates & versions** panel inside the navigation. Development and browser builds show the current version and clearly report that updates are unavailable. They never make background update requests. A production Windows release built with the optional `signed-updates` feature can *check* the official HTTPS update endpoint and, after explicit user approval, download/install a release validated against the **pinned Tauri signing public key**. No arbitrary URL, file path, model provider or executable is accepted from the UI.
+
+- The standard Windows package updates when the user opens a newer signed MSIX from their installation access. The separately configured NSIS build retains its Tauri update feed.
+- Android: direct website APK plan. Android package identity and the original APK signing key must remain constant across upgrades. The OS must present an approval/install flow; there is no silent APK update or shipped native Qwen inference yet.
+- A release signing key is **not** included in this repository. The application does not magically update until an approved release operator provisions and safeguards real keys, creates the signed installers, hosts the release metadata on the official domain and verifies it on real devices.
+- Chat threads live in memory by default. With the Memory panel's keep setting on, they are kept in the app's local webview storage (versioned envelope, ui/conversation-store.mjs). That storage is not encrypted; an encrypted native store is still owed before the commercial launch.
+
+See [release/UPDATES.md](release/UPDATES.md) for the full human-reviewed signing and publication process. This work provides update infrastructure, **not a publicly downloadable installer**.
+
+### Native Aegis output boundary (AEGIS-NATIVE-1)
+
+The Rust chat completion path applies a narrow credential-shape screen to both Athena and Aegis output before exposing a reply to the UI. It recognizes key/token/private-key shapes and labeled long-value assignments, while keeping placeholder documentation examples available. Findings are not returned or logged with secret excerpts. This is a deliberately bounded first safeguard, **not** a proof of comprehensive prompt-injection defense or native tool authorization. The Python Aegis suite remains the more extensive development harness; action gates and secure native tool brokering are not enabled yet.
+
+## System readiness check (PREFLIGHT-1)
+
+The **System readiness** navigation item opens an explicit, local-only
+diagnostics panel. It is not a telemetry, cloud-model, or support-upload system.
+
+It reports platform and logical CPU threads, plus whether the installed
+Windows Qwen model and inference executable match independently approved
+release SHA-256 hashes. The user must initiate this check. File hashing is
+performed off the UI thread and can read the entire large model.
+
+It also distinguishes currently active native Aegis credential-shaped output
+screening from **missing** native tool approval gates and persistent chats.
+The app describes signed-update compile status without pretending that a
+production feed or signed installer is available.
+
+The panel does **not** certify loaded inference, enough RAM/VRAM, GPU
+compatibility, throughput, or Android runtime readiness. Those require real
+hardware validation and offline clean-install tests. On Android the missing
+local model/runtime is reported explicitly. No diagnostic data is uploaded.
+
+Regression tests in tests/test_app_diagnostics.py and the JavaScript
+diagnostics.test.mjs cover forged readiness, malformed native messages and
+the absence of browser-network diagnostics. Rust tests verify readiness
+requires both the model and native runtime. Actual performance benchmarking
+is a separate future release gate.
+
+### Obelisk workspace
+
+Use **Obelisk** in the workspace navigation or the diamond button in the header. Choose files to add a read-only scope, search and switch between Map and List. On Windows, **Collapse to desktop** opens the floating orrery. Drag it or move it with the arrow keys. Hide returns to the main app. On Android, select an orb to open the inspector sheet. The Windows PC app and Android use the same bundled interface.
+
+Only picked, gate-admitted items enter the file graph. Open reads a bounded UTF-8 excerpt. Summarize sends the admitted excerpt through Athena’s normal local conversation. File change cards show the proposed action. Execution requires the separate native runner. Motion follows the app’s stage and OS preferences.

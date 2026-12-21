@@ -1,0 +1,236 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+
+const browser = await chromium.launch({channel:"chrome",headless:true});
+try {
+  for (const viewport of [{width:320,height:568},{width:360,height:800},{width:1280,height:800}]) {
+    const {width,height} = viewport;
+    const page=await browser.newPage({viewport,reducedMotion:"reduce"});
+    await page.goto("http://127.0.0.1:8854/");
+    await page.locator("#prompt").fill("What is the revised date?");
+    await page.getByRole("button",{name:"Add text"}).click();
+    await page.locator("#document-file").setInputFiles({
+      name:"dispatch.md",mimeType:"text/plain",buffer:Buffer.from("Old: Monday\nRevised: Friday")
+    });
+    await page.getByText("Lines 1–2 of 2.").waitFor();
+    await page.getByLabel("Start at line").fill("2");
+    await page.getByRole("button",{name:"Add to draft"}).click();
+    const draft=await page.locator("#prompt").inputValue();
+    assert.match(draft,/revised date/); assert.match(draft,/dispatch.md/);
+    assert.match(draft,/L2 \| Revised: Friday/); assert.doesNotMatch(draft,/Monday/);
+    await page.getByRole("button",{name:"Add text"}).click();
+    assert.equal(await page.getByLabel("Source text").inputValue(),"");
+    await page.getByLabel("Source text").fill("Unsaved scratch");
+    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    assert.equal(await page.locator("#prompt").inputValue(),draft);
+    await page.addInitScript(dev => {
+      window.requests = [];
+      window.reasoningRequests = [];
+      window.failNext = false;
+      window.deferNext = false;
+      window.__TAURI__ = { core: { invoke: async (command, args) => {
+        if (command === "qwen_status") return {
+          state:"ready",platform:"windows",model:"Qwen3.8-27B",
+          ...(dev ? {runtime_source:"local_server",description:"Connected to the local Qwen server serving the PC model."} : {})
+        };
+        if (command === "qwen_chat") {
+          window.requests.push(args.request.messages);
+          window.reasoningRequests.push(args.request.reasoning);
+          if (window.failNext) {
+            window.failNext = false;
+            throw new Error("Local Qwen runtime returned an error");
+          }
+          if (window.deferNext) {
+            window.deferNext = false;
+            await new Promise(resolve => { window.finishReply = resolve; });
+          }
+          return {content:"Local reply"};
+        }
+      } } };
+    }, width === 1280);
+    await page.reload();
+    if (width === 1280) {
+      await page.getByText("Connected to the local Qwen server serving the PC model.").waitFor({state:"attached"});
+    }
+    // APP-INSPECTOR-RUNTIME-1: once Qwen is ready the Inspector offers no dead "Start Qwen".
+    await page.waitForFunction(() => document.getElementById("inspector-start").hidden);
+    const openNavigation = async () => {
+      const menu = page.locator("#mobile-menu");
+      if (await menu.isVisible()) await menu.click();
+    };
+    const prompt = page.locator("#prompt");
+    const send = page.getByRole("button",{name:"Ask",exact:true});
+    const menu = page.locator("#mobile-menu");
+    if (await menu.isVisible()) {
+      assert.equal(await page.locator("#workspace-menu").isVisible(),false);
+      await openNavigation();
+      // The drawer starts at the visible workspace links, not New chat
+      // below the model list.
+      assert.equal(await page.locator("#nav-all-objects").evaluate(button => button === document.activeElement),true);
+      assert.equal(await page.locator("#workspace-menu").evaluate(menu => menu.scrollTop),0);
+      assert.equal(await page.locator("#workspace").evaluate(workspace => workspace.inert),true);
+      await page.keyboard.press("Escape");
+      assert.equal(await menu.evaluate(button => button === document.activeElement),true);
+      await openNavigation();
+      await page.locator("#menu-backdrop").click({position:{x:width-10,y:25}});
+      assert.equal(await menu.getAttribute("aria-expanded"),"false");
+      assert.equal(await page.locator("#workspace").evaluate(workspace => workspace.inert),false);
+    }
+    const submit = async text => {
+      await prompt.fill(text);
+      await send.click();
+      await page.waitForFunction(() => !document.getElementById("prompt").disabled);
+    };
+
+    await openNavigation();
+    const reasoning = page.getByRole("combobox",{name:/Reasoning/});
+    assert.equal(await reasoning.inputValue(),"default");
+    await reasoning.selectOption("low");
+    await page.reload();
+    await openNavigation();
+    assert.equal(await reasoning.inputValue(),"low");
+    if (await menu.isVisible()) await page.keyboard.press("Escape");
+
+    await submit("First chat");
+    assert.equal(await page.evaluate(() => window.reasoningRequests[0]),"low");
+    await prompt.fill("Draft for the first chat");
+    await openNavigation();
+    await page.getByRole("button",{name:"New conversation"}).click();
+    assert.equal(await prompt.inputValue(),"");
+    await submit("Second chat");
+    await prompt.fill("Draft for the second chat");
+    await openNavigation();
+    await page.locator("#threads").getByRole("button",{name:"First chat"}).click();
+    assert.equal(await prompt.inputValue(),"Draft for the first chat");
+    await openNavigation();
+    await page.locator("#threads").getByRole("button",{name:"Second chat"}).click();
+    assert.equal(await prompt.inputValue(),"Draft for the second chat");
+
+    await page.evaluate(() => { window.failNext = true; });
+    await submit("  Retriable draft  ");
+    assert.equal(await prompt.inputValue(),"  Retriable draft  ");
+    assert.equal(await page.getByText("Retriable draft",{exact:true}).count(),0);
+    await send.click();
+    await page.waitForFunction(() => !document.getElementById("prompt").disabled);
+    const retry = await page.evaluate(() => window.requests.at(-1));
+    assert.equal(retry.filter(message => message.content === "Retriable draft").length,1);
+    assert.deepEqual(retry.map(message => message.role),["user","assistant","user"]);
+
+    await openNavigation();
+    await page.getByRole("button",{name:"New conversation"}).click();
+    for (let turn=1;turn<=18;turn++) await submit("Message "+turn);
+    assert.equal(await page.locator(".message").count(),36);
+    const latest = await page.evaluate(() => window.requests.at(-1));
+    assert.equal(latest.length,31);
+    assert.equal(latest[0].content,"Message 3");
+    assert.equal(latest.at(-1).content,"Message 18");
+    const workspace = page.locator("#workspace-body");
+    const latestButton = page.getByRole("button",{name:"Latest message"});
+    await workspace.evaluate(scroller => { scroller.scrollTop = 0; });
+    await latestButton.waitFor();
+    const layout = await page.evaluate(() => {
+      const frame = document.querySelector(".app-shell").getBoundingClientRect();
+      const composer = document.querySelector("#composer").getBoundingClientRect();
+      const header = document.querySelector(".topbar").getBoundingClientRect();
+      return {composerBottom:composer.bottom, headerTop:header.top,
+        documentWidth:document.documentElement.scrollWidth, frameHeight:frame.height};
+    });
+    assert.equal(layout.documentWidth,width);
+    assert.equal(layout.headerTop,0);
+    assert.equal(layout.frameHeight,height);
+    assert.ok(layout.composerBottom<=height);
+    await latestButton.click();
+    await latestButton.waitFor({state:"hidden"});
+    assert.ok(await workspace.evaluate(scroller =>
+      scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop<=2));
+
+    await submit("漢".repeat(5000));
+    assert.equal((await prompt.inputValue()).length,5000);
+    await page.getByText(/exceeds 12,000 UTF-8 bytes/).waitFor();
+    console.log("Passed conversation drafts, retry and 18-turn history at", width);
+
+    const find = page.getByRole("button",{name:"Find conversations"});
+    const search = page.getByRole("dialog",{name:"Find conversations"});
+    const query = search.getByRole("searchbox");
+    const openSearch = async () => {
+      await openNavigation();
+      await find.click();
+      await search.waitFor();
+      assert.equal(await query.evaluate(input => input === document.activeElement),true);
+    };
+    if (width===1280) {
+      await prompt.focus();
+      await page.keyboard.press("Control+f");
+      await search.waitFor();
+      await page.keyboard.press("Escape");
+      assert.equal(await prompt.evaluate(input => input === document.activeElement),true);
+    }
+    await openSearch();
+    await query.fill("漢");
+    await search.getByText("No matches in this session.").waitFor();
+    await query.fill("MESSAGE 2");
+    await query.press("Enter");
+    const focusedMessage = page.locator(".message:focus .message-content");
+    assert.equal(await focusedMessage.textContent(),"Message 2");
+    assert.ok(await workspace.evaluate(scroller =>
+      scroller.scrollHeight-scroller.clientHeight-scroller.scrollTop>32));
+    await openSearch();
+    await query.fill("FIRST CHAT");
+    await search.getByRole("button",{name:/First chat.*You/}).click();
+    assert.equal(await focusedMessage.textContent(),"First chat");
+    assert.equal(await prompt.inputValue(),"Draft for the first chat");
+    await openNavigation();
+    await page.locator("#threads").getByRole("button",{name:"Message 1",exact:true}).click();
+    assert.equal((await prompt.inputValue()).length,5000);
+    console.log("Passed session search, keyboard navigation and draft preservation at", width);
+
+    await prompt.fill("");
+    await openNavigation();
+    await page.getByRole("button",{name:"Skills",exact:true}).click();
+    const skills = page.getByRole("dialog",{name:"Skills"});
+    await skills.getByLabel("Choose a skill").selectOption("aegis");
+    await skills.getByRole("button",{name:"Add skill to draft"}).click();
+    assert.match(await prompt.inputValue(),/Aegis risk review/);
+    assert.equal(await page.evaluate(()=>window.requests.length),22);
+    await openNavigation();
+    await page.getByRole("button",{name:"Skills",exact:true}).click();
+    await skills.getByLabel("Import instructions from a Markdown file").setInputFiles({
+      name:"SKILL.md", mimeType:"text/markdown", buffer:Buffer.from("---\nname: Standup notes\n---\nExtract blockers.")
+    });
+    await skills.getByText(/Instructions imported/).waitFor();
+    await skills.getByRole("button",{name:"Save on this device"}).click();
+    await skills.getByText("Skill saved on this device.").waitFor();
+    await page.reload();
+    await openNavigation();
+    await page.getByRole("button",{name:"Skills",exact:true}).click();
+    await skills.getByLabel("Choose a skill").selectOption({label:"Standup notes"});
+    assert.equal(await skills.getByLabel("Instructions",{exact:true}).inputValue(),"Extract blockers.");
+    await skills.getByRole("button",{name:"Add skill to draft"}).click();
+    assert.match(await prompt.inputValue(),/Standup notes/);
+    assert.equal(await page.evaluate(()=>window.requests.length),0);
+    console.log("Passed skills selection, import, local storage and explicit draft application at",width);
+
+    await page.getByRole("button",{name:"Add skill",exact:true}).click();
+    await skills.getByRole("button",{name:"Close",exact:true}).click();
+    // APP-AEGIS-NO-TAB-1: no persona tabs exist; the hero stays Athena's.
+    assert.equal(await page.locator("#switch-aegis").count(),0);
+    assert.equal(await page.locator("#switch-athena").count(),0);
+    assert.match(await page.locator("#hero-portrait").getAttribute("src"),/athena-launch\.webp/);
+    await page.evaluate(() => { window.deferNext = true; });
+    await prompt.fill("Review a draft plan.");
+    await send.click();
+    const stop = page.getByRole("button",{name:"Stop",exact:true});
+    await stop.waitFor();
+    assert.equal(await page.locator("#send-button").isVisible(),false);
+    if (width<600) {
+      await page.setViewportSize({width,height:370});
+      assert.ok((await stop.boundingBox()).y+44<=370);
+    }
+    await page.evaluate(() => window.finishReply());
+    await send.waitFor();
+    assert.equal(await stop.isVisible(),false);
+    console.log("Passed workspace layout, drawer keyboard handling and composer controls at",width);
+    await page.close();
+    console.log("Passed local file selection, line citations, draft insertion, cancel and source clearing at",width);
+  }
+} finally { await browser.close(); }

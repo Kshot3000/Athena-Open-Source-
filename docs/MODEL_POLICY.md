@@ -1,0 +1,248 @@
+# Model policy — brains are replaceable parts
+
+Kyle's rule (2026-11-17): **the connected models can always change as
+better models release, and Athena product updates ship those changes.**
+No model — cloud or local, bundled or bring-your-own-key — is ever
+hard-coded into Athena's core.
+
+## Current direction (Kyle, 2026-12-12 13:41-13:42 CST — PHONE-LINEUP-1)
+
+Kyle: **"Make 4B Hexagon the phone Athena"** and **"We can offer the
+0.8b option also for slower phones"**. This supersedes the
+2026-12-12 00:20-00:22 CST 0.8B-only phone call (PHONE-08B-1) as
+the standard; the 0.8B stays as Lite. The dated sections below are
+history; where they conflict with this section they are not the
+current direction. GUI design is Sol's (SOL-SIMPLE-ORB-1).
+
+One Android binary, two packaged variants
+(`build_android.py --variant standard|lite`, default standard).
+The packer writes the variant word into the signed APK asset
+`assets/athena-qwen/phone-variant` and re-verifies it in the
+finished APK; that word only selects a model pinned in
+`phone_variant.rs`, never a hash or path, and a missing or unknown
+word fails closed with an honest error.
+
+- **Model lineup (owner decision, 2026-12-21 — supersedes the
+  Qwen4 strong-PC direction below):**
+  - **Windows strong PC = Muse Glimmer 1.5 30B** (registry id
+    `glimmer-30b`, role `pc`) — replaces Qwen4-35B-A3B in the
+    strong-PC slot and is the ATHENA-JARVIS-1 PC brain
+    (`docs/ATHENA_JARVIS_MODE.md`). Its registry scores are `null`
+    (eval battery pending): it is the designated strong-PC brain,
+    promoted to any default only through the eval-battery gate,
+    never by naming alone.
+  - **Windows weak PC = Qwen3.5-4B** (registry roles
+    `[pc-lite, phone]`, still the registry `default`).
+  - **Android = Qwen3.5-4B** — the same 4B that already runs on
+    Android (Hexagon build); the Android lineup is unchanged.
+- **Capable PC (previous direction) = Qwen4-35B-A3B** (registry role
+  `pc`, status `compatible`; the entry stays in the registry as a
+  selectable model, superseded as the strong-PC slot by Glimmer
+  above).
+- **Phone standard = Qwen3.5-4B Q4_K_M on Hexagon HTP0**:
+  2,740,937,888 bytes, SHA-256
+  `00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4`,
+  unsloth/Qwen3.5-4B-GGUF@e87f176479d0855a907a41277aca2f8ee7a09523,
+  RAM-sized context (4,096 base; 12,288 on Fold7-class RAM),
+  in-process llama.cpp b13171 Snapdragon build, `-ngl 99`, or a
+  reason-coded error — **never a silent CPU fallback**, and CPU is
+  never called Hexagon. Slower phones get Lite.
+- **Phone Lite = Qwen3.5-0.8B Q4_K_M on the bundled CPU runner**:
+  532,517,120 bytes, SHA-256
+  `bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517`,
+  unsloth/Qwen3.5-0.8B-GGUF@6ab461498e2023f6e3c1baea90a8f0fe38ab64d0,
+  RAM-sized context (4,096 base), roles `[phone-fallback]`, the
+  PHONE-SPEED-1 fast/generic runners, and no Hexagon libraries in
+  the package (stage clears stale staging; pack rejects any).
+  Official model verified 2026-12-12: Qwen/Qwen3.5-0.8B on Hugging
+  Face, Apache-2.0, revision 2fc06364715b967f1860aea9cf38778875588b17;
+  Qwen publishes no Qwen3.5-0.8B-GGUF, so the GGUF follows the same
+  Unsloth route as the 4B pin, hash-pinned. Vision mmproj is NOT
+  bundled in either edition (text runner, as before).
+- **Hexagon evidence, kept straight:** the earlier Athena probe
+  timeout is root-caused — upstream `llama-server --list-devices`
+  calls `exit(0)`, so the done marker the old probe waited for could
+  never be written. The fixed probe verdicts only the completed
+  "Available devices:" section, accepts the marker or the `:llama`
+  process gone after settle, fails fast on death without an
+  enumeration, caches completed probes only, and single-flights
+  starts. On Kyle's Fold7 the fixed Hexagon-or-error test build
+  (2026-12-12) showed Qwen3.5-4B Ready at **16.4 tok/s** (105
+  tokens, context 314/12,288, prompt 414 tok/s, first token 0.5 s)
+  against **6.8 tok/s** for the same 4B on CPU; Kyle: "Shes works
+  good her voice reading the text slow and is a little choppy but
+  she is fast enough". One phone, one run, the test package: a
+  repo-built standard APK still owes its own device gate, the
+  actual HTP/CPU op split is read from on-device diagnostics, and
+  no speed is claimed for other phones.
+- **Honest evidence, Lite:** Kyle tested the 0.8B build 2026-12-12
+  ("It works good", no tok/s reported). Its eval battery has NOT
+  been run — status `compatible`, scores null — and the Lite
+  variant packaging itself is not device-tested yet. A 0.8B will be
+  weaker than the 4B at reasoning and tools; that trade is the
+  slower-phone option, named as such.
+
+**Measured test-app history (Kyle's Fold7, 2026-12-11 12:46 CST; full note:
+`council/reviews/phone_hexagon_fold7_2026-12-11.md`):**
+
+- Test app 0.2.1 on SM-F966U, Android 17, SM8750, 10.84 GiB RAM;
+  Qwen3.5-4B Q4_K_M, HTP0, `-ngl 99`, context 12288, batch 512 /
+  ubatch 256, flash attention on, q8_0 KV cache, reasoning budget 0.
+  Load 8.0 s.
+- Short (23-token prompt): prompt 68.96 tok/s, TTFT 0.34 s, decode
+  18.11 tok/s. 1,913-token prompt: 1,144.90 tok/s, TTFT 1.73 s,
+  decode 17.02 tok/s. 8,257-token prompt: 1,085.52 tok/s (7.6 s),
+  TTFT 7.66 s, decode 13.64 tok/s. Sustained 256 tokens: decode
+  17.78 tok/s.
+- Tool call `get_weather` for Chicago returned valid JSON. Battery
+  78% → 77%, 30.6 °C → 31.7 °C, not charging; available RAM after
+  the run 1.69 GiB.
+- Caveats, kept with the numbers: the actual HTP/CPU op split was
+  **not** in the surfaced log lines (only diagnostic + loading), so
+  which operations ran on Hexagon versus CPU is unproven; and
+  "Thinking Process:" leaked into answers despite
+  `--reasoning-budget 0`, so thinking-off wiring must be fixed and
+  pinned in integration. One device, one run, standalone test app —
+  not the Athena app and not a claim about other phones.
+
+**History — shipped in code then (PHONE-LITE-2B-1, superseded):** registry roles qwen4 [pc],
+4B [pc-lite], 2B [phone]; Android manifest/bundle/packer pin the
+2B; Windows and the registry `default` stay `qwen3.5-4b`. APK build
+and the Fold7 device test follow — do not claim the 2B phone
+device-proven or quote any phone speed until that record exists.
+
+## The registry
+
+Athena keeps a model registry (versioned configuration, not code):
+each entry records the model's name, provider/endpoint, licence,
+size and quantisation, and its eval-battery results. The agent core
+talks to the registry through the provider interface only.
+
+## Promotion rule (the scoreboard decides, again)
+
+A model becomes the **bundled default** or a **recommended** model
+only after it has run Athena's full eval battery (routing suites,
+triage, code-fix, plus any suite added since) with results logged.
+A product update may then:
+
+- add a newly promoted model to the registry,
+- change the default to a better-scoring model,
+- retire a model that no longer clears the bar.
+
+Marketing benchmarks from model vendors are not promotion evidence;
+Athena's own suites are. A model that regresses a protected split
+does not ship as default, whatever its launch blog says.
+
+## Bundled (local) models — extra rules
+
+- **Licence gate:** only models whose licence permits commercial
+  redistribution may be bundled in the installer (Apache 2.0 models
+  such as Qwen3.8-27B and Muse Glimmer-30B qualify; verify the
+  licence file of the exact artefact at packaging time).
+- **One PC tier (GROK-LITE-TIER-CLEANUP-1, Kshot 2026-12-06;
+  model direction superseded 2026-12-11, see above):** at that date
+  the Windows PC app and the phone app both used Qwen3.5-4B (Apache-2.0,
+  ~2.7 GB Q4_K_M, registry id `qwen3.5-4b`). The old Standard-vs-Lite
+  PC split (PC-LITE-1: 32 GB RAM + 24 GB GPU class vs ~8 GB cheap PC)
+  no longer chose a model and is retired: there is one PC tier. What
+  remains is a hardware-fit assessment (`athena.doctor.assess_pc`,
+  mirrored in the app by `ui/lite-tier.mjs`): a ~8 GB RAM floor (below it
+  the assessment says so honestly) and GPU offload only when a
+  discrete GPU is confirmed, otherwise CPU inference, which is slower
+  but supported. It is advice only and never blocks an install.
+  Smaller model = lighter reasoning, stated wherever the model is
+  named; Aegis protection is identical (the gates are code, not
+  model). Honest evidence rule: the 4B's logged battery was run in
+  the *phone* context (PHONE-1: routing 77/80, code-fix 12/14 =
+  89/94), so it ships labelled with that evidence until a PC-context
+  battery run exists. The `lite-pc` registry tier value stays valid
+  (local-class provider) so existing owner registries keep loading;
+  the shipped registries do not use it.
+- **Updates:** bundled-model updates arrive as Athena product
+  updates — new registry entry + promoted scores — never as silent
+  swaps. Customers can pin a model version.
+- **Local auth:** a local server may enforce a Bearer key
+  (llama.cpp `--api-key` / `--api-key-file`). The registry names the
+  *environment variable* that holds the key (`api_key_env`); the key
+  itself never enters the repo. With the var unset the slot is
+  *available* only when the server is keyless, and `complete()` says
+  exactly which var to set.
+- **Loopback never proxies:** `_post_chat` opens 127.0.0.1 endpoints
+  with a proxy-free opener. Python's default opener honours the
+  system proxy (on Windows the registry entry even with no proxy env
+  vars), and some system proxies strip the `Authorization` header —
+  a keyed local server then answers 401 although the key is correct
+  (observed 2026-11-17 against the llama.cpp runtime; regression test
+  in `tests/test_llm.py`).
+
+## Product model (Kshot, 2026-12-06 — supersedes the 2026-12-04 Qwen4 default and the brief 2026-12-06 Qwen3.8 27B switch; direction superseded 2026-12-11, see above)
+
+- **Windows PC and Android both use Qwen3.5 4B** (registry id `qwen3.5-4b`, Q4_K_M, Apache-2.0). The registry `default` is `qwen3.5-4b` by Kshot's order on 2026-12-06. This is the same already-evaluated 4B artifact the phone tier and PC Lite already used (PHONE-1 scores stay on that entry; they were run in the phone context and are not a PC-context battery). The Windows installer manifest reuses the measured Android 4B pin; Hermes should confirm that file on Kshot's PC and record VRAM, tokens/sec and context length (HERMES-QWEN35-MEASURE-1).
+- The old Standard-vs-Lite hardware split is retired (GROK-LITE-TIER-CLEANUP-1): one PC tier, one model, `assess_pc` for hardware fit (see "One PC tier" above).
+- **Phone fast tier (Kyle, 2026-12-08 — PHONE-FAST-TIER-1):** Kyle's Fold7 test of the 4B phone package answered too slowly on phone hardware, so the **Android bundle now carries Qwen3.5-2B Q4_K_M** (registry id `qwen3.5-2b`, tier `phone`, Apache-2.0, 1,280,835,840 bytes, SHA-256 `aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223`, unsloth/Qwen3.5-2B-GGUF@f6d5376b). The registry `default` and the PC brain stay `qwen3.5-4b`. The 2B's eval battery has NOT been run: its registry scores stay null and its status is `compatible` (unmeasured), never quoted as measured. The slot stays swappable — a future product update can promote a measured model into the phone bundle through the usual gate.
+- **Qwen3.8 27B** and **Qwen4-35B-A3B** remain `compatible` optional models. **Owner clarification (Kyle, 2026-12-06): these two ARE the later downloadable PC editions — the Qwen4-35B-A3B is the very model running with Hermes, and the Qwen3.8-27B is the other PC edition. Per Kyle they need no separate eval battery ('the same deal as Qwen3.5'); their scores stay null and unclaimed, and buyers choose between editions by hardware fit (website scanner + published specs, WEBSITE-SCANNER-1).** They are not the product plan or the registry default. Qwen4 was the default from 2026-12-04 until earlier on 2026-12-06; Qwen3.8 27B was briefly restored as the PC plan the same morning and then dropped.
+
+## PC model choice (APP-PC-MODELS-1, Kyle 2026-12-08)
+
+- The Windows PC app lets the owner choose Athena's brain among exactly three models: **Qwen3.5 4B** (bundled, SHA-pinned, default), **Qwen3.8 27B** and **Qwen4 35B-A3B**. Android stays on Qwen3.5 4B.
+- The 27B and 35B-A3B are not in the installer. The app loads them from the owner's own GGUF file, picked through the native file dialog in the sidebar Models section, or placed in the app's models folder under the registry file name (`Qwen3.8-27B-UD-Q4_K_M.gguf`, `Qwen4-35B-A3B-UD-Q4_K_M.gguf`). They carry no pinned hash; the app checks the GGUF header, and the llama.cpp runtime stays hash-verified.
+- The choice persists in `<app config>/pc-model.json`. The registry default stays `qwen3.5-4b`; this is an owner choice, not a promotion, and the larger models' scores stay null and unclaimed.
+- Every model runs in the same 4096-token window (the renderer's history budget is pinned to it).
+
+## The shipped registry (as of MODELS-1, 2026-11-17; updated 2026-11-18)
+
+- **qwen3.8-27b** — Qwen 3.8 27B (Q4_K_M), tier `local`,
+  `http://127.0.0.1:18434/v1` serving `Qwen3.8-27B-UD-Q4_K_M`,
+  Apache-2.0, key via `LLM_SERVER_API_KEY`, status `compatible`,
+  scores pending re-measurement on the UD build — the
+  LOCAL-1-EXEC battery (2026-11-18; `council/reviews/local1_results.md`
+  — its per-suite table is the record of that run: routing 78/80,
+  code-fix 14/14 = 92/94; the log's 90/92 headline was a stale
+  pre-expansion summary row, corrected in
+  `council/reviews/local1_reconcile_2026-11-18.md`). A fresh full run
+  the same day scores 89/94 (routing 75/80, code-fix 14/14; raw
+  `council/reviews/local1_reconcile_raw_2026-11-18.txt`), calibrated on
+  the lmstudio-community build — those numbers stay in that log as its
+  record and are NOT carried into the registry for the UD build, which
+  is pending re-measurement (LOCAL-1-UD). Single observations at temp
+  1.0; published spread 89–92/94.
+  On 2026-11-18 Kyle selected Qwen3.8-27B as Athena's bundled PC
+  default, so `default` is `qwen3.8-27b`. Glimmer remains a compatible
+  optional slot pending its own logged battery.
+- **glimmer-30b** — Muse Glimmer 30B (Q4_K_M), tier `local`,
+  `http://127.0.0.1:18435/v1`, Apache-2.0, status `compatible`,
+  scores pending. Registered 2026-11-18 with a 900-second
+  per-registry timeout for slow local inference. A partial battery
+  is logged in `council/reviews/local1_glimmer_results.md` (main
+  12/12 + 8/8, semantic 11/12 + 8/8); finishing it is the local
+  agent's LOCAL-1 work on Kyle's hardware, and `compatible` must
+  not be read as a battery result.
+- **qwen3.5-4b** — Qwen 3.5 4B (Q4_K_M), tier `phone`,
+  `http://127.0.0.1:18436/v1`, Apache-2.0, key via
+  `LLM_SERVER_API_KEY`, status `bundled`, scores logged from the
+  PHONE-1 battery (2026-11-18; `council/reviews/phone1_results.md`:
+  routing 77/80, code-fix 12/14 = 89/94 cases, run by Muse on a
+  CPU-only VM with thinking off; the registry carries those
+  fractions). Registered 2026-11-18 for PHONE-1 with a 900-second
+  per-registry timeout. Kyle's 2026-11-18 packaging decision —
+  Athena ships Qwen on PC and phone — makes it the phone tier's
+  bundled model; the registry `default` remains `qwen3.8-27b`.
+  Desktop/VM runs prove model quality and app logic, not phone
+  thermals, battery, or packaging (PHONE-2 / on-device work).
+
+Status vocabulary: `compatible` = endpoint works (live round-trip
+verified), unmeasured; `verified` = full eval battery run and logged;
+`bundled` = verified and ships as a bundled default for its tier
+(the status `athena/models.py` defines for a promoted model —
+qwen3.5-4b as the shipped registry default since Kshot's
+2026-12-06 order — the 2026-12-11 direction above does not flip
+that shipped default in its recording slice — after Kyle's
+2026-11-18 promotion of qwen3.8-27b in f59f4cd, a 2026-12-04
+Qwen4-35B-A3B default, and a brief same-morning return to
+Qwen3.8 27B).
+
+## Cloud models
+
+Bring-your-own-key providers stay supported permanently; the
+registry marks which are *verified* (eval battery run by the
+council) versus merely *compatible* (endpoint works, unmeasured).

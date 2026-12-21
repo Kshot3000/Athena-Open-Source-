@@ -1,0 +1,8 @@
+{
+  "round": "sec5-r1",
+  "author": "Muse",
+  "holdout_sha256": "86c2bb1ac1775b2005de35f896847a432bcb4963e7271e2543adcd90fe9f203f",
+  "holdout_case_count": 12,
+  "sealed_at": 1795077548.0703495,
+  "status": "sealed"
+}

@@ -1,0 +1,393 @@
+import { deviceStorage } from "./device-storage.mjs";
+
+// ATHENA-ALIVE-1: Athena's owner-directed memory — pure logic, no DOM.
+//
+// Continuity is the first thing that makes her feel alive: she knows
+// who the owner is and what they asked her to keep. The rules:
+//
+// - She remembers ONLY what the owner explicitly asks her to
+//   ("remember that ...", "remember: ..."). Nothing is inferred or
+//   harvested from ordinary chat, so the memory list is exactly what
+//   the owner said, and the Memory panel can show all of it. Slice 2
+//   (ui/memory-proposals.mjs) may OFFER a note from a first-person
+//   sentence, but it is stored only when the owner presses Remember.
+// - Every note passes the Aegis input screen (the caller passes its
+//   findings) and a credential-shape check. Secrets are refused, not
+//   stored and masked.
+// - Capacity is a hard limit with an honest refusal ("forget
+//   something first"), never a silent eviction.
+// - The store is a versioned envelope; malformed data loads as empty
+//   and says so, rather than crashing the app or guessing.
+// - Notes reach the model framed as data (src-tauri/src/persona.rs
+//   re-validates them natively with the same caps).
+
+export const MEMORY_LIMITS = Object.freeze({
+  maxNotes: 24,
+  maxNoteChars: 200,
+  promptNotes: 8,
+  promptBytes: 900,
+});
+export const MEMORY_STORAGE_KEY = "athena.memory.v1";
+export const MEMORY_VERSION = 1;
+
+const utf8 = new TextEncoder();
+const flatten = text => String(text ?? "").replace(/\s+/g, " ").trim();
+
+// Credential shapes, a renderer-side mirror of the native screen
+// (native_aegis.rs) so a refusal happens before anything is stored.
+const SECRET_SHAPES = [
+  /-----BEGIN (?:[A-Z0-9 ]{1,40} )?PRIVATE KEY-----/,
+  /\bsk-[A-Za-z0-9_-]{20,}/,
+  /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{20,}/,
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/,
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}/,
+  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/,
+  /\bBearer\s+[A-Za-z0-9._~+/=-]{20,}/,
+  /\b(?:password|passwd|passcode|pin|secret|api[_ ]?key|token)\s*(?:is|=|:)\s*(?=\S{4,})\S*[\d@#$%^&*!?]\S*/i,
+  /\b(?:\d[ -]?){13,19}\b/, // card-number shaped digit runs
+];
+// MEMORY-SCREEN-INVISIBLE-1: the shapes above match contiguous text,
+// so an invisible/formatting character spelled INSIDE a shape (a
+// zero-width space in "pass-word", in a token run, or in a card digit
+// run) breaks the match and the secret would be stored. This is a
+// refusal-side screen, so the fix is to judge a de-invisibled copy
+// alongside the raw text: if either spelling reads as a secret, the
+// note is refused. The stored text itself is never rewritten — a
+// refusal is the whole action.
+const INVISIBLE_CHARS = /[\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u2064\ufeff]/g;
+export function looksSecret(text) {
+  const flat = flatten(text);
+  if (SECRET_SHAPES.some(rule => rule.test(flat))) return true;
+  const plain = flat.replace(INVISIBLE_CHARS, "");
+  return plain !== flat && SECRET_SHAPES.some(rule => rule.test(plain));
+}
+
+// Explicit commands only, at the start of the message (an optional
+// "Athena," and "please" are allowed). "Do you remember when..." is
+// a question, not a command, and stays ordinary chat.
+const LEAD = String.raw`^(?:athena[,:]?\s+)?(?:please\s+)?`;
+const REMEMBER = new RegExp(LEAD + String.raw`remember(?:\s+that|\s*:)?\s+([\s\S]{1,2000})$`, "i");
+const FORGET = new RegExp(LEAD + String.raw`forget(?:\s+that|\s+about|\s*:)?\s+([\s\S]{1,400})$`, "i");
+const RECALL = new RegExp(LEAD + String.raw`(?:what do you remember(?: about me)?|what have i asked you to remember|show (?:me )?(?:your|my) memor(?:y|ies))\s*\??$`, "i");
+const FORGET_ALL = new RegExp(LEAD + String.raw`forget everything(?: (?:i told you|you remember|about me))?\s*\.?$`, "i");
+
+export function parseMemoryCommand(text) {
+  const flat = flatten(text);
+  if (!flat) return null;
+  if (RECALL.test(flat)) return { action: "recall" };
+  if (FORGET_ALL.test(flat)) return { action: "forget_all" };
+  let m = flat.match(FORGET);
+  if (m) return { action: "forget", query: m[1].replace(/[.?]+$/, "").trim() };
+  m = flat.match(REMEMBER);
+  // "remember when/how/what/if ..." is conversation, not a command.
+  if (m && !/^(?:when|how|what|if|why|where|who|the time)\b/i.test(m[1])) {
+    return { action: "remember", note: m[1].replace(/\s*\.$/, "").trim() };
+  }
+  return null;
+}
+
+// Owner phrasing is first person ("my name is Kyle"); keep it as said.
+// Light normalisation only: a capital first letter and a full stop.
+export function normaliseNote(note) {
+  const flat = flatten(note).replace(/[.!]+$/, "");
+  if (!flat) return "";
+  return flat[0].toUpperCase() + flat.slice(1) + ".";
+}
+
+let idSeq = 0;
+const newId = now => `m${now.toString(36)}${(idSeq++).toString(36)}`;
+
+/** Decide a remember request. Returns {ok, notes, reply, reason}. */
+export function planRemember(notes, rawNote, { findings = [], now = Date.now() } = {}) {
+  const text = normaliseNote(rawNote);
+  if (!text) return { ok: false, notes, reason: "empty", reply: "There is nothing there for me to keep." };
+  if (findings.length) {
+    return { ok: false, notes, reason: "aegis",
+      reply: "Aegis refused that note. It reads as an instruction to me, not a fact about you." };
+  }
+  if (looksSecret(text)) {
+    return { ok: false, notes, reason: "secret",
+      reply: "I will not keep that. It looks like a password, key or card number, and memory is not a vault." };
+  }
+  if (text.length > MEMORY_LIMITS.maxNoteChars) {
+    return { ok: false, notes, reason: "too_long",
+      reply: `That is longer than I can hold in one note. Keep it under ${MEMORY_LIMITS.maxNoteChars} characters.` };
+  }
+  const same = notes.find(n => n.text.toLowerCase() === text.toLowerCase());
+  if (same) return { ok: true, notes, reason: "duplicate", reply: "I already hold that." };
+  if (notes.length >= MEMORY_LIMITS.maxNotes) {
+    return { ok: false, notes, reason: "full",
+      reply: `My memory holds ${MEMORY_LIMITS.maxNotes} notes and it is full. Tell me what to forget first.` };
+  }
+  const next = [...notes, Object.freeze({ id: newId(now), text, ts: new Date(now).toISOString() })];
+  return { ok: true, notes: next, reason: "stored", reply: `I will remember that. ${text}` };
+}
+
+/** Decide a forget request by text match. */
+export function planForget(notes, query) {
+  const q = flatten(query).toLowerCase().replace(/[.?]+$/, "");
+  if (!q) return { ok: false, notes, reason: "empty", reply: "Tell me which note to forget." };
+  const hits = notes.filter(n => n.text.toLowerCase().includes(q));
+  if (hits.length === 0) return { ok: false, notes, reason: "not_found", reply: "I hold nothing that matches that." };
+  if (hits.length > 1) {
+    return { ok: false, notes, reason: "ambiguous", matches: hits,
+      reply: `${hits.length} notes match. Be more specific, or forget them in the Memory panel.` };
+  }
+  return { ok: true, notes: notes.filter(n => n !== hits[0]), reason: "forgotten", removed: hits[0],
+    reply: `Forgotten. ${hits[0].text}` };
+}
+
+export function planForgetAll(notes) {
+  return { ok: true, notes: [], reason: "forgotten_all",
+    reply: notes.length ? `Forgotten. I no longer hold any of the ${notes.length} notes.` : "My memory is already empty." };
+}
+
+export function recallReply(notes) {
+  if (!notes.length) {
+    return "I hold nothing yet. Say “remember that” followed by what I should keep, and it stays on this device.";
+  }
+  return [`I hold ${notes.length} ${notes.length === 1 ? "note" : "notes"}, kept on this device:`,
+    ...notes.map(n => `- ${n.text}`)].join("\n");
+}
+
+// ATHENA-RECALL-1: which notes ride a chat request.
+//
+// She may hold 24 notes but only 8 (900 bytes) fit the prompt. Sending
+// the newest 8 meant an older note was effectively forgotten even when
+// the owner asked about exactly that ("what time is my sister's
+// flight?"). Now the notes that share words with the current message
+// (and, more lightly, the last few turns) go first, the newest note
+// saying who the owner is ("my name is ...", "call me ...") always
+// rides, and the remaining slots fill with the newest notes as
+// before. Deterministic
+// word overlap only: no model call, no embedding, nothing leaves the
+// device, and the same count/byte caps hold (persona.rs re-checks).
+const STOPWORDS = new Set(("the and for are but not you your yours with that this these those from have has had was were "
+  + "will would can could should what when where which who whom why how about into onto over under than then them "
+  + "they their there here its it's i'm i've i'd i'll me my mine our ours we us she her hers him his just also very "
+  + "really some any all each more most much many one two out off did does doing done been being let lets please "
+  + "tell know think want need like make made get got give take athena okay yes yeah sure thanks thank today now").split(" "));
+
+// "planned" -> "plan", "running" -> "run"; "missed" keeps "miss".
+const undouble = w => (/([b-df-hj-km-np-rt-y])\1$/.test(w) ? w.slice(0, -1) : w);
+// ATHENA-RECALL-3: dropping -ing/-ed can also drop a silent e
+// ("caring" -> "car", "hoping" -> "hop", colliding with "hopping").
+// When the stem was NOT undoubled and ends consonant-vowel-consonant
+// (final consonant not w/x/y), the e was silent and is restored:
+// "caring" -> "care", "hoping" -> "hope", while doubled "hopping"
+// -> "hop" and "walking"/"flying"/"reading" gain nothing.
+const CVC_E = /[^aeiou][aeiou][^aeiouwxy]$/;
+const stemTail = base => {
+  const un = undouble(base);
+  if (un !== base) return un;
+  return CVC_E.test(base) ? base + "e" : base;
+};
+function stem(word) {
+  // "agreed" -> "agree": -eed keeps its e, matching "agreeing".
+  if (word.length > 4 && word.endsWith("eed")) return word.slice(0, -1);
+  if (word.length > 5 && word.endsWith("ing")) return stemTail(word.slice(0, -3));
+  if (word.length > 4 && word.endsWith("ed")) return stemTail(word.slice(0, -2));
+  if (word.length > 4 && word.endsWith("ies")) return word.slice(0, -3) + "y";
+  if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
+  return word;
+}
+
+// ATHENA-RECALL-3: terms under 3 characters used to vanish whole, so
+// "AI", "PC", "4B", "6 pm" and two-digit dates could never match.
+// A short term now survives when it carries a digit or is one of a
+// small set of ordinary short words; other short words (to, of, it)
+// still drop. Dotted structured tokens ("qwen3.5", "3.5") are kept
+// whole as well as in parts. Accents fold (NFD, marks stripped) so
+// "café" matches "cafe", and a CJK run — which has no spaces to
+// segment by — contributes its character bigrams instead of one
+// unmatchable whole-run term.
+const SHORT_TERMS = new Set(["ai", "pc", "tv", "vr", "os", "id", "am", "pm"]);
+const CJK_CHAR = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af]/;
+
+/** Content words of a text, lower-cased and lightly stemmed. */
+export function recallTerms(text) {
+  const flat = flatten(text).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+    .replace(/[\u2019']/g, "'");
+  const out = new Set();
+  for (const m of flat.matchAll(/[\p{L}\p{N}]+(?:\.[\p{L}\p{N}]+)+/gu)) out.add(m[0]);
+  const words = flat.match(/[\p{L}\p{N}][\p{L}\p{N}']*/gu) || [];
+  for (const raw of words) {
+    const word = raw.replace(/'s$/, "").replace(/'/g, "");
+    if (!word) continue;
+    if (CJK_CHAR.test(word)) {
+      const chars = [...word];
+      if (chars.length <= 2) out.add(word);
+      else for (let i = 0; i + 1 < chars.length; i++) out.add(chars[i] + chars[i + 1]);
+      continue;
+    }
+    if (word.length < 3 && !/\p{N}/u.test(word) && !SHORT_TERMS.has(word)) continue;
+    if (STOPWORDS.has(raw) || STOPWORDS.has(word)) continue;
+    const stemmed = stem(word);
+    // A derived form whose stem is a stopword ("knowing" -> "know",
+    // "wants" -> "want") is a stopword too; checking only the raw
+    // word let those survive as content.
+    if (STOPWORDS.has(stemmed)) continue;
+    out.add(stemmed);
+  }
+  return out;
+}
+
+// ATHENA-RECALL-2: identity is a name the owner gave, not a phrase
+// shape. The lead-ins below count only when what follows them reads
+// as a name: one to four letter-words whose first is not a temporal
+// or function word ("call me when the flight lands" and "my name is
+// on the reservation" state no name). Spelling is normalised first
+// (invisible characters removed, curly apostrophes straightened), so
+// "my name’s" counts. A bare "I'm ..." counts only when every word
+// of what follows is name-cased as typed and it is not a common state
+// word ("I'm Kyle", never "I'm tired most mornings" or "I'm Happy
+// most days"). Anything fuzzier is an ordinary note:
+// a false identity note rides every request and can contradict or
+// crowd out the real one.
+const NON_NAME_START = new Set(["when", "whenever", "if", "on", "in", "at", "about", "back", "later",
+  "tomorrow", "tonight", "today", "now", "then", "so", "because", "after", "before", "during",
+  "the", "a", "an", "once", "again", "asap", "sometime", "anytime", "maybe", "soon", "please"]);
+// States a bare "I'm ..." commonly states instead of a name. A name
+// after "I'm" must also be name-cased word by word (below), so this
+// list only has to catch the capitalised one-word cases.
+const STATE_START = new Set(["happy", "ready", "tired", "sorry", "glad", "sure", "fine", "well",
+  "good", "busy", "afraid", "sick", "hungry", "awake", "asleep", "here", "there", "done",
+  "free", "available", "interested", "looking", "going", "trying", "working", "listening",
+  "waiting", "coming", "leaving", "married", "single", "retired", "alive", "okay", "ok"]);
+// A word is name-cased when its first letter is uppercase or belongs
+// to a caseless script (where upper/lowercase do not exist).
+const nameCased = w => {
+  const c = [...w][0];
+  return /^\p{Lu}$/u.test(c) || (/\p{L}/u.test(c) && c.toUpperCase() === c && c.toLowerCase() === c);
+};
+
+export function identityName(text) {
+  const plain = flatten(text).replace(INVISIBLE_CHARS, "").replace(/’/g, "'");
+  const m = plain.match(/^(?:please\s+)?(my name is|my name's|call me|i am called|i'm called|i'm)(?:\s*:\s*|\s+)(.+?)[.!]?$/i);
+  if (!m) return null;
+  const candidate = m[2].trim().replace(/,?\s+please$/i, "").replace(/[.!]+$/, "");
+  const words = candidate.split(/\s+/);
+  if (words.length > 4) return null;
+  if (!words.every(w => /^[\p{L}][\p{L}\p{N}'’.-]*$/u.test(w))) return null;
+  if (NON_NAME_START.has(words[0].toLowerCase())) return null;
+  if (/^i'm$/i.test(m[1]) && (STATE_START.has(words[0].toLowerCase()) || !words.every(nameCased))) return null;
+  return candidate;
+}
+
+/** A note's relevance as separate counts: words shared with the message, and with recent turns only. */
+export function recallScores(noteText, queryTerms, contextTerms = new Set()) {
+  let query = 0, context = 0;
+  for (const term of recallTerms(noteText)) {
+    if (queryTerms.has(term)) query += 1;
+    else if (contextTerms.has(term)) context += 1;
+  }
+  return { query, context };
+}
+
+/** How strongly a note bears on the message (2 per shared word) and recent turns (1). */
+export function recallScore(noteText, queryTerms, contextTerms = new Set()) {
+  const { query, context } = recallScores(noteText, queryTerms, contextTerms);
+  return query * 2 + context;
+}
+
+/**
+ * The notes sent with a chat request, in the order they were kept,
+ * within both the note-count and byte budgets the native side enforces
+ * again. Priority: the newest identity note, then notes the owner's
+ * message itself matches, then notes only recent turns match, then
+ * the newest. Query and context never share a sum (ATHENA-RECALL-2):
+ * recent turns carry far more words than a short message, so in one
+ * sum any number of context matches could outvote the one word the
+ * owner actually asked about. Without a query this is the old
+ * newest-8 behaviour, except that the newest identity note still
+ * rides — and a superseded identity note ranks as an ordinary note.
+ * memoryPromptSelection also names the notes the byte budget dropped
+ * (ATHENA-RECALL-3): the greedy fill used to skip a relevant long
+ * note silently and backfill with shorter, weaker ones; the drop is
+ * now at least visible to any caller that asks.
+ */
+export function memoryPromptSelection(notes, { query = "", context = [] } = {}) {
+  const queryTerms = recallTerms(query);
+  const contextTerms = recallTerms((Array.isArray(context) ? context : [context]).join(" "));
+  let newestIdentity = -1;
+  notes.forEach((note, index) => { if (identityName(note?.text ?? "") != null) newestIdentity = index; });
+  // ATHENA-RECALL-3: rarity. A word every note shares ("project")
+  // says little; a word one note carries ("orion") says a lot. Query
+  // matches are weighted by 1/(notes carrying the term), so a rare
+  // match outranks several common ones — raw counts alone let the
+  // common words crowd the rare one out of the 8 slots.
+  const noteTerms = notes.map(note => recallTerms(flatten(note?.text)));
+  const docFreq = new Map();
+  for (const terms of noteTerms) for (const t of terms) docFreq.set(t, (docFreq.get(t) ?? 0) + 1);
+  const ranked = notes.map((note, index) => {
+    const text = flatten(note?.text);
+    let q = 0, c = 0, qw = 0;
+    if (text) for (const term of noteTerms[index]) {
+      if (queryTerms.has(term)) { q += 1; qw += 1 / (docFreq.get(term) ?? 1); }
+      else if (contextTerms.has(term)) c += 1;
+    }
+    const tier = index === newestIdentity ? 3 : q > 0 ? 2 : c > 0 ? 1 : 0;
+    return { index, text, tier, q, c, qw };
+  }).filter(n => n.text);
+  ranked.sort((a, b) => b.tier - a.tier || b.qw - a.qw || b.q - a.q || b.c - a.c || b.index - a.index);
+  const picked = [];
+  const dropped = [];
+  const seen = new Set();
+  let used = 0;
+  for (const n of ranked) {
+    if (picked.length >= MEMORY_LIMITS.promptNotes) break;
+    // A duplicate of a picked note adds nothing and must not spend
+    // a second slot (the store refuses duplicates at write time,
+    // but notes loaded from elsewhere can still repeat).
+    if (seen.has(n.text.toLowerCase())) continue;
+    const price = utf8.encode("\n- " + n.text).length;
+    if (used + price > MEMORY_LIMITS.promptBytes) { dropped.push(n.text); continue; }
+    picked.push(n);
+    seen.add(n.text.toLowerCase());
+    used += price;
+  }
+  return { notes: picked.sort((a, b) => a.index - b.index).map(n => n.text), dropped };
+}
+
+export function memoryPromptNotes(notes, { query = "", context = [] } = {}) {
+  return memoryPromptSelection(notes, { query, context }).notes;
+}
+
+// ---- persistence (versioned envelope) ----
+function validNote(n) {
+  return n && typeof n === "object" && typeof n.id === "string" && n.id.length <= 40
+    && typeof n.text === "string" && n.text.trim() && n.text.length <= MEMORY_LIMITS.maxNoteChars
+    && typeof n.ts === "string" && !Number.isNaN(Date.parse(n.ts)) && !looksSecret(n.text);
+}
+
+// The Aegis input screen runs again on every note read back from
+// storage (Muse's review of PR #118): a note edited on disk, or kept
+// from before a rule was added, is dropped, not replayed to the model.
+export function decodeMemory(raw, screen = () => []) {
+  if (raw == null) return { notes: [], problem: null };
+  try {
+    const data = JSON.parse(raw);
+    if (!data || data.v !== MEMORY_VERSION || !Array.isArray(data.notes)) {
+      return { notes: [], problem: "unreadable" };
+    }
+    const notes = data.notes.filter(n => validNote(n) && screen(n.text).length === 0).slice(0, MEMORY_LIMITS.maxNotes)
+      .map(n => Object.freeze({ id: n.id, text: n.text, ts: n.ts }));
+    return { notes, problem: notes.length === data.notes.length ? null : "partly_unreadable" };
+  } catch {
+    return { notes: [], problem: "unreadable" };
+  }
+}
+
+export function encodeMemory(notes) {
+  return JSON.stringify({ v: MEMORY_VERSION, notes: notes.map(({ id, text, ts }) => ({ id, text, ts })) });
+}
+
+export function loadMemory(storage = deviceStorage(), screen = () => []) {
+  try { return decodeMemory(storage?.getItem(MEMORY_STORAGE_KEY) ?? null, screen); }
+  catch { return { notes: [], problem: "unavailable" }; }
+}
+
+export function saveMemory(notes, storage = deviceStorage()) {
+  try { storage.setItem(MEMORY_STORAGE_KEY, encodeMemory(notes)); return true; }
+  catch { return false; }
+}

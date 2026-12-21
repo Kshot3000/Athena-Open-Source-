@@ -1,0 +1,217 @@
+// Athena's voice settings, speakable text, and cast-voice clips.
+//
+// Kyle's rule (2026-12-12): Athena reading text is her Kokoro-82M
+// bf_isabella voice ONLY, on PC and phone (ui/neural-voice.mjs +
+// the native core). This module deliberately contains no speech
+// engine of its own: if Kokoro is unavailable or fails, the caller
+// stays silent and shows the reason — no other voice ever reads
+// her answers. Aegis likewise has no text-reading voice; he is
+// heard only in the pre-rendered cast verdict clip below.
+//
+// Safety: only text the UI has already rendered is ever reduced
+// for speech here — answers that passed the Aegis output gate and
+// were shown to the user. Withheld drafts never reach it, and
+// Aegis is never auto-spoken.
+
+export const VOICE_SETTINGS_KEY = "athena.voice.settings.v1";
+export const MAX_SPEECH_CHARS = 1500;
+
+function defaultStorage() {
+  try { return globalThis.localStorage; } catch { return undefined; }
+}
+
+// Settings keep their v1 shape (autoSpeak / rate / voiceURI) so a
+// stored choice from an older build still loads cleanly. Only
+// autoSpeak is consulted now: rate and voiceURI belonged to the
+// removed engine and can never select or pace a voice again —
+// Kokoro bf_isabella at its natural pace is the only reading voice.
+export function defaultVoiceSettings() {
+  return { autoSpeak: false, rate: 1, voiceURI: null };
+}
+
+function cleanVoiceURI(value) {
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
+export function loadVoiceSettings(storage = defaultStorage()) {
+  try {
+    const raw = storage?.getItem(VOICE_SETTINGS_KEY);
+    if (!raw) return defaultVoiceSettings();
+    const parsed = JSON.parse(raw);
+    return {
+      autoSpeak: parsed?.autoSpeak === true,
+      rate: clampRate(parsed?.rate),
+      voiceURI: cleanVoiceURI(parsed?.voiceURI),
+    };
+  } catch {
+    return defaultVoiceSettings();
+  }
+}
+
+export function saveVoiceSettings(settings, storage = defaultStorage()) {
+  const clean = {
+    autoSpeak: settings?.autoSpeak === true,
+    rate: clampRate(settings?.rate),
+    voiceURI: cleanVoiceURI(settings?.voiceURI),
+  };
+  try { storage?.setItem(VOICE_SETTINGS_KEY, JSON.stringify(clean)); } catch { /* storage unavailable */ }
+  return clean;
+}
+
+function clampRate(rate) {
+  const n = Number(rate);
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(2, Math.max(0.5, n));
+}
+
+// Reduce rendered answer text to something speakable: code fences
+// and inline-code/backtick markup are read as words, not symbols;
+// whitespace collapses; very long answers are capped so a single
+// tap cannot start an unbounded narration.
+// APP-CHAT-MD-2 follow-up: speech is generated from the SAME parsed
+// blocks the screen renders (ui/markdown.mjs), never from a second,
+// looser re-parse of the raw text. A pipe in prose stays prose, an
+// empty table cell is spoken as "blank" so later values keep their
+// column, a one-column table is a table, task state is spoken
+// ("done:" / "not done:"), and struck-through text is marked
+// ("struck through:") instead of being read as current. Inline code
+// stays literal, tildes and all.
+import { parseMarkdown } from "./markdown.mjs";
+
+// parseInline is flat, so a span's text can still carry nested
+// markup the screen shows nested or literal: a strikethrough
+// inside bold is marked here too, and backticks inside a span
+// unwrap to their words (a top-level code span stays literal).
+// Reductions run over a whole run of adjacent non-code spans, not
+// span by span: a link whose text is itself formatted is split by
+// parseInline into several spans ("[", strong, "](url)"), and only
+// the joined run still shows the link whole — reduced per span, the
+// raw [text](url) reached the listener, URL and all. A del span's
+// content rides the run behind private-use markers so the same
+// reductions apply inside it before it is marked struck-through.
+// Underscores and # inside ordinary words are NOT markup (the
+// screen shows snake_case and C# literally), so only real emphasis
+// pairs unwrap and only line-leading markers strip.
+const DEL_OPEN = "\uE000", DEL_CLOSE = "\uE001";
+function spokenRun(text) {
+  return text
+    .replace(/~~(?=\S)([\s\S]+?)(?<=\S)~~/g, "struck through: $1")
+    .replace(/`+([^`]*)`+/g, "$1")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\*(?=\S)([^*]+?)(?<=\S)\*/g, "$1")
+    .replace(/(?<!\w)_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g, "$1")
+    .replace(/\*/g, "")
+    .replace(/^[ \t]*[#>]+[ \t]*/gm, "")
+    .split(DEL_OPEN).join("struck through: ")
+    .split(DEL_CLOSE).join("");
+}
+function spokenInline(spans) {
+  let out = "", run = "";
+  const flush = () => { if (run) { out += spokenRun(run); run = ""; } };
+  for (const span of spans) {
+    if (span.type === "code") { flush(); out += span.text; continue; }
+    run += span.type === "del" ? DEL_OPEN + span.text + DEL_CLOSE : span.text;
+  }
+  flush();
+  return out;
+}
+const asSentence = s => (/[.!?:;]$/.test(s) ? s : s + ".");
+
+function spokenBlock(block) {
+  switch (block.type) {
+    case "para": case "quote": return spokenInline(block.inline);
+    case "heading": return asSentence(spokenInline(block.inline));
+    case "code": return "code block omitted.";
+    case "rule": return "";
+    case "list": return block.items.map((item, k) => {
+      const task = block.tasks?.[k];
+      const prefix = task === true ? "done: " : task === false ? "not done: "
+        : block.ordered ? `${block.start + k}. ` : "";
+      const words = spokenInline(item);
+      return words ? asSentence(prefix + words) : (prefix && task !== null && task !== undefined ? prefix.replace(/: $/, ".") : "");
+    }).filter(Boolean).join(" ");
+    case "table": {
+      const cellText = spans => spokenInline(spans).trim() || "blank";
+      const parts = [asSentence(block.head.map(cellText).join(", "))];
+      for (const row of block.rows) parts.push(asSentence(row.map(cellText).join(", ")));
+      if (block.omitted) parts.push(`${block.omitted} more ${block.omitted === 1 ? "row" : "rows"} not shown.`);
+      if (block.droppedCells) parts.push(`${block.droppedCells} extra ${block.droppedCells === 1 ? "cell" : "cells"} not shown.`);
+      return parts.join(" ");
+    }
+    default: return "";
+  }
+}
+
+export function speechText(text) {
+  // A fence that starts mid-paragraph is still a code block to a
+  // listener: park it behind the spoken marker before parsing, the
+  // same reduction the pre-parser speech pass always made. Fenced
+  // blocks at line level parse as code blocks and land on the same
+  // marker through spokenBlock.
+  const parked = String(text ?? "").replace(/```[\s\S]*?```/g, " code block omitted. ");
+  const cleaned = parseMarkdown(parked)
+    .map(spokenBlock).filter(Boolean).join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length <= MAX_SPEECH_CHARS) return { text: cleaned, truncated: false };
+  // The cap counts UTF-16 units, so it can land between the halves
+  // of a surrogate pair; drop that half character rather than hand
+  // Kokoro's native side a lone surrogate its JSON parser rejects.
+  let capped = cleaned.slice(0, MAX_SPEECH_CHARS);
+  const last = capped.charCodeAt(capped.length - 1);
+  if (last >= 0xD800 && last <= 0xDBFF) capped = capped.slice(0, -1);
+  return { text: capped.trimEnd() + " …", truncated: true };
+}
+
+// Recorded cast-voice clips (APP-VOICE-2): the fixed signature
+// lines, rendered with the true cast voices (docs/VOICE.md) and
+// bundled with the app, so the lines Athena and Aegis always say
+// are spoken by the voices Kyle chose. A clip that cannot play
+// stays silent with a visible reason (onError) — it never hands
+// the line to another voice. Arbitrary Athena answers are read
+// by Kokoro (ui/neural-voice.mjs), never pre-rendered here.
+export const VOICE_CLIPS = Object.freeze({
+  athenaVoiceOn: "./assets/audio/athena-voice-on.mp3",
+  athenaReady: "./assets/audio/athena-ready.mp3",
+  aegisBlocked: "./assets/audio/aegis-blocked.mp3",
+});
+
+let currentClip = null, observeClip = null;
+export function observeAthenaClip(fn){ observeClip=fn; }
+
+export function playClip(key, { makeAudio, onError } = {}) {
+  // Own-property lookup (GROK-LOOKUP-AUDIT-1): "constructor" or
+  // "__proto__" is an unknown clip, never a Function/Object "src".
+  if (typeof key !== "string" || !Object.hasOwn(VOICE_CLIPS, key)) return { ok: false, reason: "unknown_clip" };
+  const src = VOICE_CLIPS[key];
+  const create = makeAudio || (s => { const a = new Audio(); a.src = s; return a; });
+  try {
+    stopClip();
+    const audio = create(src);
+    const release=key.startsWith("athena")?observeClip?.(audio):null;
+    const clip = { audio, release };
+    currentClip = clip;
+    const fail = () => {
+      // pause() can reject a still-pending play(). A deliberate Stop or
+      // replacement must not report a failure for the new playback.
+      if (currentClip !== clip) return;
+      stopClip();
+      onError?.();
+    };
+    // Media decoding can fail after play() has already resolved.
+    audio.addEventListener?.("error", fail, { once: true });
+    const played = audio.play?.();
+    if (played && typeof played.catch === "function") played.catch(fail);
+    return { ok: true, src };
+  } catch {
+    stopClip();
+    return { ok: false, reason: "playback_failed" };
+  }
+}
+
+export function stopClip() {
+  const clip = currentClip;
+  currentClip = null;
+  try { clip?.audio.pause?.(); } catch { /* already stopped */ }
+  clip?.release?.();
+}

@@ -1,0 +1,60 @@
+[package]
+name = "athena-aegis-app"
+version = "0.1.0"
+description = "Qwen-first Athena + Aegis Windows and Android app prototype"
+authors = ["Athena Aegis Systems"]
+edition = "2021"
+rust-version = "1.90"
+
+[features]
+default = []
+# Windows App Installer owns upgrades of the customer MSIX.
+windows-msix = []
+# Opt-in only for verified, signed Windows releases with a pinned key.
+signed-updates = ["dep:tauri-plugin-updater"]
+# ATHENA-VOICE-1: Athena's offline neural voice (Kokoro via sherpa-onnx).
+# KOKORO-BOTH-APPS-1 (Kyle, 2026-12-12: Kokoro in both apps, never the
+# bland standard PC voice; "KOKORO must work"): every app build script
+# and release packer enables this feature and requires the five pinned
+# voice files. It stays a cargo feature only so plain cargo checks do
+# not download sherpa-onnx native libraries (or read
+# SHERPA_ONNX_LIB_DIR); a build without it is not an Athena build.
+neural-voice = ["dep:sherpa-onnx"]
+
+[lib]
+name = "athena_aegis_app_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-updater = { version = "2", optional = true }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["sync", "macros", "rt", "time"] }
+tokio-util = { version = "0.7", features = ["rt"] }
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.10"
+regex = "1"
+# ATHENA-MEMORY-SCREEN-1: the native note screen ports the JS Aegis
+# screen's lookaround-bearing sources (fancy-regex) and its NFKD
+# normalisation (unicode-normalization).
+fancy-regex = "0.17"
+unicode-normalization = "0.1"
+sherpa-onnx = { version = "=2.0.3", optional = true }
+# ATHENA-NOTICE-1: a due reminder reaches the owner as a system
+# notification while Athena runs in the background. Used only from the
+# native schedule_reminder_notices command; no JS permission is granted.
+tauri-plugin-notification = "2"
+
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# APP-AGENT-1: the native folder picker for sharing a folder with Athena.
+tauri-plugin-dialog = "2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+tempfile = "3"
+zip = { version = "4", default-features = false }

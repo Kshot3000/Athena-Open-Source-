@@ -1,0 +1,67 @@
+{
+  "tasks": [
+    {
+      "id": "ATHENA-JARVIS-1",
+      "title": "Jarvis Mode, the Athena way",
+      "seat": "team",
+      "detail": "docs/ATHENA_JARVIS_MODE.md: Glimmer 1.5 30B PC brain via the eval-gated registry; watch & understand; teach-once-then-do with Aegis + approval cards.",
+      "status": "open",
+      "claimed_by": "",
+      "result": ""
+    },
+    {
+      "id": "ATHENA-WORLD-1",
+      "title": "God's-Eye globe view on the open-source God's Eye View project",
+      "seat": "team",
+      "detail": "docs/ATHENA_WORLD.md: build on bilawalsidhu/gods-eye-view (MIT, notices retained); Sol designs, Muse wires.",
+      "status": "open",
+      "claimed_by": "",
+      "result": ""
+    },
+    {
+      "id": "ATHENA-RESEARCH-1",
+      "title": "Last30Days-style research on mvanhorn/last30days-skill",
+      "seat": "team",
+      "detail": "docs/ATHENA_WORLD.md: last-30-days research, keyless sources out of the box, owner keys env-only, Aegis-screened briefs with sources/dates.",
+      "status": "open",
+      "claimed_by": "",
+      "result": ""
+    },
+    {
+      "id": "EXPORT-VERIFY-1",
+      "title": "Verify the open-source export builds and tests clean on a fresh clone",
+      "seat": "Muse",
+      "detail": "First task of the public repo: fresh clone, Python suite + eval, Node checks, report observed numbers only.",
+      "status": "open",
+      "claimed_by": "",
+      "result": ""
+    },
+    {
+      "id": "KOKORO-WINDOWS-GATE-1",
+      "title": "PC Kokoro first listen in the real Windows app",
+      "seat": "hermes",
+      "detail": "Hermes local seat: human Listen/Stop/Voice-On long-answer run on the real Windows app; PC voice is not proven until this lands.",
+      "status": "open",
+      "claimed_by": "",
+      "result": ""
+    },
+    {
+      "id": "VOICE-1",
+      "title": "Kokoro-only voice in both apps",
+      "seat": "voice",
+      "detail": "Athena speaks in Kokoro-82M only, never system TTS; builds fail closed without Kokoro.",
+      "status": "done",
+      "claimed_by": "Muse",
+      "result": "Shipped in the private development period; carried into the open-source board as a completed foundation task."
+    },
+    {
+      "id": "SEC-1",
+      "title": "Aegis input screen baseline",
+      "seat": "security",
+      "detail": "The Aegis screen that gates every input Athena acts on.",
+      "status": "done",
+      "claimed_by": "Muse",
+      "result": "Shipped in the private development period; carried into the open-source board as a completed foundation task."
+    }
+  ]
+}

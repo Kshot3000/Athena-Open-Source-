@@ -1,0 +1,227 @@
+//! APP-PC-MODELS-1 (Kyle, 2026-12-08): the Windows PC app lets the owner
+//! choose which local Qwen brain Athena runs on:
+//!
+//!   * Qwen3.5-4B    — bundled with the app, SHA-256 pinned by the release
+//!                     manifest (the default, and the only Android model).
+//!   * Qwen3.8-27B   — owner-supplied GGUF (~17 GB, not in the installer).
+//!   * Qwen4-35B-A3B — owner-supplied GGUF (~20 GB, not in the installer).
+//!
+//! The two larger editions are not bundled, so they carry no pinned hash:
+//! the app loads them only from a file the owner picked through the
+//! native file dialog (the renderer can never supply a path) or from the
+//! app's own models folder, and only after the file proves to be a GGUF.
+//! The llama.cpp runtime that loads them is still hash-verified.
+//!
+//! The choice (and any picked file paths) persist in
+//! `<app config dir>/pc-model.json`, so Athena wakes on the same brain.
+
+use serde::{Deserialize, Serialize};
+use std::{
+    collections::BTreeMap,
+    fs::File,
+    io::Read,
+    path::{Path, PathBuf},
+    sync::atomic::{AtomicUsize, Ordering},
+};
+
+#[derive(Debug)]
+pub struct PcModel {
+    /// Registry id (athena/models.json, ui/model-registry.json).
+    pub id: &'static str,
+    /// Name the status object reports; ui/model-catalog.mjs
+    /// activeModelIdFor resolves it back to the registry row.
+    pub display: &'static str,
+    /// Expected file name in the app's models folder for owner files.
+    pub file_name: &'static str,
+    /// True only for the model the installer ships and pins.
+    pub bundled: bool,
+}
+
+/// Index 0 is the default and the bundled model.
+pub const PC_MODELS: [PcModel; 3] = [
+    PcModel { id: "qwen3.5-4b", display: super::WINDOWS_MODEL, file_name: "athena.gguf", bundled: true },
+    PcModel { id: "qwen3.8-27b", display: "Qwen3.8-27B", file_name: "Qwen3.8-27B-UD-Q4_K_M.gguf", bundled: false },
+    PcModel { id: "qwen4-35b-a3b", display: "Qwen4-35B-A3B", file_name: "Qwen4-35B-A3B-UD-Q4_K_M.gguf", bundled: false },
+];
+
+static ACTIVE: AtomicUsize = AtomicUsize::new(0);
+
+pub fn find(id: &str) -> Option<usize> {
+    PC_MODELS.iter().position(|m| m.id.eq_ignore_ascii_case(id.trim()))
+}
+
+pub fn active() -> &'static PcModel {
+    &PC_MODELS[ACTIVE.load(Ordering::SeqCst).min(PC_MODELS.len() - 1)]
+}
+
+pub fn set_active(index: usize) {
+    ACTIVE.store(index.min(PC_MODELS.len() - 1), Ordering::SeqCst);
+}
+
+#[derive(Default, Serialize, Deserialize, Debug, PartialEq)]
+pub struct Choice {
+    #[serde(default)]
+    pub active: String,
+    /// Owner-picked GGUF paths, by registry id (owner-file models only).
+    #[serde(default)]
+    pub files: BTreeMap<String, String>,
+}
+
+pub fn choice_path(config_dir: &Path) -> PathBuf {
+    config_dir.join("pc-model.json")
+}
+
+/// Read the saved choice; anything unreadable falls back to the default.
+pub fn load_choice(config_dir: &Path) -> Choice {
+    std::fs::read_to_string(choice_path(config_dir)).ok()
+        .and_then(|raw| serde_json::from_str::<Choice>(&raw).ok())
+        .map(|mut choice| {
+            choice.files.retain(|id, _| find(id).map(|i| !PC_MODELS[i].bundled).unwrap_or(false));
+            choice
+        })
+        .unwrap_or_default()
+}
+
+pub fn save_choice(config_dir: &Path, choice: &Choice) -> Result<(), String> {
+    std::fs::create_dir_all(config_dir).map_err(|_| "Could not save the model choice".to_string())?;
+    let raw = serde_json::to_string_pretty(choice).map_err(|_| "Could not save the model choice".to_string())?;
+    std::fs::write(choice_path(config_dir), raw).map_err(|_| "Could not save the model choice".to_string())
+}
+
+/// Apply a loaded choice to the process-wide active model.
+pub fn restore(choice: &Choice) {
+    set_active(find(&choice.active).unwrap_or(0));
+}
+
+/// A GGUF file starts with the ASCII magic "GGUF". Cheap, and enough to
+/// refuse a wrong pick (a zip, an installer, a safetensors shard) before
+/// the runtime spends minutes on it.
+pub fn check_gguf(path: &Path) -> Result<(), String> {
+    let mut magic = [0u8; 4];
+    let mut file = File::open(path).map_err(|_| "That model file could not be opened".to_string())?;
+    file.read_exact(&mut magic).map_err(|_| "That file is not a GGUF model".to_string())?;
+    if &magic != b"GGUF" {
+        return Err("That file is not a GGUF model".into());
+    }
+    Ok(())
+}
+
+/// Where an owner-file model is loaded from: the owner's picked file
+/// first, then `<models_dir>/<file_name>`. None when neither exists.
+pub fn owner_file(model: &PcModel, choice: &Choice, models_dir: &Path) -> Option<PathBuf> {
+    if model.bundled { return None; }
+    let picked = choice.files.get(model.id).map(PathBuf::from).filter(|p| p.is_file());
+    picked.or_else(|| Some(models_dir.join(model.file_name)).filter(|p| p.is_file()))
+}
+
+#[derive(Serialize)]
+pub struct PcModelView {
+    pub id: &'static str,
+    pub model: &'static str,
+    pub bundled: bool,
+    pub active: bool,
+    /// "bundled", "owner_file" or "missing".
+    pub source: &'static str,
+    /// The file name only (never the full path) for display.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    pub expected_file: &'static str,
+}
+
+pub fn views(choice: &Choice, models_dir: &Path) -> Vec<PcModelView> {
+    let current = active().id;
+    PC_MODELS.iter().map(|m| {
+        let found = owner_file(m, choice, models_dir);
+        PcModelView {
+            id: m.id,
+            model: m.display,
+            bundled: m.bundled,
+            active: m.id == current,
+            source: if m.bundled { "bundled" } else if found.is_some() { "owner_file" } else { "missing" },
+            file: found.and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())),
+            expected_file: m.file_name,
+        }
+    }).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    struct TempDir(PathBuf);
+    impl TempDir {
+        fn new() -> Self {
+            let dir = std::env::temp_dir().join(format!("athena-pc-models-{}", uuid::Uuid::new_v4()));
+            std::fs::create_dir_all(&dir).unwrap();
+            TempDir(dir)
+        }
+        fn path(&self) -> &Path { &self.0 }
+    }
+    impl Drop for TempDir {
+        fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+
+    #[test]
+    fn the_three_pc_models_are_the_ones_kyle_chose() {
+        let ids: Vec<_> = PC_MODELS.iter().map(|m| m.id).collect();
+        assert_eq!(ids, ["qwen3.5-4b", "qwen3.8-27b", "qwen4-35b-a3b"]);
+        // Only the 4B ships in the installer; it is the default.
+        assert!(PC_MODELS[0].bundled && PC_MODELS.iter().filter(|m| m.bundled).count() == 1);
+        assert_eq!(find("QWEN4-35B-A3B"), Some(2));
+        assert_eq!(find("glimmer-30b"), None);
+    }
+
+    #[test]
+    fn every_pc_model_is_in_the_shipped_registry() {
+        let registry: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../athena/models.json")).unwrap();
+        for m in &PC_MODELS {
+            let entry = registry["models"].as_array().unwrap().iter()
+                .find(|e| e["id"] == m.id).unwrap_or_else(|| panic!("{} missing", m.id));
+            // The status name must resolve back to the registry row the
+            // way ui/model-catalog.mjs activeModelIdFor matches it.
+            let key = |s: &str| s.to_lowercase().chars().filter(|c| c.is_ascii_alphanumeric()).collect::<String>();
+            assert!(key(entry["name"].as_str().unwrap()).starts_with(&key(m.display)), "{}", m.id);
+            if !m.bundled {
+                assert_eq!(format!("{}.gguf", entry["model"].as_str().unwrap()), m.file_name);
+            }
+        }
+    }
+
+    #[test]
+    fn choice_round_trips_and_ignores_junk() {
+        let dir = TempDir::new();
+        assert_eq!(load_choice(dir.path()), Choice::default());
+        let mut choice = Choice { active: "qwen3.8-27b".into(), files: BTreeMap::new() };
+        choice.files.insert("qwen3.8-27b".into(), "C:/models/q27.gguf".into());
+        choice.files.insert("qwen3.5-4b".into(), "C:/evil.gguf".into());
+        save_choice(dir.path(), &choice).unwrap();
+        let loaded = load_choice(dir.path());
+        assert_eq!(loaded.active, "qwen3.8-27b");
+        // A path for the bundled model is never honoured.
+        assert!(!loaded.files.contains_key("qwen3.5-4b"));
+        std::fs::write(choice_path(dir.path()), "not json").unwrap();
+        assert_eq!(load_choice(dir.path()), Choice::default());
+    }
+
+    #[test]
+    fn owner_files_must_exist_and_be_gguf() {
+        let dir = TempDir::new();
+        let big = &PC_MODELS[1];
+        let choice = Choice::default();
+        assert!(owner_file(big, &choice, dir.path()).is_none());
+        assert!(owner_file(&PC_MODELS[0], &choice, dir.path()).is_none());
+        let path = dir.path().join(big.file_name);
+        File::create(&path).unwrap().write_all(b"GGUF\x03\0\0\0").unwrap();
+        assert_eq!(owner_file(big, &choice, dir.path()), Some(path.clone()));
+        assert!(check_gguf(&path).is_ok());
+        let bad = dir.path().join("bad.gguf");
+        File::create(&bad).unwrap().write_all(b"PK\x03\x04").unwrap();
+        assert!(check_gguf(&bad).is_err());
+        let views = views(&choice, dir.path());
+        assert_eq!(views[0].source, "bundled");
+        assert_eq!(views[1].source, "owner_file");
+        assert_eq!(views[2].source, "missing");
+    }
+}

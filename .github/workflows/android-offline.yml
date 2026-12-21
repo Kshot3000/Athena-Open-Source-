@@ -1,0 +1,102 @@
+name: Android offline Qwen bundle
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "standard = 4B Hexagon phone Athena; lite = 0.8B CPU for slower phones"
+        type: choice
+        options: [standard, lite]
+        default: standard
+permissions:
+  contents: read
+jobs:
+  android:
+    if: >-
+      vars.ATHENA_ANDROID_RUNNER == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    defaults:
+      run:
+        working-directory: apps/athena-aegis
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Install toolchains and initialize the Android project
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;28.2.13676358' 'build-tools;35.0.0'
+          export NDK_HOME="$ANDROID_HOME/ndk/28.2.13676358"
+          echo "NDK_HOME=$NDK_HOME" >> "$GITHUB_ENV"
+          npm install --no-audit --no-fund
+          npx tauri android init --ci --skip-targets-install
+      - uses: actions/checkout@v4
+        with:
+          repository: ggml-org/llama.cpp
+          ref: 6f311d7ad63dce97a3ad1deaafb7cc044bb8c26c
+          path: upstream-llama
+          persist-credentials: false
+      - name: Cross-compile pinned ARM64 llama-server runners (generic + fast)
+        run: |
+          # PHONE-SPEED-1: two runners, picked at runtime from
+          # /proc/cpuinfo. The fast build gates on HAVE_DOTPROD /
+          # HAVE_MATMUL_INT8 and real sdot/smmla in the binary
+          # (release/build_android_runner.sh) so a generic runner can
+          # never silently ship as the fast one again.
+          bash release/build_android_runner.sh ../../upstream-llama "$NDK_HOME" "$RUNNER_TEMP/runner"
+          bash release/build_android_runner.sh ../../upstream-llama "$NDK_HOME" "$RUNNER_TEMP/runner-fast" 'armv8.6-a+dotprod+fp16+i8mm+nosve'
+          python release/build_android.py stage --variant "${{ inputs.variant }}" --runtime "$RUNNER_TEMP/runner" --runtime-fast "$RUNNER_TEMP/runner-fast"
+      - name: Build the shared app and Android WebView
+        run: |
+          echo 'android.defaultConfig.applicationIdSuffix = ".qa"' >> src-tauri/gen/android/app/build.gradle.kts
+          # KOKORO-BOTH-APPS-1: the neural-voice engine is not optional;
+          # sherpa-onnx-sys copies its Android .so set into jniLibs and
+          # pack() refuses a base APK without them. (CI runners stay
+          # disabled by vars - this keeps the workflow correct, it does
+          # not re-enable anything.)
+          npx tauri android build --ci --apk --target aarch64 --features neural-voice
+      - name: Free compiler outputs before packaging the model
+        run: |
+          rm -rf src-tauri/target src-tauri/gen/android/app/build/intermediates
+          df -h "$RUNNER_TEMP"
+      - name: Package real weights with a temporary test signer
+        env:
+          ATHENA_STORE_PASSWORD: local-test-only
+          ATHENA_KEY_PASSWORD: local-test-only
+        run: |
+          # PHONE-LINEUP-1: full HF revisions; build_android.py rejects
+          # anything but the variant's pinned SHA-256.
+          if [ "${{ inputs.variant }}" = lite ]; then
+            curl -fL --retry 2 -o "$RUNNER_TEMP/phone.gguf" 'https://huggingface.co/unsloth/Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf'
+            curl -fL -o "$RUNNER_TEMP/Qwen-LICENSE" 'https://huggingface.co/Qwen/Qwen3.5-0.8B/raw/main/LICENSE'
+          else
+            curl -fL --retry 2 -o "$RUNNER_TEMP/phone.gguf" 'https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf'
+            curl -fL -o "$RUNNER_TEMP/Qwen-LICENSE" 'https://huggingface.co/Qwen/Qwen3.5-4B/raw/main/LICENSE'
+          fi
+          # The five Kokoro files: the archive URL is only transport,
+          # build_android.py verifies every file against its pinned
+          # size and SHA-256 and refuses anything else.
+          curl -fL --retry 2 -o "$RUNNER_TEMP/kokoro-multi-lang-v1_0.tar.bz2" 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2'
+          tar -xjf "$RUNNER_TEMP/kokoro-multi-lang-v1_0.tar.bz2" -C "$RUNNER_TEMP"
+          keytool -genkeypair -alias candidate -storepass:env ATHENA_STORE_PASSWORD -keypass:env ATHENA_KEY_PASSWORD -keystore "$RUNNER_TEMP/candidate.jks" -keyalg RSA -keysize 3072 -validity 2 -dname 'CN=Athena Internal QA'
+          mapfile -t packages < <(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk')
+          test "${#packages[@]}" -eq 1
+          python release/build_android.py pack --variant "${{ inputs.variant }}" --base "${packages[0]}" --model "$RUNNER_TEMP/phone.gguf" \
+            --runtime "$RUNNER_TEMP/runner" --runtime-fast "$RUNNER_TEMP/runner-fast" --voice "$RUNNER_TEMP/kokoro-multi-lang-v1_0" --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
+            --keystore "$RUNNER_TEMP/candidate.jks" --alias candidate --notice ../../upstream-llama/LICENSE \
+            --notice "$RUNNER_TEMP/Qwen-LICENSE" --out "$RUNNER_TEMP/Athena-internal.apk"
+      - name: Keep the signed internal APK for handset acceptance
+        if: github.event.repository.private
+        uses: actions/upload-artifact@v4
+        with:
+          name: Athena-Aegis-Android-ARM64-internal-QA
+          path: ${{ runner.temp }}/Athena-internal.apk
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

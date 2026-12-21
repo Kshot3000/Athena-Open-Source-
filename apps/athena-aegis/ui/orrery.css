@@ -1,0 +1,124 @@
+/* Decorative projection. The actionable graph is a separate layer. */
+.athena-orrery {
+  --halo: #9eeeff;
+  --metal: #eec96f;
+  --cycle: 240s;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.17;
+}
+.athena-orrery .orrery-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 66%, #92daed26, transparent 52%),
+    radial-gradient(ellipse at 50% 92%, #eec96f32, transparent 52%);
+}
+.athena-orrery .orrery-dial {
+  position: absolute;
+  width: 54%;
+  aspect-ratio: 1;
+  top: 2.5%;
+  left: 23%;
+  border: 1px solid #a4e9f89e;
+  border-radius: 50%;
+  box-shadow: inset 0 0 20px #80e6ff40, 0 0 22px #82daff4f;
+}
+.athena-orrery .orrery-dial::before,
+.athena-orrery .orrery-dial::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+}
+.athena-orrery .orrery-dial::before {
+  inset: 10%;
+  border: 2px solid #b4f2fc;
+  box-shadow: 0 0 15px #9eeeff8c, inset 0 0 16px #84e3ff57;
+}
+.athena-orrery .orrery-dial::after {
+  inset: 24%;
+  border: 2px solid #ffe29c;
+  box-shadow: 0 0 18px #ffcf6b9c, inset 0 0 15px #eec96f73;
+}
+.athena-orrery .orrery-engraving {
+  position: absolute;
+  display: block;
+  inset: 1%;
+  width: 98%;
+  height: 98%;
+  object-fit: contain;
+  opacity: .73;
+  animation: orrery-revolve var(--cycle) linear infinite paused;
+}
+.athena-orrery .orrery-core {
+  position: absolute;
+  inset: 30%;
+  width: 40%;
+  height: 40%;
+  border-radius: 50%;
+  border: 1px solid #f6d486;
+  background: #101c2e;
+  box-shadow: 0 0 18px #edd88c72;
+}
+.athena-orrery .orrery-track {
+  position: absolute;
+  inset: 38% -25%;
+  border: 1px solid #f5d78db8;
+  border-radius: 50%;
+  transform: rotate(-16deg);
+}
+.athena-orrery .orrery-track:nth-of-type(2) {
+  border-color: #a8ebf6b5;
+  transform: rotate(14deg);
+}
+.athena-orrery .orrery-track:nth-of-type(3) {
+  inset: 33% -18%;
+  transform: rotate(29deg);
+}
+.athena-orrery .orrery-satellite {
+  position: absolute;
+  display: grid;
+  place-content: center;
+  width: clamp(12px, 8%, 21px);
+  aspect-ratio: 1;
+  left: 0;
+  top: 0;
+  offset-path: ellipse(51% 50% at center);
+  offset-rotate: 0deg;
+  offset-distance: var(--phase);
+  border-radius: 50%;
+  border: 1px solid #fff5cd;
+  color: #fff;
+  background: radial-gradient(circle at 33% 26%, #fff9e9, var(--kind-color) 47%, #12283b);
+  box-shadow: 0 0 9px var(--kind-color);
+  animation: orrery-orbit var(--orbit-cycle, var(--cycle)) linear infinite paused;
+}
+/* APP-FACE-8: Kyle's approved preview has the orbs on tilted tracks
+   at VARIED speeds — one shared period made all three satellites
+   orbit in lockstep, a clockwork diagram instead of a living
+   orrery. Each kind now carries its own period; the engraving keeps
+   the shared --cycle. */
+.athena-orrery .orrery-file { --phase: 50%; --kind-color: #0f52ba; --orbit-cycle: 150s; }
+.athena-orrery .orrery-folder { --phase: 0%; --kind-color: #eec96f; --orbit-cycle: 240s; }
+.athena-orrery .orrery-system { --phase: 25%; --kind-color: #edeae0; --orbit-cycle: 330s; }
+.athena-orrery .orrery-plinth {
+  position: absolute;
+  left: 15%;
+  width: 70%;
+  height: 38%;
+  top: 64%;
+  object-fit: contain;
+  object-position: 50% 0;
+  filter: drop-shadow(0 12px 17px #030912bf);
+  z-index: -1;
+}
+.orrery-running .orrery-engraving,
+.orrery-running .orrery-satellite { animation-play-state: running; }
+@keyframes orrery-revolve { to { transform: rotate(1turn); } }
+@keyframes orrery-orbit { to { offset-distance: calc(var(--phase) + 100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .athena-orrery .orrery-engraving,
+  .athena-orrery .orrery-satellite { animation: none; }
+}
