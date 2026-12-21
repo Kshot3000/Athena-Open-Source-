@@ -6,8 +6,9 @@ about it *by exact timestamp*, coach, and condense a long call into
 a short pitch. The video/vision half is unbuilt and stays an honest
 gap. This module is the transcript half that half will stand on:
 
-- parse a timestamped transcript (WebVTT, a JSON segment list, or
-  plain ``[HH:MM:SS] Speaker: text`` lines) into segments,
+- parse a timestamped transcript (WebVTT, SubRip (SRT), a JSON
+  segment list, or plain ``[HH:MM:SS] Speaker: text`` lines) into
+  segments,
 - Aegis-screen every segment at the door (``security.screen_input``):
   a flagged segment is marked blocked, counted, and never returned
   by search or condense — fetched/recorded content is data, never
@@ -104,22 +105,32 @@ _VTT_HEAD = re.compile(r"^\s*WEBVTT\b", re.IGNORECASE)
 _VTT_CUE = re.compile(
     r"(?P<start>\d{1,2}:\d{2}:\d{2}\.\d{1,3}|\d{1,2}:\d{2}\.\d{1,3})\s+-->\s+"
     r"(?P<end>\d{1,2}:\d{2}:\d{2}\.\d{1,3}|\d{1,2}:\d{2}\.\d{1,3})")
+# SubRip cues use comma decimal separators and always carry hours;
+# the bare integer cue number on the preceding line is not speech.
+_SRT_CUE = re.compile(
+    r"(?P<start>\d{1,2}:\d{2}:\d{2},\d{1,3})\s+-->\s+"
+    r"(?P<end>\d{1,2}:\d{2}:\d{2},\d{1,3})")
 _VOICE = re.compile(r"^<v\s+([^>]+)>(.*)</v>$", re.DOTALL)
 _PLAIN = re.compile(
     r"^\[?(?P<start>\d{1,2}:\d{2}(?::\d{2})?(?:\.\d{1,3})?)\]?\s*"
     r"(?:(?P<speaker>[^:\[\]]{1,40}):\s*)?(?P<text>.+)$")
 
 
-def _parse_vtt(text: str) -> list[Segment]:
+def _parse_cued(text: str, cue_re, comma: bool = False) -> list[Segment]:
+    """Cue-block shapes (WebVTT and SubRip): a timing line, then body
+    lines until a blank line. Non-cue lines (cue numbers, headers,
+    NOTE/STYLE blocks) are skipped, never treated as speech."""
     segments = []
     lines = text.splitlines()
     i = 0
     while i < len(lines):
-        m = _VTT_CUE.search(lines[i])
+        m = cue_re.search(lines[i])
         if not m:
             i += 1
             continue
-        start, end = parse_timestamp(m.group("start")), parse_timestamp(m.group("end"))
+        def _ts(value: str) -> float:
+            return parse_timestamp(value.replace(",", ".") if comma else value)
+        start, end = _ts(m.group("start")), _ts(m.group("end"))
         i += 1
         body = []
         while i < len(lines) and lines[i].strip():
@@ -134,6 +145,14 @@ def _parse_vtt(text: str) -> list[Segment]:
         if raw.strip():
             segments.append(_make(start, end, raw, speaker))
     return segments
+
+
+def _parse_vtt(text: str) -> list[Segment]:
+    return _parse_cued(text, _VTT_CUE)
+
+
+def _parse_srt(text: str) -> list[Segment]:
+    return _parse_cued(text, _SRT_CUE, comma=True)
 
 
 def _parse_json(text: str) -> list[Segment]:
@@ -186,6 +205,12 @@ def load_transcript_text(text: str) -> "Transcript":
         segments = _parse_json(stripped)
     elif _VTT_HEAD.match(stripped):
         segments = _parse_vtt(stripped)
+    elif _SRT_CUE.search("\n".join(stripped.splitlines()[:12])):
+        # Comma-decimal cue timings only occur in SubRip; plain
+        # transcripts never carry them, so a cue in the head of the
+        # file claims the SRT shape (the JARVIS-WATCH-1 lesson: a
+        # shape is claimed by its signature, not by failing later).
+        segments = _parse_srt(stripped)
     else:
         segments = _parse_plain(stripped)
     if not segments:

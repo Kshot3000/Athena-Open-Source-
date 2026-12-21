@@ -89,7 +89,7 @@ render or speak.
   proven on real hardware before any voice-command claim.
 - **Video-watch is partly built.** The transcript half exists
   (JARVIS-WATCH-1, `athena/watch.py`, `python -m athena watch`):
-  WebVTT / JSON / plain timestamped transcripts are indexed with
+  WebVTT / SubRip (SRT) / JSON / plain timestamped transcripts are indexed with
   every segment Aegis-screened at the door, moments are findable by
   exact timestamp, and a deterministic extractive condense returns
   lines that were actually said. Decoding a video/call recording
