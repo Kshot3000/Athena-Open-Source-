@@ -42,6 +42,9 @@
   watch              index a timestamped transcript (JARVIS-WATCH-1):
                      summary, --find <words>, --at <timestamp>,
                      or --condense <n> extractive pitch lines
+  research           brief collected research items (RESEARCH-BRIEF-1):
+                     last --days <n> up to --now <date>, Aegis-screened,
+                     sources/dates/engagement shown, all unverified
   models             list the model registry (athena/models.json)
   lessons            print active lessons (what Athena has actually learned)
 """
@@ -1201,6 +1204,77 @@ def main(argv: list[str] | None = None) -> int:
                       f"...{_terminal_escaped(f.excerpt)}...")
             return 1
         print("allowed: no security findings")
+        return 0
+
+    if cmd == "research":
+        # RESEARCH-BRIEF-1: collected items are third-party content,
+        # so brief lines print terminal-escaped and a credential-
+        # shaped path is withheld from errors exactly as in watch.
+        # Blocked items never print: research.py excludes them from
+        # find/brief by construction. Every printed item is labelled
+        # unverified — a source reporting it is not confirmation.
+        usage = ("usage: python -m athena research <file> "
+                 "[--days <n>] [--now <YYYY-MM-DD>] [--limit <n>] "
+                 "[--find <words...>]")
+        if len(argv) < 2:
+            return _usage_error(usage)
+        from .research import load_research_file, parse_item_date
+        from .security import scan_output
+        path, rest = argv[1], argv[2:]
+        days, reference, limit, query = 30, None, 5, None
+        i = 0
+        while i < len(rest):
+            if rest[i] == "--days" and i + 1 < len(rest):
+                try:
+                    days = int(rest[i + 1])
+                except ValueError:
+                    return _usage_error(usage)
+                i += 2
+            elif rest[i] == "--now" and i + 1 < len(rest):
+                try:
+                    reference = parse_item_date(rest[i + 1])
+                except ValueError as e:
+                    return _usage_error(f"research: {e}")
+                i += 2
+            elif rest[i] == "--limit" and i + 1 < len(rest):
+                try:
+                    limit = int(rest[i + 1])
+                except ValueError:
+                    return _usage_error(usage)
+                i += 2
+            elif rest[i] == "--find" and i + 1 < len(rest):
+                query = " ".join(rest[i + 1:])
+                i = len(rest)
+            else:
+                return _usage_error(usage)
+        try:
+            brief = load_research_file(path, days=days, reference=reference)
+        except OSError as e:
+            shown, reason = path, (e.strerror or e)
+            if scan_output(path):
+                shown = ("Aegis withheld this path: it carries a "
+                         "credential-shaped value.")
+                reason = e.strerror or "unreadable"
+            return _usage_error(f"research: cannot read {shown}: {reason}")
+        except ValueError as e:
+            return _usage_error(f"research: {e}")
+        if query is not None:
+            hits = brief.find(query)
+            for item in hits[:limit]:
+                print(_terminal_escaped(
+                    f"[{item.stamp}] {item.source} — {item.title} "
+                    f"[unverified]"))
+            print(f"{len(hits)} item(s) found")
+            return 0 if hits else 1
+        print(f"items: {len(brief.items)} "
+              f"(blocked by Aegis: {brief.blocked_count}, "
+              f"outside window: {brief.stale_count}, "
+              f"future-dated: {brief.future_count}, "
+              f"duplicates: {brief.duplicate_count})")
+        print(f"window: last {brief.days} day(s) up to "
+              f"{brief.reference.isoformat()}")
+        for line in brief.brief(limit):
+            print(_terminal_escaped(line))
         return 0
 
     if cmd == "watch":
