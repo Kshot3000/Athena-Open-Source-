@@ -61,10 +61,12 @@ test("P4-10 explicit missing browser is never silently replaced", () => {
   assert.equal(found.path, null);
   assert.match(found.reason, /browser-missing: \/nope\/chrome/);
   assert.equal(resolveBrowser({ env: { CHROMIUM_PATH: "/opt/chrome" }, exists: () => true }).path, "/opt/chrome");
-  assert.equal(resolveBrowser({ env: { PATH: "/usr/bin" }, exists: p => p === "/usr/bin/chromium" }).source, "PATH");
+  // join() uses "\" on Windows; compare separator-normalized paths.
+  const norm = p => p.replace(/\\/g, "/");
+  assert.equal(resolveBrowser({ env: { PATH: "/usr/bin" }, exists: p => norm(p) === "/usr/bin/chromium" }).source, "PATH");
   const cache = resolveBrowser({
     env: { PATH: "" }, home: "/home/x",
-    exists: p => p.endsWith("chrome-headless-shell-linux64/chrome-headless-shell"),
+    exists: p => norm(p).endsWith("chrome-headless-shell-linux64/chrome-headless-shell"),
     list: () => ["linux-1"],
   });
   assert.equal(cache.source, "puppeteer-cache");
