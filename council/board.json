@@ -98,6 +98,15 @@
       "status": "done",
       "claimed_by": "Muse",
       "result": "GitHub repository-search collector shipped: collect_github + research-collect github CLI, pushed window, stars as engagement, Aegis at brief door. Live smoke 10 items rc 0. Exact tree: Python 1568 OK skipped=4, npm 1805/1805, eval 12/12+8/8."
+    },
+    {
+      "id": "RESEARCH-COLLECT-PM-1",
+      "title": "Third keyless research collector: Polymarket public search (ATHENA-RESEARCH-1)",
+      "seat": "hermes",
+      "detail": "athena/research_collect.py: polymarket_search_url / parse_polymarket_events / collect_polymarket against gamma-api.polymarket.com/public-search, keyless; events flattened to markets, engagement = traded volume, odds in text, window enforced by the brief (no server-side window parameter verified); research-collect polymarket CLI.",
+      "status": "open",
+      "claimed_by": "hermes",
+      "result": ""
     }
   ]
 }
