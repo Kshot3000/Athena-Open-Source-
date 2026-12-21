@@ -119,6 +119,33 @@ class TestParse(unittest.TestCase):
                          "https://polymarket.com/event/standalone")
         self.assertEqual(fallback["text"], "")
 
+    def test_slug_less_market_links_to_parent_event(self):
+        # Issue #48: a market with no slug of its own must not
+        # inherit the event slug under the /market/ prefix (that
+        # URL does not exist). The parent event's /event/ URL is
+        # the honest link; no event slug means no URL at all.
+        text = json.dumps({"events": [
+            {"title": "Parent", "slug": "parent-event",
+             "updatedAt": "2026-12-20T10:00:00Z", "markets": [
+                 {"question": "Slug-less market", "volume": 10,
+                  "updatedAt": "2026-12-20T10:00:00Z"},
+                 {"question": "Blank slug market", "slug": "  ",
+                  "volume": 11, "updatedAt": "2026-12-20T10:00:00Z"},
+             ]},
+            {"title": "Slug-less parent", "updatedAt": "2026-12-20T10:00:00Z",
+             "markets": [
+                 {"question": "Orphan market", "volume": 12,
+                  "updatedAt": "2026-12-20T10:00:00Z"},
+             ]},
+        ]})
+        items = parse_polymarket_events(text)
+        self.assertEqual(len(items), 3)
+        self.assertEqual(items[0]["url"],
+                         "https://polymarket.com/event/parent-event")
+        self.assertEqual(items[1]["url"],
+                         "https://polymarket.com/event/parent-event")
+        self.assertEqual(items[2]["url"], "")
+
     def test_bad_odds_never_drops_market(self):
         # volumeNum unparseable -> string volume fallback; bad
         # outcomePrices -> no odds suffix, item kept.
