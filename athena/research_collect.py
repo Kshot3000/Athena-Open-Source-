@@ -333,6 +333,10 @@ __all__ = [
     "clinicaltrials_search_url",
     "parse_clinicaltrials_items",
     "collect_clinicaltrials",
+    "FR_SOURCE",
+    "federalregister_search_url",
+    "parse_federalregister_items",
+    "collect_federalregister",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -3086,10 +3090,158 @@ def collect_clinicaltrials(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-FR-1: nineteenth keyless collector -------
+#
+# Federal Register document search (federalregister.gov/api/v1/
+# documents.json) needs no key, login or token. Same contract as
+# the collectors above, with the differences stated plainly:
+#
+# - the window rides server-side in
+#   ``conditions[publication_date][gte]`` /
+#   ``conditions[publication_date][lte]`` assembled from
+#   validated ``date`` objects only — never from user text —
+#   and ``collect_federalregister`` re-checks the window
+#   client-side on each document's own ``publication_date``
+#   anyway (the brief re-checks it too). Verified live
+#   2026-12-21: a current window and a January-2025 window
+#   each returned only documents published inside it,
+# - ``order=newest`` is requested, so a page is the freshest
+#   slice first (verified live 2026-12-21),
+# - the query rides as a plain ``conditions[term]`` parameter
+#   value, never assembled into any search syntax,
+# - the item date is the document's ``publication_date``.
+#   A document whose date is not a full YYYY-MM-DD date is
+#   skipped: a partial date cannot be windowed honestly,
+# - the item title is the document's title; a document with
+#   no title is skipped,
+# - the item text is the document's abstract, honestly empty
+#   when a document carries none,
+# - the item URL is the document's ``html_url`` page
+#   (verified live 2026-12-21: a returned page resolves); a
+#   document with no URL is skipped, because it has no
+#   honest link,
+# - engagement is honestly 0: the register returns no
+#   engagement signal this collector can report,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+FR_SOURCE = "Federal Register"
+_FR_SEARCH = "https://www.federalregister.gov/api/v1/documents.json"
+_FR_LIMIT_MAX = 50
+
+
+def federalregister_search_url(query: str, days: int = 30,
+                               reference: date | None = None,
+                               limit: int = 50) -> str:
+    """The Federal Register document-search URL for ``query``
+    in the ``days`` days up to ``reference`` (inclusive).
+    The window rides in the URL as publication-date bounds
+    assembled from the validated window dates only;
+    ``collect_federalregister`` re-checks it client-side
+    anyway. ``order=newest`` makes a page the freshest slice.
+    ``limit`` is a page size this collector actually serves
+    (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _FR_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_FR_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "conditions[term]": query.strip(),
+        "conditions[publication_date][gte]": start.isoformat(),
+        "conditions[publication_date][lte]": reference.isoformat(),
+        "order": "newest",
+        "per_page": str(limit),
+        "fields[]": ["title", "publication_date", "html_url",
+                     "abstract"],
+    }, doseq=True)
+    return f"{_FR_SEARCH}?{params}"
+
+
+def parse_federalregister_items(text: str) -> list:
+    """Federal Register document-search response text ->
+    research item dicts. Raises ValueError on a response
+    that is not the documented shape — a collector must
+    fail loud, never brief a guessed parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"Federal Register response is not JSON: {e}") from None
+    rows = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError(
+            "Federal Register response holds no 'results' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = " ".join(str(row.get("title") or "").split())
+        if not title:
+            continue  # a document without a title is not a result
+        raw = row.get("publication_date")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            try:
+                stamp = date.fromisoformat(raw.strip())
+            except ValueError:
+                stamp = None
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        url = str(row.get("html_url") or "").strip()
+        if not url:
+            continue  # no honest link
+        items.append({
+            "source": FR_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(row.get("abstract") or "").split()),
+            "url": url,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_federalregister(query: str, days: int = 30,
+                            reference: date | None = None,
+                            limit: int = 50,
+                            fetcher=None) -> list:
+    """Collect Federal Register document items for ``query``,
+    windowed server-side on each document's
+    ``publication_date`` against the ``days`` days up to
+    ``reference`` (inclusive) and re-checked client-side
+    (the brief re-checks the window anyway). ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = federalregister_search_url(query, days=days,
+                                     reference=reference,
+                                     limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Federal Register fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_federalregister_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not eighteen separate runs. ``collect_all`` runs each collector
+# not nineteen separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -3108,7 +3260,8 @@ def collect_clinicaltrials(query: str, days: int = 30,
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
             "huggingface", "zenodo", "doaj", "internetarchive",
-            "datacite", "gitlab", "inspire", "clinicaltrials")
+            "datacite", "gitlab", "inspire", "clinicaltrials",
+            "federalregister")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -3129,6 +3282,7 @@ _COLLECTORS = {
     "gitlab": (GL_SOURCE, collect_gitlab),
     "inspire": (IN_SOURCE, collect_inspire),
     "clinicaltrials": (CT_SOURCE, collect_clinicaltrials),
+    "federalregister": (FR_SOURCE, collect_federalregister),
 }
 
 
