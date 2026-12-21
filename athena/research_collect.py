@@ -79,6 +79,7 @@ __all__ = [
     "crossref_search_url",
     "parse_crossref_items",
     "collect_crossref",
+    "collect_all",
     "items_to_json",
 ]
 
@@ -702,3 +703,81 @@ def collect_crossref(query: str, days: int = 30,
     start = reference - timedelta(days=days - 1)
     return [item for item in parse_crossref_items(text)
             if start <= date.fromisoformat(item["date"]) <= reference]
+
+
+# --- RESEARCH-COLLECT-ALL-1: one command, all collectors -----------
+#
+# The five collectors above each answer one public source. This
+# section adds the combined run ATHENA-RESEARCH-1 asks for: one
+# query, one window, every keyless collector, one brief. No new
+# network source, no keys.
+#
+# - Failure is isolated per source: a network error or a malformed
+#   response from one collector records that source's name in the
+#   returned failed list and the other sources' items still come
+#   back. An empty result is not a failure.
+# - If every source fails, the collection fails loud with a
+#   RuntimeError naming only the sources — never a URL or raw error
+#   text, which can embed the user-supplied query.
+# - The same fetcher is passed through to every collector, so a
+#   test injects one fake fetcher (dispatched by URL host) and
+#   never touches the network; ``collectors`` overrides the default
+#   registry for tests that want to fail a source directly.
+# - Nothing is screened here, as with each collector: the combined
+#   items feed athena.research unchanged, and Aegis screens every
+#   item at the brief door.
+
+_ALL_COLLECTORS = (
+    (HN_SOURCE, collect_hn),
+    (GH_SOURCE, collect_github),
+    (PM_SOURCE, collect_polymarket),
+    (AX_SOURCE, collect_arxiv),
+    (CR_SOURCE, collect_crossref),
+)
+
+
+def collect_all(query: str, days: int = 30,
+                reference: date | None = None, limit: int = 50,
+                fetcher=None, collectors=None) -> tuple:
+    """Run every keyless collector for ``query`` and combine the
+    results. Returns ``(items, failed)``: the combined item dicts in
+    collector order, and the display names of the sources that
+    failed, in collector order. A source that fails (network error
+    or malformed response) never loses the other sources' items;
+    if every source fails, raises RuntimeError naming the sources
+    only. ``fetcher`` is passed through to each collector;
+    ``collectors`` overrides the default registry as a mapping of
+    source name to a collector with the same call shape (tests).
+    ``days`` and ``limit`` are validated here so bad arguments fail
+    before any fetch; per-collector limits (e.g. Polymarket's
+    1..50) still apply per source and surface as that source's
+    isolated failure."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    if collectors is None:
+        registry = _ALL_COLLECTORS
+    else:
+        registry = tuple(collectors.items())
+    items: list = []
+    failed: list = []
+    for name, collect in registry:
+        try:
+            collected = collect(query, days=days, reference=reference,
+                                limit=limit, fetcher=fetcher)
+        except Exception:
+            failed.append(name)  # isolated: keep the other sources
+            continue
+        if not isinstance(collected, list):
+            failed.append(name)  # a non-list result is not a result
+            continue
+        items.extend(collected)
+    if failed and len(failed) == len(registry):
+        raise RuntimeError(
+            f"all research sources failed: {', '.join(failed)}")
+    return items, failed

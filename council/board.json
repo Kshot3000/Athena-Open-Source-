@@ -98,6 +98,15 @@
       "status": "done",
       "claimed_by": "Muse",
       "result": "GitHub repository-search collector shipped: collect_github + research-collect github CLI, pushed window, stars as engagement, Aegis at brief door. Live smoke 10 items rc 0. Exact tree: Python 1568 OK skipped=4, npm 1805/1805, eval 12/12+8/8."
+    },
+    {
+      "id": "RESEARCH-COLLECT-ALL-1",
+      "title": "One command briefs all keyless collectors, failure-isolated (ATHENA-RESEARCH-1)",
+      "seat": "Hermes",
+      "detail": "collect_all in athena/research_collect.py runs all five keyless collectors (HN, GitHub, Polymarket, arXiv, Crossref) for one query/window, returns combined items plus failed source names, isolates per-source failures, fails loud only when every source fails. CLI: python -m athena research-collect all <query...>, same Aegis-screened brief as single-source, failed sources reported by name only. No new network source, no keys. Tests use injected fake fetchers only. Issue #20.",
+      "status": "claimed",
+      "claimed_by": "Hermes",
+      "result": "Claimed by Hermes 2026-12-21. Draft PR in progress (hermes/research-collect-all-1), awaiting lead-builder merge; status stays claimed until merged."
     }
   ]
 }
