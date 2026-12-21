@@ -40,11 +40,14 @@ vendored code without a clean, license-compliant vendor.
 - When asked what's been happening on a topic, Athena researches
   **the last 30 days** across those public sources and synthesises
   what she finds into one brief.
-- **Keyless first:** the zero-config sources (Reddit, Hacker News,
-  Polymarket, GitHub) must work out of the box. Any other source
-  unlocks only with the **owner's own keys/sessions, read from the
-  environment only — never committed to this repo**, matching
-  Athena's no-secrets rule.
+- **Keyless first:** the zero-config sources (Hacker News,
+  Polymarket, GitHub) must work out of the box. Reddit was named
+  here originally, but verified live on 2026-12-21 it no longer
+  offers any keyless route (issue #11), so Reddit belongs to the
+  owner-key class below. Any other source unlocks only with the
+  **owner's own keys/sessions, read from the environment only —
+  never committed to this repo**, matching Athena's no-secrets
+  rule.
 - In World view she **flies the globe to the stories** as she briefs
   them — Kokoro voice, post-Aegis text only.
 - All research output passes **Aegis** before it renders or speaks.
@@ -81,5 +84,13 @@ via the keyless Gamma public-search endpoint, one item per
 event, engagement = traded volume; that endpoint offers no
 date-window parameter, so the collector windows client-side
 against the caller's reference date and the brief re-checks
-the window. The Reddit collector does not exist yet, and no
-World-view fly-to briefing is claimed.
+the window. There is no Reddit collector, and none can be
+claimed keyless: verified live on 2026-12-21 (issue #11),
+Reddit's unauthenticated search JSON returns 403, old Reddit
+redirects to a login wall, search RSS is removed (404), and the
+public mirrors checked were bot-challenged or down — while HN,
+GitHub and Polymarket all answered 200 keyless in the same
+checks. A Reddit collector waits on a keyless route verified
+live again, or on the owner's own OAuth app credentials
+supplied through the environment only. No World-view fly-to
+briefing is claimed.
