@@ -171,7 +171,26 @@ first for this slot and dropped again (both HTTP 429 on
 2026-12-21); DOAJ was dropped for this slot because its
 bibjson year/month is issue publication with no honest
 exact date to window on, and DBLP answered with a bot
-check. The combined collector also exists
+check. The eleventh live collector also exists
+(RESEARCH-COLLECT-HF-1, `python -m athena
+research-collect huggingface <query>`): Hugging Face Hub
+model search via the keyless Hub API, one request per
+collect; the API offers no date-window parameter, so the
+search is sorted newest-first by `createdAt` and the window
+is re-checked client-side (the Polymarket precedent); the
+item date is `createdAt`, the model's first-publication
+date on the Hub; the item title is the model id and the
+item URL is its Hub page; the list response carries no
+model description, so the item text is honestly empty; a
+model marked private is skipped; and engagement is the
+`likes` count the response itself returns. OpenAlex and
+Semantic Scholar were re-probed first for this slot and
+dropped again (both HTTP 429 on 2026-12-21); GDELT
+answered 200 but in 15.99s, over the shared fetcher's
+timeout, so issue #22's revisit bar is still unmet; and
+dev.to's articles endpoint ignores its search parameter
+entirely (identical results for different queries), so it
+cannot search honestly. The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
