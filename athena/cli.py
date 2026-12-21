@@ -1293,14 +1293,15 @@ def main(argv: list[str] | None = None) -> int:
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
                  "hn|github|polymarket|arxiv|crossref|europepmc|"
-                 "stackoverflow|plos|hal|all "
+                 "stackoverflow|plos|hal|openaire|all "
                  "<query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
                  "[--out <file>]")
         if len(argv) < 3 or argv[1] not in (
                 "hn", "github", "polymarket", "arxiv", "crossref",
-                "europepmc", "stackoverflow", "plos", "hal", "all"):
+                "europepmc", "stackoverflow", "plos", "hal", "openaire",
+                "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
@@ -1308,6 +1309,7 @@ def main(argv: list[str] | None = None) -> int:
                        "europepmc": "Europe PMC",
                        "stackoverflow": "Stack Overflow",
                        "plos": "PLOS", "hal": "HAL",
+                       "openaire": "OpenAIRE",
                        "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
@@ -1316,7 +1318,8 @@ def main(argv: list[str] | None = None) -> int:
                                        collect_crossref,
                                        collect_europepmc,
                                        collect_github, collect_hal,
-                                       collect_hn, collect_plos,
+                                       collect_hn, collect_openaire,
+                                       collect_plos,
                                        collect_polymarket,
                                        collect_stackoverflow,
                                        items_to_json)
@@ -1370,7 +1373,8 @@ def main(argv: list[str] | None = None) -> int:
                    "europepmc": collect_europepmc,
                    "stackoverflow": collect_stackoverflow,
                    "plos": collect_plos,
-                   "hal": collect_hal}.get(argv[1])
+                   "hal": collect_hal,
+                   "openaire": collect_openaire}.get(argv[1])
         failed_sources = []
         try:
             if collect is None:

@@ -151,7 +151,27 @@ the DOI link built from the returned DOI, and engagement is
 honestly 0 because the search response carries no citation
 or engagement metric. OpenAlex and Semantic Scholar were
 re-probed first for this slot and dropped again: both
-answered HTTP 429 on 2026-12-21. The combined collector also exists
+answered HTTP 429 on 2026-12-21. The tenth live collector
+also exists (RESEARCH-COLLECT-OPENAIRE-1, `python -m athena
+research-collect openaire <query>`): OpenAIRE publication
+search via the keyless search API, one request per collect,
+windowed server-side by `fromDateAccepted`/`toDateAccepted`
+bounds and re-checked client-side; the item date is
+`dateofacceptance`, the item text is the description when
+the record carries one (honestly empty when it carries
+none), the item URL is the DOI link built from a doi-class
+pid (honestly empty when the record carries none), and
+engagement is the `citationCount` measure the response
+itself returns. OpenAIRE's response is deeply nested
+$-wrapped OAF JSON, so its parser unwraps exactly the
+fields it briefs and fails loud on anything else; the
+documented zero-result shape (`results` null) parses as an
+empty list. OpenAlex and Semantic Scholar were re-probed
+first for this slot and dropped again (both HTTP 429 on
+2026-12-21); DOAJ was dropped for this slot because its
+bibjson year/month is issue publication with no honest
+exact date to window on, and DBLP answered with a bot
+check. The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
