@@ -320,7 +320,37 @@ Codeberg answered 429, Bitbucket's public repository
 route answered 404, OSF preprint search did not return
 honestly query-ranked results, and OpenAlex and Semantic
 Scholar were re-probed first for this slot and dropped
-again (both HTTP 429 on 2026-12-21). The combined collector also exists
+again (both HTTP 429 on 2026-12-21). The seventeenth
+live collector also exists (RESEARCH-COLLECT-INSPIRE-1,
+`python -m athena research-collect inspire <query>`):
+INSPIRE-HEP literature search via the keyless literature
+API, one request per collect; INSPIRE offers no
+server-side date-window parameter this collector can
+trust, so the window is applied client-side on the
+record's `earliest_date` — the record's own earliest
+publication date, named as what it is (the Polymarket /
+Hugging Face / Zenodo precedent; the brief re-checks the
+window anyway); a record whose `earliest_date` is not a
+full date is skipped, because year-only dates occur in
+this index and cannot be windowed honestly (verified
+live on 2026-12-21), and a record carrying a future
+`earliest_date` (a journal issue dated ahead) simply
+falls outside the window; results are sorted freshest
+first so a full page is the freshest slice; the item
+title is the record's first title, the item text is its
+first abstract (honestly empty when a record carries
+none), the item URL is the record's literature page
+built from its `control_number` (a record with no
+control number is skipped, because it has no honest
+link; the page was verified live to resolve on
+2026-12-21), and engagement is the `citation_count` the
+response itself returns. DBLP was re-probed first for
+this slot and dropped again (bot-check page), OpenAlex
+answered 429 again, PubMed's E-utilities need two
+requests per collect (its search returns only IDs),
+ERIC exposes only a publication year, and the World
+Bank Documents API v3 answered 404 (all 2026-12-21).
+The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
