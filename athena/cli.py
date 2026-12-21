@@ -46,7 +46,8 @@
                      last --days <n> up to --now <date>, Aegis-screened,
                      sources/dates/engagement shown, all unverified
   research-collect   collect from a keyless source, then brief it
-                     (RESEARCH-COLLECT-HN-1): hn <query...>
+                     (RESEARCH-COLLECT-HN-1): hn|github|polymarket|
+                     arxiv|crossref|all <query...>
                      [--days <n>] [--now <date>] [--limit <n>]
                      [--fetch <n>] [--out <file>]; the only research
                      command that touches the network, no key needed
@@ -1292,20 +1293,23 @@ def main(argv: list[str] | None = None) -> int:
         # error line. --out is refused for a credential-shaped path,
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
-                 "hn|github|polymarket|arxiv|crossref <query...> "
+                 "hn|github|polymarket|arxiv|crossref|all <query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
                  "[--out <file>]")
         if len(argv) < 3 or argv[1] not in (
-                "hn", "github", "polymarket", "arxiv", "crossref"):
+                "hn", "github", "polymarket", "arxiv", "crossref",
+                "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
-                       "arxiv": "arXiv", "crossref": "Crossref"}[argv[1]]
+                       "arxiv": "arXiv", "crossref": "Crossref",
+                       "all": "All sources"}[argv[1]]
         from datetime import date as _date
 
         from .research import load_research_text, parse_item_date
-        from .research_collect import (collect_arxiv, collect_crossref,
+        from .research_collect import (collect_all, collect_arxiv,
+                                       collect_crossref,
                                        collect_github, collect_hn,
                                        collect_polymarket, items_to_json)
         from .security import scan_output
@@ -1351,19 +1355,37 @@ def main(argv: list[str] | None = None) -> int:
             return _usage_error(usage)
         if reference is None:
             reference = _date.today()
-        collect = {"hn": collect_hn, "github": collect_github,
-                   "polymarket": collect_polymarket,
-                   "arxiv": collect_arxiv,
-                   "crossref": collect_crossref}[argv[1]]
-        try:
-            items = collect(query, days=days, reference=reference,
-                            limit=fetch_limit)
-        except OSError as e:
-            reason = e.strerror or type(e).__name__
-            return _usage_error(
-                f"research-collect: {source_name} fetch failed: {reason}")
-        except ValueError as e:
-            return _usage_error(f"research-collect: {e}")
+        failed = []
+        if argv[1] == "all":
+            # RESEARCH-COLLECT-ALL-1: one query, every keyless
+            # collector, failure isolated per source. The combined
+            # items brief exactly like a single source's, and failed
+            # sources are reported by name only — no URLs, no raw
+            # error text. collect_all raises RuntimeError (names
+            # only) when every source fails.
+            try:
+                items, failed = collect_all(
+                    query, days=days, reference=reference,
+                    limit=fetch_limit)
+            except RuntimeError as e:
+                return _usage_error(f"research-collect: {e}")
+            except (OSError, ValueError) as e:
+                return _usage_error(f"research-collect: {e}")
+        else:
+            collect = {"hn": collect_hn, "github": collect_github,
+                       "polymarket": collect_polymarket,
+                       "arxiv": collect_arxiv,
+                       "crossref": collect_crossref}[argv[1]]
+            try:
+                items = collect(query, days=days, reference=reference,
+                                limit=fetch_limit)
+            except OSError as e:
+                reason = e.strerror or type(e).__name__
+                return _usage_error(
+                    f"research-collect: {source_name} fetch failed: "
+                    f"{reason}")
+            except ValueError as e:
+                return _usage_error(f"research-collect: {e}")
         if out is not None:
             if scan_output(out):
                 return _usage_error(
@@ -1377,6 +1399,8 @@ def main(argv: list[str] | None = None) -> int:
                     f"research-collect: cannot write {out}: "
                     f"{e.strerror or e}")
             print(f"collected items written: {out}")
+        if failed:
+            print(f"sources failed: {', '.join(failed)}")
         if not items:
             print("items: 0 (nothing collected in the window)")
             return 1
