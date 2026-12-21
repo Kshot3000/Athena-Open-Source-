@@ -139,7 +139,19 @@ DOI link built from the returned id, and engagement is
 honestly 0 because the search response carries no citation
 or engagement metric. OpenAlex was probed first for this
 slot and dropped: it answered HTTP 429 on both attempts on
-2026-12-21. The combined collector also exists
+2026-12-21. The ninth live collector also exists
+(RESEARCH-COLLECT-HAL-1, `python -m athena research-collect
+hal <query>`): HAL open-archive search via the keyless search
+API, one request per collect, windowed server-side by a
+`producedDate_tdate` range filter and re-checked client-side;
+the item date is `producedDate_s`, the item text is the
+abstract when the doc carries one (honestly empty when it
+carries none), the item URL is the returned HAL page, else
+the DOI link built from the returned DOI, and engagement is
+honestly 0 because the search response carries no citation
+or engagement metric. OpenAlex and Semantic Scholar were
+re-probed first for this slot and dropped again: both
+answered HTTP 429 on 2026-12-21. The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
