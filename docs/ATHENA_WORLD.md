@@ -382,6 +382,28 @@ Publications Warehouse (blocked), ERIC and Open Library
 (publication year / fuzzy dates only), and the World Bank
 WDS API (one term matched 175,008 documents and a
 date-sorted page held zero in-window items).
+The nineteenth live collector also exists
+(RESEARCH-COLLECT-FR-1, `python -m athena research-collect
+federalregister <query>`): Federal Register documents via
+the keyless documents API, one request per collect; the
+window rides server-side as publication-date bounds this
+collector assembles from validated dates only (never from
+user text) and is re-checked client-side (verified live on
+2026-12-21: a current window and a January-2025 window
+each returned only documents published inside it);
+`order=newest` is requested, so a page is the freshest
+slice; a document whose date is not a full date is
+skipped, because it cannot be windowed honestly; the item
+title is the document's title, the item text is its
+abstract (honestly empty when a document carries none),
+the item URL is the document's own page (a document with
+no URL is skipped, because it has no honest link; a
+returned page was verified live to resolve on 2026-12-21),
+and engagement is honestly 0, because the register returns
+no engagement signal. PubMed's E-utilities were also
+probed for this slot and not used: its search returns only
+IDs, so an honest collect needs two requests, breaking the
+one-request-per-collect contract the other collectors keep.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
