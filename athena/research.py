@@ -6,7 +6,7 @@ the last 30 days on a topic across public sources and synthesise
 one brief with sources, dates and engagement shown. This module
 is the brief half the collectors feed: the keyless collectors
 (Hacker News, GitHub, Polymarket, arXiv, Crossref, Europe PMC,
-Stack Overflow, PLOS, HAL, OpenAIRE, Hugging Face, Zenodo, DOAJ) and their
+Stack Overflow, PLOS, HAL, OpenAIRE, Hugging Face, Zenodo, DOAJ, Internet Archive) and their
 failure-isolated combination ``collect_all`` live in
 ``athena/research_collect.py``. There is no Reddit collector:
 verified live on 2026-12-21, Reddit no longer offers any keyless

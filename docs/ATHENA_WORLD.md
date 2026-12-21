@@ -229,7 +229,25 @@ and engagement is honestly 0 because the search response
 carries no citation or engagement metric. DOAJ silently
 clamps pageSize at 50 (a larger pageSize is served as 50,
 verified live), so a larger requested limit is refused
-rather than pretended. The combined collector also exists
+rather than pretended. The fourteenth live collector also
+exists (RESEARCH-COLLECT-IA-1, `python -m athena
+research-collect internetarchive <query>`): Internet Archive
+advanced search via the keyless `advancedsearch.php` API,
+one request per collect; the window is applied server-side
+with a `publicdate` range and re-checked client-side; the
+item date is the record's `publicdate` — the exact
+timestamp the item became public on archive.org, named as
+what it is — because the item-supplied `date` field is
+often a bare year, the item title is the first title when
+several are carried, the item text is the description with
+markup stripped (honestly empty when a record carries
+none), the item URL is the record's archive.org details
+page built from its identifier, and engagement is the
+`downloads` count the response itself returns. The user
+query is escaped as plain search terms so it cannot inject
+fielded or range clauses, and `rows` above 50 is refused
+(rows=100 answered live but in 12.2s, close to the shared
+fetcher's 15s timeout). The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
