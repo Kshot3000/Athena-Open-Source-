@@ -105,7 +105,14 @@ when it carries none), and partial `date-parts` dates resolve
 to the first day of their period. Crossref's polite pool asks
 for a contact email; this collector deliberately sends none —
 no personal information belongs in these requests — and uses
-the anonymous public pool. There is no Reddit collector, and none can be
+the anonymous public pool. The combined collector also exists
+(RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
+all <query>`): it runs every keyless collector above once for
+the same query and window and briefs the combined items
+through the same Aegis-screened brief; a source that fails is
+reported by name only and never loses the other sources'
+items, and if every source fails the collection fails loud.
+There is no Reddit collector, and none can be
 claimed keyless: verified live on 2026-12-21 (issue #11),
 Reddit's unauthenticated search JSON returns 403, old Reddit
 redirects to a login wall, search RSS is removed (404), and the

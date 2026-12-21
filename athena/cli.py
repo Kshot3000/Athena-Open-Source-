@@ -1292,20 +1292,23 @@ def main(argv: list[str] | None = None) -> int:
         # error line. --out is refused for a credential-shaped path,
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
-                 "hn|github|polymarket|arxiv|crossref <query...> "
+                 "hn|github|polymarket|arxiv|crossref|all <query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
                  "[--out <file>]")
         if len(argv) < 3 or argv[1] not in (
-                "hn", "github", "polymarket", "arxiv", "crossref"):
+                "hn", "github", "polymarket", "arxiv", "crossref",
+                "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
-                       "arxiv": "arXiv", "crossref": "Crossref"}[argv[1]]
+                       "arxiv": "arXiv", "crossref": "Crossref",
+                       "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
         from .research import load_research_text, parse_item_date
-        from .research_collect import (collect_arxiv, collect_crossref,
+        from .research_collect import (collect_all, collect_arxiv,
+                                       collect_crossref,
                                        collect_github, collect_hn,
                                        collect_polymarket, items_to_json)
         from .security import scan_output
@@ -1354,16 +1357,28 @@ def main(argv: list[str] | None = None) -> int:
         collect = {"hn": collect_hn, "github": collect_github,
                    "polymarket": collect_polymarket,
                    "arxiv": collect_arxiv,
-                   "crossref": collect_crossref}[argv[1]]
+                   "crossref": collect_crossref}.get(argv[1])
+        failed_sources = []
         try:
-            items = collect(query, days=days, reference=reference,
-                            limit=fetch_limit)
+            if collect is None:
+                # RESEARCH-COLLECT-ALL-1: one source failing never
+                # loses the others; the failures are reported by
+                # source name only, below — raw fetch error text
+                # can embed the user-supplied query.
+                items, failed_sources = collect_all(
+                    query, days=days, reference=reference,
+                    limit=fetch_limit)
+            else:
+                items = collect(query, days=days, reference=reference,
+                                limit=fetch_limit)
         except OSError as e:
             reason = e.strerror or type(e).__name__
             return _usage_error(
                 f"research-collect: {source_name} fetch failed: {reason}")
         except ValueError as e:
             return _usage_error(f"research-collect: {e}")
+        if failed_sources:
+            print("sources failed: " + ", ".join(failed_sources))
         if out is not None:
             if scan_output(out):
                 return _usage_error(
