@@ -195,6 +195,24 @@ HTTP 429 observed after several probes in quick succession);
 a single collect is one request, and ``collect_all``
 isolates a failed source by name.
 
+RESEARCH-COLLECT-INSPIRE-1 adds the seventeenth: INSPIRE-HEP
+literature search, at the end of this module under the same
+contract, with the differences stated plainly in its section
+note — INSPIRE offers no server-side date-window parameter
+this collector can trust, so that collector windows
+client-side on the record's ``earliest_date`` (the
+Polymarket / Hugging Face / Zenodo precedent; the brief
+re-checks the window anyway), a record whose
+``earliest_date`` is not a full date (year-only dates occur)
+is skipped because it cannot be windowed honestly, and
+engagement is the ``citation_count`` the response itself
+returns. DBLP was re-probed first for this slot and dropped
+again (bot-check page), OpenAlex answered HTTP 429 again,
+PubMed's E-utilities need two requests per collect (esearch
+returns only IDs), ERIC exposes only a publication year,
+and the World Bank Documents API v3 answered 404
+(2026-12-21).
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -283,6 +301,10 @@ __all__ = [
     "gitlab_search_url",
     "parse_gitlab_items",
     "collect_gitlab",
+    "IN_SOURCE",
+    "inspire_search_url",
+    "parse_inspire_items",
+    "collect_inspire",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -2679,10 +2701,188 @@ def collect_gitlab(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-INSPIRE-1: seventeenth keyless collector -
+#
+# INSPIRE-HEP literature search (inspirehep.net/api/literature)
+# needs no key, login or token. Same contract as the collectors
+# above, with the differences stated plainly:
+#
+# - INSPIRE offers no server-side date-window parameter this
+#   collector can trust, so the window is applied client-side
+#   on the record's ``earliest_date`` — the record's own
+#   earliest publication date, named as what it is (the
+#   Polymarket / Hugging Face / Zenodo precedent; the brief
+#   re-checks the window anyway). A record whose
+#   ``earliest_date`` is not a full YYYY-MM-DD date is
+#   skipped: year-only dates occur in this index (verified
+#   live 2026-12-21) and cannot be windowed honestly. A
+#   record can also carry a future ``earliest_date`` (a
+#   journal issue dated ahead); it simply falls outside the
+#   window, like any future-dated Crossref work,
+# - results are sorted ``mostrecent`` first so a full page
+#   is the freshest slice, not an arbitrary one,
+# - the query rides as a plain ``q`` parameter value, never
+#   assembled into INSPIRE fielded-search syntax by this
+#   collector,
+# - only the fields briefed are requested (``fields``), so
+#   the one response stays small,
+# - the item title is the record's first title; a record
+#   with no title is skipped,
+# - the item text is the record's first abstract, honestly
+#   empty when a record carries none,
+# - the item URL is the record's literature page, built
+#   from its ``control_number`` (verified live 2026-12-21:
+#   the page resolves); a record with no control number is
+#   skipped, because it has no honest link,
+# - engagement is the ``citation_count`` the response
+#   itself returns (an invalid or negative count is
+#   honestly 0),
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+IN_SOURCE = "INSPIRE"
+_INSPIRE_SEARCH = "https://inspirehep.net/api/literature"
+_INSPIRE_PAGE = "https://inspirehep.net/literature/"
+_IN_LIMIT_MAX = 50
+
+
+def inspire_search_url(query: str, days: int = 30,
+                       reference: date | None = None,
+                       limit: int = 50) -> str:
+    """The INSPIRE-HEP literature-search URL for ``query``,
+    freshest first. The window is NOT in the URL: INSPIRE
+    offers no server-side date bound this collector can
+    trust, so ``collect_inspire`` windows client-side on
+    each record's ``earliest_date`` for the ``days`` days
+    up to ``reference`` (inclusive). ``reference`` is
+    accepted (and validated) for contract symmetry with the
+    other collectors. ``limit`` is a page size this
+    collector actually serves (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _IN_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_IN_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "sort": "mostrecent",
+        "size": str(limit),
+        "fields": ("titles,abstracts,earliest_date,"
+                   "citation_count,control_number"),
+    })
+    return f"{_INSPIRE_SEARCH}?{params}"
+
+
+def parse_inspire_items(text: str) -> list:
+    """INSPIRE-HEP literature-search response text ->
+    research item dicts. Raises ValueError on a response
+    that is not the documented shape — a collector must
+    fail loud, never brief a guessed parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"INSPIRE response is not JSON: {e}") from None
+    hits = data.get("hits") if isinstance(data, dict) else None
+    rows = hits.get("hits") if isinstance(hits, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError(
+            "INSPIRE response holds no 'hits.hits' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        meta = row.get("metadata")
+        if not isinstance(meta, dict):
+            continue
+        title = ""
+        titles = meta.get("titles")
+        if isinstance(titles, list):
+            for entry in titles:
+                if isinstance(entry, dict):
+                    title = " ".join(
+                        str(entry.get("title") or "").split())
+                    if title:
+                        break
+        if not title:
+            continue  # a record without a title is not a result
+        number = meta.get("control_number")
+        if isinstance(number, bool) or \
+                not isinstance(number, int) or number <= 0:
+            continue  # no control number: no honest link
+        raw = meta.get("earliest_date")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            try:
+                stamp = date.fromisoformat(raw.strip())
+            except ValueError:
+                stamp = None
+        if stamp is None:
+            # Missing or partial (year-only) date: the brief
+            # cannot window it honestly.
+            continue
+        text = ""
+        abstracts = meta.get("abstracts")
+        if isinstance(abstracts, list):
+            for entry in abstracts:
+                if isinstance(entry, dict):
+                    text = " ".join(
+                        str(entry.get("value") or "").split())
+                    if text:
+                        break
+        cites = meta.get("citation_count")
+        if isinstance(cites, bool) or \
+                not isinstance(cites, (int, float)) or cites < 0:
+            cites = 0
+        items.append({
+            "source": IN_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": text,
+            "url": f"{_INSPIRE_PAGE}{number}",
+            "engagement": cites,
+        })
+    return items
+
+
+def collect_inspire(query: str, days: int = 30,
+                    reference: date | None = None, limit: int = 50,
+                    fetcher=None) -> list:
+    """Collect INSPIRE-HEP literature items for ``query``,
+    windowed client-side on each record's ``earliest_date``
+    against the ``days`` days up to ``reference``
+    (inclusive) — INSPIRE offers no server-side date bound
+    this collector can trust (the Polymarket / Hugging
+    Face / Zenodo precedent; the brief re-checks the window
+    anyway). ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module
+    that touches the network, and this collector makes
+    exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = inspire_search_url(query, days=days, reference=reference,
+                             limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("INSPIRE fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_inspire_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not sixteen separate runs. ``collect_all`` runs each collector
+# not seventeen separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -2701,7 +2901,7 @@ def collect_gitlab(query: str, days: int = 30,
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
             "huggingface", "zenodo", "doaj", "internetarchive",
-            "datacite", "gitlab")
+            "datacite", "gitlab", "inspire")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -2720,6 +2920,7 @@ _COLLECTORS = {
     "internetarchive": (IA_SOURCE, collect_internetarchive),
     "datacite": (DC_SOURCE, collect_datacite),
     "gitlab": (GL_SOURCE, collect_gitlab),
+    "inspire": (IN_SOURCE, collect_inspire),
 }
 
 
