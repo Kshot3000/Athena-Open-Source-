@@ -470,29 +470,35 @@ def collect_github(query: str, days: int = 30,
 
 
 # --- RESEARCH-COLLECT-POLYMARKET-1: third keyless collector ------
+# (RESEARCH-COLLECT-PM-2: market-level flattening + odds, ported
+# from PR #12 onto this collector's client-side windowing.)
 #
 # Polymarket event search (gamma-api.polymarket.com/public-search)
 # needs no key. Same contract as the collectors above, with the
 # differences stated plainly:
 #
-# - one item per *event* (an event nests many markets; briefing
-#   markets one by one would flood the brief with near-duplicates
-#   of the same question),
-# - engagement = the event's traded volume (Gamma returns it as a
-#   number or a numeric string depending on the surface),
+# - one item per *market* nested in an event (the specific
+#   question, its own volume and odds); an event holding no
+#   markets falls back to one event-level item,
+# - engagement = the market's traded volume (``volumeNum``, else
+#   ``volume``; Gamma returns these as numbers or numeric strings
+#   depending on the surface),
+# - current odds (``outcomes`` / ``outcomePrices``) are appended
+#   to the item text as data — never a reason to drop a market,
 # - the item date is the first parseable of updatedAt / createdAt /
-#   creationDate / startDate — an event with none is skipped,
-#   never guessed at,
+#   creationDate / startDate — a row with none is skipped, never
+#   guessed at,
 # - the endpoint has no date-window parameter and no server-side
 #   sort by recency is trusted here, so ``collect_polymarket``
 #   windows client-side against the caller's reference date; the
 #   brief re-checks the window anyway,
 # - nothing is screened here — Aegis still screens at the brief
-#   door, so a hostile event description cannot ride into a brief.
+#   door, so a hostile description cannot ride into a brief.
 
 PM_SOURCE = "Polymarket"
 _GAMMA_SEARCH = "https://gamma-api.polymarket.com/public-search"
 _EVENT_PAGE = "https://polymarket.com/event/"
+_MARKET_PAGE = "https://polymarket.com/market/"
 
 
 def polymarket_search_url(query: str, limit: int = 50) -> str:
@@ -514,24 +520,95 @@ def polymarket_search_url(query: str, limit: int = 50) -> str:
     return f"{_GAMMA_SEARCH}?{params}"
 
 
-def _volume(value) -> float | int:
+def _number(value):
+    """A non-negative float from a numeric or numeric-string field,
+    else None. Booleans are not numbers here; returning None (not
+    0) lets callers fall back to the next field."""
     if isinstance(value, bool):
-        return 0
+        return None
     if isinstance(value, (int, float)):
-        return value if value >= 0 else 0
-    if isinstance(value, str):
+        return float(value) if value >= 0 else None
+    if isinstance(value, str) and value.strip():
         try:
-            number = float(value)
+            number = float(value.strip())
         except ValueError:
-            return 0
-        if number < 0:
-            return 0
-        return int(number) if number.is_integer() else number
-    return 0
+            return None
+        return number if number >= 0 else None
+    return None
+
+
+def _stamp(row):
+    """First parseable date from updatedAt / createdAt /
+    creationDate / startDate, else None (undated rows are skipped,
+    never guessed at)."""
+    for key in ("updatedAt", "createdAt", "creationDate", "startDate"):
+        raw = row.get(key)
+        if isinstance(raw, str) and raw.strip():
+            try:
+                return datetime.fromisoformat(
+                    raw.replace("Z", "+00:00")).date()
+            except ValueError:
+                continue
+    return None
+
+
+def _odds_text(row) -> str:
+    """``Odds: Yes 13.45%, No 86.55%.`` from the JSON-string
+    ``outcomes``/``outcomePrices`` fields, or ``""`` when either
+    is absent or unparseable — odds are decoration, never a
+    reason to drop a market."""
+    outcomes, prices = row.get("outcomes"), row.get("outcomePrices")
+    if not isinstance(outcomes, str) or not isinstance(prices, str):
+        return ""
+    try:
+        names, values = json.loads(outcomes), json.loads(prices)
+    except json.JSONDecodeError:
+        return ""
+    if not isinstance(names, list) or not isinstance(values, list) \
+            or len(names) != len(values) or not names:
+        return ""
+    parts = []
+    for name, value in zip(names, values):
+        if not isinstance(name, str) or not name.strip():
+            return ""
+        number = _number(value)
+        if number is None:
+            return ""
+        parts.append(f"{name.strip()} {number * 100:.2f}%")
+    return "Odds: " + ", ".join(parts) + "."
+
+
+def _pm_item(row, *, title_key, url_prefix, fallback_slug=""):
+    title = " ".join(str(row.get(title_key) or "").split())
+    if not title:
+        return None  # a row without a question is not a result
+    stamp = _stamp(row)
+    if stamp is None:
+        return None  # undated: the brief cannot window it honestly
+    text = " ".join(str(row.get("description") or "").split())
+    odds = _odds_text(row)
+    if odds:
+        text = f"{text} {odds}".strip()
+    engagement = 0
+    for key in ("volumeNum", "volume"):
+        number = _number(row.get(key))
+        if number is not None:
+            engagement = int(number) if number.is_integer() else number
+            break
+    slug = str(row.get("slug") or "").strip() or fallback_slug
+    return {
+        "source": PM_SOURCE,
+        "date": stamp.isoformat(),
+        "title": title,
+        "text": text,
+        "url": (url_prefix + slug) if slug else "",
+        "engagement": engagement,
+    }
 
 
 def parse_polymarket_events(text: str) -> list:
-    """Gamma public-search response text -> research item dicts.
+    """Gamma public-search response text -> research item dicts,
+    one per market (one per event when it holds no markets).
     Raises ValueError on a response that is not the documented
     shape — a collector must fail loud, never brief a guessed
     parse."""
@@ -545,38 +622,28 @@ def parse_polymarket_events(text: str) -> list:
     for event in data["events"]:
         if not isinstance(event, dict):
             continue
-        title = " ".join(str(event.get("title") or "").split())
-        if not title:
-            continue  # an event without a question is not a result
-        stamp = None
-        for key in ("updatedAt", "createdAt", "creationDate", "startDate"):
-            raw = event.get(key)
-            if isinstance(raw, str) and raw.strip():
-                try:
-                    stamp = datetime.fromisoformat(
-                        raw.replace("Z", "+00:00")).date()
-                except ValueError:
-                    stamp = None
-                if stamp is not None:
-                    break
-        if stamp is None:
-            continue  # undated: the brief cannot window it honestly
-        slug = str(event.get("slug") or "").strip()
-        items.append({
-            "source": PM_SOURCE,
-            "date": stamp.isoformat(),
-            "title": title,
-            "text": " ".join(str(event.get("description") or "").split()),
-            "url": (_EVENT_PAGE + slug) if slug else "",
-            "engagement": _volume(event.get("volume")),
-        })
+        markets = event.get("markets")
+        if isinstance(markets, list) and markets:
+            for market in markets:
+                if not isinstance(market, dict):
+                    continue
+                item = _pm_item(market, title_key="question",
+                                url_prefix=_MARKET_PAGE,
+                                fallback_slug=str(event.get("slug") or "").strip())
+                if item is not None:
+                    items.append(item)
+        else:
+            item = _pm_item(event, title_key="title",
+                            url_prefix=_EVENT_PAGE)
+            if item is not None:
+                items.append(item)
     return items
 
 
 def collect_polymarket(query: str, days: int = 30,
                        reference: date | None = None, limit: int = 50,
                        fetcher=None) -> list:
-    """Collect Polymarket event items for ``query``, windowed
+    """Collect Polymarket market items for ``query``, windowed
     client-side to the ``days`` days up to ``reference``
     (inclusive) because the search endpoint cannot window
     server-side. ``fetcher`` is injectable for tests; the default

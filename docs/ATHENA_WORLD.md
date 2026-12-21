@@ -81,7 +81,9 @@ The third live collector also exists
 (RESEARCH-COLLECT-POLYMARKET-1, `python -m athena
 research-collect polymarket <query>`): Polymarket event search
 via the keyless Gamma public-search endpoint, one item per
-event, engagement = traded volume; that endpoint offers no
+market (event fallback when an event holds no markets, current
+odds appended to the text), engagement = traded volume; that
+endpoint offers no
 date-window parameter, so the collector windows client-side
 against the caller's reference date and the brief re-checks
 the window. The fourth live collector also exists
