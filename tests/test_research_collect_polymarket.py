@@ -128,6 +128,32 @@ class TestParse(unittest.TestCase):
         self.assertEqual(bad[0]["engagement"], 4200)
         self.assertEqual(bad[0]["text"], "Odds below are malformed.")
 
+    def test_slugless_market_links_to_event_page_not_market_prefix(self):
+        # Issue #48: a market with no slug of its own must not
+        # inherit the event slug under /market/ (that URL 404s);
+        # its link is the parent event's own /event/ page.
+        text = json.dumps({"events": [
+            {"title": "Parent event", "slug": "parent-event",
+             "updatedAt": "2026-12-20T08:00:00Z",
+             "markets": [
+                 {"question": "Slug-less market?", "volume": 7,
+                  "updatedAt": "2026-12-20T09:30:00Z"}]}]})
+        items = parse_polymarket_events(text)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["url"],
+                         "https://polymarket.com/event/parent-event")
+
+    def test_slugless_market_in_slugless_event_has_no_url(self):
+        text = json.dumps({"events": [
+            {"title": "Parent event",
+             "updatedAt": "2026-12-20T08:00:00Z",
+             "markets": [
+                 {"question": "Slug-less market?", "volume": 7,
+                  "updatedAt": "2026-12-20T09:30:00Z"}]}]})
+        items = parse_polymarket_events(text)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["url"], "")
+
     def test_bad_volume_becomes_zero(self):
         text = json.dumps({"events": [
             {"title": "No volume", "slug": "nv", "volume": "n/a",
