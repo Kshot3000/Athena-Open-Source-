@@ -64,7 +64,11 @@ Research: the brief foundation exists (RESEARCH-BRIEF-1,
 items in JSON/JSONL are windowed to the last 30 days against an
 explicit reference date, Aegis-screened at the door, de-duplicated,
 ranked by engagement and recency, and briefed with source, date
-and engagement on every line, each labelled unverified. The live
-collectors themselves (Reddit / Hacker News / Polymarket / GitHub)
-do not exist yet — nothing in this repo fetches research data, and
-no World-view fly-to briefing is claimed.
+and engagement on every line, each labelled unverified. The first
+live collector also exists (RESEARCH-COLLECT-HN-1,
+`athena/research_collect.py`, `python -m athena research-collect
+hn <query>`): Hacker News via the keyless Algolia search API,
+windowed server-side and re-checked by the brief; collected items
+can be saved with `--out` and re-briefed offline. The Reddit /
+Polymarket / GitHub collectors do not exist yet, and no World-view
+fly-to briefing is claimed.
