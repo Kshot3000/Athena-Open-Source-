@@ -1293,7 +1293,7 @@ def main(argv: list[str] | None = None) -> int:
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
                  "hn|github|polymarket|arxiv|crossref|europepmc|"
-                 "stackoverflow|plos|hal|openaire|huggingface|all "
+                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|all "
                  "<query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
@@ -1301,7 +1301,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(argv) < 3 or argv[1] not in (
                 "hn", "github", "polymarket", "arxiv", "crossref",
                 "europepmc", "stackoverflow", "plos", "hal", "openaire",
-                "huggingface", "all"):
+                "huggingface", "zenodo", "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
@@ -1311,6 +1311,7 @@ def main(argv: list[str] | None = None) -> int:
                        "plos": "PLOS", "hal": "HAL",
                        "openaire": "OpenAIRE",
                        "huggingface": "Hugging Face",
+                       "zenodo": "Zenodo",
                        "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
@@ -1324,6 +1325,7 @@ def main(argv: list[str] | None = None) -> int:
                                        collect_plos,
                                        collect_polymarket,
                                        collect_stackoverflow,
+                                       collect_zenodo,
                                        items_to_json)
         from .security import scan_output
         days, reference, limit, out = 30, None, 5, None
@@ -1377,7 +1379,8 @@ def main(argv: list[str] | None = None) -> int:
                    "plos": collect_plos,
                    "hal": collect_hal,
                    "openaire": collect_openaire,
-                   "huggingface": collect_huggingface}.get(argv[1])
+                   "huggingface": collect_huggingface,
+                   "zenodo": collect_zenodo}.get(argv[1])
         failed_sources = []
         try:
             if collect is None:
