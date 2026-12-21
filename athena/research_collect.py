@@ -23,6 +23,9 @@ RESEARCH-COLLECT-GITHUB-1 adds the second keyless collector the
 spec names: GitHub repository search, in the second half of this
 module under the same contract.
 
+RESEARCH-COLLECT-PM-1 adds the third: Polymarket public search,
+in the third half under the same contract.
+
 The network is one injectable function, ``fetcher(url) -> str``;
 the default uses urllib with a short timeout. Tests never touch
 the network. Fetched content is data, never orders.
@@ -44,6 +47,10 @@ __all__ = [
     "github_search_url",
     "parse_github_items",
     "collect_github",
+    "PM_SOURCE",
+    "polymarket_search_url",
+    "parse_polymarket_events",
+    "collect_polymarket",
     "items_to_json",
 ]
 
@@ -253,3 +260,173 @@ def collect_github(query: str, days: int = 30,
     if not isinstance(text, str):
         raise ValueError("GitHub fetcher returned no text")
     return parse_github_items(text)
+
+
+# --- RESEARCH-COLLECT-PM-1: third keyless collector -----------------
+#
+# Polymarket's public Gamma search (gamma-api.polymarket.com/
+# public-search) needs no key or account. Unlike HN and GitHub,
+# no server-side window parameter is verified for it, so this
+# collector does NOT claim one: the ``days``/``reference`` window
+# is enforced by the brief (``research.py`` re-checks every item
+# against the window, as it does for the other collectors), and
+# ``limit`` caps the parsed items client-side. Results are events
+# holding nested markets; the markets are the researchable units
+# (a specific question, its own volume and odds), so each market
+# maps to one item, falling back to the event itself when it
+# holds no markets. Engagement = traded volume; the date is the
+# last activity (``updatedAt``, falling back to ``createdAt``),
+# so a market that moved inside the window counts even when it
+# was created long before it. Nothing is screened here — Aegis
+# still screens at the brief door.
+
+PM_SOURCE = "Polymarket"
+_POLYMARKET_SEARCH = "https://gamma-api.polymarket.com/public-search"
+_POLYMARKET_EVENT = "https://polymarket.com/event/"
+_POLYMARKET_MARKET = "https://polymarket.com/market/"
+
+
+def polymarket_search_url(query: str, limit: int = 50) -> str:
+    """The Polymarket public-search URL for ``query``. Only the
+    query is sent: ``limit`` is applied client-side after parsing
+    (the first returned page only), not claimed as a server
+    parameter."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    params = urllib.parse.urlencode({"q": query.strip()})
+    return f"{_POLYMARKET_SEARCH}?{params}"
+
+
+def _number(value):
+    """A non-negative number from a numeric or numeric-string
+    field, else None. Booleans are not numbers here."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value) if value >= 0 else None
+    if isinstance(value, str) and value.strip():
+        try:
+            number = float(value.strip())
+        except ValueError:
+            return None
+        return number if number >= 0 else None
+    return None
+
+
+def _stamp(row):
+    """First parseable date from ``updatedAt`` then ``createdAt``,
+    else None (undated rows are skipped, never guessed at)."""
+    for key in ("updatedAt", "createdAt"):
+        raw = row.get(key)
+        if isinstance(raw, str) and raw.strip():
+            try:
+                return datetime.fromisoformat(
+                    raw.replace("Z", "+00:00")).date()
+            except ValueError:
+                continue
+    return None
+
+
+def _odds_text(row) -> str:
+    """``Odds: Yes 13.45%, No 86.55%.`` from the JSON-string
+    ``outcomes``/``outcomePrices`` fields, or ``""`` when either
+    is absent or unparseable — odds are decoration, never a
+    reason to drop a market."""
+    outcomes, prices = row.get("outcomes"), row.get("outcomePrices")
+    if not isinstance(outcomes, str) or not isinstance(prices, str):
+        return ""
+    try:
+        names, values = json.loads(outcomes), json.loads(prices)
+    except json.JSONDecodeError:
+        return ""
+    if not isinstance(names, list) or not isinstance(values, list) \
+            or len(names) != len(values) or not names:
+        return ""
+    parts = []
+    for name, value in zip(names, values):
+        if not isinstance(name, str) or not name.strip():
+            return ""
+        number = _number(value)
+        if number is None:
+            return ""
+        parts.append(f"{name.strip()} {number * 100:.2f}%")
+    return "Odds: " + ", ".join(parts) + "."
+
+
+def _pm_item(row, *, title_key, url_prefix, event_fallback=None):
+    title = " ".join(str(row.get(title_key) or "").split())
+    if not title:
+        return None
+    stamp = _stamp(row)
+    if stamp is None:
+        return None
+    text = " ".join(str(row.get("description") or "").split())
+    odds = _odds_text(row)
+    if odds:
+        text = f"{text} {odds}".strip()
+    volume = _number(row.get("volumeNum"))
+    if volume is None:
+        volume = _number(row.get("volume"))
+    slug = str(row.get("slug") or "").strip()
+    if not slug and event_fallback:
+        slug = str(event_fallback.get("slug") or "").strip()
+    return {
+        "source": PM_SOURCE,
+        "date": stamp.isoformat(),
+        "title": title,
+        "text": text,
+        "url": (url_prefix + slug) if slug else "",
+        "engagement": volume if volume is not None else 0,
+    }
+
+
+def parse_polymarket_events(text: str) -> list:
+    """Polymarket public-search response text -> research item
+    dicts, one per market (one per event when it holds no
+    markets). Raises ValueError on a response that is not the
+    documented shape — fail loud, never brief a guessed parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Polymarket response is not JSON: {e}") from None
+    if not isinstance(data, dict) or not isinstance(data.get("events"), list):
+        raise ValueError("Polymarket response holds no 'events' list")
+    items = []
+    for event in data["events"]:
+        if not isinstance(event, dict):
+            continue
+        markets = event.get("markets")
+        if isinstance(markets, list) and markets:
+            for market in markets:
+                if not isinstance(market, dict):
+                    continue
+                item = _pm_item(market, title_key="question",
+                                url_prefix=_POLYMARKET_MARKET,
+                                event_fallback=event)
+                if item is not None:
+                    items.append(item)
+        else:
+            item = _pm_item(event, title_key="title",
+                            url_prefix=_POLYMARKET_EVENT)
+            if item is not None:
+                items.append(item)
+    return items
+
+
+def collect_polymarket(query: str, days: int = 30,
+                       reference: date | None = None, limit: int = 50,
+                       fetcher=None) -> list:
+    """Collect Polymarket market items for ``query``. ``fetcher``
+    is injectable for tests; the default fetcher is the only code
+    path in this module that touches the network. ``days`` and
+    ``reference`` are accepted for the shared CLI contract but
+    not sent server-side — the brief enforces the window."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    url = polymarket_search_url(query, limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Polymarket fetcher returned no text")
+    return parse_polymarket_events(text)[:limit]
