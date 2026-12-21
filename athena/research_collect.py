@@ -213,6 +213,30 @@ returns only IDs), ERIC exposes only a publication year,
 and the World Bank Documents API v3 answered 404
 (2026-12-21).
 
+RESEARCH-COLLECT-CT-1 adds the eighteenth: ClinicalTrials.gov
+study records, at the end of this module under the same
+contract, with the differences stated plainly in its section
+note — the window rides server-side in an advanced filter
+this collector assembles from validated date objects only
+(never from user text) on the record's
+``lastUpdatePostDate``, and is re-checked client-side (the
+brief re-checks it anyway); the live API rejects the
+documented ``sortBy`` parameter (HTTP 400, verified
+2026-12-21), so no sort is requested or claimed and the
+page is the registry's own relevance order; a record whose
+date is not a full date is skipped because it cannot be
+windowed honestly; and engagement is honestly 0, because
+the registry returns no engagement signal. Dropped for
+this slot after live probes on 2026-12-21: DBLP (bot-check
+page, HTTP 202), the Library of Congress search API (no
+answer in 20s), Papers With Code (HTTP 302 away), CORE
+(empty body behind a redirect), the data.gov CKAN API
+(HTTP 404), the USGS Publications Warehouse (blocked),
+ERIC and Open Library (publication year / fuzzy dates
+only — cannot be windowed honestly), and the World Bank
+WDS API (one term matched 175,008 documents and a
+date-sorted page held zero in-window items).
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -305,6 +329,10 @@ __all__ = [
     "inspire_search_url",
     "parse_inspire_items",
     "collect_inspire",
+    "CT_SOURCE",
+    "clinicaltrials_search_url",
+    "parse_clinicaltrials_items",
+    "collect_clinicaltrials",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -2879,10 +2907,189 @@ def collect_inspire(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-CT-1: eighteenth keyless collector -------
+#
+# ClinicalTrials.gov study search (clinicaltrials.gov/api/v2/
+# studies) needs no key, login or token. Same contract as the
+# collectors above, with the differences stated plainly:
+#
+# - the window rides server-side in ``filter.advanced`` as an
+#   AREA[LastUpdatePostDate]RANGE[start,reference] expression
+#   this collector assembles from validated ``date`` objects
+#   only — never from user text — and ``collect_clinicaltrials``
+#   re-checks the window client-side on each record's own
+#   ``lastUpdatePostDate`` anyway (the brief re-checks it too).
+#   Verified live 2026-12-21: a current window and a
+#   January-2025 window each returned only studies whose
+#   last-update date fell inside it,
+# - the live API rejects the documented ``sortBy`` parameter
+#   (HTTP 400 "unknown parameter", verified 2026-12-21), so
+#   no sort is requested or claimed: a full page is the
+#   registry's own relevance order, not a freshest slice,
+# - the query rides as a plain ``query.term`` parameter
+#   value, never assembled into the registry's fielded
+#   search syntax by this collector,
+# - the item date is the record's ``lastUpdatePostDate`` —
+#   the date the registry record was last updated, named as
+#   what it is. A record whose date is not a full
+#   YYYY-MM-DD date is skipped: the registry's date structs
+#   can carry partial dates, and a partial date cannot be
+#   windowed honestly (the INSPIRE precedent),
+# - the item title is the record's brief title (falling
+#   back to its official title); a record with neither is
+#   skipped,
+# - the item text is the record's brief summary, honestly
+#   empty when a record carries none,
+# - the item URL is the record's study page, built from
+#   its NCT number (verified live 2026-12-21: the page
+#   resolves); a record with no NCT number is skipped,
+#   because it has no honest link,
+# - engagement is honestly 0: the registry returns no
+#   engagement signal this collector can report,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+CT_SOURCE = "ClinicalTrials.gov"
+_CT_SEARCH = "https://clinicaltrials.gov/api/v2/studies"
+_CT_PAGE = "https://clinicaltrials.gov/study/"
+_CT_LIMIT_MAX = 50
+
+
+def clinicaltrials_search_url(query: str, days: int = 30,
+                              reference: date | None = None,
+                              limit: int = 50) -> str:
+    """The ClinicalTrials.gov study-search URL for ``query``
+    in the ``days`` days up to ``reference`` (inclusive).
+    The window rides in the URL as an advanced filter on
+    ``LastUpdatePostDate`` assembled from the validated
+    window dates only; ``collect_clinicaltrials`` re-checks
+    it client-side anyway. No sort is requested: the live
+    API rejects ``sortBy`` (HTTP 400, verified 2026-12-21),
+    so a page is the registry's relevance order. ``limit``
+    is a page size this collector actually serves (1..50,
+    the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _CT_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_CT_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    window = (f"AREA[LastUpdatePostDate]RANGE["
+              f"{start.isoformat()},{reference.isoformat()}]")
+    params = urllib.parse.urlencode({
+        "query.term": query.strip(),
+        "filter.advanced": window,
+        "format": "json",
+        "countTotal": "true",
+        "pageSize": str(limit),
+    })
+    return f"{_CT_SEARCH}?{params}"
+
+
+def parse_clinicaltrials_items(text: str) -> list:
+    """ClinicalTrials.gov study-search response text ->
+    research item dicts. Raises ValueError on a response
+    that is not the documented shape — a collector must
+    fail loud, never brief a guessed parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"ClinicalTrials.gov response is not JSON: {e}") from None
+    rows = data.get("studies") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError(
+            "ClinicalTrials.gov response holds no 'studies' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        section = row.get("protocolSection")
+        if not isinstance(section, dict):
+            continue
+        ident = section.get("identificationModule")
+        if not isinstance(ident, dict):
+            continue
+        nct = ident.get("nctId")
+        if not isinstance(nct, str) or not nct.strip():
+            continue  # no NCT number: no honest link
+        title = " ".join(
+            str(ident.get("briefTitle") or "").split())
+        if not title:
+            title = " ".join(
+                str(ident.get("officialTitle") or "").split())
+        if not title:
+            continue  # a record without a title is not a result
+        status = section.get("statusModule")
+        stamp = None
+        if isinstance(status, dict):
+            struct = status.get("lastUpdatePostDateStruct")
+            if isinstance(struct, dict):
+                raw = struct.get("date")
+                if isinstance(raw, str) and raw.strip():
+                    try:
+                        stamp = date.fromisoformat(raw.strip())
+                    except ValueError:
+                        stamp = None
+        if stamp is None:
+            # Missing or partial (not full YYYY-MM-DD) date:
+            # the brief cannot window it honestly.
+            continue
+        text = ""
+        description = section.get("descriptionModule")
+        if isinstance(description, dict):
+            text = " ".join(
+                str(description.get("briefSummary") or "").split())
+        items.append({
+            "source": CT_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": text,
+            "url": f"{_CT_PAGE}{nct.strip()}",
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_clinicaltrials(query: str, days: int = 30,
+                           reference: date | None = None,
+                           limit: int = 50,
+                           fetcher=None) -> list:
+    """Collect ClinicalTrials.gov study items for ``query``,
+    windowed server-side on each record's
+    ``lastUpdatePostDate`` against the ``days`` days up to
+    ``reference`` (inclusive) and re-checked client-side
+    (the brief re-checks the window anyway). ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = clinicaltrials_search_url(query, days=days,
+                                    reference=reference,
+                                    limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("ClinicalTrials.gov fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_clinicaltrials_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not seventeen separate runs. ``collect_all`` runs each collector
+# not eighteen separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -2901,7 +3108,7 @@ def collect_inspire(query: str, days: int = 30,
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
             "huggingface", "zenodo", "doaj", "internetarchive",
-            "datacite", "gitlab", "inspire")
+            "datacite", "gitlab", "inspire", "clinicaltrials")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -2921,6 +3128,7 @@ _COLLECTORS = {
     "datacite": (DC_SOURCE, collect_datacite),
     "gitlab": (GL_SOURCE, collect_gitlab),
     "inspire": (IN_SOURCE, collect_inspire),
+    "clinicaltrials": (CT_SOURCE, collect_clinicaltrials),
 }
 
 
