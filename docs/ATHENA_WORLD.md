@@ -69,6 +69,10 @@ live collector also exists (RESEARCH-COLLECT-HN-1,
 `athena/research_collect.py`, `python -m athena research-collect
 hn <query>`): Hacker News via the keyless Algolia search API,
 windowed server-side and re-checked by the brief; collected items
-can be saved with `--out` and re-briefed offline. The Reddit /
-Polymarket / GitHub collectors do not exist yet, and no World-view
-fly-to briefing is claimed.
+can be saved with `--out` and re-briefed offline. The second live
+collector also exists (RESEARCH-COLLECT-GITHUB-1,
+`python -m athena research-collect github <query>`): GitHub
+repository search, keyless, windowed server-side by a `pushed:>=`
+qualifier (repositories active in the window), engagement = stars.
+The Reddit / Polymarket collectors do not exist yet, and no
+World-view fly-to briefing is claimed.
