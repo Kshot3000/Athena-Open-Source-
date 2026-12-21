@@ -89,6 +89,15 @@
       "status": "done",
       "claimed_by": "Muse",
       "result": "Shipped: athena/research_collect.py + CLI research-collect hn: keyless Hacker News collector via Algolia search_by_date (window as numericFilters, engagement=points, title-less/undated hits skipped, item-page URL fallback), items feed RESEARCH-BRIEF-1 brief unchanged (Aegis at the brief door); --out saves items JSON for offline re-brief; fetch errors name no URL. 8 new tests, all offline (injected fetcher). Live smoke in this run: 50 items collected for 'local AI models', brief printed rc 0. Exact-tree gates: Python 1562 OK (skipped=4), npm 1805/1805, eval 12/12+8/8. Reddit/Polymarket/GitHub collectors remain unbuilt."
+    },
+    {
+      "id": "RESEARCH-COLLECT-GITHUB-1",
+      "title": "Second keyless research collector: GitHub repository search (ATHENA-RESEARCH-1)",
+      "seat": "team",
+      "detail": "",
+      "status": "done",
+      "claimed_by": "Muse",
+      "result": "GitHub repository-search collector shipped: collect_github + research-collect github CLI, pushed window, stars as engagement, Aegis at brief door. Live smoke 10 items rc 0. Exact tree: Python 1568 OK skipped=4, npm 1805/1805, eval 12/12+8/8."
     }
   ]
 }

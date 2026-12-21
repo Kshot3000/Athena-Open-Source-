@@ -1291,15 +1291,18 @@ def main(argv: list[str] | None = None) -> int:
         # query is user-supplied text that does not belong in an
         # error line. --out is refused for a credential-shaped path,
         # the session-proof rule for files the CLI writes.
-        usage = ("usage: python -m athena research-collect hn "
-                 "<query...> [--days <n>] [--now <YYYY-MM-DD>] "
-                 "[--limit <n>] [--fetch <n>] [--out <file>]")
-        if len(argv) < 3 or argv[1] != "hn":
+        usage = ("usage: python -m athena research-collect "
+                 "hn|github <query...> [--days <n>] "
+                 "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
+                 "[--out <file>]")
+        if len(argv) < 3 or argv[1] not in ("hn", "github"):
             return _usage_error(usage)
+        source_name = ("Hacker News" if argv[1] == "hn" else "GitHub")
         from datetime import date as _date
 
         from .research import load_research_text, parse_item_date
-        from .research_collect import collect_hn, items_to_json
+        from .research_collect import (collect_github, collect_hn,
+                                       items_to_json)
         from .security import scan_output
         days, reference, limit, out = 30, None, 5, None
         fetch_limit, words = 50, []
@@ -1343,13 +1346,14 @@ def main(argv: list[str] | None = None) -> int:
             return _usage_error(usage)
         if reference is None:
             reference = _date.today()
+        collect = collect_hn if argv[1] == "hn" else collect_github
         try:
-            items = collect_hn(query, days=days, reference=reference,
-                               limit=fetch_limit)
+            items = collect(query, days=days, reference=reference,
+                            limit=fetch_limit)
         except OSError as e:
             reason = e.strerror or type(e).__name__
             return _usage_error(
-                f"research-collect: Hacker News fetch failed: {reason}")
+                f"research-collect: {source_name} fetch failed: {reason}")
         except ValueError as e:
             return _usage_error(f"research-collect: {e}")
         if out is not None:
