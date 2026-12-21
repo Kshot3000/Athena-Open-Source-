@@ -286,7 +286,39 @@ registries Zenodo and Crossref do not, and the brief
 deduplicates. dblp was probed first for this slot and
 dropped: it answered HTTP 202 with a bot-check page. Open
 Library was dropped: it exposes only a first-publication
-year, no exact date to window on honestly. The combined collector also exists
+year, no exact date to window on honestly. The sixteenth
+live collector also exists (RESEARCH-COLLECT-GITLAB-1,
+`python -m athena research-collect gitlab <query>`):
+GitLab public project search via the keyless projects API,
+one request per collect; the window is applied server-side
+with `updated_after` / `updated_before` bounds and
+re-checked client-side (the Europe PMC precedent); the
+item date is the project's `last_activity_at` — the
+project's own last-activity timestamp, named as what it
+is — because the list response carries no `updated_at`
+field and the project's `created_at` is not its activity
+date (verified live on 2026-12-21: a project created in
+2020 with activity that same day, and a January-2025
+window returning only projects active in it); results are
+sorted most-recently-updated first so a full page is the
+freshest slice of the window; the item title is the
+project's name with namespace, the item text is the
+project description (honestly empty when a project
+carries none), the item URL is the project's web URL (a
+project with no web URL is skipped, because it has no
+honest link), only public projects are briefed, and
+engagement is the `star_count` the response itself
+returns. GitLab's anonymous search rate-limits rapid
+repeated requests (one HTTP 429 observed live after
+several probes in quick succession on 2026-12-21); a
+single collect is one request, and the combined collector
+isolates a failed source by name. Bluesky public search
+was probed first for this slot and dropped (HTTP 403),
+Codeberg answered 429, Bitbucket's public repository
+route answered 404, OSF preprint search did not return
+honestly query-ranked results, and OpenAlex and Semantic
+Scholar were re-probed first for this slot and dropped
+again (both HTTP 429 on 2026-12-21). The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
