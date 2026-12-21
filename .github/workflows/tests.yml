@@ -1,0 +1,94 @@
+name: Athena tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/athena-aegis/**"
+      - "tests/test_app_updates.py"
+      - "tests/test_app_diagnostics.py"
+      - "tests/test_pc_app_scripts.py"
+      - "scripts/run_pc_app.ps1"
+      - "athena/models.json"
+      - "athena/bundle_manifest.json"
+      - ".github/workflows/tests.yml"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-eval:
+    if: >-
+      vars.ATHENA_LINUX_RUNNER == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Validate site JavaScript
+        run: |
+          node --check website/app.js
+          node --check website/experience.js
+          node --check website/avatar-stage.js
+          node --check website/worlds.js
+          node --check website/living-realms.js
+          node --check website/scanner.js
+      - name: Validate Qwen-first app scripts and native IPC bridge
+        run: |
+          node apps/athena-aegis/scripts/check-ui.mjs
+          node --test apps/athena-aegis/tests/*.test.mjs
+      - name: Report SEC-5 exploratory input-screen red-team gaps (informational)
+        run: python -m athena.redteam_security
+      - name: Run offline playbook evaluation
+        run: python -m athena eval
+      - name: Run offline semantic evaluation
+        run: python -m athena eval-semantic
+
+  app-windows-native:
+    if: >-
+      vars.ATHENA_WINDOWS_RUNNER == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Verify Windows Tauri/Qwen native core compiles
+        working-directory: apps/athena-aegis/src-tauri
+        run: cargo check
+      - name: Verify signed-updater Windows compile path
+        working-directory: apps/athena-aegis/src-tauri
+        run: cargo check --features signed-updates
+      - name: Run native Aegis and update Rust unit tests
+        working-directory: apps/athena-aegis/src-tauri
+        run: cargo test --lib
+
+  pc-app-rig-build:
+    if: >-
+      vars.ATHENA_WINDOWS_RUNNER == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Exercise the PowerShell 5.1 launcher contract
+        run: python -m unittest discover -s tests -p test_pc_app_scripts.py
+      - name: Build the PC app through the verified-tree launcher
+        run: python apps/athena-aegis/tests/pc_app_smoke.py

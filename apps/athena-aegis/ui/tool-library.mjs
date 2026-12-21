@@ -1,0 +1,366 @@
+// Catalog is discovery only. A candidate is NEVER an executable tool or permission grant.
+// A planned entry's availability wording is never written here by hand: it
+// is derived from the bundle manifest (ui/bundle-manifest.mjs, canonical
+// copy athena/bundle_manifest.json, audit in docs/BUNDLING.md) so the
+// library can only claim what the license audit classified per edition.
+import { availabilityNote } from "./bundle-manifest.mjs";
+export const READY_TOOLS = Object.freeze([
+  {
+    "name": "Sessions",
+    "description": "Resume a conversation or search messages",
+    "target": "find-conversations"
+  },
+  {
+    "name": "New session",
+    "description": "Start a chat and keep your current draft",
+    "target": "new-chat"
+  },
+  {
+    "name": "Photos",
+    "description": "Preview, rotate and sample colors on this device",
+    "target": "nav-photos"
+  },
+  {
+    "name": "Files",
+    "description": "Choose files for the object map",
+    "target": "nav-files"
+  },
+  {
+    "name": "Folders",
+    "description": "Browse a folder from the device picker",
+    "target": "nav-folders"
+  },
+  {
+    "name": "Object map",
+    "description": "Find approved files, conversations and tools",
+    "target": "nav-all-objects"
+  },
+  {
+    "name": "Document excerpts",
+    "description": "Review text and add selected lines to a draft",
+    "target": "document-open"
+  },
+  {
+    "name": "Skills",
+    "description": "Use built-in or custom instructions",
+    "target": "nav-skills"
+  },
+  {
+    "name": "Memory and reminders",
+    "description": "Review saved notes, reminders and chat retention",
+    "target": "nav-memory"
+  },
+  {
+    "name": "Voice",
+    "description": "Turn Athena’s on-device Kokoro voice on or off",
+    "target": "nav-voice"
+  },
+  {
+    "name": "Mic motion",
+    "description": "React to nearby sound without saving or transcribing it",
+    "target": "mic-motion"
+  },
+  {
+    "name": "Tool permissions",
+    "description": "Review Aegis permission settings",
+    "target": "tool-permissions"
+  },
+  {
+    "name": "US weather",
+    "description": "Request a forecast by US location and coordinates",
+    "runner": "get_weather"
+  },
+  {
+    "name": "Fetch a web page",
+    "description": "Read an approved HTTPS page as text",
+    "runner": "web_fetch"
+  },
+  {
+    "name": "List shared files",
+    "description": "Browse a shared folder",
+    "runner": "list_folder",
+    "scope": "read"
+  },
+  {
+    "name": "Read a text file",
+    "description": "Open text from a shared folder",
+    "runner": "read_file",
+    "scope": "read"
+  },
+  {
+    "name": "Search shared files",
+    "description": "Look for text in a shared folder",
+    "runner": "search_files",
+    "scope": "read"
+  },
+  {
+    "name": "Write a text file",
+    "description": "Create a new file after reviewing the full text",
+    "runner": "write_file",
+    "scope": "write"
+  },
+  {
+    "name": "Models",
+    "description": "Check the active model and local runtime",
+    "target": "nav-model"
+  },
+  {
+    "name": "Reasoning",
+    "description": "Choose a reasoning level for chat",
+    "target": "reasoning-select"
+  },
+  {
+    "name": "System readiness",
+    "description": "Check local runtime and setup",
+    "target": "nav-diagnostics"
+  },
+  {
+    "name": "Updates",
+    "description": "Review available signed releases",
+    "target": "nav-updates"
+  }
+].map(Object.freeze));
+
+export function availableTools(native,platform){
+  return READY_TOOLS.filter(tool=>!tool.runner || (native && (!tool.scope || platform==="windows")));
+}
+export const PLANNED_TOOLS = Object.freeze([
+  {
+    "name": "Premium voice",
+    "engine": "Kokoro / sherpa-onnx"
+  },
+  {
+    "name": "Speech recognition",
+    "engine": "whisper.cpp"
+  },
+  {
+    "name": "Document conversion",
+    "engine": "MarkItDown"
+  },
+  {
+    "name": "Optical character recognition",
+    "engine": "Tesseract"
+  },
+  {
+    "name": "File content search",
+    "engine": "ripgrep"
+  },
+  {
+    "name": "Persistent local search",
+    "engine": "SQLite FTS5"
+  },
+  {
+    "name": "Semantic recall",
+    "engine": "FastEmbed"
+  },
+  {
+    "name": "Data analysis",
+    "engine": "DuckDB"
+  },
+  {
+    "name": "Media conversion",
+    "engine": "FFmpeg"
+  },
+  {
+    "name": "Image generation",
+    "engine": "ComfyUI"
+  },
+  {
+    "name": "Video creation",
+    "engine": "Wan 2.2"
+  },
+  {
+    "name": "Static site building",
+    "engine": "Hugo"
+  },
+  {
+    "name": "Smart home",
+    "engine": "Home Assistant"
+  },
+  {
+    "name": "Email triage",
+    "engine": "Himalaya"
+  },
+  {
+    "name": "GitHub connector",
+    "engine": "GitHub MCP server"
+  },
+  {
+    "name": "Calendar and contacts",
+    "engine": "dav-mcp"
+  },
+  {
+    "name": "Web search",
+    "engine": "SearXNG"
+  },
+  {
+    "name": "PDF tools",
+    "engine": "Stirling PDF"
+  },
+  {
+    "name": "Device sync status",
+    "engine": "Syncthing"
+  },
+  {
+    "name": "Encrypted backup",
+    "engine": "Restic"
+  },
+  {
+    "name": "Workflow triggers",
+    "engine": "n8n"
+  },
+  {
+    "name": "Network protection status",
+    "engine": "Portmaster"
+  },
+  {
+    "name": "Secret detection",
+    "engine": "Gitleaks"
+  },
+  {
+    "name": "Dependency inventory",
+    "engine": "Syft"
+  },
+  {
+    "name": "Vulnerability scanning",
+    "engine": "Grype"
+  },
+  {
+    "name": "Structural code search",
+    "engine": "ast-grep"
+  },
+  {
+    "name": "Code quality",
+    "engine": "Ruff"
+  },
+  {
+    "name": "Scoped connector",
+    "engine": "MCP filesystem"
+  },
+  {
+    "name": "Virus scanning",
+    "engine": "ClamAV"
+  },
+  {
+    "name": "Malware rule scanning",
+    "engine": "YARA-X"
+  },
+  {
+    "name": "Windows protection status",
+    "engine": "Microsoft Defender"
+  },
+  {
+    "name": "Visual site building",
+    "engine": "Silex"
+  },
+  {
+    "name": "Site builder canvas",
+    "engine": "Webstudio"
+  },
+  {
+    "name": "Webstudio animation components",
+    "engine": "Webstudio sdk-components-animation"
+  },
+  {
+    "name": "Astro site building",
+    "engine": "Astro"
+  },
+  {
+    "name": "Eleventy site building",
+    "engine": "Eleventy"
+  },
+  {
+    "name": "In-app page builder framework",
+    "engine": "GrapesJS"
+  },
+  {
+    "name": "Image workbench",
+    "engine": "Invoke"
+  },
+  {
+    "name": "FLUX.1 schnell image weights",
+    "engine": "FLUX.1 [schnell] weights"
+  },
+  {
+    "name": "FLUX.1 dev image weights",
+    "engine": "FLUX.1 [dev] weights"
+  },
+  {
+    "name": "SDXL image weights",
+    "engine": "SDXL weights"
+  },
+  {
+    "name": "Photo and vector editors",
+    "engine": "Krita / GIMP / Inkscape"
+  },
+  {
+    "name": "Image upscaling",
+    "engine": "Upscayl"
+  },
+  {
+    "name": "Background removal",
+    "engine": "rembg"
+  },
+  {
+    "name": "CogVideoX video weights",
+    "engine": "CogVideoX weights"
+  },
+  {
+    "name": "Video editing and render",
+    "engine": "Kdenlive / MLT"
+  },
+  {
+    "name": "Shotcut video editor",
+    "engine": "Shotcut"
+  },
+  {
+    "name": "Streaming and capture",
+    "engine": "OBS Studio"
+  },
+  {
+    "name": "Site testing",
+    "engine": "Playwright"
+  },
+  {
+    "name": "Site performance audit",
+    "engine": "Lighthouse"
+  },
+  {
+    "name": "3D creation",
+    "engine": "Blender"
+  },
+  {
+    "name": "Game creation",
+    "engine": "Godot"
+  },
+  {
+    "name": "Design canvas",
+    "engine": "Penpot"
+  },
+  {
+    "name": "Audio and music editors",
+    "engine": "Audacity / LMMS / MuseScore"
+  },
+  {
+    "name": "Piper voice engine",
+    "engine": "Piper"
+  },
+].map(Object.freeze));
+
+// The one line the library prints under a planned tool's name: the engine
+// plus its manifest availability (Bundled / Downloadable pack / Owner-run
+// service / Not installed, per edition). "Bundled" describes the edition
+// package design — the tool's bits and license notices ship with that
+// edition. It never claims the tool is installed in this build or can
+// execute: execution still waits on the native-runner gate
+// (HARNESS-GAP-TOOLS-6), and the section heading keeps saying so.
+export function plannedToolNote(tool) {
+  return `${tool.engine} · ${availabilityNote(tool.engine)}`;
+}
+
+// Discovery only: filtering never changes availability or grants permissions.
+export function matchesToolSearch(query,...fields){
+  const terms=String(query??"").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const haystack=fields.join(" ").toLowerCase();
+  return terms.every(term=>haystack.includes(term));
+}

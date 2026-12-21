@@ -1,0 +1,102 @@
+# THE BASE GUI — Kyle's canonical design (2026-12-07)
+
+**The single source of truth for the application's graphical user
+interface is the reference image
+[`docs/design/go-to-gui-reference.png`](design/go-to-gui-reference.png)**
+(Kyle's own file, named by him `THE_GO_TO_GUI.png`).
+
+Kyle's ruling (2026-12-07 15:08 CST, stated repeatedly and
+emphatically): **"THIS IS THE GO TO BASE GUI. TAKE YOUR TIME AND
+MAKE IT EXACTLY LIKE THIS."** Every future UI change — layout,
+composition, proportions, stage geometry — is judged against this
+image. A change that drifts the app away from this design is a
+defect, however green the test suite is. Prior stills
+(windows-blocked-v3 and the other approved previews) are superseded
+by this image wherever they differ.
+
+The reference shows the **blocked state**. The **idle state** is the
+identical skeleton with three subtractions: the Aegis card is absent
+from the Inspector (Aegis appears only on a security event — the
+no-tab rule), the halo carries no red outer ring, and the denied
+strip under the stage is absent. Everything else sits in the same
+slots at the same proportions in both states.
+
+## The label ruling (Kyle, 2026-12-07 15:09 CST)
+
+The design is exact; **the words stay truthful**. Four label
+strings in the reference are prototype fiction and are NOT copied:
+
+1. **Model block (top bar, right):** the real shipping model and
+   the real load state — Qwen3.5-4B, with its true state word
+   (e.g. "Default · Not loaded" only when the default model is in
+   fact not loaded). Never "Qwen4-35B-A3B".
+2. **Footer strip:** the real systems line ("ATHENA AEGIS SYSTEMS ·
+   LOCAL INTELLIGENCE") and the real editions ("Windows ·
+   Android"). Never "DESIGN PROTOTYPE", never "Developer Edition"
+   (the dev edition was abolished 2026-12-07).
+3. **Stage caption chip (bottom-left of the stage):** a truthful
+   statement of the real object/sensor state in the same slot —
+   never "Example objects · No live sensor or model".
+4. **Composer subline:** a truthful statement of the real
+   connection state in the same slot — never "Scripted design
+   preview…".
+
+These four strings live behind **one clearly-marked constants
+block** in `apps/athena-aegis/ui/app.js` (`GUI_LABELS`), so any of
+them can be corrected in a one-line edit. Same positions, same
+typography — honest words.
+
+## The design-seat rule (Kyle, 2026-12-07 15:10 CST)
+
+**Once the app is restored to this canonical GUI, ALL
+graphic/image-related design jobs belong to Sol's seat.** Muse
+implements, wires, and maintains parity with this canonical
+reference — new graphic/image design work (new artwork, new visual
+treatments, restyles) routes to Sol, not Muse. Implementation work
+that holds the app to this reference (layout, proportions, state
+wiring, parity tests) remains Muse's.
+
+## Measured proportions (from the reference, 1440×807)
+
+Measured from the reference pixels, not eyeballed. Fractions are of
+the full window unless stated.
+
+| Element | Measurement |
+| --- | --- |
+| Top bar | height ≈ 8.4% of window height; medallion + ATHENA / LOCAL INTELLIGENCE left, edition chip beside it; right side = two-line model block (model name over state line, right-aligned) + Pause at the right edge |
+| Left rail | width ≈ 12.9% of window width; YOUR WORKSPACE items in order: All objects (solid gold selected), Conversations, Files, Folders, Models, Skills, Tools; item height ≈ 5.5% of window height; scope note at the rail foot |
+| Stage | the full center column between the rails, top bar to denied strip/composer — **full-bleed, no inset panel, no margins, no rounded frame** |
+| Columns | two marble columns INSIDE the stage at its left/right edges (≈10% of stage width each), capitals at the top |
+| Stage chip | "THE DIGITAL ACROPOLIS" pill at the stage's top-left, over the water |
+| Goddess | centered on the stage center; crown ≈ 5% below the stage top; figure (crown→feet) ≈ 88% of stage height; feet on the small Ionic plinth; plinth width ≈ 16% of stage width, its base ≈ 95% of stage height |
+| Halo | ornate engraved gold ring behind her crown; diameter ≈ 34% of stage width; center ≈ 36% of stage height; blocked state adds the red outer ring |
+| Rings | broad luminous multi-track ellipses across the water: outer track ≈ 79% of stage width, ellipse height ≈ 38% of stage height, center ≈ 76% of stage height; orbs ride the tracks as glowing light-points |
+| Caption chip | small dark pill at the stage's bottom-left (truthful caption, see label ruling) |
+| Denied strip (blocked only) | full width of the center column, directly under the stage: red diamond-in-circle icon, "Aegis · Access denied", one subline |
+| Composer row | one row in the center column: text input (flex), Voice in, Look, gold Ask; subline under the row (truthful connection state) |
+| Right rail (Inspector) | width ≈ 19.8% of window width; cards in order: Aegis · Blocked (blocked only — red border, flaming medallion at the card's right, withheld text, Dismiss), AEGIS / Reviewable actions (explanation + two buttons), LOCAL RUNTIME |
+| Footer strip | height ≈ 3% of window height; systems line left, editions right |
+
+Motion stays alive in both states (rings, light-points, halo,
+water, her breath), pauses when the app loses focus, and renders a
+designed still under reduced-motion. The stage carries all 23
+Obelisk objects with Pull/dock behaviour and the head guard, as
+before.
+
+## Restoration record
+
+APP-UI-GOTO-1 (Muse, 2026-12-07) restored the app to this design.
+Remaining deltas, if any, are listed in that task's board result —
+a delta not listed there does not exist by definition of this
+document: the work is not done until the captures match.
+
+APP-UI-GOTO-2 (Muse, 2026-12-07) closed the painted-richness
+gap Kyle named when he judged the GOTO-1 side-by-side ("the left
+is best"): the stage backdrop is now a painted stage derived from
+the approved sanctuary art (`ui/assets/goddess/sanctuary-stage.webp`,
+derived by `apps/athena-aegis/release/derive_sanctuary_stage.py`) —
+luminous water, broad glowing ring bands with sparkle at this
+document's measured geometry — with the living layers riding on
+top and the stage's legacy darkening overlays lifted to the
+still's exposure. Residual deltas are listed in that task's board
+result.

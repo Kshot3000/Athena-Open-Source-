@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athena Obelisk</title>
+<link rel="stylesheet" href="./orrery.css">
+<link rel="stylesheet" href="./obelisk-launcher.css">
+<script type="module" src="./obelisk-window.mjs"></script>
+</head>
+<body>
+<main class="mini">
+  <button id="mini-open" type="button" aria-label="Open Obelisk. Use arrow keys to move the launcher." title="Open Obelisk · Drag to move">
+<div class="athena-orrery" aria-hidden="true">
+  <div class="orrery-light"></div>
+  <img class="orrery-plinth" src="./assets/constellation-pedestal.webp?v=3ff20f71" alt="" width="600" height="324">
+  <div class="orrery-dial">
+    <img class="orrery-engraving" src="./assets/constellation-meander.webp?v=4c5fbebc" alt="" width="512" height="512">
+    <img class="orrery-core" src="./assets/emblem.webp" alt="" width="512" height="512">
+    <i class="orrery-track"><b class="orrery-satellite orrery-file"></b></i>
+    <i class="orrery-track"><b class="orrery-satellite orrery-folder"></b></i>
+    <i class="orrery-track"><b class="orrery-satellite orrery-system"></b></i>
+  </div>
+</div>
+  </button>
+  <div class="mini-controls">
+    <button id="mini-drag" type="button" aria-label="Drag launcher or use the arrow keys">⠿</button>
+    <span id="mini-title">Obelisk</span>
+    <button id="mini-hide" type="button" aria-label="Hide floating launcher">×</button>
+  </div>
+</main>
+</body>
+</html>

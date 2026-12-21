@@ -1,0 +1,7 @@
+{
+  "identifier": "obelisk-launcher",
+  "description": "Secondary desktop Obelisk window, with positioning provided by scoped native commands",
+  "windows": ["obelisk-launcher"],
+  "platforms": ["windows"],
+  "permissions": []
+}

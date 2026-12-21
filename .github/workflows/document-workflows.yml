@@ -1,0 +1,44 @@
+name: Local document workflows
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'apps/athena-aegis/ui/**'
+      - 'apps/athena-aegis/tests/document*'
+      - 'apps/athena-aegis/tests/living-visuals-browser.mjs'
+      - '.github/workflows/document-workflows.yml'
+permissions:
+  contents: read
+jobs:
+  document-workflows:
+    if: >-
+      vars.ATHENA_LINUX_RUNNER == 'true' &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Exercise the native app frontend at phone and desktop sizes
+        working-directory: apps/athena-aegis
+        env:
+          ATHENA_ALIVE_CAPTURES: ${{ runner.temp }}/athena-visuals
+        run: |
+          npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          python -m http.server 8854 --directory ui --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8854/ -o /dev/null
+          node --test tests/document-source.test.mjs
+          node tests/document-browser.mjs
+          node tests/living-visuals-browser.mjs
+      - name: Attach Athena and Aegis desktop captures
+        uses: actions/upload-artifact@v4
+        with:
+          name: athena-pc-visuals
+          path: ${{ runner.temp }}/athena-visuals/*.jpg
+          retention-days: 14
+          if-no-files-found: error

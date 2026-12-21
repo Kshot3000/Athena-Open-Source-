@@ -1,0 +1,35 @@
+.tool-library-dialog[open] {
+ max-height:calc(100dvh - 28px);overscroll-behavior:contain;
+ background:radial-gradient(ellipse at 12% 0,#123954 0,transparent 43%),#071628;
+ border-color:#548097;
+}
+.tool-library-dialog::backdrop {background:#020916a8}
+.tool-library-dialog header {display:flex;justify-content:space-between;align-items:center}
+.tool-library-dialog header h2 {color:#ffe5ac;margin:0}
+.tool-library-dialog .tool-library-item {background:linear-gradient(135deg,#122f48,#0b1d33);border:1px solid #36566f;padding:13px}
+.tool-library-dialog .tool-library-item:is(:hover,:focus-visible) {border-color:#9eeeff}
+.tool-library-dialog .tool-library-item strong {color:#dcf8ff}
+#session-new,.work-dialog button {
+ min-height:44px;padding:8px 14px;border-radius:14px;background:#102943;
+ border:1px solid #568098;color:#effaff;font:600 14px system-ui,sans-serif;
+}
+#session-new {white-space:nowrap;margin-left:auto}
+#search-dialog .dialog-head {gap:8px;flex-wrap:wrap}
+#search-dialog .search-result[aria-current=true] {border-color:#f3d18c;color:#ffe0ab}
+#search-dialog .search-result strong,.work-dialog p {overflow-wrap:anywhere}
+.work-dialog fieldset {border:0;padding:0;margin:0;min-width:0}
+.work-dialog label {display:grid;gap:5px;margin:12px 0;color:#c9ebff;font-weight:600}
+.work-dialog :is(input,textarea) {
+ width:100%;max-width:100%;min-height:44px;box-sizing:border-box;background:#041123;
+ border:1px solid #537890;color:white;border-radius:10px;padding:10px;font:16px system-ui,sans-serif;
+}
+.work-dialog textarea {min-height:122px;resize:vertical}
+.work-dialog #manual-approve,.work-dialog #photo-add {background:#f1d39b;color:#0a1a2c}
+#manual-output {
+ white-space:pre-wrap;overflow-wrap:anywhere;background:#030e1c;border-radius:10px;
+ border:1px solid #425e72;padding:12px;color:#ecf7ff;max-height:38dvh;overflow:auto;
+}
+#photo-preview {display:block;max-width:100%;max-height:42dvh;margin:8px auto;border-radius:9px}
+#photo-pages,#photo-palette,#photo-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+#photo-palette span {display:inline-flex;align-items:center;gap:5px;font:12px monospace;color:white}
+#photo-palette span::before {content:"";width:20px;height:20px;background:var(--swatch);border-radius:50%;border:1px solid #fff7}

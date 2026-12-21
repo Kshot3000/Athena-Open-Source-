@@ -1,0 +1,25 @@
+{
+  "name": "athena-aegis-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Qwen-first Athena and Aegis shared Windows and Android app shell",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev --features neural-voice",
+    "desktop:build": "python release/build_pc_installer.py",
+    "desktop:build:app": "tauri build --no-bundle --features neural-voice",
+    "desktop:build:app:voice": "tauri build --no-bundle --features neural-voice",
+    "android:init": "tauri android init",
+    "android:dev": "tauri android dev --features neural-voice",
+    "android:build": "python release/build_android.py build",
+    "check": "node scripts/check-ui.mjs && node --test tests/*.test.mjs",
+    "android:build:apk": "python release/build_android.py build",
+    "desktop:build:signed": "tauri build --features signed-updates,neural-voice --config src-tauri/tauri.release.conf.json",
+    "android:build:dev": "tauri android build --debug --apk --features neural-voice",
+    "android:bundle": "python release/build_android.py pack"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.9.0"
+  },
+  "type": "module"
+}

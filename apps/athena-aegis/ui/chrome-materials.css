@@ -1,0 +1,216 @@
+/* APP-GUI-MATERIALS-1 (Kyle, 2026-12-08: "improve Athena's
+   application GUI graphics more").
+
+   A paint-only material pass over the app chrome around the stage:
+   the top bar, both rails, the Inspector cards, the composer, the
+   chat bubbles and the footer. It changes only colour, gradients,
+   shadows, glow and hover/press transitions. It does NOT change
+   spacing, sizes, label sizes or layout, so the frozen GO-TO
+   composition (docs/GUI_BASE_DESIGN.md) is untouched, and it leaves
+   the stage art itself (goddess, halo, rings, orbs, water) alone.
+
+   Palette stays inside the theme rules: gold #eec96f and pale water
+   cyan only; Aegis red is left exactly as it was; no purple or fire.
+   Loaded after app.css and obelisk.css so it can repaint them. */
+:root{
+ --mat-gold-metal:linear-gradient(180deg,#fdebb8 0%,#f2d184 34%,#dcaf57 66%,#e8c372 100%);
+ --mat-glass:linear-gradient(180deg,#15263cf0 0%,#0d1a2cf2 55%,#0a1524f5 100%);
+ --mat-button:linear-gradient(180deg,#1b2f48 0%,#132339 55%,#0f1d31 100%);
+ --mat-button-hover:linear-gradient(180deg,#223a57 0%,#182c45 55%,#12223a 100%);
+ --mat-edge:inset 0 1px 0 #ffffff1f,inset 0 -1px 0 #00000059;
+ --mat-drop:0 2px 6px #02081266,0 10px 28px #0208124d;
+ --mat-hairline-gold:linear-gradient(90deg,transparent,#eec96f40 18%,#eec96fb0 50%,#eec96f40 82%,transparent);
+ --mat-hairline-cyan:linear-gradient(90deg,transparent,#91e7fc33 22%,#91e7fc80 50%,#91e7fc33 78%,transparent);
+ --mat-gold-glow:0 0 0 1px #eec96f40,0 0 18px #eec96f2e;
+ --mat-cyan-glow:0 0 0 1px #60d7ff40,0 0 20px #60d7ff26;
+ --mat-ease:cubic-bezier(.2,.8,.2,1);
+}
+
+/* Each translucent surface keeps its original background-color under
+   the gradient, so the contrast guarantees in
+   tests/living-visuals-browser.mjs still measure the same base. */
+
+/* Shared press/hover motion: colour, glow and a 1px lift only. */
+:is(.sidebar-link,.thread,.insp-button,.composer-tool,.send-button,.cancel-button,
+ .info-button,.menu-button,.pause-button,.new-chat-mini,.suggestion,.runtime-action,.dialog-done,
+ .message-listen,.edition-chip,.jump-latest){
+ transition:background .22s var(--mat-ease),border-color .22s var(--mat-ease),box-shadow .22s var(--mat-ease),
+  color .22s var(--mat-ease),transform .16s var(--mat-ease),filter .22s var(--mat-ease)}
+
+/* Top bar: deep glass with a gold hairline under it instead of a
+   flat grey rule. */
+.topbar{position:relative;border-bottom-color:transparent;
+ background:radial-gradient(60% 140% at 12% 0%,#eec96f0f,transparent 70%),
+  radial-gradient(50% 140% at 88% 0%,#60d7ff0d,transparent 70%),
+  linear-gradient(180deg,#0b172af5,#060e1bf5);
+ background-color:var(--header-scrim)}
+.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
+ background:var(--mat-hairline-gold);opacity:1}
+.brand-mark{box-shadow:0 0 0 1px #eec96f59,0 0 0 4px #eec96f12,0 0 22px #eec96f33,0 4px 14px #0008}
+.brand-type strong{text-shadow:0 0 14px #eec96f38,0 1px 0 #00000080}
+.model-status strong{text-shadow:0 0 12px #eec96f40}
+:is(.info-button,.menu-button,.edition-chip){background:var(--mat-button);border-color:#ffffff24;
+ box-shadow:var(--mat-edge),0 3px 10px #0207104d}
+:is(.info-button,.menu-button):hover{background:var(--mat-button-hover);border-color:#eec96f99;color:#fff3d6;
+ box-shadow:var(--mat-edge),var(--mat-gold-glow)}
+#open-obelisk{color:var(--gold);text-shadow:0 0 10px #eec96f66}
+.pause-button{background:var(--mat-button);box-shadow:var(--mat-edge),0 3px 10px #0207104d}
+.pause-button:hover{background:var(--mat-button-hover);box-shadow:var(--mat-edge),var(--mat-gold-glow)}
+.pause-button[aria-pressed="true"]{background:var(--mat-gold-metal);
+ box-shadow:inset 0 1px 0 #fff6dc,inset 0 -1px 0 #9c733099,var(--mat-gold-glow)}
+
+/* Rails: a faint lit edge from the stage side, gold-tinted section
+   labels, and glass items whose glyphs glow. */
+.sidebar{border-right-color:#eec96f1f;
+ background:radial-gradient(130% 34% at 0% 0%,#60d7ff0e,transparent 70%),
+  radial-gradient(90% 30% at 100% 100%,#eec96f0b,transparent 70%),linear-gradient(180deg,#0b1424f7,#081120fa);
+ box-shadow:12px 0 38px #0003,inset -1px 0 0 #91e7fc12}
+.inspector{border-left-color:#eec96f1f;
+ background:radial-gradient(130% 30% at 100% 0%,#60d7ff0d,transparent 70%),
+  radial-gradient(100% 30% at 0% 100%,#eec96f09,transparent 70%),linear-gradient(180deg,#0b1424f7,#081120fa);
+ box-shadow:-12px 0 38px #0003,inset 1px 0 0 #91e7fc12}
+.sidebar-label,.inspector-label{color:#c3ad7c;text-shadow:0 0 10px #eec96f26}
+.sidebar-link,.thread{background:linear-gradient(180deg,#172a42d9,#0c1829e6 60%,#0a1524f0);border-color:#eec96f24;
+ box-shadow:var(--mat-edge),0 2px 8px #02081240}
+.sidebar-link>span:first-child{color:#d9bf7f;text-shadow:0 0 8px #eec96f40}
+.sidebar-link:hover,.thread:hover{background:linear-gradient(180deg,#1b2f48cc,#0f1d31e0);border-color:#eec96f59;color:#f4f8fc;
+ box-shadow:var(--mat-edge),0 0 16px #eec96f1f;transform:translateX(2px)}
+.sidebar-link:hover>span:first-child{color:#f6dc9a;text-shadow:0 0 10px #eec96f8c}
+.sidebar-link:active,.thread:active{transform:translateX(2px) translateY(1px)}
+.sidebar-link.selected,.thread.selected{background:var(--mat-gold-metal);border-color:#f6dc9a;color:#241806;
+ box-shadow:inset 0 1px 0 #fff7de,inset 0 -1px 0 #9c733099,0 0 0 1px #eec96f40,0 6px 22px #eec96f2e}
+.sidebar-link.selected>span:first-child{color:#3a2608;text-shadow:0 1px 0 #fff2cc80}
+.sidebar-link.selected:hover{transform:none}
+.reasoning-row select{background:var(--mat-button);box-shadow:var(--mat-edge)}
+.runtime-mini,.model-mini{background:var(--mat-glass);box-shadow:var(--mat-edge)}
+.status-dot{box-shadow:0 0 8px var(--runtime-color)}
+.sidebar-bottom{border-top-color:#eec96f1a}
+.new-chat-mini:hover{box-shadow:var(--mat-gold-glow)}
+
+/* Inspector cards: lit glass panels with a gold hairline crown and
+   a soft drop shadow, so they read as objects floating over the
+   rail rather than flat boxes. */
+.insp-card{position:relative;border-color:#eec96f2b;
+ background:radial-gradient(90% 60% at 0% 0%,#60d7ff14,transparent 70%),radial-gradient(70% 50% at 100% 100%,#eec96f0d,transparent 70%),var(--mat-glass);
+ box-shadow:var(--mat-edge),var(--mat-drop)}
+.insp-card::before{content:"";position:absolute;left:14px;right:14px;top:-1px;height:1px;pointer-events:none;
+ background:var(--mat-hairline-gold);opacity:.8}
+.insp-card:not(.insp-aegis) .insp-eyebrow{color:#e0c37f;text-shadow:0 0 10px #eec96f40}
+.insp-card h3{text-shadow:0 1px 0 #00000080}
+.insp-aegis::before{content:none}
+.insp-button{background:var(--mat-button);border-color:#ffffff24;box-shadow:var(--mat-edge),0 3px 10px #0207104d}
+.insp-button:hover{background:var(--mat-button-hover);border-color:#eec96f99;color:#fff3d6;
+ box-shadow:var(--mat-edge),var(--mat-gold-glow)}
+.insp-button:active{transform:translateY(1px);box-shadow:var(--mat-edge)}
+.insp-avatar{box-shadow:0 0 0 1px #eec96f40,0 0 16px #60d7ff40}
+
+/* Stage frame: a soft inner vignette at the stage edges and a gold
+   hairline where the stage meets the greeting, so the full-bleed
+   stage reads as lit from within. Paint only; geometry unchanged. */
+body.mode-athena .hero{box-shadow:0 1px 0 #eec96f2e,0 12px 30px -12px #020812b3}
+body.mode-athena .hero::after{background:
+ radial-gradient(ellipse 120% 105% at 50% 42%,transparent 64%,#030a1666 100%),
+ linear-gradient(to top,#07101f59 0%,transparent 15%,transparent 88%,#07101f38)}
+.hero .workspace-title,.hero-caption{
+ background:linear-gradient(180deg,#0d1b2edb,#060f1cd1);
+ box-shadow:inset 0 1px 0 #ffffff14,0 4px 16px #02081266}
+.hero .workspace-title{box-shadow:inset 0 1px 0 #ffffff14,0 0 18px #eec96f1f,0 4px 16px #02081266}
+.hero .workspace-title .eyebrow{text-shadow:0 0 12px #eec96f59}
+#athena-greeting-line{background:linear-gradient(180deg,#fff1c9,#eec96f 55%,#d7a94e);
+ -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+ filter:drop-shadow(0 0 14px #eec96f33)}
+body.mode-athena .hero-actions .suggestion{background:var(--mat-button);box-shadow:var(--mat-edge),0 3px 10px #0207104d}
+body.mode-athena .hero-actions .suggestion:hover{background:var(--mat-button-hover);border-color:#eec96f99;
+ box-shadow:var(--mat-edge),var(--mat-gold-glow)}
+
+/* Runtime banner: same glass family. */
+.runtime-banner{background:var(--mat-glass);box-shadow:var(--mat-edge),var(--mat-drop)}
+.runtime-banner-icon{background:radial-gradient(circle at 50% 35%,#eec96f1f,transparent 70%);
+ box-shadow:inset 0 1px 0 #ffffff12,0 0 14px #eec96f1f;text-shadow:0 0 10px #eec96f66}
+.runtime-action:hover{box-shadow:var(--mat-gold-glow)}
+
+/* Chat: bubbles become glass with a lit top edge; Athena's avatar
+   wears a thin gold ring. Aegis keeps his own red tint. */
+.message-body{background:linear-gradient(180deg,#132338e6,#0d1a2be6);background-color:#101d2ddd;box-shadow:var(--mat-edge),0 6px 20px #02081240}
+.message-user .message-body{background:linear-gradient(180deg,#1b2b42ec,#142238ec);background-color:var(--surface2)}
+.message-aegis .message-body{background:#251921dd}
+.message-athena .message-avatar{box-shadow:0 0 0 1px #eec96f59,0 0 14px #60d7ff33}
+
+/* Composer: the dock reads as a lit console. Recessed input,
+   cyan focus bloom, glass tools and a true metallic-gold Ask. */
+.composer-wrap{background:radial-gradient(60% 120% at 50% 0%,#60d7ff0a,transparent 70%),
+ linear-gradient(180deg,#0a1526f5,#060e1bf8);background-color:#081120f2;border-top-color:transparent}
+.composer-wrap::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;pointer-events:none;
+ background:var(--mat-hairline-cyan)}
+.composer textarea{background:linear-gradient(180deg,#07101c,#0b1828);border-color:#ffffff26;
+ box-shadow:inset 0 2px 8px #0208128c,inset 0 0 0 1px #ffffff05,0 1px 0 #ffffff0a;
+ transition:border-color .22s var(--mat-ease),box-shadow .22s var(--mat-ease)}
+.composer textarea:focus{border-color:#60d7ffb3;
+ box-shadow:inset 0 2px 8px #0208128c,0 0 0 3px #60d7ff1f,0 0 26px #60d7ff26}
+.composer-tool{background:var(--mat-button);border-color:#ffffff26;box-shadow:var(--mat-edge),0 3px 10px #0207104d}
+.composer-tool:hover{background:var(--mat-button-hover);border-color:#60d7ffb3;box-shadow:var(--mat-edge),var(--mat-cyan-glow)}
+.composer-tool:active{transform:translateY(1px)}
+#voice-in[aria-pressed="true"]{background:linear-gradient(180deg,#123a52,#0d2a40);box-shadow:var(--mat-edge),var(--mat-cyan-glow)}
+.composer-tool.ghost{background:transparent;box-shadow:none}
+.composer-tool.ghost:hover{color:#f6dc9a;background:transparent;box-shadow:none;text-shadow:0 0 10px #eec96f66}
+.send-button{background:var(--mat-gold-metal);border-color:#f6dc9a;color:#241806;text-shadow:0 1px 0 #fff2cc80;
+ box-shadow:inset 0 1px 0 #fff7de,inset 0 -1px 0 #9c733099,0 0 0 1px #eec96f33,0 6px 20px #eec96f2e}
+.send-button:not(:disabled):hover{filter:brightness(1.06);
+ box-shadow:inset 0 1px 0 #fff7de,inset 0 -1px 0 #9c733099,0 0 0 1px #eec96f73,0 0 26px #eec96f59}
+.send-button:not(:disabled):active{transform:translateY(1px);filter:brightness(.97)}
+/* Disabled Ask stays recognisably gold metal, dimmed and desaturated,
+   instead of fading to a muddy olive over the dark dock. */
+.send-button:disabled{opacity:.62;filter:saturate(.6);box-shadow:inset 0 1px 0 #fff7de66}
+.cancel-button{box-shadow:var(--mat-edge)}
+
+/* Footer: gold hairline crown, matching the top bar. */
+.app-footer{position:relative;border-top-color:transparent;
+ background:linear-gradient(180deg,#081222f2,#050b16f5)}
+.app-footer::before{content:"";position:absolute;left:0;right:0;top:-1px;height:1px;pointer-events:none;
+ background:var(--mat-hairline-gold);opacity:.55}
+
+/* Dialogs share the glass + hairline family. */
+.about-dialog{box-shadow:inset 0 1px 0 #eec96f33,0 0 0 1px #eec96f1f,0 32px 110px #000c}
+.dialog-done{background:var(--mat-gold-metal);box-shadow:inset 0 1px 0 #fff7de,0 4px 16px #eec96f2e}
+.dialog-done:hover{box-shadow:inset 0 1px 0 #fff7de,0 0 22px #eec96f59}
+
+/* Scrollbars in the rails pick up the gold, without changing width. */
+.sidebar,.inspector,.workspace-body{scrollbar-color:#eec96f3d transparent}
+
+/* APP-CHAT-EDIT-1: the message being edited wears a gold hairline */
+.message-user.message-editing .message-body{box-shadow:0 0 0 1px #eec96f8c,0 0 18px #eec96f1f}
+.message-user.message-editing .message-content{color:#e9dfc8}
+
+@media(prefers-reduced-motion:reduce){
+ .sidebar-link:hover,.thread:hover{transform:none}
+}
+
+/* SOL: conversation console — quiet chrome, clearer real states, and
+   comfortable touch targets. The stage and Aegis decision logic are unchanged. */
+.message-action,.message-listen,.md-code-copy{
+ border-color:#7393ad80;color:#d1e1ee;background:#102238;
+}
+.message-action:not(:disabled):hover,.message-listen:hover,.md-code-copy:hover{
+ background:#1a3046;border-color:#eec96f99;color:#fff0c8;
+}
+.thread.selected small{color:#483113}
+.thread.selected svg{opacity:.82}
+.thread.selected:hover{transform:none}
+.composer-tool.ghost:hover{border-color:#eec96f88;background:#eec96f0d}
+.composer-buttons #voice-in[aria-pressed=true],
+.composer-buttons #vision-look[aria-pressed=true]{
+ border-color:#91e7fccc;color:#e6faff;
+ background:linear-gradient(180deg,#17475e,#0d2a40);
+ box-shadow:var(--mat-edge),var(--mat-cyan-glow);
+}
+.composer-buttons :is(#voice-in,#vision-look)[aria-pressed=true] small{color:#a8efff}
+.composer-wrap :is(button,textarea):focus-visible,
+.message :is(button,a):focus-visible{outline:2px solid #a9e8ff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+ .composer-wrap :is(button,textarea),.message :is(button,a),.jump-latest{transition:none!important}
+ .composer-wrap button:active{transform:none}
+}
+@media(forced-colors:active){
+ .composer-wrap :is(button,textarea):focus-visible,.message :is(button,a):focus-visible{outline-color:Highlight}
+ .composer-buttons :is(#voice-in,#vision-look)[aria-pressed=true]{outline:2px solid Highlight}
+}

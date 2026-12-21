@@ -1,0 +1,23 @@
+/* Explicit, privacy-preserving readiness diagnostics */
+.diagnostics-dialog{width:min(680px,calc(100vw - 26px));max-height:86dvh;overflow:auto;
+  padding:22px 26px;background:linear-gradient(145deg,#10273d,#15182a 80%);color:#f4e8d5;
+  border:1px solid #bb986b;border-radius:16px;box-shadow:0 32px 90px #000c}
+.diagnostics-dialog::backdrop{background:#040914c9;backdrop-filter:blur(7px)}
+.diagnostics-dialog h2{font:500 clamp(1.5rem,3vw,2.2rem)/1.2 "Cinzel",Georgia,serif}
+.diagnostics-dialog .diagnostic-kicker{font:bold .71rem system-ui;color:#e9c38a;letter-spacing:.17em}
+.diagnostics-device{color:#b3d2e5;font-size:.86rem;margin:4px 0 16px}
+.diagnostics-status{font-size:.83rem;line-height:1.6;border-left:3px solid #c9a46b;padding:10px 12px;
+ background:#030b1666;color:#d6e0e9}
+.diagnostics-list{margin:16px 0;padding:0;list-style:none;display:grid;gap:9px}
+.diagnostic-item{padding:12px 14px;border:1px solid #7a8ba060;border-radius:10px;background:#071527a8}
+.diagnostic-item-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.diagnostic-item-heading strong{font-size:.88rem;color:#f7e9d5}
+.diagnostic-item-heading span{font-size:.68rem;color:#edbe89}
+.diagnostic-pass .diagnostic-item-heading span{color:#92dbb7}
+.diagnostic-blocked .diagnostic-item-heading span{color:#ffb09d}
+.diagnostic-item p{font-size:.77rem;line-height:1.6;margin:6px 0 0;color:#c0cbd7}
+.diagnostics-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.diagnostics-actions button{min-height:44px;background:#244969;border:1px solid #c3a475;border-radius:9px;
+ color:#fff0da;padding:9px 15px;font-weight:700;cursor:pointer}
+.diagnostics-actions button:disabled{opacity:.55;cursor:wait}
+.diagnostics-actions button:focus-visible,#nav-diagnostics:focus-visible{outline:3px solid #eccd98;outline-offset:3px}

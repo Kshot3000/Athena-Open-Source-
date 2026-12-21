@@ -1,0 +1,1 @@
+{"ts": 1766322000.0, "proposer": "claude", "candidate": "proposals/claude_semantic_v1.py", "adopted": true, "before": {"main/train": 0.5}, "after": {"main/train": 0.75}, "reason": "Example submission entry shipped with the open-source board so the log format is visible; scores are illustrative."}

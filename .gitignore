@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+dist/
+*.egg-info/
+council/sealed/*.holdout.json
+# Athena local interprocess coordination (never commit transient locks/files)
+*.athena.lock
+.athena-*.tmp
+# Pilot outcome journals may contain private reviewer identifiers and evidence refs
+*outcomes*.jsonl

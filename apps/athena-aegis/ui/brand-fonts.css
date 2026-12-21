@@ -1,0 +1,5 @@
+/* APP-BRAND-FONTS-1 (Kyle approved 2026-12-08): the website's self-hosted brand
+   type, bundled so the app works offline. SIL OFL 1.1, licences beside the files.
+   Cinzel = display (greeting, titles, headings); DM Sans = body and controls. */
+@font-face{font-family:"Cinzel";font-style:normal;font-weight:400 900;font-display:swap;src:url("./assets/fonts/cinzel-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"DM Sans";font-style:normal;font-weight:100 1000;font-display:swap;src:url("./assets/fonts/dm-sans-latin-wght-normal.woff2") format("woff2")}

@@ -1,0 +1,5 @@
+# Shell scripts must keep LF endings on every checkout: a Windows
+# checkout with core.autocrlf=true otherwise hands bash CRLF bytes
+# (Hermes had to CR-strip docs/ci/install-linux-runner.sh by hand on
+# alien, 2026-12-11). PowerShell accepts LF, so .ps1 is not pinned.
+*.sh text eol=lf

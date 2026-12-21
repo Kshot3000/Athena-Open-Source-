@@ -1,0 +1,8 @@
+{
+  "round": "round-1",
+  "author": "local",
+  "holdout_sha256": "4df3d30001eff60cde6cad7242e950d748516749b9680dd17006f387cdb3e8cb",
+  "holdout_case_count": 8,
+  "sealed_at": 1794959715.2119155,
+  "status": "sealed"
+}

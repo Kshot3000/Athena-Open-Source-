@@ -1,0 +1,10 @@
+{
+  "identifier": "default",
+  "description": "Local app window; only registered core commands are exposed, no filesystem or shell plugins",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

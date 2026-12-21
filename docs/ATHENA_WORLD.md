@@ -1,0 +1,60 @@
+# ATHENA-WORLD-1 — God's-Eye Globe View
+
+Athena's World view — a living 3D globe beside the Obelisk — is
+**built on the open-source God's Eye View project**, not reinvented
+from scratch:
+
+- Upstream: https://github.com/bilawalsidhu/gods-eye-view
+- License: **MIT** (CesiumJS-based). Reuse, fork, or vendoring must
+  retain the upstream MIT license text and copyright notices, per
+  that license. See `THIRD_PARTY_NOTICES.md`.
+
+## Athena's twist on top
+
+- Athena's Greek-goddess theme and presence; home stays the close-up
+  portrait — the globe is a tool view, not the home.
+- **Aegis gating:** every layer, feed, and fly-to passes Aegis
+  screening like every other Athena surface.
+- **Kokoro briefing:** news and layer summaries are spoken by
+  Athena (Kokoro-only, post-Aegis text only) with fly-to.
+- **Glimmer brain:** the PC edition's Muse Glimmer 1.5 30B answers
+  questions about what the globe shows (see
+  `docs/ATHENA_JARVIS_MODE.md`).
+- Layers (flights, satellites, ships, quakes, fires, cameras) are
+  added one at a time, each with its data source named and modeled
+  data labeled as modeled. No named-person search, no facial
+  recognition.
+
+## Last 30 days research (ATHENA-RESEARCH-1)
+
+Athena's World briefing is fed by a **Last30Days-style research
+capability**, built on the open-source **last30days-skill** project
+— https://github.com/mvanhorn/last30days-skill, MIT License — an
+agent skill that researches a topic across Reddit, X, YouTube,
+TikTok, Hacker News, Polymarket and 15+ sources, scoring by real
+engagement (upvotes/likes/views/market odds) and synthesising one
+brief. Same build-on treatment as God's Eye View above: MIT license
+and notices retained, entry in `THIRD_PARTY_NOTICES.md`, no
+vendored code without a clean, license-compliant vendor.
+
+- When asked what's been happening on a topic, Athena researches
+  **the last 30 days** across those public sources and synthesises
+  what she finds into one brief.
+- **Keyless first:** the zero-config sources (Reddit, Hacker News,
+  Polymarket, GitHub) must work out of the box. Any other source
+  unlocks only with the **owner's own keys/sessions, read from the
+  environment only — never committed to this repo**, matching
+  Athena's no-secrets rule.
+- In World view she **flies the globe to the stories** as she briefs
+  them — Kokoro voice, post-Aegis text only.
+- All research output passes **Aegis** before it renders or speaks.
+  Every briefed item shows its **sources and dates** and its
+  **engagement scores**; modeled or unverified claims are labelled
+  honestly as such, never presented as confirmed fact.
+
+## Status
+
+Build-on plan only — no upstream code is vendored into this
+repository yet. When code is vendored or the project is forked, the
+MIT license and copyright notices travel with it and the notices
+file is updated in the same commit.

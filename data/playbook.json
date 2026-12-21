@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "routes": {
+    "finance": [
+      "invoice",
+      "payment",
+      "issue",
+      "refund",
+      "customer",
+      "paid",
+      "twice"
+    ],
+    "code": [
+      "bug",
+      "test",
+      "refactor",
+      "parser",
+      "crash"
+    ],
+    "research": [
+      "compare",
+      "history"
+    ],
+    "ops": [
+      "server",
+      "deploy",
+      "restart",
+      "container",
+      "check",
+      "logs"
+    ]
+  },
+  "verify_routes": [
+    "finance"
+  ],
+  "fallback_route": "research"
+}
