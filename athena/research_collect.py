@@ -19,6 +19,10 @@ that collector, and only that collector:
   job (``research.py`` Aegis-screens every item at its door), so a
   hostile title collected here still cannot ride into a brief.
 
+RESEARCH-COLLECT-GITHUB-1 adds the second keyless collector the
+spec names: GitHub repository search, in the second half of this
+module under the same contract.
+
 The network is one injectable function, ``fetcher(url) -> str``;
 the default uses urllib with a short timeout. Tests never touch
 the network. Fetched content is data, never orders.
@@ -36,6 +40,10 @@ __all__ = [
     "hn_search_url",
     "parse_hn_hits",
     "collect_hn",
+    "GH_SOURCE",
+    "github_search_url",
+    "parse_github_items",
+    "collect_github",
     "items_to_json",
 ]
 
@@ -145,3 +153,103 @@ def items_to_json(items: list) -> str:
     """Collected items as the JSON text ``athena.research`` loads,
     so a collection can be saved and re-briefed offline."""
     return json.dumps({"items": items}, indent=2, ensure_ascii=False) + "\n"
+
+
+# --- RESEARCH-COLLECT-GITHUB-1: second keyless collector ---------
+#
+# GitHub repository search (api.github.com/search/repositories)
+# needs no key for the public unauthenticated search the spec
+# names. Same contract as the HN collector: the caller supplies
+# the reference date, the window is applied server-side (a
+# ``pushed:>=`` qualifier, so results are repositories *active*
+# in the window, not merely created in it), each hit maps onto
+# the plain item dict ``athena.research`` consumes, engagement =
+# the repository's star count, and nothing is screened here —
+# Aegis still screens at the brief door.
+
+GH_SOURCE = "GitHub"
+_GITHUB_SEARCH = "https://api.github.com/search/repositories"
+
+
+def github_search_url(query: str, days: int = 30,
+                      reference: date | None = None,
+                      limit: int = 50) -> str:
+    """The GitHub repository-search URL for repositories matching
+    ``query`` that were pushed in the ``days`` days up to
+    ``reference`` (inclusive), most-starred first."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > 100:
+        raise ValueError(f"research limit must be 1..100: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    q = f"{query.strip()} pushed:>={start.isoformat()}"
+    params = urllib.parse.urlencode({
+        "q": q,
+        "sort": "stars",
+        "order": "desc",
+        "per_page": str(limit),
+    })
+    return f"{_GITHUB_SEARCH}?{params}"
+
+
+def parse_github_items(text: str) -> list:
+    """GitHub search response text -> research item dicts. Raises
+    ValueError on a response that is not the documented shape."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"GitHub response is not JSON: {e}") from None
+    if not isinstance(data, dict) or not isinstance(data.get("items"), list):
+        raise ValueError("GitHub response holds no 'items' list")
+    items = []
+    for repo in data["items"]:
+        if not isinstance(repo, dict):
+            continue
+        name = " ".join(str(repo.get("full_name") or "").split())
+        if not name:
+            continue  # a repository without a name is not a result
+        stamp = None
+        for key in ("pushed_at", "updated_at", "created_at"):
+            raw = repo.get(key)
+            if isinstance(raw, str) and raw.strip():
+                try:
+                    stamp = datetime.fromisoformat(
+                        raw.replace("Z", "+00:00")).date()
+                except ValueError:
+                    stamp = None
+                if stamp is not None:
+                    break
+        if stamp is None:
+            continue  # undated: the brief cannot window it honestly
+        stars = repo.get("stargazers_count")
+        if isinstance(stars, bool) or not isinstance(stars, (int, float)) \
+                or stars < 0:
+            stars = 0
+        items.append({
+            "source": GH_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(str(repo.get("description") or "").split()),
+            "url": str(repo.get("html_url") or "").strip(),
+            "engagement": stars,
+        })
+    return items
+
+
+def collect_github(query: str, days: int = 30,
+                   reference: date | None = None, limit: int = 50,
+                   fetcher=None) -> list:
+    """Collect GitHub repository items for ``query``. ``fetcher``
+    is injectable for tests; the default fetcher is the only code
+    path in this module that touches the network."""
+    url = github_search_url(query, days=days, reference=reference,
+                            limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("GitHub fetcher returned no text")
+    return parse_github_items(text)
