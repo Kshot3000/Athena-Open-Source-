@@ -605,7 +605,7 @@ def _odds_text(row) -> str:
     return "Odds: " + ", ".join(parts) + "."
 
 
-def _pm_item(row, *, title_key, url_prefix, fallback_slug=""):
+def _pm_item(row, *, title_key, url_prefix, fallback_url=""):
     title = " ".join(str(row.get(title_key) or "").split())
     if not title:
         return None  # a row without a question is not a result
@@ -622,13 +622,13 @@ def _pm_item(row, *, title_key, url_prefix, fallback_slug=""):
         if number is not None:
             engagement = int(number) if number.is_integer() else number
             break
-    slug = str(row.get("slug") or "").strip() or fallback_slug
+    slug = str(row.get("slug") or "").strip()
     return {
         "source": PM_SOURCE,
         "date": stamp.isoformat(),
         "title": title,
         "text": text,
-        "url": (url_prefix + slug) if slug else "",
+        "url": (url_prefix + slug) if slug else fallback_url,
         "engagement": engagement,
     }
 
@@ -654,9 +654,15 @@ def parse_polymarket_events(text: str) -> list:
             for market in markets:
                 if not isinstance(market, dict):
                     continue
+                # A slug-less market must not inherit the event
+                # slug under /market/ (no such page); fall back to
+                # the parent event's /event/ URL, or "" when the
+                # event itself is slug-less (issue #48).
+                event_slug = str(event.get("slug") or "").strip()
                 item = _pm_item(market, title_key="question",
                                 url_prefix=_MARKET_PAGE,
-                                fallback_slug=str(event.get("slug") or "").strip())
+                                fallback_url=(_EVENT_PAGE + event_slug)
+                                if event_slug else "")
                 if item is not None:
                     items.append(item)
         else:
