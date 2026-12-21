@@ -1293,20 +1293,21 @@ def main(argv: list[str] | None = None) -> int:
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
                  "hn|github|polymarket|arxiv|crossref|europepmc|"
-                 "stackoverflow|all "
+                 "stackoverflow|plos|all "
                  "<query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
                  "[--out <file>]")
         if len(argv) < 3 or argv[1] not in (
                 "hn", "github", "polymarket", "arxiv", "crossref",
-                "europepmc", "stackoverflow", "all"):
+                "europepmc", "stackoverflow", "plos", "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
                        "arxiv": "arXiv", "crossref": "Crossref",
                        "europepmc": "Europe PMC",
                        "stackoverflow": "Stack Overflow",
+                       "plos": "PLOS",
                        "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
@@ -1315,6 +1316,7 @@ def main(argv: list[str] | None = None) -> int:
                                        collect_crossref,
                                        collect_europepmc,
                                        collect_github, collect_hn,
+                                       collect_plos,
                                        collect_polymarket,
                                        collect_stackoverflow,
                                        items_to_json)
@@ -1366,7 +1368,8 @@ def main(argv: list[str] | None = None) -> int:
                    "arxiv": collect_arxiv,
                    "crossref": collect_crossref,
                    "europepmc": collect_europepmc,
-                   "stackoverflow": collect_stackoverflow}.get(argv[1])
+                   "stackoverflow": collect_stackoverflow,
+                   "plos": collect_plos}.get(argv[1])
         failed_sources = []
         try:
             if collect is None:
