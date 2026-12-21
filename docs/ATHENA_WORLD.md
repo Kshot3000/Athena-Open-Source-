@@ -54,7 +54,17 @@ vendored code without a clean, license-compliant vendor.
 
 ## Status
 
-Build-on plan only — no upstream code is vendored into this
-repository yet. When code is vendored or the project is forked, the
-MIT license and copyright notices travel with it and the notices
-file is updated in the same commit.
+World view: build-on plan only — no upstream code is vendored
+into this repository yet. When code is vendored or the project is
+forked, the MIT license and copyright notices travel with it and
+the notices file is updated in the same commit.
+
+Research: the brief foundation exists (RESEARCH-BRIEF-1,
+`athena/research.py`, `python -m athena research`): collected
+items in JSON/JSONL are windowed to the last 30 days against an
+explicit reference date, Aegis-screened at the door, de-duplicated,
+ranked by engagement and recency, and briefed with source, date
+and engagement on every line, each labelled unverified. The live
+collectors themselves (Reddit / Hacker News / Polymarket / GitHub)
+do not exist yet — nothing in this repo fetches research data, and
+no World-view fly-to briefing is claimed.
