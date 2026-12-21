@@ -506,7 +506,11 @@ def collect_github(query: str, days: int = 30,
 #
 # - one item per *market* nested in an event (the specific
 #   question, its own volume and odds); an event holding no
-#   markets falls back to one event-level item,
+#   markets falls back to one event-level item; a market's URL
+#   uses only its own slug under /market/ — a slug-less market
+#   links to its parent event's /event/ page instead (or carries
+#   no URL when the event is slug-less too), never an event slug
+#   under the /market/ prefix,
 # - engagement = the market's traded volume (``volumeNum``, else
 #   ``volume``; Gamma returns these as numbers or numeric strings
 #   depending on the surface),
@@ -605,7 +609,7 @@ def _odds_text(row) -> str:
     return "Odds: " + ", ".join(parts) + "."
 
 
-def _pm_item(row, *, title_key, url_prefix, fallback_slug=""):
+def _pm_item(row, *, title_key, url_prefix, fallback_url=""):
     title = " ".join(str(row.get(title_key) or "").split())
     if not title:
         return None  # a row without a question is not a result
@@ -622,13 +626,19 @@ def _pm_item(row, *, title_key, url_prefix, fallback_slug=""):
         if number is not None:
             engagement = int(number) if number.is_integer() else number
             break
-    slug = str(row.get("slug") or "").strip() or fallback_slug
+    slug = str(row.get("slug") or "").strip()
+    # A row's own slug is the only slug its page prefix may carry:
+    # a slug-less market must never inherit its event's slug under
+    # the /market/ prefix (that URL is not the event's page and
+    # would 404). Its honest link is the parent event's own page,
+    # supplied by the caller as fallback_url, or no link at all.
+    url = (url_prefix + slug) if slug else fallback_url
     return {
         "source": PM_SOURCE,
         "date": stamp.isoformat(),
         "title": title,
         "text": text,
-        "url": (url_prefix + slug) if slug else "",
+        "url": url,
         "engagement": engagement,
     }
 
@@ -654,9 +664,12 @@ def parse_polymarket_events(text: str) -> list:
             for market in markets:
                 if not isinstance(market, dict):
                     continue
-                item = _pm_item(market, title_key="question",
-                                url_prefix=_MARKET_PAGE,
-                                fallback_slug=str(event.get("slug") or "").strip())
+                event_slug = str(event.get("slug") or "").strip()
+                item = _pm_item(
+                    market, title_key="question",
+                    url_prefix=_MARKET_PAGE,
+                    fallback_url=(_EVENT_PAGE + event_slug)
+                    if event_slug else "")
                 if item is not None:
                     items.append(item)
         else:
