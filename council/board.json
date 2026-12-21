@@ -62,6 +62,15 @@
       "status": "done",
       "claimed_by": "Muse",
       "result": "Shipped in the private development period; carried into the open-source board as a completed foundation task."
+    },
+    {
+      "id": "JARVIS-WATCH-1",
+      "title": "Jarvis Watch foundation: Aegis-screened timestamped transcript index, find-by-timestamp, extractive condense",
+      "seat": "Muse",
+      "detail": "",
+      "status": "done",
+      "claimed_by": "Muse",
+      "result": "athena/watch.py + CLI watch command: VTT/JSON/plain timestamped transcripts indexed, every segment Aegis-screened at the door (blocked segments counted, never returned), find/at by exact timestamp, deterministic extractive condense; 14 new tests, full Python 1541 OK, npm 1805/1802/0, eval 12/12+8/8 on the exact tree"
     }
   ]
 }
