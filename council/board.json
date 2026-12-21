@@ -32,9 +32,9 @@
       "title": "Verify the open-source export builds and tests clean on a fresh clone",
       "seat": "Muse",
       "detail": "First task of the public repo: fresh clone, Python suite + eval, Node checks, report observed numbers only.",
-      "status": "open",
-      "claimed_by": "",
-      "result": ""
+      "status": "done",
+      "claimed_by": "Muse",
+      "result": "Fresh clone of public main 847d9c6 verified 2026-12-21: Python 1527 OK (skipped=4), npm check 1805 tests / 1802 pass / 0 fail / 3 skipped, eval snapshot all 10 splits perfect and identical to in-place run; personal-info/billing/secret scan clean (only test fixtures, placeholders, font license)."
     },
     {
       "id": "KOKORO-WINDOWS-GATE-1",
