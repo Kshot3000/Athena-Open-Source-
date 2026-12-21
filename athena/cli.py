@@ -45,6 +45,11 @@
   research           brief collected research items (RESEARCH-BRIEF-1):
                      last --days <n> up to --now <date>, Aegis-screened,
                      sources/dates/engagement shown, all unverified
+  research-collect   collect from a keyless source, then brief it
+                     (RESEARCH-COLLECT-HN-1): hn <query...>
+                     [--days <n>] [--now <date>] [--limit <n>]
+                     [--fetch <n>] [--out <file>]; the only research
+                     command that touches the network, no key needed
   models             list the model registry (athena/models.json)
   lessons            print active lessons (what Athena has actually learned)
 """
@@ -1266,6 +1271,105 @@ def main(argv: list[str] | None = None) -> int:
                     f"[unverified]"))
             print(f"{len(hits)} item(s) found")
             return 0 if hits else 1
+        print(f"items: {len(brief.items)} "
+              f"(blocked by Aegis: {brief.blocked_count}, "
+              f"outside window: {brief.stale_count}, "
+              f"future-dated: {brief.future_count}, "
+              f"duplicates: {brief.duplicate_count})")
+        print(f"window: last {brief.days} day(s) up to "
+              f"{brief.reference.isoformat()}")
+        for line in brief.brief(limit):
+            print(_terminal_escaped(line))
+        return 0
+
+    if cmd == "research-collect":
+        # RESEARCH-COLLECT-HN-1: the collector fetches third-party
+        # content, so the brief it feeds prints exactly like the
+        # research command (terminal-escaped, blocked items never
+        # printed, every item unverified) and a fetch failure names
+        # no URL — urllib error text embeds the request URL, whose
+        # query is user-supplied text that does not belong in an
+        # error line. --out is refused for a credential-shaped path,
+        # the session-proof rule for files the CLI writes.
+        usage = ("usage: python -m athena research-collect hn "
+                 "<query...> [--days <n>] [--now <YYYY-MM-DD>] "
+                 "[--limit <n>] [--fetch <n>] [--out <file>]")
+        if len(argv) < 3 or argv[1] != "hn":
+            return _usage_error(usage)
+        from datetime import date as _date
+
+        from .research import load_research_text, parse_item_date
+        from .research_collect import collect_hn, items_to_json
+        from .security import scan_output
+        days, reference, limit, out = 30, None, 5, None
+        fetch_limit, words = 50, []
+        rest = argv[2:]
+        i = 0
+        while i < len(rest):
+            if rest[i] == "--days" and i + 1 < len(rest):
+                try:
+                    days = int(rest[i + 1])
+                except ValueError:
+                    return _usage_error(usage)
+                i += 2
+            elif rest[i] == "--now" and i + 1 < len(rest):
+                try:
+                    reference = parse_item_date(rest[i + 1])
+                except ValueError as e:
+                    return _usage_error(f"research-collect: {e}")
+                i += 2
+            elif rest[i] == "--limit" and i + 1 < len(rest):
+                try:
+                    limit = int(rest[i + 1])
+                except ValueError:
+                    return _usage_error(usage)
+                i += 2
+            elif rest[i] == "--fetch" and i + 1 < len(rest):
+                try:
+                    fetch_limit = int(rest[i + 1])
+                except ValueError:
+                    return _usage_error(usage)
+                i += 2
+            elif rest[i] == "--out" and i + 1 < len(rest):
+                out = rest[i + 1]
+                i += 2
+            elif rest[i].startswith("--"):
+                return _usage_error(usage)
+            else:
+                words.append(rest[i])
+                i += 1
+        query = " ".join(words).strip()
+        if not query:
+            return _usage_error(usage)
+        if reference is None:
+            reference = _date.today()
+        try:
+            items = collect_hn(query, days=days, reference=reference,
+                               limit=fetch_limit)
+        except OSError as e:
+            reason = e.strerror or type(e).__name__
+            return _usage_error(
+                f"research-collect: Hacker News fetch failed: {reason}")
+        except ValueError as e:
+            return _usage_error(f"research-collect: {e}")
+        if out is not None:
+            if scan_output(out):
+                return _usage_error(
+                    "research-collect: Aegis withheld this output "
+                    "path: it carries a credential-shaped value.")
+            try:
+                Path(out).write_text(items_to_json(items),
+                                      encoding="utf-8")
+            except OSError as e:
+                return _usage_error(
+                    f"research-collect: cannot write {out}: "
+                    f"{e.strerror or e}")
+            print(f"collected items written: {out}")
+        if not items:
+            print("items: 0 (nothing collected in the window)")
+            return 1
+        brief = load_research_text(items_to_json(items), days=days,
+                                   reference=reference)
         print(f"items: {len(brief.items)} "
               f"(blocked by Aegis: {brief.blocked_count}, "
               f"outside window: {brief.stale_count}, "
