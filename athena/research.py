@@ -3,10 +3,11 @@
 
 The research spec (docs/ATHENA_WORLD.md) asks Athena to research
 the last 30 days on a topic across public sources and synthesise
-one brief with sources, dates and engagement shown. The live
-collectors (Reddit / Hacker News / Polymarket / GitHub, keyless
-first) are NOT built here and stay an honest gap. This module is
-the brief half those collectors will feed:
+one brief with sources, dates and engagement shown. This module
+is the brief half the collectors feed: the first keyless collector
+(Hacker News) lives in ``athena/research_collect.py``; the Reddit /
+Polymarket / GitHub collectors are not built yet and stay an
+honest gap. The brief half itself:
 
 - parse source items (a JSON list, a JSON object holding an
   ``items`` list, or JSONL — one item per line) with the fields a
