@@ -30,6 +30,13 @@ date-window parameter, so that collector windows client-side
 against the caller's reference date (the brief re-checks the
 window anyway, as it does for every collector).
 
+RESEARCH-COLLECT-ARXIV-1 adds the fourth: arXiv paper search,
+at the end of this module under the same contract, with two
+honest differences — the arXiv API answers Atom XML only (no
+JSON option), so that collector parses XML with the standard
+library, and the feed carries no engagement metric, so
+engagement is honestly 0 rather than an invented number.
+
 The network is one injectable function, ``fetcher(url) -> str``;
 the default uses urllib with a short timeout. Tests never touch
 the network. Fetched content is data, never orders.
@@ -40,6 +47,7 @@ from __future__ import annotations
 import json
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from datetime import date, datetime, time, timezone
 
 __all__ = [
@@ -55,6 +63,10 @@ __all__ = [
     "polymarket_search_url",
     "parse_polymarket_events",
     "collect_polymarket",
+    "AX_SOURCE",
+    "arxiv_search_url",
+    "parse_arxiv_entries",
+    "collect_arxiv",
     "items_to_json",
 ]
 
@@ -390,4 +402,127 @@ def collect_polymarket(query: str, days: int = 30,
     from datetime import timedelta
     start = reference - timedelta(days=days - 1)
     return [item for item in parse_polymarket_events(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
+# --- RESEARCH-COLLECT-ARXIV-1: fourth keyless collector ----------
+#
+# arXiv paper search (export.arxiv.org/api/query) needs no key or
+# account. Same contract as the collectors above, with the
+# differences stated plainly:
+#
+# - the API answers Atom XML only (there is no JSON option), so
+#   parsing uses the standard library's xml.etree and fails loud
+#   on a response that is not the documented Atom shape,
+# - the window is applied server-side with a submittedDate range
+#   in the search query AND re-checked client-side (the brief
+#   re-checks it too),
+# - the feed carries no citation or engagement metric, so
+#   engagement is honestly 0 — never an invented number; the
+#   brief's recency ranking still orders the items,
+# - exactly one request per collect, honouring arXiv's courtesy
+#   rate (no more than one request every three seconds, single
+#   connection),
+# - nothing is screened here — Aegis still screens at the brief
+#   door, so a hostile summary cannot ride into a brief.
+
+AX_SOURCE = "arXiv"
+_ARXIV_API = "https://export.arxiv.org/api/query"
+_ATOM = "{http://www.w3.org/2005/Atom}"
+
+
+def arxiv_search_url(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50) -> str:
+    """The arXiv API URL for papers matching ``query`` submitted
+    in the ``days`` days up to ``reference`` (inclusive), newest
+    first."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > 100:
+        raise ValueError(f"research limit must be 1..100: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    window = (f"submittedDate:[{start.strftime('%Y%m%d')}0000 "
+              f"TO {reference.strftime('%Y%m%d')}2359]")
+    params = urllib.parse.urlencode({
+        "search_query": f"all:{query.strip()} AND {window}",
+        "start": "0",
+        "max_results": str(limit),
+        "sortBy": "submittedDate",
+        "sortOrder": "descending",
+    })
+    return f"{_ARXIV_API}?{params}"
+
+
+def parse_arxiv_entries(text: str) -> list:
+    """arXiv Atom feed text -> research item dicts. Raises
+    ValueError on a response that is not the documented shape —
+    a collector must fail loud, never brief a guessed parse."""
+    if not isinstance(text, str):
+        raise ValueError("arXiv response is not text")
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as e:
+        raise ValueError(f"arXiv response is not XML: {e}") from None
+    if root.tag != f"{_ATOM}feed":
+        raise ValueError("arXiv response holds no Atom 'feed'")
+    items = []
+    for entry in root.findall(f"{_ATOM}entry"):
+        title = " ".join(
+            str(entry.findtext(f"{_ATOM}title") or "").split())
+        if not title:
+            continue  # a paper without a title is not a result
+        published = entry.findtext(f"{_ATOM}published")
+        if not isinstance(published, str) or not published.strip():
+            continue  # undated: the brief cannot window it honestly
+        try:
+            day = datetime.fromisoformat(
+                published.strip().replace("Z", "+00:00")).date()
+        except ValueError:
+            continue
+        url = ""
+        for link in entry.findall(f"{_ATOM}link"):
+            if link.get("rel") in (None, "alternate") and link.get("href"):
+                url = link.get("href").strip()
+                break
+        if not url:
+            url = str(entry.findtext(f"{_ATOM}id") or "").strip()
+        items.append({
+            "source": AX_SOURCE,
+            "date": day.isoformat(),
+            "title": title,
+            "text": " ".join(
+                str(entry.findtext(f"{_ATOM}summary") or "").split()),
+            "url": url,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_arxiv(query: str, days: int = 30,
+                  reference: date | None = None, limit: int = 50,
+                  fetcher=None) -> list:
+    """Collect arXiv paper items for ``query``, windowed
+    server-side by submittedDate and re-checked client-side
+    against the ``days`` days up to ``reference`` (inclusive).
+    ``fetcher`` is injectable for tests; the default fetcher is
+    the only code path in this module that touches the network,
+    and this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if reference is None:
+        reference = date.today()
+    url = arxiv_search_url(query, days=days, reference=reference,
+                           limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("arXiv fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_arxiv_entries(text)
             if start <= date.fromisoformat(item["date"]) <= reference]
