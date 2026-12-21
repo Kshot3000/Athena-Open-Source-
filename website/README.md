@@ -100,7 +100,7 @@ screen readers, motion performance, payment/contact delivery and user
 testing are separate release checks, not certified by CI.
 
 The owner controls athenaaegissystems.com and Muse manages DNS.
-Do not modify DNS, public deployment, Stripe billing or Muse-owned audio
+Do not modify DNS or public deployment
 from this design branch. Hosting should isolate the static site from the
 private Python repo and all credentials.
 
@@ -175,7 +175,7 @@ The images are beautiful *still character illustrations* over animated
 environments, not full motion-capture, lip-synced, or 3D avatars.
 
 **Non-overlap with other agents:** Muse's voice/TTS code,
-production Aegis security, DNS, and billing are unchanged. The preview
+production Aegis security and DNS are unchanged. The preview
 inquiry remains a mail-app handoff; confirm production deployment
 separately. The older `athena-water.webp` and `aegis-fire.webp` images now serve as
 unique standalone page hero art; `aegis-spartan-guardian.avif` remains a
