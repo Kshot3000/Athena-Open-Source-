@@ -84,7 +84,15 @@ via the keyless Gamma public-search endpoint, one item per
 event, engagement = traded volume; that endpoint offers no
 date-window parameter, so the collector windows client-side
 against the caller's reference date and the brief re-checks
-the window. There is no Reddit collector, and none can be
+the window. The fourth live collector also exists
+(RESEARCH-COLLECT-ARXIV-1, `python -m athena
+research-collect arxiv <query>`): arXiv paper search via the
+keyless export API, which answers Atom XML only (parsed with
+the standard library, fail-loud on any other shape), windowed
+server-side by a `submittedDate` range and re-checked
+client-side; the feed carries no engagement metric, so
+engagement is honestly 0 and the brief's recency ranking
+orders the papers. There is no Reddit collector, and none can be
 claimed keyless: verified live on 2026-12-21 (issue #11),
 Reddit's unauthenticated search JSON returns 403, old Reddit
 redirects to a login wall, search RSS is removed (404), and the
