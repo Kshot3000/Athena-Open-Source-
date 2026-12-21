@@ -87,8 +87,14 @@ render or speak.
 - **Voice-in / local speech-to-text is not yet proven in Athena.**
   The Jarvis reference is voice-driven; Athena's mic path must be
   proven on real hardware before any voice-command claim.
-- **Video-watch is unbuilt.** No part of Watch & understand above
-  exists yet beyond the model-registry and playbook foundations.
+- **Video-watch is partly built.** The transcript half exists
+  (JARVIS-WATCH-1, `athena/watch.py`, `python -m athena watch`):
+  WebVTT / JSON / plain timestamped transcripts are indexed with
+  every segment Aegis-screened at the door, moments are findable by
+  exact timestamp, and a deterministic extractive condense returns
+  lines that were actually said. Decoding a video/call recording
+  into such a transcript (vision + audio transcription) does not
+  exist yet, and no coaching claim is made on top of the index.
 - **Teach-once is unbuilt.** The playbook substrate exists; the
   record-by-showing flow and the guarded runner do not.
 - PC Kokoro first listen is still owed — spoken output is not

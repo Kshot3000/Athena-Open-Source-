@@ -39,6 +39,9 @@
                      (optional [--round <id>]; default is the API's GROW-2)
   seal-verify        verify a revealed holdout file against its manifest
   council            show the council board + leaderboard (claim/complete/add)
+  watch              index a timestamped transcript (JARVIS-WATCH-1):
+                     summary, --find <words>, --at <timestamp>,
+                     or --condense <n> extractive pitch lines
   models             list the model registry (athena/models.json)
   lessons            print active lessons (what Athena has actually learned)
 """
@@ -1199,6 +1202,66 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         print("allowed: no security findings")
         return 0
+
+    if cmd == "watch":
+        # JARVIS-WATCH-1: a transcript is recorded third-party content,
+        # so its text prints terminal-escaped (the CLI-SCAN-TERMINAL-1
+        # rule) and a credential-shaped path is withheld from errors
+        # exactly as in scan. Blocked segments never print: watch.py
+        # excludes them from find/at/condense by construction.
+        usage = ("usage: python -m athena watch <file> "
+                 "[--find <words...>|--at <timestamp>|--condense <n>]")
+        if len(argv) < 2:
+            return _usage_error(usage)
+        from .security import scan_output
+        from .watch import format_timestamp, load_transcript_file
+        path, rest = argv[1], argv[2:]
+        try:
+            transcript = load_transcript_file(path)
+        except OSError as e:
+            shown, reason = path, (e.strerror or e)
+            if scan_output(path):
+                shown = ("Aegis withheld this path: it carries a "
+                         "credential-shaped value.")
+                reason = e.strerror or "unreadable"
+            return _usage_error(f"watch: cannot read {shown}: {reason}")
+        except ValueError as e:
+            return _usage_error(f"watch: {e}")
+        if not rest:
+            speakers = ", ".join(transcript.speakers) or "none labelled"
+            print(f"segments: {len(transcript.segments)} "
+                  f"(blocked by Aegis: {transcript.blocked_count})")
+            print(f"duration: {format_timestamp(transcript.duration)}")
+            print(f"speakers: {_terminal_escaped(speakers)}")
+            return 0
+        if rest[0] == "--find" and len(rest) >= 2:
+            hits = transcript.find(" ".join(rest[1:]))
+            for s in hits:
+                who = f"{_terminal_escaped(s.speaker)}: " if s.speaker else ""
+                print(f"[{s.stamp}] {who}{_terminal_escaped(s.text)}")
+            print(f"{len(hits)} moment(s) found")
+            return 0 if hits else 1
+        if rest[0] == "--at" and len(rest) == 2:
+            try:
+                seg = transcript.at(rest[1])
+            except ValueError as e:
+                return _usage_error(f"watch: {e}")
+            if seg is None:
+                print("no visible segment at that timestamp")
+                return 1
+            who = f"{_terminal_escaped(seg.speaker)}: " if seg.speaker else ""
+            print(f"[{seg.stamp}] {who}{_terminal_escaped(seg.text)}")
+            return 0
+        if rest[0] == "--condense" and len(rest) == 2:
+            try:
+                count = int(rest[1])
+            except ValueError:
+                return _usage_error(usage)
+            for s in transcript.condense(count):
+                who = f"{_terminal_escaped(s.speaker)}: " if s.speaker else ""
+                print(f"[{s.stamp}] {who}{_terminal_escaped(s.text)}")
+            return 0
+        return _usage_error(usage)
 
     if cmd == "scan":
         if len(argv) != 2:
