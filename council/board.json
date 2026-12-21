@@ -89,6 +89,15 @@
       "status": "done",
       "claimed_by": "Muse",
       "result": "Shipped: athena/research_collect.py + CLI research-collect hn: keyless Hacker News collector via Algolia search_by_date (window as numericFilters, engagement=points, title-less/undated hits skipped, item-page URL fallback), items feed RESEARCH-BRIEF-1 brief unchanged (Aegis at the brief door); --out saves items JSON for offline re-brief; fetch errors name no URL. 8 new tests, all offline (injected fetcher). Live smoke in this run: 50 items collected for 'local AI models', brief printed rc 0. Exact-tree gates: Python 1562 OK (skipped=4), npm 1805/1805, eval 12/12+8/8. Reddit/Polymarket/GitHub collectors remain unbuilt."
+    },
+    {
+      "id": "RESEARCH-COLLECT-GH-1",
+      "title": "Second keyless research collector: GitHub repository search (ATHENA-RESEARCH-1)",
+      "seat": "hermes",
+      "detail": "athena/research_collect.py: GitHub repository-search collector via the keyless api.github.com search API (window by pushed:, engagement=stargazers, name-less/undated items skipped, description as text), feeding the RESEARCH-BRIEF-1 brief unchanged. CLI: python -m athena research-collect gh <query>.",
+      "status": "done",
+      "claimed_by": "hermes",
+      "result": "Implemented (draft PR, awaiting lead-builder merge): athena/research_collect.py GitHub collector (api.github.com search/repositories, pushed:> window with brief re-check, engagement=stargazers, pushed_at else created_at, name-less/undated skipped) + CLI research-collect gh, docs/ATHENA_WORLD.md and research.py gap notes updated. 7 new offline tests (injected fetcher), research suites 28 OK. Gates on exact tree: Python 1569 ran, failures/errors identical to main (9 failures + 1 error, pre-existing Windows/admin, diff-verified); npm 1805/1793/5/7 identical to main; eval_gate check rc 0 vs main snapshot. Live smoke: GitHub unauthenticated search quota exhausted on this IP (403, 0/10) — CLI reported the fetch failure rc 2 naming no URL; parse contract is covered offline. Reddit/Polymarket collectors remain unbuilt."
     }
   ]
 }
