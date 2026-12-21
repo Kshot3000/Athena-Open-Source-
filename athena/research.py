@@ -5,7 +5,7 @@ The research spec (docs/ATHENA_WORLD.md) asks Athena to research
 the last 30 days on a topic across public sources and synthesise
 one brief with sources, dates and engagement shown. This module
 is the brief half the collectors feed: the keyless collectors
-(Hacker News, GitHub, Polymarket, arXiv) live in
+(Hacker News, GitHub, Polymarket, arXiv, Crossref) live in
 ``athena/research_collect.py``. There is no Reddit collector:
 verified live on 2026-12-21, Reddit no longer offers any keyless
 route (issue #11 in the open-source repo), so Reddit waits on a
