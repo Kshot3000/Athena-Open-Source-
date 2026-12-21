@@ -74,5 +74,12 @@ collector also exists (RESEARCH-COLLECT-GITHUB-1,
 `python -m athena research-collect github <query>`): GitHub
 repository search, keyless, windowed server-side by a `pushed:>=`
 qualifier (repositories active in the window), engagement = stars.
-The Reddit / Polymarket collectors do not exist yet, and no
+The third live collector also exists
+(RESEARCH-COLLECT-POLYMARKET-1, `python -m athena
+research-collect polymarket <query>`): Polymarket event search
+via the keyless Gamma public-search endpoint, one item per
+event, engagement = traded volume; that endpoint offers no
+date-window parameter, so the collector windows client-side
+against the caller's reference date and the brief re-checks
+the window. The Reddit collector does not exist yet, and no
 World-view fly-to briefing is claimed.
