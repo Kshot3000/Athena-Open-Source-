@@ -1,0 +1,5 @@
+# Athena constellation layout
+
+Owner direction, 2026-12-21: Athena on the right, floating orbs of files, sessions and tools rotating in the center. Uploaded video 9537.mp4 shows a dense colored interconnected node graph with side controls. Use the interaction concept, not its branding.
+
+Desktop: left compact category filters and search; center dominant interactive 3D constellation; right living Athena portrait and voice state; bottom command input. Orbs are translucent glass, color-coded by real entity type, with links only for actual relationships. Slow rotation, drag to orbit, zoom, hover/focus labels, click to open actual entities. Pause motion on interaction; reduced-motion mode and keyboard-accessible list alternative. Athena must not obscure the graph. On Android, prioritize constellation and collapse Athena into a right-side presence or compact overlay on narrow screens. Aegis shield appears on security events only. Never fabricate file contents or telemetry. This layout supersedes centered Athena composition for the constellation workspace; preserve existing functional runtime and coordinate with team before integration.
