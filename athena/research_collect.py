@@ -121,6 +121,24 @@ Zenodo also caps anonymous page size at 25 (verified live:
 a larger page size is a 400), so that collector serves a
 larger requested limit at the cap.
 
+RESEARCH-COLLECT-DOAJ-1 adds the thirteenth: DOAJ
+(Directory of Open Access Journals) article search, at the
+end of this module under the same contract — one keyless
+request, the window applied server-side with a
+``created_date`` range query and re-checked client-side,
+and engagement honestly 0 because the search response
+carries no citation or engagement metric. DOAJ was dropped
+for the tenth slot because its bibjson year/month is issue
+publication with no honest exact date to window on; what
+changed is the record's own ``created_date`` — the exact
+timestamp the article entered the DOAJ index — which the
+search honours as a fielded range (verified live
+2026-12-21). That index date, named as what it is, is the
+item date; the coarser publication year/month is not used.
+DOAJ also silently clamps pageSize at 50 (verified live: a
+larger pageSize is served as 50), so that collector refuses
+a larger limit rather than pretend it was served.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -193,6 +211,10 @@ __all__ = [
     "zenodo_search_url",
     "parse_zenodo_items",
     "collect_zenodo",
+    "DJ_SOURCE",
+    "doaj_search_url",
+    "parse_doaj_items",
+    "collect_doaj",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -1811,10 +1833,175 @@ def collect_zenodo(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-DOAJ-1: thirteenth keyless collector -----
+#
+# DOAJ article search (doaj.org/api/search/articles/<query>)
+# needs no key, login or token. Same contract as the
+# collectors above, with the differences stated plainly:
+#
+# - the item date is the record's ``created_date`` — the day
+#   the article entered the DOAJ index, an exact timestamp
+#   the search honours as a fielded range (verified live
+#   2026-12-21), so the window is applied server-side with
+#   that range and re-checked client-side (the Europe PMC
+#   precedent). The bibjson publication year/month is NOT
+#   the item date: it is issue-level and too coarse to
+#   window honestly — it is why DOAJ was dropped for the
+#   tenth slot before the ``created_date`` route was found,
+# - the item text is the bibjson abstract with any HTML
+#   markup stripped, honestly empty when a record carries
+#   none,
+# - the item URL is the record's fulltext link when it
+#   carries one, else the DOI link built from its DOI
+#   identifier, else its DOAJ article page,
+# - engagement is honestly 0: the search response carries
+#   no citation or engagement metric, and none is invented,
+# - DOAJ silently clamps ``pageSize`` at 50 (verified live
+#   2026-12-21: a larger pageSize is served as 50), so
+#   ``doaj_search_url`` refuses a larger limit rather than
+#   pretend it was served,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+DJ_SOURCE = "DOAJ"
+_DJ_SEARCH = "https://doaj.org/api/search/articles/"
+_DJ_ARTICLE = "https://doaj.org/article/"
+_DJ_PAGE_MAX = 50
+
+
+def doaj_search_url(query: str, days: int = 30,
+                    reference: date | None = None,
+                    limit: int = 50) -> str:
+    """The DOAJ article-search URL for ``query``, windowed
+    server-side on the record ``created_date`` range for the
+    ``days`` days up to ``reference`` (inclusive). The query
+    travels in the URL path, so it is percent-encoded whole.
+    ``limit`` is a page size DOAJ actually serves (1..50,
+    see the section note above)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _DJ_PAGE_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_DJ_PAGE_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    ranged = (f"{query.strip()} AND created_date:"
+              f"[{start.isoformat()}T00:00:00Z TO "
+              f"{reference.isoformat()}T23:59:59Z]")
+    params = urllib.parse.urlencode({
+        "page": "1",
+        "pageSize": str(limit),
+    })
+    return (f"{_DJ_SEARCH}"
+            f"{urllib.parse.quote(ranged, safe='')}?{params}")
+
+
+def parse_doaj_items(text: str) -> list:
+    """DOAJ search response text -> research item dicts.
+    Raises ValueError on a response that is not the documented
+    shape — a collector must fail loud, never brief a guessed
+    parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"DOAJ response is not JSON: {e}") from None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("results"), list):
+        raise ValueError("DOAJ response holds no 'results' list")
+    items = []
+    for record in data["results"]:
+        if not isinstance(record, dict):
+            continue
+        bibjson = record.get("bibjson")
+        if not isinstance(bibjson, dict):
+            continue
+        title = " ".join(str(bibjson.get("title") or "").split())
+        if not title:
+            continue  # a record without a title is not a result
+        raw_date = str(record.get("created_date") or "").strip()
+        try:
+            day = date.fromisoformat(raw_date[:10])
+        except ValueError:
+            continue  # undated: the brief cannot window it honestly
+        if raw_date[:10] != day.isoformat():
+            continue
+        abstract = str(bibjson.get("abstract") or "")
+        abstract = " ".join(html.unescape(
+            re.sub(r"<[^>]+>", " ", abstract)).split())
+        url = ""
+        links = bibjson.get("link")
+        if isinstance(links, list):
+            for link in links:
+                if isinstance(link, dict) and \
+                        link.get("type") == "fulltext" and \
+                        str(link.get("url") or "").strip():
+                    url = str(link["url"]).strip()
+                    break
+            if not url:
+                for link in links:
+                    if isinstance(link, dict) and \
+                            str(link.get("url") or "").strip():
+                        url = str(link["url"]).strip()
+                        break
+        if not url:
+            identifiers = bibjson.get("identifier")
+            if isinstance(identifiers, list):
+                for ident in identifiers:
+                    if isinstance(ident, dict) and \
+                            ident.get("type") == "doi" and \
+                            str(ident.get("id") or "").strip():
+                        url = ("https://doi.org/"
+                               + str(ident["id"]).strip())
+                        break
+        if not url and record.get("id") is not None:
+            url = _DJ_ARTICLE + str(record["id"])
+        items.append({
+            "source": DJ_SOURCE,
+            "date": day.isoformat(),
+            "title": title,
+            "text": abstract,
+            "url": url,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_doaj(query: str, days: int = 30,
+                 reference: date | None = None, limit: int = 50,
+                 fetcher=None) -> list:
+    """Collect DOAJ article items for ``query``, windowed on
+    the record ``created_date`` against the ``days`` days up
+    to ``reference`` (inclusive) — server-side via the range
+    query in ``doaj_search_url`` and re-checked here.
+    ``fetcher`` is injectable for tests; the default fetcher
+    is the only code path in this module that touches the
+    network, and this collector makes exactly one request
+    per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = doaj_search_url(query, days=days, reference=reference,
+                          limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("DOAJ fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_doaj_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not ten separate runs. ``collect_all`` runs each collector
+# not thirteen separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -1832,7 +2019,7 @@ def collect_zenodo(query: str, days: int = 30,
 
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
-            "huggingface", "zenodo")
+            "huggingface", "zenodo", "doaj")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -1847,6 +2034,7 @@ _COLLECTORS = {
     "openaire": (OA_SOURCE, collect_openaire),
     "huggingface": (HF_SOURCE, collect_huggingface),
     "zenodo": (ZN_SOURCE, collect_zenodo),
+    "doaj": (DJ_SOURCE, collect_doaj),
 }
 
 
