@@ -115,7 +115,19 @@ engagement = the citation count Europe PMC itself returns
 (`citedByCount`), the item text is the abstract when the
 record carries one (markup stripped, honestly empty when it
 carries none), and the item URL is the DOI link when present,
-else the Europe PMC article page. The combined collector also exists
+else the Europe PMC article page. The seventh live collector
+also exists (RESEARCH-COLLECT-STACKOVERFLOW-1, `python -m
+athena research-collect stackoverflow <query>`): Stack
+Overflow question search via the keyless Stack Exchange API,
+one request per collect, windowed server-side by epoch
+`fromdate`/`todate` bounds on creation date and re-checked
+client-side; the item date is `creation_date` read as UTC,
+engagement = the question score the API itself returns (a
+negative or invalid score is honestly 0), titles arrive
+HTML-escaped and are unescaped, the default response carries
+no question body so the item text is honestly empty, and the
+item URL is the returned link, else the canonical question
+page. The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
