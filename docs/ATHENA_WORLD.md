@@ -92,7 +92,20 @@ the standard library, fail-loud on any other shape), windowed
 server-side by a `submittedDate` range and re-checked
 client-side; the feed carries no engagement metric, so
 engagement is honestly 0 and the brief's recency ranking
-orders the papers. There is no Reddit collector, and none can be
+orders the papers. The fifth live collector also exists
+(RESEARCH-COLLECT-CROSSREF-1, `python -m athena
+research-collect crossref <query>`): Crossref work search via
+the keyless REST API (publicly available with no login or
+token required), windowed server-side by a from/until
+publication-date filter and re-checked client-side;
+engagement = the citation count Crossref itself returns
+(`is-referenced-by-count`), the item text is the abstract when
+Crossref carries one (JATS markup stripped, honestly empty
+when it carries none), and partial `date-parts` dates resolve
+to the first day of their period. Crossref's polite pool asks
+for a contact email; this collector deliberately sends none —
+no personal information belongs in these requests — and uses
+the anonymous public pool. There is no Reddit collector, and none can be
 claimed keyless: verified live on 2026-12-21 (issue #11),
 Reddit's unauthenticated search JSON returns 403, old Reddit
 redirects to a login wall, search RSS is removed (404), and the
