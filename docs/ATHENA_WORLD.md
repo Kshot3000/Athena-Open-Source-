@@ -350,6 +350,38 @@ answered 429 again, PubMed's E-utilities need two
 requests per collect (its search returns only IDs),
 ERIC exposes only a publication year, and the World
 Bank Documents API v3 answered 404 (all 2026-12-21).
+The eighteenth live collector also exists
+(RESEARCH-COLLECT-CT-1, `python -m athena research-collect
+clinicaltrials <query>`): ClinicalTrials.gov study records
+via the keyless API v2, one request per collect; the
+window rides server-side in an advanced filter this
+collector assembles from validated dates only (never from
+user text) on the record's `lastUpdatePostDate` — the date
+the registry record was last updated, named as what it
+is — and is re-checked client-side (verified live on
+2026-12-21: a current window and a January-2025 window
+each returned only studies last updated inside it); the
+live API rejects the documented `sortBy` parameter
+(HTTP 400), so no sort is requested or claimed and a page
+is the registry's own relevance order; a record whose
+date is not a full date is skipped, because it cannot be
+windowed honestly; the item title is the record's brief
+title (falling back to its official title), the item text
+is its brief summary (honestly empty when a record
+carries none), the item URL is the record's study page
+built from its NCT number (a record with no NCT number
+is skipped, because it has no honest link; the page was
+verified live to resolve on 2026-12-21), and engagement
+is honestly 0, because the registry returns no engagement
+signal. Dropped for this slot after live probes on
+2026-12-21: DBLP (bot-check page, HTTP 202), the Library
+of Congress search API (no answer in 20s), Papers With
+Code (HTTP 302 away), CORE (empty body behind a
+redirect), the data.gov CKAN API (HTTP 404), the USGS
+Publications Warehouse (blocked), ERIC and Open Library
+(publication year / fuzzy dates only), and the World Bank
+WDS API (one term matched 175,008 documents and a
+date-sorted page held zero in-window items).
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
