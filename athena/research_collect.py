@@ -172,6 +172,29 @@ HTTP 202 with a bot-check page. Open Library was dropped: it
 exposes only a first-publication year, no exact date to
 window on honestly.
 
+RESEARCH-COLLECT-GITLAB-1 adds the sixteenth: GitLab public
+project search, at the end of this module under the same
+contract, with the differences stated plainly in its section
+note — the list response carries no ``updated_at`` field, so
+the item date is ``last_activity_at`` (the project's own
+last-activity timestamp, named as what it is), not
+``created_at`` (a project created years ago can be active
+today), the window rides server-side as ``updated_after`` /
+``updated_before`` bounds (verified live 2026-12-21: a past
+window returned only projects active in it) and is
+re-checked client-side on ``last_activity_at``, and
+engagement is the ``star_count`` the response itself
+returns. Bluesky public search was probed first for this
+slot and dropped (HTTP 403), Codeberg answered 429,
+Bitbucket's public repository route answered 404, OSF
+preprint search did not return honestly query-ranked
+results, and OpenAlex and Semantic Scholar were re-probed
+and dropped again (both HTTP 429, 2026-12-21). GitLab's
+anonymous search rate-limits rapid repeated requests (one
+HTTP 429 observed after several probes in quick succession);
+a single collect is one request, and ``collect_all``
+isolates a failed source by name.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -256,6 +279,10 @@ __all__ = [
     "datacite_search_url",
     "parse_datacite_items",
     "collect_datacite",
+    "GL_SOURCE",
+    "gitlab_search_url",
+    "parse_gitlab_items",
+    "collect_gitlab",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -2403,10 +2430,179 @@ def collect_datacite(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-GITLAB-1: sixteenth keyless collector ----
+#
+# GitLab public project search (gitlab.com/api/v4/projects)
+# needs no key, login or token. Same contract as the collectors
+# above, with the differences stated plainly:
+#
+# - the item date is the project's ``last_activity_at`` — the
+#   project's own last-activity timestamp, which the search
+#   honours as the ``updated_after`` / ``updated_before``
+#   window (verified live 2026-12-21: a January-2025 window
+#   returned only projects whose last activity fell in it),
+#   so the window is applied server-side with those bounds
+#   and re-checked here on ``last_activity_at``. The list
+#   response carries NO ``updated_at`` field, and the
+#   project's ``created_at`` is NOT the item date: a project
+#   created years ago can be active today (verified live: a
+#   2020-created project with 2026-12-21 activity),
+# - results are sorted most-recently-updated first
+#   (``order_by=updated_at``, ``sort=desc``) so a full page
+#   is the freshest slice of the window, not an arbitrary
+#   one,
+# - the query rides as a plain ``search`` parameter value,
+#   never as query syntax, so user text cannot inject
+#   filters or clauses,
+# - only public projects are requested (``visibility=public``)
+#   and a record whose own visibility field says otherwise
+#   is skipped anyway,
+# - the item title is the project's ``name_with_namespace``
+#   (falling back to ``path_with_namespace``, then ``name``);
+#   a project with no name is skipped,
+# - the item text is the project description, honestly empty
+#   when a project carries none,
+# - the item URL is the project's ``web_url``; a project
+#   with no web URL is skipped, because it has no honest
+#   link,
+# - engagement is the ``star_count`` the response itself
+#   returns (an invalid or negative count is honestly 0),
+# - GitLab's anonymous search rate-limits rapid repeated
+#   requests (one HTTP 429 observed live after several
+#   probes in quick succession, 2026-12-21); a collect is
+#   exactly one request, and ``collect_all`` isolates a
+#   failed source by name,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+GL_SOURCE = "GitLab"
+_GITLAB_SEARCH = "https://gitlab.com/api/v4/projects"
+_GL_LIMIT_MAX = 50
+
+
+def gitlab_search_url(query: str, days: int = 30,
+                      reference: date | None = None,
+                      limit: int = 50) -> str:
+    """The GitLab public project-search URL for ``query``,
+    windowed server-side with ``updated_after`` /
+    ``updated_before`` bounds for the ``days`` days up to
+    ``reference`` (inclusive), most recently updated first.
+    ``limit`` is a page size this collector actually serves
+    (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GL_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GL_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "search": query.strip(),
+        "order_by": "updated_at",
+        "sort": "desc",
+        "per_page": str(limit),
+        "updated_after": f"{start.isoformat()}T00:00:00Z",
+        "updated_before": f"{reference.isoformat()}T23:59:59Z",
+        "visibility": "public",
+    })
+    return f"{_GITLAB_SEARCH}?{params}"
+
+
+def parse_gitlab_items(text: str) -> list:
+    """GitLab project-search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"GitLab response is not JSON: {e}") from None
+    if not isinstance(data, list):
+        raise ValueError(
+            "GitLab response is not a project list")
+    items = []
+    for project in data:
+        if not isinstance(project, dict):
+            continue
+        visibility = project.get("visibility")
+        if visibility is not None and visibility != "public":
+            continue  # only public projects are briefed
+        name = ""
+        for key in ("name_with_namespace", "path_with_namespace",
+                    "name"):
+            candidate = " ".join(
+                str(project.get(key) or "").split())
+            if candidate:
+                name = candidate
+                break
+        if not name:
+            continue  # a project without a name is not a result
+        url = str(project.get("web_url") or "").strip()
+        if not url:
+            continue  # no web URL: no honest link
+        raw = project.get("last_activity_at")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            try:
+                stamp = datetime.fromisoformat(
+                    raw.replace("Z", "+00:00")).date()
+            except ValueError:
+                stamp = None
+        if stamp is None:
+            continue  # undated: the brief cannot window it honestly
+        stars = project.get("star_count")
+        if isinstance(stars, bool) or \
+                not isinstance(stars, (int, float)) or stars < 0:
+            stars = 0
+        items.append({
+            "source": GL_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(
+                str(project.get("description") or "").split()),
+            "url": url,
+            "engagement": stars,
+        })
+    return items
+
+
+def collect_gitlab(query: str, days: int = 30,
+                   reference: date | None = None, limit: int = 50,
+                   fetcher=None) -> list:
+    """Collect GitLab project items for ``query``, windowed
+    on the project ``last_activity_at`` against the ``days``
+    days up to ``reference`` (inclusive) — server-side via
+    the ``updated_after`` / ``updated_before`` bounds in
+    ``gitlab_search_url`` and re-checked here. ``fetcher``
+    is injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = gitlab_search_url(query, days=days, reference=reference,
+                            limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("GitLab fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_gitlab_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not fifteen separate runs. ``collect_all`` runs each collector
+# not sixteen separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -2425,7 +2621,7 @@ def collect_datacite(query: str, days: int = 30,
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
             "huggingface", "zenodo", "doaj", "internetarchive",
-            "datacite")
+            "datacite", "gitlab")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -2443,6 +2639,7 @@ _COLLECTORS = {
     "doaj": (DJ_SOURCE, collect_doaj),
     "internetarchive": (IA_SOURCE, collect_internetarchive),
     "datacite": (DC_SOURCE, collect_datacite),
+    "gitlab": (GL_SOURCE, collect_gitlab),
 }
 
 
