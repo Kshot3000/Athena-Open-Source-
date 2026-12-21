@@ -190,7 +190,25 @@ answered 200 but in 15.99s, over the shared fetcher's
 timeout, so issue #22's revisit bar is still unmet; and
 dev.to's articles endpoint ignores its search parameter
 entirely (identical results for different queries), so it
-cannot search honestly. The combined collector also exists
+cannot search honestly. The twelfth live collector also
+exists (RESEARCH-COLLECT-ZENODO-1, `python -m athena
+research-collect zenodo <query>`): Zenodo record search via
+the keyless records API, one request per collect; Zenodo's
+server-side publication_date range query timed out when
+probed on 2026-12-21, so no server window is trusted and
+the window is re-checked client-side on
+`publication_date` (the Hugging Face / Polymarket
+precedent); the item date is `publication_date`, the item
+title is the record title, the item text is the record
+description with its HTML markup stripped (honestly empty
+when a record carries none), the item URL is the record's
+DOI URL else its Zenodo record page, and engagement is
+honestly 0 because the records response carries no
+citation or engagement metric. Zenodo caps anonymous page
+size at 25 (a larger size is a 400, verified live), so a
+larger requested limit is served at that cap. OpenAlex and Semantic
+Scholar were re-probed first for this slot and dropped
+again (both HTTP 429 on 2026-12-21). The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items

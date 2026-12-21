@@ -106,6 +106,21 @@ over the shared fetcher's timeout (issue #22's revisit bar
 still unmet), and dev.to's articles endpoint ignores its
 search parameter entirely, so it cannot search honestly.
 
+RESEARCH-COLLECT-ZENODO-1 adds the twelfth: Zenodo record
+search, at the end of this module under the same contract,
+with two honest differences — Zenodo's server-side
+publication_date range query timed out when probed
+(2026-12-21), so no server window is trusted and that
+collector windows client-side on ``publication_date`` (the
+Hugging Face / Polymarket precedent; the brief re-checks
+the window anyway), and the records response carries no
+citation or engagement metric, so engagement is honestly 0.
+OpenAlex and Semantic Scholar were re-probed first for this
+slot and dropped again (both HTTP 429, 2026-12-21).
+Zenodo also caps anonymous page size at 25 (verified live:
+a larger page size is a 400), so that collector serves a
+larger requested limit at the cap.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -174,6 +189,10 @@ __all__ = [
     "huggingface_search_url",
     "parse_huggingface_items",
     "collect_huggingface",
+    "ZN_SOURCE",
+    "zenodo_search_url",
+    "parse_zenodo_items",
+    "collect_zenodo",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -1659,6 +1678,139 @@ def collect_huggingface(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-ZENODO-1: twelfth keyless collector -------
+#
+# Zenodo record search (zenodo.org/api/records) needs no key,
+# login or token. Same contract as the collectors above, with
+# the differences stated plainly:
+#
+# - Zenodo's server-side publication_date range query timed
+#   out when probed (2026-12-21), so no server window is
+#   trusted: the search is sorted newest-first and the window
+#   is applied client-side on ``publication_date`` (the
+#   Hugging Face / Polymarket precedent; the brief re-checks
+#   the window anyway, as it does for every collector),
+# - the item date is ``metadata.publication_date``, the exact
+#   ISO date Zenodo itself records for the record,
+# - the item text is the record description with its HTML
+#   markup stripped, honestly empty when a record carries
+#   none,
+# - the item URL is the record's ``doi_url`` when it carries
+#   one, else its Zenodo record page,
+# - engagement is honestly 0: the records response carries no
+#   citation or engagement metric, and none is invented,
+# - anonymous requests are capped at a page size of 25 by
+#   Zenodo itself (verified live 2026-12-21: a larger ``size``
+#   is a 400), so ``collect_zenodo`` serves a larger requested
+#   limit at that cap rather than sending a request Zenodo
+#   would reject,
+# - nothing is screened here either — Aegis still screens at
+#   the brief door.
+
+ZN_SOURCE = "Zenodo"
+_ZN_RECORDS = "https://zenodo.org/api/records"
+_ZN_PAGE = "https://zenodo.org/records/"
+_ZN_ANON_PAGE_MAX = 25
+
+
+def zenodo_search_url(query: str, limit: int = 25) -> str:
+    """The Zenodo records-search URL for ``query``, newest
+    first. The API's server-side date range is not trusted
+    (see the section note above); ``collect_zenodo`` windows
+    client-side. ``limit`` is a page size Zenodo accepts for
+    an anonymous request (1..25, see the section note)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if limit <= 0 or limit > _ZN_ANON_PAGE_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_ZN_ANON_PAGE_MAX}: {limit!r}")
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "sort": "newest",
+        "size": str(limit),
+        "page": "1",
+    })
+    return f"{_ZN_RECORDS}?{params}"
+
+
+def parse_zenodo_items(text: str) -> list:
+    """Zenodo records response text -> research item dicts.
+    Raises ValueError on a response that is not the documented
+    shape — a collector must fail loud, never brief a guessed
+    parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Zenodo response is not JSON: {e}") from None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("hits"), dict) or \
+            not isinstance(data["hits"].get("hits"), list):
+        raise ValueError("Zenodo response holds no 'hits.hits' list")
+    items = []
+    for record in data["hits"]["hits"]:
+        if not isinstance(record, dict):
+            continue
+        metadata = record.get("metadata")
+        if not isinstance(metadata, dict):
+            continue
+        title = " ".join(str(metadata.get("title") or "").split())
+        if not title:
+            continue  # a record without a title is not a result
+        raw_date = str(metadata.get("publication_date") or "").strip()
+        if not raw_date:
+            continue  # undated: the brief cannot window it honestly
+        try:
+            day = date.fromisoformat(raw_date)
+        except ValueError:
+            continue
+        description = str(metadata.get("description") or "")
+        description = " ".join(html.unescape(
+            re.sub(r"<[^>]+>", " ", description)).split())
+        url = str(record.get("doi_url") or "").strip()
+        if not url:
+            links = record.get("links")
+            if isinstance(links, dict):
+                url = str(links.get("self_html") or "").strip()
+        if not url and record.get("id") is not None:
+            url = _ZN_PAGE + str(record["id"])
+        items.append({
+            "source": ZN_SOURCE,
+            "date": day.isoformat(),
+            "title": title,
+            "text": description,
+            "url": url,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_zenodo(query: str, days: int = 30,
+                   reference: date | None = None, limit: int = 50,
+                   fetcher=None) -> list:
+    """Collect Zenodo record items for ``query``, windowed
+    client-side on publication date against the ``days`` days
+    up to ``reference`` (inclusive) — Zenodo's server-side
+    date range is not trusted (see the section note above).
+    ``fetcher`` is injectable for tests; the default fetcher
+    is the only code path in this module that touches the
+    network, and this collector makes exactly one request
+    per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = zenodo_search_url(query, limit=min(limit, _ZN_ANON_PAGE_MAX))
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Zenodo fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_zenodo_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
@@ -1680,7 +1832,7 @@ def collect_huggingface(query: str, days: int = 30,
 
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
-            "huggingface")
+            "huggingface", "zenodo")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -1694,6 +1846,7 @@ _COLLECTORS = {
     "hal": (HA_SOURCE, collect_hal),
     "openaire": (OA_SOURCE, collect_openaire),
     "huggingface": (HF_SOURCE, collect_huggingface),
+    "zenodo": (ZN_SOURCE, collect_zenodo),
 }
 
 
