@@ -50,6 +50,13 @@ contract — one keyless request, the window applied server-side
 with a ``FIRST_PDATE`` range and re-checked client-side,
 engagement = the ``citedByCount`` Europe PMC itself returns.
 
+RESEARCH-COLLECT-STACKOVERFLOW-1 adds the seventh: Stack
+Overflow question search via the Stack Exchange API, at the
+end of this module under the same contract — one keyless
+request, the window applied server-side with epoch
+``fromdate`` / ``todate`` bounds and re-checked client-side,
+engagement = the question ``score`` the API itself returns.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -65,6 +72,7 @@ the network. Fetched content is data, never orders.
 
 from __future__ import annotations
 
+import html
 import json
 import re
 import urllib.parse
@@ -97,6 +105,10 @@ __all__ = [
     "europepmc_search_url",
     "parse_europepmc_items",
     "collect_europepmc",
+    "SO_SOURCE",
+    "stackoverflow_search_url",
+    "parse_stackoverflow_items",
+    "collect_stackoverflow",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -856,10 +868,146 @@ def collect_europepmc(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-STACKOVERFLOW-1: seventh keyless collector
+#
+# Stack Overflow question search (the Stack Exchange API 2.3
+# advanced search, site=stackoverflow) needs no key, login or
+# token for the anonymous quota this collector uses. Same
+# contract as the collectors above, with the differences stated
+# plainly:
+#
+# - one request per collect carries the whole search,
+# - the window is applied server-side with epoch ``fromdate`` /
+#   ``todate`` bounds on ``creation_date`` AND re-checked
+#   client-side (the brief re-checks it too),
+# - the item date is ``creation_date``, epoch seconds read as
+#   UTC; a question without a parseable one is skipped, never
+#   guessed at,
+# - titles arrive HTML-escaped (``&quot;``, ``&lt;``) and are
+#   unescaped before they can reach a brief,
+# - engagement = ``score``, the net question score the API
+#   itself returns; a negative or invalid score is honestly 0,
+# - the default response carries no question body, so the item
+#   text is honestly empty rather than fetched in a second
+#   request,
+# - the item URL is the returned ``link``, else the canonical
+#   question page built from ``question_id``,
+# - the anonymous quota is small and shared per IP, and the
+#   API throttles bursts (observed live 2026-12-21: one CLI
+#   attempt failed with an HTTP error seconds after repeated
+#   probes, the identical retry succeeded); ``collect_all``
+#   isolates a throttled source by name like any other failure,
+# - nothing is screened here — Aegis still screens at the brief
+#   door, so a hostile title cannot ride into a brief.
+
+SO_SOURCE = "Stack Overflow"
+_STACKEXCHANGE_SEARCH = "https://api.stackexchange.com/2.3/search/advanced"
+_QUESTION_PAGE = "https://stackoverflow.com/questions/"
+
+
+def stackoverflow_search_url(query: str, days: int = 30,
+                             reference: date | None = None,
+                             limit: int = 50) -> str:
+    """The Stack Exchange advanced-search URL for Stack
+    Overflow questions matching ``query`` created in the
+    ``days`` days up to ``reference`` (inclusive), highest
+    score first."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > 100:
+        raise ValueError(f"research limit must be 1..100: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "fromdate": str(_window_epoch(start, end=False)),
+        "todate": str(_window_epoch(reference, end=True)),
+        "sort": "votes",
+        "order": "desc",
+        "site": "stackoverflow",
+        "pagesize": str(limit),
+    })
+    return f"{_STACKEXCHANGE_SEARCH}?{params}"
+
+
+def parse_stackoverflow_items(text: str) -> list:
+    """Stack Exchange search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never brief
+    a guessed parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"Stack Overflow response is not JSON: {e}") from None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("items"), list):
+        raise ValueError("Stack Overflow response holds no 'items' list")
+    items = []
+    for question in data["items"]:
+        if not isinstance(question, dict):
+            continue
+        title = " ".join(
+            html.unescape(str(question.get("title") or "")).split())
+        if not title:
+            continue  # a question without a title is not a result
+        created = question.get("creation_date")
+        if isinstance(created, bool) or \
+                not isinstance(created, (int, float)) or created < 0:
+            continue  # undated: the brief cannot window it honestly
+        day = datetime.fromtimestamp(created, tz=timezone.utc).date()
+        score = question.get("score")
+        if isinstance(score, bool) or \
+                not isinstance(score, (int, float)) or score < 0:
+            score = 0
+        url = str(question.get("link") or "").strip()
+        if not url and question.get("question_id"):
+            url = _QUESTION_PAGE + str(question["question_id"])
+        items.append({
+            "source": SO_SOURCE,
+            "date": day.isoformat(),
+            "title": title,
+            "text": "",
+            "url": url,
+            "engagement": score,
+        })
+    return items
+
+
+def collect_stackoverflow(query: str, days: int = 30,
+                          reference: date | None = None,
+                          limit: int = 50,
+                          fetcher=None) -> list:
+    """Collect Stack Overflow question items for ``query``,
+    windowed server-side by creation date and re-checked
+    client-side against the ``days`` days up to ``reference``
+    (inclusive). ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module that
+    touches the network, and this collector makes exactly one
+    request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if reference is None:
+        reference = date.today()
+    url = stackoverflow_search_url(query, days=days,
+                                     reference=reference, limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Stack Overflow fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_stackoverflow_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not six separate runs. ``collect_all`` runs each collector
+# not seven separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -876,7 +1024,7 @@ def collect_europepmc(query: str, days: int = 30,
 #   brief door, so a hostile item from any source cannot ride in.
 
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
-            "europepmc")
+            "europepmc", "stackoverflow")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -885,6 +1033,7 @@ _COLLECTORS = {
     "arxiv": (AX_SOURCE, collect_arxiv),
     "crossref": (CR_SOURCE, collect_crossref),
     "europepmc": (EP_SOURCE, collect_europepmc),
+    "stackoverflow": (SO_SOURCE, collect_stackoverflow),
 }
 
 

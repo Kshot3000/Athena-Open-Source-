@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-each of the six collectors, exactly one request each), the
+each of the seven collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -51,9 +51,14 @@ EP = json.dumps({"resultList": {"result": [
     {"id": "123", "source": "MED", "title": "An Article",
      "firstPublicationDate": "2026-12-20", "citedByCount": 2,
      "doi": "10.1000/epmc1"}]}})
+SO = json.dumps({"items": [
+    {"question_id": 42, "title": "A Question",
+     "creation_date": 1797760800, "score": 11,
+     "link": "https://stackoverflow.com/questions/42/a-question"}]})
 
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
-            "arxiv": AX, "crossref": CR, "europepmc": EP}
+            "arxiv": AX, "crossref": CR, "europepmc": EP,
+            "stackoverflow": SO}
 
 
 def good_fetchers(calls):
@@ -77,8 +82,8 @@ class TestCollectAll(unittest.TestCase):
         self.assertEqual(
             sorted(i["source"] for i in items),
             ["Crossref", "Europe PMC", "GitHub", "Hacker News",
-             "Polymarket", "arXiv"])
-        self.assertEqual(len(items), 6)
+             "Polymarket", "Stack Overflow", "arXiv"])
+        self.assertEqual(len(items), 7)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -90,7 +95,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 5)
+        self.assertEqual(len(items), 6)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -99,7 +104,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 5)
+        self.assertEqual(len(items), 6)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -109,7 +114,7 @@ class TestCollectAll(unittest.TestCase):
             collect_all("athena", reference=REF, fetchers=fetchers)
         message = str(ctx.exception)
         for name in ("Hacker News", "GitHub", "Polymarket", "arXiv",
-                     "Crossref", "Europe PMC"):
+                     "Crossref", "Europe PMC", "Stack Overflow"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)
