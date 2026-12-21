@@ -66,6 +66,15 @@ no citation or engagement metric. OpenAlex was probed first
 for this slot and dropped: it answered HTTP 429 on both
 attempts (2026-12-21).
 
+RESEARCH-COLLECT-HAL-1 adds the ninth: HAL open-archive
+search, at the end of this module under the same contract —
+one keyless request, the window applied server-side with a
+``producedDate_tdate`` range filter and re-checked
+client-side, and engagement honestly 0 because the search
+response carries no citation or engagement metric. OpenAlex
+and Semantic Scholar were re-probed first for this slot and
+dropped again: both answered HTTP 429 (2026-12-21).
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -122,6 +131,10 @@ __all__ = [
     "plos_search_url",
     "parse_plos_items",
     "collect_plos",
+    "HA_SOURCE",
+    "hal_search_url",
+    "parse_hal_items",
+    "collect_hal",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -1139,10 +1152,155 @@ def collect_plos(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-HAL-1: ninth keyless collector -----------
+#
+# HAL open-archive search (api.archives-ouvertes.fr/search)
+# needs no key, login or token. Same contract as the collectors
+# above, with the differences stated plainly:
+#
+# - one request per collect carries the whole search,
+# - the window is applied server-side with a
+#   ``producedDate_tdate`` range filter AND re-checked
+#   client-side (the brief re-checks it too),
+# - the item date is ``producedDate_s``, an ISO date; a doc
+#   without a parseable one is skipped, never guessed at,
+# - the search response carries no citation or engagement
+#   metric, so engagement is honestly 0 — never an invented
+#   number; the brief's recency ranking still orders the items,
+# - titles and abstracts arrive wrapped in lists (the title
+#   takes its first non-empty entry, the abstract list is
+#   unwrapped by joining; honestly empty when a doc carries
+#   none),
+# - the item URL is the returned ``uri_s`` HAL page when the
+#   doc carries one, else the DOI link built from ``doiId_s``,
+#   else honestly empty,
+# - nothing is screened here — Aegis still screens at the brief
+#   door, so a hostile abstract cannot ride into a brief.
+
+HA_SOURCE = "HAL"
+_HAL_SEARCH = "https://api.archives-ouvertes.fr/search/"
+
+
+def hal_search_url(query: str, days: int = 30,
+                   reference: date | None = None,
+                   limit: int = 50) -> str:
+    """The HAL search URL for documents matching ``query``
+    produced in the ``days`` days up to ``reference``
+    (inclusive), newest production date first."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > 100:
+        raise ValueError(f"research limit must be 1..100: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "fq": (f"producedDate_tdate:[{start.isoformat()}T00:00:00Z "
+               f"TO {reference.isoformat()}T23:59:59Z]"),
+        "fl": "title_s,abstract_s,producedDate_s,doiId_s,uri_s",
+        "rows": str(limit),
+        "wt": "json",
+        "sort": "producedDate_tdate desc",
+    })
+    return f"{_HAL_SEARCH}?{params}"
+
+
+def _hal_text(value) -> str:
+    """A HAL list-wrapped abstract field as one collapsed
+    string: every non-empty entry joined, a plain string
+    collapsed, anything else honestly empty."""
+    if isinstance(value, list):
+        return " ".join(
+            " ".join(str(part or "").split()) for part in value).strip()
+    return " ".join(str(value or "").split())
+
+
+def _hal_title(value) -> str:
+    """A HAL list-wrapped title field: the first non-empty
+    entry (a doc can carry the same title in several
+    languages; briefing them joined would duplicate it), a
+    plain string collapsed, anything else honestly empty."""
+    if isinstance(value, list):
+        for part in value:
+            title = " ".join(str(part or "").split())
+            if title:
+                return title
+        return ""
+    return " ".join(str(value or "").split())
+
+
+def parse_hal_items(text: str) -> list:
+    """HAL search response text -> research item dicts.
+    Raises ValueError on a response that is not the documented
+    shape — a collector must fail loud, never brief a guessed
+    parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"HAL response is not JSON: {e}") from None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("response"), dict) or \
+            not isinstance(data["response"].get("docs"), list):
+        raise ValueError("HAL response holds no 'response.docs' list")
+    items = []
+    for doc in data["response"]["docs"]:
+        if not isinstance(doc, dict):
+            continue
+        title = _hal_title(doc.get("title_s"))
+        if not title:
+            continue  # a document without a title is not a result
+        raw_date = str(doc.get("producedDate_s") or "").strip()
+        try:
+            stamp = datetime.fromisoformat(
+                raw_date.replace("Z", "+00:00")).date()
+        except ValueError:
+            continue  # undated: the brief cannot window it honestly
+        url = str(doc.get("uri_s") or "").strip()
+        if not url and str(doc.get("doiId_s") or "").strip():
+            url = _DOI_PAGE + str(doc["doiId_s"]).strip()
+        items.append({
+            "source": HA_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": _hal_text(doc.get("abstract_s")),
+            "url": url,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_hal(query: str, days: int = 30,
+                reference: date | None = None, limit: int = 50,
+                fetcher=None) -> list:
+    """Collect HAL document items for ``query``, windowed
+    server-side by production date and re-checked client-side
+    against the ``days`` days up to ``reference`` (inclusive).
+    ``fetcher`` is injectable for tests; the default fetcher is
+    the only code path in this module that touches the network,
+    and this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if reference is None:
+        reference = date.today()
+    url = hal_search_url(query, days=days, reference=reference,
+                         limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("HAL fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_hal_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not eight separate runs. ``collect_all`` runs each collector
+# not nine separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -1159,7 +1317,7 @@ def collect_plos(query: str, days: int = 30,
 #   brief door, so a hostile item from any source cannot ride in.
 
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
-            "europepmc", "stackoverflow", "plos")
+            "europepmc", "stackoverflow", "plos", "hal")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -1170,6 +1328,7 @@ _COLLECTORS = {
     "europepmc": (EP_SOURCE, collect_europepmc),
     "stackoverflow": (SO_SOURCE, collect_stackoverflow),
     "plos": (PL_SOURCE, collect_plos),
+    "hal": (HA_SOURCE, collect_hal),
 }
 
 
