@@ -255,7 +255,38 @@ timeout on every live collect. OpenAlex and Semantic
 Scholar were re-probed first for this slot and dropped
 again (both HTTP 429 on 2026-12-21); DataCite answered 200
 but slowly (9.4s) and largely overlaps the Zenodo/Crossref
-coverage. The combined collector also exists
+coverage. The fifteenth live collector also exists
+(RESEARCH-COLLECT-DATACITE-1, `python -m athena
+research-collect datacite <query>`): DataCite DOI metadata
+search via the keyless REST API, one request per collect;
+the window is applied server-side with a `registered` range
+in the query and re-checked client-side (the Europe PMC
+precedent); the item date is the record's `registered`
+timestamp — the exact moment the DOI record was registered
+with DataCite, named as what it is — because the record's
+own `publicationYear` is item-supplied, often a bare year
+and sometimes a future one; the query is escaped as plain
+search terms so it cannot inject its own fielded or range
+clauses; results are sorted newest-registration first so a
+full page is the freshest slice of the window; the item
+title is the first non-empty title the record carries, the
+item text is the record's Abstract description when one is
+carried, else its first description, with any HTML markup
+stripped (honestly empty when a record carries none), the
+item URL is the DOI resolver link built from the record's
+DOI (a record with no DOI is skipped, because it has no
+honest link), and engagement is the `citationCount` the
+response itself returns. DataCite was dropped for the
+fourteenth slot as slow and overlapping; re-probed for
+this slot it answered 200 in 1.8–8.4s with the registered
+range honoured server-side (verified live on 2026-12-21),
+and the overlap is only the Zenodo-registered share —
+DataCite also covers institutional and publisher DOI
+registries Zenodo and Crossref do not, and the brief
+deduplicates. dblp was probed first for this slot and
+dropped: it answered HTTP 202 with a bot-check page. Open
+Library was dropped: it exposes only a first-publication
+year, no exact date to window on honestly. The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
