@@ -208,7 +208,28 @@ citation or engagement metric. Zenodo caps anonymous page
 size at 25 (a larger size is a 400, verified live), so a
 larger requested limit is served at that cap. OpenAlex and Semantic
 Scholar were re-probed first for this slot and dropped
-again (both HTTP 429 on 2026-12-21). The combined collector also exists
+again (both HTTP 429 on 2026-12-21). The thirteenth live
+collector also exists (RESEARCH-COLLECT-DOAJ-1, `python -m
+athena research-collect doaj <query>`): DOAJ (Directory of
+Open Access Journals) article search via the keyless search
+API, one request per collect; the window is applied
+server-side with a `created_date` range query and re-checked
+client-side (the Europe PMC precedent); the item date is the
+record's `created_date` — the day the article entered the
+DOAJ index, named as what it is — because the bibjson
+publication year/month is issue-level and too coarse to
+window honestly (it is why DOAJ was passed over for an
+earlier slot, before the `created_date` route was verified
+live on 2026-12-21); the item title is the bibjson title,
+the item text is the bibjson abstract with any HTML markup
+stripped (honestly empty when a record carries none), the
+item URL is the record's fulltext link else the DOI link
+built from its DOI identifier else its DOAJ article page,
+and engagement is honestly 0 because the search response
+carries no citation or engagement metric. DOAJ silently
+clamps pageSize at 50 (a larger pageSize is served as 50,
+verified live), so a larger requested limit is refused
+rather than pretended. The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
