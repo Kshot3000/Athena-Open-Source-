@@ -46,10 +46,11 @@
                      last --days <n> up to --now <date>, Aegis-screened,
                      sources/dates/engagement shown, all unverified
   research-collect   collect from a keyless source, then brief it
-                     (RESEARCH-COLLECT-HN-1): hn <query...>
-                     [--days <n>] [--now <date>] [--limit <n>]
-                     [--fetch <n>] [--out <file>]; the only research
-                     command that touches the network, no key needed
+                     (RESEARCH-COLLECT-HN-1 / -GH-1): hn|gh
+                     <query...> [--days <n>] [--now <date>]
+                     [--limit <n>] [--fetch <n>] [--out <file>];
+                     the only research command that touches the
+                     network, no key needed
   models             list the model registry (athena/models.json)
   lessons            print active lessons (what Athena has actually learned)
 """
@@ -1283,23 +1284,26 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if cmd == "research-collect":
-        # RESEARCH-COLLECT-HN-1: the collector fetches third-party
-        # content, so the brief it feeds prints exactly like the
-        # research command (terminal-escaped, blocked items never
-        # printed, every item unverified) and a fetch failure names
-        # no URL — urllib error text embeds the request URL, whose
-        # query is user-supplied text that does not belong in an
-        # error line. --out is refused for a credential-shaped path,
-        # the session-proof rule for files the CLI writes.
-        usage = ("usage: python -m athena research-collect hn "
-                 "<query...> [--days <n>] [--now <YYYY-MM-DD>] "
+        # RESEARCH-COLLECT-HN-1 / RESEARCH-COLLECT-GH-1: a collector
+        # fetches third-party content, so the brief it feeds prints
+        # exactly like the research command (terminal-escaped,
+        # blocked items never printed, every item unverified) and a
+        # fetch failure names no URL — urllib error text embeds the
+        # request URL, whose query is user-supplied text that does
+        # not belong in an error line. --out is refused for a
+        # credential-shaped path, the session-proof rule for files
+        # the CLI writes.
+        usage = ("usage: python -m athena research-collect "
+                 "<hn|gh> <query...> [--days <n>] [--now <YYYY-MM-DD>] "
                  "[--limit <n>] [--fetch <n>] [--out <file>]")
-        if len(argv) < 3 or argv[1] != "hn":
+        if len(argv) < 3 or argv[1] not in ("hn", "gh"):
             return _usage_error(usage)
+        source_name = {"hn": "Hacker News", "gh": "GitHub"}[argv[1]]
         from datetime import date as _date
 
         from .research import load_research_text, parse_item_date
-        from .research_collect import collect_hn, items_to_json
+        from .research_collect import collect_github, collect_hn, \
+            items_to_json
         from .security import scan_output
         days, reference, limit, out = 30, None, 5, None
         fetch_limit, words = 50, []
@@ -1344,12 +1348,13 @@ def main(argv: list[str] | None = None) -> int:
         if reference is None:
             reference = _date.today()
         try:
-            items = collect_hn(query, days=days, reference=reference,
-                               limit=fetch_limit)
+            collect = collect_hn if argv[1] == "hn" else collect_github
+            items = collect(query, days=days, reference=reference,
+                            limit=fetch_limit)
         except OSError as e:
             reason = e.strerror or type(e).__name__
             return _usage_error(
-                f"research-collect: Hacker News fetch failed: {reason}")
+                f"research-collect: {source_name} fetch failed: {reason}")
         except ValueError as e:
             return _usage_error(f"research-collect: {e}")
         if out is not None:
