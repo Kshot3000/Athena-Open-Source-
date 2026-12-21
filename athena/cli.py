@@ -1293,7 +1293,7 @@ def main(argv: list[str] | None = None) -> int:
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
                  "hn|github|polymarket|arxiv|crossref|europepmc|"
-                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|internetarchive|datacite|gitlab|inspire|all "
+                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|internetarchive|datacite|gitlab|inspire|clinicaltrials|all "
                  "<query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
@@ -1301,7 +1301,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(argv) < 3 or argv[1] not in (
                 "hn", "github", "polymarket", "arxiv", "crossref",
                 "europepmc", "stackoverflow", "plos", "hal", "openaire",
-                "huggingface", "zenodo", "doaj", "internetarchive", "datacite", "gitlab", "inspire", "all"):
+                "huggingface", "zenodo", "doaj", "internetarchive", "datacite", "gitlab", "inspire", "clinicaltrials", "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
@@ -1317,11 +1317,13 @@ def main(argv: list[str] | None = None) -> int:
                        "datacite": "DataCite",
                        "gitlab": "GitLab",
                        "inspire": "INSPIRE",
+                       "clinicaltrials": "ClinicalTrials.gov",
                        "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
         from .research import load_research_text, parse_item_date
         from .research_collect import (collect_all, collect_arxiv,
+                                       collect_clinicaltrials,
                                        collect_crossref, collect_datacite,
                                        collect_doaj, collect_gitlab,
                                        collect_europepmc, collect_inspire,
@@ -1392,7 +1394,8 @@ def main(argv: list[str] | None = None) -> int:
                    "internetarchive": collect_internetarchive,
                    "datacite": collect_datacite,
                    "gitlab": collect_gitlab,
-                   "inspire": collect_inspire}.get(argv[1])
+                   "inspire": collect_inspire,
+                   "clinicaltrials": collect_clinicaltrials}.get(argv[1])
         failed_sources = []
         try:
             if collect is None:
