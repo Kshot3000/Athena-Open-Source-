@@ -1292,23 +1292,26 @@ def main(argv: list[str] | None = None) -> int:
         # error line. --out is refused for a credential-shaped path,
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
-                 "hn|github|polymarket|arxiv|crossref|all <query...> "
+                 "hn|github|polymarket|arxiv|crossref|europepmc|all "
+                 "<query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
                  "[--out <file>]")
         if len(argv) < 3 or argv[1] not in (
                 "hn", "github", "polymarket", "arxiv", "crossref",
-                "all"):
+                "europepmc", "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
                        "arxiv": "arXiv", "crossref": "Crossref",
+                       "europepmc": "Europe PMC",
                        "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
         from .research import load_research_text, parse_item_date
         from .research_collect import (collect_all, collect_arxiv,
                                        collect_crossref,
+                                       collect_europepmc,
                                        collect_github, collect_hn,
                                        collect_polymarket, items_to_json)
         from .security import scan_output
@@ -1357,7 +1360,8 @@ def main(argv: list[str] | None = None) -> int:
         collect = {"hn": collect_hn, "github": collect_github,
                    "polymarket": collect_polymarket,
                    "arxiv": collect_arxiv,
-                   "crossref": collect_crossref}.get(argv[1])
+                   "crossref": collect_crossref,
+                   "europepmc": collect_europepmc}.get(argv[1])
         failed_sources = []
         try:
             if collect is None:
