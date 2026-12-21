@@ -80,6 +80,15 @@
       "status": "done",
       "claimed_by": "Muse",
       "result": "Shipped: athena/research.py + CLI + 13 tests. Python 1554 OK (skipped=4), npm 1805/1805, eval 12/12+8/8 on the exact tree. Collectors remain unbuilt — honest gap in docs/ATHENA_WORLD.md."
+    },
+    {
+      "id": "RESEARCH-COLLECT-HN-1",
+      "title": "First keyless research collector: Hacker News via Algolia (ATHENA-RESEARCH-1)",
+      "seat": "Muse",
+      "detail": "",
+      "status": "done",
+      "claimed_by": "Muse",
+      "result": "Shipped: athena/research_collect.py + CLI research-collect hn: keyless Hacker News collector via Algolia search_by_date (window as numericFilters, engagement=points, title-less/undated hits skipped, item-page URL fallback), items feed RESEARCH-BRIEF-1 brief unchanged (Aegis at the brief door); --out saves items JSON for offline re-brief; fetch errors name no URL. 8 new tests, all offline (injected fetcher). Live smoke in this run: 50 items collected for 'local AI models', brief printed rc 0. Exact-tree gates: Python 1562 OK (skipped=4), npm 1805/1805, eval 12/12+8/8. Reddit/Polymarket/GitHub collectors remain unbuilt."
     }
   ]
 }
