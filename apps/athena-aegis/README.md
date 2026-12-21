@@ -120,12 +120,13 @@ send or run anything when a skill is chosen.
 
 ## License
 
-Open **License** in the workspace sidebar. Paste the license token from
-the purchase email: the app verifies it offline against the seller's
+Open **License** in the workspace sidebar. Athena is free and open
+source — no token is required to use it. This optional signed-token
+utility verifies a pasted token offline against the issuer's
 public key (Ed25519, the token format in `the signed-token spec in athena/license.py`) and shows
 Licensed with plan and expiry, Not licensed with the verifier's reason,
 or the preview state when no token is stored. Verification never phones
-home. Until the seller's production key is published, the shipped key
+home. Until a production key is published, the shipped key
 constant is empty and every token honestly answers `no_key`. The token
 is stored in app local storage for now; it moves into the encrypted
 vault when that lands.

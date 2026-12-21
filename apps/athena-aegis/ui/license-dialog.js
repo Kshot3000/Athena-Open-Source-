@@ -78,7 +78,7 @@ activate.addEventListener("click", async () => {
   const ticket = ++revision;
   const token = readStoredToken(tokenField.value);
   if (!token) {
-    status.textContent = "Paste the complete token from your purchase email.";
+    status.textContent = "Paste the complete signed token to verify it.";
     return;
   }
   status.textContent = "Verifying offline…";
