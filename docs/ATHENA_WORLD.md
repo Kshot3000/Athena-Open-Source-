@@ -229,7 +229,33 @@ and engagement is honestly 0 because the search response
 carries no citation or engagement metric. DOAJ silently
 clamps pageSize at 50 (a larger pageSize is served as 50,
 verified live), so a larger requested limit is refused
-rather than pretended. The combined collector also exists
+rather than pretended. The fourteenth live collector also
+exists (RESEARCH-COLLECT-IA-1, `python -m athena
+research-collect internetarchive <query>`): Internet Archive
+item search via the keyless advanced-search API, one request
+per collect; the window is applied server-side with a
+`publicdate` range and re-checked client-side (the Europe
+PMC precedent); the item date is the record's `publicdate` —
+the day the item became public on archive.org, named as
+what it is — because the item's own `date` field is
+item-supplied and often coarse (a bare year); the query is
+escaped as plain search terms so it cannot inject its own
+fielded or range clauses; the item title is the item title
+(the first, when several are carried), the item text is the
+item description with any HTML markup stripped (honestly
+empty when an item carries none), the item URL is the
+item's archive.org details page built from its identifier
+(an item with no identifier is skipped, because it has no
+honest link), and engagement is the `downloads` count the
+response itself returns. Rows above 50 answered slowly in
+live probing (rows=100 took 12.2s against the shared
+fetcher's 15s timeout, verified live on 2026-12-21), so a
+larger requested limit is refused rather than risk a
+timeout on every live collect. OpenAlex and Semantic
+Scholar were re-probed first for this slot and dropped
+again (both HTTP 429 on 2026-12-21); DataCite answered 200
+but slowly (9.4s) and largely overlaps the Zenodo/Crossref
+coverage. The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
