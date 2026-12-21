@@ -127,7 +127,19 @@ negative or invalid score is honestly 0), titles arrive
 HTML-escaped and are unescaped, the default response carries
 no question body so the item text is honestly empty, and the
 item URL is the returned link, else the canonical question
-page. The combined collector also exists
+page. The eighth live collector also exists
+(RESEARCH-COLLECT-PLOS-1, `python -m athena
+research-collect plos <query>`): PLOS article search via the
+keyless search API, one request per collect, windowed
+server-side by a `publication_date` range filter and
+re-checked client-side; the item date is `publication_date`,
+the item text is the abstract when the doc carries one
+(honestly empty when it carries none), the item URL is the
+DOI link built from the returned id, and engagement is
+honestly 0 because the search response carries no citation
+or engagement metric. OpenAlex was probed first for this
+slot and dropped: it answered HTTP 429 on both attempts on
+2026-12-21. The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
 the same query and window and briefs the combined items
