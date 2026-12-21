@@ -71,6 +71,15 @@
       "status": "done",
       "claimed_by": "Muse",
       "result": "athena/watch.py + CLI watch command: VTT/JSON/plain timestamped transcripts indexed, every segment Aegis-screened at the door (blocked segments counted, never returned), find/at by exact timestamp, deterministic extractive condense; 14 new tests, full Python 1541 OK, npm 1805/1802/0, eval 12/12+8/8 on the exact tree"
+    },
+    {
+      "id": "RESEARCH-BRIEF-1",
+      "title": "Last-30-days research brief foundation (ATHENA-RESEARCH-1)",
+      "seat": "Muse",
+      "detail": "athena/research.py: parse source items (JSON/JSONL), keep only the last N days vs an explicit reference date, Aegis-screen every item at the door, dedupe, rank by engagement+recency, deterministic brief with source/date/engagement shown and every item labelled unverified. No network, no keys — collectors are a later slice. CLI: python -m athena research <file>.",
+      "status": "done",
+      "claimed_by": "Muse",
+      "result": "Shipped: athena/research.py + CLI + 13 tests. Python 1554 OK (skipped=4), npm 1805/1805, eval 12/12+8/8 on the exact tree. Collectors remain unbuilt — honest gap in docs/ATHENA_WORLD.md."
     }
   ]
 }
