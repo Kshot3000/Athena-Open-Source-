@@ -152,6 +152,26 @@ were re-probed first for this slot and dropped again (both
 HTTP 429, 2026-12-21); DataCite answered 200 but slowly
 (9.4s) and largely overlaps the Zenodo/Crossref coverage.
 
+RESEARCH-COLLECT-DATACITE-1 adds the fifteenth: DataCite DOI
+metadata search, at the end of this module under the same
+contract, with the differences stated plainly in its section
+note — the item date is the record ``registered`` timestamp
+(DataCite's own exact registration timestamp, named as what
+it is), not the item-supplied ``publicationYear``, the query
+is escaped as plain search terms so it cannot inject its own
+fielded clauses, and engagement is the ``citationCount`` the
+response itself returns. DataCite was dropped for the
+fourteenth slot as slow and overlapping; re-probed for this
+slot it answered 200 in 1.8–8.4s with the registered range
+honoured server-side (verified live 2026-12-21), and the
+overlap is only the Zenodo-registered share — DataCite also
+covers repositories Zenodo and Crossref do not (institutional
+and publisher DOI registries), and the brief deduplicates.
+dblp was probed first for this slot and dropped: it answered
+HTTP 202 with a bot-check page. Open Library was dropped: it
+exposes only a first-publication year, no exact date to
+window on honestly.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -232,6 +252,10 @@ __all__ = [
     "internetarchive_search_url",
     "parse_internetarchive_items",
     "collect_internetarchive",
+    "DC_SOURCE",
+    "datacite_search_url",
+    "parse_datacite_items",
+    "collect_datacite",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -2188,10 +2212,201 @@ def collect_internetarchive(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-DATACITE-1: fifteenth keyless collector ---
+#
+# DataCite DOI metadata search (api.datacite.org/dois) needs
+# no key, login or token. Same contract as the collectors
+# above, with the differences stated plainly:
+#
+# - the item date is the record's ``registered`` timestamp —
+#   the exact moment the DOI record was registered with
+#   DataCite, which the search honours as a range in the
+#   query syntax (verified live 2026-12-21), so the window
+#   is applied server-side with that range and re-checked
+#   here (the Europe PMC precedent). The record's own
+#   ``publicationYear`` is NOT the item date: it is
+#   item-supplied, often a bare year and sometimes a future
+#   one,
+# - the query is escaped term by term before it enters the
+#   query syntax, so user text searches as plain terms and
+#   cannot inject its own fielded or range clauses (the
+#   Internet Archive precedent),
+# - results are sorted newest-registration first
+#   (``sort=-registered``) so a full page is the freshest
+#   slice of the window, not an arbitrary one,
+# - the item title is the first non-empty title the record
+#   carries; a record with no title is skipped,
+# - the item text is the record's Abstract description when
+#   one is carried, else its first description, with any
+#   HTML markup stripped — honestly empty when a record
+#   carries no description at all,
+# - the item URL is the DOI resolver link built from the
+#   record's DOI; a record with no DOI is skipped, because
+#   it has no honest link,
+# - engagement is the ``citationCount`` the response itself
+#   returns (an invalid or negative count is honestly 0),
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+DC_SOURCE = "DataCite"
+_DC_SEARCH = "https://api.datacite.org/dois"
+_DOI_RESOLVER = "https://doi.org/"
+_DC_LIMIT_MAX = 50
+_DC_QUERY_SPECIALS = set('\\+-=<>!(){}[]^"~*?:/|&')
+
+
+def _dc_escape_term(term: str) -> str:
+    """One query term with every query-syntax character
+    backslash-escaped, so the term searches as literal text."""
+    return "".join("\\" + char if char in _DC_QUERY_SPECIALS
+                   else char for char in term)
+
+
+def datacite_search_url(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50) -> str:
+    """The DataCite DOI search URL for ``query``, windowed
+    server-side on the record ``registered`` range for the
+    ``days`` days up to ``reference`` (inclusive), newest
+    registrations first. ``limit`` is a page size this
+    collector actually serves (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _DC_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_DC_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    terms = " ".join(_dc_escape_term(term)
+                     for term in query.split())
+    ranged = (f"{terms} AND registered:"
+              f"[{start.isoformat()}T00:00:00Z TO "
+              f"{reference.isoformat()}T23:59:59Z]")
+    params = urllib.parse.urlencode({
+        "query": ranged,
+        "page[size]": str(limit),
+        "sort": "-registered",
+    })
+    return f"{_DC_SEARCH}?{params}"
+
+
+def parse_datacite_items(text: str) -> list:
+    """DataCite search response text -> research item dicts.
+    Raises ValueError on a response that is not the documented
+    shape — a collector must fail loud, never brief a guessed
+    parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"DataCite response is not JSON: {e}") from None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("data"), list):
+        raise ValueError(
+            "DataCite response holds no 'data' list")
+    items = []
+    for record in data["data"]:
+        if not isinstance(record, dict):
+            continue
+        attrs = record.get("attributes")
+        if not isinstance(attrs, dict):
+            continue
+        title = ""
+        titles = attrs.get("titles")
+        if isinstance(titles, list):
+            for entry in titles:
+                if isinstance(entry, dict):
+                    candidate = " ".join(
+                        str(entry.get("title") or "").split())
+                    if candidate:
+                        title = candidate
+                        break
+        if not title:
+            continue  # a record without a title is not a result
+        doi = str(attrs.get("doi") or "").strip()
+        if not doi:
+            continue  # no DOI: no honest resolver link
+        raw_date = str(attrs.get("registered") or "").strip()
+        try:
+            day = date.fromisoformat(raw_date[:10])
+        except ValueError:
+            continue  # unregistered-undated: cannot window it
+        if raw_date[:10] != day.isoformat():
+            continue
+        abstract = ""
+        fallback = ""
+        descriptions = attrs.get("descriptions")
+        if isinstance(descriptions, list):
+            for entry in descriptions:
+                if not isinstance(entry, dict):
+                    continue
+                cleaned = " ".join(html.unescape(re.sub(
+                    r"<[^>]+>", " ",
+                    str(entry.get("description") or ""))).split())
+                if not cleaned:
+                    continue
+                if entry.get("descriptionType") == "Abstract":
+                    abstract = cleaned
+                    break
+                if not fallback:
+                    fallback = cleaned
+        citations = attrs.get("citationCount")
+        if isinstance(citations, bool):
+            engagement = 0
+        elif isinstance(citations, int):
+            engagement = max(citations, 0)
+        elif isinstance(citations, str) and \
+                citations.strip().isdigit():
+            engagement = int(citations.strip())
+        else:
+            engagement = 0
+        items.append({
+            "source": DC_SOURCE,
+            "date": day.isoformat(),
+            "title": title,
+            "text": abstract or fallback,
+            "url": _DOI_RESOLVER + urllib.parse.quote(doi, safe="/"),
+            "engagement": engagement,
+        })
+    return items
+
+
+def collect_datacite(query: str, days: int = 30,
+                     reference: date | None = None, limit: int = 50,
+                     fetcher=None) -> list:
+    """Collect DataCite items for ``query``, windowed on the
+    record ``registered`` timestamp against the ``days`` days
+    up to ``reference`` (inclusive) — server-side via the range
+    query in ``datacite_search_url`` and re-checked here.
+    ``fetcher`` is injectable for tests; the default fetcher
+    is the only code path in this module that touches the
+    network, and this collector makes exactly one request
+    per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = datacite_search_url(query, days=days, reference=reference,
+                              limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("DataCite fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_datacite_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not fourteen separate runs. ``collect_all`` runs each collector
+# not fifteen separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -2209,7 +2424,8 @@ def collect_internetarchive(query: str, days: int = 30,
 
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
-            "huggingface", "zenodo", "doaj", "internetarchive")
+            "huggingface", "zenodo", "doaj", "internetarchive",
+            "datacite")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -2226,6 +2442,7 @@ _COLLECTORS = {
     "zenodo": (ZN_SOURCE, collect_zenodo),
     "doaj": (DJ_SOURCE, collect_doaj),
     "internetarchive": (IA_SOURCE, collect_internetarchive),
+    "datacite": (DC_SOURCE, collect_datacite),
 }
 
 
