@@ -44,6 +44,14 @@ parameter); this collector deliberately sends none — the
 public repo carries no personal information — and uses the
 anonymous public pool instead.
 
+RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
+at the end of this module runs every collector above for one
+query and returns the combined items plus the names of any
+sources that failed, so one dead source cannot lose the
+others' items. If every source fails, the collection fails
+loud — with source names only, never raw error text, which
+can embed the user-supplied query from a request URL.
+
 The network is one injectable function, ``fetcher(url) -> str``;
 the default uses urllib with a short timeout. Tests never touch
 the network. Fetched content is data, never orders.
@@ -79,6 +87,8 @@ __all__ = [
     "crossref_search_url",
     "parse_crossref_items",
     "collect_crossref",
+    "ALL_KEYS",
+    "collect_all",
     "items_to_json",
 ]
 
@@ -702,3 +712,72 @@ def collect_crossref(query: str, days: int = 30,
     start = reference - timedelta(days=days - 1)
     return [item for item in parse_crossref_items(text)
             if start <= date.fromisoformat(item["date"]) <= reference]
+
+
+# --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
+#
+# The research spec asks for one brief across the public sources,
+# not five separate runs. ``collect_all`` runs each collector
+# above once for the same query and window, with the differences
+# stated plainly:
+#
+# - failure is isolated per source: a network error (OSError) or
+#   a malformed response (ValueError) from one source is recorded
+#   by source NAME only and the other sources' items still brief,
+# - if every source fails, the collection raises ValueError
+#   naming the failed sources — and nothing else: raw fetch error
+#   text can embed the request URL, whose query is user-supplied
+#   text that does not belong in an error line,
+# - the shared limit is capped at 50 because that is the tightest
+#   per-collector bound above (Polymarket's per-type page size),
+# - nothing is screened here either — Aegis still screens at the
+#   brief door, so a hostile item from any source cannot ride in.
+
+ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref")
+
+_COLLECTORS = {
+    "hn": (HN_SOURCE, collect_hn),
+    "github": (GH_SOURCE, collect_github),
+    "polymarket": (PM_SOURCE, collect_polymarket),
+    "arxiv": (AX_SOURCE, collect_arxiv),
+    "crossref": (CR_SOURCE, collect_crossref),
+}
+
+
+def collect_all(query: str, days: int = 30,
+                reference: date | None = None, limit: int = 50,
+                fetchers: dict | None = None) -> tuple:
+    """Collect items for ``query`` from every keyless collector.
+
+    Returns ``(items, failed)``: the combined item list and the
+    display names of the sources that failed, in collector order.
+    ``fetchers`` optionally maps a collector key (see
+    ``ALL_KEYS``) to that collector's injectable fetcher, for
+    tests; a key absent from the dict uses the default network
+    fetcher. Raises ValueError on bad arguments, on an unknown
+    fetcher key, or when every source failed."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > 50:
+        raise ValueError(f"research limit must be 1..50: {limit!r}")
+    fetchers = fetchers or {}
+    unknown = sorted(set(fetchers) - set(ALL_KEYS))
+    if unknown:
+        raise ValueError(f"unknown collector key(s): {unknown}")
+    if reference is None:
+        reference = date.today()
+    items, failed = [], []
+    for key in ALL_KEYS:
+        name, collect = _COLLECTORS[key]
+        try:
+            items.extend(collect(query, days=days, reference=reference,
+                                 limit=limit,
+                                 fetcher=fetchers.get(key)))
+        except (OSError, ValueError):
+            failed.append(name)
+    if len(failed) == len(ALL_KEYS):
+        raise ValueError(
+            "all research collectors failed: " + ", ".join(failed))
+    return items, failed
