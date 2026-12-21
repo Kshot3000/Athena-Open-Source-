@@ -75,6 +75,21 @@ response carries no citation or engagement metric. OpenAlex
 and Semantic Scholar were re-probed first for this slot and
 dropped again: both answered HTTP 429 (2026-12-21).
 
+RESEARCH-COLLECT-OPENAIRE-1 adds the tenth: OpenAIRE
+publication search, at the end of this module under the same
+contract — one keyless request, the window applied
+server-side with ``fromDateAccepted`` / ``toDateAccepted``
+bounds and re-checked client-side, the item date is
+``dateofacceptance``, and engagement = the ``citationCount``
+measure the response itself returns. OpenAIRE's response is
+deeply nested $-wrapped OAF JSON, so its parser unwraps
+exactly the fields it briefs and fails loud on anything
+else. OpenAlex and Semantic Scholar were re-probed first
+for this slot and dropped again (both HTTP 429, 2026-12-21);
+DOAJ was dropped for this slot because its bibjson
+year/month is issue publication with no honest exact date
+to window on, and DBLP answered with a bot check.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -135,6 +150,10 @@ __all__ = [
     "hal_search_url",
     "parse_hal_items",
     "collect_hal",
+    "OA_SOURCE",
+    "openaire_search_url",
+    "parse_openaire_items",
+    "collect_openaire",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -1297,10 +1316,218 @@ def collect_hal(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-OPENAIRE-1: OpenAIRE publication search --
+#
+# OpenAIRE aggregates European research repositories and
+# Crossref-fed records behind one keyless search API. Honest
+# differences, stated plainly:
+#
+# - the response is OAF JSON: every scalar arrives wrapped as
+#   ``{"$": value, ...attributes}`` and most fields can be a
+#   single wrapped object or a list of them, so the parser
+#   unwraps exactly the fields it briefs (title,
+#   dateofacceptance, description, the DOI-class pid, and the
+#   citationCount measure) and fails loud on a response that
+#   is not that shape,
+# - a zero-result response carries ``results: null`` — that
+#   documented shape parses as an empty list, not an error,
+# - the item URL is the DOI link built from a doi-class pid;
+#   a record with no DOI pid gets an honestly empty URL,
+# - engagement = the ``citationCount`` measure the response
+#   itself returns (the Crossref rule); a record whose
+#   measures carry no parseable citation count gets 0,
+# - nothing is screened here either — Aegis still screens at
+#   the brief door.
+
+OA_SOURCE = "OpenAIRE"
+_OA_SEARCH = "https://api.openaire.eu/search/publications"
+
+
+def openaire_search_url(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50) -> str:
+    """The OpenAIRE search URL for publications matching
+    ``query`` accepted in the ``days`` days up to ``reference``
+    (inclusive), newest acceptance date first."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > 100:
+        raise ValueError(f"research limit must be 1..100: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "keyword": query.strip(),
+        "fromDateAccepted": start.isoformat(),
+        "toDateAccepted": reference.isoformat(),
+        "format": "json",
+        "size": str(limit),
+        "sortBy": "resultdateofacceptance,descending",
+    })
+    return f"{_OA_SEARCH}?{params}"
+
+
+def _oa_unwrap(value) -> str:
+    """One OAF $-wrapped scalar as a collapsed string: the
+    ``$`` member of a wrapped object, a plain string
+    collapsed, anything else honestly empty."""
+    if isinstance(value, dict):
+        value = value.get("$")
+    if isinstance(value, str):
+        return " ".join(value.split())
+    return ""
+
+
+def _oa_title(value) -> str:
+    """An OpenAIRE title field: the main title when the field
+    is a list of wrapped titles, else the single wrapped
+    title, else honestly empty."""
+    if isinstance(value, list):
+        for part in value:
+            if isinstance(part, dict) and \
+                    part.get("@classid") == "main title":
+                title = _oa_unwrap(part)
+                if title:
+                    return title
+        for part in value:
+            title = _oa_unwrap(part)
+            if title:
+                return title
+        return ""
+    return _oa_unwrap(value)
+
+
+def _oa_text(value) -> str:
+    """An OpenAIRE description field as one collapsed string:
+    every non-empty wrapped entry joined, a single wrapped
+    object unwrapped, anything else honestly empty."""
+    if isinstance(value, list):
+        return " ".join(
+            part for part in (_oa_unwrap(v) for v in value)
+            if part).strip()
+    return _oa_unwrap(value)
+
+
+def _oa_doi(value) -> str:
+    """The DOI carried by an OpenAIRE pid field (a single
+    wrapped pid or a list of them), or honestly empty when no
+    pid is doi-class."""
+    pids = value if isinstance(value, list) else [value]
+    for pid in pids:
+        if isinstance(pid, dict) and pid.get("@classid") == "doi":
+            doi = _oa_unwrap(pid)
+            if doi:
+                return doi
+    return ""
+
+
+def _oa_citations(value) -> int:
+    """The citationCount measure an OpenAIRE result carries:
+    its ``@score`` parsed as a count, honestly 0 when the
+    measures carry none or it does not parse as a whole
+    number."""
+    measures = value if isinstance(value, list) else [value]
+    for measure in measures:
+        if isinstance(measure, dict) and \
+                measure.get("@id") == "citationCount":
+            score = measure.get("@score")
+            try:
+                return int(score)
+            except (TypeError, ValueError):
+                try:
+                    number = float(score)
+                except (TypeError, ValueError):
+                    return 0
+                return int(number) if number.is_integer() else 0
+    return 0
+
+
+def parse_openaire_items(text: str) -> list:
+    """OpenAIRE search response text -> research item dicts.
+    Raises ValueError on a response that is not the documented
+    shape — a collector must fail loud, never brief a guessed
+    parse. The documented zero-result shape (``results``
+    null) parses as an empty list."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"OpenAIRE response is not JSON: {e}") from None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("response"), dict) or \
+            "results" not in data["response"]:
+        raise ValueError("OpenAIRE response holds no 'response.results'")
+    results = data["response"]["results"]
+    if results is None:
+        return []  # the documented zero-result shape
+    if not isinstance(results, dict) or \
+            not isinstance(results.get("result"), (dict, list)):
+        raise ValueError("OpenAIRE response holds no 'results.result'")
+    entries = results["result"]
+    if isinstance(entries, dict):
+        entries = [entries]
+    items = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        entity = entry.get("metadata")
+        if isinstance(entity, dict):
+            entity = entity.get("oaf:entity")
+        if isinstance(entity, dict):
+            entity = entity.get("oaf:result")
+        if not isinstance(entity, dict):
+            continue  # no result body: nothing honest to brief
+        title = _oa_title(entity.get("title"))
+        if not title:
+            continue  # a record without a title is not a result
+        raw_date = _oa_unwrap(entity.get("dateofacceptance"))
+        try:
+            stamp = date.fromisoformat(raw_date)
+        except ValueError:
+            continue  # undated: the brief cannot window it honestly
+        doi = _oa_doi(entity.get("pid"))
+        items.append({
+            "source": OA_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": _oa_text(entity.get("description")),
+            "url": _DOI_PAGE + doi if doi else "",
+            "engagement": _oa_citations(entity.get("measure")),
+        })
+    return items
+
+
+def collect_openaire(query: str, days: int = 30,
+                     reference: date | None = None, limit: int = 50,
+                     fetcher=None) -> list:
+    """Collect OpenAIRE publication items for ``query``,
+    windowed server-side by acceptance date and re-checked
+    client-side against the ``days`` days up to ``reference``
+    (inclusive). ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module that
+    touches the network, and this collector makes exactly one
+    request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if reference is None:
+        reference = date.today()
+    url = openaire_search_url(query, days=days, reference=reference,
+                              limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("OpenAIRE fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_openaire_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not nine separate runs. ``collect_all`` runs each collector
+# not ten separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -1317,7 +1544,7 @@ def collect_hal(query: str, days: int = 30,
 #   brief door, so a hostile item from any source cannot ride in.
 
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
-            "europepmc", "stackoverflow", "plos", "hal")
+            "europepmc", "stackoverflow", "plos", "hal", "openaire")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -1329,6 +1556,7 @@ _COLLECTORS = {
     "stackoverflow": (SO_SOURCE, collect_stackoverflow),
     "plos": (PL_SOURCE, collect_plos),
     "hal": (HA_SOURCE, collect_hal),
+    "openaire": (OA_SOURCE, collect_openaire),
 }
 
 
