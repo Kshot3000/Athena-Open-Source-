@@ -57,6 +57,15 @@ request, the window applied server-side with epoch
 ``fromdate`` / ``todate`` bounds and re-checked client-side,
 engagement = the question ``score`` the API itself returns.
 
+RESEARCH-COLLECT-PLOS-1 adds the eighth: PLOS article search,
+at the end of this module under the same contract — one
+keyless request, the window applied server-side with a
+``publication_date`` range filter and re-checked client-side,
+and engagement honestly 0 because the search response carries
+no citation or engagement metric. OpenAlex was probed first
+for this slot and dropped: it answered HTTP 429 on both
+attempts (2026-12-21).
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -109,6 +118,10 @@ __all__ = [
     "stackoverflow_search_url",
     "parse_stackoverflow_items",
     "collect_stackoverflow",
+    "PL_SOURCE",
+    "plos_search_url",
+    "parse_plos_items",
+    "collect_plos",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -1004,10 +1017,132 @@ def collect_stackoverflow(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-PLOS-1: eighth keyless collector ----------
+#
+# PLOS article search (api.plos.org/search) needs no key, login
+# or token. Same contract as the collectors above, with the
+# differences stated plainly:
+#
+# - one request per collect carries the whole search,
+# - the window is applied server-side with a
+#   ``publication_date`` range filter AND re-checked client-side
+#   (the brief re-checks it too),
+# - the item date is ``publication_date``, an ISO timestamp; a
+#   doc without a parseable one is skipped, never guessed at,
+# - the search response carries no citation or engagement
+#   metric, so engagement is honestly 0 — never an invented
+#   number; the brief's recency ranking still orders the items,
+# - the item text is the abstract when the doc carries one
+#   (the response wraps it in a list; honestly empty when it
+#   carries none),
+# - the item URL is the DOI link built from the returned
+#   ``id``, which is the article's DOI; a doc without one has
+#   honestly no URL,
+# - nothing is screened here — Aegis still screens at the brief
+#   door, so a hostile abstract cannot ride into a brief.
+
+PL_SOURCE = "PLOS"
+_PLOS_SEARCH = "https://api.plos.org/search"
+
+
+def plos_search_url(query: str, days: int = 30,
+                    reference: date | None = None,
+                    limit: int = 50) -> str:
+    """The PLOS search URL for articles matching ``query``
+    published in the ``days`` days up to ``reference``
+    (inclusive), newest publication first."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > 100:
+        raise ValueError(f"research limit must be 1..100: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "fq": (f"publication_date:[{start.isoformat()}T00:00:00Z "
+               f"TO {reference.isoformat()}T23:59:59Z]"),
+        "fl": "id,title,abstract,publication_date",
+        "rows": str(limit),
+        "wt": "json",
+        "sort": "publication_date desc",
+    })
+    return f"{_PLOS_SEARCH}?{params}"
+
+
+def parse_plos_items(text: str) -> list:
+    """PLOS search response text -> research item dicts.
+    Raises ValueError on a response that is not the documented
+    shape — a collector must fail loud, never brief a guessed
+    parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"PLOS response is not JSON: {e}") from None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("response"), dict) or \
+            not isinstance(data["response"].get("docs"), list):
+        raise ValueError("PLOS response holds no 'response.docs' list")
+    items = []
+    for doc in data["response"]["docs"]:
+        if not isinstance(doc, dict):
+            continue
+        title = " ".join(str(doc.get("title") or "").split())
+        if not title:
+            continue  # an article without a title is not a result
+        raw_date = str(doc.get("publication_date") or "").strip()
+        try:
+            stamp = datetime.fromisoformat(
+                raw_date.replace("Z", "+00:00")).date()
+        except ValueError:
+            continue  # undated: the brief cannot window it honestly
+        abstract = doc.get("abstract")
+        if isinstance(abstract, list):
+            abstract = " ".join(str(part or "") for part in abstract)
+        abstract = " ".join(str(abstract or "").split())
+        doi = str(doc.get("id") or "").strip()
+        items.append({
+            "source": PL_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": abstract,
+            "url": (_DOI_PAGE + doi) if doi else "",
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_plos(query: str, days: int = 30,
+                 reference: date | None = None, limit: int = 50,
+                 fetcher=None) -> list:
+    """Collect PLOS article items for ``query``, windowed
+    server-side by publication date and re-checked client-side
+    against the ``days`` days up to ``reference`` (inclusive).
+    ``fetcher`` is injectable for tests; the default fetcher is
+    the only code path in this module that touches the network,
+    and this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if reference is None:
+        reference = date.today()
+    url = plos_search_url(query, days=days, reference=reference,
+                          limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("PLOS fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_plos_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not seven separate runs. ``collect_all`` runs each collector
+# not eight separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -1024,7 +1159,7 @@ def collect_stackoverflow(query: str, days: int = 30,
 #   brief door, so a hostile item from any source cannot ride in.
 
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
-            "europepmc", "stackoverflow")
+            "europepmc", "stackoverflow", "plos")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -1034,6 +1169,7 @@ _COLLECTORS = {
     "crossref": (CR_SOURCE, collect_crossref),
     "europepmc": (EP_SOURCE, collect_europepmc),
     "stackoverflow": (SO_SOURCE, collect_stackoverflow),
+    "plos": (PL_SOURCE, collect_plos),
 }
 
 
