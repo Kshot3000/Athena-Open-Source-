@@ -58,7 +58,8 @@ export function resolveBrowser({ explicit, env = process.env, home = homedir(), 
   const named = explicit || env.CHROMIUM_PATH || env.CHROME_PATH;
   if (named) return exists(named) ? { path: named, source: "explicit" } : { path: null, reason: `browser-missing: ${named}` };
   for (const name of ["chrome-headless-shell", "chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome"]) {
-    for (const dir of (env.PATH || "").split(":").filter(Boolean)) {
+    // PATH is ":"-separated on POSIX and ";"-separated on Windows.
+    for (const dir of (env.PATH || "").split(/[:;]/).filter(Boolean)) {
       if (exists(join(dir, name))) return { path: join(dir, name), source: "PATH" };
     }
   }
