@@ -1292,21 +1292,22 @@ def main(argv: list[str] | None = None) -> int:
         # error line. --out is refused for a credential-shaped path,
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
-                 "hn|github|polymarket|arxiv <query...> [--days <n>] "
+                 "hn|github|polymarket|arxiv|crossref <query...> "
+                 "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
                  "[--out <file>]")
         if len(argv) < 3 or argv[1] not in (
-                "hn", "github", "polymarket", "arxiv"):
+                "hn", "github", "polymarket", "arxiv", "crossref"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
-                       "arxiv": "arXiv"}[argv[1]]
+                       "arxiv": "arXiv", "crossref": "Crossref"}[argv[1]]
         from datetime import date as _date
 
         from .research import load_research_text, parse_item_date
-        from .research_collect import (collect_arxiv, collect_github,
-                                       collect_hn, collect_polymarket,
-                                       items_to_json)
+        from .research_collect import (collect_arxiv, collect_crossref,
+                                       collect_github, collect_hn,
+                                       collect_polymarket, items_to_json)
         from .security import scan_output
         days, reference, limit, out = 30, None, 5, None
         fetch_limit, words = 50, []
@@ -1352,7 +1353,8 @@ def main(argv: list[str] | None = None) -> int:
             reference = _date.today()
         collect = {"hn": collect_hn, "github": collect_github,
                    "polymarket": collect_polymarket,
-                   "arxiv": collect_arxiv}[argv[1]]
+                   "arxiv": collect_arxiv,
+                   "crossref": collect_crossref}[argv[1]]
         try:
             items = collect(query, days=days, reference=reference,
                             limit=fetch_limit)

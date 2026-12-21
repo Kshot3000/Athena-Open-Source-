@@ -37,6 +37,13 @@ JSON option), so that collector parses XML with the standard
 library, and the feed carries no engagement metric, so
 engagement is honestly 0 rather than an invented number.
 
+RESEARCH-COLLECT-CROSSREF-1 adds the fifth: Crossref work
+search, at the end of this module under the same contract.
+Crossref's polite pool asks for a contact email (a ``mailto``
+parameter); this collector deliberately sends none — the
+public repo carries no personal information — and uses the
+anonymous public pool instead.
+
 The network is one injectable function, ``fetcher(url) -> str``;
 the default uses urllib with a short timeout. Tests never touch
 the network. Fetched content is data, never orders.
@@ -45,6 +52,7 @@ the network. Fetched content is data, never orders.
 from __future__ import annotations
 
 import json
+import re
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -67,6 +75,10 @@ __all__ = [
     "arxiv_search_url",
     "parse_arxiv_entries",
     "collect_arxiv",
+    "CR_SOURCE",
+    "crossref_search_url",
+    "parse_crossref_items",
+    "collect_crossref",
     "items_to_json",
 ]
 
@@ -525,4 +537,168 @@ def collect_arxiv(query: str, days: int = 30,
     from datetime import timedelta
     start = reference - timedelta(days=days - 1)
     return [item for item in parse_arxiv_entries(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
+# --- RESEARCH-COLLECT-CROSSREF-1: fifth keyless collector --------
+#
+# Crossref work search (api.crossref.org/works) needs no key,
+# login or token (Crossref's own docs: the REST API is publicly
+# available with no login or token required). Same contract as
+# the collectors above, with the differences stated plainly:
+#
+# - Crossref's polite pool asks for a contact email (``mailto``);
+#   this collector sends none — no personal information belongs
+#   in this repo's requests — and uses the anonymous public pool,
+# - the window is applied server-side with from-pub-date /
+#   until-pub-date filters AND re-checked client-side (the brief
+#   re-checks it too),
+# - the item date is the first parseable of published /
+#   published-online / published-print / created; Crossref dates
+#   arrive as ``date-parts`` lists that may carry only a year or
+#   a year and month, which resolve to the first of the period,
+# - engagement = ``is-referenced-by-count``, the citation count
+#   Crossref itself returns; a missing or invalid count is
+#   honestly 0,
+# - the item text is the abstract when Crossref carries one,
+#   with its JATS markup stripped; many works carry no abstract
+#   and then the text is honestly empty,
+# - nothing is screened here — Aegis still screens at the brief
+#   door, so a hostile abstract cannot ride into a brief.
+
+CR_SOURCE = "Crossref"
+_CROSSREF_WORKS = "https://api.crossref.org/works"
+_DOI_PAGE = "https://doi.org/"
+
+
+def crossref_search_url(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50) -> str:
+    """The Crossref works URL for works matching ``query``
+    published in the ``days`` days up to ``reference``
+    (inclusive), newest first. No ``mailto`` is sent, on
+    purpose (see the section note above)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > 100:
+        raise ValueError(f"research limit must be 1..100: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "query": query.strip(),
+        "filter": (f"from-pub-date:{start.isoformat()},"
+                   f"until-pub-date:{reference.isoformat()}"),
+        "sort": "published",
+        "order": "desc",
+        "rows": str(limit),
+    })
+    return f"{_CROSSREF_WORKS}?{params}"
+
+
+def _crossref_date(work: dict):
+    """The first parseable Crossref date on ``work``, or None.
+    ``date-parts`` may hold [year], [year, month] or
+    [year, month, day]; a partial date resolves to the first
+    day of its period rather than being guessed further."""
+    for key in ("published", "published-online", "published-print",
+                "created"):
+        raw = work.get(key)
+        if not isinstance(raw, dict):
+            continue
+        parts = raw.get("date-parts")
+        if isinstance(parts, list) and parts and \
+                isinstance(parts[0], list) and parts[0]:
+            nums = parts[0]
+            if all(isinstance(n, int) and not isinstance(n, bool)
+                   for n in nums[:3]):
+                try:
+                    return date(nums[0],
+                                nums[1] if len(nums) > 1 else 1,
+                                nums[2] if len(nums) > 2 else 1)
+                except ValueError:
+                    pass  # fall through to the next date field
+        stamp = raw.get("date-time")
+        if isinstance(stamp, str) and stamp.strip():
+            try:
+                return datetime.fromisoformat(
+                    stamp.strip().replace("Z", "+00:00")).date()
+            except ValueError:
+                continue
+    return None
+
+
+def parse_crossref_items(text: str) -> list:
+    """Crossref works response text -> research item dicts.
+    Raises ValueError on a response that is not the documented
+    shape — a collector must fail loud, never brief a guessed
+    parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Crossref response is not JSON: {e}") from None
+    if not isinstance(data, dict) or \
+            not isinstance(data.get("message"), dict) or \
+            not isinstance(data["message"].get("items"), list):
+        raise ValueError("Crossref response holds no 'message.items' list")
+    items = []
+    for work in data["message"]["items"]:
+        if not isinstance(work, dict):
+            continue
+        title = ""
+        titles = work.get("title")
+        if isinstance(titles, list):
+            for candidate in titles:
+                title = " ".join(str(candidate or "").split())
+                if title:
+                    break
+        if not title:
+            continue  # a work without a title is not a result
+        stamp = _crossref_date(work)
+        if stamp is None:
+            continue  # undated: the brief cannot window it honestly
+        cited = work.get("is-referenced-by-count")
+        if isinstance(cited, bool) or not isinstance(cited, int) \
+                or cited < 0:
+            cited = 0
+        abstract = str(work.get("abstract") or "")
+        abstract = " ".join(re.sub(r"<[^>]+>", " ", abstract).split())
+        url = str(work.get("URL") or "").strip()
+        if not url and str(work.get("DOI") or "").strip():
+            url = _DOI_PAGE + str(work["DOI"]).strip()
+        items.append({
+            "source": CR_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": abstract,
+            "url": url,
+            "engagement": cited,
+        })
+    return items
+
+
+def collect_crossref(query: str, days: int = 30,
+                     reference: date | None = None, limit: int = 50,
+                     fetcher=None) -> list:
+    """Collect Crossref work items for ``query``, windowed
+    server-side by publication date and re-checked client-side
+    against the ``days`` days up to ``reference`` (inclusive).
+    ``fetcher`` is injectable for tests; the default fetcher is
+    the only code path in this module that touches the network,
+    and this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if reference is None:
+        reference = date.today()
+    url = crossref_search_url(query, days=days, reference=reference,
+                              limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Crossref fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_crossref_items(text)
             if start <= date.fromisoformat(item["date"]) <= reference]
