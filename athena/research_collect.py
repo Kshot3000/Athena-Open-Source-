@@ -23,6 +23,13 @@ RESEARCH-COLLECT-GITHUB-1 adds the second keyless collector the
 spec names: GitHub repository search, in the second half of this
 module under the same contract.
 
+RESEARCH-COLLECT-POLYMARKET-1 adds the third: Polymarket event
+search, at the end of this module under the same contract, with
+one honest difference — the Gamma search endpoint offers no
+date-window parameter, so that collector windows client-side
+against the caller's reference date (the brief re-checks the
+window anyway, as it does for every collector).
+
 The network is one injectable function, ``fetcher(url) -> str``;
 the default uses urllib with a short timeout. Tests never touch
 the network. Fetched content is data, never orders.
@@ -44,6 +51,10 @@ __all__ = [
     "github_search_url",
     "parse_github_items",
     "collect_github",
+    "PM_SOURCE",
+    "polymarket_search_url",
+    "parse_polymarket_events",
+    "collect_polymarket",
     "items_to_json",
 ]
 
@@ -253,3 +264,130 @@ def collect_github(query: str, days: int = 30,
     if not isinstance(text, str):
         raise ValueError("GitHub fetcher returned no text")
     return parse_github_items(text)
+
+
+# --- RESEARCH-COLLECT-POLYMARKET-1: third keyless collector ------
+#
+# Polymarket event search (gamma-api.polymarket.com/public-search)
+# needs no key. Same contract as the collectors above, with the
+# differences stated plainly:
+#
+# - one item per *event* (an event nests many markets; briefing
+#   markets one by one would flood the brief with near-duplicates
+#   of the same question),
+# - engagement = the event's traded volume (Gamma returns it as a
+#   number or a numeric string depending on the surface),
+# - the item date is the first parseable of updatedAt / createdAt /
+#   creationDate / startDate — an event with none is skipped,
+#   never guessed at,
+# - the endpoint has no date-window parameter and no server-side
+#   sort by recency is trusted here, so ``collect_polymarket``
+#   windows client-side against the caller's reference date; the
+#   brief re-checks the window anyway,
+# - nothing is screened here — Aegis still screens at the brief
+#   door, so a hostile event description cannot ride into a brief.
+
+PM_SOURCE = "Polymarket"
+_GAMMA_SEARCH = "https://gamma-api.polymarket.com/public-search"
+_EVENT_PAGE = "https://polymarket.com/event/"
+
+
+def polymarket_search_url(query: str, limit: int = 50) -> str:
+    """The Gamma public-search URL for active events matching
+    ``query``, most volume first. ``limit`` is per result type
+    (``limit_per_type``), which is the page-size parameter this
+    endpoint actually honours."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if limit <= 0 or limit > 50:
+        raise ValueError(f"research limit must be 1..50: {limit!r}")
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "events_status": "active",
+        "sort": "volume",
+        "ascending": "false",
+        "limit_per_type": str(limit),
+    })
+    return f"{_GAMMA_SEARCH}?{params}"
+
+
+def _volume(value) -> float | int:
+    if isinstance(value, bool):
+        return 0
+    if isinstance(value, (int, float)):
+        return value if value >= 0 else 0
+    if isinstance(value, str):
+        try:
+            number = float(value)
+        except ValueError:
+            return 0
+        if number < 0:
+            return 0
+        return int(number) if number.is_integer() else number
+    return 0
+
+
+def parse_polymarket_events(text: str) -> list:
+    """Gamma public-search response text -> research item dicts.
+    Raises ValueError on a response that is not the documented
+    shape — a collector must fail loud, never brief a guessed
+    parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Polymarket response is not JSON: {e}") from None
+    if not isinstance(data, dict) or not isinstance(data.get("events"), list):
+        raise ValueError("Polymarket response holds no 'events' list")
+    items = []
+    for event in data["events"]:
+        if not isinstance(event, dict):
+            continue
+        title = " ".join(str(event.get("title") or "").split())
+        if not title:
+            continue  # an event without a question is not a result
+        stamp = None
+        for key in ("updatedAt", "createdAt", "creationDate", "startDate"):
+            raw = event.get(key)
+            if isinstance(raw, str) and raw.strip():
+                try:
+                    stamp = datetime.fromisoformat(
+                        raw.replace("Z", "+00:00")).date()
+                except ValueError:
+                    stamp = None
+                if stamp is not None:
+                    break
+        if stamp is None:
+            continue  # undated: the brief cannot window it honestly
+        slug = str(event.get("slug") or "").strip()
+        items.append({
+            "source": PM_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(event.get("description") or "").split()),
+            "url": (_EVENT_PAGE + slug) if slug else "",
+            "engagement": _volume(event.get("volume")),
+        })
+    return items
+
+
+def collect_polymarket(query: str, days: int = 30,
+                       reference: date | None = None, limit: int = 50,
+                       fetcher=None) -> list:
+    """Collect Polymarket event items for ``query``, windowed
+    client-side to the ``days`` days up to ``reference``
+    (inclusive) because the search endpoint cannot window
+    server-side. ``fetcher`` is injectable for tests; the default
+    fetcher is the only code path in this module that touches the
+    network."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if reference is None:
+        reference = date.today()
+    url = polymarket_search_url(query, limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Polymarket fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_polymarket_events(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
