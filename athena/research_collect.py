@@ -90,6 +90,22 @@ DOAJ was dropped for this slot because its bibjson
 year/month is issue publication with no honest exact date
 to window on, and DBLP answered with a bot check.
 
+RESEARCH-COLLECT-HF-1 adds the eleventh: Hugging Face Hub
+model search, at the end of this module under the same
+contract, with two honest differences — the Hub API offers
+no date-window parameter, so that collector windows
+client-side on ``createdAt`` (the model's first-publication
+date) against the caller's reference date (the Polymarket
+precedent; the brief re-checks the window anyway), and the
+list response carries no model description, so the item
+text is honestly empty. Engagement = the ``likes`` count
+the response itself returns. OpenAlex and Semantic Scholar
+were re-probed first for this slot and dropped again (both
+HTTP 429, 2026-12-21); GDELT answered 200 but in 15.99s,
+over the shared fetcher's timeout (issue #22's revisit bar
+still unmet), and dev.to's articles endpoint ignores its
+search parameter entirely, so it cannot search honestly.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -154,6 +170,10 @@ __all__ = [
     "openaire_search_url",
     "parse_openaire_items",
     "collect_openaire",
+    "HF_SOURCE",
+    "huggingface_search_url",
+    "parse_huggingface_items",
+    "collect_huggingface",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -1524,6 +1544,121 @@ def collect_openaire(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-HF-1: Hugging Face Hub model search --
+#
+# The Hugging Face Hub is where new open models are published,
+# and its list API is keyless. Honest differences, stated
+# plainly:
+#
+# - the API offers no date-window parameter, so the search is
+#   sorted newest-first by ``createdAt`` and the window is
+#   applied client-side (the Polymarket precedent; the brief
+#   re-checks the window anyway, as it does for every
+#   collector),
+# - the item date is ``createdAt`` — the date the model was
+#   first published on the Hub, not its last update,
+# - the list response carries no model description (that
+#   lives in the model card, a second request this collector
+#   does not make), so the item text is honestly empty,
+# - engagement = the ``likes`` count the response itself
+#   returns; a model whose likes are absent or unparseable
+#   gets an honest 0,
+# - a private model is never briefed: the keyless list only
+#   returns public models, but one marked private in the
+#   response is skipped rather than guessed at,
+# - nothing is screened here either — Aegis still screens at
+#   the brief door.
+
+HF_SOURCE = "Hugging Face"
+_HF_MODELS = "https://huggingface.co/api/models"
+_HF_PAGE = "https://huggingface.co/"
+
+
+def huggingface_search_url(query: str, limit: int = 50) -> str:
+    """The Hugging Face Hub model-search URL for ``query``,
+    newest first by creation date. The API takes no window
+    parameter; ``collect_huggingface`` windows client-side."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if limit <= 0 or limit > 100:
+        raise ValueError(f"research limit must be 1..100: {limit!r}")
+    params = urllib.parse.urlencode({
+        "search": query.strip(),
+        "sort": "createdAt",
+        "direction": "-1",
+        "limit": str(limit),
+    })
+    return f"{_HF_MODELS}?{params}"
+
+
+def parse_huggingface_items(text: str) -> list:
+    """Hub model-list response text -> research item dicts.
+    Raises ValueError on a response that is not the documented
+    shape — a collector must fail loud, never brief a guessed
+    parse."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Hugging Face response is not JSON: {e}") \
+            from None
+    if not isinstance(data, list):
+        raise ValueError("Hugging Face response holds no model list")
+    items = []
+    for entry in data:
+        if not isinstance(entry, dict):
+            continue
+        if entry.get("private") is True:
+            continue  # not public: nothing honest to brief
+        title = " ".join(str(entry.get("id") or "").split())
+        if not title:
+            continue  # a model without an id has no page or name
+        created = entry.get("createdAt")
+        if not isinstance(created, str) or not created.strip():
+            continue  # undated: the brief cannot window it honestly
+        try:
+            day = datetime.fromisoformat(
+                created.replace("Z", "+00:00")).date()
+        except ValueError:
+            continue
+        likes = entry.get("likes")
+        if isinstance(likes, bool) or not isinstance(likes, (int, float)) \
+                or likes < 0:
+            likes = 0
+        items.append({
+            "source": HF_SOURCE,
+            "date": day.isoformat(),
+            "title": title,
+            "text": "",
+            "url": _HF_PAGE + title,
+            "engagement": likes,
+        })
+    return items
+
+
+def collect_huggingface(query: str, days: int = 30,
+                        reference: date | None = None, limit: int = 50,
+                        fetcher=None) -> list:
+    """Collect Hugging Face model items for ``query``, windowed
+    client-side on creation date against the ``days`` days up
+    to ``reference`` (inclusive) — the Hub API offers no
+    server-side window. ``fetcher`` is injectable for tests;
+    the default fetcher is the only code path in this module
+    that touches the network, and this collector makes exactly
+    one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if reference is None:
+        reference = date.today()
+    url = huggingface_search_url(query, limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Hugging Face fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_huggingface_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
@@ -1544,7 +1679,8 @@ def collect_openaire(query: str, days: int = 30,
 #   brief door, so a hostile item from any source cannot ride in.
 
 ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
-            "europepmc", "stackoverflow", "plos", "hal", "openaire")
+            "europepmc", "stackoverflow", "plos", "hal", "openaire",
+            "huggingface")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -1557,6 +1693,7 @@ _COLLECTORS = {
     "plos": (PL_SOURCE, collect_plos),
     "hal": (HA_SOURCE, collect_hal),
     "openaire": (OA_SOURCE, collect_openaire),
+    "huggingface": (HF_SOURCE, collect_huggingface),
 }
 
 
