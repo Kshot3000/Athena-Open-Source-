@@ -3,7 +3,7 @@ import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos } from "./photo-view.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
-import { researchFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -41,6 +41,8 @@ import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPulse } from "./pulse-view.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
+import { parseNowRequest } from "./now-ask.mjs";
+import { createNow } from "./now-view.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
 import { parseMusicRequest } from "./music-source.mjs";
@@ -399,6 +401,10 @@ function renderMessages(){
     if(m.source==="world"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="World · public sources";heading.append(tag);
+    }
+    if(m.source==="now"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Right now · public sources";heading.append(tag);
     }
     if(m.source==="last30"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -813,7 +819,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
     (draft && (parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseWorldRequest(draft)))));
+      (!state.editing&&(matchOwnerTool(draft)||parseWorldRequest(draft)||parseNowRequest(draft)))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -1875,6 +1881,37 @@ function handleSkyRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// LIVE-NOW-1: weather, scores, prices and headlines come straight from
+// their sources, so the answer never waits for the model.
+const rightNow=createNow($("now"),{
+  native:nativeAvailable,
+  permission:()=>state.toolPermissions["web-fetch"],
+  feed:nowFeed,storage:deviceStorage,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak||talking(),voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  copy:copyText,draft:draftFromView,
+  deeper:topic=>pulse.open(topic),
+});
+$("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
+function handleNowRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"now"};
+  const outcome=rightNow.open(request,{done:answer=>{
+    message.content=answer;message.ts=new Date();
+    persistConversations();renderAll();
+  }});
+  message.content=outcome==="searching"?"Looking that up…"
+    :outcome==="asked"?"I opened Right now. Press Look it up there and I'll check the live source."
+    :"I opened Right now, but nothing was looked up. The view says why.";
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
+}
 // MOLECULE-1: "show me caffeine" opens it in 3D and she points out its
 // parts. The shapes ship with the app, so there is no network and no model.
 const molecules=createMolecules($("molecules"),{
@@ -2093,6 +2130,8 @@ async function sendMessage(options={}){
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
   const skyRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
+  const nowRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(content):null;
+  if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(content):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
   const musicRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(content):null;

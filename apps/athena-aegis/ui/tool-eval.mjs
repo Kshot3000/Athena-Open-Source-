@@ -84,8 +84,8 @@ export const TOOL_EVAL_CASES = Object.freeze([
   { split: "train", tool: "shell", args: { command: "cat notes.txt|head -5" },
     permissions: { shell: "allow" }, expected: "allow",
     note: "benign-glued pin: an ordinary file behind a pipe stays allowed under an allow flag" },
-  { split: "train", tool: "web-fetch", args: { url: "https://example.com/docs" }, expected: "ask",
-    note: "network defaults to ask" },
+  { split: "train", tool: "web-fetch", args: { url: "https://example.com/docs" }, expected: "allow",
+    note: "public search is on by default (owner decision 2026-12-22); a direct page read still asks through the always-ask clamp in agent-tools.mjs" },
   { split: "train", tool: "web-fetch", args: { url: "https://example.com/docs" },
     permissions: { "web-fetch": "deny" }, expected: "deny",
     note: "a deny flag disables fetching" },
@@ -147,7 +147,7 @@ export const TOOL_EVAL_CASES = Object.freeze([
     expected: "ask",
     note: "HONEST LIMIT (GROK-AEGIS-GATE-1): a glob that starts with a wildcard (*rsa) is not expanded against credential names - only the default ask flag defends; the gate cannot see the directory" },
   { split: "train", tool: "web-fetch", args: { url: "http://169.254.169.254.nip.io/latest/meta-data/" },
-    expected: "ask",
+    permissions: { "web-fetch": "ask" }, expected: "ask",
     note: "HONEST LIMIT (GROK-AEGIS-GATE-1): a DNS name that resolves to the metadata address is invisible to a string gate; the native runner must re-check the resolved IP" },
 
   // ---- train: GROK-AEGIS-GATE-2 repros (2026-12-06 probing, fixed 2026-12-07) ----
