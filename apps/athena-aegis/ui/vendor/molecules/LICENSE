@@ -1,0 +1,5 @@
+molecule-data.mjs is data made by scripts/build-molecules.py.
+
+Names and structures: the "chemicals" package, MIT License.
+Shapes: computed with RDKit, BSD-3-Clause. No RDKit code is included.
+DNA: atom positions from Protein Data Bank entry 1LCD, public domain (CC0 1.0).

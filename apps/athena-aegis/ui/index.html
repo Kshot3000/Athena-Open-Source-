@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="./world.css">
 <link rel="stylesheet" href="./pulse.css">
 <link rel="stylesheet" href="./sky.css">
+<link rel="stylesheet" href="./molecule.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./olympus.css">
 </head>
@@ -146,6 +147,7 @@
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
+      <button type="button" id="nav-molecules" class="sidebar-link" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span> Molecules</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -323,6 +325,34 @@
       <button type="button" data-sky="figures" aria-pressed="true">Figures</button>
       <button type="button" data-sky="tour">Talk me through it</button>
     </div>
+  </footer>
+</dialog>
+
+<dialog id="molecules" class="pulse molecules" aria-labelledby="mol-title">
+  <canvas data-mol="canvas" aria-hidden="true"></canvas>
+  <div class="mol-labels" data-mol="labels" aria-hidden="true"></div>
+  <header class="pulse-bar">
+    <h2 id="mol-title" tabindex="-1" autofocus>Molecules</h2>
+    <form class="pulse-form" data-mol="form">
+      <label class="sr-only" for="mol-find">Find a molecule</label>
+      <input id="mol-find" data-mol="find" list="mol-names" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Caffeine, vitamin C, DNA">
+      <datalist id="mol-names" data-mol="names"></datalist>
+      <button type="submit">Find</button>
+    </form>
+    <button type="button" class="pulse-close" data-mol="close" aria-label="Close molecules">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Choose a molecule">
+    <div class="pulse-head"><p data-mol="status" role="status" aria-live="polite"></p></div>
+    <div class="sky-scroll" data-mol="list"></div>
+  </section>
+  <section class="pulse-panel pulse-info" data-mol="detail" aria-label="About this molecule"></section>
+  <div class="pulse-panel pulse-caption" data-mol="caption" hidden>
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-mol="line"></p>
+  </div>
+  <footer class="pulse-foot">
+    <div class="pulse-tools" data-mol="looks" role="group" aria-label="How it is drawn"></div>
+    <div class="pulse-tools"><button type="button" data-mol="browse" aria-pressed="false">Browse</button><button type="button" data-mol="tour">Talk me through it</button></div>
   </footer>
 </dialog>
 
