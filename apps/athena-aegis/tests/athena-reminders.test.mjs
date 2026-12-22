@@ -169,7 +169,7 @@ test("resolveTime needs a real clock", () => {
   assert.throws(() => resolveTime("tomorrow", "now"));
 });
 
-test("the app answers reminders itself and delivers them only while open", () => {
+test("the app answers reminders itself and delivers them in the chat", () => {
   assert.match(appJs, /parseReminderCommand\(content,new Date\(\)\)/);
   assert.ok(appJs.indexOf("parseReminderCommand(content") < appJs.indexOf("parseMemoryCommand(content)"));
   assert.match(appJs, /source:"reminder"/);
@@ -179,7 +179,7 @@ test("the app answers reminders itself and delivers them only while open", () =>
   assert.match(appJs, /loadReminders\(deviceStorage\(\),screenInput\)/);
   assert.match(appJs, /if\(!m\.source&&thread\.messages\.at\(-1\)===m/);
   assert.match(html, /id="reminder-list"/);
-  assert.match(html, /while the app is open/);
+  assert.match(html, /Athena speaks up when one comes due/);
 });
 
 // RELIABLE-1: the model has no reminders, so a phrasing missed here is a
