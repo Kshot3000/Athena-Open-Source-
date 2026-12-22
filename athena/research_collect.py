@@ -251,6 +251,18 @@ built from the dataset's identifier, engagement is the
 and the response's ``authors`` field — which carries
 author emails — is never read, stored or briefed.
 
+RESEARCH-COLLECT-SPACEFLIGHTNEWS-1 adds the twenty-second:
+Spaceflight News article search, at the end of this module
+under the same contract, with the differences stated plainly
+in its section note — the window rides server-side as
+``published_at_gte`` assembled from the validated window
+start only and is re-checked client-side on each article's
+``published_at``, ``ordering=-published_at`` makes a page
+the freshest slice first, engagement is honestly 0 because
+the response returns no engagement metric, and the
+response's ``authors`` / ``image_url`` / ``featured``
+fields are never read, stored or briefed.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -359,6 +371,10 @@ __all__ = [
     "applepodcasts_search_url",
     "parse_applepodcasts_items",
     "collect_applepodcasts",
+    "SF_SOURCE",
+    "spaceflightnews_search_url",
+    "parse_spaceflightnews_items",
+    "collect_spaceflightnews",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -3570,10 +3586,162 @@ def collect_applepodcasts(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-SPACEFLIGHTNEWS-1: twenty-second collector -
+#
+# Spaceflight News article search (api.spaceflightnewsapi.net/
+# v4/articles) needs no key, login or token. Same contract as
+# the collectors above, with the differences stated plainly:
+#
+# - the window rides server-side as ``published_at_gte``
+#   assembled from the validated window start only — never
+#   from user text — and ``collect_spaceflightnews``
+#   re-checks the window client-side on each article's own
+#   ``published_at`` anyway (the brief re-checks it too).
+#   Verified live 2026-12-21: a 30-day window returned only
+#   in-window articles,
+# - ``ordering=-published_at`` is requested, so a page is
+#   strictly newest-first (verified live 2026-12-21),
+# - the query rides as a plain ``search`` parameter value,
+#   never assembled into any search syntax,
+# - the item date is the calendar date of the article's
+#   ``published_at`` timestamp. An article whose date is
+#   missing or not a full date is skipped: a partial date
+#   cannot be windowed honestly,
+# - the item title is the article's ``title``; an article
+#   with no title is skipped,
+# - the item text is the article's ``summary``, honestly
+#   empty when an article carries none,
+# - the item URL is the article's own ``url`` page (a
+#   returned article URL was verified live to resolve on
+#   2026-12-21); an article whose URL is not https is
+#   skipped, because it has no honest link,
+# - engagement is honestly 0: the response returns no
+#   engagement metric,
+# - the response's ``authors``, ``image_url`` and
+#   ``featured`` fields are deliberately never read, stored
+#   or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+SF_SOURCE = "Spaceflight News"
+_SF_SEARCH = "https://api.spaceflightnewsapi.net/v4/articles"
+_SF_LIMIT_MAX = 50
+
+
+def spaceflightnews_search_url(query: str, days: int = 30,
+                               reference: date | None = None,
+                               limit: int = 50) -> str:
+    """The Spaceflight News article-search URL for ``query``
+    in the ``days`` days up to ``reference`` (inclusive).
+    The window rides in the URL as a ``published_at_gte``
+    bound assembled from the validated window start only;
+    ``collect_spaceflightnews`` re-checks it client-side
+    anyway. ``ordering=-published_at`` makes a page the
+    freshest slice first. ``limit`` is a page size this
+    collector actually serves (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _SF_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_SF_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "search": query.strip(),
+        "published_at_gte": start.isoformat(),
+        "ordering": "-published_at",
+        "limit": str(limit),
+    })
+    return f"{_SF_SEARCH}?{params}"
+
+
+def parse_spaceflightnews_items(text: str) -> list:
+    """Spaceflight News article-search response text ->
+    research item dicts. Raises ValueError on a response
+    that is not the documented shape — a collector must
+    fail loud, never brief a guessed parse. The
+    ``authors``, ``image_url`` and ``featured`` fields are
+    never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(
+            f"Spaceflight News response is not JSON: {e}") from None
+    rows = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError(
+            "Spaceflight News response holds no 'results' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = " ".join(str(row.get("title") or "").split())
+        if not title:
+            continue  # an article without a title is not a result
+        raw = row.get("published_at")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        url = str(row.get("url") or "").strip()
+        if not url.startswith("https://"):
+            continue  # no article page: no honest link
+        items.append({
+            "source": SF_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(row.get("summary") or "").split()),
+            "url": url,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_spaceflightnews(query: str, days: int = 30,
+                            reference: date | None = None,
+                            limit: int = 50,
+                            fetcher=None) -> list:
+    """Collect Spaceflight News article items for ``query``,
+    windowed server-side with ``published_at_gte`` against
+    the ``days`` days up to ``reference`` (inclusive) and
+    re-checked client-side (the brief re-checks the window
+    anyway). ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module
+    that touches the network, and this collector makes
+    exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = spaceflightnews_search_url(query, days=days,
+                                     reference=reference,
+                                     limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Spaceflight News fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_spaceflightnews_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-one separate runs. ``collect_all`` runs each collector
+# not twenty-two separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -3593,7 +3761,8 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
             "huggingface", "zenodo", "doaj", "internetarchive",
             "datacite", "gitlab", "inspire", "clinicaltrials",
-            "federalregister", "dryad", "applepodcasts")
+            "federalregister", "dryad", "applepodcasts",
+            "spaceflightnews")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -3617,6 +3786,7 @@ _COLLECTORS = {
     "federalregister": (FR_SOURCE, collect_federalregister),
     "dryad": (DR_SOURCE, collect_dryad),
     "applepodcasts": (AP_SOURCE, collect_applepodcasts),
+    "spaceflightnews": (SF_SOURCE, collect_spaceflightnews),
 }
 
 
