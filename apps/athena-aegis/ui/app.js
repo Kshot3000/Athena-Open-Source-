@@ -8,6 +8,7 @@ import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } fro
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
 import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
+import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
@@ -3091,6 +3092,8 @@ async function sendMessage(options={}){
     }
     handleMemoryCommand(memoryCommand,content,mt,options,score);return;
   }
+  const backupRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBackupRequest(content):null;
+  if(backupRequest){const at=current();if(at)handleBackupRequest(backupRequest,content,at,options);return;}
   const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(content):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
@@ -3575,6 +3578,29 @@ let motionHeld=false;
 function syncMotion(focused=document.hasFocus()){
   if(motionHeld||document.hidden||!focused)stopMic();
   document.documentElement.dataset.motion=motionHeld||document.hidden||!focused||(platform==="android"&&state.busy)?"paused":"running";
+}
+// BACKUP-1: one locked file with everything she keeps, and back again.
+const BACKUP_DONE="athena.restored";
+const keep={setItem:Storage.prototype.setItem,removeItem:Storage.prototype.removeItem};
+const backup=createBackup($("backup"),{
+  storage:deviceStorage,keepsChats:()=>state.keepConversations,busy:forgetBusy,
+  available:nativeAvailable(),call:(name,args)=>globalThis.__TAURI__.core.invoke(name,args),
+  settle(){syncComposerDraft();persistConversations();},
+  restart(){
+    // Closing the window saves once more; what was just put back must win.
+    for(const write of ["setItem","removeItem"])Object.defineProperty(Storage.prototype,write,{value(...args){if(this===sessionStorage)return keep[write].apply(this,args);}});
+    keep.setItem.call(sessionStorage,BACKUP_DONE,"1");location.reload();
+  },
+});
+if(sessionStorage.getItem(BACKUP_DONE)){sessionStorage.removeItem(BACKUP_DONE);backup.restored();}
+$("nav-backup").addEventListener("click",()=>{closeMenu();backup.open();});
+function handleBackupRequest({action},content,t,options={}){
+  backup.open(action);
+  const now=new Date(),reply=action==="restore"?"Choose your backup file and type its password. I show you what is inside before anything is replaced.":"Choose a password and I will put everything I keep for you in one locked file.";
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"backup"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
 }
 // ACCESS-1: text size, captions, contrast and the keyboard page.
 const access=createAccess($("access"),{
