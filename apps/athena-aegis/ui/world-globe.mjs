@@ -1,0 +1,264 @@
+// ATHENA-WORLD-1: the globe itself. CesiumJS (Apache-2.0) runs from
+// ui/vendor with its bundled map; it is loaded only when World first opens
+// and never contacts a map or tile service.
+import { json2satrec } from "./vendor/satellite/io.js";
+import { gstime, propagate } from "./vendor/satellite/propagation.js";
+import { eciToEcf } from "./vendor/satellite/transforms.js";
+import { LAYER } from "./world-feeds.mjs";
+
+const ASSETS = new URL("./vendor/cesium/", import.meta.url).href;
+const FAR = 21_000_000;
+
+/** A soft light with a bright heart, drawn once per colour. */
+function glow(color, ring) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 64;
+  const c = canvas.getContext("2d"), light = c.createRadialGradient(32, 32, 0, 32, 32, 30);
+  light.addColorStop(0, "#fff"); light.addColorStop(0.13, color); light.addColorStop(0.3, `${color}88`); light.addColorStop(1, `${color}00`);
+  c.fillStyle = light; c.fillRect(0, 0, 64, 64);
+  if (ring) { c.strokeStyle = `${color}cc`; c.lineWidth = 2; c.beginPath(); c.arc(32, 32, 18, 0, Math.PI * 2); c.stroke(); }
+  return canvas;
+}
+function arrow(color) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 32;
+  const c = canvas.getContext("2d");
+  c.fillStyle = color; c.strokeStyle = "#050b14"; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(16, 3); c.lineTo(25, 28); c.lineTo(16, 22); c.lineTo(7, 28); c.closePath(); c.fill(); c.stroke();
+  return canvas;
+}
+
+export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
+  globalThis.CESIUM_BASE_URL = ASSETS;
+  const C = await import("./vendor/cesium/index.js");
+  const widget = new C.CesiumWidget(host, {
+    baseLayer: C.ImageryLayer.fromProviderAsync(C.TileMapServiceImageryProvider.fromUrl(C.buildModuleUrl("Assets/Textures/NaturalEarthII"))),
+    // No hosted Cesium service is used, so its logo does not belong here; the
+    // engine and the map are credited in the footer.
+    creditContainer: document.createElement("div"), orderIndependentTranslucency: false, requestRenderMode: true, maximumRenderTimeChange: Infinity, showRenderLoopErrors: false,
+    contextOptions: { webgl: { powerPreference: "high-performance" } },
+  });
+  const { scene, camera, clock } = widget;
+  const color = (css, alpha = 1) => C.Color.fromCssColorString(css).withAlpha(alpha);
+  const at = (lat, lon, height = 0) => C.Cartesian3.fromDegrees(lon, lat, height);
+  clock.shouldAnimate = false;
+  scene.globe.enableLighting = true;
+  scene.globe.baseColor = color("#0a1a2c");
+  scene.globe.nightFadeInDistance = 1e9;
+  scene.backgroundColor = color("#050b14");
+  scene.skyAtmosphere.hueShift = -0.04;
+  scene.screenSpaceCameraController.minimumZoomDistance = 250_000;
+  scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
+  scene.screenSpaceCameraController.enableTilt = false;
+  widget.resolutionScale = Math.min(globalThis.devicePixelRatio || 1, 1.5);
+  widget.imageryLayers.layerAdded.addEventListener(tint);
+  function tint(layer) { layer.brightness = 0.36; layer.saturation = 0.4; layer.contrast = 1.35; layer.hue = 0.05; }
+  if (widget.imageryLayers.length) tint(widget.imageryLayers.get(0));
+
+  // Points closer than a fifth of a degree add weight, not detail, at the
+  // heights this view allows.
+  const thin = path => path.filter((p, i) => {
+    if (i === 0 || i === path.length - 1) { path.last = p; return true; }
+    if (Math.hypot(p[0] - path.last[0], p[1] - path.last[1]) < 0.2) return false;
+    path.last = p; return true;
+  });
+  const lines = (paths, css, alpha, width) => {
+    const instances = paths.map(thin).filter(path => path.length > 1).map(path => new C.GeometryInstance({
+      geometry: new C.PolylineGeometry({ positions: path.map(([lon, lat]) => at(lat, lon, 6000)), width, arcType: C.ArcType.NONE, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }),
+    }));
+    scene.primitives.add(new C.Primitive({ geometryInstances: instances, asynchronous: false, allowPicking: false, appearance: new C.PolylineMaterialAppearance({ translucent: true, material: C.Material.fromType("Color", { color: color(css, alpha) }) }) }));
+  };
+  lines(outlines.coast, "#62e5ff", 0.7, 1.4);
+  lines(outlines.border, "#d9bd85", 0.55, 1);
+
+  const marks = new Map(), sprites = new Map(), entities = new Map();
+  const sprite = (layer, kind) => {
+    const key = `${layer}:${kind}`;
+    if (!sprites.has(key)) sprites.set(key, kind === "arrow" ? arrow(LAYER[layer].color) : glow(LAYER[layer].color, kind === "ring"));
+    return sprites.get(key);
+  };
+  const drop = key => { const old = marks.get(key); if (old) { for (const part of [old].flat()) scene.primitives.remove(part); marks.delete(key); } };
+  const draw = () => scene.requestRender();
+
+  function setEntities(layer, items) {
+    drop(layer);
+    for (const [id, e] of entities) if (e.layer === layer) entities.delete(id);
+    const placed = items.filter(e => e.lat !== null);
+    if (!placed.length) { draw(); return; }
+    const plane = layer === "aircraft" || layer === "military";
+    const group = scene.primitives.add(new C.BillboardCollection({ scene, blendOption: C.BlendOption.TRANSLUCENT }));
+    for (const e of placed) {
+      entities.set(e.id, e);
+      const kind = plane ? "arrow" : e.weight >= 0.7 ? "ring" : "glow";
+      group.add({
+        id: e.id, position: at(e.lat, e.lon, plane ? e.alt + 3000 : 12_000), image: sprite(layer, kind), imageId: `${layer}:${kind}`,
+        scale: plane ? 0.5 : 0.28 + e.weight * 0.75, rotation: plane && e.heading !== null ? -C.Math.toRadians(e.heading) : 0, alignedAxis: plane ? C.Cartesian3.UNIT_Z : C.Cartesian3.ZERO,
+        scaleByDistance: new C.NearFarScalar(1e6, 1.25, 4e7, 0.7),
+      });
+    }
+    marks.set(layer, group); draw();
+  }
+
+  function setGps(cells) {
+    drop("gps");
+    for (const [id, e] of entities) if (e.layer === "gps") entities.delete(id);
+    if (cells.length) {
+      for (const cell of cells) entities.set(cell.id, cell);
+      marks.set("gps", [["#ff3d6e", c => c.high], ["#ffb454", c => !c.high]].map(([css, wanted]) => [css, cells.filter(wanted)]).filter(([, group]) => group.length)
+        .map(([css, group]) => scene.primitives.add(new C.Primitive({ asynchronous: false,
+          geometryInstances: group.map(cell => new C.GeometryInstance({ id: cell.id,
+            geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.fromDegrees(cell.west, cell.south, cell.west + 2, cell.south + 2), height: 9000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) })),
+          appearance: new C.EllipsoidSurfaceAppearance({ aboveGround: true, flat: true, translucent: true, material: C.Material.fromType("Color", { color: color(css, 0.4) }) }) }))));
+    }
+    draw();
+  }
+
+  function setAurora(aurora) {
+    drop("aurora");
+    if (aurora?.cells.length) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 360; canvas.height = 181;
+      const c = canvas.getContext("2d");
+      for (const [lon, lat, chance] of aurora.cells) {
+        const strength = Math.min(1, chance / 70);
+        c.fillStyle = `rgba(${Math.round(60 + 150 * strength)},${Math.round(235 - 40 * strength)},${Math.round(150 + 70 * strength)},${0.12 + 0.6 * strength})`;
+        c.fillRect((lon + 180) % 360, 90 - lat, 1, 1);
+      }
+      marks.set("aurora", scene.primitives.add(new C.Primitive({ asynchronous: false, allowPicking: false,
+        geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 110_000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }),
+        // Marked translucent by hand: Cesium takes an image for opaque, and an
+        // opaque sky hides every border, aircraft and GPS cell below it.
+        appearance: new C.EllipsoidSurfaceAppearance({ flat: true, translucent: true,
+          material: new C.Material({ fabric: { type: "Image", uniforms: { image: canvas } }, translucent: true }) }) })));
+    }
+    draw();
+  }
+
+  // Satellites: SGP4 from the feed's own elements. A large shell is spread
+  // over frames so a full pass never blocks the page.
+  const shells = new Map();
+  let clockMs = Date.now();
+  function place(sat, ms, result) {
+    const date = new Date(ms), state = propagate(sat.rec, date), p = state?.position;
+    if (!p || !Number.isFinite(p.x)) return null;
+    const f = eciToEcf(p, gstime(date));
+    return C.Cartesian3.fromElements(f.x * 1000, f.y * 1000, f.z * 1000, result);
+  }
+  function setSatellites(layer, orbits) {
+    drop(layer); shells.delete(layer); showOrbit(null);
+    if (!orbits.length) { draw(); return 0; }
+    const small = orbits.length < 100, group = scene.primitives.add(new C.PointPrimitiveCollection());
+    const labels = small ? scene.primitives.add(new C.LabelCollection({ scene })) : null;
+    const sats = [];
+    for (const omm of orbits) {
+      let rec; try { rec = json2satrec(omm); } catch { continue; }
+      const sat = { rec, omm }, position = rec.error ? null : place(sat, clockMs);
+      if (!position) continue;
+      const id = `${layer}:${omm.NORAD_CAT_ID}`, main = small && /^(ISS \(ZARYA\)|CSS \(TIANHE\))$/.test(omm.OBJECT_NAME);
+      sat.id = id;
+      sat.point = group.add({ id, position, pixelSize: main ? 9 : small ? 5 : 1.8, color: color(LAYER[layer].color, small ? 1 : 0.8), outlineColor: color("#fff"), outlineWidth: main ? 2 : 0 });
+      if (main) sat.label = labels.add({ id, position, text: omm.OBJECT_NAME.startsWith("ISS") ? "ISS" : "Tiangong", font: "600 14px 'DM Sans', sans-serif", fillColor: color("#f3e3bd"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(12, -10) });
+      sats.push(sat);
+    }
+    const shell = { sats, next: 0 };
+    shells.set(layer, shell);
+    marks.set(layer, labels ? [group, labels] : group);
+    draw();
+    return sats.length;
+  }
+  const scratch = new C.Cartesian3();
+  function stepShells(count = 1500) {
+    for (const shell of shells.values()) {
+      for (let n = Math.min(count, shell.sats.length); n > 0; n--) {
+        const sat = shell.sats[shell.next = (shell.next + 1) % shell.sats.length], p = place(sat, clockMs, scratch);
+        sat.point.show = !!p;
+        if (p) { sat.point.position = p; if (sat.label) sat.label.position = p; }
+      }
+    }
+  }
+  let orbitLine = null;
+  function showOrbit(id) {
+    if (orbitLine) { scene.primitives.remove(orbitLine); orbitLine = null; }
+    const sat = [...shells.values()].flatMap(s => s.sats).find(s => s.id === id);
+    if (!sat) return;
+    const minutes = (2 * Math.PI) / sat.rec.no, positions = [];
+    // Held in the Earth's frame at this instant, so the ring closes.
+    const turn = gstime(new Date(clockMs));
+    for (let i = 0; i <= 120; i++) {
+      const p = propagate(sat.rec, new Date(clockMs + (i / 120) * minutes * 60_000))?.position;
+      if (p) { const f = eciToEcf(p, turn); positions.push(new C.Cartesian3(f.x * 1000, f.y * 1000, f.z * 1000)); }
+    }
+    orbitLine = scene.primitives.add(new C.PolylineCollection());
+    orbitLine.add({ positions, width: 2, material: C.Material.fromType("PolylineGlow", { color: color("#c5a66b", 0.9), glowPower: 0.25 }) });
+    draw();
+  }
+  function satellite(id) {
+    const sat = [...shells.values()].flatMap(s => s.sats).find(s => s.id === id), p = sat && place(sat, clockMs);
+    if (!p) return null;
+    const g = C.Cartographic.fromCartesian(p);
+    return { name: sat.omm.OBJECT_NAME, epoch: Date.parse(`${sat.omm.EPOCH}Z`), lat: C.Math.toDegrees(g.latitude), lon: C.Math.toDegrees(g.longitude), alt: g.height };
+  }
+
+  const handler = new C.ScreenSpaceEventHandler(scene.canvas);
+  handler.setInputAction(({ position }) => {
+    const hit = scene.pick(position, 12, 12);
+    onPick(typeof hit?.id === "string" ? hit.id : null);
+  }, C.ScreenSpaceEventType.LEFT_CLICK);
+  let touched = 0;
+  const touch = () => { touched = performance.now(); };
+  for (const type of ["pointerdown", "wheel"]) scene.canvas.addEventListener(type, touch, { passive: true });
+
+  let running = false, frame = 0, previous = 0, flying = false, held = false;
+  function tick(now) {
+    frame = 0;
+    if (!running) return;
+    const elapsed = Math.min(100, now - (previous || now)); previous = now;
+    if (shells.size) { stepShells(); draw(); }
+    // The idle world turns slowly. A touch, a flight or a chosen place stops it.
+    if (motion() && !flying && !held && now - touched > 8000) { camera.rotate(C.Cartesian3.UNIT_Z, -elapsed * 0.00002); draw(); }
+    onFrame?.(now);
+    frame = requestAnimationFrame(tick);
+  }
+  const overlay = new C.Cartesian2(), normal = new C.Cartesian3(), toCamera = new C.Cartesian3();
+
+  return {
+    setEntities, setGps, setAurora, setSatellites, showOrbit, satellite,
+    entity: id => entities.get(id) ?? null,
+    /** Move the sun, the shadow line and every satellite to this moment. */
+    setTime(ms, jump = false) {
+      clockMs = ms; clock.currentTime = C.JulianDate.fromDate(new Date(ms));
+      if (jump) stepShells(Infinity);
+      draw();
+    },
+    flyTo({ lat, lon, height = 4_200_000 }) {
+      held = true;
+      const seconds = motion() ? 2.6 : 0;
+      return new Promise(resolve => {
+        const done = () => { flying = false; draw(); resolve(); };
+        if (!seconds) { camera.setView({ destination: at(lat, lon, height) }); done(); return; }
+        flying = true;
+        camera.flyTo({ destination: at(lat, lon, height), duration: seconds, maximumHeight: Math.max(height, 11_000_000), easingFunction: C.EasingFunction.CUBIC_IN_OUT, complete: done, cancel: done });
+      });
+    },
+    stopFlight() { camera.cancelFlight(); },
+    home(lon = 0) { held = false; camera.cancelFlight(); camera.setView({ destination: at(18, lon, FAR) }); draw(); },
+    release() { held = false; },
+    centre() {
+      const g = camera.positionCartographic;
+      return { lat: C.Math.toDegrees(g.latitude), lon: C.Math.toDegrees(g.longitude), height: g.height };
+    },
+    /** Where a place is on screen, or null when it is behind the Earth. */
+    screen(lat, lon) {
+      const p = at(lat, lon, 12_000);
+      C.Cartesian3.normalize(p, normal); C.Cartesian3.subtract(camera.positionWC, p, toCamera);
+      if (C.Cartesian3.dot(normal, toCamera) <= 0) return null;
+      const w = C.SceneTransforms.worldToWindowCoordinates(scene, p, overlay);
+      return w ? { x: w.x, y: w.y } : null;
+    },
+    start() { if (running) return; running = true; previous = 0; widget.useDefaultRenderLoop = true; widget.resize(); draw(); frame = requestAnimationFrame(tick); },
+    stop() { running = false; cancelAnimationFrame(frame); camera.cancelFlight(); widget.useDefaultRenderLoop = false; },
+    onLost(callback) { scene.renderError.addEventListener(() => callback()); scene.canvas.addEventListener("webglcontextlost", () => callback()); },
+    ready: () => scene.globe.tilesLoaded,
+    draw,
+  };
+}

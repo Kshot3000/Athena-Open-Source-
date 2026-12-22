@@ -418,6 +418,8 @@ export function createOlympus(root, host) {
     if (!running()) return;
     const elapsed = Math.min(50, now - last);
     last = now;
+    // A full-screen view needs the graphics chip; the orbits wait under it.
+    if (document.querySelector("#world[open],#pulse[open]")) { frame = requestAnimationFrame(step); return; }
     look = blendLook(look, CORE_LOOKS[mood.state], 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const heard = look.voice ? host.soundLevel() : 0;

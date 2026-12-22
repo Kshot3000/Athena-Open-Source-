@@ -80,13 +80,21 @@ async function constellation(label, options, phone) {
 
   // Every screen opens over the constellation and closes back to it.
   for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], ["#nav-tools", "#tool-library-dialog", "#tool-library-close"],
-    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
+    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
     await page.click("#mobile-menu");
     await page.click(target);
     await page.waitForSelector(dialog + "[open]");
     await page.click(`${dialog} ${close}`.replace(/^(#\S+) (#\S+)$/, "$2"));
     assert.equal(await page.locator("dialog[open]").count(), 0);
     assert.equal(await page.isVisible("#olympus"), true);
+  }
+  // Asking for a view opens it, and closing it returns here.
+  for (const [words, dialog, close] of [["What's going on in the world?", "#world", "[data-w=close]"], ["last 30 days of solar power", "#pulse", "[data-pulse=close]"]]) {
+    await page.fill("#prompt", words);
+    await page.press("#prompt", "Enter");
+    await page.waitForSelector(dialog + "[open]");
+    await page.click(`${dialog} ${close}`);
+    assert.equal(await page.locator("dialog[open]").count(), 0);
   }
   await page.click("#mobile-menu");
   await page.waitForTimeout(400);
@@ -255,6 +263,9 @@ async function coreStates(label, options, phone) {
   for (let i = 0; i < 12; i++) { await page.waitForTimeout(90); levels.push(await page.$eval("#olympus", node => +node.style.getPropertyValue("--level"))); }
   assert.ok(Math.max(...levels) - Math.min(...levels) > .08, `the core follows the playing audio: ${levels}`);
   await shot("speaking");
+  // The clip is short, so play it again to have something to stop.
+  await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "standby");
+  await page.click("#messages >> text=/Listen|Replay/");
   await page.click("#read-aloud");
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "standby");
 

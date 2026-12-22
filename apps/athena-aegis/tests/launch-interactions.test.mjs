@@ -9,6 +9,7 @@ import { loadBriefDay, loadDismissed } from "../ui/athena-brief.mjs";
 import { loadNoticeSetting } from "../ui/reminder-notices.mjs";
 import { playClip, stopClip, observeAthenaClip } from "../ui/voice.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
+import { parseWorldRequest } from "../ui/world-brief.mjs";
 
 // Exercise the actual event handlers with a small set of UI and native
 // dependencies. No installed model, audio device or stored chat is used.
@@ -47,7 +48,7 @@ test("loading queue sends once and never sends a different draft or session",()=
     let active=thread;
     const state={busy:false,model:{state:"starting"},pendingSend:{thread,draft:"first"}};
     const el={send:{},cancel:{},prompt:{value:"first"},clear:{},find:{}};
-    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},document:{hidden:false},parseReminderCommand,parseMemoryCommand,sendComposerMessage:()=>sent.push(el.prompt.value)},
+    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},document:{hidden:false},parseReminderCommand,parseMemoryCommand,parseWorldRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
       section("const modelLoading=","function renderPersona(")+
       section("function flushPendingSend(","async function refreshStatus(")+
       section("function matchOwnerTool","async function sendMessage(")+
@@ -71,7 +72,7 @@ test("loading queue sends once and never sends a different draft or session",()=
 test("Ask matches Enter offline: local commands and edits reach the handler, ordinary chat waits for Qwen",()=>{
   const state={busy:false,model:{state:"error"},pendingSend:false,editing:null};
   const el={send:{},cancel:{},prompt:{value:""},clear:{},find:{}};
-  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},parseReminderCommand,parseMemoryCommand},
+  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},parseReminderCommand,parseMemoryCommand,parseWorldRequest},
     section("const modelLoading=","function renderPersona(")+
     section("function matchOwnerTool","async function sendMessage(")+"return {renderComposer}");
   const ask=(model,draft,editing=null,busy=false)=>{
@@ -81,6 +82,7 @@ test("Ask matches Enter offline: local commands and edits reach the handler, ord
   assert.equal(ask("error","Ordinary chat"),false);
   assert.equal(ask("error","Remember that I prefer short updates."),true);
   assert.equal(ask("error","Remind me in 20 minutes to review the checklist."),true);
+  assert.equal(ask("error","What's going on in the world?"),true,"the globe needs no model");
   assert.equal(ask("starting","Ordinary chat"),true,"a loading model queues a plain send");
   assert.equal(ask("ready","Ordinary chat"),true);
   // An edit cannot queue, but the button must reach submitPrompt so the
