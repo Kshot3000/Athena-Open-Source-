@@ -1,6 +1,6 @@
 // What her face feels as she works and speaks. Pure logic. Two other heads were
-// drawn from this and taken out again (owner, 2026-12-22); her face is the one
-// statue.mjs gathers from her painting until he has chosen a new one.
+// drawn from this and taken out again; her face is the one the owner chose on
+// 2026-12-22, her own painting in one blue light, and statue.mjs draws it.
 
 /** What her face can do, each from 0 to 1. */
 export const EXPRESSIONS = Object.freeze(["lids", "open", "wide", "round", "smile", "lift", "frown", "care"]);

@@ -652,3 +652,10 @@ the licenses recorded in `athena/models.json`.
   https://github.com/stalwartlabs/mail-parser (Apache-2.0 or MIT)
 - Use: Rust libraries compiled into the app for reading mail, sending it, and
   taking a letter apart.
+
+## Real-ESRGAN (a tool, not included)
+
+- Source: https://github.com/xinntao/Real-ESRGAN (BSD-3-Clause)
+- Use: `apps/athena-aegis/release/derive_athena_face.py` ran it once on Athena's
+  own artwork to make `ui/assets/goddess/athena-face.webp`, a finer picture of
+  her head. Neither the model nor its code is part of the app.

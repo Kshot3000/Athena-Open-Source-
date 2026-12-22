@@ -176,6 +176,24 @@ reminder | wake me up at 6:30
 reminder | what's on my list today
 reminder | delete all my reminders
 
+# Routines: what she does by herself
+routine | every weekday at 7:30 tell me the weather, my calendar and the news
+routine | catch me up every morning
+routine | tell me the weather every day at 7
+routine | remind me every day at 8 to take my pills
+routine | Remind me to take out the trash every Monday night
+routine | wake me up every weekday at 6:30
+routine | set a daily alarm for 7am
+routine | every night at 9 show me what's in the sky tonight
+routine | what are my routines
+routine | cancel my morning routine
+routine | run my morning routine
+routine | stop reminding me to take my pills
+chat | what's a good morning routine
+chat | give me a workout routine for beginners
+chat | why do I wake up every morning at 3
+chat | is it bad to drink coffee every day
+
 # Memory
 memory | remember that my wife's birthday is June 4
 memory | remember I'm allergic to peanuts
