@@ -216,6 +216,14 @@ MX = json.dumps({"data": [
      "user": {"name": "Never Read", "username": "never-read"},
      "hosts": [{"name": "Never Read"}],
      "pictures": {"large": "https://example.invalid/x.jpg"}}]})
+GN = ('<?xml version="1.0" encoding="UTF-8"?>'
+      '<rss version="2.0"><channel><title>Feed</title>'
+      '<item><title>A Google News headline</title>'
+      '<link>https://news.google.com/rss/articles/CBMgn</link>'
+      '<pubDate>Sun, 20 Dec 2026 08:00:00 GMT</pubDate>'
+      '<description><a href="https://news.google.com/rss/articles/'
+      'CBMgn">A news snippet.</a></description></item>'
+      '</channel></rss>')
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "arxiv": AX, "crossref": CR, "europepmc": EP,
             "stackoverflow": SO, "plos": PL, "hal": HA,
@@ -226,7 +234,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
             "dataverse": DV, "edgar": ED, "govuk": GOV,
-            "wordpress": WPP, "mixcloud": MX}
+            "wordpress": WPP, "mixcloud": MX, "googlenews": GN}
 
 
 def good_fetchers(calls):
@@ -253,7 +261,7 @@ class TestCollectAll(unittest.TestCase):
              "ClinicalTrials.gov", "Crossref", "DOAJ", "DataCite",
              "Dryad",
              "Europe PMC", "Federal Register", "GOV.UK", "GitHub",
-             "GitLab", "HAL",
+             "GitLab", "Google News", "HAL",
              "Hacker News", "Harvard Dataverse", "Hugging Face",
              "INSPIRE",
              "Internet Archive", "Maven Central", "Mixcloud",
@@ -264,7 +272,7 @@ class TestCollectAll(unittest.TestCase):
              "Stack Overflow", "Wikipedia", "WordPress Plugins",
              "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 33)
+        self.assertEqual(len(items), 34)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -276,7 +284,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 32)
+        self.assertEqual(len(items), 33)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -285,7 +293,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 32)
+        self.assertEqual(len(items), 33)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
