@@ -104,7 +104,7 @@ molecule | what does a water molecule look like
 molecule | let me see ibuprofen in 3d
 molecule/chat | why does chili pepper burn
 molecule/chat | what is penicillin made of
-molecule | what makes chocolate make me happy, show me the molecule
+molecule/chat | what makes chocolate make me happy, show me the molecule
 
 # Music
 music | play some music
@@ -203,7 +203,9 @@ chat | hi
 chat | Good morning Athena
 chat | how are you
 chat | who are you
-chat | what can you do
+help | what can you do
+help | how can you help me?
+chat | help me with my homework
 chat | thank you
 quick | tell me a joke
 chat | I'm feeling down today

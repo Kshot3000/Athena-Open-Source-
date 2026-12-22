@@ -128,6 +128,7 @@ import { createHome } from "./home-control.mjs";
 import { createHomeView } from "./home-view.mjs";
 import { parseHomeRequest } from "./home.mjs";
 import { parseScreenName } from "./screen-names.mjs";
+import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
 import { createAddonsView } from "./addons-view.mjs";
@@ -1764,12 +1765,17 @@ async function runModelActionFromUi(action,targetId){
   // this handler passes live state, never the rendered row. A refusal
   // is reported with its reason; an execution refreshes the status.
   if(state.busy){const notice="Stop the current Qwen response before changing models.";info(notice);return notice;}
+  // The Studio, a long job or the Workshop would lose the step she is on.
+  if(jobThinking||state.recapping){const notice="She is working on something. Let her finish, or stop it, before changing models.";info(notice);return notice;}
   if(state.startingModel){const notice="Qwen is already loading.";info(notice);return notice;}
   const activeModelId=activeModelIdFor(state.registry,state.model.model);
   let plan;
-  try{
-    plan=await runModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId,action,targetId});
-  }catch(error){const notice=String(error?.message||error);info(notice);return notice;}
+  // A big brain takes a while to load; a question asked meanwhile waits for it.
+  const running=runModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId,action,targetId});
+  if(action==="select"){state.startingModel=true;state.preparedFor="";clearTimeout(state.poll);renderStatus();}
+  try{plan=await running;}
+  catch(error){const notice=String(error?.message||error);info(notice);return notice;}
+  finally{if(action==="select"){state.startingModel=false;renderStatus();void refreshStatus(true);}}
   if(!plan.ok){info(plan.reason);renderModels();return plan.reason;}
   if(plan.action==="select"&&plan.result) state.model=plan.result;
   if(plan.action==="select"&&state.model.state==="not_installed"&&state.model.description) info(state.model.description);
@@ -3481,7 +3487,7 @@ function renderQuickReplies(){
 }
 async function restartForPhotos(){
   if(state.model.state!=="ready")return;
-  if(answering()){info("Her photo file is ready. She can look at photos the next time you open Athena.");return;}
+  if(answering()||jobThinking||state.recapping){info("Her photo file is ready. She can look at photos the next time you open Athena.");return;}
   info("Her photo file is ready. She is starting again so she can use it.");
   try{await stopQwen();state.model={...state.model,state:"not_installed"};}catch(error){info(String(error));return;}
   await startModel();
@@ -3646,6 +3652,9 @@ async function sendMessage(options={}){
   const translateRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseTranslateRequest(content):null;
   if(translateRequest){const lt=current();if(lt){handleTranslateRequest(translateRequest,content,lt,options);return;}}
   if(meetingRequest&&(!meetingRequest.ask||state.model.state==="ready"&&!state.recapping)){const gt=current();if(gt){handleMeetingRequest(meetingRequest,content,gt,options);return;}}
+  // What most people ask first, answered at once and only with what is here.
+  const helpAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseHelpRequest(content):null;
+  if(helpAsked){const ht=current();if(ht){answerLocally(ht,content,helpReply(READY_TOOLS,{child:childHere}),undefined,options);return;}}
   // A screen asked for by its name. Her model can open only some of them.
   const screenAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenName(content,READY_TOOLS):null;
   if(screenAsked){const st=current(),button=$(screenAsked.target);if(st&&button&&!button.disabled&&!button.hidden){answerLocally(st,content,`${screenAsked.name} is open.`,undefined,options);button.click();return;}}
@@ -4109,6 +4118,8 @@ let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
   if(parsePackRequest(content,knownPacks))return true;
+  const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
+  if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
     ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());

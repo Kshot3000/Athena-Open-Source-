@@ -50,6 +50,7 @@ export function parseSiteRequest(content) {
   const verb = "(?:book|reserve|order|buy|purchase|fill (?:in|out)|sign (?:me )?up|register|apply|return|cancel|renew|compare|find|look up|search|check|add|get|see|use|go to|open|visit|log ?in|schedule|rent|download|track|post|submit)";
   // Reading one page and saying what is on it needs no window: she fetches it.
   if (unique.length === 1 && /\b(?:and|then) (?:tell|read|summari[sz]e|explain|say|show|give) (?:me|it|us|that|the)\b|\bwhat (?:it|the page) says\b/i.test(bare) && !/\b(?:book|reserve|order|buy|fill|sign up|register|compare|cheapest|lowest)\b/i.test(bare)) return null;
+  if (named) return { action: "start", task: bare, sites: unique };
   if (unique.length && new RegExp(`^${LEAD}${verb}\\b`, "i").test(bare) && (new RegExp(`\\b(?:on|at|from|with|using|via|to|use|visit|open|between)\\s+(?:the )?(?:site |website )?${DOMAIN}`, "i").test(bare) || /^\S*(?:use|visit|open)\b/i.test(bare))) {
     // "Open cnn.com" alone is one page, not a task.
     return new RegExp(`^${LEAD}(?:open|visit|go to|use|see) ${DOMAIN}$`, "i").test(bare) ? { action: "start", task: "", sites: unique } : { action: "start", task: bare, sites: unique };
