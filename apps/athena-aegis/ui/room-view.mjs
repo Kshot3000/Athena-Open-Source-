@@ -9,7 +9,8 @@ import { steady } from "./hand-source.mjs";
 import { CORE_LOOKS, blendLook } from "./olympus-state.mjs";
 import { SIZES, TROUBLE, roomAnswer, sizeById } from "./room-source.mjs";
 import { createTracker, createTurns, floorAt, lensOf, levelTurn, project, pyramid, turnOf } from "./room-track.mjs";
-import { STATUE, createStatue, headPose, statuePose } from "./statue.mjs";
+import { toneOf } from "./athena-head.mjs";
+import { STATUE, createStatue, gestureOf, headPose, statuePose } from "./statue.mjs";
 
 const SMALL = 320;        // long side of the picture the tracker reads
 const LATE = 60;          // milliseconds from the moment a frame is taken to when it can be drawn, where the device does not say
@@ -34,7 +35,7 @@ export function createRoom(root, host) {
   }
   async function start() {
     stop(); const mine = ++turn; ui.start.disabled = true; ui.words.textContent = "Starting the camera…"; host.claimCamera();
-    const turns = createTurns(), mineRun = run = { live: false, turns, stream: null, frame: 0, spot: null, form: 0, grow: 1, tracker: null, sound: 0, met: 0, facing: null, fresh: true, taken: 0, smooth: [0, 1, 2].map(() => steady(1.6, 5)), pose: null, words: "", until: 0,
+    const turns = createTurns(), mineRun = run = { live: false, turns, stream: null, frame: 0, spot: null, form: 0, grow: 1, tracker: null, sound: 0, met: 0, facing: null, fresh: true, taken: 0, smooth: [0, 1, 2].map(() => steady(1.6, 5)), pose: null, words: "", until: 0, noted: 0, face: headPose({}), arms: [0, 0], tone: 0,
       sense: e => { if (e.beta !== null && e.gamma !== null) turns.add(turnOf(e.alpha, e.beta, e.gamma, window.screen.orientation?.angle ?? 0), e.timeStamp || window.performance.now()); } };
     window.addEventListener("deviceorientation", mineRun.sense);
     try {
@@ -42,7 +43,7 @@ export function createRoom(root, host) {
       const stream = await window.navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
       if (mine !== turn) { for (const track of stream.getTracks()) track.stop(); return; }
       mineRun.stream = stream; ui.video.srcObject = stream; for (const track of stream.getVideoTracks()) track.onended = () => { if (mine === turn) stop("The camera was disconnected."); };
-      await ui.video.play(); making ??= createStatue(ui.her, host.painting, host.phone ? { stars: 18000, detail: 0.6 } : {}); statue = await making; if (mine !== turn) return;
+      await ui.video.play(); making ??= createStatue(ui.her, host.painting, host.phone ? { stars: 18000, detail: 0.6, strands: 1500 } : {}); statue = await making; if (mine !== turn) return;
       if (!statue || statue.lost) { making = null; stop("This device could not draw her here."); return; }
     } catch (error) { if (mine === turn) stop(TROUBLE[error?.name] ?? "The camera could not start on this device."); return; }
     mineRun.live = true; mineRun.met = window.performance.now(); say(hint()); mark(); ui.words.textContent = "";
@@ -70,7 +71,7 @@ export function createRoom(root, host) {
     look = blendLook(look, CORE_LOOKS[mood.state] ?? CORE_LOOKS.standby, 1 - Math.exp(-passed * 5)); const heard = look.voice ? host.soundLevel() : 0; run.sound += (heard - run.sound) * (1 - Math.exp(-passed * 1000 / (heard > run.sound ? 40 : 160)));
     if (ui.glow.width !== wide || ui.glow.height !== tall) { ui.glow.width = wide; ui.glow.height = tall; } pen.clearRect(0, 0, wide, tall); const colour = look.color.map(n => Math.round(n * 255)).join(","), span = size.tall * run.grow;
     if (!run.spot) {
-      const aim = floorAt(screen, run.pose, wide / 2, tall * 0.62, size.id === "small" ? 2 : 6); ui.her.hidden = true; if (!aim) { say(`Point the camera down at the ${size.spot}.`); return; } say(hint());
+      const aim = floorAt(screen, run.pose, wide / 2, tall * 0.62, size.id === "small" ? 2 : 6); ui.her.hidden = true; if (now > run.noted) say(aim ? hint() : `Point the camera down at the ${size.spot}.`); if (!aim) return;
       for (const [r, a] of [[0.22, 0.9], [0.13, 0.5]]) { const line = ring(screen, aim, r * span * (moving ? 1 + 0.04 * Math.sin(seconds * 3) : 1)); if (line) { trace(line); pen.lineWidth = 2.5; pen.strokeStyle = `rgba(${colour},${a})`; pen.shadowColor = `rgb(${colour})`; pen.shadowBlur = 14; pen.stroke(); pen.shadowBlur = 0; } } return;
     }
     run.form = moving ? Math.min(1, run.form + passed / GATHER) : 1; const wake = run.form, energy = 0.22 + look.level + run.sound * look.voice;
@@ -84,8 +85,13 @@ export function createRoom(root, host) {
     const roomy = wake < 1, w = roomy ? wide : Math.min(wide * 1.5, Math.ceil(whole * 1.02 / 64) * 64), h = roomy ? tall : Math.min(tall * 1.5, Math.ceil(whole * 1.14 / 64) * 64), below = roomy ? tall - foot.y : Math.min(h * 0.5, whole * 0.07), left = roomy ? 0 : foot.x - w / 2, top = roomy ? 0 : foot.y - (h - below);
     ui.her.hidden = false; Object.assign(ui.her.style, { width: `${w}px`, height: `${h}px`, left: `${left}px`, top: `${top}px`, transformOrigin: `${foot.x - left}px ${foot.y - top}px`, transform: `rotate(${lean.toFixed(4)}rad)` }); run.box = { w, h, left, top, foot, lean };
     const middle = { x: foot.x - left, y: foot.y - top - whole * (STAND - 0.5) }, speaking = mood.state === "speaking", stand = statuePose({ seconds: moving ? seconds : 0, turn: Math.max(-1, Math.min(1, away)) * 0.5, lift: 0.1 * up });
+    // Her eyes find the owner first, then her head; her hands follow her voice.
+    const { face, arms } = run, next = headPose({ seconds: moving ? seconds : 0, toward: { x: 0, y: up }, listening: mood.state === "listening", thinking: mood.state === "thinking" }), slow = 1 - Math.exp(-passed / 0.33), quick = 1 - Math.exp(-passed / 0.09), lifted = gestureOf({ seconds, voice: speaking ? run.sound : 0, state: mood.state });
+    for (const key of ["yaw", "pitch", "roll"]) face[key] += (next[key] - face[key]) * slow;
+    for (const axis of ["x", "y"]) face.gaze[axis] += (next.gaze[axis] - face.gaze[axis]) * quick;
+    face.lids = mood.state === "error" ? 0 : next.lids; run.tone += (toneOf(host.saying()) - run.tone) * slow; for (const side of [0, 1]) arms[side] += (lifted[side] - arms[side]) * (1 - Math.exp(-passed / 0.52));
     statue.hear(run.sound, passed); statue.draw({ width: w, height: h, middle, tall: whole, star: { x: middle.x, y: middle.y - whole * (0.5 - STATUE.heart[1]) }, pose: stand, light: { x: -0.5, y: 0.6 }, seconds, look, energy, fade: [1.2, 1.3], form: wake,
-      face: headPose({ seconds: moving ? seconds : 0, toward: { x: 0, y: -up }, listening: mood.state === "listening", thinking: mood.state === "thinking" }), voice: speaking ? run.sound : 0, sharpness: host.phone ? 0.8 : 1, glowing: true });
+      face, arms, tone: run.tone, state: mood.state, voice: speaking ? run.sound : 0, sharpness: host.phone ? 0.8 : 1, glowing: true });
     const words = mood.state === "aegis" || mood.state === "error" ? `${mood.label}. Close this view to see it.` : host.saying() || (mood.state === "standby" ? "" : mood.label); if (words) { run.words = words; run.until = now + 2500; } const shown = now < run.until ? run.words : ""; if (ui.caption.textContent !== shown) ui.caption.textContent = shown;
   }
   function step(now) {
@@ -114,7 +120,7 @@ export function createRoom(root, host) {
     if (mine === turn) { say(note); mark(); }
   }
 
-  ui.start.addEventListener("click", () => void start()); ui.shot.addEventListener("click", () => void shoot()); ui.talk.addEventListener("click", () => { const trouble = host.talk(); if (trouble) say(trouble); }); ui.close.addEventListener("click", () => root.close());
+  ui.start.addEventListener("click", () => void start()); ui.shot.addEventListener("click", () => void shoot()); ui.talk.addEventListener("click", () => { const trouble = host.talk(); if (trouble) { if (run) run.noted = window.performance.now() + 5000; say(trouble); } }); ui.close.addEventListener("click", () => root.close());
   root.addEventListener("close", () => { stop(); fingers.clear(); }); document.addEventListener("visibilitychange", () => { if (document.hidden && run) stop("The camera stopped because the app was hidden."); });
   /** Opens on the question. Returns the words that stay in the conversation. */
   function open(request = {}) { if (request.size) resize(request.size); if (!root.open) root.showModal(); if (!run) stop(); return roomAnswer({ size: size.id }); }
