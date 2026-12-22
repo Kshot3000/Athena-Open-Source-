@@ -58,6 +58,9 @@ pub fn find(id: &str) -> Option<usize> {
 }
 
 pub fn active() -> &'static PcModel {
+    // PROFILE-1: a child always gets the bundled 4B. The makers of the largest
+    // brains do not mean them for anyone under 18.
+    if super::profiles::child() { return &PC_MODELS[0]; }
     &PC_MODELS[ACTIVE.load(Ordering::SeqCst).min(PC_MODELS.len() - 1)]
 }
 

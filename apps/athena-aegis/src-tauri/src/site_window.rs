@@ -91,7 +91,7 @@ pub async fn site_open(app: AppHandle, window: WebviewWindow, url: String) -> Re
         open.navigate(url).map_err(|error| error.to_string())?;
         return open.show().map_err(|error| error.to_string());
     }
-    let (follow, profile) = (app.clone(), app.path().app_local_data_dir().map_err(|error| error.to_string())?.join(PROFILE));
+    let (follow, profile) = (app.clone(), app.path().app_local_data_dir().map_err(|error| error.to_string())?.join(crate::profiles::own(PROFILE)));
     WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::External(url))
         .title("Athena is using this website")
         .inner_size(1120.0, 820.0)
@@ -132,12 +132,15 @@ pub fn site_show(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
     open.show().map_err(|error| error.to_string())?;
     open.set_focus().map_err(|error| error.to_string())
 }
+/// PROFILE-1: another person takes over; the page goes, its sign-ins stay with
+/// the one who made them.
+pub fn put_away(app: &AppHandle) { if let Ok(open) = site(app) { let _ = open.destroy(); } }
 /// Close the window. `forget` also clears its cookies and sign-ins.
 #[tauri::command]
 pub async fn site_close(app: AppHandle, window: WebviewWindow, forget: bool) -> Result<(), String> {
     only_main(&window)?;
     let Ok(open) = site(&app) else {
-        let profile = app.path().app_local_data_dir().map_err(|error| error.to_string())?.join(PROFILE);
+        let profile = app.path().app_local_data_dir().map_err(|error| error.to_string())?.join(crate::profiles::own(PROFILE));
         if !forget { return Ok(()); }
         return match std::fs::remove_dir_all(profile) {
             Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err("Its cookies are still in use. Close Athena, open her again and try once more.".into()),
