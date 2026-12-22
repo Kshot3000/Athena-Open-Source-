@@ -189,7 +189,7 @@ export function parseAircraft(text, layer) {
     const flight = clean(a.flight, 12), type = clean(a.t, 8), feet = a.alt_baro === "ground" ? 0 : number(a.alt_baro) ?? number(a.alt_geom), knots = number(a.gs);
     return [{
       id: `${layer}:${hex}`, layer, title: [flight || hex.toUpperCase(), type].filter(Boolean).join(", "), lat, lon, alt: (feet ?? 0) * 0.3048,
-      heading: number(a.track), time: now === null ? null : now - age * 1000, weight: 0.3, accuracy: accuracyOf(a),
+      heading: number(a.track), speed: knots === null ? null : knots * 0.514444, time: now === null ? null : now - age * 1000, weight: 0.3, accuracy: accuracyOf(a),
       facts: [feet === 0 ? "On the ground" : feet === null ? "Altitude not reported" : `${feet.toLocaleString("en-US")} ft`, ...(knots !== null ? [`${Math.round(knots)} knots`] : [])],
       source: "adsb.lol", url: "",
     }];

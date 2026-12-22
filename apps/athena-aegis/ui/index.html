@@ -232,6 +232,7 @@
   <footer class="w-time">
     <button type="button" data-w="play" aria-pressed="false">Replay</button>
     <label class="sr-only" for="world-speed">Replay speed</label><select id="world-speed" data-w="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <label class="sr-only" for="world-look">Look of the globe</label><select id="world-look" data-w="look"><option value="natural" selected>Natural</option><option value="night">Night vision</option><option value="thermal">Thermal look</option></select>
     <label class="sr-only" for="world-time">Past seven days</label><input id="world-time" type="range" data-w="time" min="-168" max="0" step="0.25" value="0">
     <output data-w="time-label" for="world-time">Live</output><button type="button" data-w="now" hidden>Back to live</button>
     <span class="w-status" data-w="status" role="status"></span><span class="w-credits">Globe: CesiumJS. Map: Natural Earth. Close-ups: EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2016 &amp; 2017</span>

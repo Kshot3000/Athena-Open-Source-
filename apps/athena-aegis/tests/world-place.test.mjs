@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { coordinates, countryAt, countryShapes, distanceKm, eventsIn, eventsNear, localTime, nearestCountry, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, townOf, whereIs } from "../ui/world-place.mjs";
+import { ahead, coordinates, countryAt, countryShapes, distanceKm, eventsIn, eventsNear, localTime, nearestCountry, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, quakeScript, quakesNear, townOf, whereIs } from "../ui/world-place.mjs";
 import { firstSentences } from "../ui/world-brief.mjs";
 import { spokenCountry } from "../ui/world-places.mjs";
 
@@ -93,4 +93,23 @@ test("a whole country lists what happened inside it, heaviest first", () => {
   const found = eventsIn([event("small", "quakes", 41.9, 12.6, 1, 1), event("big", "disasters", 44.5, 11.3, 9, 6), event("abroad", "quakes", 48.8, 2.3, 9, 1), event("old", "quakes", 41.9, 12.6, 9, 8)], shapes, "Italy", now);
   assert.deepEqual(found.map(e => [e.entity.id, e.km]), [["big", null], ["small", null]]);
   assert.doesNotMatch(placeScript({ title: "Italy", country: "Italy", events: found }, now), /kilometres/);
+});
+
+test("a moving aircraft is carried forward along its heading, two minutes at most", () => {
+  const plane = { lat: 0, lon: 179.9, heading: 90, speed: 250, time: now };
+  const minute = ahead(plane, now + 60_000);
+  assert.ok(Math.abs(distanceKm(plane, minute) - 15) < 0.1);
+  assert.ok(minute.lon < -179.9, "it crosses 180 degrees");
+  assert.deepEqual(ahead(plane, now + 3_600_000), ahead(plane, now + 120_000));
+  assert.deepEqual(ahead({ ...plane, heading: null }, now + 60_000), { lat: 0, lon: 179.9 });
+});
+
+test("earthquakes near a place are counted from the feed, strongest first", () => {
+  const quake = (id, mag, lat, lon, hours) => ({ id, layer: "quakes", mag, place: "10 km S of Testville", lat, lon, time: now - hours * H });
+  const all = [quake("weak", 4.5, 36, 140, 5), quake("strong", 5.5, 35, 139, 20), quake("older", 6, 35, 139, 40), quake("far", 7, 10, 10, 2)], point = { lat: 35.7, lon: 139.7 };
+  const today = quakesNear(all, { point, shapes, whole: null }, 24, now);
+  assert.deepEqual(today.map(q => q.entity.id), ["strong", "weak"]);
+  assert.equal(quakeScript({ title: "Tokyo", whole: null, hours: 24, found: today }, now), "USGS lists 2 earthquakes within 500 kilometres of Tokyo in the last 24 hours. The strongest was magnitude 5.5, 20 hours ago, 10 kilometres south of Testville.");
+  assert.deepEqual(quakesNear(all, { point, shapes, whole: "Japan" }, 168, now).map(q => q.entity.id), ["older", "strong", "weak"]);
+  assert.match(quakeScript({ title: "Tokyo", whole: null, hours: 24, found: [] }, now), /^USGS lists no earthquakes/);
 });
