@@ -88,7 +88,7 @@ void main(){
  from.y+=bell(vec2((ax-110.)/46.,(p.y-745.)/48.))*smile*5.;
  float u=(from.x-${MOUTH[0]}.)/${MOUTH[2]}.,seam=${MOUTH[1]}.+3.5*u*u-1.5*cos(u*6.)*step(abs(u),1.),arch=pow(max(0.,1.-u*u),.7);
  // The jaw comes down with the real loudness of her voice.
- float gap=open_*40.*arch,below=from.y-seam,jaw=open_*40.*mix(exp(-pow(x/150.,4.)),arch,exp(-max(0.,below-gap)/26.));
+ float gap=open_*62.*arch,below=from.y-seam,jaw=open_*62.*mix(exp(-pow(x/150.,4.)),arch,exp(-max(0.,below-gap)/26.));
  float inside=0.;
  if(below>-gap*.18&&below<gap*.82&&gap>.6){inside=smoothstep(0.,2.,min(below+gap*.18,gap*.82-below));}
  if(below>0.)from.y-=min(below,jaw*.82*(1.-smoothstep(905.,985.,p.y)));
@@ -113,7 +113,8 @@ void main(){
  // Toward the sides her skin thins to clear light, with her stars showing in it.
  float aside=smoothstep(88.,205.,length((p-vec2(622.,680.))*vec2(1.+.42*smoothstep(690.,930.,p.y),.70)))*skin*(1.-ball);
  float soft=mix(tone*(.34+.72*up),(tone*1.18-.12)*(.50+.62*up)*(1.-.32*aside)+.05*fill,skin);
- vec3 deep=mix(vec3(.006,.040,.095),tint*.10,.4),mid=mix(tint,vec3(.05,.46,.82),.62)*.74,high=mix(tint,vec3(.80,.97,1.),.72);
+ // Her skin stays blue light even when her mood is gold or white, never marble.
+ vec3 own=mix(tint,vec3(.34,.86,1.),.6),deep=mix(vec3(.006,.040,.095),own*.10,.4),mid=mix(own,vec3(.05,.46,.82),.62)*.74,high=mix(own,vec3(.80,.97,1.),.72);
  vec3 c=mix(deep,mid,smoothstep(.08,.50,soft));c=mix(c,high,smoothstep(.34,.86,soft)*.97);
  c+=mid*under*(.10+.45*energy)+mix(tint,WHITE,.35)*rim*mix(.35,.62,skin)*(.8+.6*energy);
  // Light from inside her: strongest where her face is fullest, slowly breathing.
