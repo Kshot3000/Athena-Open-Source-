@@ -92,7 +92,13 @@ render or speak.
   WebVTT / SubRip (SRT) / JSON / plain timestamped transcripts are indexed with
   every segment Aegis-screened at the door, moments are findable by
   exact timestamp, and a deterministic extractive condense returns
-  lines that were actually said. Decoding a video/call recording
+  lines that were actually said. The app reads the same shapes
+  (JARVIS-WATCH-APP-1, `ui/transcript-watch.mjs`): **Add text**
+  recognises a timed transcript, and the owner asks a question or
+  gives a time, reviews the screened lines with their timestamps,
+  and adds them to the draft. Choosing lines is word matching, not a
+  model; whether the local model cites the times well is not yet
+  measured. Decoding a video/call recording
   into such a transcript (vision + audio transcription) does not
   exist yet, and no coaching claim is made on top of the index.
 - **Teach-once is unbuilt.** The playbook substrate exists; the

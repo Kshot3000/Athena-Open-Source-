@@ -375,9 +375,14 @@
 </dialog>
 <dialog id="document-dialog" class="about-dialog document-dialog" aria-labelledby="document-title">
   <h2 id="document-title">Add a document excerpt</h2>
-  <p>Choose a local text file or paste a passage. Review the numbered lines before adding them to your draft.</p>
-  <label for="document-file">Text file (UTF-8, up to 512 KB)</label><input id="document-file" type="file" accept=".txt,.md,.csv,.json,.log,.py,.js,.rs,text/plain,text/csv">
+  <p>Choose a local text file or paste a passage. Review the numbered lines before adding them to your draft. A call or video transcript (.vtt, .srt) can be asked about by time.</p>
+  <label for="document-file">Text file (UTF-8, up to 512 KB)</label><input id="document-file" type="file" accept=".txt,.md,.csv,.json,.log,.py,.js,.rs,.vtt,.srt,text/plain,text/csv,text/vtt">
   <label for="document-text">Source text</label><textarea id="document-text" rows="4" maxlength="524288"></textarea>
+  <section id="transcript-panel" aria-label="Ask this transcript" hidden>
+    <p id="transcript-summary"></p>
+    <label for="transcript-question">Ask about this recording</label><input id="transcript-question" type="text" maxlength="300" autocomplete="off" placeholder="A question, or a time such as 12:40">
+    <div class="skill-actions"><button type="button" id="transcript-find">Find the moments</button><button type="button" id="transcript-key">Key lines</button></div>
+  </section>
   <label for="document-first">Start at line</label><input id="document-first" type="number" value="1" min="1" step="1">
   <pre id="document-preview" tabindex="0" aria-label="Excerpt to add"></pre>
   <div class="skill-actions" aria-label="Excerpt navigation"><button type="button" id="document-restart" disabled>First passage</button><button type="button" id="document-previous" disabled>Previous passage</button><button type="button" id="document-next" disabled>Next passage</button></div>

@@ -476,6 +476,7 @@ body.mode-athena .workspace-body.has-messages .hero{position:sticky;top:0;z-inde
 .document-dialog textarea,.document-dialog input {display:block;max-width:100%;font:inherit;color:inherit;}
 .document-dialog textarea,.document-dialog input[type=number],.document-dialog pre {background:#0c131f;color:#e2e9f1;border:1px solid #657182;border-radius:5px;padding:6px;}
 .document-dialog textarea {width:100%;}
+.document-dialog #transcript-question {width:100%;box-sizing:border-box;min-height:44px;background:#0c131f;color:#e2e9f1;border:1px solid #657182;border-radius:5px;padding:6px;margin-bottom:8px;}
 .document-dialog pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:18vh;overflow:auto;}
 .document-dialog button:disabled {opacity:.65;}
 
