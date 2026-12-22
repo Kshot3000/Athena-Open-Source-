@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-each of the thirty-three collectors, exactly one request each), the
+each of the thirty-five collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -224,6 +224,15 @@ GN = ('<?xml version="1.0" encoding="UTF-8"?>'
       '<description><a href="https://news.google.com/rss/articles/'
       'CBMgn">A news snippet.</a></description></item>'
       '</channel></rss>')
+PT = json.dumps({"total": 1, "data": [
+    {"name": "A Video",
+     "url": "https://videos.example.org/videos/watch/"
+            "11111111-2222-3333-4444-555555555555",
+     "publishedAt": "2026-12-20T03:57:00.123Z", "views": 60,
+     "likes": 999, "comments": 777,
+     "truncatedDescription": "A short excerpt.",
+     "account": {"name": "Never Read", "displayName": "Never Read"},
+     "channel": {"name": "never-read", "displayName": "Never Read"}}]})
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "arxiv": AX, "crossref": CR, "europepmc": EP,
             "stackoverflow": SO, "plos": PL, "hal": HA,
@@ -234,7 +243,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
             "dataverse": DV, "edgar": ED, "govuk": GOV,
-            "wordpress": WPP, "mixcloud": MX, "googlenews": GN}
+            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT}
 
 
 def good_fetchers(calls):
@@ -267,12 +276,12 @@ class TestCollectAll(unittest.TestCase):
              "Internet Archive", "Maven Central", "Mixcloud",
              "NASA Images",
              "NASA NTRS",
-             "OpenAIRE", "PLOS", "Polymarket", "SEC EDGAR",
+             "OpenAIRE", "PLOS", "PeerTube", "Polymarket", "SEC EDGAR",
              "Spaceflight News",
              "Stack Overflow", "Wikipedia", "WordPress Plugins",
              "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 34)
+        self.assertEqual(len(items), 35)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -284,7 +293,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 33)
+        self.assertEqual(len(items), 34)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -293,7 +302,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 33)
+        self.assertEqual(len(items), 34)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -311,7 +320,7 @@ class TestCollectAll(unittest.TestCase):
                      "Spaceflight News", "NASA Images", "crates.io",
                      "npm", "Maven Central", "Wikipedia", "NASA NTRS",
                      "Harvard Dataverse", "SEC EDGAR", "GOV.UK",
-                     "WordPress Plugins", "Mixcloud"):
+                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)

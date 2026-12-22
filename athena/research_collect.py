@@ -530,6 +530,10 @@ __all__ = [
     "googlenews_search_url",
     "parse_googlenews_items",
     "collect_googlenews",
+    "PT_SOURCE",
+    "peertube_search_url",
+    "parse_peertube_items",
+    "collect_peertube",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -5995,10 +5999,232 @@ def collect_googlenews(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-PEERTUBE-1: PeerTube search-index search ---
+#
+# The thirty-fifth keyless collector: PeerTube video search
+# via the public search index (``search.joinpeertube.org``,
+# the Sepia search service that indexes public PeerTube
+# instances; no key, no account; verified live 2026-12-22:
+# HTTP 200, the query honoured, ``sort=-publishedAt``
+# returning newest first, and a no-match query returning
+# ``total`` 0 with an empty ``data`` list). The contract
+# differences, stated plainly:
+#
+# - the item date is the calendar date of the video's
+#   ``publishedAt`` timestamp, served in full ISO shape with
+#   milliseconds (``YYYY-MM-DDTHH:MM:SS.mmmZ``) — when the
+#   video was published on its instance, named as what it
+#   is. The ``originallyPublishedAt`` field (a re-upload's
+#   earlier date) is never used: it is not the date this
+#   index served the video under. A video whose
+#   ``publishedAt`` is missing or not in the served full
+#   shape is skipped: it cannot be windowed honestly,
+# - the request asks the index for one page of 50 sorted
+#   newest-first (``sort=-publishedAt``), but no server
+#   sort is trusted: ``collect_peertube`` re-checks the
+#   exact ``days`` days up to ``reference`` (inclusive)
+#   client-side and sorts the in-window items newest-first
+#   client-side (the WordPress / Maven precedent; the
+#   brief re-checks the window anyway). No second page is
+#   fetched: one page is the slice this source honestly
+#   offers, so a narrow window can honestly yield few
+#   items,
+# - the item title is the video ``name``: markup is
+#   stripped and entities unescaped before whitespace-
+#   normalising. A video with no name is skipped. The item
+#   text is the index's own ``truncatedDescription``
+#   excerpt, cleaned the same way — honestly empty when
+#   the response carries none; the full ``description``
+#   is never briefed in its place,
+# - the item URL is rebuilt as ``https://<host>/videos/
+#   watch/<uuid>`` from the served ``url`` field only when
+#   that field matches the exact watch shape (an https
+#   host of dotted labels and a canonical UUID) — the
+#   rebuilt URL is byte-identical to the served one or
+#   the video is skipped: no other served link field
+#   (``embedUrl``, thumbnails, previews) is ever used,
+# - engagement is the video's ``views`` count the index
+#   itself returns (a view count, named as what it is);
+#   a missing or malformed count is honestly 0. The
+#   ``likes``, ``dislikes``, ``comments`` and ``downloads``
+#   fields are never presented as engagement,
+# - a video the index flags ``nsfw`` is skipped, and the
+#   response's ``account`` and ``channel`` fields — which
+#   carry uploader names, usernames and profile links —
+#   are never read, stored or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped first for this slot (live,
+# 2026-12-22): OpenAlex answered with its keyless daily
+# budget exhausted on this network's shared address — it
+# now demands an API key, so it is no longer keyless;
+# Semantic Scholar answered HTTP 429 keyless; RubyGems
+# search and NuGet search answered 200 but carry no date
+# field at all, and Docker Hub search carries no date in
+# its results, so none of them can be windowed honestly;
+# Codeberg repo search is blocked for this network's
+# address; Bluesky post search answered HTTP 403 keyless;
+# dev.to's articles endpoint ignores its search parameter
+# entirely, so it cannot search honestly.
+
+PT_SOURCE = "PeerTube"
+_PT_SEARCH = "https://search.joinpeertube.org/api/v1/search/videos"
+_PT_PAGE_SIZE = 50
+_PT_LIMIT_MAX = 50
+_PT_STAMP = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})"
+    r"(?:\.\d{1,6})?Z$")
+_PT_WATCH = re.compile(
+    r"https://([A-Za-z0-9]+(?:[.-][A-Za-z0-9]+)+)"
+    r"/videos/watch/"
+    r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}"
+    r"-[0-9a-f]{12})")
+_PT_TAG = re.compile(r"<[^>]+>")
+
+
+def _pt_clean(value) -> str:
+    """Video text -> plain text: markup stripped, entities
+    unescaped, whitespace normalised."""
+    text = _PT_TAG.sub(" ", str(value or ""))
+    return " ".join(html.unescape(text).split())
+
+
+def _pt_date(value):
+    """A ``publishedAt`` value -> its calendar date, or None
+    when the value is not the index's full timestamp shape."""
+    if not isinstance(value, str):
+        return None
+    match = _PT_STAMP.match(value.strip())
+    if match is None:
+        return None
+    try:
+        stamp = date(int(match.group(1)), int(match.group(2)),
+                     int(match.group(3)))
+    except ValueError:
+        return None
+    hour, minute, second = (int(match.group(4)),
+                            int(match.group(5)),
+                            int(match.group(6)))
+    if hour > 23 or minute > 59 or second > 59:
+        return None  # not the served shape: cannot window honestly
+    return stamp
+
+
+def peertube_search_url(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50) -> str:
+    """The PeerTube search-index URL for ``query``. The URL
+    carries the query text, the fixed page size of 50 and
+    the index's newest-first sort; ``collect_peertube``
+    still re-checks the exact ``days`` days up to
+    ``reference`` (inclusive) client-side on each video's
+    ``publishedAt`` date and sorts newest-first client-
+    side, because no server sort is trusted. ``limit`` is
+    the client-side take after that sort, not a page size
+    (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _PT_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_PT_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "search": query.strip(),
+        "count": str(_PT_PAGE_SIZE),
+        "sort": "-publishedAt",
+    })
+    return f"{_PT_SEARCH}?{params}"
+
+
+def parse_peertube_items(text: str) -> list:
+    """PeerTube search-index response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``account`` and ``channel``
+    fields are never read, and no served link field other
+    than the validated watch ``url`` is used."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"PeerTube response is not JSON: {e}") from None
+    rows = data.get("data") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("PeerTube response holds no 'data' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if row.get("nsfw") is True:
+            continue  # index-flagged adult video: not briefed
+        title = _pt_clean(row.get("name"))
+        if not title:
+            continue  # no name: no video page, no honest link
+        served = row.get("url")
+        match = _PT_WATCH.fullmatch(served) \
+            if isinstance(served, str) else None
+        if match is None:
+            continue  # no validated watch URL: no honest link
+        stamp = _pt_date(row.get("publishedAt"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        views = row.get("views")
+        if isinstance(views, bool) \
+                or not isinstance(views, int) or views < 0:
+            views = 0
+        items.append({
+            "source": PT_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": _pt_clean(row.get("truncatedDescription")),
+            "url": f"https://{match.group(1)}/videos/watch/"
+                   f"{match.group(2)}",
+            "engagement": views,
+        })
+    return items
+
+
+def collect_peertube(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50,
+                     fetcher=None) -> list:
+    """Collect PeerTube videos for ``query``: the index
+    returns one newest-first page, ``collect_peertube``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) on each video's ``publishedAt`` date, sorts
+    newest-first client-side and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default fetcher
+    is the only code path in this module that touches the
+    network, and this collector makes exactly one request
+    per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _PT_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_PT_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = peertube_search_url(query, days=days,
+                              reference=reference,
+                              limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("PeerTube fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_peertube_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty-four separate runs. ``collect_all`` runs each collector
+# not thirty-five separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -6021,7 +6247,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
-            "wordpress", "mixcloud", "googlenews")
+            "wordpress", "mixcloud", "googlenews", "peertube")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -6058,6 +6284,7 @@ _COLLECTORS = {
     "wordpress": (WPP_SOURCE, collect_wordpress),
     "mixcloud": (MX_SOURCE, collect_mixcloud),
     "googlenews": (GN_SOURCE, collect_googlenews),
+    "peertube": (PT_SOURCE, collect_peertube),
 }
 
 
