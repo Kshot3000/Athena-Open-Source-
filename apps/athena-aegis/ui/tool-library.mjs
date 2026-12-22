@@ -56,6 +56,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-music"
   },
   {
+    "name": "Graphs",
+    "description": "Type a formula and see it as a curve or a 3D surface",
+    "target": "nav-graphs"
+  },
+  {
     "name": "Document excerpts",
     "description": "Review text and add selected lines to a draft",
     "target": "document-open"
