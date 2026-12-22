@@ -3,7 +3,8 @@ import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos } from "./photo-view.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
-import { researchFeed, nowFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { createPacks, mountPacks, packReady } from "./packs.mjs";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -15,7 +16,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
-import { startLivingGoddess, heroFrameRate, SLOW_FPS } from "./goddess-living.mjs";
+import { heroFrameRate } from "./pace.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
@@ -35,7 +36,7 @@ import { renderMarkdown } from "./markdown.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
-import { describeAgentStep, AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
+import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
 import { openView } from "./view-tool.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
@@ -61,6 +62,9 @@ import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
+import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
+import { createJobRunner } from "./job-runner.mjs";
+import { createJobsView } from "./jobs-view.mjs";
 
 const $ = id => document.getElementById(id);
 const body = document.body;
@@ -265,9 +269,6 @@ new MutationObserver(syncHeroMotion).observe(body, {
   subtree: true, attributes: true, attributeFilter: ["open", "class"],
 });
 window.addEventListener("focus", syncHeroMotion);
-// APP-GODDESS-LIVING-1: the launch figure comes to life over her own
-// pixels (goddess-living.mjs); the still <img> stays as the fallback.
-startLivingGoddess(el.portrait, hero, { reducedMotion: reduceMotion });
 window.addEventListener("blur", syncHeroMotion);
 document.addEventListener("visibilitychange", syncHeroMotion);
 
@@ -418,6 +419,10 @@ function renderMessages(){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Studio · on this device";heading.append(tag);
     }
+    if(m.source==="job"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Long job · on this device";heading.append(tag);
+    }
     if(m.source==="last30"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Last 30 days · public sources";heading.append(tag);
@@ -448,6 +453,10 @@ function renderMessages(){
     if(m.recordings?.length){
       const cards=m.recordings.map(recording=>({recording,...recordingCard(document,recording,m.content,m.recordings)}));
       linkTimes(document,text,cards);right.append(...cards.map(c=>c.card));
+    }
+    if(m.job&&jobRunner.jobs.some(job=>job.id===m.job)){
+      const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent="Open the report";
+      read.addEventListener("click",()=>jobsView.open(m.job));right.append(read);
     }
     // DOCS-READ-1: the passages she was given, under the answer.
     for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
@@ -1888,6 +1897,7 @@ const pulse=createPulse($("pulse"),{
     const id=++state.requestSeq;
     state.busy=true;pulseAsking=true;syncMotion();renderComposer();
     try{
+      await freeModel();
       const answer=await chatWithQwenStream("athena",[{role:"user",content:prompt}],state.reasoning.level);
       return id===state.requestSeq?answer.content:null;
     }finally{
@@ -1916,6 +1926,82 @@ function handlePulseRequest(topic,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
+  return true;
+}
+// LONG-JOBS-1: "research this and have it ready tonight". She plans it, the
+// owner approves the searches once, and she works between their chats. The
+// report itself is put together from what she really read (ui/jobs.mjs).
+let jobThinking=null;
+const storedJobs=loadJobs();
+const jobRunner=createJobRunner({
+  idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
+  waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
+  ask:(prompt,{level})=>{
+    const turn=chatWithQwenStream("athena",[{role:"user",content:prompt}],level,()=>{},{continuity:{moment:momentLabel(new Date())}}).then(answer=>answer.content);
+    const settled=turn.catch(()=>{}).then(()=>{if(jobThinking===settled)jobThinking=null;});
+    jobThinking=settled;
+    return turn;
+  },
+  cancelAsk:()=>{if(jobThinking)void cancelQwen().catch(()=>{});},
+  fetchText:async url=>(await agentInvoke("tool_web_fetch",{url})).text,
+  readPage:readWebPage,hits:searchHits,
+  permission:()=>state.toolPermissions["web-fetch"],permissions:()=>state.toolPermissions,
+  // Bytes of reading she has room for beside the question and her prompt.
+  room:()=>Math.min(9000,Math.max(3000,(historyTokenBudget(state.model.context_tokens)-250)*3)),
+  save:jobs=>{if(!saveJobs(jobs))info("This device would not save the long job. It lasts until the app closes.");},
+  changed:()=>jobsView.render(),
+  finished:async job=>{
+    // Never into the middle of an answer or an edit.
+    while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+    const t=current();if(!t)return;
+    const message={role:"assistant",content:finishedReply(job),mode:"athena",ts:new Date(),source:"job",job:job.id};
+    t.messages.push(message);
+    if(t.title==="New conversation")t.title=conversationTitle(job.topic);
+    persistConversations();renderAll();scrollToLatest();
+    if(!jobsView.isOpen&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
+    if(nativeAvailable())void jobReadyNotice(job.topic).catch(()=>{});
+  },
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),now:()=>new Date(),id:identity,
+},storedJobs.jobs);
+const jobsView=createJobsView($("jobs"),{
+  runner:()=>jobRunner,problem:()=>storedJobs.problem,
+  modelReady:()=>state.model.state==="ready",
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  when:date=>new Intl.DateTimeFormat(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"}).format(date),
+  copy:copyText,
+  attach:doc=>{const t=current();if(!t)return;t.document=doc;renderComposer();info("Ask anything about this report.");el.prompt.focus();},
+  saveFile:async(name,text)=>{
+    if(!state.writeShared.length)return{ok:false,text:"First choose “Share a folder for writing” in the + menu beside the Ask bar. Copy works without one."};
+    if(new TextEncoder().encode(text).length>16*1024)return{ok:false,text:"This report is too long for her to save as one file. Use Copy instead."};
+    try{return{ok:true,text:(await agentInvoke("tool_file_write",{path:name,content:text})).text};}
+    catch(error){return{ok:false,text:String(error?.message??error)};}
+  },
+});
+$("nav-jobs").addEventListener("click",()=>{closeMenu();jobsView.open();});
+function handleJobRequest(request,content,t,options={}){
+  let topic=request.topic,reply;
+  if(request.action==="start"){
+    // "Research this" means what the owner last asked about.
+    topic||=t.messages.findLast(m=>m.role==="user"&&!parseJobRequest(m.content))?.content.slice(0,300)??"";
+    if(screenInput(content).length)return false;
+    if(!topic){reply="Tell me what to look into, and I will draw up a plan for you to approve.";}
+  }
+  if(!reply){
+    if(request.action==="status")reply=statusReply(jobRunner.jobs);
+    else if(request.action==="open"){jobsView.open();reply="Your long jobs are open.";}
+    else{
+      const made=jobsView.begin(topic);
+      if(made.ok)jobsView.open(made.job.id);
+      reply=made.ok?`I'm drawing up a plan for ${topic}. Check it in Long jobs and press Start. I send nothing until you do.`:made.reason;
+    }
+  }
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
+  const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"job"};
+  t.messages.push(message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  if(state.voice.autoSpeak||talking())startSpeechStream(message);
   return true;
 }
 // SKY-APP-1: "what's in the sky tonight" opens the sky and she talks
@@ -2133,15 +2219,7 @@ createDiagrams({
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
 });
-// PHONE-SPEED-1: pace the living figure (goddess-living.mjs) so the
-// phone's CPU, GPU and thermal budget go to Qwen while she answers.
-let slowDrawing=false;
-function syncHeroPace(){
-  const fps=slowDrawing&&state.busy?SLOW_FPS:heroFrameRate({platform,busy:state.busy});
-  if(fps){if(hero.dataset.fps!==String(fps))hero.dataset.fps=String(fps);}
-  else if("fps" in hero.dataset)delete hero.dataset.fps;
-}
-function renderAll(){syncHeroPace();renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderToolPermissions();renderModels();renderShared();}
+function renderAll(){renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderToolPermissions();renderModels();renderShared();}
 function closeMenu(restoreFocus=false){
   const wasOpen=body.classList.contains("menu-open");
   body.classList.remove("menu-open");
@@ -2249,6 +2327,13 @@ function openOwnerTool(content){
   }
   return true;
 }
+/** Ask whatever is using the model quietly (a recap, a long job) to let go. */
+async function freeModel(){
+  if(!state.recapping&&!jobThinking)return;
+  try{await cancelQwen();}catch{}
+  try{await state.recapping;}catch{}
+  try{await jobThinking;}catch{}
+}
 function matchOwnerTool(content){
   return /^\/(web|weather|photos|files|sessions)(?:\s+([\s\S]*))?$/i.exec(content);
 }
@@ -2272,6 +2357,9 @@ async function sendMessage(options={}){
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
+  // A report on an attached document is written from it, not from the web.
+  const jobRequest=!task&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
+  if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
   const pulseTopic=!task&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
   const skyRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
@@ -2301,10 +2389,10 @@ async function sendMessage(options={}){
   const t=current();if(!t)return;
   // ATHENA-RECAP-1: a recap still being written yields to the owner:
   // cancel it (it is retried after this reply) and answer now.
-  if(state.recapping){
+  // A long job gives the model back the same way, and does its step again.
+  if(state.recapping||jobThinking){
     state.busy=true;
-    try{await cancelQwen();}catch{}
-    try{await state.recapping;}catch{}
+    await freeModel();
     state.busy=false;
   }
   const mode=state.mode;
@@ -2515,7 +2603,7 @@ async function sendMessage(options={}){
 // messages that left the window (ui/conversation-recap.mjs). Runs
 // quietly while the owner reads; a new message cancels it.
 function refreshRecap(t){
-  if(state.recapping||state.busy||!nativeAvailable()||state.model.state!=="ready")return;
+  if(state.recapping||jobThinking||state.busy||!nativeAvailable()||state.model.state!=="ready")return;
   const omitted=prepareRecentMessages(t.messages,"",{reserveTokens:RECAP_RESERVE_TOKENS,contextTokens:state.model.context_tokens}).omittedMessages;
   const plan=recapPlan(t.messages,t.recap,omitted);
   if(!plan)return;
@@ -2716,8 +2804,8 @@ const olympus=createOlympus($("olympus"),{
     step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
     model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
+  // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
-  strained:()=>{slowDrawing=true;syncHeroPace();},
   soundLevel:()=>ear.active?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
@@ -2879,7 +2967,7 @@ $("reminder-notices").addEventListener("change",event=>{
   syncReminderNotices();renderNoticeHint();
 });
 // ATHENA-VOICE-1: ask the native core whether her own voice is installed.
-if(nativeAvailable()){
+function readVoiceParts(){
   globalThis.__TAURI__.core.invoke("athena_voice_status")
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
@@ -2891,7 +2979,9 @@ if(nativeAvailable()){
     })
     .catch(()=>{state.hearing={available:false,reason:"This app version does not include speech recognition."};})
     .finally(renderVoiceIn);
-}else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
+}
+if(nativeAvailable())readVoiceParts();
+else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
 saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});
@@ -2913,6 +3003,7 @@ async function autoLoadModel(){
 }
 void autoLoadModel();
 void refreshShared();
+jobRunner.wake();
 $("share-folder").addEventListener("click",async()=>{
   if(state.busy)return;
   try{
@@ -2932,3 +3023,12 @@ $("share-folder-writing").addEventListener("click",async()=>{
   renderShared();
 });
 void loadRegistry();
+// PACKS-1: the small installer downloads her brain, voice and hearing once.
+const packApi=createPacks();
+if(packApi.available&&platform==="windows"){
+  const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
+    if(pack.kind==="voice"||pack.kind==="hearing")readVoiceParts();
+    if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
+  }});
+  void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
+}

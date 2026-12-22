@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="./music.css">
 <link rel="stylesheet" href="./graph.css">
 <link rel="stylesheet" href="./chess.css">
+<link rel="stylesheet" href="./jobs.css">
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
@@ -36,43 +37,53 @@
 <a href="#prompt" class="skip-link">Skip to Ask Athena</a>
 <main id="olympus" class="olympus" aria-labelledby="oly-title">
   <header class="oly-header">
-    <h1 id="oly-title" tabindex="-1">Constellation</h1>
-    <span id="oly-count"></span>
-    <button id="mobile-menu" type="button" class="oly-round" aria-label="Open menu" aria-expanded="false" aria-controls="workspace-menu">☰</button>
-  </header>
-  <div class="oly-workspace">
-    <section class="oly-controls" aria-label="Find and filter">
-      <label class="sr-only" for="oly-search">Search your constellation</label>
-      <input id="oly-search" type="search" placeholder="Search your constellation" autocomplete="off" maxlength="120">
-      <div id="oly-filters" class="oly-filters" role="group" aria-label="Show one kind"></div>
-      <div class="oly-tools">
-        <button id="oly-add-files" type="button" class="oly-button">Choose files</button>
-        <button id="oly-add-photos" type="button" class="oly-button">Choose photos</button>
-        <input id="oly-file-input" type="file" multiple hidden>
-        <input id="oly-folder-input" type="file" webkitdirectory multiple hidden>
-        <input id="oly-photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden>
-      </div>
-      <div class="oly-tools">
-        <button id="oly-pause" type="button" class="oly-button" aria-pressed="false">Pause orbit</button>
-        <button id="oly-reset" type="button" class="oly-button">Reset view</button>
-      </div>
-      <label class="oly-zoom">Orbit size <input id="oly-zoom" type="range" min="60" max="130" step="5" value="100"></label>
-    </section>
-    <section id="oly-stage" class="oly-stage" aria-label="Orbiting items. Use the arrow keys to move between orbs.">
-      <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
-      <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas><img src="./assets/olympus/aegis.svg" alt="" width="480" height="480"></div>
-      <div id="oly-nodes" class="oly-nodes"></div>
-      <div id="oly-empty" class="oly-empty" hidden></div>
-    </section>
-    <aside class="oly-presence" aria-label="Athena">
-      <div id="hero" class="oly-portrait" data-framing="close" aria-hidden="true">
-        <span class="oly-halo"></span>
-        <img id="hero-portrait" src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536" fetchpriority="high">
-      </div>
-      <h2>Athena</h2>
+    <div class="oly-brand">
+      <h1 id="oly-title" tabindex="-1">Athena</h1>
       <p id="oly-presence" role="status">Standing by</p>
       <div id="oly-calm" class="oly-calm" hidden><p></p><div class="oly-actions"></div></div>
       <div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p><ul id="athena-follow-ups" class="athena-follow-ups"></ul></div></div>
+    </div>
+    <button id="oly-find" type="button" class="oly-round oly-find" aria-expanded="false" aria-controls="oly-panel"><i class="oly-glyph" aria-hidden="true"></i><span>Find</span></button>
+    <button id="mobile-menu" type="button" class="oly-round" aria-label="Open menu" aria-expanded="false" aria-controls="workspace-menu">☰</button>
+  </header>
+  <div class="oly-workspace">
+    <section id="oly-stage" class="oly-stage" aria-label="Athena, with your things orbiting her. Use the arrow keys to move between orbs.">
+      <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
+      <div id="hero" class="oly-portrait" aria-hidden="true">
+        <img id="hero-portrait" src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536" fetchpriority="high">
+        <canvas id="oly-statue"></canvas>
+      </div>
+      <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas><img src="./assets/olympus/aegis.svg" alt="" width="480" height="480"></div>
+      <canvas id="oly-near" class="oly-sky oly-near" aria-hidden="true"></canvas>
+      <div id="oly-nodes" class="oly-nodes"></div>
+      <div id="oly-empty" class="oly-empty" hidden></div>
+    </section>
+    <section id="oly-panel" class="oly-panel" aria-label="Find your things" hidden>
+      <div class="oly-panel-head">
+        <label class="sr-only" for="oly-search">Search your things</label>
+        <input id="oly-search" type="search" placeholder="Search your things" autocomplete="off" maxlength="120">
+        <button id="oly-panel-close" type="button" class="oly-round" aria-label="Close search">×</button>
+      </div>
+      <div id="oly-filters" class="oly-filters" role="group" aria-label="Show one kind"></div>
+      <p id="oly-count" class="oly-count"></p>
+      <p id="oly-withheld" class="oly-withheld" hidden></p>
+      <ul id="oly-matches"></ul>
+      <div class="oly-panel-foot">
+        <div class="oly-tools">
+          <button id="oly-add-files" type="button" class="oly-button">Choose files</button>
+          <button id="oly-add-photos" type="button" class="oly-button">Choose photos</button>
+          <input id="oly-file-input" type="file" multiple hidden>
+          <input id="oly-folder-input" type="file" webkitdirectory multiple hidden>
+          <input id="oly-photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
+        <div class="oly-tools">
+          <button id="oly-pause" type="button" class="oly-button" aria-pressed="false">Pause orbit</button>
+          <button id="oly-reset" type="button" class="oly-button">Reset view</button>
+        </div>
+        <label class="oly-zoom">Size <input id="oly-zoom" type="range" min="60" max="130" step="5" value="100"></label>
+      </div>
+    </section>
+    <aside class="oly-side" aria-label="From Athena">
       <section id="oly-aegis" class="oly-aegis" role="alert" hidden>
         <img src="./assets/olympus/aegis.svg" alt="Aegis, a Spartan shield" width="120" height="120">
         <h3></h3>
@@ -83,11 +94,6 @@
       <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
       <section id="oly-card" class="oly-card" aria-label="Selected item" hidden></section>
     </aside>
-    <section class="oly-list" aria-labelledby="oly-list-title">
-      <h2 id="oly-list-title">Everything in view</h2>
-      <p id="oly-withheld" class="oly-withheld" hidden></p>
-      <ul id="oly-matches"></ul>
-    </section>
     <section class="oly-console" aria-label="Talk with Athena">
       <section id="oly-talk" class="oly-talk" aria-labelledby="oly-talk-title" hidden>
         <header class="oly-talk-head">
@@ -153,6 +159,7 @@
       <button type="button" id="nav-model" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-models.svg)" aria-hidden="true"></span> Models</button>
       <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span> Skills</button>
       <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
+      <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
@@ -202,6 +209,11 @@
       <p class="sidebar-label">Tool permissions</p>
       <div id="tool-permissions"></div>
       <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, fetch a web page, get US weather and open her own views, such as Night sky or Molecules. Internet search is on: Fetch a web page starts at Allow, so she can search and look things up without asking first. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather and file writes still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
+    </div>
+    <div class="tool-settings" id="pack-settings" hidden>
+      <p class="sidebar-label">Downloads</p>
+      <div id="pack-list"></div>
+      <small>Athena's brain, voice and hearing are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
     </div>
     <div class="tool-settings model-settings">
       <p class="sidebar-label">Models</p>
@@ -254,6 +266,23 @@
   </footer>
 </dialog>
 
+<dialog id="jobs" class="pulse jobs" aria-labelledby="jobs-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-jobs="back" aria-label="Back to all jobs">‹</button>
+    <h2 id="jobs-title">Long jobs</h2>
+    <form class="pulse-form" data-jobs="form">
+      <label class="sr-only" for="jobs-topic">What should she work on?</label>
+      <input id="jobs-topic" data-jobs="topic" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Something to research">
+      <button type="submit" data-jobs="go">Plan it</button>
+    </form>
+    <button type="button" class="pulse-close" data-jobs="close" aria-label="Close long jobs">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Your jobs">
+    <p data-jobs="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-jobs="list"></ol>
+  </section>
+  <div class="jobs-body" data-jobs="body" tabindex="-1" role="region" aria-label="This job"></div>
+</dialog>
 <dialog id="pulse" class="pulse" aria-labelledby="pulse-title" data-state="empty">
   <canvas data-pulse="canvas" aria-hidden="true"></canvas>
   <div class="pulse-labels" data-pulse="labels" aria-hidden="true"></div>

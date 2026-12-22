@@ -56,7 +56,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   assert.equal(saved.at(-1)[1].subarray(0, 2).toString(), "PK");
   await page.click("[data-studio=close]"); assert.match(await lastReply(), /^I made “/);
   if (label === "phone" && llm) { await context.close(); continue; }
-  for (const [name, words] of [["document", "write a report on electric bikes for city commuters"], ["sheet", "make a spreadsheet to track materials for building a deck"]]) {
+  for (const [name, words] of [["document", "write a guide to electric bikes for city commuters"], ["sheet", "make a spreadsheet to track materials for building a deck"]]) {
     await say(words); await page.waitForSelector("#studio[open]"); await done(page); await shot(`${label}-${name}`);
     assert.deepEqual(await tooWide(page, "#studio, .studio-paper"), [], `${label} ${name} width`);
     if (name === "sheet" && !llm) { const cell = page.locator(".studio-sheet tbody tr").nth(2).locator("td").nth(1); await cell.fill("2"); await cell.press("Enter"); assert.match(await page.locator(".studio-sheet tfoot").textContent(), /583/); }

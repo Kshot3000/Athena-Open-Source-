@@ -1,6 +1,6 @@
 # Studio
 
-Say "make slides about tides", "write a report on this" or "make a budget
+Say "make slides about tides", "write a guide to house plants" or "make a budget
 spreadsheet". Athena plans it, writes it one piece at a time in front of you,
 and saves a real PowerPoint, Word or Excel file. Everything happens on the
 device: the local model writes, the app draws and saves.
@@ -8,7 +8,8 @@ device: the local model writes, the app draws and saves.
 ## Using it
 
 - With a PDF or Word file attached to the chat, she writes from that file and
-  says so. "This" with no file means her last answer.
+  says so. "This" with no file means her last answer. "Write a report on" a
+  topic with nothing attached is a [long job](LONG_JOBS.md), which searches the web.
 - Click any words to change them. **Rewrite it** takes an instruction for one
   slide or section. Slides have four looks and five layouts.
 - **Present** fills the window. **Athena presents** reads the speaker's words
