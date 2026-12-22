@@ -355,6 +355,10 @@ __all__ = [
     "dryad_search_url",
     "parse_dryad_items",
     "collect_dryad",
+    "AP_SOURCE",
+    "applepodcasts_search_url",
+    "parse_applepodcasts_items",
+    "collect_applepodcasts",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -3413,10 +3417,163 @@ def collect_dryad(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-APPLEPODCASTS-1: twenty-first collector -
+#
+# Apple Podcasts episode search (itunes.apple.com/search,
+# entity=podcastEpisode) needs no key, login or token. Same
+# contract as the collectors above, with the differences
+# stated plainly:
+#
+# - the API offers no sort parameter, so no sort is claimed:
+#   a page is the service's own relevance order and
+#   ``collect_applepodcasts`` windows client-side on each
+#   episode's ``releaseDate`` (the Dryad / Polymarket
+#   precedent; the brief re-checks the window anyway). A
+#   collect briefs only in-window episodes among the
+#   returned page,
+# - the item date is the calendar date of the episode's
+#   ``releaseDate`` timestamp. An episode whose date is
+#   missing or not a full date is skipped: a partial date
+#   cannot be windowed honestly,
+# - the item title is the episode's ``trackName``; an
+#   episode with no title is skipped,
+# - the item text is the episode's ``description``
+#   (falling back to ``shortDescription``), honestly empty
+#   when an episode carries neither,
+# - the item URL is the episode's own ``trackViewUrl``
+#   page; an episode with no such page is skipped, because
+#   it has no honest link (a returned page was verified
+#   live to resolve on 2026-12-21),
+# - engagement is honestly 0: the response returns no
+#   engagement metric,
+# - structured fields that can carry personal or feed
+#   data (``feedUrl``, ``episodeUrl``, artist and artwork
+#   fields) are deliberately never read, stored or
+#   briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+AP_SOURCE = "Apple Podcasts"
+_APPLEPODCASTS_SEARCH = "https://itunes.apple.com/search"
+_APPLEPODCASTS_LIMIT_MAX = 200
+
+
+def applepodcasts_search_url(query: str, days: int = 30,
+                             reference: date | None = None,
+                             limit: int = 50) -> str:
+    """The Apple Podcasts episode-search URL for ``query``.
+    The API offers no server-side date window or sort, so
+    the URL carries only the plain query, the podcast
+    episode entity and the page size; ``collect_applepodcasts``
+    windows client-side on each episode's ``releaseDate``.
+    ``days`` and ``reference`` are validated here so a bad
+    window fails before any fetch, exactly as in the other
+    collectors. ``limit`` is a page size this collector
+    actually serves (1..200; ``limit=200`` was served live
+    2026-12-21)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _APPLEPODCASTS_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_APPLEPODCASTS_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "term": query.strip(),
+        "media": "podcast",
+        "entity": "podcastEpisode",
+        "limit": str(limit),
+    })
+    return f"{_APPLEPODCASTS_SEARCH}?{params}"
+
+
+def parse_applepodcasts_items(text: str) -> list:
+    """Apple Podcasts episode-search response text ->
+    research item dicts. Raises ValueError on a response
+    that is not the documented shape — a collector must
+    fail loud, never brief a guessed parse. Fields that
+    can carry feed or personal data are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Apple Podcasts response is not JSON: {e}") from None
+    rows = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("Apple Podcasts response holds no 'results' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if row.get("kind") not in (None, "podcast-episode"):
+            continue  # not an episode: not a result for this collector
+        title = " ".join(str(row.get("trackName") or "").split())
+        if not title:
+            continue  # an episode without a title is not a result
+        raw = row.get("releaseDate")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        url = str(row.get("trackViewUrl") or "").strip()
+        if not url.startswith("https://"):
+            continue  # no episode page: no honest link
+        body = str(row.get("description")
+                   or row.get("shortDescription") or "")
+        body = " ".join(body.split())
+        items.append({
+            "source": AP_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": body,
+            "url": url,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_applepodcasts(query: str, days: int = 30,
+                          reference: date | None = None,
+                          limit: int = 50,
+                          fetcher=None) -> list:
+    """Collect Apple Podcasts episode items for ``query``,
+    windowed client-side on each episode's ``releaseDate``
+    against the ``days`` days up to ``reference``
+    (inclusive) — the API offers no server-side window —
+    and re-checked by the brief anyway. ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = applepodcasts_search_url(query, days=days,
+                                   reference=reference,
+                                   limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Apple Podcasts fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_applepodcasts_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty separate runs. ``collect_all`` runs each collector
+# not twenty-one separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -3436,7 +3593,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
             "huggingface", "zenodo", "doaj", "internetarchive",
             "datacite", "gitlab", "inspire", "clinicaltrials",
-            "federalregister", "dryad")
+            "federalregister", "dryad", "applepodcasts")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -3459,6 +3616,7 @@ _COLLECTORS = {
     "clinicaltrials": (CT_SOURCE, collect_clinicaltrials),
     "federalregister": (FR_SOURCE, collect_federalregister),
     "dryad": (DR_SOURCE, collect_dryad),
+    "applepodcasts": (AP_SOURCE, collect_applepodcasts),
 }
 
 

@@ -423,6 +423,28 @@ honest link), and engagement is the citation count the
 response itself returns. The response's authors field
 carries author emails and is deliberately never read,
 stored or briefed.
+The twenty-first live collector also exists
+(RESEARCH-COLLECT-APPLEPODCASTS-1, `python -m athena
+research-collect applepodcasts <query>`): Apple Podcasts
+episodes via the keyless iTunes Search API
+(entity=podcastEpisode), one request per collect; the API
+offers no sort parameter, so no sort is claimed — a page
+is the service's own relevance order and the window is
+re-checked client-side on each episode's releaseDate
+(verified live on 2026-12-21: HTTP 200 keyless, and
+limit=200 was served); an episode whose date is missing
+or not a full date is skipped, because it cannot be
+windowed honestly; the item title is the episode's
+trackName, the item text is its description (honestly
+empty when an episode carries none), the item URL is the
+episode's own trackViewUrl page (an episode with no such
+page is skipped, because it has no honest link; a
+returned page was verified live to resolve on
+2026-12-21), and engagement is honestly 0, because the
+response returns no engagement metric. Structured fields
+that can carry feed or personal data (feedUrl,
+episodeUrl, artist and artwork fields) are deliberately
+never read, stored or briefed.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
