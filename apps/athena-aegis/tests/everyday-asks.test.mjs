@@ -54,7 +54,7 @@ test("what she says about events is counted from the sources", () => {
 
 const call = (name, args) => ({ id: "c1", name, arguments: JSON.stringify(args) });
 test("a planet the model asks the globe for opens in the view that holds it", () => {
-  for (const [what, view, subject] of [["Mars", "solar_system", "Mars"], ["eclipses", "night_sky", "eclipses"], ["the North Star", "night_sky", "the North Star"]]) {
+  for (const [what, view, subject] of [["Mars", "solar_system", "Mars"], ["Mars weather", "solar_system", "Mars"], ["eclipses", "night_sky", "eclipses"], ["the North Star", "night_sky", "the North Star"]]) {
     const plan = planAgentToolCall(call("show_on_globe", { what }), { "show-view": "allow", "web-fetch": "allow" });
     assert.equal(plan.ok, true, plan.reason); assert.equal(plan.name, "show_view"); assert.deepEqual({ ...plan.args }, { view, subject });
   }

@@ -250,7 +250,7 @@ chat | who invented music
 chat | does coffee have caffeine
 chat | what is the world cup
 chat | how do stars form
-chat | what's the weather like on Mars
+chat/solar | what's the weather like on Mars
 chat | is it better to rent or buy
 
 # One exact answer, worked out by the app
@@ -274,7 +274,7 @@ web | google how to fix a leaky faucet
 web | is the new Dune movie out yet
 web | open https://example.com and tell me what it says
 web | find reviews of the Roborock S8
-web | when does Costco close today
+web/chat | when does Costco close today
 
 # Long jobs and websites
 job | research e-bikes for steep hills and have it ready tonight
