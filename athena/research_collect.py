@@ -602,6 +602,10 @@ __all__ = [
     "ghsa_search_url",
     "parse_ghsa_items",
     "collect_ghsa",
+    "DMD_SOURCE",
+    "dailymed_search_url",
+    "parse_dailymed_items",
+    "collect_dailymed",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -8729,10 +8733,209 @@ def collect_usgs(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-DAILYMED-1: DailyMed label search --------
+#
+# RESEARCH-COLLECT-DAILYMED-1 adds the forty-eighth keyless
+# collector: DailyMed (the U.S. National Library of
+# Medicine's official drug-label repository) SPL search via
+# the public v2 service (``dailymed.nlm.nih.gov/dailymed/
+# services/v2/spls.json``; no API key, no account), at the
+# end of this module under the same contract.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless, a nonsense ``drug_name``
+# returned an empty ``data`` list with ``total_elements``
+# 0 (the query is honoured), results are newest-first by
+# ``published_date`` (a sparse chloroquine list ran
+# Dec 2026 back to 2016, strictly descending; a 100-row
+# aspirin page ran Dec 21 back to Oct 28, 2026), and
+# ``pagesize`` was honoured exactly.
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the query rides server-side as ``drug_name`` — the
+#   endpoint's documented drug-name search. The name
+#   search is substring-based server-side, so ``aspirin``
+#   also returns labels whose product name contains it
+#   (NON-ASPIRIN acetaminophen labels, verified live);
+#   ``collect_dailymed`` still re-checks every query term
+#   client-side as a whole token of the label title (the
+#   MetaCPAN / GHSA re-check precedent), so a server match
+#   whose title never carries the term as a token is not
+#   briefed, and the briefed item always shows the full
+#   label title, so nothing is misrepresented,
+# - the endpoint offers no date-range parameter, so the
+#   window is re-checked client-side on each record's
+#   ``published_date``: an exact day-precision date
+#   (``Dec 21, 2026``). A record whose date is missing or
+#   does not parse in that exact format is skipped: a
+#   partial date cannot be windowed honestly. The item
+#   date is that publication date, named as such,
+# - the item title is the record's ``title`` with
+#   whitespace normalised (the full SPL label title,
+#   manufacturer included, e.g. "ASPIRIN TABLET [EXAMPLE
+#   LABS]"). A record with no title is skipped. The item
+#   text is honestly empty: the list response carries no
+#   summary or description field for a label,
+# - the item URL is the canonical label page
+#   ``https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=<setid>``,
+#   built only when the record's ``setid`` is a canonical
+#   lowercase UUID — no served URL field is ever used
+#   (the response's own ``current_url`` / ``next_page_url``
+#   metadata fields are never read),
+# - engagement is honestly 0: the response's
+#   ``spl_version`` is a label revision count, not
+#   engagement (the NVD precedent: a severity/revision
+#   metric is not engagement), so none is claimed,
+# - an error response is not the documented shape (a
+#   ``data`` list), so the parser fails loud and
+#   ``collect_all`` isolates this source by name,
+# - nothing is screened here either — Aegis still
+#   screens at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# ReliefWeb v2 (the v1 API is decommissioned, HTTP 410,
+# and v2 refuses every request without an *approved*
+# appname — an account action, so not keyless), Audius
+# (keyless, query honoured and a nonsense query empty,
+# but track search is relevance-ordered only — its
+# ``sort=date`` returned 2020 / 2025 / 2021 order, so a
+# windowed first page would brief almost nothing), and
+# iNaturalist (observation payloads embed observer ids
+# and precise location fields, and GBIF already covers
+# occurrence data under a cleaner contract).
+
+DMD_SOURCE = "DailyMed"
+_DMD_SEARCH = "https://dailymed.nlm.nih.gov/dailymed/services/v2/spls.json"
+_DMD_PAGE = "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid="
+_DMD_LIMIT_MAX = 50
+_DMD_SETID = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+_DMD_DATE_FORMAT = "%b %d, %Y"
+
+
+def dailymed_search_url(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50) -> str:
+    """The DailyMed SPL search URL. The URL carries only
+    the whitespace-normalised query as ``drug_name`` (the
+    endpoint's documented drug-name search) and the page
+    size. The endpoint offers no date-range parameter, so
+    no window rides in the URL; ``collect_dailymed``
+    re-checks the window client-side on each record's
+    ``published_date``. No API key is ever sent. ``days``
+    and ``reference`` are validated here, like every other
+    collector's URL builder, even though only the
+    collector's re-check uses them."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _DMD_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_DMD_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = {"drug_name": " ".join(query.split()),
+              "pagesize": str(limit)}
+    return f"{_DMD_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def parse_dailymed_items(text: str) -> list:
+    """DailyMed SPL search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape (a JSON object carrying a ``data``
+    list) — a collector must fail loud, never brief a
+    guessed parse. The item URL is built only from a
+    validated canonical UUID ``setid``, a record with no
+    title or with a missing/unparseable day-precision
+    ``published_date`` is skipped, and no served URL field
+    (``current_url`` / ``next_page_url`` in the metadata)
+    is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"DailyMed response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or not isinstance(data.get("data"), list):
+        raise ValueError("DailyMed response carries no data list")
+    items = []
+    for record in data["data"]:
+        if not isinstance(record, dict):
+            continue
+        setid = record.get("setid")
+        if not isinstance(setid, str) \
+                or _DMD_SETID.fullmatch(setid) is None:
+            continue  # no validated setid: no honest link
+        title = " ".join(str(record.get("title") or "").split())
+        if not title:
+            continue  # no title: no honest item
+        raw = " ".join(str(record.get("published_date") or "").split())
+        try:
+            stamp = datetime.strptime(raw, _DMD_DATE_FORMAT).date()
+        except ValueError:
+            continue  # no exact date: cannot window it honestly
+        items.append({
+            "source": DMD_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": "",
+            "url": f"{_DMD_PAGE}{setid}",
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_dailymed(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50,
+                     fetcher=None) -> list:
+    """Collect DailyMed label records for ``query``: the
+    API returns the matching labels newest-first by
+    publication date, ``collect_dailymed`` re-checks the
+    exact ``days`` days up to ``reference`` (inclusive)
+    client-side on each record's ``published_date`` and
+    re-checks the query itself — every query term must
+    appear as a whole token of the label title, because
+    the server's name search is substring-based — then
+    sorts newest-first client-side (stable, so the
+    server's order survives inside a day) and caps at
+    ``limit``. ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module
+    that touches the network, and this collector makes
+    exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _DMD_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_DMD_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = dailymed_search_url(query, days=days,
+                              reference=reference,
+                              limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("DailyMed fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_dailymed_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    terms = set(re.findall(r"[a-z0-9]+", query.lower()))
+    if terms:
+        in_window = [item for item in in_window
+                     if terms <= set(re.findall(
+                         r"[a-z0-9]+", item["title"].lower()))]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-seven separate runs. ``collect_all`` runs each collector
+# not forty-eight separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -8757,7 +8960,8 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
             "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
-            "metacpan", "openlibrary", "gbif", "ghsa", "usgs")
+            "metacpan", "openlibrary", "gbif", "ghsa", "usgs",
+            "dailymed")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -8807,6 +9011,7 @@ _COLLECTORS = {
     "gbif": (GB_SOURCE, collect_gbif),
     "ghsa": (GHA_SOURCE, collect_ghsa),
     "usgs": (UG_SOURCE, collect_usgs),
+    "dailymed": (DMD_SOURCE, collect_dailymed),
 }
 
 
