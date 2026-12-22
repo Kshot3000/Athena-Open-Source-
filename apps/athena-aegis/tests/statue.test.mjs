@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
+import { headPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
 import { SHARPNESS, SLOW_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -89,6 +89,15 @@ test("a slow PC gets fewer pixels, never less motion", () => {
   assert.ok(pace.sharpness > SHARPNESS.at(-1), "a long smooth spell earns a step back");
 });
 
+test("a PC without a graphics chip starts light, and one far behind gets there too", () => {
+  assert.ok(createDetail(true).sharpness < .7);
+  const far = createDetail();
+  far.frame(900);
+  assert.equal(far.sharpness, 1, "one pause is not a slow PC");
+  for (let i = 0; i < 12; i++) far.frame(400);
+  assert.ok(far.sharpness < 1);
+});
+
 // PHONE-SPEED-1: the phone runs Qwen on its CPU; her frames are paced
 // so the render loop does not take the model's thermal budget.
 test("the phone paces her frames, lower still while Qwen answers", () => {
@@ -107,9 +116,24 @@ test("the painting stays as she was painted, and stands in without WebGL", () =>
   assert.match(page, /<img id="hero-portrait" src="\.\/assets\/goddess\/athena-launch\.webp/);
   assert.match(statue, /if \(!gl\) return null;/);
   assert.match(view, /if \(!statue \|\| statue\.lost\)/);
-  // Owner, 2026-12-08: she is a statue. Nothing here blinks or gestures.
-  assert.doesNotMatch(statue, /uniform[^;]*\b(blink|mouth|jaw|nod|gaze)\b/);
+  // Her lips move only with the voice that is really playing.
+  assert.match(view, /voice: mood\.state === "speaking" \? sound : 0/);
   assert.doesNotMatch(statue, /https?:\/\/|fetch\(|innerHTML/);
+});
+
+// Owner, 2026-12-22: "you can not leave her head a statue". She looks about.
+test("her head turns toward what she uses, within what a neck can do", () => {
+  const right = headPose({ seconds: 3, toward: { x: 1, y: 0 } }), left = headPose({ seconds: 3, toward: { x: -1, y: 0 } });
+  assert.ok(right.yaw > 0 && left.yaw < 0 && right.gaze.x > left.gaze.x);
+  assert.deepEqual(headPose({ seconds: 3, toward: { x: 1, y: 0 } }), right, "the same moment looks the same");
+  let shut = 0;
+  for (let seconds = 0; seconds < 120; seconds += .05) for (const thinking of [false, true]) {
+    const { yaw, pitch, roll, gaze, lids } = headPose({ seconds, toward: { x: 1, y: 1 }, thinking });
+    assert.ok([yaw, pitch, roll].every(turn => Math.abs(turn) < .7), "the head turned too far");
+    assert.ok([gaze.x, gaze.y].every(at => Math.abs(at) <= 1.2) && lids >= 0 && lids <= 1);
+    shut += lids > .5;
+  }
+  assert.ok(shut > 0 && shut < 480, "she blinks, and mostly has her eyes open");
 });
 
 test("the list is put away until it is asked for", () => {

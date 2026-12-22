@@ -86,6 +86,8 @@ import { parsePhysicsRequest } from "./physics-source.mjs";
 import { createPhysics } from "./physics-view.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
+import { parseLessonRequest } from "./lessons-source.mjs";
+import { createLessons } from "./lessons-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
@@ -496,6 +498,10 @@ function renderMessages(){
     if(m.source==="studio"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Studio · on this device";heading.append(tag);
+    }
+    if(m.source==="lesson"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Lessons · on this device";heading.append(tag);
     }
     if(m.source==="pc"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -1782,21 +1788,29 @@ function renderGreeting(){
     memoryCount:state.memory.length,modelState:state.startingModel?"starting":state.model.state,
     ownerName:ownerNameFromNotes(state.memory)});
   $("athena-greeting-line").textContent=plan.line;
-  const now=new Date();
-  const brief=briefPlan({now,lastBriefDay:state.lastBriefDay,reminders:state.reminders,
+  const now=new Date(),review=lessons.due();
+  const brief=briefPlan({now,lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,
     followUps:openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed})});
   // The daily brief already names today's reminders; do not say it twice.
   const reminders=brief.daily&&remindersToday(state.reminders,now).length?"":reminderGreeting(state.reminders,now);
   $("athena-greeting-detail").textContent=[plan.detail,reminders].filter(Boolean).join(" ");
-  renderBrief(brief);
+  renderBrief(brief,review);
+  $("lessons-due").textContent=review?`${review} to review`:"";
 }
 // ATHENA-PROACTIVE-2: her daily brief and the questions she left open.
-function renderBrief(brief){
+function renderBrief(brief,review=0){
   const box=$("athena-brief"),list=$("athena-follow-ups");
-  box.hidden=!brief.lines.length;
+  box.hidden=!brief.lines.length&&!review;
   $("athena-brief-heading").textContent=brief.heading;
   $("athena-brief-lines").textContent=brief.lines.join(" ");
   list.replaceChildren();
+  if(review){
+    const li=document.createElement("li"),text=document.createElement("span"),go=document.createElement("button");
+    text.textContent=review===1?"One question from your lessons is ready to go over.":`${review} questions from your lessons are ready to go over.`;
+    go.type="button";go.textContent="Review";go.setAttribute("aria-label","Review your lessons");
+    go.addEventListener("click",()=>lessons.open({action:"review"}));
+    li.append(text,go);list.append(li);
+  }
   for(const f of brief.followUps){
     const li=document.createElement("li");
     const text=document.createElement("span");
@@ -2646,6 +2660,7 @@ const forgetKept={
     for(const job of [...jobRunner.jobs])jobRunner.remove(job.id);
   },
   studio(){if(!studio.forget())return "Let her finish the work in the Studio, or press Stop there first.";},
+  lessons(){lessons.forget();renderGreeting();},
   places(){rightNow.forgetPlace();sky.forgetPlace();},
   chess(){chess.forget();},
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
@@ -2805,6 +2820,13 @@ async function saveMadeFile(name,bytes){
   setTimeout(()=>URL.revokeObjectURL(link.href),10000);
   return name;
 }
+/** What a view should write from: {name, pick(question)}, or null for what she knows. */
+function briefMaterial(brief,budget){
+  const t=current();
+  if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}))};
+  const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
+  return last?{name:"your conversation",pick:()=>last.slice(0,budget)}:null;
+}
 // MAKE-2: pictures are painted by a program of their own (pictures.rs), so
 // she can go on talking meanwhile. They stay in the app's own data folder.
 const PICTURE_PACK="pictures-flux2-klein";
@@ -2827,12 +2849,7 @@ const studio=createStudio($("studio"),{
   modelLoaded:()=>state.model.state==="ready"||modelLoading(),
   screen:words=>screenInput(words).length>0,
   // An attached document, or her last answer when the owner says "this".
-  source:brief=>{
-    const t=current(),budget=Math.min(6000,documentBudget(historyTokenBudget(state.model.context_tokens),brief));
-    if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}))};
-    const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
-    return last?{name:"your conversation",pick:()=>last.slice(0,6000)}:null;
-  },
+  source:brief=>briefMaterial(brief,Math.min(6000,documentBudget(historyTokenBudget(state.model.context_tokens),brief))),
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   copy:copyText,save:saveMadeFile,pictures,
@@ -2856,6 +2873,27 @@ function handleStudioRequest(request,content,t,options={}){
       :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
   });
+  return true;
+}
+// TEACHER-1: "teach me about black holes" becomes a lesson she remembers. It
+// is written between chats, like a long job, so she can always be interrupted.
+const lessons=createLessons($("lessons"),{
+  storage:deviceStorage,now:()=>new Date(),screen:words=>screenInput(words).length>0,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  changed:()=>renderGreeting(),
+  model:{idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,material:lessonMaterial},
+});
+$("nav-lessons").addEventListener("click",()=>{closeMenu();lessons.open();});
+/** An attached document, or her last answer when the owner says "this". */
+function lessonMaterial(brief){return briefMaterial(brief,Math.min(3500,documentBudget(historyTokenBudget(state.model.context_tokens),brief)));}
+function handleLessonRequest(request,content,t,options={}){
+  if(screenInput(content).length||request.pointing&&!lessonMaterial(request.brief))return false;
+  const reply=lessons.open(request);
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"lesson"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
   return true;
 }
 // HANDS-1: turn, zoom and open things with bare hands. The camera waits for
@@ -3065,6 +3103,8 @@ async function sendMessage(options={}){
   const seeing=!!current()?.photo&&!current().photo.message;
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(content):null;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
+  const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(content):null;
+  if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.
   const asked=plainView(content);
   // "Take me to Saturn" is a planet; the globe would look for a town.
@@ -3852,8 +3892,8 @@ $("share-folder-writing").addEventListener("click",async()=>{
 void loadRegistry();
 // PACKS-1: the small installer downloads her brain, voice and hearing once.
 const packApi=createPacks();
-if(packApi.available&&platform==="windows"){
-  const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
+if(packApi.available){
+  const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     // PHOTO-SEE-1: the model takes its photo file when it starts.

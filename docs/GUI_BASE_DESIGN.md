@@ -5,21 +5,32 @@
 builds on it as the baseline. The baseline picture is
 [`desktop-constellation.jpg`](../council/reviews/athena-hears-1/desktop-constellation.jpg);
 the current screens are in
-[`council/reviews/athena-starlight-1/`](../council/reviews/athena-starlight-1/).
+[`council/reviews/athena-hologram-1/`](../council/reviews/athena-hologram-1/).
 
 How it is put together (reworked 2026-12-22, ATHENA-PRESENCE-3D-1, at the
 owner's request to make it the most impressive screen there is):
 
 - The app opens straight into it. It is the page itself, so there is no home
   to go back to and no close button. The stage is the whole window.
-- Center: **Athena, made of living starlight** (ATHENA-STARLIGHT-1, 2026-12-22),
-  floating in three dimensions among the orbits with the living core before
-  her. Tens of thousands of stars hold her shape. Her face, crown and owl stay
-  marble and gold; the rest of her is dark glass with the stars in it. Orbs
-  and orbit lines pass behind and in front of her. No blinking, no gestures,
-  no Greek-key rings. `ui/statue.mjs` gathers her stars from her own painting
-  and a relief sculpted from it (`release/derive_athena_relief.py`); the
-  painting itself is unchanged and stands in when WebGL 2 is missing.
+- Center: **Athena, a starlight hologram** (ATHENA-HOLOGRAM-1, owner
+  2026-12-22: "she should be a starlight hologram complete" and "you can not
+  leave her head a statue"), floating in three dimensions among the orbits with
+  the living core before her. All of her is light: face, hair, crown, owl and
+  gown. She looks at the tool she is using, the orb he points to or his
+  pointer, she blinks, and her lips move only with the voice that is really
+  playing. Light rises from below her and rays from her crown swell with
+  sound. No Greek-key rings. `ui/statue.mjs` gathers her stars from her own
+  painting and a relief sculpted from it (`release/derive_athena_relief.py`);
+  the painting itself is unchanged and stands in when WebGL 2 is missing.
+- **The sky is a living galaxy** (`ui/cosmos.mjs`) with her at its heart, lying
+  in the plane of the orbits, so turning the stage turns all of it. Her real
+  voice rolls outward through its stars.
+- **Every orb is a little living world** (`ui/worlds.mjs`) with its icon in the
+  middle and its name beside it. What a world is made of follows what it opens
+  (`BY_MARK`; add a line for a new app), its air keeps the colour of its type,
+  and it is lit by the core. Without WebGL 2 the glass orbs stand in.
+- **Orbits are streams of light** (`drawOrbit` in `ui/olympus-sky.mjs`). Every
+  orb leaves a glowing wake along its own ring.
 - When the app opens, the stars of the sky stream together and form her. With
   motion off she is simply there.
 - Her stars move with real sound: her voice travels out from her heart, the
@@ -50,8 +61,8 @@ owner's request to make it the most impressive screen there is):
 - Approvals, refusals, faults and opened items appear on a card at the right.
 - The menu button holds conversations, settings and system screens. Every
   screen opens over the Constellation and closes back to it.
-- `ui/pace.mjs` keeps it smooth: a slow PC gets fewer pixels, never less
-  motion, and draws less often while she answers. Phones get a lighter mesh, fewer stars and paced frames.
+- `ui/pace.mjs` keeps it smooth: a slow PC gets fewer pixels and
+  goes without the glow, never less motion, and draws less often while she answers. Phones get a lighter mesh, fewer stars and paced frames.
 
 **New features open from here.** Add an entry to `READY_TOOLS` in
 `ui/tool-library.mjs` and it becomes an orb; give it a mark in

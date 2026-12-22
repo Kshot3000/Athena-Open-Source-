@@ -1,6 +1,6 @@
 //! Read only from the installed, signed APK and the app's private data directory.
-use jni::{objects::{JObject, JString}, JNIEnv};
-use std::{fs::{self, File}, io::{Read, Write}, path::PathBuf, sync::{Mutex, OnceLock}};
+use jni::{objects::{GlobalRef, JObject, JString, JValue}, JNIEnv, JavaVM};
+use std::{collections::HashSet, fs::{self, File}, io::{Read, Write}, path::PathBuf, sync::{Mutex, OnceLock}};
 use sha2::{Digest, Sha256};
 use zip::ZipArchive;
 
@@ -14,6 +14,7 @@ struct Bundle { apk: PathBuf, runtime: PathBuf, libs: PathBuf, private: PathBuf 
 static PATHS: OnceLock<Bundle> = OnceLock::new();
 static VARIANT: OnceLock<Result<PhoneVariant, String>> = OnceLock::new();
 static EXTRACT: Mutex<()> = Mutex::new(());
+static SCREEN: Mutex<Option<(JavaVM, GlobalRef)>> = Mutex::new(None);
 
 #[no_mangle]
 pub extern "system" fn Java_com_kshot_athenaaegissystems_MainActivity_registerBundle(
@@ -24,12 +25,47 @@ pub extern "system" fn Java_com_kshot_athenaaegissystems_MainActivity_registerBu
         let runtime = dir.join("libathena_runner.so");
         let _ = PATHS.set(Bundle { apk, private, libs: dir, runtime });
     }
+    if let (Ok(vm), Ok(window), Ok(mut screen)) = (env.get_java_vm(), env.new_global_ref(&activity), SCREEN.lock()) {
+        *screen = Some((vm, window));
+    }
     // Stash the Hexagon bridge while on an app thread (see
     // android_hexagon::register — classloader), standard only: the
     // Lite APK carries no LlamaService class to find.
     if variant() == Ok(PhoneVariant::Standard) {
         super::android_hexagon::register(&mut env, &activity);
     }
+}
+
+/// PHONE-SMALL-1: hold the screen on while a download runs, because Android
+/// stops an app's work soon after it goes dark. Best effort: a download that
+/// is cut off carries on from the same place.
+pub fn keep_awake(on: bool) {
+    let Ok(screen) = SCREEN.lock() else { return };
+    let Some((vm, activity)) = screen.as_ref() else { return };
+    let Ok(mut env) = vm.attach_current_thread() else { return };
+    if env.call_method(activity, "keepAwake", "(Z)V", &[JValue::Bool(on.into())]).is_err() {
+        let _ = env.exception_clear();
+    }
+}
+
+/// PHONE-SMALL-1: a full package carries this file of a pack; the small one
+/// carries none, and the app downloads them instead.
+pub fn carries(kind: &str, name: &str) -> bool {
+    static INSIDE: OnceLock<HashSet<String>> = OnceLock::new();
+    let Some(b) = PATHS.get() else { return false };
+    let inside = INSIDE.get_or_init(|| File::open(&b.apk).ok().and_then(|f| ZipArchive::new(f).ok())
+        .map(|z| z.file_names().filter(|n| n.starts_with("assets/athena-")).map(String::from).collect())
+        .unwrap_or_default());
+    inside.contains(&match kind {
+        "model" => "assets/athena-qwen/model-00".to_string(),
+        "voice" | "hearing" | "meaning" => format!("assets/athena-{kind}/{name}"),
+        _ => return false,
+    })
+}
+
+/// Her brain is inside this package, or was downloaded or unpacked before.
+pub fn has_model() -> bool {
+    carries("model", "") || files().is_ok_and(|(model, _)| model.exists())
 }
 
 /// The variant this APK was packed as, read once from the signed
@@ -82,7 +118,10 @@ pub fn verify_hexagon_libs() -> Result<(), String> {
 
 pub fn files() -> Result<(PathBuf, PathBuf), String> {
     let b = PATHS.get().ok_or("Android has not opened its installed bundle")?;
-    Ok((b.private.join(format!("qwen-{}.gguf", variant()?.pin().model_sha256)), b.runtime.clone()))
+    let sha256 = variant()?.pin().model_sha256;
+    let model = super::packs::model_with_hash(&b.private, sha256)
+        .unwrap_or_else(|| b.private.join(format!("qwen-{sha256}.gguf")));
+    Ok((model, b.runtime.clone()))
 }
 
 /// The app-private (no-backup) directory the bundle was registered
@@ -150,7 +189,7 @@ fn extract_pinned(dir: PathBuf, prefix: &str, files: &[(&str, u64, &str)]) -> Re
         .map_err(|_| "Unreadable installed APK")?;
     for &(name, size, hash) in files {
         let mut part = archive.by_name(&format!("{prefix}{name}"))
-            .map_err(|_| format!("Missing bundled voice file {name}"))?;
+            .map_err(|_| "This part of Athena is not on this phone yet. Get it under Downloads.".to_string())?;
         if part.size() != size { return Err(format!("Invalid bundled voice file size: {name}")); }
         let mut temp = tempfile::NamedTempFile::new_in(&dir)
             .map_err(|_| "Cannot stage voice file in private storage")?;
@@ -210,7 +249,13 @@ pub fn prepare() -> Result<(PathBuf, PathBuf), String> {
             fast
         } else { generic }
     };
-    if model.exists() && super::verify_file(&model, pin.model_sha256).is_ok() { return Ok((model,runtime)); }
+    if model.exists() && super::verify_file(&model, pin.model_sha256).is_ok() {
+        drop_other_models(&PATHS.get().ok_or("Android bundle not initialized")?.private, &model);
+        return Ok((model,runtime));
+    }
+    if !carries("model", "") {
+        return Err("Athena's brain on this phone is damaged. Delete it under Downloads and get it again.".into());
+    }
     let b = PATHS.get().ok_or("Android bundle not initialized")?;
     let mut archive = ZipArchive::new(File::open(&b.apk).map_err(|_| "Cannot open installed APK")?)
         .map_err(|_| "Unreadable installed APK")?;
@@ -233,17 +278,21 @@ pub fn prepare() -> Result<(PathBuf, PathBuf), String> {
     if format!("{:x}",digest.finalize())!=pin.model_sha256 { return Err("Android model integrity check failed".into()); }
     temp.as_file().sync_all().map_err(|_| "Could not finish saving the model")?;
     temp.persist(&model).map_err(|_| "Could not install the verified model")?;
-    // A model swap (e.g. the 2026-12-08 fast-tier change) leaves the
-    // previous model's reconstructed file behind under its old hash
-    // name. Remove any other qwen-*.gguf in this private directory so
-    // an update hands the storage back instead of stranding gigabytes.
-    if let Ok(entries) = fs::read_dir(&b.private) {
+    drop_other_models(&b.private, &model);
+    Ok((model,runtime))
+}
+
+/// A model swap (e.g. the 2026-12-08 fast-tier change) or a move to
+/// downloads leaves the previous model's reconstructed file behind under
+/// its hash name. Remove any other qwen-*.gguf in this private directory
+/// so an update hands the storage back instead of stranding gigabytes.
+fn drop_other_models(private: &std::path::Path, keep: &std::path::Path) {
+    if let Ok(entries) = fs::read_dir(private) {
         for entry in entries.filter_map(|e| e.ok()) {
             let path = entry.path();
             let stale = path.file_name().and_then(|n| n.to_str())
                 .map(|n| n.starts_with("qwen-") && n.ends_with(".gguf")) == Some(true);
-            if stale && path != model { let _ = fs::remove_file(path); }
+            if stale && path != keep { let _ = fs::remove_file(path); }
         }
     }
-    Ok((model,runtime))
 }

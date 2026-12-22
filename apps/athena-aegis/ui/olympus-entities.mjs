@@ -40,6 +40,7 @@ export const OLYMPUS_TYPE_IDS = Object.freeze(Object.keys(OLYMPUS_TYPES));
 const MARKS = Object.freeze({
   "nav-places": "places",
   "nav-body": "body",
+  "nav-lessons": "lessons",
   "nav-water": "water",
   "nav-physics": "physics",
   "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",

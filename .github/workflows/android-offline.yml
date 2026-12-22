@@ -7,6 +7,11 @@ on:
         type: choice
         options: [standard, lite]
         default: standard
+      package:
+        description: "small = the app downloads her files on first open; full = everything inside"
+        type: choice
+        options: [small, full]
+        default: small
 permissions:
   contents: read
 jobs:
@@ -65,7 +70,22 @@ jobs:
         run: |
           rm -rf src-tauri/target src-tauri/gen/android/app/build/intermediates
           df -h "$RUNNER_TEMP"
+      - name: Package the small app with a temporary test signer
+        if: inputs.package != 'full'
+        env:
+          ATHENA_STORE_PASSWORD: local-test-only
+          ATHENA_KEY_PASSWORD: local-test-only
+        run: |
+          curl -fL --retry 2 -o "$RUNNER_TEMP/Whisper-LICENSE" 'https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE'
+          keytool -genkeypair -alias candidate -storepass:env ATHENA_STORE_PASSWORD -keypass:env ATHENA_KEY_PASSWORD -keystore "$RUNNER_TEMP/candidate.jks" -keyalg RSA -keysize 3072 -validity 2 -dname 'CN=Athena Internal QA'
+          mapfile -t packages < <(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk')
+          test "${#packages[@]}" -eq 1
+          python release/build_android.py pack --small --variant "${{ inputs.variant }}" --base "${packages[0]}" \
+            --runtime "$RUNNER_TEMP/runner" --runtime-fast "$RUNNER_TEMP/runner-fast" --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
+            --keystore "$RUNNER_TEMP/candidate.jks" --alias candidate --notice ../../upstream-llama/LICENSE \
+            --notice "$RUNNER_TEMP/Whisper-LICENSE" --notice ../../LICENSE --out "$RUNNER_TEMP/Athena-internal.apk"
       - name: Package real weights with a temporary test signer
+        if: inputs.package == 'full'
         env:
           ATHENA_STORE_PASSWORD: local-test-only
           ATHENA_KEY_PASSWORD: local-test-only
