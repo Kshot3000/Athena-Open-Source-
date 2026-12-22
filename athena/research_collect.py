@@ -334,6 +334,42 @@ revisit bar still unmet), OpenAlex answered HTTP 429,
 MusicBrainz answered HTTP 503, and the World Bank
 documents API route probed answered 404.
 
+RESEARCH-COLLECT-DATAVERSE-1 adds the twenty-ninth:
+Harvard Dataverse dataset search, at the end of this
+module under the same contract, with the differences
+stated plainly in its section note — the item date is
+the calendar date of the dataset's ``published_at``
+timestamp (when this Dataverse published the dataset,
+named as what it is), the search is restricted to
+datasets (``type=dataset``), no server date window or
+sort is trusted, so the window is re-checked
+client-side and the in-window items are sorted
+newest-first client-side, the item text is the dataset
+description with HTML markup stripped and entities
+unescaped (an absent description is honestly empty
+text), the item URL is ``https://doi.org/<doi>`` built
+only from a validated ``global_id`` DOI, and engagement
+is honestly 0 (``fileCount`` is a file count, not
+engagement). The response's ``authors``, ``citation``,
+``citationHtml`` and ``contacts`` fields — which carry
+author names and contact details — are never read.
+Probed and dropped first for this slot (live,
+2026-12-21): GDELT re-probed answered HTTP 429 again
+(issue #22's revisit bar still unmet), Codeberg repo
+search answered HTTP 429, Bitbucket repository search
+answered HTTP 404, Semantic Scholar answered HTTP 429,
+OSF search answered HTTP 400/404, MetaCPAN search
+answered HTTP 500, OpenAlex answered HTTP 429 again,
+MusicBrainz answered HTTP 503 again, the World Bank
+documents route answered 404 again, the Library of
+Congress search timed out, Lobsters search answered
+HTTP 404, Bluesky public search answered HTTP 403,
+Wikimedia Commons search returned a too-busy error
+payload, CourtListener search now requires
+authentication (HTTP 401), catalog.data.gov
+package_search answered HTTP 404, and the ChemRxiv
+public API answered HTTP 403.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -470,6 +506,10 @@ __all__ = [
     "ntrs_search_url",
     "parse_ntrs_items",
     "collect_ntrs",
+    "DV_SOURCE",
+    "dataverse_search_url",
+    "parse_dataverse_items",
+    "collect_dataverse",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -4806,10 +4846,205 @@ def collect_ntrs(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-DATAVERSE-1: Harvard Dataverse ---------
+#
+# The twenty-ninth keyless collector: Harvard Dataverse
+# dataset search (``dataverse.harvard.edu/api/search``, no
+# key, no account; verified live 2026-12-21: HTTP 200 in
+# ~1s, the query honoured — 382 datasets for a test query
+# with ``type=dataset`` and an empty items list for a
+# no-match query — and ``per_page=50`` returned a full
+# 50-item page). Probed and dropped first for this slot:
+# GDELT re-probed answered HTTP 429 again (issue #22's
+# revisit bar still unmet), Codeberg repo search answered
+# HTTP 429, Bitbucket repository search answered HTTP
+# 404, Semantic Scholar answered HTTP 429, OSF search
+# answered HTTP 400/404, MetaCPAN search answered HTTP
+# 500, OpenAlex answered HTTP 429 again, MusicBrainz
+# answered HTTP 503 again, the World Bank documents route
+# answered 404 again, the Library of Congress search
+# timed out, Lobsters search answered HTTP 404, Bluesky
+# public search answered HTTP 403, Wikimedia Commons
+# search returned a too-busy error payload, CourtListener
+# search now requires authentication (HTTP 401),
+# catalog.data.gov package_search answered HTTP 404, and
+# the ChemRxiv public API answered HTTP 403. The contract
+# differences, stated plainly:
+#
+# - the search is restricted to datasets (``type=dataset``):
+#   file and dataverse hits carry different shapes and are
+#   not datasets; only dataset records are collected,
+# - the item date is the calendar date of the dataset's
+#   ``published_at`` timestamp — when this Dataverse
+#   published the dataset, named as what it is, not the
+#   record's ``createdAt`` or ``updatedAt``. A dataset
+#   whose ``published_at`` is missing or not a full date
+#   is skipped: it cannot be windowed honestly,
+# - the API offers no trusted date window or sort for
+#   this contract, so no server window or sort is
+#   claimed: ``collect_dataverse`` re-checks the exact
+#   ``days`` days up to ``reference`` (inclusive)
+#   client-side and sorts the in-window items
+#   newest-first client-side (the Maven/Wikipedia/NTRS
+#   precedent; the brief re-checks the window anyway).
+#   ``per_page`` is fixed at 50 and no second page is
+#   fetched: one page is the slice this source honestly
+#   offers, so a narrow window can honestly yield few
+#   items,
+# - the item title is the dataset ``name``; a record with
+#   no name is skipped. The item text is the dataset
+#   ``description`` with HTML markup stripped and
+#   entities unescaped — markup is never briefed; a
+#   dataset with no description gets honestly empty text,
+# - the item URL is ``https://doi.org/<doi>`` built only
+#   from a validated ``global_id`` of the form
+#   ``doi:10.<registrant>/<suffix>`` — a record whose
+#   global_id is not a plain DOI has no honest link and
+#   is skipped; the response's own ``url`` field is never
+#   trusted as the link,
+# - engagement is honestly 0: the response returns no
+#   engagement metric (``fileCount`` is a count of files
+#   in the dataset, not engagement, and is never
+#   presented as one),
+# - the response's ``authors``, ``citation``,
+#   ``citationHtml`` and ``contacts`` fields — which
+#   carry author names and contact details — are never
+#   read, stored or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+DV_SOURCE = "Harvard Dataverse"
+_DV_SEARCH = "https://dataverse.harvard.edu/api/search"
+_DV_PAGE_SIZE = 50
+_DV_LIMIT_MAX = 50
+_DV_DOI = "https://doi.org/"
+_DV_DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
+
+
+def dataverse_search_url(query: str, days: int = 30,
+                         reference: date | None = None,
+                         limit: int = 50) -> str:
+    """The Harvard Dataverse dataset-search URL for
+    ``query``. The API offers no trusted date-window or
+    sort for this contract, so the URL carries only the
+    query text, the ``type=dataset`` restriction and the
+    fixed page size of 50; ``collect_dataverse``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) client-side on each dataset's
+    ``published_at`` and sorts newest-first client-side.
+    ``limit`` is the client-side take after that sort,
+    not a page size (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _DV_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_DV_LIMIT_MAX}: {limit!r}")
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "type": "dataset",
+        "per_page": str(_DV_PAGE_SIZE),
+    })
+    return f"{_DV_SEARCH}?{params}"
+
+
+def parse_dataverse_items(text: str) -> list:
+    """Harvard Dataverse search response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail loud,
+    never brief a guessed parse. The ``authors``,
+    ``citation``, ``citationHtml`` and ``contacts`` fields
+    are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Harvard Dataverse response is not JSON: {e}") \
+            from None
+    payload = data.get("data") if isinstance(data, dict) else None
+    rows = payload.get("items") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("Harvard Dataverse response holds no 'items' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        if row.get("type") != "dataset":
+            continue  # not a dataset record: not this collector's shape
+        title = " ".join(str(row.get("name") or "").split())
+        if not title:
+            continue  # no name: no dataset, no honest link
+        global_id = row.get("global_id")
+        doi = None
+        if isinstance(global_id, str) and global_id.startswith("doi:"):
+            candidate = global_id[4:].strip()
+            if _DV_DOI_RE.match(candidate):
+                doi = candidate
+        if doi is None:
+            continue  # no valid DOI: no honest link
+        raw = row.get("published_at")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        description = " ".join(html.unescape(
+            re.sub(r"<[^>]+>", " ",
+                   str(row.get("description") or ""))).split())
+        items.append({
+            "source": DV_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": description,
+            "url": _DV_DOI + doi,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_dataverse(query: str, days: int = 30,
+                      reference: date | None = None,
+                      limit: int = 50,
+                      fetcher=None) -> list:
+    """Collect Harvard Dataverse datasets for ``query``:
+    the search returns one page in relevance order,
+    ``collect_dataverse`` re-checks the exact ``days``
+    days up to ``reference`` (inclusive) on each dataset's
+    ``published_at``, sorts newest-first client-side and
+    caps at ``limit``. ``fetcher`` is injectable for
+    tests; the default fetcher is the only code path in
+    this module that touches the network, and this
+    collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = dataverse_search_url(query, days=days,
+                               reference=reference,
+                               limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Harvard Dataverse fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_dataverse_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-eight separate runs. ``collect_all`` runs each collector
+# not twenty-nine separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -4831,7 +5066,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
-            "wikipedia", "ntrs")
+            "wikipedia", "ntrs", "dataverse")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -4862,6 +5097,7 @@ _COLLECTORS = {
     "maven": (MVN_SOURCE, collect_maven),
     "wikipedia": (WP_SOURCE, collect_wikipedia),
     "ntrs": (NTRS_SOURCE, collect_ntrs),
+    "dataverse": (DV_SOURCE, collect_dataverse),
 }
 
 
