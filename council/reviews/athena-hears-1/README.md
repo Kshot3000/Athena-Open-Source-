@@ -32,3 +32,7 @@ Whisper sometimes describes sounds, such as "(wind blowing)". The app drops text
 ## Not proven
 
 A Windows or Android build with a real microphone, how fast it is on a phone, and whether her voice from a loudspeaker leaves an echo at the start of the owner's turn.
+
+## Android build (ATHENA-HEARS-2, issue #122)
+
+The Android workflow now downloads the pinned speech files and packs them with Whisper's MIT license, so its APK gets the Talk button. On Linux, the workflow's download lines were run and the packer accepted the files. The whole app library, speech included, passed `cargo check` for `aarch64-linux-android` against sherpa-onnx 2.0.3's Android libraries. No APK was linked, packed with real weights, or run on a phone.

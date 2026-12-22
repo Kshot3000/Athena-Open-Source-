@@ -84,13 +84,20 @@ jobs:
           # size and SHA-256 and refuses anything else.
           curl -fL --retry 2 -o "$RUNNER_TEMP/kokoro-multi-lang-v1_0.tar.bz2" 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-multi-lang-v1_0.tar.bz2'
           tar -xjf "$RUNNER_TEMP/kokoro-multi-lang-v1_0.tar.bz2" -C "$RUNNER_TEMP"
+          # ATHENA-HEARS-2: the speech recognition files behind the Talk
+          # button. build_android.py checks each one against its pin in
+          # src-tauri/voice/hearing.json, which also names this archive.
+          curl -fL --retry 2 -o "$RUNNER_TEMP/whisper.tar.bz2" 'https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.en.tar.bz2'
+          tar -xjf "$RUNNER_TEMP/whisper.tar.bz2" -C "$RUNNER_TEMP"
+          curl -fL --retry 2 -o "$RUNNER_TEMP/Whisper-LICENSE" 'https://raw.githubusercontent.com/openai/whisper/v20250625/LICENSE'
           keytool -genkeypair -alias candidate -storepass:env ATHENA_STORE_PASSWORD -keypass:env ATHENA_KEY_PASSWORD -keystore "$RUNNER_TEMP/candidate.jks" -keyalg RSA -keysize 3072 -validity 2 -dname 'CN=Athena Internal QA'
           mapfile -t packages < <(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk')
           test "${#packages[@]}" -eq 1
           python release/build_android.py pack --variant "${{ inputs.variant }}" --base "${packages[0]}" --model "$RUNNER_TEMP/phone.gguf" \
-            --runtime "$RUNNER_TEMP/runner" --runtime-fast "$RUNNER_TEMP/runner-fast" --voice "$RUNNER_TEMP/kokoro-multi-lang-v1_0" --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
+            --runtime "$RUNNER_TEMP/runner" --runtime-fast "$RUNNER_TEMP/runner-fast" --voice "$RUNNER_TEMP/kokoro-multi-lang-v1_0" \
+            --hearing "$RUNNER_TEMP/sherpa-onnx-whisper-base.en" --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
             --keystore "$RUNNER_TEMP/candidate.jks" --alias candidate --notice ../../upstream-llama/LICENSE \
-            --notice "$RUNNER_TEMP/Qwen-LICENSE" --out "$RUNNER_TEMP/Athena-internal.apk"
+            --notice "$RUNNER_TEMP/Qwen-LICENSE" --notice "$RUNNER_TEMP/Whisper-LICENSE" --out "$RUNNER_TEMP/Athena-internal.apk"
       - name: Keep the signed internal APK for handset acceptance
         if: github.event.repository.private
         uses: actions/upload-artifact@v4

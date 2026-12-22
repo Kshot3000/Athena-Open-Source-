@@ -171,6 +171,8 @@ the app to end it. It also ends after 45 seconds of quiet.
   A folder that does not match the pins is refused by the packaging scripts,
   and left out with a reason by the launcher.
 
+The Android workflow downloads and packs these files itself (ATHENA-HEARS-2).
+
 English only for now. Not yet proven on a real Windows PC or phone.
 
 ## Implementation status (2026-12-12, KOKORO-BOTH-APPS-1)
