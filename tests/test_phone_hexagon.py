@@ -109,7 +109,7 @@ class HexagonRuntimeWiring(unittest.TestCase):
         # The standard variant returns from the Hexagon attempt
         # before the PC/Lite child spawn can be reached.
         android = LIB_RS.index("Android serves Hexagon only")
-        self.assertLess(android, LIB_RS.index("Command::new(runtime)", android))
+        self.assertLess(android, LIB_RS.index("spawn_runner(&runtime", android))
         self.assertIn("return match try_start_hexagon", LIB_RS)
         # Health gate precedes recording the Hexagon engine.
         self.assertLess(LIB_RS.index("/health\""), LIB_RS.index("inner.hexagon = true")
