@@ -13,7 +13,7 @@ const clip = (text, most) => String(text ?? "").slice(0, most);
 const LEAD = "^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you (?:please )?|please |i (?:want|need) you to |let's )?";
 const MAKE = `${LEAD}(?:make|build|create|write|code|program|develop|design)(?: up)? (?:me |us )?(?:(?:a|an|another|some|my own) )?`;
 const PLAIN = "(?:(?!(?:about|for|of|on|to|with|in|from|at|that|which|and|the|my|this)\\s)[\\w'’+-]+ ){0,5}?";
-const APP = new RegExp(`${MAKE}${PLAIN}(?:(?:web|mini|phone|mobile|desktop)?[- ]?apps?|game|calculator|converter|stopwatch|simulator|tracker|web ?page|website|web ?site|landing page|widget|html (?:page|file)|tool)(?! (?:plan|night|day|store|idea|name|review|box|belt|shed|chest)s?\\b)(?=[\\s.!?,:]|$)`, "i");
+const APP = new RegExp(`${MAKE}${PLAIN}(?:(?:web|mini|phone|mobile|desktop)?[- ]?apps?|game|calculator|converter|stopwatch|simulator|tracker|web ?page|website|web ?site|landing page|widget|countdown(?: timer)?(?: page)?|timer page|clock page|html (?:page|file)|tool)(?! (?:plan|night|day|store|idea|name|review|box|belt|shed|chest)s?\\b)(?=[\\s.!?,:]|$)`, "i");
 const LANGUAGE = "(python|javascript|java ?script|js|node(?:\\.?js)?)";
 const SCRIPT = new RegExp(`${MAKE}(?:${PLAIN}${LANGUAGE} (?:script|program|tool)\\b|${PLAIN}(?:script|program) in ${LANGUAGE}\\b|(?:(?:small|little|quick|short|simple) )?(?:script|program) (?:that|to|which)\\b)`, "i");
 /** {action:"open"}, {kind, ask}, or null. */

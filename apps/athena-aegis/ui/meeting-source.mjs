@@ -27,6 +27,8 @@ export const nameOf = meeting => meeting.title || `Meeting on ${new Date(meeting
 const TALK = "(?:meeting|call|lecture|class|lesson|interview|conversation|discussion|talk|session|presentation|appointment)";
 const PLEASE = "(?:(?:hey |ok |okay )?athena[,:]? )?(?:(?:can|could|would|will) you (?:please )?|please |i (?:want|need) you to |i(?:'d| would) like you to |let's )?";
 const START = new RegExp(`^${PLEASE}(?:(?:start |begin )?(?:taking|take|make|write|keep) (?:the |some |live )?(?:${TALK} notes|minutes|notes)(?: (?:of|for|in|on|during|from) (?:the|this|my|our|today's|a) (?:\\w+ ){0,2}${TALK})?|(?:start|begin) (?:the |some |live |my )?(?:${TALK} notes|(?:${TALK} )?minutes|note[- ]?taking)|(?:transcribe|write down|record) (?:the|this|my|our|today's) (?:\\w+ ){0,2}${TALK})(?: (?:now|for me|please))*[.!?]*$`, "i");
+// "I'm in a meeting, can you take notes", and "listen in and write it up".
+const NOW = new RegExp(`^(?:i(?:'m| am) (?:in|on|about to (?:join|start|have)|going into|joining|starting) (?:a|an|my|the|this) (?:\\w+ ){0,2}${TALK}|i have (?:a|an|my) (?:\\w+ ){0,2}${TALK} (?:now|right now|starting))(?: now| right now)?[,.;]? (?:so |and )?(?:(?:can|could|would|will) you )?(?:please )?(?:take|write|keep|start|start taking) (?:the |some )?(?:notes|minutes)(?: for me| please)?[.!?]*$|^${PLEASE}(?:listen(?: in)?(?: (?:to|on) (?:this|the|my|our) (?:\\w+ ){0,2}${TALK})?|(?:transcribe|record) (?:the|this|my|our) (?:\\w+ ){0,2}${TALK}) and (?:take (?:some )?notes|write (?:it|everything) (?:up|down)|sum(?:marize|marise)? it(?: up)?)(?: for me| please)?[.!?]*$`, "i");
 const STOP = new RegExp(`^${PLEASE}(?:(?:stop|finish|end) (?:taking |the |these |my )*(?:${TALK} notes|${TALK} minutes|notes|note[- ]?taking)|(?:the|this|my|our) ${TALK} is (?:over|done|finished))[.!?]*$`, "i");
 const SHOW = new RegExp(`^(?:/meeting|${PLEASE}(?:open|show(?: me)?|find) (?:the |my |your )?(?:last |past |old |saved )?(?:meetings|meeting notes|notes (?:of|from) (?:the|my|our) (?:last )?meetings?))[.!?]*$`, "i");
 const ASK = /\b(?:in|at|during|from) (?:the|my|our|that|this|today's|yesterday's) (?:last |latest |previous )?(?:meeting|call|lecture|interview)\s*\?*$/i;
@@ -35,7 +37,7 @@ const ASK = /\b(?:in|at|during|from) (?:the|my|our|that|this|today's|yesterday's
 export function parseMeetingRequest(content, { any = false, live = false } = {}) {
   const raw = squeeze(content).replace(/’/g, "'");
   if (!raw || raw.length > LIMITS.question) return null;
-  if (START.test(raw)) return Object.freeze({ do: "start" });
+  if (START.test(raw) || NOW.test(raw)) return Object.freeze({ do: "start" });
   if (live && STOP.test(raw)) return Object.freeze({ do: "stop" });
   if (SHOW.test(raw)) return Object.freeze({ do: "show" });
   if (any && ASK.test(raw) && /^(?:(?:athena[,:]? )?(?:what|who|when|where|why|how|which|did|was|were|is|are|do|does)\b|(?:sum(?:marize|marise| up)|list)\b)/i.test(raw)) return Object.freeze({ ask: raw });

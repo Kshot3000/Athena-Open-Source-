@@ -102,7 +102,7 @@ export function parsePrivacyRequest(content) {
   const text = String(content).trim().toLowerCase().replace(/[’]/g, "'").replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you )+/, "").replace(/ please$/, "");
   if (/^(?:go|stay|be|work)(?: completely| fully)? offline(?: now| for now| from now on)?$|^(?:turn|switch) on offline mode$|^(?:turn|switch) off (?:the|your) internet$|^disconnect from the internet$/.test(text)) return { action: "offline" };
   if (/^(?:go|come|get)(?: back)? online(?: again| now)?$|^(?:turn|switch) off offline mode$|^(?:turn|switch) (?:the|your) internet back on$|^(?:turn|switch) on (?:the|your) internet$/.test(text)) return { action: "online" };
-  if (/^what (?:went|goes|did you send|have you sent) (?:online|over the internet|to the internet)$|^(?:what|which) (?:sites|websites|servers) (?:did you|have you) (?:contact|contacted|visit|visited)$|^(?:open|show)(?: me)?(?: my| the| your)? privacy(?: page| settings| view)?$|^\/privacy$/.test(text)) return { action: "open" };
+  if (/^what (?:went|goes|did you send|have you sent) (?:online|over the internet|to the internet)(?: today| this week| lately| recently| so far)?$|^(?:what|which) (?:sites|websites|servers) (?:did you|have you) (?:contact|contacted|visit|visited)$|^(?:open|show)(?: me)?(?: my| the| your)? privacy(?: page| settings| view)?$|^\/privacy$/.test(text)) return { action: "open" };
   return null;
 }
 

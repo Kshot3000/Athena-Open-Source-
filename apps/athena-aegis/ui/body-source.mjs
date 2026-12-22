@@ -27,7 +27,7 @@ export const STOPS = Object.freeze([
   stop("lungs", "Lungs", "Air comes down the windpipe and splits again and again until it reaches hundreds of millions of tiny sacs. This model draws the airways and the blood vessels of the lungs, not their soft surface.", { whole: ["left lung", "right lung"], find: /^(?:trachea|(?:left|right) main bronchus.*)$/ }, ["lung", "airways", "respiratory system"]),
   stop("liver", "Liver", "The largest organ inside the body. It cleans the blood, stores sugar, makes bile, and can grow back after part of it is removed.", { whole: ["liver"], find: /^hepatovenous segment/ }),
   stop("stomach", "Stomach", "A stretchy bag of muscle that churns food with acid. Its lining is renewed every few days so that it does not digest itself.", { find: /^stomach$/ }),
-  stop("small-intestine", "Small intestine", "Around six metres of folded tube where most of the goodness in food passes into the blood.", { find: /ileum|jejunum|^duodenum$/ }, ["small bowel"]),
+  stop("small-intestine", "Small intestine", "Around six metres of folded tube where most of the goodness in food passes into the blood.", { find: /ileum|jejunum|^duodenum$/ }, ["small bowel", "intestines", "intestine", "guts"]),
   stop("large-intestine", "Large intestine", "About one and a half metres long. It takes water back from what is left of a meal, and is home to trillions of bacteria.", { find: /(?:ascending|transverse|descending|sigmoid) colon|^rectum$|^appendix$|^taenia|ileocecal/ }, ["colon", "large bowel", "bowel"]),
   stop("kidneys", "Kidneys", "Two bean-shaped filters. Together they clean all of the blood many times a day and send what is left over to the bladder.", { find: /kidney|ureter$|urinary bladder/ }, ["urinary system"]),
   stop("pancreas", "Pancreas", "It lies behind the stomach. It makes juices that break down food, and insulin, which lets sugar move from the blood into the cells.", { find: /pancrea/ }),
@@ -49,7 +49,7 @@ export const STOPS = Object.freeze([
   stop("tongue", "Tongue", "A bundle of muscles that can move in every direction. It carries thousands of taste buds.", { find: /^tongue$/ }),
 ]);
 /** Everyday words for things the source knows by their Latin names. */
-const PLAIN = Object.freeze({ __proto__: null, "shin bone": "tibia", shinbone: "tibia", "collar bone": "clavicle", collarbone: "clavicle", "shoulder blade": "scapula", "shoulder blades": "scapula", kneecap: "patella", "knee cap": "patella", jaw: "mandible", jawbone: "mandible", "jaw bone": "mandible", breastbone: "sternum", windpipe: "trachea", gullet: "esophagus", oesophagus: "esophagus", "food pipe": "esophagus", "achilles tendon": "calcaneal tendon", "heel bone": "calcaneus", glutes: "gluteus maximus", pecs: "pectoralis major", delts: "deltoid", traps: "trapezius", triceps: "triceps brachii", bladder: "urinary bladder", "gall bladder": "gallbladder", "adrenal glands": "adrenal gland", pituitary: "pituitary gland", "pineal gland": "pineal body", "upper arm bone": "humerus" });
+const PLAIN = Object.freeze({ __proto__: null, "shin bone": "tibia", shinbone: "tibia", "collar bone": "clavicle", collarbone: "clavicle", "shoulder blade": "scapula", "shoulder blades": "scapula", kneecap: "patella", "knee cap": "patella", jaw: "mandible", jawbone: "mandible", "jaw bone": "mandible", breastbone: "sternum", windpipe: "trachea", gullet: "esophagus", oesophagus: "esophagus", "food pipe": "esophagus", "achilles tendon": "calcaneal tendon", "heel bone": "calcaneus", glutes: "gluteus maximus", pecs: "pectoralis major", delts: "deltoid", traps: "trapezius", triceps: "triceps brachii", bladder: "urinary bladder", "gall bladder": "gallbladder", "adrenal glands": "adrenal gland", pituitary: "pituitary gland", "pineal gland": "pineal body", "upper arm bone": "humerus", arm: "humerus", elbow: "ulna", knee: "patella", shoulder: "deltoid", leg: "femur" });
 const LAY = Object.freeze(Object.fromEntries(Object.entries(PLAIN).filter(([k]) => /bone|blade|cap$|pipe|achilles|breast|heel/.test(k) && k !== "food pipe").reverse().map(([k, v]) => [v, k])));
 
 const fold = text => String(text ?? "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
@@ -100,7 +100,7 @@ export function findInBody(body, asked, { loose = false } = {}) {
     const group = body.wholes.find(w => w.name === word || w.name === plural); if (group) return told(group.items);
     const heads = body.parts.filter(p => sideless(p.key).endsWith(` of ${word}`) || sideless(p.key).startsWith(`${word} `) && word.includes(" ")); if (heads.length) return told(heads.map(p => p.id));
   }
-  if (loose && bare.length > 2) { const words = bare.split(" "), some = body.parts.filter(p => words.every(word => p.key.includes(word))); if (some.length && some.length < 400) return told(some.map(p => p.id)); }
+  if (loose && bare.length > 2) { const words = bare.split(" "), some = body.parts.filter(p => words.every(word => ` ${p.key}`.includes(` ${word}`))); if (some.length && some.length < 400) return told(some.map(p => p.id)); }
   return null;
 }
 /** The smallest named wholes that hold this part, biggest last. */
