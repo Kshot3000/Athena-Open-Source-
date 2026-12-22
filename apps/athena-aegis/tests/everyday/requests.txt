@@ -193,7 +193,7 @@ chat | hi
 chat | Good morning Athena
 chat | how are you
 chat | who are you
-chat | what can you do
+quick | what can you do
 chat | thank you
 quick | tell me a joke
 chat | I'm feeling down today
@@ -326,8 +326,8 @@ lesson | what should I review today
 lesson | quiz me on what I learned
 lesson | continue my lesson on black holes
 lesson | show my lessons
-chat | teach me a joke
-chat | teach me something new
+quick | teach me a joke
+quick | teach me something new
 chat | how do I teach my dog to sit
 wiki | open Wikipedia
 wiki | download Wikipedia
