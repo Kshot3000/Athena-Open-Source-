@@ -3175,7 +3175,7 @@ let translateLang="en",translateStop=0;
 const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang})});
 const translator=createTranslator($("translate"),{
   storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
-  languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:on=>nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),
+  languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:async on=>{if(nativeAvailable())await nativeInvoke("athena_languages_warm",{on}).catch(()=>{});},
   cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   openEar(on){const translateEar=createEar(on,{button:"Start listening"});void translateEar.open("name");return translateEar;},
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),
