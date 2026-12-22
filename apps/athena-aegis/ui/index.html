@@ -166,6 +166,7 @@
       <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span> Skills</button>
       <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
       <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
+      <button type="button" id="nav-sites" class="sidebar-link" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span> Websites</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
@@ -296,6 +297,24 @@
     <ol class="jobs-list" data-jobs="list"></ol>
   </section>
   <div class="jobs-body" data-jobs="body" tabindex="-1" role="region" aria-label="This job"></div>
+</dialog>
+<dialog id="sites" class="pulse jobs" aria-labelledby="sites-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-sites="back" aria-label="Back to all website tasks">‹</button>
+    <h2 id="sites-title">Websites</h2>
+    <form class="pulse-form" data-sites="form">
+      <label class="sr-only" for="sites-topic">What should she do on a website?</label>
+      <input id="sites-topic" data-sites="topic" maxlength="400" autocomplete="off" enterkeyhint="go" placeholder="Something to do on a website">
+      <button type="submit">Set it up</button>
+    </form>
+    <button type="button" class="pulse-close" data-sites="close" aria-label="Close websites">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Website tasks">
+    <p data-sites="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-sites="list"></ol>
+    <div class="sites-forget"><button type="button" data-sites="forget">Forget sign-ins and cookies</button></div>
+  </section>
+  <div class="jobs-body" data-sites="body" tabindex="-1" role="region" aria-label="This task"></div>
 </dialog>
 <dialog id="pulse" class="pulse" aria-labelledby="pulse-title" data-state="empty">
   <canvas data-pulse="canvas" aria-hidden="true"></canvas>
@@ -804,11 +823,11 @@
 <dialog class="tool-library-dialog work-dialog first-run" id="first-run" aria-labelledby="first-title">
   <header><h2 id="first-title" data-first="title">Let's wake Athena</h2><button type="button" data-first="close" aria-label="Close set-up">×</button></header>
   <p data-first="intro"></p>
+  <div data-first="asks" hidden></div>
   <div data-first="pc"><dl data-first="facts"></dl><p data-first="advice" role="status"></p></div>
   <div data-first="packs"></div>
   <div data-first="progress" hidden><p data-first="line"></p><progress data-first="bar" aria-label="This download"></progress></div>
   <p data-first="trouble" role="alert" hidden></p>
-  <div data-first="asks" hidden></div>
   <div class="first-actions"><button type="button" data-first="go">Download and wake her</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
