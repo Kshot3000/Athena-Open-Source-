@@ -488,6 +488,23 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   `apps/athena-aegis/ui/vendor/cannon/`, with the full licence text beside it.
   The worlds below the plate are the pictures listed for the Solar system view.
 
+## Simple English Wikipedia (optional download, OFFLINE-1)
+
+- Project: https://simple.wikipedia.org, in the text form Wikimedia publishes at
+  https://huggingface.co/datasets/wikimedia/wikipedia (20231101.simple)
+- License: Creative Commons Attribution-ShareAlike 3.0 and GFDL, by the Wikipedia
+  contributors
+- Use: the Wikipedia view and the `wikipedia` tool. It is not part of the app: the
+  owner's own press downloads it from the address above. The view names the source
+  under every article.
+
+## Tantivy and Apache Parquet for Rust
+
+- Projects: https://github.com/quickwit-oss/tantivy (MIT) and
+  https://github.com/apache/arrow-rs (Apache-2.0)
+- Use: building and searching the index of that Wikipedia, and reading its file,
+  in `apps/athena-aegis/src-tauri/src/encyclopedia.rs`.
+
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)
@@ -586,12 +603,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Athena's hologram face
-
-The `athena-face-*.webp` pictures in `apps/athena-aegis/ui/assets/goddess/` are
-made from Athena's own artwork. Real-ESRGAN (BSD-3-Clause) and Depth Anything
-V2 Small (Apache-2.0) were used as tools to prepare them. Neither is included.
-
 ## Bundled components
 
 Third-party tools, models, fonts, and libraries bundled with Athena
@@ -608,3 +619,10 @@ the licenses recorded in `athena/models.json`.
   `pyodide-lock.json` is emptied, because none are included, and the source map comment in `pyodide.mjs` is removed.
   The source code is at https://github.com/pyodide/pyodide/tree/314.0.8.
 - Full licenses: `apps/athena-aegis/ui/vendor/pyodide/LICENSE`.
+
+## ical.js 2.2.1 (calendar files, CALENDAR-1)
+
+- Source: https://github.com/kewisch/ical.js, npm package `ical.js`
+- Licence: Mozilla Public License 2.0, in `apps/athena-aegis/ui/vendor/ical/LICENSE`
+- Use: reading and writing calendar files, repeats and time zones. The
+  distributed `dist/ical.min.js`, unchanged. Its source is at the address above.

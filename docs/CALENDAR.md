@@ -1,0 +1,45 @@
+# Calendar
+
+Ask in the chat, or open **Calendar** from the Constellation.
+
+- "What's on my calendar tomorrow?", "Am I free Friday afternoon?", "When is my next appointment?"
+- "Add dentist Friday at 3 pm to my calendar", "Schedule a meeting with Ann tomorrow at 10 for 30 minutes"
+- "Move my dentist appointment to Monday at 4", "Cancel my dentist appointment"
+
+The sentences are understood by the app itself (`ui/calendar-source.mjs`), so the answers do not depend on the model and work while it is not loaded.
+
+## Her own calendar
+
+It needs no account and stays on this device. Adding to it happens at once and she repeats what she understood. Changing or removing something waits for a press on the card that shows it.
+
+## The calendar you already use
+
+| Service | How | Athena can |
+| --- | --- | --- |
+| iCloud, Fastmail, Yahoo, Nextcloud, other CalDAV | address, name and an app password | read, and change after a yes |
+| Google, Outlook | the calendar's private address | read only |
+
+Google and Microsoft allow changes only to apps registered with them. That needs the owner of the project to register Athena there.
+
+Nothing in a linked calendar changes until the owner presses the button on the card. The card shows exactly what will be saved, and its fields can still be edited. If the event was changed elsewhere in the meantime, the change is refused and she asks to look again.
+
+Two kinds of events are shown but not changed: repeating ones, and ones with guests, because a change would make the calendar service send them mail.
+
+## Before something starts
+
+15 minutes before (or 5, 30, 60 or never) a notice appears, the same way as [reminders](REMINDERS.md), also with Athena closed. The next 20 timed events within 14 days are handed to the system. Events added on another device after Athena was closed are not among them. Today's events are part of her daily brief.
+
+## Where things are kept
+
+- Her own events: this device's app storage, under `athena.calendar.v1`. **Privacy** shows and deletes them.
+- Linked calendars, with their passwords: `calendars.bin` in the settings folder, one per profile, encrypted for the Windows account on Windows and readable by the owner only elsewhere. Neither the screen nor the model gets a password or a private address back. A password is sent only to the service it was typed for, over https (plain http only inside the home network).
+- What is read from linked calendars is held in memory and never written down. It is read when Athena opens, when the owner asks, and every half hour. "Go offline" stops that.
+- A child's profile has no calendar.
+
+## Checking it
+
+- `node --test tests/calendar-source.test.mjs`
+- `node tests/calendar-browser.mjs`
+- `cargo test --lib calendar`, and against a real CalDAV server (Radicale, for one): `ATHENA_LIVE_CALENDAR="http://127.0.0.1:5232/ name password" cargo test --lib live_calendar -- --ignored`
+
+Not proved yet: a real iCloud, Fastmail, Yahoo, Google or Outlook account, and notices on a real Windows PC or phone.

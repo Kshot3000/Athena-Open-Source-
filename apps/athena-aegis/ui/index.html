@@ -35,13 +35,16 @@
 <link rel="stylesheet" href="./body.css">
 <link rel="stylesheet" href="./water.css">
 <link rel="stylesheet" href="./physics.css">
+<link rel="stylesheet" href="./wiki.css">
 <link rel="stylesheet" href="./room.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./meeting.css">
 <link rel="stylesheet" href="./translate.css">
+<link rel="stylesheet" href="./calendar.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
+<link rel="stylesheet" href="./first-run.css">
 <link rel="stylesheet" href="./privacy.css">
 <link rel="stylesheet" href="./locked-backup.css">
 <link rel="stylesheet" href="./profiles.css">
@@ -190,8 +193,10 @@
       <button type="button" id="nav-addons" class="sidebar-link" aria-haspopup="dialog" aria-controls="addons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-addons.svg)" aria-hidden="true"></span> Add-ons</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
+      <button type="button" id="nav-calendar" class="sidebar-link" aria-haspopup="dialog" aria-controls="calendar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span> Calendar</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
       <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
+      <button type="button" id="nav-wiki" class="sidebar-link" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span> Wikipedia</button>
       <button type="button" id="nav-translate" class="sidebar-link" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span> Translator</button>
       <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
@@ -255,6 +260,7 @@
     </div>
     <div class="tool-settings" id="pack-settings" hidden>
       <p class="sidebar-label">Downloads</p>
+      <button type="button" id="first-run-open" class="model-action">Check this PC and set up Athena</button>
       <div id="pack-list"></div>
       <small>Athena's brain, voice and hearing are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
     </div>
@@ -586,6 +592,44 @@
   <footer class="pulse-foot" data-studio="foot" hidden><div class="pulse-tools" data-studio="tools"></div></footer>
 </dialog>
 
+<dialog id="wiki" class="pulse wiki" data-stage="get" aria-labelledby="wiki-title">
+  <header class="pulse-bar">
+    <h2 id="wiki-title" tabindex="-1" autofocus>Wikipedia</h2>
+    <form class="pulse-form" data-wiki="form" hidden>
+      <label class="sr-only" for="wiki-field">What to look up</label>
+      <input id="wiki-field" data-wiki="field" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Look up anything, or ask a question">
+      <button type="submit">Look up</button>
+    </form>
+    <button type="button" data-wiki="browse" aria-pressed="false">Results</button>
+    <button type="button" class="pulse-close" data-wiki="close" aria-label="Close Wikipedia">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Results">
+    <h3>Results</h3>
+    <ul class="pulse-list" data-wiki="list" tabindex="0" aria-label="Articles found"></ul>
+    <p data-wiki="none"></p>
+  </section>
+  <p class="wiki-status" data-wiki="status" role="status"></p>
+  <section class="wiki-get" tabindex="0" aria-label="Get Wikipedia">
+    <svg class="wiki-globe" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke="#f0d9a6" stroke-width="1.300"><circle cx="100" cy="100" r="86"/><path d="M100 14v172M14 100h172M27 56h146M27 144h146"/><ellipse cx="100" cy="100" rx="34" ry="86"/><ellipse cx="100" cy="100" rx="66" ry="86"/></g><g fill="#dff7ff"><circle cx="100" cy="14" r="3"/><circle cx="66" cy="100" r="3.600"/><circle cx="134" cy="100" r="3"/><circle cx="34" cy="100" r="3"/><circle cx="166" cy="100" r="3.600"/><circle cx="100" cy="56" r="4.200"/><circle cx="100" cy="144" r="3"/><circle cx="70" cy="56" r="2.600"/><circle cx="130" cy="144" r="3.400"/><circle cx="100" cy="186" r="3"/></g></svg>
+    <h3>241,787 articles, with no internet</h3>
+    <p>Look things up on a plane or when the connection is down, and nobody sees what you read. Athena uses it too: she checks facts here before she answers.</p>
+    <p data-wiki="size"></p>
+    <progress data-wiki="meter" max="1" value="0" aria-label="Progress" hidden></progress>
+    <button type="button" class="wiki-gold" data-wiki="get" hidden>Download</button>
+  </section>
+  <section class="wiki-start" tabindex="0" aria-label="Start reading">
+    <h3>What would you like to know?</h3>
+    <p data-wiki="count"></p>
+    <div class="wiki-chips" data-wiki="starters"></div>
+    <button type="button" class="wiki-gold" data-wiki="surprise">Surprise me</button>
+  </section>
+  <article class="wiki-paper" data-wiki="paper" tabindex="0" aria-labelledby="wiki-article">
+    <header><h3 id="wiki-article" data-wiki="title"></h3><div><button type="button" data-wiki="back" hidden>Back</button><button type="button" data-wiki="speak">Read aloud</button><button type="button" data-wiki="ask">Ask Athena</button></div></header>
+    <nav class="wiki-chips" data-wiki="parts" aria-label="Parts of this article"></nav>
+    <div class="wiki-words" data-wiki="words"></div>
+    <p class="wiki-source" data-wiki="source"></p>
+  </article>
+</dialog>
 <dialog id="lessons" class="pulse lessons" aria-labelledby="lessons-title">
   <canvas data-lessons="stars" aria-hidden="true"></canvas>
   <header class="pulse-bar">
@@ -1091,6 +1135,22 @@
   <p>Your camera picture is read on this device and dropped at once. It is never saved or sent. Hands can move and open things, but they can never approve anything.</p>
   <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" data-hands="start" autofocus>Turn on camera</button></div>
 </dialog>
+<dialog id="calendar" class="pulse calendar" aria-labelledby="calendar-title">
+  <header class="pulse-bar">
+    <h2 id="calendar-title" tabindex="-1" data-cal="title">Calendar</h2>
+    <form class="pulse-form" data-cal="form"><label class="sr-only" for="calendar-quick">Add something</label><input id="calendar-quick" data-cal="quick" maxlength="200" autocomplete="off" placeholder="Dentist Friday at 3 pm"><button type="submit">Add</button></form>
+    <button type="button" data-cal="links">Link a calendar</button>
+    <button type="button" class="pulse-close" data-cal="close" aria-label="Close the calendar">×</button>
+  </header>
+  <div class="cal-nav"><button type="button" data-cal="prev" aria-label="Earlier">‹</button><button type="button" data-cal="today">Today</button><button type="button" data-cal="next" aria-label="Later">›</button><strong data-cal="range"></strong><p data-cal="status" role="status" aria-live="polite"></p></div>
+  <div class="cal-week">
+    <div class="cal-days" data-cal="days"></div>
+    <div class="cal-allday" data-cal="allday" tabindex="0" role="group" aria-label="All day"></div>
+    <div class="cal-grid" data-cal="grid" tabindex="0" role="group" aria-label="The hours of the week"><div class="cal-hours" data-cal="hours" aria-hidden="true"></div><div class="cal-columns" data-cal="columns"></div></div>
+    <p class="cal-free" data-cal="free" hidden>Nothing is planned this week.</p>
+  </div>
+  <aside class="pulse-panel cal-panel" data-cal="panel" tabindex="-1" aria-label="Details" hidden></aside>
+</dialog>
 <dialog id="translate" class="pulse translate" aria-labelledby="translate-title">
   <header class="pulse-bar">
     <h2 id="translate-title" tabindex="-1" data-translate="title">Translator</h2>
@@ -1186,6 +1246,16 @@
   <form id="pc-tidy"><label for="pc-tidy-folder">Tidy a folder</label><div><select id="pc-tidy-folder"></select><select id="pc-tidy-how" aria-label="Sort by"><option value="type">By type</option><option value="month">By month</option></select><button type="submit">See the plan</button></div></form>
   <p id="pc-access" role="status"></p>
   <div class="pc-actions"><button type="button" id="pc-allow">Allow my usual folders</button><button type="button" id="pc-pick">Add one folder</button><button type="button" id="pc-undo">Undo the last tidy</button></div>
+</dialog>
+<dialog class="tool-library-dialog work-dialog first-run" id="first-run" aria-labelledby="first-title">
+  <header><h2 id="first-title" data-first="title">Let's wake Athena</h2><button type="button" data-first="close" aria-label="Close set-up">×</button></header>
+  <p data-first="intro"></p>
+  <div data-first="asks" hidden></div>
+  <div data-first="pc"><dl data-first="facts"></dl><p data-first="advice" role="status"></p></div>
+  <div data-first="packs"></div>
+  <div data-first="progress" hidden><p data-first="line"></p><progress data-first="bar" aria-label="This download"></progress></div>
+  <p data-first="trouble" role="alert" hidden></p>
+  <div class="first-actions"><button type="button" data-first="go">Download and wake her</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
   <header><h2 id="photo-title">Photos</h2><button type="button" id="photo-close" aria-label="Close photos">×</button></header>

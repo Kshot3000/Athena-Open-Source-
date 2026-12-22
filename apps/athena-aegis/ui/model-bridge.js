@@ -110,6 +110,9 @@ export function validatePcModels(result) {
     && (row.file === undefined || typeof row.file === "string"));
 }
 
+/** FIRST-RUN-1: this PC's memory, free space and usable graphics cards. */
+export async function checkPc() { return nativeAvailable() ? nativeCall("pc_check") : null; }
+
 export async function listPcModels() {
   if (!nativeAvailable()) return [];
   return validatePcModels(await nativeCall("pc_model_list"));
@@ -610,6 +613,9 @@ export const addonFetch = url => nativeCall("addon_fetch", { url });
 /** HOME-1: the smart home (src-tauri/src/home.rs). */
 export const homeCall = (command, args = {}) => ["status", "link", "unlink", "things", "do"].includes(command)
   ? nativeCall(`home_${command}`, args) : Promise.reject(new Error("Unknown home command."));
+/** CALENDAR-1: the linked calendars (src-tauri/src/calendar.rs). */
+export const calendarCall = (command, args = {}) => ["links", "link", "unlink", "events", "save", "remove"].includes(command)
+  ? nativeCall(`calendar_${command}`, args) : Promise.reject(new Error("Unknown calendar command."));
 /** CONNECT-1: one command of the connections (src-tauri/src/mcp.rs). */
 export const connectionCall = (command, args = {}) => ["list", "add", "remove", "tools", "call", "sign_in", "sign_out", "stop"].includes(command)
   ? nativeCall(`connection_${command}`, args) : Promise.reject(new Error("Unknown connection command."));

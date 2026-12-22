@@ -101,6 +101,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-meeting"
   },
   {
+    "name": "Calendar",
+    "description": "See your week, add to it, and link the calendar you already use",
+    "target": "nav-calendar"
+  },
+  {
     "name": "Translator",
     "description": "Two people talk, and each hears the other in their own language",
     "target": "nav-translate"
@@ -165,6 +170,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "In your room",
     "description": "See Athena standing on your floor or table through the camera",
     "target": "nav-room"
+  },
+  {
+    "name": "Wikipedia",
+    "description": "Look things up in 241,787 articles with no internet",
+    "target": "nav-wiki"
   },
   {
     "name": "Physics playground",

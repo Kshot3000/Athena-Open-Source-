@@ -5,8 +5,8 @@ box, or press **Ask Athena about this photo** in the Photos window. Ask in
 plain words: "what is this?", "read this receipt". The photo stays with the
 conversation for follow-up questions until **×** is pressed.
 
-She needs her photo file first: **Seeing photos** under Downloads, 672 MB,
-once, for Qwen3.5 4B. Muse Glimmer has its own, 1.7 GB; the copy Hermes or LM
+She needs her photo file, 672 MB for Qwen3.5 4B. The set-up window gets it; it
+is also **Seeing photos** under Downloads. Muse Glimmer has its own, 1.7 GB; the copy Hermes or LM
 Studio already has is used where it is. The file takes 1 to 2 GB more memory
 while she runs, PC only. The other two big brains cannot see photos. Without it the app offers no photo questions, and never pretends to
 have looked.
