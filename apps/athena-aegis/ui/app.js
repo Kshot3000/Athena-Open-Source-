@@ -2399,7 +2399,7 @@ const routineRunner=createRoutineRunner({
   canTell:()=>!state.busy&&!!current(),
   canStart:()=>{
     const still=Date.now()-lastTouch,open=openDialogs();
-    return !document.hidden&&!answering()&&!state.editing&&!state.approval&&!state.readingDocument&&!talking()&&!speakingAloud()&&!modelLoading()&&!meeting.live&&
+    return !document.hidden&&!answering()&&!state.editing&&!state.approval&&!state.readingDocument&&!talking()&&!speakingAloud()&&!modelLoading()&&!meeting.live&&!mustBeQuiet()&&
       still>8000&&(!open.length||still>600000&&open.every(dialog=>AMBIENT.includes(dialog.id)));
   },
   tell(text){
@@ -2407,7 +2407,7 @@ const routineRunner=createRoutineRunner({
     t.messages.push(message);
     if(t.title==="New conversation")t.title="Reminder";
     persistConversations();
-    if(state.voice.autoSpeak)startSpeechStream(message);
+    if(state.voice.autoSpeak&&!mustBeQuiet())startSpeechStream(message);
     renderAll();scrollToLatest();
   },
   begin(asked){
