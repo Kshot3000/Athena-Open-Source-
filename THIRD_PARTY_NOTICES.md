@@ -34,6 +34,11 @@ Live data stays its providers' and is not shipped: USGS, NASA EONET,
 GDACS, NOAA SWPC, CISA, CelesTrak, adsb.lol (ODbL 1.0), UN News, BBC News
 and Al Jazeera. World names the source beside every item.
 
+Wind comes from the NOAA/NCEP Global Forecast System through NOAA's Open Data
+archive on AWS (US government work, public domain). NOAA does not endorse
+Athena. The unpacking and drawing code is our own. One forecast piece is kept
+in `apps/athena-aegis/tests/fixtures` for the tests.
+
 World's place cards use Open-Meteo (weather and place search, data CC BY 4.0;
 its free service is for non-commercial use) and Wikipedia (text CC BY-SA 4.0,
 linked on the card). Close-up pictures: EOxCloudless, https://cloudless.eox.at,
