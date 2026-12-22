@@ -620,6 +620,38 @@ all), NuGet search was dropped (its versions carry no
 published date in the search index), and PubMed eutils was
 dropped (it needs two requests per collect, breaking the
 one-request contract).
+The twenty-eighth live collector also exists
+(RESEARCH-COLLECT-NTRS-1, `python -m athena
+research-collect ntrs <query>`): NASA Technical Reports
+Server records via the keyless citations search API, one
+request per collect (verified live on 2026-12-21: HTTP 200
+keyless in ~1.1 seconds, the title search honoured — 1,567
+results for a test query and an empty list for a no-match
+query — and the canonical citation page answered 200); the
+API offers no trusted date window, and a probed sort
+parameter was not honoured (the page came back unsorted),
+so no server window or sort is claimed: page.size is fixed
+at 50, no second page is fetched, and the exact window is
+re-checked client-side against each record's
+distributionDate — the date NTRS distributed the record,
+named as what it is, not the record's created timestamp —
+with the in-window items sorted newest-first client-side;
+a record whose distributionDate is missing or not a full
+date is skipped, because it cannot be windowed honestly;
+the item title is the record title, the item text is
+honestly empty because the search response carries no
+abstract, the item URL is the canonical citation page
+https://ntrs.nasa.gov/citations/<id> built only from a
+validated numeric record id (a record whose id is not a
+plain integer is skipped, because it has no honest link),
+and engagement is honestly 0 because the response returns
+no engagement metric (downloads is a list of file entries,
+not a count, and is never presented as one); the response's
+authorAffiliations field is never read, stored or briefed.
+GDELT was re-probed first for this slot and answered HTTP
+429 again (issue #22's revisit bar still unmet), OpenAlex
+answered HTTP 429, MusicBrainz answered HTTP 503, and the
+World Bank documents API route probed answered 404.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for

@@ -315,6 +315,25 @@ in the search index), and PubMed eutils was dropped (it
 needs two requests per collect, breaking the one-request
 contract).
 
+RESEARCH-COLLECT-NTRS-1 adds the twenty-eighth: NASA
+Technical Reports Server (NTRS) record search, at the end
+of this module under the same contract, with the
+differences stated plainly in its section note — the item
+date is the record ``distributionDate`` (the date NTRS
+distributed the record, named as what it is), no server
+date window or sort is trusted (a probed sort parameter
+was not honoured), so the window is re-checked
+client-side and the in-window items are sorted
+newest-first client-side, the search response carries no
+abstract, so the item text is honestly empty, the detail
+URL is built only from a validated numeric record id, and
+engagement is honestly 0 (``downloads`` is a list of file
+entries, not a count). GDELT was re-probed first for this
+slot and answered HTTP 429 again (2026-12-21, issue #22's
+revisit bar still unmet), OpenAlex answered HTTP 429,
+MusicBrainz answered HTTP 503, and the World Bank
+documents API route probed answered 404.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -447,6 +466,10 @@ __all__ = [
     "wikipedia_search_url",
     "parse_wikipedia_items",
     "collect_wikipedia",
+    "NTRS_SOURCE",
+    "ntrs_search_url",
+    "parse_ntrs_items",
+    "collect_ntrs",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -4621,10 +4644,172 @@ def collect_wikipedia(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-NTRS-1: NASA Technical Reports Server -----
+#
+# The twenty-eighth keyless collector: NASA Technical Reports
+# Server record search (``ntrs.nasa.gov/api/citations/search``,
+# no key, no account; verified live 2026-12-21: HTTP 200 in
+# ~1.1s, the title search honoured — 1,567 results for a test
+# query and an empty list for a no-match query — and the
+# canonical citation page answered 200). GDELT was re-probed
+# first for this slot and answered HTTP 429 again (issue #22's
+# revisit bar still unmet); OpenAlex answered HTTP 429,
+# MusicBrainz answered HTTP 503, and the World Bank documents
+# API route probed answered 404. The contract differences,
+# stated plainly:
+#
+# - the item date is the calendar date of the record's
+#   ``distributionDate`` — the date NTRS distributed the
+#   record, named as what it is, not the record's ``created``
+#   timestamp and not any publication date the record itself
+#   claims. A record whose ``distributionDate`` is missing or
+#   not a full date is skipped: it cannot be windowed
+#   honestly,
+# - the API offers no trusted date window, and a probed sort
+#   parameter was not honoured (the page came back unsorted),
+#   so no server window or sort is claimed: ``collect_ntrs``
+#   re-checks the exact ``days`` days up to ``reference``
+#   (inclusive) client-side and sorts the in-window items
+#   newest-first client-side (the Maven/Wikipedia precedent;
+#   the brief re-checks the window anyway). ``page.size`` is
+#   fixed at 50 and no second page is fetched: one page is
+#   the slice this source honestly offers, so a narrow
+#   window can honestly yield few items,
+# - the item title is the record ``title``; a record with no
+#   title is skipped. The search response carries no
+#   abstract, so the item text is honestly empty — a summary
+#   is never invented from keywords or any other field,
+# - the item URL is the canonical citation page
+#   ``https://ntrs.nasa.gov/citations/<id>`` built only from
+#   a validated numeric record ``id`` — a record whose id is
+#   not a plain integer has no honest link and is skipped,
+# - engagement is honestly 0: the response returns no
+#   engagement metric (``downloads`` is a list of file
+#   entries, not a count, and is never presented as one),
+# - the response's ``authorAffiliations`` field — which
+#   carries author names and organisations — is never read,
+#   stored or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+NTRS_SOURCE = "NASA NTRS"
+_NTRS_SEARCH = "https://ntrs.nasa.gov/api/citations/search"
+_NTRS_PAGE_SIZE = 50
+_NTRS_LIMIT_MAX = 50
+_NTRS_DETAIL = "https://ntrs.nasa.gov/citations/"
+
+
+def ntrs_search_url(query: str, days: int = 30,
+                    reference: date | None = None,
+                    limit: int = 50) -> str:
+    """The NTRS record-search URL for ``query``. The API
+    offers no trusted date-window parameter and a probed
+    sort parameter was not honoured, so the URL carries
+    only the title query text and the fixed page size of
+    50; ``collect_ntrs`` re-checks the exact ``days`` days
+    up to ``reference`` (inclusive) client-side on each
+    record's ``distributionDate`` and sorts newest-first
+    client-side. ``limit`` is the client-side take after
+    that sort, not a page size (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _NTRS_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_NTRS_LIMIT_MAX}: {limit!r}")
+    params = urllib.parse.urlencode({
+        "title": query.strip(),
+        "page.size": str(_NTRS_PAGE_SIZE),
+    })
+    return f"{_NTRS_SEARCH}?{params}"
+
+
+def parse_ntrs_items(text: str) -> list:
+    """NTRS record-search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``authorAffiliations`` and
+    ``downloads`` fields are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"NASA NTRS response is not JSON: {e}") \
+            from None
+    rows = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("NASA NTRS response holds no 'results' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = " ".join(str(row.get("title") or "").split())
+        if not title:
+            continue  # no title: no record, no honest link
+        record_id = row.get("id")
+        if isinstance(record_id, bool) or not isinstance(
+                record_id, int) or record_id <= 0:
+            continue  # no numeric id: no honest citation link
+        raw = row.get("distributionDate")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        items.append({
+            "source": NTRS_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": "",
+            "url": _NTRS_DETAIL + str(record_id),
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_ntrs(query: str, days: int = 30,
+                 reference: date | None = None,
+                 limit: int = 50,
+                 fetcher=None) -> list:
+    """Collect NASA NTRS records for ``query``: the search
+    returns one page in relevance order, ``collect_ntrs``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) on each record's ``distributionDate``,
+    sorts newest-first client-side and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default fetcher
+    is the only code path in this module that touches the
+    network, and this collector makes exactly one request
+    per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = ntrs_search_url(query, days=days,
+                          reference=reference,
+                          limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("NASA NTRS fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_ntrs_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-seven separate runs. ``collect_all`` runs each collector
+# not twenty-eight separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -4646,7 +4831,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
-            "wikipedia")
+            "wikipedia", "ntrs")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -4676,6 +4861,7 @@ _COLLECTORS = {
     "npm": (NPM_SOURCE, collect_npm),
     "maven": (MVN_SOURCE, collect_maven),
     "wikipedia": (WP_SOURCE, collect_wikipedia),
+    "ntrs": (NTRS_SOURCE, collect_ntrs),
 }
 
 
