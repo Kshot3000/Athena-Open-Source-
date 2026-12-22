@@ -35,10 +35,11 @@ import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
-import { AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
+import { describeAgentStep, AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
+import { declinedReply, loadTasks, parseTaskCommand, planForgetTask, planTaskRun, planTeach, saveTasks, stepStopped, stoppedReply, taskListReply, taskReply, taskWindow, unknownTaskReply } from "./taught-tasks.mjs";
 import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPulse } from "./pulse-view.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
@@ -113,6 +114,8 @@ const mobileLayout = matchMedia("(max-width: 820px)");
 const initialMemory=loadMemory(deviceStorage(),screenInput);
 // ATHENA-PROACTIVE-1: owner-set reminders, re-screened on load like notes.
 const initialReminders=loadReminders(deviceStorage(),screenInput);
+// TEACH-ONCE-APP-1: tasks the owner taught her, checked again on load.
+const initialTasks=loadTasks();
 const state = {
   mode:"athena",
   model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
@@ -136,6 +139,7 @@ const state = {
   // so the same proposal is not offered twice. Never persisted.
   declinedProposals:new Set(),
   reminders:initialReminders.reminders,
+  tasks:initialTasks.tasks,
   reminderNotices:loadNoticeSetting(),noticesScheduled:null,noticesPermission:null,
   keepConversations:keepConversationsEnabled(),
   historyProblem:null,
@@ -503,6 +507,10 @@ function renderMessages(){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Reminder · on this device";heading.append(tag);
     }
+    if(m.source==="task"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Task you taught her";heading.append(tag);
+    }
     if(m.source==="world"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="World · public sources";heading.append(tag);
@@ -681,7 +689,7 @@ function onStreamEvent(thread,id,event){
 // APP-AGENT-1: what Athena did on the way to an answer, shown as it
 // happens. Each step names the real tool call and its real outcome; an
 // "ask" step carries the owner's Allow / Don't allow choice.
-const STEP_STATES=Object.freeze({running:"Working",ask:"Needs your approval",done:"Done",failed:"Failed",denied:"Aegis denied",refused:"Refused",declined:"Not allowed"});
+const STEP_STATES=Object.freeze({running:"Working",ask:"Needs your approval",done:"Done",failed:"Failed",denied:"Aegis denied",refused:"Refused",declined:"Not allowed",skipped:"Did not run"});
 function renderSteps(steps,finished){
   const box=document.createElement(finished?"details":"div");
   box.className="agent-steps";
@@ -868,7 +876,7 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){info(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const isLocalCommandText=text=>Boolean(parseMemoryCommand(text)||parseReminderCommand(text,new Date()));
+const isLocalCommandText=text=>Boolean(parseMemoryCommand(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
 // Obelisk and voice transcripts — always go to Qwen as written.
@@ -896,7 +904,7 @@ function submitPrompt(){
   // command would execute from an edit, and the old command's store
   // effect would survive while the transcript claimed it was replaced.
   if(editInvolvesCommand(edit,plan.content,isLocalCommandText)){
-    info("Edits can't start or replace a memory or reminder command. Cancel the edit and send it as a new message instead.");return;
+    info("Edits can't start or replace a memory, reminder or task command. Cancel the edit and send it as a new message instead.");return;
   }
   if(state.model.state!=="ready"){
     info("Load the included Qwen model first. Your message and its answer are unchanged.");return;
@@ -947,6 +955,7 @@ function renderComposer(){
   const draft=el.prompt.value.trim();
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
     (draft && (parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
+      (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
       (!state.editing&&(matchOwnerTool(draft)||parseWorldRequest(draft)))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
@@ -1859,6 +1868,87 @@ function handleReminderCommand(command,content,t,options={}){
   if(state.voice.autoSpeak||talking()) startSpeechStream(message);
   renderAll();scrollToLatest();
 }
+// TEACH-ONCE-APP-1: teaching, listing and forgetting are answered by the app
+// from its own record of what ran. Only a run reaches sendMessage's model path.
+function handleTaskCommand(command,content,t,options={}){
+  const now=new Date();
+  let reply;
+  if(command.action==="teach"){
+    const last=t.messages.findLast(m=>m.role==="assistant"&&(!m.source||m.did));
+    const plan=planTeach(state.tasks,command.name,last?.did,now);
+    if(!plan.ok)return rejectLocalCommand(plan,t,options);
+    state.tasks=plan.tasks;reply=plan.reply;
+  }else if(command.action==="forget"){
+    const plan=planForgetTask(state.tasks,command.task);state.tasks=plan.tasks;reply=plan.reply;
+  }else reply=command.action==="show"?taskReply(command.task)
+    :command.action==="unknown"?unknownTaskReply(state.tasks,command.name):taskListReply(state.tasks);
+  state.aegisBlock=0;
+  if(!heroEntered){heroEntered=true;syncGoddessForm();}
+  t.messages.push({role:"user",content,mode:"athena",ts:now});
+  const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"task"};
+  t.messages.push(message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  // Asking to see tasks never rewrites the store, so one that could not be read stays as it is.
+  const saved=!["teach","forget"].includes(command.action)||saveTasks(state.tasks);
+  persistConversations();olympus.refresh();
+  if(state.voice.autoSpeak||talking()) startSpeechStream(message);
+  renderAll();scrollToLatest();
+  if(!saved)info("This device would not save the task. It lasts until the app closes.");
+}
+// Runs a taught task inside a turn. Returns the results for her answer, or
+// the words she ends on when the owner says no or a step goes differently.
+async function runTaughtTask(task,id,steps,recordings){
+  const live=()=>{
+    if(id!==state.requestSeq)return false;
+    if(state.agentCancelled)throw new Error("Generation cancelled");
+    return true;
+  };
+  const run=planTaskRun(task,state.toolPermissions);
+  state.progress.steps=steps;
+  steps.push(...task.steps.map((step,index)=>({label:run.ok?run.plans[index].plan.label:describeAgentStep(step.name,step.args),state:"skipped"})));
+  if(!run.ok){
+    steps[run.index].state=run.denied?"denied":"refused";steps[run.index].summary=run.reason;
+    return {reply:stoppedReply(task,run.index,run.reason)};
+  }
+  const card={label:`Run “${task.name}”`,state:"ask"};
+  state.progress.steps=[card];setActivity("Waiting for your approval");
+  const approved=await askApproval(card,run.preview);
+  if(!live())return null;
+  if(!approved){steps.length=0;steps.push({...card,state:"declined"});return {reply:declinedReply(task)};}
+  state.progress.steps=steps;
+  const exchanges=[];
+  for(const [index,{call,plan}] of run.plans.entries()){
+    const entry=steps[index];
+    entry.state="running";setActivity(entry.label);renderMessages();
+    state.activeTool=call.name;syncOlympus();
+    const outcome=await runAgentTool(agentInvoke,plan,true,state.toolPermissions);
+    state.activeTool="";
+    if(!live())return null;
+    const stopped=stepStopped(outcome);
+    entry.state=stopped?"failed":"done";
+    entry.summary=stopped?outcome.text:outcome.summary;
+    if(stopped)return {reply:stoppedReply(task,index,outcome.text)};
+    if(outcome.recording)recordings.push(outcome.recording);
+    exchanges.push({call,text:outcome.text});
+  }
+  renderMessages();scrollToLatest();
+  return {exchanges};
+}
+// The same run, started from its orb. The owner's unsent draft is kept.
+function startTaughtTask(task){
+  if(answering())return"Stop the current answer before running a task.";
+  if(state.editing)return"Finish or cancel your edit first.";
+  if(state.model.state!=="ready")return"Load her model first. She needs it to answer from the results.";
+  const kept=el.prompt.value,ask=`run ${task.name}`;
+  el.prompt.value=ask;
+  void sendMessage({keepDraft:kept}).finally(()=>{
+    if(el.prompt.value===ask){el.prompt.value=kept;syncComposerDraft();renderComposer();}
+  });
+  // The run speaks for itself; on a phone the item card would cover it.
+  queueMicrotask(()=>document.querySelector("#olympus .oly-close-card")?.click());
+  return"";
+}
 function handleWorldRequest(request,content,t,draft=""){
   state.aegisBlock=0;stopSpeech();
   if(!heroEntered){heroEntered=true;syncGoddessForm();}
@@ -2108,17 +2198,20 @@ async function sendMessage(options={}){
   const content=draft.trim();
   if(!content||state.busy||state.pendingSend)return;
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
-  const reminderCommand=parseReminderCommand(content,new Date());
+  const taskCommand=parseTaskCommand(content,state.tasks);
+  if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
+  const task=taskCommand?.task;
+  const reminderCommand=!task&&parseReminderCommand(content,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
-  const memoryCommand=parseMemoryCommand(content);
+  const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
-  const worldRequest=!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
+  const worldRequest=!task&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
-  const pulseTopic=!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
+  const pulseTopic=!task&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
-  const skyRequest=!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
+  const skyRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
   if(state.model.state!=="ready"){
     if(modelLoading()&&!Object.keys(options).length){
@@ -2145,10 +2238,12 @@ async function sendMessage(options={}){
   // of this ask, and a recap covering it no longer applies.
   const baseMessages=options.replaceTail?t.messages.slice(0,options.replaceTail.index):t.messages;
   const recap=validRecap(baseMessages,t.recap);
-  const plan=prepareRecentMessages(baseMessages,content,{reserveTokens:recap?RECAP_RESERVE_TOKENS:0,contextTokens:state.model.context_tokens});
+  // A taught task answers the question it was taught with.
+  const question=task?task.ask:content;
+  const plan=prepareRecentMessages(baseMessages,question,{reserveTokens:recap?RECAP_RESERVE_TOKENS:0,contextTokens:state.model.context_tokens});
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
-  const continuity={memory:memoryPromptNotes(state.memory,{query:content,context:baseMessages.slice(-8).map(m=>m.content)}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
+  const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content)}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,state.reasoning.level,continuity);}
   catch(error){
     if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
@@ -2178,9 +2273,21 @@ async function sendMessage(options={}){
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools);
-    const exchanges=[],steps=[],recordings=[];
-    let answer;
-    for(let step=0;;step++){
+    const exchanges=[],steps=[],recordings=[],calls=[];
+    let answer,ran=null;
+    if(task){
+      ran=await runTaughtTask(task,id,steps,recordings);
+      if(!ran)return;
+      calls.push(...(ran.exchanges?task.steps.map(step=>({...step,state:"done"})):[]));
+      if(ran.reply)answer={content:ran.reply};
+      else{
+        setActivity("Writing her answer from what she read");
+        answer=await chatWithQwenStream(mode,taskWindow(plan.messages,ran.exchanges),state.reasoning.level,event=>onStreamEvent(t,id,event),{continuity});
+        if(id!==state.requestSeq)return;
+        if(answer.tool_call)throw new Error("Athena asked for a step that is not in this task, so she stopped.");
+      }
+    }
+    for(let step=0;!task;step++){
       if(state.agentCancelled)throw new Error("Generation cancelled");
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
@@ -2190,8 +2297,8 @@ async function sendMessage(options={}){
       if(!answer.tool_call)break;
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
       state.progress.draft="";
-      const question=step===0?content:"";
-      const decision=planAgentToolCall(answer.tool_call,state.toolPermissions,question);
+      const asked=step===0?content:"";
+      const decision=planAgentToolCall(answer.tool_call,state.toolPermissions,asked);
       const entry={label:decision.label||"An unreadable tool request",state:"running"};
       steps.push(entry);state.progress.steps=steps;
       let outcome;
@@ -2210,7 +2317,7 @@ async function sendMessage(options={}){
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
           state.activeTool=answer.tool_call.name;syncOlympus();
-          outcome=await runAgentTool(agentInvoke,decision,approved,state.toolPermissions,question);
+          outcome=await runAgentTool(agentInvoke,decision,approved,state.toolPermissions,asked);
           state.activeTool="";
           if(id!==state.requestSeq)return;
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
@@ -2220,9 +2327,11 @@ async function sendMessage(options={}){
       renderMessages();scrollToLatest();
       if(!AGENT_TOOL_NAMES.includes(answer.tool_call.name))throw new Error(decision.reason);
       exchanges.push({call:answer.tool_call,text:outcome.text,state:entry.state});
+      if(decision.ok)calls.push({name:decision.name,args:decision.args,state:entry.state});
     }
     const stats=replyStats(answer.stats);
-    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(stats?{stats}:{})};
+    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(stats?{stats}:{}),
+      ...(task?{source:"task"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     state.aegisBlock=0;
@@ -2231,7 +2340,8 @@ async function sendMessage(options={}){
     const followLatest=nearLatest();
     renderAll();
     if(followLatest) scrollToLatest();
-    info([notice,formatTurnTimings(answer.timings),saveNotice].filter(Boolean).join(" "));
+    const teachable=!task&&!state.tasks.length&&calls.filter(call=>call.state==="done").length>1&&"To have me do this again, say “learn that as” and a name.";
+    info([notice,formatTurnTimings(answer.timings),saveNotice,teachable].filter(Boolean).join(" "));
     // Auto-speak is Athena-only: Aegis is never spoken unbidden
     // (docs/VOICE.md — Aegis speaks verdicts, and stays visual here).
     // It starts after the timings notice so a Kokoro silence reason
@@ -2491,8 +2601,15 @@ function openAppTarget(id){
 // refreshes. It owns no copy of them and cannot reach the model or the tools
 // except through the functions below.
 const answering=()=>state.busy||state.pendingSend;
+const taskOrbs=()=>state.tasks.map(task=>({runner:`task:${task.name}`,name:task.name,task,
+  description:`A task you taught her. ${task.steps.length} ${task.steps.length===1?"step":"steps"}, version ${task.version}.`}));
 const olympus=createOlympus($("olympus"),{
-  platform,closeMenu,toolIdFor:permissionIdFor,
+  platform,closeMenu,
+  // A taught task answers to the first of its permissions that is off.
+  toolIdFor:runner=>{
+    const ids=taskOrbs().find(orb=>orb.runner===runner)?.task.steps.map(step=>permissionIdFor(step.name));
+    return ids?ids.find(id=>state.toolPermissions[id]==="deny")??ids[0]:permissionIdFor(runner);
+  },
   // OLYMPUS-STATE-1: the real signals behind the core's state.
   signals:()=>({
     activity:presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
@@ -2526,7 +2643,7 @@ const olympus=createOlympus($("olympus"),{
   playVerdict:()=>{if(state.voice.autoSpeak)playClip("aegisBlocked");},
   sources:()=>({
     files:obelisk.pickedFiles,folders:state.shared,threads:state.threads,permissions:state.toolPermissions,
-    tools:READY_TOOLS.filter(tool=>tool.runner),
+    tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
     apps:READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden),
     notes:state.memory,
     reminders:state.reminders.map(({text,due})=>({text,when:dueLabel(new Date(due),new Date())})),
@@ -2540,7 +2657,7 @@ const olympus=createOlympus($("olympus"),{
   openApp:app=>openAppTarget(app.target),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
   openPhoto:(file,approved)=>photos.open(file,approved),
-  openTool:tool=>answering()?"Stop the current answer before opening a tool.":showManual(tool)?"":"A tool is still running.",
+  openTool:tool=>tool.task?startTaughtTask(tool.task):answering()?"Stop the current answer before opening a tool.":showManual(tool)?"":"A tool is still running.",
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
@@ -2655,6 +2772,8 @@ syncMotion();
 }
 if(initialMemory.problem)
   info("Some remembered notes could not be read and were left out.");
+if(initialTasks.problem)
+  info("Some tasks you taught Athena could not be read and were left out.");
 if(initialReminders.problem)
   info("Some reminders could not be read and were left out.");
 $("nav-memory").addEventListener("click",()=>{closeMenu();renderMemory();$("memory-dialog").showModal();});
