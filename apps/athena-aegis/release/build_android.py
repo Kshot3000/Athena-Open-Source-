@@ -371,6 +371,13 @@ def stage(runtime, runtime_fast=None, variant="standard"):
                 fixed = re.sub(r'\s*(/?)>$', r' android:required="false" \1>',
                                element)
             xml = xml[:feature.start()] + fixed + xml[feature.end():]
+    # REMIND-CLOSED-1: a reminder or timer rings on the minute with Athena
+    # closed. Android 13+ gives calendar and reminder apps the first one;
+    # Android 12 knows only the second. Without them it can be minutes late.
+    if "android.permission.USE_EXACT_ALARM" not in masked(xml):
+        additions.append('<uses-permission android:name="android.permission.USE_EXACT_ALARM" />')
+    if "android.permission.SCHEDULE_EXACT_ALARM" not in masked(xml):
+        additions.append('<uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />')
     # MEMORY-SHARE-1: "no cloud" has to hold for Android's own backup too,
     # which would copy the owner's notes and this phone's sharing key to
     # their Google account. An existing answer is replaced, not doubled.
