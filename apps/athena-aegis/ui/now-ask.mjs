@@ -124,7 +124,7 @@ const NOT_A_PLACE = /\b(?:space|solar|bad|severe|extreme|cold|hot|warm|nice|good
 // ---- Headlines ------------------------------------------------------------
 const subject = Object.entries(NEWS_WORDS).map(([id, words]) => [id, new RegExp(`^(?:the )?(?:${words})$`, "i")]);
 const newsTopic = text => subject.find(([, words]) => words.test(text.trim()))?.[0];
-const HEADLINES = make(`(?:what(?:'s| is| are) )?(?:the |any |some |today's |tonight's |this morning's |latest |recent |current |new |more )*(?:(.{2,20}?) )?(?:news|headlines|top stories)(?: stories| headlines| update| updates)?${NOW}`);
+const HEADLINES = make(`(?:what(?:'s| is| are) )?(?:(?:happening |going on )?in |making )?(?:the |any |some |today's |tonight's |this morning's |latest |recent |current |new |more )*(?:(.{2,20}?) )?(?:news|headlines|top stories)(?: stories| headlines| update| updates)?${NOW}`);
 const ABOUT = [
   `(?:what(?:'s| is| are) )?(?:the |any |some )?(?:latest |recent |new |breaking |current )*(?:news|headlines|updates?|stories|latest|word)(?: right now| today)? (?:on|about|with|from|in|regarding) (.{2,80}?)${NOW}`,
   `what(?:'s| is| has been) (?:going on|happening|new|up|the latest)(?: right now| today)? (?:in|with|on|about) (.{2,80}?)${NOW}`,
