@@ -11,6 +11,7 @@ local data folder, so an app update never downloads them again.
 | Athena's voice (Kokoro) | 366 MB | `voice/kokoro/` |
 | Hearing (Whisper base.en) | 161 MB | `voice/hearing/` |
 | Remembering by meaning (all-MiniLM-L6-v2) | 91 MB | `meaning/` |
+| Other languages, for the translator (Whisper small) | 375 MB | `voice/languages/` |
 | Seeing photos, with Qwen3.5 4B | 672 MB | `models/` |
 | Painting pictures: the painter program, FLUX.2 klein, its reader and finisher | 5.2 GB | `pictures/` |
 | Muse Glimmer 1.5 30B, the recommended big brain | 15.7 GB | `models/` |
@@ -47,7 +48,7 @@ Both downloads are small, and everything above comes from inside the app, once.
 - **Windows:** the small installer (`release/build_easy_installer.py`).
 - **Android (PHONE-SMALL-1):** a small APK (`build_android.py pack --small`).
   The phone offers only what it uses: its one brain, voice, hearing and
-  remembering by meaning, 3.4 GB together. The Lite app for slower phones has
+  remembering by meaning, 3.4 GB together, and the other languages if wanted. The Lite app for slower phones has
   Qwen3.5 0.8B instead of the 4B, 1.2 GB together. They go to the app's private
   folder, which Android does not back up. The screen stays on while a download
   runs, because Android stops an app's work soon after it goes dark. If it is
