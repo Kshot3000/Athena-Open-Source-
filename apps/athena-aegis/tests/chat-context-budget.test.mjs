@@ -13,7 +13,7 @@ const utf8 = new TextEncoder();
 // The same conservative estimate the bridge documents, written out
 // here so the overflow test does not trust the code under test.
 const est = text => Math.ceil(utf8.encode(text).length / 3) + 8;
-const CONTEXT = 4096, SYSTEM_RESERVE = 608, CONTINUITY_RESERVE = 384;
+const CONTEXT = 4096, SYSTEM_RESERVE = 640, CONTINUITY_RESERVE = 384;
 
 // About one full 768-token Qwen reply of English prose (~3,000 chars).
 const longAnswer = "The fix is to check the return value before use. ".repeat(60);

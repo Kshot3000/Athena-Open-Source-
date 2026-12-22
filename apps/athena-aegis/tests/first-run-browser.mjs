@@ -26,7 +26,7 @@ function standIn({ list, facts, ready }) {
     const pack = list.find(p => p.id === args?.id);
     if (command === "pc_check") return rig.facts;
     if (command === "qwen_status") return status();
-    if (command === "start_qwen") { if (list.find(p => p.id === "qwen3.5-4b").state !== "ready") throw "Athena's brain is not on this PC yet. Download it first."; rig.model = "ready"; return status(); }
+    if (command === "start_qwen") { if (list.find(p => p.kind === "model").state !== "ready") throw "Athena's brain is not on this PC yet. Download it first."; rig.model = "ready"; return status(); }
     if (command === "stop_qwen") { rig.model = "not_installed"; return null; }
     if (command === "pack_list") return structuredClone(list);
     if (command === "pack_pause") { rig.step("pause"); return null; }
@@ -53,10 +53,39 @@ async function open(options, given) {
     const path = decodeURIComponent(new URL(route.request().url()).pathname);
     try { await route.fulfill({ body: await readFile(join(ui, path === "/" ? "index.html" : path)), contentType: TYPES[extname(path) || ".html"], headers: { "content-security-policy": csp } }); } catch { await route.fulfill({ status: 404, body: "" }); }
   });
-  await page.addInitScript(standIn, { list, ...given });
+  await page.addInitScript(standIn, { list: list.filter(p => p.id !== "qwen3.5-0.8b"), ...given });
   await page.goto("http://localhost/");
   return { context, page, errors };
 }
+// The phone apps: one brain each, no graphics card, and words that fit a phone.
+async function phoneApp(label, brain, memory, words) {
+  const given = { list: list.filter(p => [brain, "voice-kokoro", "hearing-whisper", "meaning-minilm"].includes(p.id)).map(p => ({ ...p, starter: true })), facts: { memory_bytes: Math.round(memory * GIB), free_bytes: 90e9, cards: null } };
+  const { context, page, errors } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36" }, given);
+  const dialog = page.locator("#first-run"), part = id => dialog.locator(`[data-first="${id}"]`);
+  await dialog.waitFor();
+  await page.waitForFunction(() => /Free space90/.test(document.querySelector('[data-first="facts"]').textContent));
+  assert.doesNotMatch(await dialog.textContent(), /\bPC\b|Graphics/);
+  assert.match(await part("advice").textContent(), words);
+  assert.match(await part("intro").textContent(), /this phone.*Wi-Fi/);
+  assert.equal(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth), true, "nothing is cut off sideways");
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: join(out, `${label}-start.png`) });
+  await part("go").click();
+  await part("pause").waitFor();
+  assert.match(await part("intro").textContent(), /Keep Athena on the screen/);
+  await page.screenshot({ path: join(out, `${label}-loading.png`) });
+  for (const id of [brain, "voice-kokoro", "hearing-whisper", "meaning-minilm"]) {
+    await page.waitForFunction(id => rig.calls.includes(`pack_download ${id}`) && rig.step, id);
+    await page.evaluate(() => { const step = rig.step; rig.step = null; step("done"); });
+  }
+  await part("asks").waitFor();
+  await page.waitForFunction(() => document.querySelector('[data-first="title"]').textContent === "Athena is awake");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: join(out, `${label}-done.png`) });
+  assert.deepEqual(errors, []);
+  await context.close();
+}
+
 async function run(label, options) {
   const { context, page, errors } = await open(options, { facts: strong });
   const dialog = page.locator("#first-run"), part = id => dialog.locator(`[data-first="${id}"]`);
@@ -65,7 +94,7 @@ async function run(label, options) {
   const finish = async id => { await page.waitForFunction(id => rig.calls.at(-1) === `pack_download ${id}` || rig.calls.includes(`pack_download ${id}`) && rig.step, id); await page.evaluate(() => { const step = rig.step; rig.step = null; step("done"); }); };
 
   await dialog.waitFor();
-  assert.match(await part("facts").textContent(), /Memory32 GBGraphics cardNVIDIA GeForce RTX 4090, 24 GBFree space412\.0 GB/);
+  assert.match(await part("facts").textContent(), /Memory \(RAM\)32 GBGraphics cardNVIDIA GeForce RTX 4090, 24 GBFree space412\.0 GB/);
   assert.match(await part("go").textContent(), /^Download 4\.\d GB and wake her$/);
   assert.equal(await page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false, "nothing downloads by itself");
   await dialog.locator("label", { hasText: "Glimmer" }).click();
@@ -171,5 +200,5 @@ async function run(label, options) {
   await full.context.close();
   console.log(`${label}: passed`);
 }
-try { await Promise.all([run("desktop", { viewport: { width: 1440, height: 900 } }), run("narrow", { viewport: { width: 480, height: 760 } })]); }
+try { await Promise.all([phoneApp("phone", "qwen3.5-4b", 11.2, /thinks on this phone/), phoneApp("phone-lite", "qwen3.5-0.8b", 5.6, /gets more facts wrong/), run("desktop", { viewport: { width: 1440, height: 900 } }), run("narrow", { viewport: { width: 480, height: 760 } })]); }
 finally { await browser.close(); }

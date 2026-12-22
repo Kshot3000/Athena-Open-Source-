@@ -4,6 +4,7 @@
  * "Turn on camera" and stops when they say so, when the app is hidden, or
  * after two minutes with no hand in view.
  */
+import { setWords } from "./language.mjs";
 import { BONES, createHandTracker } from "./hand-source.mjs";
 import { createHandDriver, pickOnPage, sendToPage } from "./hand-driver.mjs";
 
@@ -21,7 +22,7 @@ export function createHands({ badge, confirm, button }, host) {
   const part = name => badge.querySelector(`[data-hands="${name}"]`), words = part("words"), small = part("picture"), beam = part("beam");
   const ghosts = [...badge.querySelectorAll("[data-hands=ghost]")];
   let run = null, turn = 0;
-  const say = text => { if (words.textContent !== text) words.textContent = text; };
+  const say = text => setWords(words, text);
 
   // An open view covers the page and makes the rest of it inert, so the badge
   // moves into the view on top. The top layer keeps it above the drawing.
