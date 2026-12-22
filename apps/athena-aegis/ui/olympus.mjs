@@ -480,7 +480,7 @@ export function createOlympus(root, host) {
 
   const running = () => !paused && !reduced.matches && !document.hidden &&
     document.documentElement.dataset.motion === "running";
-  const resting = () => drag || stage.matches(":hover") || stage.querySelector(":focus-visible");
+  const resting = () => drag || stage.matches(":hover, [data-hand]") || stage.querySelector(":focus-visible");
 
   function step(now) {
     frame = 0;

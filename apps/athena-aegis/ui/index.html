@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./olympus.css">
 </head>
 <body class="mode-athena">
@@ -172,6 +173,7 @@
       <button type="button" id="nav-music" class="sidebar-link" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> Music</button>
       <button type="button" id="nav-graphs" class="sidebar-link" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span> Graphs</button>
       <button type="button" id="nav-chess" class="sidebar-link" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span> Chess</button>
+      <button type="button" id="nav-hands" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-hands.svg)" aria-hidden="true"></span> Hand control</button>
       <button type="button" id="nav-solar" class="sidebar-link" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span> Solar system</button>
     </nav>
   </div>
@@ -689,6 +691,27 @@
     <button type="button" class="dialog-done" id="license-activate">Verify &amp; save</button>
   </div>
 </dialog>
+<dialog class="tool-library-dialog work-dialog hands-confirm" id="hands-confirm" aria-labelledby="hands-title">
+  <header><h2 id="hands-title">Control Athena with your hands</h2></header>
+  <ul class="hands-moves">
+    <li><img src="./assets/hands/aim.svg" alt="" width="72" height="72"><strong>Aim</strong> Hold up an open hand and move the light.</li>
+    <li><img src="./assets/hands/pick.svg" alt="" width="72" height="72"><strong>Open</strong> Pinch and let go on an orb, a place or a star.</li>
+    <li><img src="./assets/hands/turn.svg" alt="" width="72" height="72"><strong>Turn</strong> Pinch or make a fist, then move. Let go while moving to throw.</li>
+    <li><img src="./assets/hands/zoom.svg" alt="" width="72" height="72"><strong>Zoom</strong> Pinch with both hands, then spread them apart.</li>
+  </ul>
+  <p>Your camera picture is read on this device and dropped at once. It is never saved or sent. Hands can move and open things, but they can never approve anything.</p>
+  <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" data-hands="start" autofocus>Turn on camera</button></div>
+</dialog>
+<aside id="hands" class="hands" popover="manual" aria-label="Hand control" hidden>
+  <div class="hands-beam" data-hands="beam" aria-hidden="true" hidden></div>
+  <div class="hands-ghost" data-hands="ghost" aria-hidden="true" hidden><canvas></canvas></div>
+  <div class="hands-ghost" data-hands="ghost" aria-hidden="true" hidden><canvas></canvas></div>
+  <div class="hands-badge">
+    <canvas data-hands="picture" width="176" height="132" aria-hidden="true"></canvas>
+    <p><span class="hands-live">Camera on</span><span data-hands="words" role="status" aria-live="off"></span></p>
+    <button type="button" data-hands="stop" aria-label="Turn off hand control and the camera">Stop</button>
+  </div>
+</aside>
 <dialog class="tool-library-dialog work-dialog" id="mic-confirm" aria-labelledby="mic-title">
   <header><h2 id="mic-title">React to your voice</h2></header>
   <p>Athena moves when she hears sound. For up to one minute this device measures microphone volume. No sound is saved, sent or transcribed. Tap Stop to end early.</p>
