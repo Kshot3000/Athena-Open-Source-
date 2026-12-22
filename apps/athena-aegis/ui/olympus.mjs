@@ -7,7 +7,7 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen,
-  olympusCounts, olympusEntities, olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
+  olympusCounts, olympusEntities, frontYaw, olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
 import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
@@ -15,6 +15,7 @@ import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source
 const SPIN = .00009;          // radians per millisecond
 const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
 const BLOOM = 1500;           // milliseconds for orbs to open out from the core
+const GLIDE = 420;            // milliseconds the camera takes to turn
 const SETTLE = 260;           // milliseconds for the core to ease into a new state
 const FOLDER_FILES = 400;     // files taken from one chosen folder
 const MIN_FIELD = 240;        // the orbits never squeeze below this height
@@ -58,6 +59,10 @@ export function createOlympus(root, host) {
   const consoleBox = talk.parentElement;
   const dockSize = () => narrow.matches ? talk.offsetHeight : consoleBox.offsetHeight;
   let dock = 0, bloom = 0, members = "";
+  // The camera glides to one orb and keeps it in front: the tool she is
+  // using, or the item picked from the list. Turning the stage lets go.
+  let chase = null;
+  const pointer = { x: 0, y: 0 }, sway = { x: 0, y: 0 };
 
   for (const id of ["all", ...OLYMPUS_TYPE_IDS]) {
     const button = action("", () => { type = id; ticket++; render(); }, "oly-filter");
@@ -264,6 +269,7 @@ export function createOlympus(root, host) {
     const entity = live.entities.find(item => item.id === id);
     if (!entity) return;
     selected = id;
+    chase = from === rows.get(id) ? id : null;
     say("");
     if (orbs.has(id)) for (const [other, orb] of orbs) orb.tabIndex = other === id ? 0 : -1;
     syncSelection();
@@ -367,13 +373,13 @@ export function createOlympus(root, host) {
     const tall = height > width * 1.05;
     // A low, wide field spreads the orbits sideways to keep orbs apart.
     const stretch = tall ? 1 : Math.max(1, Math.min(1.75, width * .4 / (height * .56)));
-    const camera = { ...view, time, stretch, roll: tall ? .8 : 0,
+    const camera = { yaw: view.yaw + sway.x, pitch: view.pitch + sway.y, time, stretch, roll: tall ? .8 : 0,
       radius: opened * (tall ? width * .47 : Math.min(width * .4, height * .56)) * Number(zoom.value) / 100 };
     const places = new Map(), names = [];
     for (const [id, orb] of orbs) {
       const seat = seats.get(id), place = projectOrbit(orbits[seat.orbit], seat.phase, camera);
       const x = Math.max(30, Math.min(width - 30, width / 2 + place.x));
-      const y = Math.max(30, Math.min(height - 30, height / 2 + place.y));
+      const y = Math.max(30, Math.min(height - 38, height / 2 + place.y));
       places.set(id, { x, y });
       orb.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
       // The core sits at layer 50: orbs pass behind it and in front of it.
@@ -396,7 +402,7 @@ export function createOlympus(root, host) {
     $("sky").style.translate = `${-dx}px ${-dy}px`;
     sky.draw({
       width: wide ? root.clientWidth : width, height: wide ? root.clientHeight : stage.clientHeight,
-      x: width / 2 + dx, y: height / 2 + dy, camera, orbits, litOrbit: seats.get(focus)?.orbit,
+      x: width / 2 + dx, y: height / 2 + dy, camera, seconds, orbits, litOrbit: seats.get(focus)?.orbit,
       links: links.map(([from, to]) => ({ a: shift(places.get(from)), b: shift(places.get(to)), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
       beam: spot && { ...shift(spot), color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color,
         flow: focus === working ? seconds : null },
@@ -430,6 +436,13 @@ export function createOlympus(root, host) {
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!resting()) time += elapsed * SPIN;
+    const seat = seats.get(working ?? (chase === selected ? chase : null));
+    if (seat && !drag) {
+      const turn = frontYaw(orbits[seat.orbit], seat.phase, time) - view.yaw;
+      view.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-elapsed / GLIDE));
+    }
+    // Depth follows the pointer a little, and holds still for a click.
+    if (!aimed && !drag) for (const axis of ["x", "y"]) sway[axis] += (pointer[axis] - sway[axis]) * (1 - Math.exp(-elapsed / GLIDE));
     draw();
     frame = requestAnimationFrame(step);
   }
@@ -459,6 +472,7 @@ export function createOlympus(root, host) {
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (!turned && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
     if (!turned) stage.setPointerCapture(event.pointerId);
+    chase = null;
     turned = true;
     view = { yaw: drag.yaw - dx * .006, pitch: Math.max(.12, Math.min(1.3, drag.pitch + dy * .006)) };
     draw();
@@ -468,6 +482,11 @@ export function createOlympus(root, host) {
     drag = null;
     // The click that ends a turn is delivered after pointerup.
     if (turned) setTimeout(() => { turned = false; });
+  });
+  root.addEventListener("pointermove", event => {
+    if (event.pointerType !== "mouse") return;
+    pointer.x = (event.clientX / innerWidth - .5) * -.12;
+    pointer.y = (event.clientY / innerHeight - .5) * .05;
   });
   stage.addEventListener("wheel", event => {
     event.preventDefault();
@@ -552,7 +571,7 @@ export function createOlympus(root, host) {
     more.open = false;
     more.querySelector("summary").focus();
   });
-  $("reset").addEventListener("click", () => { view = { ...HOME }; zoom.value = "100"; draw(); });
+  $("reset").addEventListener("click", () => { view = { ...HOME }; chase = null; zoom.value = "100"; draw(); });
   reduced.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });

@@ -8,3 +8,4 @@ They prove the page, not Windows, Android, the model or a real microphone.
 - `desktop-conversation.jpg`: a conversation over the foot of the stage
 - `desktop-approval.jpg`, `phone-approval.jpg`: Athena asking before a tool runs
 - `desktop-menu.jpg`, `phone-menu.jpg`: conversations, settings and system screens
+- `desktop-item-in-front.jpg`: an item picked from the list, turned to the front (ATHENA-ONE-VIEW-2)

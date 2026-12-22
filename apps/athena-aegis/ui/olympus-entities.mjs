@@ -197,6 +197,9 @@ export function olympusOrbits(entities) {
   return { orbits, seats };
 }
 
+/** The camera turn that brings a phase on an orbit to the front. */
+export const frontYaw = (orbit, phase, time = 0) => Math.PI / 2 - phase - time * orbit.speed;
+
 /**
  * Perspective projection of a phase on an orbit. depth runs from 0 (far) to
  * 1 (near) and scale is the size factor at that depth.

@@ -127,6 +127,7 @@ async function constellation(label, options, phone) {
   await page.waitForSelector("#oly-card pre");
   assert.deepEqual([await pressed(page, "#oly-nodes"), await pressed(page, "#oly-matches")], [[id], [id]]);
   assert.match(await page.textContent("#oly-card"), /First line/);
+  await page.waitForFunction(want => Number(document.querySelector(`.oly-orb[data-entity="${want}"]`).style.zIndex) > 85, id);
   await page.waitForTimeout(400);
   await shot("file-open");
   await page.locator('.oly-orb[data-entity="file:Budget.csv"]').dispatchEvent("click");
