@@ -493,6 +493,29 @@ honestly 0, because the response returns no engagement
 metric. The response's links image renditions,
 description_508, and photographer / location fields are
 deliberately never read, stored or briefed.
+The twenty-fourth live collector also exists
+(RESEARCH-COLLECT-CRATES-1, `python -m athena
+research-collect crates <query>`): crates.io crates via
+the keyless crates.io API, one request per collect with
+the page size fixed at 100 (the verified API cap — 101+
+is HTTP 400, verified live on 2026-12-21) and
+`sort=recent-updates`; the search endpoint offers no
+date-window parameter, so the window is re-checked
+client-side against the exact window on each crate's
+`updated_at` calendar date, in-window items are sorted
+newest-first client-side and capped at the limit, and no
+second page is fetched to hide that a narrow window over
+one recent-updates page can honestly yield few items; a
+crate whose date is missing or not a full date, or with
+a missing or invalid name, is skipped, because it cannot
+be windowed or linked honestly; the item title is the
+crate name, the item text is its description (honestly
+empty when a crate carries none), the item URL is the
+human crate page https://crates.io/crates/<name> built
+only from a validated crate name, and engagement is the
+downloads count the response itself returns. The
+response's `created_at`, `repository` and `homepage`
+fields are deliberately never read, stored or briefed.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for

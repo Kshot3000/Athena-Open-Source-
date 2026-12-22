@@ -9,7 +9,7 @@ is the brief half the collectors feed: the keyless collectors
 Stack Overflow, PLOS, HAL, OpenAIRE, Hugging Face, Zenodo, DOAJ,
 Internet Archive, DataCite, GitLab, INSPIRE, ClinicalTrials.gov,
 Federal Register, Dryad, Apple Podcasts, Spaceflight News,
-NASA Images)
+NASA Images, crates.io)
 and their failure-isolated combination
 ``collect_all`` live in
 ``athena/research_collect.py``. There is no Reddit collector:

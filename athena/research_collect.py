@@ -379,6 +379,10 @@ __all__ = [
     "nasaimages_search_url",
     "parse_nasaimages_items",
     "collect_nasaimages",
+    "CRATES_SOURCE",
+    "crates_search_url",
+    "parse_crates_items",
+    "collect_crates",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -3914,10 +3918,166 @@ def collect_nasaimages(query: str, days: int = 30,
     return in_window[:limit]
 
 
-# --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
+# --- RESEARCH-COLLECT-CRATES-1: twenty-fourth collector ------
+#
+# crates.io crate search (crates.io/api/v1/crates) needs no key,
+# login or token — the shared fetcher's User-Agent is all the
+# API policy asks of anonymous clients. Same contract as the
+# collectors above, with the differences stated plainly:
+#
+# - the search endpoint offers no date-window parameter, so the
+#   window is applied client-side only: ``collect_crates``
+#   re-checks the exact ``days`` days up to ``reference`` on
+#   each crate's ``updated_at`` calendar date (the brief
+#   re-checks it too), and ``sort=recent-updates`` merely
+#   biases the one fetched page toward the window,
+# - the page size is fixed at 100 (the verified API cap —
+#   101+ is HTTP 400, verified live 2026-12-21), so a narrow
+#   window over one recent-updates page can honestly yield
+#   few items; ``collect_crates`` sorts the in-window items
+#   newest-first client-side and takes the limit, and never
+#   paginates to hide that,
+# - the item date is the calendar date of the crate's
+#   ``updated_at`` timestamp. A crate whose date is missing or
+#   not a full date is skipped: a partial date cannot be
+#   windowed honestly,
+# - the item title is the crate ``name``; a crate with a
+#   missing or invalid name is skipped — the name is the only
+#   honest link component, so the detail URL
+#   ``https://crates.io/crates/<name>`` is built only from a
+#   name matching ``^[A-Za-z0-9][A-Za-z0-9._-]*$`` (no ``..``,
+#   no separators), and is URL-quoted regardless,
+# - the item text is the crate ``description``, honestly
+#   empty when a crate carries none,
+# - engagement is the ``downloads`` count the response itself
+#   returns (0 when absent or not a non-negative count),
+# - ``created_at``, ``repository`` and ``homepage`` fields are
+#   deliberately never read, stored or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+CRATES_SOURCE = "crates.io"
+_CRATES_SEARCH = "https://crates.io/api/v1/crates"
+_CRATES_PAGE_SIZE = 100
+_CRATES_LIMIT_MAX = 50
+_CRATES_DETAIL = "https://crates.io/crates/"
+_CRATES_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def crates_search_url(query: str, days: int = 30,
+                      reference: date | None = None,
+                      limit: int = 50) -> str:
+    """The crates.io crate-search URL for ``query``. The
+    endpoint has no date-window parameter, so ``days`` and
+    ``reference`` are validated here and applied client-side
+    by ``collect_crates``. The page size is fixed at 100 (the
+    verified API cap); ``limit`` is the client-side take after
+    the newest-first sort, not a page size (1..50, the shared
+    cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _CRATES_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_CRATES_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "sort": "recent-updates",
+        "per_page": str(_CRATES_PAGE_SIZE),
+    })
+    return f"{_CRATES_SEARCH}?{params}"
+
+
+def parse_crates_items(text: str) -> list:
+    """crates.io crate-search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. ``created_at``, ``repository`` and
+    ``homepage`` fields are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"crates.io response is not JSON: {e}") from None
+    rows = data.get("crates") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("crates.io response holds no 'crates' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = row.get("name")
+        if (not isinstance(name, str) or not name.strip()
+                or ".." in name
+                or not _CRATES_NAME_RE.match(name)):
+            continue  # missing/invalid name: no honest link
+        raw = row.get("updated_at")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        downloads = row.get("downloads")
+        engagement = downloads if isinstance(downloads, int) \
+            and not isinstance(downloads, bool) and downloads >= 0 else 0
+        description = row.get("description")
+        items.append({
+            "source": CRATES_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(description.split())
+            if isinstance(description, str) else "",
+            "url": _CRATES_DETAIL + urllib.parse.quote(name, safe=""),
+            "engagement": engagement,
+        })
+    return items
+
+
+def collect_crates(query: str, days: int = 30,
+                   reference: date | None = None,
+                   limit: int = 50,
+                   fetcher=None) -> list:
+    """Collect crates.io crates for ``query``, windowed
+    client-side against the exact ``days`` days up to
+    ``reference`` (inclusive) on each crate's ``updated_at``
+    calendar date, sorted newest-first and capped at
+    ``limit``. ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module
+    that touches the network, and this collector makes
+    exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _CRATES_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_CRATES_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = crates_search_url(query, days=days,
+                            reference=reference,
+                            limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("crates.io fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_crates_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
+# --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-three separate runs. ``collect_all`` runs each collector
+# not twenty-four separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -3938,7 +4098,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "huggingface", "zenodo", "doaj", "internetarchive",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
-            "spaceflightnews", "nasaimages")
+            "spaceflightnews", "nasaimages", "crates")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -3964,6 +4124,7 @@ _COLLECTORS = {
     "applepodcasts": (AP_SOURCE, collect_applepodcasts),
     "spaceflightnews": (SF_SOURCE, collect_spaceflightnews),
     "nasaimages": (NI_SOURCE, collect_nasaimages),
+    "crates": (CRATES_SOURCE, collect_crates),
 }
 
 
