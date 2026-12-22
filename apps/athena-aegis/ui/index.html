@@ -620,18 +620,19 @@
   <button type="button" id="about-done" class="dialog-done">Continue</button>
 </dialog>
 <dialog id="update-dialog" class="update-dialog" aria-labelledby="update-heading">
-  <p class="update-kicker">LIFETIME PRODUCT EVOLUTION / RELEASE SAFETY</p>
-  <h2 id="update-heading">Update Center</h2>
+  <h2 id="update-heading">Updates</h2>
   <p class="update-copy" id="update-current-version">Checking installed version…</p>
   <p class="update-status" id="update-status" role="status" aria-live="polite">Updates require an approved, signed release.</p>
   <p class="update-progress" id="update-progress" hidden aria-live="polite">Downloading an approved signed package…</p>
+  <p class="update-copy" id="update-notes" hidden></p>
+  <label class="update-auto"><input type="checkbox" id="update-auto" disabled> <span>Keep Athena up to date. New versions download quietly and go in when you close her.</span></label>
   <div class="update-buttons">
     <button type="button" id="update-check" disabled>Check for updates</button>
     <button type="button" id="update-install" disabled>Install signed release</button>
     <button type="button" id="update-close">Close</button>
   </div>
   <p class="update-footnote" id="update-details">No remote model inference is used for update checks.</p>
-  <p class="update-footnote">Update checks run automatically on launch and once daily, and contact only the official signed-release service. Installation is never started without your confirmation. Model packs and native runtimes must pass separate integrity checks. Temporary session conversations are not preserved during a restart.</p>
+  <p class="update-footnote">Athena looks for a new version when she opens and once a day, and sends nothing about you or your chats. Every update must carry the signature this copy was built to trust. Her brain, voice and hearing are separate, so an update never downloads them again.</p>
 </dialog>
 <dialog class="diagnostics-dialog" id="diagnostics-dialog" aria-labelledby="diagnostics-heading">
   <p class="diagnostic-kicker">YOUR DEVICE / LOCAL SYSTEM PREFLIGHT</p>

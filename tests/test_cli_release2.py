@@ -24,6 +24,7 @@ end-to-end in temp copies of the app tree (each module derives its
 paths from its own file location, so a copied tree is a faithful
 rig, as in tests/test_cli_release.py).
 """
+import base64
 import contextlib
 import hashlib
 import importlib.util
@@ -38,8 +39,13 @@ ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "apps" / "athena-aegis" / "release"
 UPDATER_SCRIPT = RELEASE / "prepare_signed_updater.py"
 MANIFEST_SCRIPT = RELEASE / "make_update_manifest.py"
+KEYS_SCRIPT = RELEASE / "update_keys.py"
 
-KEY_TEXT = "untrusted comment: test key\n" + "A" * 44 + "\n"
+# As `tauri signer generate` writes it: one line of base64 around a
+# minisign public key (INSTALL-1; the updater cannot read the decoded form).
+KEY_TEXT = base64.b64encode(
+    ("untrusted comment: minisign public key: TEST\n"
+     + base64.b64encode(b"Ed" + b"k" * 40).decode() + "\n").encode()).decode()
 
 
 
@@ -78,6 +84,7 @@ class SignedUpdaterCliTests(unittest.TestCase):
         (app / "src-tauri").mkdir(parents=True)
         shutil.copyfile(UPDATER_SCRIPT,
                         app / "release" / "prepare_signed_updater.py")
+        shutil.copyfile(KEYS_SCRIPT, app / "release" / "update_keys.py")
         (app / "release" / "model-manifest.json").write_text(
             manifest_text, encoding="utf-8")
         if config_text is not None:
@@ -176,7 +183,7 @@ class SignedUpdaterCliTests(unittest.TestCase):
 
 class UpdateManifestCliTests(unittest.TestCase):
     VERSION = "1.2.3"
-    URL = ("https://athenaaegissystems.com/downloads/windows/stable/"
+    URL = ("https://github.com/Kshot3000/Athena-Open-Source-/releases/download/v1.2.3/"
            "inst.exe")
 
     def _rig(self, tmp: str, config_text: str) -> Path:
@@ -185,6 +192,7 @@ class UpdateManifestCliTests(unittest.TestCase):
         (app / "src-tauri").mkdir(parents=True)
         shutil.copyfile(MANIFEST_SCRIPT,
                         app / "release" / "make_update_manifest.py")
+        shutil.copyfile(KEYS_SCRIPT, app / "release" / "update_keys.py")
         (app / "src-tauri" / "tauri.conf.json").write_text(
             config_text, encoding="utf-8")
         return app
@@ -244,7 +252,7 @@ class UpdateManifestCliTests(unittest.TestCase):
             self.assertEqual(data["version"], self.VERSION)
             platform = data["platforms"]["windows-x86_64"]
             self.assertEqual(platform["url"], self.URL)
-            self.assertIn("trusted comment:", platform["signature"])
+            self.assertIn("trusted comment:", base64.b64decode(platform["signature"]).decode())
 
 
 if __name__ == "__main__":
