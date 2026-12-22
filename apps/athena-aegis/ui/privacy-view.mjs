@@ -1,4 +1,5 @@
 /** PRIVACY-1: the Privacy page. */
+import { inLanguage, language } from "./language.mjs";
 import { KEPT, admitOnline, countKept, describeVisit } from "./privacy.mjs";
 
 const PAGE = 40;
@@ -33,7 +34,7 @@ export function createPrivacy(root, host) {
     const empty = [];
     ui.kept.replaceChildren(...KEPT.flatMap(kind => {
       const count = countKept(kind, host.storage());
-      if (!count && kind.id !== "chats") { empty.push(kind.label.toLowerCase()); return []; }
+      if (!count && kind.id !== "chats") { empty.push(language === "en" ? kind.label.toLowerCase() : inLanguage(kind.label)); return []; }
       const row = make("li"), words = make("div");
       words.append(make("strong", "", kind.label), make("small", "", kind.id === "chats" && !host.keepsChats() ? "Not kept. They go when Athena closes."
         : !count ? "Nothing kept" : kind.id === "visits" ? "Kept for her greeting" : kind.id === "notes" && host.shared() ? `${count} ${count === 1 ? kind.one : kind.many}, also on your connected device. Deleting here deletes there.` : `${count} ${count === 1 ? kind.one : kind.many}`));
@@ -47,7 +48,7 @@ export function createPrivacy(root, host) {
       }
       row.append(words, acts); return [row];
     }));
-    ui.empty.hidden = !empty.length; ui.empty.textContent = `Nothing kept: ${empty.join(", ")}.`;
+    ui.empty.hidden = !empty.length; ui.empty.textContent = `${inLanguage("Nothing kept")}: ${empty.join(", ")}.`;
     ui.everything.replaceChildren(danger("everything", "Delete everything she remembers", "all of the above and the list of what went online", async () => {
       const problem = await host.forgetEverything(); if (problem) say(problem, "error"); draw();
     }), make("small", "", "Your settings stay, and so do your links to other tools and your home. Take those away under Connections and Home."));

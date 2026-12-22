@@ -10,8 +10,8 @@ Every key in `KEPT` and `SETTINGS` of `ui/privacy.mjs`, so a new kind of thing
 she stores is included by itself. Left out, in `STAYS_HERE` of
 `ui/locked-backup.mjs`: tool permissions, the license token and notes about this
 device. Also not in it, because the window does not store them: downloads,
-shared folders, connected devices, website sign-ins, the list of what went
-online, and chats when the owner chose not to keep them.
+shared folders, connected devices, website sign-ins, the links and passwords
+for email, calendars, connections and the home, the list of what went online, and chats when the owner chose not to keep them.
 
 ## The lock
 

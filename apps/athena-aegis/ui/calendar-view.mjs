@@ -4,6 +4,7 @@
  * holds one event, a change waiting for the owner's yes, or the linked
  * calendars.
  */
+import { LOCALE, language } from "./language.mjs";
 import { clockWords, dayName, dayStart, fixedReason, movedTo, parseCalendarRequest, sameDay, timeWords } from "./calendar-source.mjs";
 
 const HOUR_PX = 60, DAY_MIN = 1440;
@@ -53,13 +54,13 @@ export function createCalendarView(root, host) {
   // ── The week ────────────────────────────────────────────────
   function render() {
     if (!root.open) return;
-    const days = Array.from({ length: 7 }, (_, i) => dayStart(start, i)), end = dayStart(start, 7), here = now(), month = d => d.toLocaleDateString("en-US", { month: "long" });
+    const days = Array.from({ length: 7 }, (_, i) => dayStart(start, i)), end = dayStart(start, 7), here = now(), month = d => d.toLocaleDateString(LOCALE, { month: "long" });
     const year = days[6].getFullYear() === here.getFullYear() ? "" : `, ${days[6].getFullYear()}`;
-    ui.range.textContent = `${month(days[0])} ${days[0].getDate()} to ${month(days[0]) === month(days[6]) ? "" : `${month(days[6])} `}${days[6].getDate()}${year}`;
+    ui.range.textContent = language !== "en" ? new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "long", ...(year && { year: "numeric" }) }).formatRange(days[0], days[6]) : `${month(days[0])} ${days[0].getDate()} to ${month(days[0]) === month(days[6]) ? "" : `${month(days[6])} `}${days[6].getDate()}${year}`;
     const events = book().events(start, end);
     ui.days.replaceChildren(...days.map(day => {
       const head = button("", () => { chosen = day; render(); }, "cal-day"), count = events.filter(e => e.start < dayStart(day, 1) && e.end > day).length;
-      head.append(make("span", "", day.toLocaleDateString("en-US", { weekday: "short" })), make("strong", "", String(day.getDate())), make("i", count ? "cal-has" : ""));
+      head.append(make("span", "", day.toLocaleDateString(LOCALE, { weekday: "short" })), make("strong", "", String(day.getDate())), make("i", count ? "cal-has" : ""));
       head.append(make("span", "sr-only", `${month(day)}, ${count ? `${count} planned` : "nothing planned"}`)); head.setAttribute("aria-pressed", String(sameDay(day, chosen)));
       if (sameDay(day, here)) head.dataset.today = "true"; return head;
     }));

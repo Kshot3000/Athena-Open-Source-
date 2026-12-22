@@ -3,6 +3,7 @@
  * plain words, and the card every letter waits on before it is sent. The
  * Send button on that card is the only place that calls `send`.
  */
+import { LOCALE } from "./language.mjs";
 import { LIMITS, answerSubject, answerTo, draftPrompt, falseName, ownWords, peopleNamed, readAddresses, readDraft, readSummary, sumPrompt, whenWords, whoWords } from "./mail-source.mjs";
 
 const SERVICES = Object.freeze([
@@ -65,7 +66,7 @@ export function createMailView(root, host) {
   function paint(letter, head) {
     const page = make("article", "mail-letter"), from = letter.from[0], first = make("header"), sum = make("p", "mail-said"), to = answerTo(letter), tools = make("div", "pulse-actions");
     first.append(letter.subject ? own(make("h3", "", letter.subject)) : make("h3", "", "No subject"), from ? own(make("p", "mail-from", from.name || from.address)) : make("p", "mail-from", "Unknown sender")); if (from?.name) first.append(make("small", "", from.address));
-    first.append(make("small", "", `${new Date(letter.when * 1000).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })} · to ${everyone([...letter.to, ...letter.cc]) || "you"}`));
+    first.append(make("small", "", `${new Date(letter.when * 1000).toLocaleString(LOCALE, { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })} · to ${everyone([...letter.to, ...letter.cc]) || "you"}`));
     for (const warning of [from && falseName(from) ? `The name shown is an address, but this letter came from ${from.address}.` : "", to.odd]) if (warning) first.append(make("p", "mail-warn", warning));
     sum.hidden = !sums.has(key(head)); sum.textContent = sums.get(key(head)) ?? ""; sum.translate = sum.hidden; sum.setAttribute("role", "status");
     const summing = button("Sum it up", async () => { summing.disabled = true; sum.hidden = false; sum.dataset.busy = "true"; sum.translate = true; sum.textContent = "She is reading it."; try { const said = await sumUp(letter, head); own(sum).textContent = said; render(); } catch (error) { sum.textContent = String(error?.message ?? error); } delete sum.dataset.busy; summing.disabled = false; });

@@ -45,6 +45,8 @@ test("the child's screens exist, and native code holds the same line", () => {
   const html = read("../ui/index.html"), rust = read("../src-tauri/src/profiles.rs"), lib = read("../src-tauri/src/lib.rs");
   for (const id of CHILD_SCREENS) assert.ok(html.includes(`id="${id}"`), id);
   for (const id of ["nav-now", "nav-world", "nav-pulse", "nav-sites", "nav-files", "nav-privacy", "nav-model", "nav-photos"]) assert.ok(!CHILD_SCREENS.includes(id), id);
+  const closed = read("../ui/app.js").split("\n").find(line => /closedToChild *=/.test(line));
+  for (const ask of ["parseMailRequest", "parseWikiRequest", "parseMapRequest"]) assert.ok(closed.includes(ask), ask);
   assert.match(lib, /invoke_handler\(profiles::guarded\(tauri::generate_handler!\[/);
   assert.match(lib, /photos == 0 && !profiles::child\(\)/);
   assert.match(read("../src-tauri/src/pc_models.rs"), /brain_for\(ACTIVE\.load\(Ordering::SeqCst\), super::profiles::child\(\)\)/);
