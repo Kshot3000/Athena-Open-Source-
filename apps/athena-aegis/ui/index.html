@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./jobs.css">
 <link rel="stylesheet" href="./solar.css">
+<link rel="stylesheet" href="./places.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./hands.css">
@@ -177,6 +178,7 @@
       <button type="button" id="nav-chess" class="sidebar-link" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span> Chess</button>
       <button type="button" id="nav-hands" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-hands.svg)" aria-hidden="true"></span> Hand control</button>
       <button type="button" id="nav-solar" class="sidebar-link" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span> Solar system</button>
+      <button type="button" id="nav-places" class="sidebar-link" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span> Real places</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -596,6 +598,28 @@
     <p class="solar-when" data-solar="when"></p>
     <div class="pulse-tools" data-solar="rates" role="group" aria-label="How fast time runs"></div>
     <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button></div>
+  </footer>
+</dialog>
+
+<dialog id="places" class="pulse places" aria-labelledby="places-title">
+  <canvas data-places="canvas" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="places-title" tabindex="-1" autofocus>Real places</h2>
+    <button type="button" class="pulse-close" data-places="close" aria-label="Close real places">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Choose a place">
+    <div class="pulse-head"><p data-places="status" role="status" aria-live="polite"></p></div>
+    <ul class="pulse-list" data-places="list"></ul>
+    <div class="places-own"><button type="button" data-places="open">Open my own 3D scan</button><input type="file" data-places="file" hidden aria-label="3D scan"><p>From a phone app that saves 3D scans as Gaussian splats, such as Scaniverse or Polycam. It stays on this device.</p></div>
+  </section>
+  <section class="pulse-panel pulse-info" data-places="detail" aria-label="About this place"></section>
+  <div class="pulse-panel pulse-caption" data-places="caption" hidden>
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-places="line"></p>
+  </div>
+  <div class="places-pad" data-places="pad" role="group" aria-label="Walk"><button type="button" data-way="forward" aria-label="Forward">↑</button><button type="button" data-way="left" aria-label="Left">←</button><button type="button" data-way="back" aria-label="Back">↓</button><button type="button" data-way="right" aria-label="Right">→</button></div>
+  <footer class="pulse-foot">
+    <div class="pulse-tools"><button type="button" data-places="browse" aria-pressed="false">Browse</button><button type="button" data-places="walk" aria-pressed="false">Walk me round</button><button type="button" data-places="back">Back to the start</button></div>
   </footer>
 </dialog>
 
