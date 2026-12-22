@@ -73,6 +73,8 @@ async function constellation(label, options, phone) {
   assert.equal(await page.locator("dialog[open]").count(), 0);
   assert.equal(await page.isVisible("#oly-panel"), false, "the list is put away until he asks for it");
   await page.waitForFunction(() => !document.querySelector("#oly-statue").hidden);
+  // The stars of the whole sky form her, and then she keeps to her own place.
+  await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth < Math.max(500, innerWidth * .8));
   await shot("fresh-install");
   await page.click("#oly-find");
   assert.equal(await page.evaluate(() => document.activeElement.id), "oly-search");
@@ -270,6 +272,8 @@ async function coreStates(label, options, phone) {
   assert.match(await page.textContent("#oly-calm"), /Chicago/, "the running step is named");
   const lit = () => page.$$eval(".oly-orb[data-working=true]", orbs => orbs.map(orb => orb.dataset.entity));
   assert.deepEqual(await lit(), ["tool:get_weather"], "her light is on the tool she is using, and only there");
+  await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth === innerWidth);   // her stars are on their way
+  await page.waitForTimeout(900);
   await shot("tool-running");
   await page.evaluate(() => rig.release("weather"));
   await page.waitForFunction(() => !document.querySelector(".oly-orb[data-working=true]"));

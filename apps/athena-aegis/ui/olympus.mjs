@@ -19,6 +19,7 @@ import { isDocumentPath } from "./document-text.mjs";
 const SPIN = .00009;          // radians per millisecond
 const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
 const BLOOM = 1500;           // milliseconds for orbs to open out from the core
+const GATHER = 3600;          // milliseconds for her stars to come together and form her
 const GLIDE = 420;            // milliseconds the camera takes to turn
 const SETTLE = 260;           // milliseconds for the core to ease into a new state
 const FOLDER_FILES = 400;     // files taken from one chosen folder
@@ -66,7 +67,9 @@ export function createOlympus(root, host) {
   // when the conversation, the Find panel or a card takes some of the room.
   let field = null, bloom = 0, members = "";
   const portrait = root.querySelector(".oly-portrait"), painting = portrait.querySelector("img"), marble = $("statue");
-  let statue = null, statueAt = -Infinity;
+  let statue = null, statueAt = -Infinity, form = 0;
+  // Some of her own stars go to what she is using: where, and how many so far.
+  const errand = { id: "", share: 0 };
   const pace = createPace(), detail = createDetail();
   marble.hidden = true;
   // The camera glides to one orb and keeps it in front: the tool she is
@@ -408,9 +411,12 @@ export function createOlympus(root, host) {
 
   function draw() {
     if (!stage.clientWidth || !stage.clientHeight) return;
-    if (!field || !frame) field = openField();
+    // Held still, everything is drawn where it ends up. (`frame` is empty while
+    // a step is drawing, so it cannot answer this.)
+    const moving = running();
+    if (!field || !moving) field = openField();
     const { x: left, y: above, width, height } = field;
-    const opened = 1 - (1 - (frame || running() ? bloom : 1)) ** 3;
+    const opened = 1 - (1 - (moving ? bloom : 1)) ** 3;
     const zoomed = Number(zoom.value) / 100;
     // Orbs shrink with the field, so a small one never crowds them.
     const fit = Math.max(.62, Math.min(1, Math.min(width, height) / 600));
@@ -446,7 +452,7 @@ export function createOlympus(root, host) {
     // While a tool runs, the core reaches for that tool's own orb.
     const focus = aimed ?? working[0] ?? selected;
     let light;
-    if (frame) {
+    if (moving) {
       const seen = trails.look(performance.now());
       light = seen.trails;
       // An answer that reaches her lifts her light.
@@ -466,12 +472,17 @@ export function createOlympus(root, host) {
     const level = look.level + sound * look.voice + pulse * .4;
     root.style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
     core?.draw({ ...look, size, sharpness: detail.sharpness, seconds, heat, sound, level });
-    drawAthena(stand, middle, level);
+    if (working[0]) errand.id = working[0];
+    if (!moving) errand.share = working[0] ? 1 : 0;
+    const goal = errand.share > .01 ? places.get(errand.id) : null;
+    drawAthena(stand, middle, level, goal && { ...goal, share: errand.share });
   }
 
-  function drawAthena({ tall, middle, fade }, star, level) {
-    const height = stage.clientHeight, width = Math.min(stage.clientWidth, Math.ceil(tall * .92 / 64) * 64);
-    const left = middle.x - width / 2;
+  function drawAthena({ tall, middle, fade }, star, level, goal) {
+    const height = stage.clientHeight, whole = running() ? form : 1;
+    // Her canvas is only as wide as she is, until her stars cross the screen.
+    const roaming = goal || whole < 1, width = roaming ? stage.clientWidth : Math.min(stage.clientWidth, Math.ceil(tall * .92 / 64) * 64);
+    const left = roaming ? 0 : middle.x - width / 2;
     if (!statue || statue.lost) {
       // The painting itself, in the same place.
       if (!marble.hidden) { marble.hidden = true; painting.hidden = false; }
@@ -483,18 +494,19 @@ export function createOlympus(root, host) {
     statueAt = now;
     marble.style.cssText = `width:${width}px;height:${height}px;left:${left}px`;
     const inside = ({ x, y }) => ({ x: x - left, y });
-    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, sharpness: Math.max(.7, detail.sharpness),
+    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, form: whole, errand: goal && { ...goal, ...inside(goal) }, sharpness: Math.max(.7, detail.sharpness),
       pose: statuePose({ seconds, turn: sway.x * .2 + Math.sin(view.yaw) * .22, lift: sway.y * .05 + (view.pitch - HOME.pitch) * .12 }),
       // The key light drifts, and follows the pointer.
       light: { x: -.62 + .3 * Math.sin(seconds * .21) + sway.x * .9, y: .55 - sway.y * .5 } });
   }
 
-  // She appears as the painting at once and gains depth when it is ready.
-  void createStatue(marble, painting, host.platform === "android" ? { motes: 60, detail: .6 } : {}).then(made => {
-    if (!made) return;
+  // Nothing stands in for her while her stars load: they are what forms her.
+  // The painting takes her place only where the device cannot draw them.
+  painting.hidden = true;
+  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6 } : {}).then(made => {
     statue = made;
-    marble.hidden = false;
-    painting.hidden = true;
+    marble.hidden = !made;
+    painting.hidden = Boolean(made);
     draw();
   });
 
@@ -521,6 +533,8 @@ export function createOlympus(root, host) {
     const room = openField();
     for (const edge in room) field[edge] += (room[edge] - field[edge]) * (1 - Math.exp(-elapsed / SETTLE));
     bloom = Math.min(1, bloom + elapsed / BLOOM);
+    if (statue) form = Math.min(1, form + elapsed / GATHER);
+    errand.share += ((working[0] ? 1 : 0) - errand.share) * (1 - Math.exp(-elapsed / GLIDE));
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!resting()) time += elapsed * SPIN;
