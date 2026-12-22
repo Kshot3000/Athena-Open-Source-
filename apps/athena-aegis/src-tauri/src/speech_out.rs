@@ -44,7 +44,9 @@ pub fn voice_dir(app: &AppHandle) -> Result<std::path::PathBuf, String> {
     #[cfg(not(target_os = "android"))]
     {
         let root = app.path().resource_dir();
-        Ok(root.map_err(|_| "Athena's Kokoro voice directory is unavailable, so she stays silent.".to_string())?.join("voice/kokoro"))
+        let with_app = root.map_err(|_| "Athena's Kokoro voice directory is unavailable, so she stays silent.".to_string())?.join("voice/kokoro");
+        if missing_files(&with_app).is_empty() { return Ok(with_app); }
+        Ok(crate::packs::folder(app, "voice-kokoro").unwrap_or(with_app))
     }
 }
 
