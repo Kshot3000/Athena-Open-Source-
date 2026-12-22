@@ -1,0 +1,109 @@
+/* PANELS-1. One look for everything that opens over the Constellation: panes
+   of glass lit from their edges, with her galaxy behind the full-screen views.
+   Paint and small controls only; each view keeps its own layout. Loaded after
+   the views and before olympus.css and the high contrast rules. */
+:root {
+ --pane:radial-gradient(ellipse 80% 46% at 0 0,#3fc4ee2e,transparent),radial-gradient(ellipse 70% 40% at 100% 100%,#eec96f1c,transparent),linear-gradient(160deg,#0d2b43db,#061424eb 62%);
+ --pane-edge:linear-gradient(90deg,transparent,#9ff2ff 22%,#e8fcff 34%,#9ff2ff 46%,transparent 88%) 0 0/100% 1px no-repeat;
+ --pane-light:inset 0 1px 24px #62e5ff1f,0 0 0 1px #62e5ff14,0 0 46px #2aa9d638,0 30px 90px #000a;
+ --gold-fill:linear-gradient(180deg,#fff0c9,#e6c684 46%,#c5a66b);
+}
+
+/* Her galaxy, behind the views that have no scene of their own. */
+:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body) {background:#040b15;isolation:isolate;-webkit-backdrop-filter:none;backdrop-filter:none}
+:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {
+ content:"";position:absolute;inset:-4%;z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse 75% 70% at 50% 46%,#04101e59,#040b15c7),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat;
+}
+/* The bright heart sits behind the picture, not behind the words. */
+:is(.studio,.lessons,.meeting)::before {inset:-34% -8% 0}
+.jobs::before {inset:0 -8% -40%}
+:is(.studio,.meeting)::before {left:-4%;right:-26%}
+/* Models and boards float in it, on a dimmer and calmer part of the sky. */
+:is(.chess,.molecules,.music,.body)::before {background:radial-gradient(ellipse 62% 60% at 50% 48%,#0a2c4494,#040b15cc),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat}
+.now::before,.privacy::before {background:linear-gradient(#040d19a8,#040d19c4),url("./assets/olympus/galaxy-still.webp") 50% 50%/cover no-repeat}
+@media (prefers-reduced-motion:no-preference) {
+ :root[data-motion=running] :is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {animation:pane-drift 80s ease-in-out infinite alternate}
+}
+@keyframes pane-drift {from {transform:scale(1) rotate(-.6deg)} to {transform:scale(1.12) rotate(1.4deg)}}
+
+/* Panes inside the views. */
+.pulse-panel,.privacy-switch {
+ background:var(--pane-edge),radial-gradient(ellipse 90% 40% at 0 0,#3fc4ee26,transparent),linear-gradient(160deg,#0f2f48a8,#061424c9);
+ border-color:#7fe9ff40;box-shadow:inset 0 0 26px #62e5ff12,0 0 34px #2aa9d624,0 20px 50px #0007;
+}
+.now-athena {background:var(--pane-edge),linear-gradient(160deg,#103049e6,#061424f0);border-color:#7fe9ff52;box-shadow:0 0 40px #2aa9d640,0 -14px 40px #050b1499}
+
+/* A list with nothing in it yet is a short note, not a tall empty box. */
+:is(.studio,.meeting) .pulse-side:has(:is(ol,ul):empty) {bottom:auto}
+.jobs .jobs-side:has(.jobs-list:empty) {align-self:start}
+.jobs-list:empty {display:none}
+.jobs .jobs-side:has(.jobs-list:empty):has(>p:empty):not(:has(.sites-forget:not([hidden]))) {visibility:hidden}
+@media (max-width:760px) {
+ .jobs[open]:not([data-picked=true]):has(.jobs-list:empty) {grid-template-rows:auto auto minmax(0,1fr)}
+ .jobs[open]:not([data-picked=true]):has(.jobs-list:empty) .jobs-body {display:block}
+}
+
+/* Titles and buttons in the views. */
+.pulse .pulse-bar h2 {color:#fbe9bf;text-shadow:0 0 18px #eec96f66,0 1px 2px #000}
+.pulse button {background:linear-gradient(180deg,#17415eb8,#0a2036cc);border-color:#7fe9ff4d;box-shadow:inset 0 1px 0 #dffaff2e;transition:border-color .18s,box-shadow .18s,background-color .18s}
+.pulse button:hover:not(:disabled) {box-shadow:inset 0 1px 0 #dffaff52,0 0 20px #62e5ff52}
+.pulse .pulse-form button {background:var(--gold-fill);box-shadow:inset 0 1px 0 #fff9,0 0 20px #eec96f3d}
+.pulse .pulse-form button:hover:not(:disabled) {box-shadow:inset 0 1px 0 #fff,0 0 30px #eec96f80}
+.pulse-form input {background:#04101ec7;border-color:#7fe9ff59;box-shadow:inset 0 0 18px #62e5ff14}
+.pulse-form input:focus-visible {box-shadow:inset 0 0 18px #62e5ff2e,0 0 28px #62e5ff4d}
+.pulse .pulse-close {border-radius:50%}
+
+/* Her portrait, lit like the rest of her. */
+:is(.studio-welcome,.meeting-welcome,.music-welcome) img {box-shadow:0 0 0 1px #ffe9b8,0 0 0 6px #62e5ff1f,0 0 0 7px #7fe9ff66,0 0 70px #62e5ff8c}
+:is(.studio-welcome,.meeting-welcome) :is(h3,p) {text-shadow:0 0 14px #030a14,0 1px 4px #030a14}
+
+/* The World view's own panes. */
+:is(.w-panel,.w-card,.w-athena) {background:var(--pane-edge),radial-gradient(ellipse 90% 40% at 0 0,#3fc4ee26,transparent),linear-gradient(160deg,#0f2f48c4,#061424de);border-color:#7fe9ff40;border-radius:18px;box-shadow:inset 0 0 26px #62e5ff12,0 0 34px #2aa9d624,0 20px 50px #0007}
+.world :is(button,select):not(.w-gold,.w-list button,.w-more button,.w-close) {background:linear-gradient(180deg,#17415ec7,#0a2036d9);border-color:#7fe9ff4d;border-radius:12px;box-shadow:inset 0 1px 0 #dffaff2e}
+.world .w-gold {background:var(--gold-fill);border-radius:12px;box-shadow:inset 0 1px 0 #fff9,0 0 20px #eec96f3d}
+.world [aria-label^="Close"]:not(.w-close) {border-radius:50%;width:44px;padding:0}
+.w-ask input {border-color:#7fe9ff59!important;border-radius:12px!important}
+:root[data-contrast=more] :is(.w-panel,.w-card,.w-athena) {background:#040a13;border-color:#fff}
+
+/* Small dialogs: the same glass, projected over the stage. */
+:is(.about-dialog,.update-dialog,.diagnostics-dialog),.tool-library-dialog[open] {
+ color:#e6f3fa;background:var(--pane-edge),var(--pane);border:1px solid #7fe9ff5c;border-radius:22px;
+ box-shadow:var(--pane-light);-webkit-backdrop-filter:blur(22px) saturate(1.25);backdrop-filter:blur(22px) saturate(1.25);
+ scrollbar-width:thin;scrollbar-color:#4b8ba8 transparent;
+}
+:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)::backdrop {background:radial-gradient(ellipse 60% 60% at 50% 50%,#04101e80,#02060dbf);-webkit-backdrop-filter:none;backdrop-filter:none}
+:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) h2 {
+ font-family:"Cinzel",Georgia,serif;font-weight:500;letter-spacing:.01em;color:#fbe9bf;text-shadow:0 0 20px #eec96f59;
+}
+:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) h3 {color:#a9efff}
+.tool-library-dialog header h2 {font-size:26px;color:#fbe9bf}
+:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) :is(button,.tool-library-item):not([role=switch],.dialog-done) {
+ color:#eefaff;background:linear-gradient(180deg,#17415eb8,#0a2036cc);border:1px solid #7fe9ff4d;border-radius:12px;box-shadow:inset 0 1px 0 #dffaff2e;
+ transition:border-color .18s,box-shadow .18s;
+}
+:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) :is(button,.tool-library-item):not([role=switch]):is(:hover,:focus-visible):not(:disabled) {border-color:#a5f3ff;box-shadow:inset 0 1px 0 #dffaff52,0 0 22px #62e5ff57}
+:is(.dialog-done,#manual-approve,#photo-add):is(button) {color:#101a26!important;background:var(--gold-fill)!important;border:1px solid #fff0c9;border-radius:12px;box-shadow:inset 0 1px 0 #fff9,0 0 22px #eec96f40}
+:is(.about-dialog,.tool-library-dialog) :is(.dialog-head,header)>button:is(#dialog-close,[aria-label^=Close]) {flex:none;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;font:400 22px/1 "DM Sans",system-ui,sans-serif}
+:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),textarea,select) {
+ color:#fff;background-color:#04101ec7;border:1px solid #7fe9ff59;border-radius:12px;box-shadow:inset 0 0 18px #62e5ff14;
+}
+:is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog) :is(input,textarea,select):focus-visible {outline:2px solid #8ff0ff;outline-offset:1px;box-shadow:inset 0 0 18px #62e5ff2e,0 0 26px #62e5ff4d}
+.update-dialog .update-buttons button:last-child {background:linear-gradient(180deg,#17415eb8,#0a2036cc)}
+.update-dialog .update-status,.diagnostics-status,.diagnostic-item {background:#04101e94;border-color:#7fe9ff33}
+input[type=file]::file-selector-button {
+ min-height:32px;margin:0 12px 0 0;padding:5px 14px;color:#101a26;background:var(--gold-fill);border:0;border-radius:9px;font:600 14px/1.3 "DM Sans",system-ui,sans-serif;cursor:pointer;
+}
+
+/* They arrive the way she does: as light. */
+@media (prefers-reduced-motion:no-preference) {
+ :root[data-motion=running] :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)[open] {animation:pane-in .34s cubic-bezier(.2,.8,.25,1)}
+}
+@keyframes pane-in {from {opacity:0;transform:translateY(14px) scale(.965);filter:brightness(2.1)} 55% {filter:brightness(1.25)} to {opacity:1;transform:none;filter:none}}
+
+/* Phones do without the blur, so the pane itself is a little denser. */
+@media (max-width:820px) {
+ :is(.about-dialog,.update-dialog,.diagnostics-dialog),.tool-library-dialog[open] {-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--pane-edge),var(--pane),#071524}
+}
+:root[data-contrast=more] :is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {display:none}
+@media (forced-colors:active) {:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {display:none}}

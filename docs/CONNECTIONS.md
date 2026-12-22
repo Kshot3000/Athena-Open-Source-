@@ -32,7 +32,8 @@ and that tool's own answers: no other chats, notes or files.
 folder, readable by your user account only, and are not encrypted there. The
 screen, the chat and her model never get them. Services with their own sign-in
 open in your browser (OAuth 2.1 with PKCE); on Android use a token instead.
-Remove deletes a connection with its keys. "Delete everything" on the Privacy
+Remove deletes a connection with its keys. Each profile has its own; a child's
+profile has none. "Delete everything" on the Privacy
 page leaves connections in place.
 
 **Going online.** Requests to web addresses are listed on the Privacy page and

@@ -55,8 +55,9 @@ fn spelled(command: &str, args: &[String]) -> String {
         .map(|part| if part.is_empty() || part.contains([' ', '"']) { format!("{part:?}") } else { part.to_owned() }).collect::<Vec<_>>().join(" ")
 }
 
+pub const FILE: &str = "connections.json";
 fn file(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path().app_config_dir().map(|dir| dir.join("connections.json")).map_err(|_| "App settings folder unavailable".into())
+    app.path().app_config_dir().map(|dir| dir.join(crate::profiles::own(FILE))).map_err(|_| "App settings folder unavailable".into())
 }
 fn load(file: &Path) -> Vec<Connection> {
     std::fs::read_to_string(file).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()

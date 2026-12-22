@@ -40,6 +40,8 @@
 // - Reasoning happens inside the model call. Aegis gating is
 //   unchanged: only post-gate text is rendered or spoken.
 
+import { deviceStorage } from "./device-storage.mjs";
+
 export const REASONING_SETTINGS_KEY = "athena.reasoning.settings.v1";
 // PHONE-SPEED-1 one-time migration marker (see loadReasoningSettings).
 export const PHONE_SPEED_MIGRATION_KEY = "athena.reasoning.phone-speed.v1";
@@ -78,7 +80,7 @@ export function isReasoningLevel(level) {
 }
 
 function defaultStorage() {
-  try { return globalThis.localStorage; } catch { return undefined; }
+  return deviceStorage() ?? undefined;
 }
 
 export function defaultReasoningSettings() {

@@ -26,7 +26,8 @@ The screen can ask for one of those on named things and nothing else.
 **The token** stays in `home.json` in the app's settings folder, readable by
 your user account only, and is not encrypted there. The screen, the chat and
 her model never get it back. Unlink deletes it. "Delete everything" on the
-Privacy page leaves the link in place.
+Privacy page leaves the link in place. The home is linked once for
+every grown-up who uses this Athena; a child's profile cannot use it.
 
 **Going online.** An address in your own network is reached directly. One on
 the internet is listed on the Privacy page and stops when you go offline.

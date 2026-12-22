@@ -49,6 +49,7 @@ mod recap;
 mod pc_files;
 mod pc_models;
 mod backup;
+mod profiles;
 mod made_file;
 mod pictures;
 mod screen_look;
@@ -1124,6 +1125,8 @@ fn trusted_prompt_for(mode: &str, android: bool) -> Result<String, String> {
     } else { base.to_string() })
 }
 fn trusted_prompt(mode: &str) -> Result<String, String> {
+    // PROFILE-1: one Athena for a child, whichever persona was asked for.
+    if profiles::child() { return Ok(trusted_prompt_for("athena", cfg!(target_os = "android"))? + profiles::CHILD_PROMPT); }
     trusted_prompt_for(mode, cfg!(target_os = "android"))
 }
 
@@ -1472,7 +1475,7 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
     // conversation that carries one is answered without any.
     let photos = request.messages.iter().filter(|m| m.image.is_some()).count();
     if photos > 1 { return Err("Athena looks at one photo at a time".into()); }
-    let tools = if request.tools && photos == 0 {
+    let tools = if request.tools && photos == 0 && !profiles::child() {
         agent_tools::ToolSet { read: !shared.is_empty(), write: !write_shared.is_empty(), web: request.web_tools, view: request.views,
             tidy: request.tidy_tools, open: request.open_tools }
     } else { agent_tools::ToolSet::default() };
@@ -2205,7 +2208,7 @@ fn pc_take(state: &AppState, id: &str) -> Result<PcJob, String> {
 }
 
 fn pc_journal(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_data_dir().map_err(|_| "App data folder unavailable".to_string())?.join("tidy-undo.json"))
+    Ok(app.path().app_data_dir().map_err(|_| "App data folder unavailable".to_string())?.join(profiles::own("tidy-undo.json")))
 }
 
 fn pc_folder_list(state: &AppState) -> Result<Vec<PathBuf>, String> {
@@ -2339,8 +2342,9 @@ fn prepare_quick(request: &ChatRequest) -> Result<Vec<Value>, String> {
         return Err("That message is not one for a quick reply".into());
     }
     let (mut messages, _, _) = prepare_chat(request, &[], &[], LOCAL_CONTEXT_TOKENS)?;
+    let base = if profiles::child() { format!("{}{}", quick_lane::QUICK_PROMPT, profiles::CHILD_PROMPT) } else { quick_lane::QUICK_PROMPT.to_string() };
     messages[0]["content"] = json!(persona::compose_system_prompt(
-        quick_lane::QUICK_PROMPT, request.memory.as_deref(), None, request.moment.as_deref(), None)?);
+        &base, request.memory.as_deref(), None, request.moment.as_deref(), None)?);
     Ok(messages)
 }
 
@@ -2534,6 +2538,20 @@ fn stop_qwen(state: State<'_, AppState>) -> Result<(), String> {
     stop_engine(&state)
 }
 
+/// PROFILE-1: another person takes over. What the last one opened for this
+/// session is taken back, and the model stops when it has to be another one.
+fn leave_person(app: &AppHandle, state: &AppState, other_brain: bool) {
+    if let Ok(config) = app.path().app_config_dir() { went_online::open(config); }
+    for folders in [&state.shared, &state.write_shared, &state.pc_folders] { if let Ok(mut list) = folders.lock() { list.clear(); } }
+    if let Ok(mut ticket) = state.pc_ticket.lock() { *ticket = None; }
+    packs::pack_pause(app.state());
+    mcp::hang_up_all();
+    #[cfg(desktop)]
+    site_window::put_away(app);
+    if other_brain { let _ = stop_engine(state); }
+    else if let Ok(slot) = state.cancel.lock() { if let Some(token) = &*slot { token.cancel(); } }
+}
+
 fn stop_engine(state: &AppState) -> Result<(), String> {
     if let Ok(slot) = state.cancel.lock() {
         if let Some(token) = &*slot { token.cancel(); }
@@ -2690,8 +2708,9 @@ pub fn run() {
         .manage(reminder_notice::NoticeSchedule::default())
         .manage(packs::Downloads::default())
         .setup(|app| {
+            // PROFILE-1: who is using her comes first.
             // PRIVACY-1: the off switch is read before anything can be sent.
-            if let Ok(config) = app.path().app_config_dir() { went_online::open(config); }
+            if let Ok(config) = app.path().app_config_dir() { profiles::open(config.clone()); went_online::open(config); }
             // MEMORY-SHARE-1: opens nothing until the owner connects a device.
             memory_share::manage(app.handle());
             // Production Windows builds alone can check/install signed updates.
@@ -2718,7 +2737,8 @@ pub fn run() {
             }
             let _ = (window, event);
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(profiles::guarded(tauri::generate_handler![
+            profiles::profile_list, profiles::profile_switch, profiles::profile_add, profiles::profile_remove, profiles::profile_pin, profiles::profile_rename,
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
@@ -2771,7 +2791,7 @@ pub fn run() {
             updates::signed::download_app_update,
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::discard_app_update,
-        ])
+        ]))
         .build(context)
         .expect("Athena Aegis app startup failed")
         .run(|app, event| {

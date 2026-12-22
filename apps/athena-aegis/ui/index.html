@@ -43,6 +43,8 @@
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./privacy.css">
 <link rel="stylesheet" href="./locked-backup.css">
+<link rel="stylesheet" href="./profiles.css">
+<link rel="stylesheet" href="./panels.css">
 <link rel="stylesheet" href="./olympus.css">
 <link rel="stylesheet" href="./access.css">
 </head>
@@ -214,6 +216,7 @@
       <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span> License</button>
       <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
       <button type="button" id="nav-privacy" class="sidebar-link" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span> Privacy <small id="privacy-state"></small></button>
+      <button type="button" id="nav-profiles" class="sidebar-link" aria-haspopup="dialog" aria-controls="profiles"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-profiles.svg)" aria-hidden="true"></span> Profiles <small id="profile-name"></small></button>
       <button type="button" id="nav-backup" class="sidebar-link" aria-haspopup="dialog" aria-controls="backup"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span> Backup</button>
       <button type="button" id="nav-access" class="sidebar-link" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-access.svg)" aria-hidden="true"></span> Accessibility</button>
       <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
@@ -296,7 +299,7 @@
     <div><button type="button" class="w-gold" data-w="allow">Allow</button><button type="button" data-w="refuse">Not now</button></div>
   </section>
   <div class="w-athena" data-w="athena" role="status" aria-live="polite" hidden>
-    <span class="w-face" aria-hidden="true"><img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320"></span>
+    <span class="w-face" aria-hidden="true"><img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320"></span>
     <div><strong data-w="place"></strong><p data-w="caption"></p><span class="w-steps" data-w="steps" aria-hidden="true"></span><div class="w-steer" data-w="steer" role="group" aria-label="Briefing" hidden><button type="button" data-w="back">Back</button><button type="button" data-w="hold" aria-pressed="false">Pause</button><button type="button" data-w="next">Next</button></div></div>
   </div>
   <footer class="w-time">
@@ -432,7 +435,7 @@
   <section class="pulse-panel pulse-info" data-pulse="read" aria-label="Athena's read" hidden></section>
   <section class="pulse-panel pulse-info" tabindex="0" data-pulse="detail" aria-label="Selected story" hidden></section>
   <div class="pulse-panel pulse-caption" data-pulse="caption" hidden>
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <p data-pulse="line"></p>
   </div>
   <footer class="pulse-foot">
@@ -480,7 +483,7 @@
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-sky="detail" aria-label="Selected" hidden></section>
   <div class="pulse-panel pulse-caption" data-sky="caption" hidden>
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <p data-sky="line"></p>
   </div>
   <footer class="pulse-foot">
@@ -516,7 +519,7 @@
     <button type="button" class="now-gold" data-now="agree">Look it up</button>
   </section>
   <footer class="now-athena">
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <p data-now="line"></p>
     <div><button type="button" data-now="refresh">Check again</button><button type="button" class="now-gold" data-now="brief">Brief me</button></div>
     <span class="sr-only" role="status" aria-live="polite" data-now="status"></span>
@@ -542,7 +545,7 @@
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-mol="detail" aria-label="About this molecule"></section>
   <div class="pulse-panel pulse-caption" data-mol="caption" hidden>
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <p data-mol="line"></p>
   </div>
   <footer class="pulse-foot">
@@ -571,7 +574,7 @@
   </section>
   <p class="studio-status"><span data-studio="status" role="status" aria-live="polite"></span><button type="button" data-studio="stop" hidden>Stop</button><button type="button" data-studio="get" hidden>Go to Downloads</button></p>
   <section class="studio-welcome" data-studio="welcome">
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <h3>What shall we make?</h3>
     <p>Tell me what it is about. I plan it, write it piece by piece, and you can change any word before you save it.</p>
     <div class="pulse-actions"><button type="button" data-example="how the seasons work, for ten-year-olds" data-kind="slides">Slides on how the seasons work</button><button type="button" data-example="a guide to getting a new puppy settled at home" data-kind="document">A guide to settling a new puppy</button><button type="button" data-example="a monthly household budget, planned and actual" data-kind="sheet">A monthly budget</button><button type="button" data-example="a lighthouse in a storm at night, oil painting" data-kind="picture">A lighthouse in a storm</button></div>
@@ -621,7 +624,7 @@
   </header>
   <p data-music="status" role="status" aria-live="polite"></p>
   <section class="pulse-panel music-welcome" data-music="welcome" aria-label="Choose what to play">
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <h3>What shall we hear?</h3>
     <p>Choose songs from this device. They stay here and are not saved.</p>
     <div class="pulse-actions"><button type="button" class="music-gold" data-music="choose">Choose songs</button><button type="button" data-music="lyre"></button></div>
@@ -661,7 +664,7 @@
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-graph="detail" aria-label="About this graph"></section>
   <div class="pulse-panel pulse-caption" data-graph="caption" hidden>
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <p data-graph="line"></p>
   </div>
   <footer class="pulse-foot">
@@ -683,7 +686,7 @@
   </header>
   <section class="pulse-panel pulse-info" aria-label="The game">
     <h3><span data-chess="status" role="status"></span></h3>
-    <div class="chess-words"><img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320"><p data-chess="words" aria-live="polite"></p></div>
+    <div class="chess-words"><img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320"><p data-chess="words" aria-live="polite"></p></div>
     <ul class="chess-facts" data-chess="facts"></ul>
     <ol class="chess-moves" data-chess="moves" aria-label="Moves so far" tabindex="0"></ol>
     <div class="chess-set"><label>Strength<select data-chess="strength"></select></label><div class="chess-pick"><span>You play</span><div class="chess-side" data-chess="side" role="group" aria-label="Your colour. Changing it starts a new game."></div></div></div>
@@ -715,7 +718,7 @@
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-solar="detail" aria-label="About this world"></section>
   <div class="pulse-panel pulse-caption" data-solar="caption" hidden>
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <p data-solar="line"></p>
   </div>
   <footer class="pulse-foot">
@@ -792,7 +795,7 @@
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-body="detail" aria-label="About this part"></section>
   <div class="pulse-panel pulse-caption" data-body="caption" hidden>
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <p data-body="line"></p>
   </div>
   <footer class="pulse-foot">
@@ -814,7 +817,7 @@
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-places="detail" aria-label="About this place"></section>
   <div class="pulse-panel pulse-caption" data-places="caption" hidden>
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <p data-places="line"></p>
   </div>
   <div class="places-pad" data-places="pad" role="group" aria-label="Walk"><button type="button" data-way="forward" aria-label="Forward">↑</button><button type="button" data-way="left" aria-label="Left">←</button><button type="button" data-way="back" aria-label="Back">↓</button><button type="button" data-way="right" aria-label="Right">→</button></div>
@@ -823,6 +826,33 @@
   </footer>
 </dialog>
 
+<dialog id="profiles" class="about-dialog access-dialog backup profiles" aria-labelledby="profiles-title">
+  <div class="dialog-head"><h2 id="profiles-title" data-profiles="title" tabindex="-1">Profiles</h2><button type="button" data-profiles="close" aria-label="Close profiles">×</button></div>
+  <p data-profiles="status" role="status"></p>
+  <ul class="who-list" data-profiles="list" aria-label="People"></ul>
+  <section data-profiles="manage" aria-labelledby="profiles-add-title">
+    <h3 id="profiles-add-title">Add a person</h3>
+    <p>Each person has their own notes, chats and settings.</p>
+    <form data-profiles="add">
+      <label>Name<input data-profiles="name" maxlength="30" autocomplete="off"></label>
+      <label class="backup-show"><input type="checkbox" data-profiles="child">This is a child</label>
+      <p data-profiles="childhint" hidden>For a child, Athena stays offline, always uses her everyday brain, and speaks in simple words. News, websites, files, pictures, other apps and settings are closed. She can still make mistakes, so stay near a young child.</p>
+      <p data-profiles="needpin" class="backup-warn" hidden>Set your own PIN first. It is what keeps a child in their profile.</p>
+      <button type="submit">Add</button>
+    </form>
+  </section>
+  <section data-profiles="mypin" aria-labelledby="profiles-pin-title">
+    <h3 id="profiles-pin-title" data-profiles="pinhead">Lock your profile with a PIN</h3>
+    <form data-profiles="pinform" class="backup-two">
+      <label>PIN you have now<input type="password" data-profiles="current" maxlength="64" autocomplete="off"></label>
+      <label>New PIN<input type="password" data-profiles="pin" maxlength="64" autocomplete="off"></label>
+      <label>New PIN again<input type="password" data-profiles="again" maxlength="64" autocomplete="off"></label>
+      <button type="submit">Save PIN</button>
+    </form>
+    <button type="button" data-profiles="clear" class="who-remove">Remove the PIN</button>
+    <p>A PIN keeps a child in their profile and others out of yours. It does not encrypt your notes and chats: someone who knows computers and can sign in to this device could still read them.</p>
+  </section>
+</dialog>
 <dialog id="backup" class="about-dialog access-dialog backup" aria-labelledby="backup-title">
   <div class="dialog-head"><h2 id="backup-title">Backup</h2><button type="button" data-backup="close" aria-label="Close backup">×</button></div>
   <p data-backup="status" role="status"></p>
@@ -1078,7 +1108,7 @@
   </section>
   <p class="meeting-status"><span data-meeting="status" role="status" aria-live="polite"></span></p>
   <section class="meeting-welcome" data-meeting="welcome">
-    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
     <h3>Shall I take notes?</h3>
     <p>I write down what is said and pick out decisions, things to do and open questions as you talk. The microphone stays open until you finish. The sound is never saved, and nothing leaves this device.</p>
     <button type="button" class="meeting-gold" data-meeting="start">Start taking notes</button>
