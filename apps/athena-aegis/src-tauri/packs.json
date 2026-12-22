@@ -87,6 +87,23 @@
       ]
     },
     {
+      "id": "vision-qwen3.5-4b",
+      "kind": "vision",
+      "title": "Seeing photos, with Qwen3.5 4B",
+      "model": "qwen3.5-4b",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "Qwen3.5-4B-mmproj-F16.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/mmproj-F16.gguf",
+          "bytes": 672423616,
+          "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864"
+        }
+      ]
+    },
+    {
       "id": "qwen3.8-27b",
       "kind": "model",
       "title": "Qwen3.8 27B, for a strong graphics card",

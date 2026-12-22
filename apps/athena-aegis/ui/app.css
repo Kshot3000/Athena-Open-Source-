@@ -884,6 +884,9 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .attached-document strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3e3b8;font-weight:600}
 .attached-document span{flex:none}
 .attached-document button{flex:none;margin-left:auto}
+/* PHOTO-SEE-1 */
+.photo-thumb{flex:none;width:40px;height:40px;border-radius:9px;object-fit:cover}
+.message-photo{display:block;max-width:min(320px,100%);max-height:260px;margin:0 0 8px;border-radius:14px;border:1px solid #eec96f40}
 .doc-sources{margin:12px 0 4px}
 .doc-source{border:1px solid #eec96f33;border-radius:14px;background:#071322e6}
 .doc-source summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;min-height:44px;padding:8px 16px;cursor:pointer}
