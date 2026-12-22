@@ -107,11 +107,13 @@ pub fn check_gguf(path: &Path) -> Result<(), String> {
 }
 
 /// Where an owner-file model is loaded from: the owner's picked file
-/// first, then `<models_dir>/<file_name>`. None when neither exists.
+/// first, then `<models_dir>/<file_name>`, then a finished download
+/// (packs.rs). None when none of them exists.
 pub fn owner_file(model: &PcModel, choice: &Choice, models_dir: &Path) -> Option<PathBuf> {
     if model.bundled { return None; }
     let picked = choice.files.get(model.id).map(PathBuf::from).filter(|p| p.is_file());
     picked.or_else(|| Some(models_dir.join(model.file_name)).filter(|p| p.is_file()))
+        .or_else(|| super::packs::model_in(models_dir, model.id))
 }
 
 #[derive(Serialize)]
