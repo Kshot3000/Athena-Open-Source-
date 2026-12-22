@@ -8,9 +8,11 @@
 
 import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen,
   olympusCounts, olympusEntities, frontYaw, olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
+import { createCosmos, createReach } from "./cosmos.mjs";
+import { createWorlds, worldOf } from "./worlds.mjs";
 import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
-import { STATUE, createStatue, statuePlace, statuePose } from "./statue.mjs";
+import { STATUE, createStatue, headPose, statuePlace, statuePose } from "./statue.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createFlight } from "./flight.mjs";
 import { createTrails } from "./light-trails.mjs";
@@ -26,7 +28,7 @@ const GLIDE = 420;            // milliseconds the camera takes to turn
 const SETTLE = 260;           // milliseconds for the core to ease into a new state
 const FOLDER_FILES = 400;     // files taken from one chosen folder
 const MIN_FIELD = 240;        // the orbits never squeeze below this height
-const NAMES = Object.freeze({ wide: 6, narrow: 3 });   // names shown at rest; pointing shows any
+const NAMES = Object.freeze({ wide: 14, narrow: 5 });   // names shown at rest; pointing shows any
 const HOME = Object.freeze({ yaw: 0, pitch: .5 });
 
 function make(tag, className, text) {
@@ -52,10 +54,15 @@ export function createOlympus(root, host) {
   let picked = [], shown = [], type = "all", selected = null, key = "", built = "";
   let paused = false, view = { ...HOME }, frame = 0, last = 0, drag = null, turned = false;
   let ticket = 0, statusTimer = 0;
-  const orbs = new Map(), rows = new Map(), filters = new Map();
-  let orbits = [], seats = new Map(), links = [], time = 0, seconds = 0, aimed = null;
+  const places = new Map(), orbs = new Map(), rows = new Map(), filters = new Map();
+  let wakes = [], orbits = [], seats = new Map(), links = [], time = 0, seconds = 0, aimed = null;
   const sky = createSky($("sky"), $("near")), core = createCore($("core").querySelector("canvas"));
   $("core").dataset.still = String(!core);
+  // The galaxy behind it all and the little worlds the orbs are (cosmos.mjs, worlds.mjs).
+  const cosmos = createCosmos($("cosmos"), host.platform === "android" ? { stars: { disc: 11000, far: 3500 } } : {}), reached = createReach();
+  const planets = createWorlds(), natures = new Map();
+  $("cosmos").hidden = !cosmos;
+  root.dataset.worlds = String(Boolean(planets));
   // The core: the state decided in olympus-state.mjs, eased on screen.
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
   let sound = 0, pulse = 0, heat = 0, working = [];
@@ -74,9 +81,11 @@ export function createOlympus(root, host) {
   let field = null, bloom = 0, members = "";
   const portrait = root.querySelector(".oly-portrait"), painting = portrait.querySelector("img"), marble = $("statue");
   let statue = null, statueAt = -Infinity, form = 0;
+  // Where her head and eyes are, on their way to where they are going.
+  const face = headPose({}), glance = { until: 0 };
   // Some of her own stars go to what she is using: where, and how many so far.
   const errand = { id: "", share: 0 };
-  const pace = createPace(), detail = createDetail();
+  const pace = createPace(), detail = createDetail(cosmos?.software);
   marble.hidden = true;
   // The camera glides to one orb and keeps it in front: the tool she is
   // using, or the item picked from the list. Turning the stage lets go.
@@ -141,7 +150,8 @@ export function createOlympus(root, host) {
     const ids = drawn.map(entity => entity.id), known = new Set(members.split("\n"));
     if (ids.filter(id => !known.has(id)).length > ids.length / 2 || known.size > ids.length * 2) bloom = Math.min(bloom, members ? .35 : 0);
     members = ids.join("\n");
-    orbs.clear(); rows.clear();
+    orbs.clear(); rows.clear(); natures.clear();
+    for (const entity of drawn) natures.set(entity.id, { id: entity.id, color: OLYMPUS_TYPES[entity.type].color, ...worldOf(entity.type, olympusMark(entity), entity.id) });
     nodes.replaceChildren(...drawn.map(entity => {
       const orb = action("", () => { if (!turned) activate(entity.id, orb); }, "oly-orb");
       dress(orb, entity);
@@ -168,6 +178,9 @@ export function createOlympus(root, host) {
     ({ orbits, seats } = olympusOrbits(drawn));
     links = olympusLinks(drawn);
     aimed = null;
+    // Where the orbs sit on each ring: every one draws a wake of light behind it.
+    wakes = orbits.map(() => []);
+    for (const { orbit, phase } of seats.values()) wakes[orbit].push(phase);
   }
 
   function dress(node, entity) {
@@ -433,7 +446,7 @@ export function createOlympus(root, host) {
     let left = narrow.matches ? NAMES.narrow : NAMES.wide;
     for (const { orb, x, y, depth, half, size } of spots.sort((a, b) => b.depth - a.depth)) {
       const top = y + (orb.dataset.low === "true" ? -26 - 34 * size : 36);
-      const clear = left > 0 && depth > .55 && x > field.x + half && x < field.x + field.width - half &&
+      const clear = left > 0 && depth > .3 && x > field.x + half && x < field.x + field.width - half &&
         taken.every(box => Math.abs(box.x - x) > box.half + half || Math.abs(box.top - top) > box.tall);
       orb.dataset.named = String(clear);
       taken.push({ x, top: y - 10, half: 26 * size, tall: 36 * size });
@@ -465,7 +478,8 @@ export function createOlympus(root, host) {
     const stretch = tall ? 1 : Math.max(1, Math.min(1.7, width * .42 / reach));
     const camera = { yaw: view.yaw - sway.x * .06, pitch: view.pitch + sway.y * .025, time, stretch, roll: tall ? .8 : 0,
       radius: opened * reach * zoomed };
-    const places = new Map(), names = [];
+    const names = [], worlds = [];
+    places.clear();
     for (const [id, orb] of orbs) {
       const seat = seats.get(id), place = projectOrbit(orbits[seat.orbit], seat.phase, camera);
       const x = Math.max(left + 30, Math.min(left + width - 30, middle.x + place.x));
@@ -480,6 +494,9 @@ export function createOlympus(root, host) {
       orb.dataset.far = String(place.depth < .3);
       // Names flip above the orb near the bottom edge so they stay readable.
       orb.dataset.low = String(y > above + height - 80);
+      const lit = id === aimed || id === selected || working.includes(id), behind = !lit && place.depth < .5;
+      worlds.push({ ...natures.get(id), index: worlds.length, x, y, lit, behind, depth: lit ? 2 : place.depth, front: place.depth > .5,
+        wide: 50 * place.scale * fit * (lit ? 1.16 : 1), alpha: opened * (lit ? 1 : (.5 + .5 * place.depth) * (scene.open ? .3 : 1)) });
       names.push({ orb, x, y, depth: place.depth, size: fit, half: Math.min(110, orb.textContent.length * 4.2 + 6) });
     }
     const heart = Math.min(width, height) * .12, stand = statuePlace({ x: left, y: above, width, height, zoom: zoomed });
@@ -495,10 +512,16 @@ export function createOlympus(root, host) {
       if (seen.arrived) { pulse = 1; host.tone("answer"); }
     } else light = trails.still();
     if (focus && !light.some(trail => trail.id === focus)) light = [...light, { id: focus, light: .6 }];
+    if (planets && !planets.lost) planets.paint(worlds, { heart: middle, seconds, all: !moving, slow: detail.sharpness < .7 });
+    else root.dataset.worlds = "false";
+    cosmos?.draw({ width: stage.clientWidth, height: stage.clientHeight, x: middle.x, y: middle.y, reach: Math.max(width * .46, height * .62) * (.7 + .3 * zoomed), camera: { ...camera, yaw: view.yaw - sway.x * .10 },
+      seconds, color: look.color, level: look.level + pulse * .4, heard: reached.heard, wake: moving ? .35 + .65 * form : 1, calm: 1 - .45 * told, sharpness: detail.sharpness, still: !moving });
     sky.draw({
+      worlds, lay: planets && !planets.lost ? planets.lay : null, starry: !cosmos || cosmos.lost,
       width: stage.clientWidth, height: stage.clientHeight, x: middle.x, y: middle.y, camera, seconds, orbits, sharpness: detail.sharpness,
       litOrbit: seats.get(focus)?.orbit,
       links: links.map(([from, to]) => ({ a: places.get(from), b: places.get(to), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
+      quick: detail.sharpness < .7, wakes,
       beams: light.filter(({ id }) => places.has(id)).map(trail => ({ ...trail, ...places.get(trail.id), color: OLYMPUS_TYPES[orbs.get(trail.id).dataset.type].color })),
     });
     const size = Math.min(width, height) * (tall ? .5 : .42);
@@ -530,8 +553,8 @@ export function createOlympus(root, host) {
     statueAt = now;
     marble.style.cssText = `width:${width}px;height:${height}px;left:${left}px`;
     const inside = ({ x, y }) => ({ x: x - left, y });
-    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, form: whole, errand: goal && { ...goal, ...inside(goal) },
-      ribbon: ribbon && told > .001 ? { ...ribbon, ...inside(ribbon), share: told } : null, sharpness: Math.max(.7, detail.sharpness),
+    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, form: whole, face, voice: mood.state === "speaking" ? sound : 0, errand: goal && { ...goal, ...inside(goal) },
+      ribbon: ribbon && told > .001 ? { ...ribbon, ...inside(ribbon), share: told } : null, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7,
       pose: statuePose({ seconds, turn: sway.x * .2 + Math.sin(view.yaw) * .22, lift: sway.y * .05 + (view.pitch - HOME.pitch) * .12 }),
       // The key light drifts, and follows the pointer.
       light: { x: -.62 + .3 * Math.sin(seconds * .21) + sway.x * .9, y: .55 - sway.y * .5 } });
@@ -546,6 +569,18 @@ export function createOlympus(root, host) {
     painting.hidden = Boolean(made);
     draw();
   });
+
+  /** She looks at what she is using, at the orb he points to, or his pointer when it moves. */
+  function lookAbout(now, elapsed) {
+    const id = working[0] ?? aimed, place = id && places.get(id), reach = share => Math.max(-1, Math.min(1, share));
+    const toward = place ? { x: reach((place.x - field.x - field.width / 2) / (field.width * .4)), y: reach((field.y + field.height * .2 - place.y) / (field.height * .7)) }
+      : now < glance.until ? { x: pointer.x, y: reach(-pointer.y - .4) } : null;
+    const next = headPose({ seconds, toward, listening: mood.state === "listening", thinking: mood.state === "thinking" });
+    const share = 1 - Math.exp(-elapsed / 330), eyes = 1 - Math.exp(-elapsed / 90);   // her eyes arrive first
+    for (const turn of ["yaw", "pitch", "roll"]) face[turn] += (next[turn] - face[turn]) * share;
+    for (const axis of ["x", "y"]) face.gaze[axis] += (next.gaze[axis] - face.gaze[axis]) * eyes;
+    face.lids = mood.state === "error" ? 0 : next.lids;
+  }
 
   const running = () => !paused && !reduced.matches && !document.hidden &&
     document.documentElement.dataset.motion === "running";
@@ -573,6 +608,7 @@ export function createOlympus(root, host) {
     const heard = look.voice ? host.soundLevel() : 0;
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
     pulse *= Math.exp(-elapsed / 320);
+    reached.hear(sound, elapsed / 1000);
     const room = openField();
     for (const edge in room) field[edge] += (room[edge] - field[edge]) * (1 - Math.exp(-elapsed / SETTLE));
     bloom = Math.min(1, bloom + elapsed / BLOOM);
@@ -590,6 +626,7 @@ export function createOlympus(root, host) {
     }
     // Depth follows the pointer a little, and holds still for a click.
     if (!aimed && !drag) for (const axis of ["x", "y"]) sway[axis] += (pointer[axis] - sway[axis]) * (1 - Math.exp(-elapsed / GLIDE));
+    lookAbout(now, elapsed);
     draw();
     frame = requestAnimationFrame(step);
   }
@@ -639,6 +676,7 @@ export function createOlympus(root, host) {
     if (event.pointerType !== "mouse") return;
     pointer.x = event.clientX / innerWidth * 2 - 1;
     pointer.y = event.clientY / innerHeight * 2 - 1;
+    glance.until = performance.now() + 2500;
   });
   stage.addEventListener("wheel", event => {
     event.preventDefault();

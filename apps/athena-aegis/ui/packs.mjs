@@ -70,13 +70,13 @@ export function progressText({ done, total, phase }, seconds = null) {
   return [`${percent(done, total)}%`, amount, timeText(seconds)].filter(Boolean).join(" · ");
 }
 
-export function packText(pack) {
+export function packText(pack, place = "PC") {
   switch (pack.state) {
     case "installed": return "Came with Athena.";
-    case "ready": return `On this PC · ${sizeText(pack.total)}`;
+    case "ready": return `On this ${place} · ${sizeText(pack.total)}`;
     case "found": return "Already on this PC from another app. Athena uses that copy.";
     case "partial": return `Paused at ${percent(pack.done, pack.total)}% of ${sizeText(pack.total)}`;
-    default: return `Not on this PC yet · ${sizeText(pack.total)} to download`;
+    default: return `Not on this ${place} yet · ${sizeText(pack.total)} to download`;
   }
 }
 
@@ -111,7 +111,7 @@ export function createPacks(core = globalThis.__TAURI__?.core) {
  * The list of packs with their buttons, drawn into `box`. `changed` runs
  * when a pack became ready or was removed.
  */
-export function mountPacks(box, { api = createPacks(), changed = () => {}, confirm = text => globalThis.confirm(text) } = {}) {
+export function mountPacks(box, { api = createPacks(), changed = () => {}, confirm = text => globalThis.confirm(text), place = "PC" } = {}) {
   let packs = [], running = null, line = "", failure = null;
   const make = (tag, className, text) => {
     const node = box.ownerDocument.createElement(tag);
@@ -133,7 +133,7 @@ export function mountPacks(box, { api = createPacks(), changed = () => {}, confi
     for (const pack of packs) {
       const row = make("div", "reasoning-row pack-row");
       row.append(make("strong", "", pack.title));
-      const text = make("small", "", running === pack.id ? line : packText(pack));
+      const text = make("small", "", running === pack.id ? line : packText(pack, place));
       row.append(text);
       if (running === pack.id) {
         words = text;
