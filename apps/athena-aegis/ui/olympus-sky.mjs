@@ -7,7 +7,7 @@
 import { OLYMPUS_TYPES, projectOrbit } from "./olympus-entities.mjs";
 
 const ENERGY = "#62e5ff", MARBLE = "#dce8f0", OLYMPIAN = "#c5a66b";
-const STEPS = 96;
+const STEPS = 96, BENDS = 22;
 const METEOR = { every: 9, lasts: .9 };   // seconds
 
 // A fixed sky: the same stars in the same places on every launch.
@@ -95,36 +95,50 @@ export function createSky(canvas, near) {
     }
   }
 
-  // The core reaches for the chosen orb.
-  function drawBeam({ x, y, color, flow, behind }) {
-    const pen = behind ? far : front;
-    const light = pen.createLinearGradient(cx, cy, x, y);
-    light.addColorStop(0, "transparent");
-    light.addColorStop(.25, ENERGY);
-    light.addColorStop(1, color);
-    pen.strokeStyle = light;
-    for (const [wide, alpha] of [[10, .08], [4, .18], [1.3, .9]]) {
-      pen.globalAlpha = alpha;
+  // Light between the core and an orb: a bowed thread with two loose strands
+  // round it. `from` and `to` are the lit part, `head` its bright point.
+  function drawBeam({ x, y, color, behind, from = 0, to = 1, head = null, light = 1, flow = false }, seconds) {
+    const pen = behind ? far : front, dx = x - cx, dy = y - cy, long = Math.hypot(dx, dy) || 1;
+    const across = { x: -dy / long, y: dx / long }, bow = long * .12 * (dx < 0 ? 1 : -1);
+    const at = (share, strand = 0) => {
+      const loose = Math.sin(share * Math.PI), side = bow * 2 * share * (1 - share) * 2 +
+        strand * loose * 7 * Math.sin(share * 13 - seconds * 7 + strand * 1.7);
+      return [cx + dx * share + across.x * side, cy + dy * share + across.y * side];
+    };
+    const glow = pen.createLinearGradient(cx, cy, x, y);
+    glow.addColorStop(0, "transparent");
+    glow.addColorStop(.22, ENERGY);
+    glow.addColorStop(1, color);
+    pen.strokeStyle = glow;
+    pen.lineCap = "round";
+    for (const [wide, alpha, strand] of [[11, .08, 0], [4, .2, 0], [1.5, .95, 0], ...(flow || head !== null ? [[1, .5, 1], [1, .5, -1]] : [])]) {
+      pen.globalAlpha = alpha * light;
       pen.lineWidth = wide;
       pen.beginPath();
-      pen.moveTo(cx, cy);
-      pen.lineTo(x, y);
+      for (let i = 0; i <= BENDS; i++) pen[i ? "lineTo" : "moveTo"](...at(from + (to - from) * i / BENDS, strand));
       pen.stroke();
     }
-    if (flow === null) return;
-    // Work in progress: light runs out to the tool and back.
-    pen.fillStyle = color;
-    for (let i = 0; i < 6; i++) {
-      const run = (flow * .55 + i / 6) % 1, at = i % 2 ? 1 - run : run;
-      pen.globalAlpha = Math.sin(run * Math.PI);
+    const spark = (share, size, alpha, tint) => {
+      const [px, py] = at(share), halo = pen.createRadialGradient(px, py, 0, px, py, size);
+      halo.addColorStop(0, MARBLE);
+      halo.addColorStop(.25, tint);
+      halo.addColorStop(1, "transparent");
+      pen.fillStyle = halo;
+      pen.globalAlpha = alpha * light;
       pen.beginPath();
-      pen.arc(cx + (x - cx) * at, cy + (y - cy) * at, 3, 0, 7);
+      pen.arc(px, py, size, 0, 7);
       pen.fill();
+    };
+    if (head !== null) spark(head, 26, 1, color);
+    // Work in progress: light runs out to it and back.
+    if (flow) for (let i = 0; i < 6; i++) {
+      const run = (seconds * .55 + i / 6) % 1;
+      spark(i % 2 ? 1 - run : run, 9, Math.sin(run * Math.PI), i % 2 ? color : ENERGY);
     }
   }
 
   return {
-    draw({ width: w, height: h, x = w / 2, y = h / 2, camera, seconds = 0, orbits, litOrbit = -1, links = [], beam = null, sharpness = 1 }) {
+    draw({ width: w, height: h, x = w / 2, y = h / 2, camera, seconds = 0, orbits, litOrbit = -1, links = [], beams = [], sharpness = 1 }) {
       resize(w, h, sharpness);
       cx = x; cy = y;
       for (const page of [pen, front]) {
@@ -145,7 +159,7 @@ export function createSky(canvas, near) {
         pen.quadraticCurveTo((a.x + b.x) / 2 + ((a.x + b.x) / 2 - cx) * .25, (a.y + b.y) / 2 + ((a.y + b.y) / 2 - cy) * .25, b.x, b.y);
         pen.stroke();
       }
-      if (beam) drawBeam(beam);
+      for (const beam of beams) drawBeam(beam, seconds);
     },
   };
 }
