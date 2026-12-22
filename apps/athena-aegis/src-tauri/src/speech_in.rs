@@ -41,7 +41,9 @@ fn hearing_dir(app: &AppHandle) -> Result<PathBuf, String> {
     #[cfg(not(target_os = "android"))]
     {
         use tauri::Manager;
-        Ok(app.path().resource_dir().map_err(|_| "The speech recognition folder is unavailable.")?.join("voice/hearing"))
+        let with_app = app.path().resource_dir().map_err(|_| "The speech recognition folder is unavailable.")?.join("voice/hearing");
+        if missing_files(&with_app).is_empty() { return Ok(with_app); }
+        Ok(crate::packs::folder(app, "hearing-whisper").unwrap_or(with_app))
     }
 }
 
