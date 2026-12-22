@@ -10,7 +10,7 @@ const BY_MARK = Object.freeze({
   world: "earth", places: "earth", solar: "sun", sky: "galaxy", now: "waves", pulse: "waves", weather: "storm", music: "waves", voice: "waves", mic: "waves",
   recording: "waves", photos: "iris", studio: "iris", hands: "mind", memory: "mind", reasoning: "mind", skills: "sun", files: "ice", folders: "ice", document: "ice",
   read: "ice", write: "ice", molecules: "lattice", graphs: "lattice", chess: "lattice", models: "galaxy", permissions: "lattice", privacy: "ice", sessions: "storm",
-  wiki: "earth", "new-session": "sun", updates: "giant", jobs: "giant", pc: "lattice", web: "earth", search: "galaxy",
+  wiki: "earth", map: "lattice", "new-session": "sun", updates: "giant", jobs: "giant", pc: "lattice", web: "earth", search: "galaxy",
 });
 const TILE = 160, ROW = 8, SPHERE = .27;   // pixels, tiles in a row, a world's radius in its tile
 const EACH = 9;                            // worlds painted anew per frame

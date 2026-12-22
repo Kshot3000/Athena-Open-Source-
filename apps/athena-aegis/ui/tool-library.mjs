@@ -177,6 +177,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-wiki"
   },
   {
+    "name": "Maps",
+    "description": "Street maps of the places you choose, with no internet",
+    "target": "nav-map"
+  },
+  {
     "name": "Physics playground",
     "description": "Knock down towers and dominoes under the gravity of other worlds",
     "target": "nav-physics"
