@@ -2,6 +2,7 @@
  * MUSIC-VIEW-1: the Music view. Butterchurn draws what the player plays.
  * With motion paused the picture holds still and the music goes on.
  */
+import { deviceStorage } from "./device-storage.mjs";
 import { LYRE_NAME, clock, createPlayer, musicAnswer, songName } from "./music-source.mjs";
 import { SCENES, sceneById } from "./music-scenes.mjs";
 
@@ -13,10 +14,10 @@ export function createMusic(root, host) {
   const ui = Object.fromEntries(["canvas", "files", "choose", "lyre", "welcome", "status", "name", "clock", "seek", "volume", "play", "back", "next", "scenes", "auto", "close"].map(name => [name, root.querySelector(`[data-music="${name}"]`)]));
   const player = createPlayer({ onChange: render, ...(host.makeContext ? { makeContext: host.makeContext } : {}) });
   let engine = null, pending = null, scene = SCENES[0], auto = true, frame = 0, turned = 0, drawn = false, seeking = false, rest = 0, shown = -1;
-  try { const kept = SCENES.find(s => s.id === localStorage.getItem(SCENE_KEY)); if (kept) { scene = kept; auto = false; } } catch { /* Start with the first. */ }
+  try { const kept = SCENES.find(s => s.id === deviceStorage().getItem(SCENE_KEY)); if (kept) { scene = kept; auto = false; } } catch { /* Start with the first. */ }
 
   ui.scenes.prepend(...SCENES.map(s => { const node = button(s.name, () => { auto = false; keep(s.id); use(s); }); node.dataset.scene = s.id; return node; }));
-  const keep = id => { try { if (id) localStorage.setItem(SCENE_KEY, id); else localStorage.removeItem(SCENE_KEY); } catch { /* It lasts until the app closes. */ } };
+  const keep = id => { try { if (id) deviceStorage().setItem(SCENE_KEY, id); else deviceStorage().removeItem(SCENE_KEY); } catch { /* It lasts until the app closes. */ } };
 
   function openEngine() {
     return pending ??= import("./vendor/butterchurn/butterchurn.min.js").then(({ default: library }) => {

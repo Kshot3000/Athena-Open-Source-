@@ -1,3 +1,4 @@
+import { deviceStorage } from "./device-storage.mjs";
 import { addToDraft } from "./document-source.mjs";
 import { BUILTIN_SKILLS, MAX_CUSTOM_SKILLS, importSkill, normalizeSkill, readCustomSkills } from "./skill-library.mjs";
 
@@ -14,7 +15,7 @@ const composer = byId("prompt");
 const storageKey = "athena.custom-skills.v1";
 
 function load() {
-  try { return readCustomSkills(localStorage.getItem(storageKey)); }
+  try { return readCustomSkills(deviceStorage().getItem(storageKey)); }
   catch { return []; }
 }
 let custom = load();
@@ -51,7 +52,7 @@ function render(selected) {
 }
 function save(next) {
   try {
-    localStorage.setItem(storageKey, JSON.stringify(next));
+    deviceStorage().setItem(storageKey, JSON.stringify(next));
     custom = next;
     return true;
   } catch {

@@ -225,7 +225,7 @@
 /* The menu: history, settings and system screens, over the constellation. */
 .sidebar{position:fixed;inset:0 0 0 auto;z-index:400;width:min(340px,90vw);display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);visibility:hidden;transform:translateX(102%);transition:transform .26s cubic-bezier(.2,.8,.3,1),visibility 0s .26s;
- color:#dce8f0;background:linear-gradient(180deg,#0b1c2cf5,#060f1afa);border-left:1px solid #62e5ff2e;box-shadow:none;backdrop-filter:blur(22px);scrollbar-width:thin}
+ color:#dce8f0;background:radial-gradient(ellipse 120% 34% at 100% 0,#1d6d9455,transparent),linear-gradient(180deg,#0a2136d9,#050e1aeb);border-left:1px solid #7fe9ff66;box-shadow:none;backdrop-filter:blur(22px);scrollbar-width:thin}
 .sidebar>*{flex-shrink:0}
 .sidebar::before{content:none}
 body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s;box-shadow:-30px 0 90px #000b}
@@ -239,7 +239,7 @@ body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s;bo
 .sidebar :is(.sidebar-link,.thread){font-size:15px;border-color:transparent;background:none;box-shadow:none;color:#dce8f0}
 .sidebar .sidebar-link .sidebar-link-label{font-size:15px}
 .sidebar :is(.sidebar-link,.thread):hover{background:#62e5ff14;transform:none}
-.sidebar .thread.selected{background:#b398ff2e;color:#dce8f0}
+.sidebar .thread.selected{background:linear-gradient(90deg,#62e5ff38,#62e5ff0d);border-color:#62e5ff66;color:#fff;box-shadow:inset 3px 0 0 #8ff0ff}
 .sidebar .sidebar-link>span:first-child{color:#62e5ff;text-shadow:none}
 .sidebar .sidebar-bottom{position:static;background:none;box-shadow:none}
 .sidebar #drawer-motion{display:flex}
