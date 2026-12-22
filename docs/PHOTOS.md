@@ -5,9 +5,10 @@ box, or press **Ask Athena about this photo** in the Photos window. Ask in
 plain words: "what is this?", "read this receipt". The photo stays with the
 conversation for follow-up questions until **×** is pressed.
 
-She needs her photo file, 672 MB. The full download carries it; otherwise it is
-**Seeing photos** under Downloads. It works with Qwen3.5 4B on a PC and takes about 1 GB more memory while
-she runs. Without it the app offers no photo questions, and never pretends to
+She needs her photo file, 672 MB for Qwen3.5 4B. The set-up window gets it; it
+is also **Seeing photos** under Downloads. Muse Glimmer has its own, 1.7 GB; the copy Hermes or LM
+Studio already has is used where it is. The file takes 1 to 2 GB more memory
+while she runs, PC only. The other two big brains cannot see photos. Without it the app offers no photo questions, and never pretends to
 have looked.
 
 ## What happens to the photo
@@ -42,6 +43,11 @@ of a made-up receipt, said there was no phone number on it, and read the
 headlines of a 1969 newspaper page. In a shorter request it ignored an
 instruction written inside a picture. That is a handful of questions, not a
 score. Each new picture took 35 to 105 seconds there, and a follow-up 5.
+
+The same day the engine moved to b13636. On its Linux build the 4B answered a
+receipt question, the native live test passed, and 8 of 8 everyday requests went
+to the right place. Glimmer, as a smaller 2-bit build with its pinned vision
+file, read every line of a made-up receipt correctly.
 
 Not yet proven: Windows, a graphics card, handwriting, small print.
 `node tests/photo-ask-browser.mjs` drives the real page with scripted answers.

@@ -4041,7 +4041,8 @@ if(packApi.available){
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     // PHOTO-SEE-1: the model takes its photo file when it starts.
-    if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision)void restartForPhotos();
+    if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision
+      &&(!state.registry||pack.model===activeModelIdFor(state.registry,state.model.model)))void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
   };
   const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{packChanged(pack);void firstRun?.refresh();}});

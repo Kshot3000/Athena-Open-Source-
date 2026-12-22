@@ -32,7 +32,8 @@ test("the facts are shown as sold, and a failed check says so", () => {
 test("her brain comes first and extras only when ticked", () => {
   assert.deepEqual(setupOrder(packs()).map(p => p.kind), ["model", "voice", "hearing", "vision", "meaning"]);
   const extras = ["glimmer-30b"];
-  assert.deepEqual(setupOrder(packs(["qwen3.5-4b"]), extras).map(p => p.id), ["voice-kokoro", "hearing-whisper", "vision-qwen3.5-4b", "meaning-minilm", "glimmer-30b"]);
+  assert.deepEqual(setupOrder(packs(["qwen3.5-4b"]), extras).map(p => p.id), ["voice-kokoro", "hearing-whisper", "vision-qwen3.5-4b", "meaning-minilm", "glimmer-30b", "vision-glimmer-30b"]);
+  assert.equal(setupOrder(packs(), ["qwen3.8-27b"]).filter(p => p.kind === "vision").length, 1, "no photo file for a brain without one");
   assert.equal(brainMissing(packs()), true);
   assert.equal(brainMissing(packs(["qwen3.5-4b"])), false);
   assert.equal(brainMissing([]), false, "an app that cannot download offers nothing");

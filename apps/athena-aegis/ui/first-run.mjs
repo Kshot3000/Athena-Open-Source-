@@ -42,10 +42,14 @@ export function advise(pc, packs) {
   return { facts, words, bigger: extra };
 }
 
+/** A larger brain's own photo file, which arrives with it. */
+const eyesOf = (packs, brain) => packs.find(p => p.kind === "vision" && !p.starter && p.model === brain.model) ?? null;
+
 /** Brain first, so she wakes while the rest arrives. */
 export function setupOrder(packs, extras = []) {
   const rank = { model: 0, voice: 1, hearing: 2, vision: 3, meaning: 4 };
-  return packs.filter(p => !packReady(p) && (p.starter || extras.includes(p.id)))
+  const wanted = new Set(packs.filter(p => extras.includes(p.id)).flatMap(p => [p, eyesOf(packs, p)]));
+  return packs.filter(p => !packReady(p) && (p.starter || wanted.has(p)))
     .sort((a, b) => b.starter - a.starter || (rank[a.kind] ?? 5) - (rank[b.kind] ?? 5));
 }
 
@@ -89,7 +93,9 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     $("pc").hidden = !!running;
     $("facts").replaceChildren(...advice.facts.flatMap(([name, value]) => [make("dt", name), make("dd", value)]));
     $("advice").textContent = advice.words;
-    const rows = packs.filter(p => p.starter ? !whole : chosen.has(p.id) && !packReady(p) || !running && p === advice.bigger).map(pack => {
+    const rows = packs.filter(p => p.starter ? !whole : running ? queue.includes(p) : chosen.has(p.id) && !packReady(p) || p === advice.bigger).map(pack => {
+      const eyes = !pack.starter && !running ? eyesOf(packs, pack) : null;
+      const total = pack.total + (eyes && !packReady(eyes) ? eyes.total : 0), done = pack.done + (eyes && !packReady(eyes) ? eyes.done : 0);
       const row = make(pack.starter || running ? "div" : "label", undefined, "first-pack");
       row.dataset.state = packReady(pack) ? "ready" : running === pack.id ? "loading" : "waiting";
       if (!pack.starter && !running) {
@@ -101,8 +107,8 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
         row.append(box);
       } else row.append(make("span", undefined, "first-dot"));
       const words = make("span", pack.title);
-      if (!pack.starter) words.append(make("small", `Extra. Deeper answers, slower to load, and no photos.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""} Pick it in the menu under Models.`));
-      row.append(words, make("span", packReady(pack) ? "Ready" : pack.done ? `${percent(pack.done, pack.total)}% of ${sizeText(pack.total)}` : sizeText(pack.total), "first-size"));
+      if (!pack.starter && pack.kind === "model") words.append(make("small", `Extra. Deeper answers, slower to load${eyesOf(packs, pack) ? "" : ", and no photos"}.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""} Pick it in the menu under Models.`));
+      row.append(words, make("span", packReady(pack) ? "Ready" : done ? `${percent(done, total)}% of ${sizeText(total)}` : sizeText(total), "first-size"));
       return row;
     });
     $("packs").replaceChildren(...rows);

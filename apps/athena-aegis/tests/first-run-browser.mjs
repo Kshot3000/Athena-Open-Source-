@@ -69,7 +69,7 @@ async function run(label, options) {
   assert.match(await part("go").textContent(), /^Download 4\.\d GB and wake her$/);
   assert.equal(await page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false, "nothing downloads by itself");
   await dialog.locator("label", { hasText: "Glimmer" }).click();
-  assert.match(await part("go").textContent(), /^Download 19\.\d GB and wake her$/);
+  assert.match(await part("go").textContent(), /^Download 21\.\d GB and wake her$/);
   await dialog.locator("label", { hasText: "Glimmer" }).click();
   await fits();
   await shot("start");
@@ -146,7 +146,7 @@ async function run(label, options) {
   await full.page.waitForTimeout(500);
   await full.page.screenshot({ path: join(out, `${label}-hello.png`) });
   await hello.locator("label").click();
-  assert.equal(await hello.locator('[data-first="go"]').textContent(), "Download 15.7 GB");
+  assert.equal(await hello.locator('[data-first="go"]').textContent(), "Download 17.4 GB");
   await hello.locator('[data-first="asks"] button').first().click();
   assert.equal(await full.page.inputValue("#prompt"), "What can you do?");
   assert.equal(await full.page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false);
