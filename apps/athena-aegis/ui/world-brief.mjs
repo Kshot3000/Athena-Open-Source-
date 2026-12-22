@@ -26,6 +26,12 @@ const TOGGLE = new RegExp(`^${LEAD}(show|hide|turn on|turn off|add|remove)(?: me
 
 const QUAKES = new RegExp(`^${LEAD}(?:show me |tell me about |(?:are|were|was|is) there |have there been )?(?:any |the |recent |some )*(?:earth)?quakes? (?:near|around|in|close to|by) (.{2,60}?)(?: (today|right now|now|this week|recently|lately))?$`, "i");
 const RIDE = new RegExp(`^${LEAD}(?:(follow|track|where(?:'?s| is))|ride(?: along)?(?: with)?|fly with|(?:show me |go to )?(?:the )?(?:cockpit|cabin)(?: view)?(?: of| from| in)?)(?: (.{2,40}))?$`, "i");
+const WIND = new RegExp(`^${LEAD}(?:show(?: me)?|turn on|where(?:'?s| is| are)|find)(?: the)?(?: (strongest|fastest|highest))?(?: (?:live|global))? (winds?|jet ?stream)(?: (?:streams?|map))?(?: (?:in|on|around|across) (?:the )?(?:world|globe|earth|planet))?(?: (?:right )?now| today)?$`, "i");
+/** "Show the wind", "where is the jet stream?", "find the strongest wind". */
+function wind(ask) {
+  const hit = WIND.exec(ask);
+  return hit ? { action: "wind", layer: /jet/i.test(hit[2]) ? "jet" : "wind", strongest: !!hit[1] } : null;
+}
 const RIDES = [["iss", /^(?:the )?(?:iss|(?:international )?space station)$/i], ["tiangong", /^(?:the )?(?:tiangong|chinese space station)$/i],
   ["aircraft", /^(?:an?|any|the nearest|the closest|the)? ?(?:plane|aircraft|airplane|aeroplane|flight|jet)$/i], ["chosen", /^(?:this|that|it)(?: (?:one|plane|aircraft|flight|jet|satellite))?$/i]];
 function ride(ask) {
@@ -49,12 +55,12 @@ export function parseWorldRequest(text) {
   if (OPEN.test(ask)) return { action: "open" };
   // Only what clearly belongs on a globe leaves the chat.
   const rides = ride(ask), about = new RegExp(`^${LEAD}(?:fly(?: me)? to|take me to|brief me on) (.{2,40})$`, "i").exec(ask);
-  return quakes(ask) || ["iss", "tiangong"].includes(rides?.target) || (about && countryCalled(about[1])) || new RegExp(`^${LEAD}fly me to [A-Z]`).test(ask) ? { action: "command", text: ask } : null;
+  return quakes(ask) || wind(ask) || ["iss", "tiangong"].includes(rides?.target) || (about && countryCalled(about[1])) || new RegExp(`^${LEAD}fly me to [A-Z]`).test(ask) ? { action: "command", text: ask } : null;
 }
 
 const LAYER_WORDS = [
   ["news", /\b(?:news|headlines|stories)\b/i], ["quakes", /\b(?:earth)?quakes?\b|\bseismic\b/i], ["events", /\b(?:wild)?fires?\b|\bstorms?\b|\bvolcano(?:e?s)?\b/i],
-  ["disasters", /\bdisasters?\b|\balerts?\b/i], ["starlink", /\bstarlink\b/i], ["stations", /\b(?:space )?stations?\b|\biss\b/i], ["aurora", /\baurora\b|\bnorthern lights\b/i],
+  ["disasters", /\bdisasters?\b|\balerts?\b/i], ["starlink", /\bstarlink\b/i], ["stations", /\b(?:space )?stations?\b|\biss\b/i], ["jet", /\bjet ?stream\b/i], ["wind", /\bwinds?\b/i], ["aurora", /\baurora\b|\bnorthern lights\b/i],
   ["military", /\bmilitary\b/i], ["gps", /\bgps\b|\bjamming\b/i], ["aircraft", /\b(?:aircraft|planes?|flights?)\b/i], ["exploited", /\b(?:cyber|vulnerabilit(?:y|ies)|exploits?|flaws?)\b/i],
 ];
 /** The World view's own command line. Anything else is a question for Athena. */
@@ -70,7 +76,7 @@ export function parseWorldCommand(text) {
   if (/^(?:stop|quit|end) (?:following|riding|tracking)(?: .{1,40})?$/i.test(ask)) return { action: "ride", target: null, mode: null };
   const look = /^(?:turn on |switch to |use |show )?(?:the )?(night vision|thermal|infrared|natural|normal)(?: vision| view| mode| look| colou?rs?)?( off)?$/i.exec(ask) ?? /^turn off (?:the )?(?:night vision|thermal)()/i.exec(ask);
   if (look) return { action: "look", look: look[2] || !look[1] || /nat|norm/i.test(look[1]) ? "natural" : /night/i.test(look[1]) ? "night" : "thermal" };
-  const moving = ride(ask) ?? quakes(ask);
+  const moving = wind(ask) ?? ride(ask) ?? quakes(ask);
   if (moving) return moving;
   const on = /^brief me (?:on|about) (.{2,40})$/i.exec(ask), land = on && countryCalled(on[1]);
   if (land) return { action: "brief", country: land };
@@ -97,7 +103,7 @@ export function parseGlobeAsk(what) {
   if (plan?.action === "layer") return plan.on ? plan : null;
   return plan && !["stop", "live", "look"].includes(plan.action) && (plan.action !== "ride" || plan.target) ? plan : null;
 }
-const GLOBE_WORDS = new Set("a about an any around at brief earthquake earthquakes flight flights follow fly for from go happening in is latest live look map me my near nearby news now of on plane planes quake quakes recent show space station strongest take the there this to today track week what whats where world".split(" "));
+const GLOBE_WORDS = new Set("a about an any around at brief earthquake earthquakes flight flights follow fly for from go happening in is jet jetstream latest live look map me my near nearby news now of on plane planes quake quakes recent show space station storm storms stream strongest take the there this to today track week what whats where wind winds world".split(" "));
 /** True when a globe request carries nothing but the owner's own words, so
  *  a file or web page she has read cannot speak through it. */
 export function ownersWords(what, question) {

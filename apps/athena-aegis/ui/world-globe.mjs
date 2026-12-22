@@ -6,6 +6,7 @@ import { gstime, propagate } from "./vendor/satellite/propagation.js";
 import { eciToEcf } from "./vendor/satellite/transforms.js";
 import { LAYER } from "./world-feeds.mjs";
 import { ahead } from "./world-place.mjs";
+import { createStreams } from "./world-streams.mjs";
 
 const ASSETS = new URL("./vendor/cesium/", import.meta.url).href;
 const FAR = 21_000_000;
@@ -360,6 +361,44 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     draw();
   }
 
+  // ── Wind ─────────────────────────────────────────────────────────
+  let streams = null;
+  function setWind(field) {
+    if (!field) { streams?.show(null); return true; }
+    streams ??= createStreams(host, { count: host.clientWidth < 700 ? 1300 : 3200 });
+    streams?.show(field);
+    return !!streams;
+  }
+  const relative = new C.Matrix4(), matrix = new Float32Array(16), eyeUnit = new C.Cartesian3();
+  /** The camera as the wind needs it. Positions are sent relative to the eye,
+   *  because 32-bit numbers jitter by metres when counted from the Earth's centre. */
+  function sight() {
+    C.Matrix4.setTranslation(camera.viewMatrix, C.Cartesian3.ZERO, relative);
+    C.Matrix4.multiply(camera.frustum.projectionMatrix, relative, relative);
+    matrix.set(relative);
+    const p = camera.positionWC, height = camera.positionCartographic.height, horizon = Math.acos(6_371_000 / (6_371_000 + Math.max(1000, height)));
+    C.Cartesian3.normalize(p, eyeUnit);
+    const tall = 2 * Math.tan((camera.frustum.fovy ?? 1) / 2), wide = Math.max(1, camera.frustum.aspectRatio ?? 1);
+    return { matrix, eye: [p.x, p.y, p.z], centre: [eyeUnit.x, eyeUnit.y, eyeUnit.z],
+      reach: riding ? horizon : Math.min(horizon, Math.asin(Math.min(1, tall * wide * 0.6 * height / 6_371_000)) || horizon),
+      scale: tall * height / Math.max(1, scene.canvas.clientHeight) };
+  }
+
+  /** The paths of storms, brightest where they are now. */
+  function setTracks(storms) {
+    drop("tracks");
+    if (storms.length) {
+      const lines = scene.primitives.add(new C.PolylineCollection()), labels = scene.primitives.add(new C.LabelCollection({ scene }));
+      for (const storm of storms) {
+        const now = storm.track.at(-1);
+        if (storm.track.length > 1) lines.add({ positions: C.Cartesian3.fromDegreesArrayHeights(storm.track.flatMap(p => [p.lon, p.lat, 12_000])), width: 6, material: C.Material.fromType("PolylineGlow", { color: color("#ffb86b", 0.9), glowPower: 0.22, taperPower: 1 }) });
+        labels.add({ id: storm.id, position: at(now.lat, now.lon, 12_000), text: storm.title, font: "600 13px 'DM Sans', sans-serif", fillColor: color("#ffd9a8"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(14, -10), translucencyByDistance: new C.NearFarScalar(1.5e7, 1, 3e7, 0) });
+      }
+      marks.set("tracks", [lines, labels]);
+    }
+    draw();
+  }
+
   let lens = null, lensLook = 0;
   /** "natural", "night" or "thermal". */
   function setLook(look) {
@@ -390,6 +429,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     // The idle world turns slowly. A touch, a flight or a chosen place stops it.
     if (motion() && !flying && !held && now - touched > 8000) { camera.rotate(C.Cartesian3.UNIT_Z, -elapsed * 0.00002); draw(); }
     onFrame?.(now);
+    if (streams?.on) streams.frame(sight(), elapsed / 1000, { moving: motion(), look: lensLook });
     frame = requestAnimationFrame(tick);
   }
   // A long way is flown high, a short hop stays low.
@@ -397,7 +437,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   const overlay = new C.Cartesian2(), normal = new C.Cartesian3(), toCamera = new C.Cartesian3();
 
   return {
-    setEntities, setGps, setAurora, setSatellites, setImagery, setLook, shade, showOrbit, satellite, ride, level, whereabouts,
+    setEntities, setGps, setAurora, setSatellites, setImagery, setWind, setTracks, setLook, shade, showOrbit, satellite, ride, level, whereabouts,
     entity: id => entities.get(id) ?? null,
     /** Move the sun, the shadow line and every satellite to this moment. */
     setTime(ms, jump = false) {

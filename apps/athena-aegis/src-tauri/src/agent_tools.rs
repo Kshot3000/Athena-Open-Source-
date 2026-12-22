@@ -124,7 +124,7 @@ pub fn tool_schemas(set: ToolSet) -> Value {
         // ATHENA-WORLD-4: runs in the World view, never natively.
         tools.push(json!({"type":"function","function":{
             "name":"show_on_globe",
-            "description":"Show the owner something on your 3D globe and get its live facts: a city or country, recent earthquakes, news in a country, world news, or the space station.",
+            "description":"Show the owner something on your 3D globe and get its live facts: a city or country, recent earthquakes, news in a country, world news, the wind, the jet stream, or the space station.",
             "parameters":{"type":"object","properties":{
                 "what":{"type":"string","description":"A few words, for example: Tokyo / earthquakes near Tokyo today / what is happening in Chile / world news / follow the space station"}},
                 "required":["what"]}}}));
