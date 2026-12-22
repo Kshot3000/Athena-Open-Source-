@@ -141,7 +141,8 @@ export function countryCentres(topology) {
   const arcs = decodeArcs(topology), centres = new Map();
   for (const shape of topology.objects.countries.geometries) {
     const polygons = shape.type === "Polygon" ? [shape.arcs] : shape.type === "MultiPolygon" ? shape.arcs : [];
-    const best = polygons.map(polygon => centroid(ringOf(polygon[0], arcs))).sort((a, b) => b.area - a.area)[0];
+    // Every ring, because Antarctica's coast is stored as its second one.
+    const best = polygons.flat().map(ring => centroid(ringOf(ring, arcs))).sort((a, b) => b.area - a.area)[0];
     if (best) centres.set(shape.properties.name, { lat: best.lat, lon: ((best.lon + 540) % 360) - 180, span: Math.sqrt(best.area) });
   }
   return centres;
