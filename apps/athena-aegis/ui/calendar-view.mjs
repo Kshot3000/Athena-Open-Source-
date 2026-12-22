@@ -1,0 +1,205 @@
+/**
+ * CALENDAR-1: the week as seven columns of sky, night at the edges and
+ * daylight between, with what is planned lying in it at its hour. The panel
+ * holds one event, a change waiting for the owner's yes, or the linked
+ * calendars.
+ */
+import { clockWords, dayName, dayStart, fixedReason, movedTo, parseCalendarRequest, sameDay, timeWords } from "./calendar-source.mjs";
+
+const HOUR_PX = 60, DAY_MIN = 1440;
+const SERVICES = Object.freeze([
+  { id: "icloud", name: "iCloud", address: "https://caldav.icloud.com", user: "Your Apple Account email", steps: ["Open account.apple.com and sign in.", "Open “App-Specific Passwords” and make one named Athena.", "Paste it here. Your normal password will not work."] },
+  { id: "google", name: "Google", ics: true, steps: ["Open Google Calendar on a computer, then Settings.", "Pick your calendar on the left, then “Integrate calendar”.", "Copy the “Secret address in iCal format” and paste it here.", "She can read it, but not change it. Google allows changes only to apps registered with them."] },
+  { id: "outlook", name: "Outlook", ics: true, steps: ["Open Outlook on the web, then Settings, Calendar, Shared calendars.", "Under “Publish a calendar”, pick yours and “Can view all details”.", "Copy the ICS link and paste it here. She can read it, but not change it."] },
+  { id: "fastmail", name: "Fastmail", address: "https://caldav.fastmail.com", user: "Your Fastmail address", steps: ["In Fastmail, open Settings, then Privacy & Security.", "Make an app password that may use calendars, and paste it here."] },
+  { id: "yahoo", name: "Yahoo", address: "https://caldav.calendar.yahoo.com", user: "Your Yahoo address", steps: ["Open your Yahoo account's Security page.", "Make an app password named Athena, and paste it here."] },
+  { id: "other", name: "Nextcloud or other", address: "", user: "User name", steps: ["Any calendar that speaks CalDAV works. Paste its address, and an app password if it offers one."] },
+]);
+const two = n => String(n).padStart(2, "0");
+const dateValue = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, timeValue = d => `${two(d.getHours())}:${two(d.getMinutes())}`;
+const fromInputs = (date, time = "00:00") => { const [y, m, d] = date.split("-").map(Number), [h, n] = time.split(":").map(Number); return new Date(y, m - 1, d, h, n); };
+const sound = color => /^#[0-9a-f]{6}/i.test(color ?? "") ? color.slice(0, 7) : "#62e5ff";
+
+/** Events of one day side by side where they overlap: [event, lane, lanes]. */
+export function lanes(events) {
+  const out = []; let group = [], ends = [], until = 0;
+  const close = () => { for (const [event, lane] of group) out.push([event, lane, ends.length]); group = []; ends = []; };
+  for (const event of [...events].sort((a, b) => a.start - b.start || b.end - a.end)) {
+    if (event.start >= until) close();
+    let lane = ends.findIndex(end => end <= event.start.getTime()); if (lane < 0) lane = ends.length;
+    ends[lane] = event.end.getTime(); until = Math.max(...ends); group.push([event, lane]);
+  }
+  close(); return out;
+}
+
+export function createCalendarView(root, host) {
+  const document = root.ownerDocument, book = () => host.book(), now = () => host.now();
+  const ui = Object.fromEntries([...root.querySelectorAll("[data-cal]")].map(node => [node.dataset.cal, node]));
+  const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
+  const field = (label, node, note) => { const box = make("label", "sites-field"); box.append(make("span", "", label), node); if (note) box.append(make("small", "", note)); return box; };
+  const input = (type, value, more = {}) => Object.assign(make("input"), { type, value, autocomplete: "off", ...more });
+  let start = null, chosen = null, panel = null, busy = false, back = null;
+
+  const monday = day => dayStart(day, -((day.getDay() + 6) % 7));
+  // What was just done stays readable until the owner goes on; behind it,
+  // whether the linked calendars answered.
+  let note = ["", ""];
+  function say(text, tone = "") { note = [text, tone]; paint(); }
+  function paint() { const [problem] = book().problems, [text, tone] = note[0] ? note : problem ? [problem, "error"] : [book().reading ? "Reading your linked calendars." : "", ""]; if (ui.status.textContent !== text) ui.status.textContent = text; ui.status.dataset.tone = tone; }
+
+  // ── The week ────────────────────────────────────────────────
+  function render() {
+    if (!root.open) return;
+    const days = Array.from({ length: 7 }, (_, i) => dayStart(start, i)), end = dayStart(start, 7), here = now(), month = d => d.toLocaleDateString("en-US", { month: "long" });
+    const year = days[6].getFullYear() === here.getFullYear() ? "" : `, ${days[6].getFullYear()}`;
+    ui.range.textContent = `${month(days[0])} ${days[0].getDate()} to ${month(days[0]) === month(days[6]) ? "" : `${month(days[6])} `}${days[6].getDate()}${year}`;
+    const events = book().events(start, end);
+    ui.days.replaceChildren(...days.map(day => {
+      const head = button("", () => { chosen = day; render(); }, "cal-day"), count = events.filter(e => e.start < dayStart(day, 1) && e.end > day).length;
+      head.append(make("span", "", day.toLocaleDateString("en-US", { weekday: "short" })), make("strong", "", String(day.getDate())), make("i", count ? "cal-has" : ""));
+      head.append(make("span", "sr-only", `${month(day)}, ${count ? `${count} planned` : "nothing planned"}`)); head.setAttribute("aria-pressed", String(sameDay(day, chosen)));
+      if (sameDay(day, here)) head.dataset.today = "true"; return head;
+    }));
+    ui.allday.replaceChildren(...days.map(day => { const box = make("div", "cal-all"); mark(box, day); box.append(...events.filter(e => e.allDay && e.start < dayStart(day, 1) && e.end > day).map(e => pill(e))); return box; }));
+    ui.allday.hidden = !events.some(e => e.allDay);
+    ui.columns.replaceChildren(...days.map(day => {
+      const column = make("div", "cal-column"); mark(column, day); column.dataset.past = String(dayStart(day, 1) <= here);
+      column.addEventListener("click", event => { if (event.target !== column) return; const minutes = Math.floor(event.offsetY / HOUR_PX * 2) * 30; const from = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, Math.min(minutes, 1410)); edit({ kind: "add", title: "", place: "", when: { start: from, end: new Date(from.getTime() + 3_600_000), allDay: false } }); });
+      const next = dayStart(day, 1);
+      const parts = events.filter(e => !e.allDay && e.start < next && e.end > day).map(e => ({ event: e, start: e.start < day ? day : e.start, end: e.end > next ? next : e.end }));
+      // A very short event still gets a height one can read and press.
+      column.append(...lanes(parts.map(p => ({ ...p, end: new Date(Math.max(p.end.getTime(), p.start.getTime() + 28 * 60_000)) }))).map(([part, lane, of]) => {
+        const block = pill(part.event, true), from = part.start.getHours() * 60 + part.start.getMinutes(), long = Math.min((part.end - part.start) / 60_000, DAY_MIN - from);
+        block.style.top = `${from / 60 * HOUR_PX}px`; block.style.height = `${Math.max(long / 60 * HOUR_PX - 3, 25)}px`; block.style.left = `calc(${lane / of * 100}% + 3px)`; block.style.width = `calc(${100 / of}% - 6px)`; if (long < 45) block.dataset.short = "true"; return block;
+      }));
+      if (sameDay(day, here)) { const line = make("div", "cal-now"); line.style.top = `${(here.getHours() * 60 + here.getMinutes()) / 60 * HOUR_PX}px`; line.setAttribute("aria-hidden", "true"); column.append(line); }
+      return column;
+    }));
+    ui.free.hidden = events.length > 0 || !!panel;
+    ui.links.textContent = book().links.length ? `Linked (${book().links.length})` : "Link a calendar";
+    paint();
+    if (panel?.live) renderPanel();
+  }
+  function mark(node, day) { node.dataset.chosen = String(sameDay(day, chosen)); if (sameDay(day, now())) node.dataset.today = "true"; }
+  function pill(event, timed = false) {
+    const node = button("", () => look(event), "cal-event"); node.style.setProperty("--of", event.source === "own" ? "#62e5ff" : sound(event.color)); if (event.end <= now()) node.dataset.over = "true";
+    node.append(make("strong", "", event.title)); if (timed) node.append(make("span", "", timeWords(event))); if (timed && event.place) node.append(make("span", "", event.place));
+    node.append(make("span", "sr-only", dayName(event.start, now()))); if (panel?.event?.id === event.id) node.setAttribute("aria-current", "true"); return node;
+  }
+  function scrollToHour() { const day = chosen ?? now(), first = book().events(start, dayStart(start, 7)).find(e => !e.allDay && sameDay(e.start, day)); ui.grid.scrollTop = Math.max(0, Math.min(first ? first.start.getHours() : 24, sameDay(day, now()) ? now().getHours() : 8) - 1) * HOUR_PX; }
+  function go(day) { note = ["", ""]; chosen = dayStart(day); start = monday(day); render(); scrollToHour(); void book().need(start, dayStart(start, 7)).then(render, () => {}); }
+
+  // ── The panel ───────────────────────────────────────────────
+  function show(next) { note = ["", ""]; if (!panel) back = document.activeElement; panel = next; renderPanel(); render(); root.dataset.panel = "true"; ui.panel.hidden = false; ui.panel.focus({ preventScroll: true }); ui.panel.scrollTop = 0; }
+  function shut() { const waited = panel?.waiting; panel = null; delete root.dataset.panel; ui.panel.hidden = true; ui.panel.replaceChildren(); if (waited) host.answered(null); render(); if (root.open) (back?.isConnected ? back : ui.quick).focus({ preventScroll: true }); }
+  function renderPanel() { const body = panel.draw(); ui.panel.replaceChildren(button("×", shut, "pulse-close"), body); ui.panel.firstChild.setAttribute("aria-label", "Close this panel"); }
+
+  function look(event) {
+    show({ event, draw() {
+      const box = make("section", "cal-sheet"), actions = make("div", "pulse-actions"), fixed = fixedReason(event);
+      box.append(make("h3", "", event.title), make("p", "cal-when", `${sentence(dayName(event.start, now()))}, ${timeWords(event)}`)); if (event.place) box.append(make("p", "", event.place));
+      box.append(make("p", "cal-where", event.source === "own" ? "Athena's own calendar, on this device" : event.calendar));
+      if (fixed) box.append(make("p", "pulse-note", fixed));
+      else actions.append(button("Change", () => edit({ kind: "move", event, title: event.title, place: event.place, when: { start: event.start, end: event.end, allDay: event.allDay } }), "jobs-main"), button("Remove", () => card(book().prepare({ kind: "drop", event }))));
+      box.append(actions); return box;
+    } });
+  }
+  const sentence = text => (text = text.replace(/^on /, ""), text[0].toUpperCase() + text.slice(1));
+
+  /** The event as fields; what stands in them is what will be saved. */
+  function edit(change, waiting = false) {
+    const values = { ...change }, choices = [{ value: "own", label: "Athena's own calendar" }, ...book().writable().map(c => ({ value: JSON.stringify([c.link, c.href]), label: `${c.name} (${c.account})`, to: [c.link, c.href] }))];
+    const box = make("section", "cal-sheet"), form = make("form", "cal-form"), problem = make("p", "jobs-problem"); problem.setAttribute("role", "alert");
+    const title = input("text", values.title ?? "", { maxLength: 120, required: true }), place = input("text", values.place ?? "", { maxLength: 160 }), all = input("checkbox", ""), lastDay = values.when.allDay ? dayStart(values.when.end, -1) : values.when.end;
+    const day = input("date", dateValue(values.when.start), { required: true }), until = input("date", dateValue(lastDay < values.when.start ? values.when.start : lastDay), { required: true }), noon = values.when.allDay ? ["09:00", "10:00"] : [timeValue(values.when.start), timeValue(values.when.end)], from = input("time", noon[0], { required: true }), to = input("time", noon[1], { required: true });
+    all.checked = values.when.allDay; const where = make("select"); for (const c of choices) where.append(Object.assign(make("option", "", c.label), { value: c.value }));
+    const wanted = book().settings.target; where.value = wanted === "own" ? "own" : JSON.stringify(wanted); if (!where.value) where.value = "own";
+    const times = make("div", "cal-times"), fromField = field("From", from), toField = field("To", to), untilField = field("Last day", until), allField = make("label", "cal-check"); allField.append(all, make("span", "", "All day"));
+    const sync = () => { fromField.hidden = toField.hidden = all.checked; untilField.hidden = !all.checked; from.required = to.required = !all.checked; until.required = all.checked; }; all.addEventListener("change", sync); sync();
+    // The end follows when the start or the day is moved.
+    let length = values.when.end - values.when.start, dayLength = lastDay - dayStart(values.when.start);
+    from.addEventListener("change", () => { if (from.value && !values.when.allDay) to.value = timeValue(new Date(fromInputs(day.value, from.value).getTime() + length)); }); to.addEventListener("change", () => { if (from.value && to.value) { length = fromInputs("2000-01-01", to.value) - fromInputs("2000-01-01", from.value); if (length <= 0) length += 86_400_000; } });
+    day.addEventListener("change", () => { if (day.value) until.value = dateValue(new Date(fromInputs(day.value).getTime() + Math.max(0, dayLength) + 43_200_000)); });
+    times.append(field("Day", day), fromField, toField, untilField); form.append(field("What", title), times, allField, field("Where (if you like)", place));
+    if (change.kind === "add" && choices.length > 1) form.append(field("Calendar", where)); else if (change.event) form.append(make("p", "cal-where", change.event.source === "own" ? "Athena's own calendar" : change.event.calendar));
+    const send = make("button", "jobs-main", change.kind === "add" ? "Add it" : "Save the change"); send.type = "submit"; const actions = make("div", "pulse-actions"); actions.append(send, button("Not now", shut)); form.append(problem, actions);
+    form.addEventListener("submit", event => {
+      event.preventDefault(); let when;
+      if (all.checked) when = { start: fromInputs(day.value), end: dayStart(fromInputs(until.value), 1), allDay: true };
+      else { when = { start: fromInputs(day.value, from.value), end: fromInputs(day.value, to.value), allDay: false }; if (when.end <= when.start) when.end = new Date(when.end.getFullYear(), when.end.getMonth(), when.end.getDate() + 1, when.end.getHours(), when.end.getMinutes()); }
+      const target = choices.find(c => c.value === where.value)?.to ?? "own"; if (change.kind === "add" && choices.length > 1) book().set({ target });
+      const ready = book().prepare({ ...change, title: title.value, place: place.value, when, target }); if (ready.refused) { problem.textContent = ready.refused; return; }
+      void act(ready, send, problem);
+    });
+    const clash = change.when ? book().clashes(change.when, change.event?.id) : [];
+    box.append(make("h3", "", change.kind === "add" ? "Add this?" : "Change this?")); if (clash.length && change.title) box.append(make("p", "cal-clash", `At the same time: ${clash.slice(0, 3).map(e => `${e.title}, ${timeWords(e)}`).join("; ")}.`)); box.append(form);
+    show({ event: change.event, waiting, draw: () => box }); if (!change.title) title.focus();
+  }
+  /** Removing waits for a yes with the whole event in sight. */
+  function card(ready, waiting = false) {
+    if (ready.refused) { say(ready.refused, "error"); return; }
+    const box = make("section", "cal-sheet cal-card"), e = ready.event, problem = make("p", "jobs-problem"), actions = make("div", "pulse-actions"), yes = button("Remove it", () => void act(ready, yes, problem), "cal-remove"); problem.setAttribute("role", "alert");
+    box.append(make("h3", "", "Remove this?"), make("p", "cal-title", e.title), make("p", "cal-when", `${sentence(dayName(e.start, now()))}, ${timeWords(e)}`)); if (e.place) box.append(make("p", "", e.place));
+    box.append(make("p", "cal-where", `From ${ready.where}`), problem); actions.append(yes, button("Keep it", shut)); box.append(actions); show({ event: e, waiting, draw: () => box });
+  }
+  async function act(ready, press, problem) {
+    if (busy) return; busy = true; press.disabled = true; problem.textContent = ""; say("Saving.");
+    try { const done = await book().commit(ready); busy = false; const waiting = panel?.waiting; if (panel) panel.waiting = false; shut(); if (ready.to) go(ready.to.start); say(done); if (waiting) host.answered(done); }
+    catch (error) { busy = false; press.disabled = false; say(""); problem.textContent = String(error?.message ?? error); }
+  }
+
+  // ── Linked calendars ────────────────────────────────────────
+  function linking(service = null) {
+    let sure = "";
+    show({ live: !service, draw() {
+      const box = make("section", "cal-sheet");
+      if (service) return draft(box, service);
+      box.append(make("h3", "", "Linked calendars"));
+      if (!host.native()) { box.append(make("p", "", "Linking a calendar needs the installed Athena app. Her own calendar works here.")); return box; }
+      for (const link of book().links) {
+        const row = make("div", "cal-link"), words = make("div"); words.append(make("strong", "", link.name), make("small", "", `${link.place}. ${link.calendars.some(c => c.write) ? "She asks before each change." : "She can only read it."}`));
+        const names = make("ul"); for (const c of link.calendars) { const li = make("li", "", c.name); li.style.setProperty("--of", sound(c.color)); names.append(li); } if (link.calendars.length > 1) words.append(names);
+        row.append(words, button(sure === link.id ? "Yes, unlink" : "Unlink", () => { if (sure !== link.id) { sure = link.id; renderPanel(); return; } void book().unlink(link.id).then(() => say(`${link.name} is no longer linked. Nothing in it was changed.`), error => say(String(error?.message ?? error), "error")); })); box.append(row);
+      }
+      box.append(make("p", "", book().links.length ? "Link another one:" : "Athena can show the calendar you already use, and add to it when you say yes. Which one is it?"));
+      const grid = make("div", "cal-services"); for (const each of SERVICES) grid.append(button(each.name, () => linking(each))); box.append(grid);
+      const lead = make("select"); for (const [value, label] of [[0, "No notice"], [5, "5 minutes before"], [15, "15 minutes before"], [30, "30 minutes before"], [60, "1 hour before"]]) lead.append(Object.assign(make("option", "", label), { value: String(value) })); lead.value = String(book().settings.lead);
+      lead.addEventListener("change", () => book().set({ lead: Number(lead.value) })); box.append(field("Tell me when something is about to start", lead, "Uses the same notices as your reminders."), make("p", "pulse-note", "Your events go only between this device and your calendar service. Her answers about them are worked out on this device."));
+      return box;
+    } });
+  }
+  function draft(box, service) {
+    const form = make("form", "cal-form"), steps = make("ol", "cal-steps"), problem = make("p", "jobs-problem"); problem.setAttribute("role", "alert"); for (const step of service.steps) steps.append(make("li", "", step));
+    const address = input("text", service.address ?? "", { maxLength: 2000, required: true, inputMode: "url", spellcheck: false }), user = input("text", "", { maxLength: 200, required: true, spellcheck: false }), password = input("password", "", { maxLength: 500, required: true, autocomplete: "new-password" });
+    if (service.ics) form.append(field("Private address of your calendar", address)); else { if (!service.address) form.append(field("Address", address)); form.append(field(service.user, user), field("App password", password)); }
+    const send = make("button", "jobs-main", "Link it"); send.type = "submit"; const actions = make("div", "pulse-actions"); actions.append(send, button("Back", () => linking())); form.append(problem, actions);
+    form.addEventListener("submit", async event => {
+      event.preventDefault(); send.disabled = true; problem.textContent = ""; busy = true; say(`Asking ${service.name} for your calendars.`);
+      try { const made = await book().link({ address: address.value.trim(), user: service.ics ? "" : user.value.trim(), password: service.ics ? "" : password.value }); password.value = ""; busy = false; linking(); say(`${made.name} is linked: ${made.calendars.map(c => c.name).join(", ")}.`); }
+      catch (error) { busy = false; send.disabled = false; say(""); problem.textContent = String(error?.message ?? error); }
+    });
+    box.append(make("h3", "", `Link ${service.name}`), steps, form, make("p", "pulse-note", service.ics ? "Anyone who has this address can read the calendar, so she keeps it on this device only and never shows it." : "The password is kept on this device only. The chat and her model never see it.")); return box;
+  }
+
+  // ── The bar ─────────────────────────────────────────────────
+  ui.prev.addEventListener("click", () => go(root.ownerDocument.defaultView.innerWidth <= 760 ? dayStart(chosen, -1) : dayStart(chosen, -7))); ui.next.addEventListener("click", () => go(root.ownerDocument.defaultView.innerWidth <= 760 ? dayStart(chosen, 1) : dayStart(chosen, 7)));
+  ui.today.addEventListener("click", () => go(now())); ui.links.addEventListener("click", () => linking()); ui.close.addEventListener("click", () => root.close());
+  ui.form.addEventListener("submit", event => {
+    event.preventDefault(); const text = ui.quick.value.trim(); if (!text) return;
+    const asked = parseCalendarRequest(text, now()) ?? parseCalendarRequest(`add ${text} to my calendar`, now()); if (asked?.do !== "add" || !asked.when || !asked.title) { say("Tell me what and when, like “Dentist Friday at 3 pm”.", "error"); return; }
+    ui.quick.value = ""; edit({ kind: "add", title: asked.title, place: asked.place, when: asked.when });
+  });
+  root.addEventListener("cancel", event => { if (panel) { event.preventDefault(); shut(); } });
+  root.addEventListener("close", () => { if (panel) shut(); host.closed?.(); });
+  ui.hours.replaceChildren(...Array.from({ length: 23 }, (_, i) => { const node = make("span", "", clockWords(new Date(2000, 0, 1, i + 1))); node.style.top = `${(i + 1) * HOUR_PX}px`; return node; }));
+
+  return {
+    render, get isOpen() { return root.open; },
+    open(day = null) { if (!root.open) root.showModal(); go(day ?? now()); ui.title.focus({ preventScroll: true }); if (book().links.length) void book().refresh().catch(() => {}); },
+    /** A change asked for in the chat, shown and waiting for a yes. */
+    ask(change) { this.open(change.when?.start ?? change.event.start); if (change.kind === "drop") card(book().prepare(change), true); else edit({ ...change, title: change.title ?? change.event.title, place: change.place ?? change.event?.place ?? "" }, true); },
+    move(event, when) { this.ask({ kind: "move", event, when: movedTo(event, when) }); }, link() { this.open(); linking(); },
+    tick() { if (root.open && !panel) render(); },
+  };
+}

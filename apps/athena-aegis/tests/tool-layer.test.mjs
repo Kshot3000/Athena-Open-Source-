@@ -13,8 +13,8 @@ import {
   saveToolPermissions,
 } from "../ui/tool-layer.mjs";
 
-test("the eight tools are declared with their risk classes", () => {
-  assert.deepEqual([...TOOL_IDS].sort(), ["app-open", "file-move", "file-read", "file-write", "shell", "show-view", "weather", "web-fetch"]);
+test("the nine tools are declared with their risk classes", () => {
+  assert.deepEqual([...TOOL_IDS].sort(), ["app-open", "encyclopedia", "file-move", "file-read", "file-write", "shell", "show-view", "weather", "web-fetch"]);
   // Weather shares web-fetch's network class on purpose (TOOLS-11).
   assert.equal(TOOLS.weather.risk, "network");
   assert.deepEqual([...new Set(TOOL_IDS.map((id) => TOOLS[id].risk))].sort(),

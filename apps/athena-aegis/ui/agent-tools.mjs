@@ -40,6 +40,7 @@ import { looksSecret } from "./athena-memory.mjs";
 import { ownersWords, parseGlobeAsk } from "./world-brief.mjs";
 import { watchRecording } from "./recording-moments.mjs";
 import { doneText, findText, pcRefusal, planPcStep, runFind } from "./pc-work.mjs";
+import { passagesForModel, readPassages } from "./wiki-source.mjs";
 import { isDocumentPath, readDocument } from "./document-text.mjs";
 import { documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { MAX_SUBJECT, VIEWS, isOnlineView, isView, notOnGlobe } from "./view-tool.mjs";
@@ -84,6 +85,7 @@ const TOOLS = Object.freeze({
   find_files: Object.freeze({ toolId: "file-read", command: "tool_find_files", args: Object.freeze(["description"]), required: Object.freeze(["description"]) }),
   tidy_folder: Object.freeze({ toolId: "file-move", command: "pc_move", args: Object.freeze(["folder", "how", "files", "into"]), required: Object.freeze(["folder", "how"]) }),
   open_on_pc: Object.freeze({ toolId: "app-open", command: "pc_open", args: Object.freeze(["what"]), required: Object.freeze(["what"]) }),
+  wikipedia: Object.freeze({ toolId: "encyclopedia", command: "encyclopedia_passages", args: Object.freeze(["question"]), required: Object.freeze(["question"]) }),
   // Runs in the app, not natively: runAgentTool hands it to the caller's showView.
   show_view: Object.freeze({ toolId: "show-view", command: "show_view", args: Object.freeze(["view", "subject"]), required: Object.freeze(["view"]) }),
 });
@@ -172,6 +174,7 @@ export function describeAgentStep(name, args) {
   if (name === "find_files") return `Find “${args.description}”`;
   if (name === "tidy_folder") return args.how === "match" ? `Move ${args.files || "files"} in ${args.folder} to ${args.into || "a folder"}` : `Tidy ${args.folder} by ${args.how}`;
   if (name === "open_on_pc") return `Open ${args.what}`;
+  if (name === "wikipedia") return `Look up “${args.question}” in Wikipedia`;
   if (name === "list_folder") return `Look in ${where}`;
   if (name === "write_file") return `Create ${args.path}`;
   if (name === "web_fetch") return `Fetch ${fetchStepName(args.url)}`;
@@ -253,7 +256,7 @@ export function planAgentToolCall(call, permissions, question = "", { globe = fa
   if (name === "search_files" && screenInput(args.query).length) {
     return Object.freeze({ ok: false, reason: "Aegis refused: the search text matches a known injection or secret-fishing pattern.", label, denied: true });
   }
-  if ((name === "watch_recording" || name === "read_file") && screenInput(args.question ?? "").length) {
+  if (["watch_recording", "read_file", "wikipedia"].includes(name) && screenInput(args.question ?? "").length) {
     return Object.freeze({ ok: false, reason: "Aegis refused: the question matches a known injection or secret-fishing pattern.", label, denied: true });
   }
   if (name === "show_view") {
@@ -479,6 +482,13 @@ export async function runAgentTool(nativeInvoke, plan, approved = false, permiss
       const found = await runFind(nativeInvoke, plan.args);
       return Object.freeze({ ok: true, text: toolResultForModel({ text: findText(found) }), found, target: "",
         summary: found.files.length ? `Found ${found.total} file${found.total === 1 ? "" : "s"}` : "Nothing fits that description" });
+    }
+    if (plan.name === "wikipedia") {
+      if (permissions !== undefined && gateToolCall(plan.toolId, plan.args, permissions).decision === "deny")
+        return Object.freeze({ ok: false, text: "Aegis refused: Wikipedia is turned off in settings now." });
+      const found = readPassages(await nativeInvoke(plan.command, { question: plan.args.question }));
+      return Object.freeze({ ok: true, text: toolResultForModel({ text: passagesForModel(found) }), target: found[0]?.title ?? "",
+        summary: found.length ? `Read ${found.map(p => p.title).join(", ")}` : "Wikipedia has nothing on that" });
     }
     if (plan.name === "show_view") return await runShowView(nativeInvoke, plan, permissions);
     if (plan.name === "show_on_globe") {
