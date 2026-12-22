@@ -6,6 +6,11 @@
 import { availabilityNote } from "./bundle-manifest.mjs";
 export const READY_TOOLS = Object.freeze([
   {
+    "name": "Right now",
+    "description": "Live weather, scores, stocks, crypto, politics and war news",
+    "target": "nav-now"
+  },
+  {
     "name": "World",
     "description": "See live events on the globe and hear a briefing",
     "target": "nav-world"
@@ -64,6 +69,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Ask a document",
     "description": "Choose a PDF or Word file and ask about it, with the pages shown",
     "target": "attach-document"
+  },
+  {
+    "name": "Chess",
+    "description": "Play Athena on a marble and obsidian board",
+    "target": "nav-chess"
   },
   {
     "name": "Document excerpts",

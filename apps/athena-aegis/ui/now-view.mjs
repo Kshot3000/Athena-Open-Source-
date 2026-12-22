@@ -1,0 +1,359 @@
+/**
+ * LIVE-NOW-1: the "Right now" view.
+ *
+ * One place for what people look up most: weather, scores, prices and
+ * headlines. Each card is one lookup from a fixed public source, with that
+ * source's name and time on it. A card that fails says why and is never
+ * filled in. Nothing here waits for the model.
+ */
+import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
+import { admitNow, admitNowPlace, aroundNow, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
+  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, weatherDetail, weatherWords } from "./now-feeds.mjs";
+import { ago } from "./world-feeds.mjs";
+import { placeFromZone } from "./sky-math.mjs";
+import { screenInput } from "./aegis-screen.mjs";
+import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
+
+export const NOW_PLACE_KEY = "athena.now.place.v1";
+const WEEKLY = ["nfl", "ncaaf", "ucl"], SOCCER = ["epl", "laliga", "mls", "ucl"];
+const REFRESH = 60_000, MAIN_LEAGUES = ["nfl", "nba", "nhl", "mlb", "epl"];
+const SOURCES = "Google News, ESPN, Yahoo Finance, CoinGecko, Coinbase and Open-Meteo";
+const labelOf = id => TOPICS.find(topic => topic.id === id)?.label ?? "";
+const leagueLabel = id => LEAGUES.find(league => league.id === id)?.label ?? "";
+const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
+const reasonOf = error => String(error?.message ?? error).slice(0, 220);
+
+/** Decide a lookup before anything leaves the device. */
+export function planNow(words, { permission, native }) {
+  if (words && screenInput(words).length) return { ok: false, aegis: true, reason: "Aegis blocked this lookup. Nothing was sent." };
+  if (permission === "deny") return { ok: false, reason: "Fetch a web page is set to Deny in Tool permissions, so nothing was looked up." };
+  if (!native) return { ok: false, reason: "This browser preview cannot look things up. Open the installed Athena app." };
+  return { ok: true, ask: permission !== "allow" };
+}
+
+/** The lookups themselves: typed, screened, and the same for every card. */
+export function createLookups({ feed, zone = () => "", now = Date.now }) {
+  const get = async (kind, query, parse, at = {}) => {
+    const out = await feed(kind, query, at.lat, at.lon);
+    if (typeof out?.text !== "string") throw new Error("The lookup returned nothing readable.");
+    return { value: parse(out.text), at: out.fetched_at || now(), stale: out.stale === true, note: String(out.note ?? "") };
+  };
+  const screened = (got, items) => { const { items: kept, withheld } = admitNow(items, screenInput); return { ...got, items: kept, withheld }; };
+  /** Several of one kind at once. One that fails is named, not hidden. */
+  const many = async jobs => {
+    const settled = await Promise.allSettled(jobs.map(job => job.run())), good = settled.flatMap(s => s.status === "fulfilled" ? [s.value] : []);
+    if (!good.length) throw settled[0].reason;
+    return { items: good.flatMap(g => g.items), at: Math.min(...good.map(g => g.at)), stale: good.some(g => g.stale), withheld: good.reduce((n, g) => n + g.withheld, 0), missing: [...jobs.filter((_, i) => settled[i].status === "rejected").map(job => job.name), ...good.flatMap(g => g.missing ?? [])] };
+  };
+  const api = {
+    async place(text) {
+      const { name, within } = splitPlace(text);
+      const { value } = await get("place", name, raw => parsePlace(raw, { within }));
+      if (!value || admitNow([value], screenInput).withheld) throw new Error(`I could not find a place called ${text}. Try a city with its state or country.`);
+      return value;
+    },
+    /** The city of the device's time zone. It can be far off, so it is marked. */
+    async guess() {
+      const city = placeFromZone(zone());
+      const { value } = await get("place", city.name, raw => parsePlace(raw, { zone: city.zone }));
+      return { ...(value ?? { name: city.name, region: "", country: "", code: "", lat: city.lat, lon: city.lon, zone: city.zone }), guess: true };
+    },
+    async weather(place) { const got = await get("weather", "", parseWeather, place); return { ...got, items: [got.value], withheld: 0, place }; },
+    async news(topic) { const got = await get("news", topic, text => parseHeadlines(text, now())); return screened(got, got.value); },
+    async search(query) { const got = await get("search", query, text => parseHeadlines(text, now())); return screened(got, got.value); },
+    async slate(kind, query, id) { const got = await get(kind, query, text => parseScores(text, id)); return screened(got, got.value); },
+    /** The current slate, and last night's for leagues that play daily. */
+    async league(id) {
+      const jobs = [{ name: leagueLabel(id), run: () => api.slate("scores", id, id) }, ...(WEEKLY.includes(id) ? [] : [{ name: `yesterday's ${leagueLabel(id)} games`, run: () => api.slate("yesterday", id, id) }])];
+      const all = await many(jobs), seen = new Set();
+      return { ...all, items: orderGames(all.items.filter(g => !seen.has(g.id) && seen.add(g.id)), now()) };
+    },
+    /** A team's own schedule, with the live score from the scoreboard. */
+    async teamGames(id, want) {
+      const { value: teams } = await get("teams", id, parseTeams), team = teamIn(teams, want);
+      if (!team) throw new Error(`I could not find ${want.team} in the ${leagueLabel(id)}.`);
+      const soccer = SOCCER.includes(id);
+      const [past, ahead, board] = await Promise.allSettled([api.slate("schedule", `${id}:${team.id}`, id), soccer ? api.slate("schedule", `${id}:${team.id}:next`, id) : null, api.slate("scores", id, id)]);
+      if (past.status === "rejected") throw past.reason;
+      const fresh = board.status === "fulfilled" ? board.value.items.filter(g => g.sides.some(s => s.team === team.id)) : [], seen = new Set();
+      const items = [...fresh, ...past.value.items, ...(ahead.value?.items ?? [])].filter(g => !seen.has(g.id) && seen.add(g.id));
+      for (const g of items) for (const s of g.sides) s.color ||= teams.find(t => t.id === s.team)?.color ?? "";
+      return { ...past.value, items: aroundNow(items, now()) };
+    },
+    async leagues(ids) { const all = await many(ids.map(id => ({ name: leagueLabel(id), run: () => api.league(id) }))); // Out of season a league answers with next season's opener.
+      return { ...all, items: orderGames(all.items.filter(g => Math.abs(g.time - now()) < 10 * 86_400_000), now()) }; },
+    async crypto() { const got = await get("crypto", "", parseCoins); return screened(got, got.value); },
+    async coin(id) {
+      const coin = COINS.find(c => c.id === id);
+      let failed;
+      try { const all = await api.crypto(), hit = all.items.find(c => c.id === id) ?? all.items.find(c => c.symbol === coin.symbol); if (hit) return { ...all, items: [hit] }; } catch (error) { failed = error; }
+      try { const got = await get("coin", coin.symbol, text => parseCoinSpot(text, coin)); return screened(got, [got.value]); } catch (error) { throw failed ?? error; }
+    },
+    async quote(symbol) { const got = await get("quote", symbol, parseQuote); return screened(got, [got.value]); },
+    async company(name) {
+      const { value } = await get("company", name, parseCompany);
+      if (!value) throw new Error(`I could not find a listed company called ${name}.`);
+      return api.quote(value);
+    },
+    team: want => many(want.leagues.map(id => ({ name: leagueLabel(id), run: () => api.teamGames(id, want) }))),
+    quotes: symbols => many(symbols.map(symbol => ({ name: INDEXES.find(i => i.symbol === symbol)?.name ?? symbol, run: () => api.quote(symbol) }))),
+  };
+  return api;
+}
+
+// Coins built to stand still are left out of the list, not out of a search.
+const moving = coin => Math.abs(coin.price - 1) > 0.25 || Math.abs(coin.change ?? 0) > 1;
+
+/** What a request shows and says. The first card is the answer. */
+export function planCards(request, look, place) {
+  const news = (topic, more = {}) => ({ id: `news-${topic}`, title: labelOf(topic), kind: "news", load: () => look.news(topic), say: d => d.items.length ? `${topic === "top" ? "Top stories" : labelOf(topic)}. ${headlineSpeech(d.items)}` : `No ${labelOf(topic)} headlines came back.`, write: d => `${topic === "top" ? "Top stories" : labelOf(topic)} right now, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}`, ...more });
+  const search = (query, more = {}) => ({ id: "search", title: `News: ${query}`, kind: "news", deeper: query, load: () => look.search(query), say: d => d.items.length ? `Here is the latest on ${query}. ${headlineSpeech(d.items)}` : `I found no headlines about ${query} in the last week.`, write: d => d.items.length ? `The latest on ${query}, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}` : `I found no headlines about ${query} in the last week.`, ...more });
+  const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", load: async () => look.weather(await place()), say: d => weatherWords(d.place, d.items[0], when), ...more });
+  const markets = (more = {}) => ({ id: "markets", title: "Markets", kind: "prices", load: () => look.quotes(INDEXES.map(i => i.symbol)), say: d => `Markets. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Markets: ${marketsWords(d.items)}`, ...more });
+  const stocks = { id: "stocks", title: "Widely held stocks", kind: "prices", load: () => look.quotes(WATCH), say: d => marketsWords(d.items) };
+  const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: async () => { const all = await look.crypto(); return { ...all, items: all.items.filter(moving) }; }, say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
+  const sports = (league, more = {}) => ({ id: "sports", title: league ? leagueLabel(league) : "Scores", kind: "games", load: () => league ? look.league(league) : look.leagues(MAIN_LEAGUES),
+    say: d => { const games = d.items.slice(0, 3); return games.length ? `${league ? leagueLabel(league) : "Scores"}. ${games.map(g => gameWords(g)).join(" ")}` : `${league ? leagueLabel(league) : "The main leagues"}: no games close to today.`; },
+    write: d => d.items.length ? `${league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, 8).map(g => `- ${gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
+
+  switch (request.kind) {
+    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true })] };
+    case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
+    case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
+    case "team": return { topic: "sports", cards: [
+      { id: "answer", title: request.team, kind: "games", big: true, load: () => look.team(request), say: d => request.leagues.length > 1 && !request.city
+        ? request.leagues.map(id => [id, d.items.filter(g => g.league === id)]).filter(([, games]) => games.length).map(([id, games]) => `${leagueLabel(id)}: ${teamWords(request.team, games)}`).join(" ") || teamWords(request.team, []) : teamWords(request.team, d.items) },
+      search(`${request.team} ${request.leagues.length === 1 ? leagueLabel(request.leagues[0]) : ""}`.trim(), { limit: 8 })] };
+    case "search": return { topic: "", cards: [search(request.query, { big: true })] };
+    default:
+      if (request.topic === "weather") return { topic: "weather", cards: [weather("now", { big: true })] };
+      if (request.topic === "sports") return { topic: "sports", league: request.league ?? "", cards: [sports(request.league, { big: true, limit: 24 }), news("sports", { title: "Sports news", limit: 8 })] };
+      if (request.topic === "markets") return { topic: "markets", cards: [markets({ big: true }), stocks, news("business", { limit: 6 })] };
+      if (request.topic === "crypto") return { topic: "crypto", cards: [crypto({ big: true, limit: 20 }), search("cryptocurrency", { title: "Crypto news", limit: 8 })] };
+      if (NEWS_TOPICS.includes(request.topic)) return { topic: request.topic, cards: [news(request.topic, { big: true })] };
+      return { topic: "all", cards: [weather(), sports("", { limit: 4, more: "sports" }), news("top", { limit: 5, more: "top" }), markets({ more: "markets" }), news("politics", { limit: 4, more: "politics" }), crypto({ limit: 5, more: "crypto" }), news("war", { limit: 4, more: "war" })] };
+  }
+}
+
+export function createNow(root, host) {
+  const $ = name => root.querySelector(`[data-now="${name}"]`);
+  const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
+  const ui = Object.fromEntries(["form", "input", "topics", "leagues", "grid", "consent", "agree", "status", "line", "brief", "refresh", "close"].map(name => [name, $(name)]));
+  const look = createLookups({ feed: host.feed, zone: () => Intl.DateTimeFormat().resolvedOptions().timeZone });
+  let request = { kind: "topic", topic: "all" }, plan = null, cards = [], run = 0, turn = 0, talking = false, timer = 0, frame = 0, pending = null, place = null, painters = [];
+
+  function loadPlace() { try { return admitNowPlace(JSON.parse(host.storage()?.getItem(NOW_PLACE_KEY))); } catch { return null; } }
+  function keepPlace(found) { place = found; try { host.storage()?.setItem(NOW_PLACE_KEY, JSON.stringify(found)); } catch { /* It lasts until the app closes. */ } }
+  const homePlace = async () => { place ??= loadPlace(); if (!place) place = await look.guess(); return place; };
+
+  const say = (text, tone = "") => { ui.line.textContent = text; ui.line.dataset.tone = tone; };
+  const status = text => { ui.status.textContent = text; };
+
+  // --- Cards
+  function heading(card, data) {
+    const head = make("header"), title = make("h3", "", card.title), meta = make("small");
+    if (data) meta.textContent = [...new Set(data.items.map(i => i.source).concat(card.kind === "weather" ? ["Open-Meteo"] : []).filter(Boolean))].concat(`${data.stale ? "older copy from " : ""}${stamp(data.at)}`).join(" · ");
+    head.append(title, meta); return head;
+  }
+  function delta(change) { const node = make("span", "now-delta", changeText(change)); node.dataset.way = direction(change); return node; }
+  const draw = {
+    weather(data, card) {
+      const w = data.items[0], f = usesFahrenheit(data.place), sky = skyFor(w.code), out = make("div", "now-weather"), scene = make("canvas", "now-sky"), top = make("div", "now-temp"), words = make("div");
+      scene.setAttribute("aria-hidden", "true"); painters.push(weatherSky(scene, sky.icon, w.day)); out.dataset.sky = sky.icon; out.dataset.day = String(w.day);
+      words.append(make("strong", "", sky.label), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
+      top.append(make("b", "", degrees(w.temp, f)), skyMark(sky.icon, w.day), words);
+      const hours = lineChart(w.hours.map(h => h.temp), { name: "Temperature, next 24 hours", rest: 0, format: v => degrees(v, f), label: i => `${placeTime(w.hours[i].time, w.offset, { hour: "numeric" })}${w.hours[i].rain === null ? "" : `, ${Math.round(w.hours[i].rain)}% wet`}` });
+      const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true");
+      for (const i of [0, 6, 12, 18, 23]) if (w.hours[i]) axis.append(make("span", "", i ? placeTime(w.hours[i].time, w.offset, { hour: "numeric" }) : "Now"));
+      const facts = make("dl", "now-facts"); for (const [name, value] of weatherDetail(data.place, w)) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
+      const low = Math.min(...w.days.map(d => d.low)), range = Math.max(...w.days.map(d => d.high)) - low || 1, days = make("ul", "now-days");
+      w.days.slice(0, card.big ? 7 : 4).forEach((day, i) => {
+        const row = make("li"), bar = make("span", "now-range"), mark = make("i"), rain = make("small", "", day.rain ? `${Math.round(day.rain)}%` : "");
+        bar.setAttribute("aria-hidden", "true"); mark.style.left = `${(day.low - low) / range * 100}%`; mark.style.right = `${100 - (day.high - low) / range * 100}%`; bar.append(mark);
+        const sr = make("span", "sr-only", `${skyFor(day.code).label}${day.rain ? `, ${Math.round(day.rain)}% chance of rain or snow` : ""}`); rain.setAttribute("aria-hidden", "true");
+        row.append(make("span", "", i ? placeTime(day.time, w.offset, { weekday: "short" }) : "Today"), skyMark(skyFor(day.code).icon), sr, rain, make("span", "now-low", degrees(day.low, f)), bar, make("span", "", degrees(day.high, f)));
+        days.append(row);
+      });
+      const main = make("div", "now-main"); main.append(top, facts, hours, axis);
+      const form = make("form", "now-place"), label = make("label", "sr-only", "City for the weather"), input = make("input"), set = make("button", "", "Set city");
+      label.htmlFor = input.id = "now-city"; input.maxLength = 60; input.autocomplete = "off"; input.placeholder = "Another city"; set.type = "submit"; form.append(label, input, set);
+      form.addEventListener("submit", event => { event.preventDefault(); if (input.value.trim()) void setCity(input.value.trim()); });
+      const side = make("div", "now-side"); side.append(days, form);
+      out.append(scene, main, side); return out;
+    },
+    prices(data, card) {
+      const out = make("ul", "now-prices");
+      for (const q of data.items.slice(0, card.limit ?? 12)) {
+        const row = make("li"), pick = button("", () => ask(q.kind === "coin" && COINS.some(c => c.id === q.id) ? { kind: "coin", id: q.id } : { kind: "quote", symbol: q.symbol })), name = make("span", "now-name");
+        name.append(make("strong", "", q.name), make("small", "", q.type === "INDEX" || q.symbol.includes("=") ? "" : q.symbol));
+        const fixed = q.kind === "coin" && !COINS.some(c => c.id === q.id), holder = fixed ? make("div", "now-price") : pick; holder.classList.add("now-price");
+        holder.append(name, q.line.length > 1 ? lineChart(q.line, { name: q.name, format: v => priceText({ ...q, price: v }), read: false }) : make("span"), make("b", "", priceText(q)), delta(q.change)); row.append(holder); out.append(row);
+      }
+      return out;
+    },
+    price(data) {
+      const q = data.items[0], out = make("div", "now-hero"), name = make("p", "now-name");
+      name.append(make("strong", "", q.name), make("small", "", q.type === "INDEX" ? "" : q.symbol)); out.append(name, make("b", "now-big", priceText(q)));
+      const row = make("p", "now-row"); row.append(delta(q.change), make("small", "", q.kind === "coin" ? (q.change === null ? "" : "last 24 hours") : "from the previous close")); out.append(row);
+      if (q.line.length > 1) out.append(lineChart(q.line, { name: `${q.name}, ${q.span}`, format: v => priceText({ ...q, price: v }), label: i => i === q.line.length - 1 ? "Latest" : q.kind === "coin" ? `${((q.line.length - 1 - i) / (q.line.length - 1) * 7).toFixed(1)} days ago` : "This session" }), make("small", "now-note", q.kind === "coin" ? "Last 7 days" : "Latest session"));
+      const facts = make("dl", "now-facts"), add = (label, value) => { if (value === null) return; const pair = make("div"); pair.append(make("dt", "", label), make("dd", "", priceText({ ...q, price: value }))); facts.append(pair); };
+      add(q.kind === "coin" ? "24-hour high" : "High", q.high); add(q.kind === "coin" ? "24-hour low" : "Low", q.low); if (q.before) add("Previous close", q.before);
+      if (q.cap) { const pair = make("div"); pair.append(make("dt", "", "Market value"), make("dd", "", `$${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(q.cap)}`)); facts.append(pair); }
+      out.append(facts, make("small", "now-note", "Prices can be delayed. Not financial advice.")); return out;
+    },
+    games(data, card) {
+      const out = make("ul", "now-games");
+      for (const g of data.items.slice(0, card.limit ?? 12)) {
+        const row = make("li"), head = make("p"); if (g.live) row.dataset.live = "";
+        head.append(make("span", "", g.live ? "Live" : leagueLabel(g.league)), make("span", "", g.live ? g.detail : g.done ? `${g.detail || "Final"}, ${new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" }).format(g.time)}` : g.off ? g.detail : g.tbd ? `${stamp(g.time).replace(/, [^,]*$/, "")}, time not set` : stampAhead(g.time)));
+        row.append(head);
+        for (const s of g.sides) {
+          const side = make("div"), swatch = make("i"); swatch.style.background = s.color || "#5e7f97"; if (g.done && s.won) side.dataset.won = "";
+          side.append(swatch, make("strong", "", s.name), make("small", "", s.record), make("b", "", (g.live || g.done) && s.score !== null ? String(s.score) : "")); row.append(side);
+        }
+        out.append(row);
+      }
+      return out;
+    },
+    news(data, card) {
+      const out = make("ol", "now-stories");
+      data.items.slice(0, card.limit ?? 20).forEach(story => {
+        const row = make("li"), pick = button("", () => { const open = pick.getAttribute("aria-expanded") !== "true"; for (const other of root.querySelectorAll(".now-story[aria-expanded=true]")) { other.setAttribute("aria-expanded", "false"); other.nextElementSibling.hidden = true; } pick.setAttribute("aria-expanded", String(open)); actions.hidden = !open; }, "now-story");
+        const actions = make("div", "now-actions"), copy = button("Copy link", () => host.copy(story.url, copy)); actions.hidden = true; pick.setAttribute("aria-expanded", "false");
+        actions.append(button("Ask Athena about this", () => { close(); host.draft(`About "${story.title}" (${story.outlet}): `); }), copy);
+        pick.append(make("strong", "", story.title), make("small", "", `${story.outlet} · ${ago(story.time)}`)); row.append(pick, actions); out.append(row);
+      });
+      if (card.deeper && card.big) out.append(Object.assign(make("li"), { className: "now-deeper" })), out.lastChild.append(button(`Search the last 30 days on ${card.deeper}`, () => { close(); host.deeper(card.deeper); }));
+      return out;
+    },
+  };
+  const stampAhead = ms => { const text = stamp(ms); return new Date(ms).toDateString() === new Date().toDateString() ? `Today, ${text}` : text; };
+
+  function paint(entry) {
+    const { card, node, data, error } = entry, held = root.contains(document.activeElement) && node.contains(document.activeElement);
+    // A refresh never takes a chart, a box or an open story away from the owner.
+    if (data && entry.drawn && (held || node.querySelector("[data-reading],[aria-expanded=true]"))) return;
+    node.dataset.state = data ? "ready" : error ? "failed" : "loading";
+    const parts = [heading(card, data)];
+    if (data) {
+      if (entry.drawn) painters = painters.filter(p => p !== entry.painter);
+      const before = painters.length;
+      parts.push(data.items.length ? draw[card.kind](data, card) : make("p", "now-empty", card.kind === "games" ? "No games in the days shown." : "Nothing came back for this."));
+      entry.painter = painters.length > before ? painters.at(-1) : null;
+      const notes = [data.missing?.length ? `No answer for ${new Intl.ListFormat("en").format(data.missing)}.` : "", data.stale ? "The source did not answer just now." : "", data.withheld ? `Aegis withheld ${data.withheld}.` : ""].filter(Boolean).join(" ");
+      if (notes) parts.push(make("p", "now-note", notes));
+      if (card.more) parts.push(button(`More ${card.more === "top" ? "stories" : labelOf(card.more).toLowerCase()}`, () => ask({ kind: "topic", topic: card.more }), "now-more"));
+      entry.drawn = true;
+    } else if (error) {
+      parts.push(make("p", "now-empty", error));
+      if (card.kind === "weather") parts.push(cityForm());
+    } else parts.push(make("p", "now-empty", "Checking…"));
+    node.replaceChildren(...parts); paintSkies(performance.now());
+  }
+  /** Still reachable when the first place could not be found. */
+  function cityForm() {
+    const form = make("form", "now-place"), input = make("input"), set = make("button", "", "Set city"); input.maxLength = 60; input.placeholder = "City"; input.setAttribute("aria-label", "City for the weather"); set.type = "submit"; form.append(input, set);
+    form.addEventListener("submit", event => { event.preventDefault(); if (input.value.trim()) void setCity(input.value.trim()); }); return form;
+  }
+  async function setCity(text) {
+    const gate = planNow(text, { permission: host.permission(), native: host.native() });
+    if (!gate.ok) return say(gate.reason, "error");
+    say(`Finding ${text}…`);
+    try { keepPlace(await look.place(text)); } catch (error) { return say(reasonOf(error), "error"); }
+    document.activeElement?.blur?.(); void show({ kind: "weather", when: "now", place: "" });
+  }
+
+  function paintSkies(ms) { for (const painter of painters) painter(ms); }
+  function loop(ms) { frame = 0; if (!root.open || !host.motion()) return; paintSkies(ms); root.style.setProperty("--now-voice", host.voiceLevel().toFixed(2)); frame = requestAnimationFrame(loop); }
+  const wake = () => { if (!frame && root.open && host.motion()) frame = requestAnimationFrame(loop); };
+
+  function renderRails() {
+    for (const node of ui.topics.children) { const on = node.dataset.topic === plan?.topic; node.setAttribute("aria-pressed", String(on)); if (on) node.scrollIntoView({ block: "nearest", inline: "center" }); }
+    ui.leagues.hidden = plan?.topic !== "sports" || request.kind === "team";
+    for (const node of ui.leagues.children) node.setAttribute("aria-pressed", String(node.dataset.league === (plan?.league ?? "")));
+  }
+  ui.topics.replaceChildren(...TOPICS.map(topic => { const node = button(topic.label, () => ask({ kind: "topic", topic: topic.id })); node.dataset.topic = topic.id; return node; }));
+  ui.leagues.replaceChildren(...[{ id: "", label: "Main leagues" }, ...LEAGUES].map(league => { const node = button(league.label, () => ask({ kind: "topic", topic: "sports", ...(league.id ? { league: league.id } : {}) })); node.dataset.league = league.id; return node; }));
+
+  // --- Lookups
+  async function fill(entry, mine) {
+    try { const data = await entry.card.load(); if (mine !== run) return; entry.data = data; entry.error = ""; }
+    catch (error) { if (mine !== run) return; if (!entry.data) entry.error = reasonOf(error); }
+    paint(entry);
+  }
+  async function show(next, { done = () => {}, aloud = null } = {}) {
+    stopTalking();
+    const mine = ++run; request = next; ui.consent.hidden = true; painters = [];
+    let where = homePlace;
+    if (next.kind === "weather" && next.place) { let found; where = async () => found ??= await look.place(next.place); }
+    plan = planCards(next, look, where); renderRails();
+    root.dataset.layout = plan.topic === "all" ? "all" : plan.cards.length > 1 ? "pair" : "one";
+    cards = plan.cards.map(card => { const node = make("section", "now-card"); node.setAttribute("aria-label", card.title); node.dataset.kind = card.kind; if (card.big) node.dataset.big = ""; return { card, node, data: null, error: "", drawn: false }; });
+    // Columns are fixed, so nothing jumps sideways as answers arrive. A phone
+    // shows one column in the order the cards were planned.
+    const columns = Array.from({ length: { all: 3, pair: 2, one: 1 }[root.dataset.layout] }, () => make("div", "now-col"));
+    cards.forEach((entry, i) => { entry.node.style.order = String(i); columns[plan.topic === "all" ? i % 3 : Math.min(i, columns.length - 1)].append(entry.node); });
+    ui.grid.replaceChildren(...columns); ui.grid.scrollTop = 0; for (const entry of cards) paint(entry);
+    say(next.kind === "topic" && next.topic === "all" ? "Here is what's happening right now." : "Checking the live source…"); status("Looking it up.");
+    clearInterval(timer); timer = setInterval(() => { if (root.open && !document.hidden) void refresh(true); }, REFRESH);
+    const jobs = cards.map(entry => fill(entry, mine));
+    if (next.kind === "topic" && next.topic === "all") { await Promise.all(jobs); if (mine === run) { status(`${cards.filter(c => c.data).length} of ${cards.length} sections loaded.`); done("Right now is open with the weather, scores, markets and headlines."); } return; }
+    await jobs[0];
+    if (mine !== run) return done("I moved on to another lookup before this one finished.");
+    const first = cards[0], spoken = first.data ? first.card.say(first.data) : `I couldn't get that. ${first.error}`;
+    say(spoken, first.data ? "" : "error"); status(spoken);
+    const source = first.data && first.card.kind !== "news" ? ` Source: ${[...new Set(first.data.items.map(i => i.source))].filter(Boolean).join(", ") || (first.card.kind === "weather" ? "Open-Meteo" : "ESPN")}${first.data.stale ? `, an older copy from ${stamp(first.data.at)}` : ""}.` : "";
+    done(first.data ? `${(first.card.write ?? first.card.say)(first.data)}${first.card.write && first.card.kind === "games" ? "" : source}` : spoken);
+    if (root.open && (aloud ?? host.autoSpeak())) void host.speak(spoken);
+  }
+  async function refresh(quiet = false) {
+    if (!plan || !ui.consent.hidden) return;
+    const mine = run; if (!quiet) say("Checking again…");
+    await Promise.all(cards.map(entry => fill(entry, mine)));
+    if (!quiet && mine === run) say(`Checked at ${stamp(Date.now())}.`);
+  }
+
+  // --- Athena
+  function stopTalking() { turn++; if (talking) { talking = false; host.hush(); } for (const entry of cards) delete entry.node.dataset.on; ui.brief.textContent = "Brief me"; }
+  /** She goes card by card. Without her voice the same words are captions. */
+  async function brief() {
+    if (talking) { stopTalking(); return; }
+    const mine = ++turn; talking = true; ui.brief.textContent = "Stop";
+    let speaking = true;
+    for (const entry of cards.filter(c => c.data?.items.length)) {
+      const text = entry.card.say(entry.data);
+      for (const other of cards) delete other.node.dataset.on;
+      entry.node.dataset.on = ""; entry.node.scrollIntoView({ block: "nearest", behavior: host.motion() ? "smooth" : "auto" }); say(text);
+      const spoken = speaking ? await host.speak(text) : "silent";
+      if (mine !== turn) return;
+      if (spoken === "stopped") break;
+      if (spoken === "silent") { speaking = false; await host.wait(readingTime(text)); if (mine !== turn) return; }
+    }
+    stopTalking();
+  }
+
+  const wordsOf = next => next.query ?? next.name ?? next.place ?? "";
+  /** One lookup from any door: chat, a chip, a row or the box. */
+  function ask(next, options = {}) {
+    const gate = planNow(wordsOf(next), { permission: host.permission(), native: host.native() });
+    if (!gate.ok) { stopTalking(); run++; plan = planCards(next, look, homePlace); cards = []; ui.grid.replaceChildren(); clearInterval(timer); renderRails(); ui.consent.hidden = true; say(gate.reason, gate.aegis ? "aegis" : "error"); status(gate.reason); return "refused"; }
+    if (gate.ask && !options.approved) {
+      stopTalking(); run++; pending = { next, options }; cards = []; ui.grid.replaceChildren(); clearInterval(timer);
+      ui.consent.hidden = false; say("Shall I look this up?"); ui.agree.focus(); return "asked";
+    }
+    void show(next, options); wake(); return "searching";
+  }
+  function open(next = { kind: "topic", topic: "all" }, options = {}) { if (!root.open) root.showModal(); wake(); return ask(next, options); }
+  function close() { if (root.open) root.close(); }
+
+  ui.form.addEventListener("submit", event => { event.preventDefault(); const next = parseNowQuery(ui.input.value); if (next) { ui.input.blur(); ask(next); } });
+  ui.agree.addEventListener("click", () => { const held = pending; pending = null; if (held) { void show(held.next, held.options); wake(); } });
+  ui.brief.addEventListener("click", () => void brief());
+  ui.refresh.addEventListener("click", () => void refresh());
+  ui.close.addEventListener("click", close);
+  root.addEventListener("cancel", event => { if (talking) { event.preventDefault(); stopTalking(); } });
+  root.addEventListener("close", () => { stopTalking(); host.hush(); clearInterval(timer); cancelAnimationFrame(frame); frame = 0; pending = null; });
+  $("sources").textContent = `Athena will ask ${SOURCES} from this device. Your question, or the city for the weather, goes to the source that answers it. No account or key is used.`;
+  return Object.freeze({ open, close, get isOpen() { return root.open; } });
+}

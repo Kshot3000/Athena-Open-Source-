@@ -3,7 +3,7 @@ import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos } from "./photo-view.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
-import { researchFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -36,6 +36,7 @@ import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editabl
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
+import { openView } from "./view-tool.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
@@ -44,12 +45,16 @@ import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPulse } from "./pulse-view.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
+import { parseNowRequest } from "./now-ask.mjs";
+import { createNow } from "./now-view.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
 import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-source.mjs";
 import { createGraphs } from "./graph-view.mjs";
+import { parseChessRequest } from "./chess-source.mjs";
+import { createChess } from "./chess-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 
@@ -400,6 +405,10 @@ function renderMessages(){
     if(m.source==="world"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="World · public sources";heading.append(tag);
+    }
+    if(m.source==="now"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Right now · public sources";heading.append(tag);
     }
     if(m.source==="last30"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -854,7 +863,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
     (draft && (parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseWorldRequest(draft)))));
+      (!state.editing&&(matchOwnerTool(draft)||parseWorldRequest(draft)||parseNowRequest(draft)))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -1918,6 +1927,37 @@ function handleSkyRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// LIVE-NOW-1: weather, scores, prices and headlines come straight from
+// their sources, so the answer never waits for the model.
+const rightNow=createNow($("now"),{
+  native:nativeAvailable,
+  permission:()=>state.toolPermissions["web-fetch"],
+  feed:nowFeed,storage:deviceStorage,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak||talking(),voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  copy:copyText,draft:draftFromView,
+  deeper:topic=>pulse.open(topic),
+});
+$("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
+function handleNowRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"now"};
+  const outcome=rightNow.open(request,{done:answer=>{
+    message.content=answer;message.ts=new Date();
+    persistConversations();renderAll();
+  }});
+  message.content=outcome==="searching"?"Looking that up…"
+    :outcome==="asked"?"I opened Right now. Press Look it up there and I'll check the live source."
+    :"I opened Right now, but nothing was looked up. The view says why.";
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
+}
 // MOLECULE-1: "show me caffeine" opens it in 3D and she points out its
 // parts. The shapes ship with the app, so there is no network and no model.
 const molecules=createMolecules($("molecules"),{
@@ -1968,6 +2008,29 @@ $("nav-graphs").addEventListener("click",()=>{closeMenu();graphs.open();});
 function handleGraphRequest(request,content,t,options={}){
   const now=new Date(),reply=graphs.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"graph"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+// SHOW-VIEW-1: a view the model chose. It runs here because the views do;
+// every other tool goes to the native side.
+const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
+  :openView(args,{sky,molecules,graphs,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+    aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
+// CHESS-1: "let's play chess" sets the board. A chess engine on this
+// device picks her moves, and the game is kept here to come back to.
+const chess=createChess($("chess"),{
+  phone:platform==="android"||mobileLayout.matches,storage:window.localStorage,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  draft:draftFromView,
+});
+$("nav-chess").addEventListener("click",()=>{closeMenu();chess.open();});
+function handleChessRequest(request,content,t,options={}){
+  const now=new Date(),reply=chess.open(request);
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"chess"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -2118,12 +2181,16 @@ async function sendMessage(options={}){
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
   const skyRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
+  const nowRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(content):null;
+  if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(content):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
   const musicRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(content):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
   const graphRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
+  const chessRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
+  if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   if(state.readingDocument?.thread===current()){info("She is still reading the document. Ask again in a moment.");return;}
   if(state.model.state!=="ready"){
     if(modelLoading()&&!Object.keys(options).length){
@@ -2191,13 +2258,15 @@ async function sendMessage(options={}){
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
     state.agentCancelled=false;state.turnError="";
-    const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny";
+    const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny",
+      // World answers its own questions on the globe, so nothing opens over it.
+      views=!worldAsking&&state.toolPermissions["show-view"]!=="deny";
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
-    const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools);
+    const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views);
     const exchanges=[],steps=[],recordings=[],calls=[];
-    let answer,ran=null;
+    let answer,ran=null,shown=null;
     if(task){
       ran=await runTaughtTask(task,id,steps,recordings,documents);
       if(!ran)return;
@@ -2215,9 +2284,11 @@ async function sendMessage(options={}){
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
-      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,continuity});
+      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,views,continuity});
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
+      // A view covers the chat, so nothing may ask for approval behind it.
+      if(shown){answer={content:shown.answer};break;}
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
       state.progress.draft="";
       const asked=step===0?content:"";
@@ -2242,22 +2313,24 @@ async function sendMessage(options={}){
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
           state.activeTool=answer.tool_call.name;syncOlympus();
-          outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentInvoke,decision,approved,state.toolPermissions,asked,content);
+          outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentRun,decision,approved,state.toolPermissions,asked,content);
           state.activeTool="";
           if(id!==state.requestSeq)return;
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
           if(outcome.recording)recordings.push(outcome.recording);
           if(outcome.document)documents.push(outcome.document);
+          shown=outcome.shown??null;
         }
       }
       renderMessages();scrollToLatest();
       if(!AGENT_TOOL_NAMES.includes(answer.tool_call.name))throw new Error(decision.reason);
       exchanges.push({call:answer.tool_call,text:outcome.text,state:entry.state});
       if(decision.ok)calls.push({name:decision.name,args:decision.args,state:entry.state});
+      if(shown?.late){answer={content:shown.answer};break;}
     }
     const stats=replyStats(answer.stats);
     const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(stats?{stats}:{}),
-      ...(task?{source:"task"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
+      ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     state.aegisBlock=0;
@@ -2266,16 +2339,19 @@ async function sendMessage(options={}){
     const followLatest=nearLatest();
     renderAll();
     if(followLatest) scrollToLatest();
-    const teachable=!task&&!state.tasks.length&&calls.filter(call=>call.state==="done").length>1&&"To have me do this again, say “learn that as” and a name.";
+    const teachable=!task&&!shown&&!state.tasks.length&&calls.filter(call=>call.state==="done").length>1&&"To have me do this again, say “learn that as” and a name.";
     info([notice,formatTurnTimings(answer.timings),saveNotice,teachable].filter(Boolean).join(" "));
     // Auto-speak is Athena-only: Aegis is never spoken unbidden
     // (docs/VOICE.md — Aegis speaks verdicts, and stays visual here).
     // It starts after the timings notice so a Kokoro silence reason
     // is the notice left standing, never overwritten by it.
     // Someone who spoke to her is answered out loud.
+    // A view she opened does its own talking; on a phone it stays quiet
+    // while she is still writing, so there she reads the answer.
+    if(shown&&(shown.late||platform!=="android")){/* The view speaks. */}
     // ATHENA-WORLD-4: an answer about what is on the globe is said there.
     // World says its own questions' answers itself.
-    if(world.isOpen&&!worldAsking&&calls.some(call=>call.name==="show_on_globe"&&call.state==="done")){
+    else if(world.isOpen&&!worldAsking&&calls.some(call=>call.name==="show_on_globe"&&call.state==="done")){
       void world.say(speechText(reply.content).text);
     }else if(!worldAsking&&(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable())){
       // APP-FACE-2 slice 2: auto-speak streams through the same
@@ -2283,6 +2359,8 @@ async function sendMessage(options={}){
       startSpeechStream(reply);
     }
     recapAfter=t;
+    // Its search asks the model too, so it starts once this turn is over.
+    if(shown?.late)setTimeout(()=>shown.late(reply,()=>{persistConversations();renderAll();}));
   }catch(error){
     if(id!==state.requestSeq)return;
     if(t.messages.at(-1)===userMessage)t.messages.pop();

@@ -13,20 +13,20 @@ import {
   saveToolPermissions,
 } from "../ui/tool-layer.mjs";
 
-test("the five tools are declared with their risk classes", () => {
-  assert.deepEqual([...TOOL_IDS].sort(), ["file-read", "file-write", "shell", "weather", "web-fetch"]);
+test("the six tools are declared with their risk classes", () => {
+  assert.deepEqual([...TOOL_IDS].sort(), ["file-read", "file-write", "shell", "show-view", "weather", "web-fetch"]);
   // Weather shares web-fetch's network class on purpose (TOOLS-11).
   assert.equal(TOOLS.weather.risk, "network");
   assert.deepEqual([...new Set(TOOL_IDS.map((id) => TOOLS[id].risk))].sort(),
-    ["execute", "network", "read", "write"]);
+    ["display", "execute", "network", "read", "write"]);
   for (const id of TOOL_IDS) assert.ok(PERMISSIONS.includes(TOOLS[id].defaultPermission));
 });
 
-test("defaults: reads allowed, everything consequential asks", () => {
+test("defaults: reads and public web access allowed, everything consequential asks", () => {
   assert.equal(gateToolCall("file-read", { path: "notes.md" }).decision, "allow");
   assert.equal(gateToolCall("file-write", { path: "notes.md" }).decision, "ask");
   assert.equal(gateToolCall("shell", { command: "ls" }).decision, "ask");
-  assert.equal(gateToolCall("web-fetch", { url: "https://example.com" }).decision, "ask");
+  assert.equal(gateToolCall("web-fetch", { url: "https://example.com" }).decision, "allow");
   assert.equal(gateToolCall("weather", { place: "Chicago, IL", latitude: 41.88, longitude: -87.63 }).decision, "ask");
 });
 
@@ -515,5 +515,5 @@ test("web-fetch allows only http(s) and refuses metadata endpoints before the fl
     assert.deepEqual(webFetchFindings(url), [], url);
   }
   // The permission flag still applies to an admissible URL.
-  assert.equal(gateToolCall("web-fetch", { url: "https://example.com" }).decision, "ask");
+  assert.equal(gateToolCall("web-fetch", { url: "https://example.com" }, { "web-fetch": "ask" }).decision, "ask");
 });

@@ -27,6 +27,13 @@ How it is put together:
 `ui/assets/olympus/app-<name>.svg` and a line in `MARKS` in
 `ui/olympus-entities.mjs`. Do not add a second home.
 
+**Athena can open a view herself** (SHOW-VIEW-1). The local model has one tool
+for it, `show_view`, so a question that names no view still brings up the right
+one. To let her open a new view, add it to `VIEWS` and `openView` in
+`ui/view-tool.mjs`, and to `VIEW_NAMES` and the `show_view` description in
+`src-tauri/src/agent_tools.rs`. A subject the view does not hold must fail
+before anything opens, and one that leaves the device must ask first.
+
 Words stay truthful: no invented entities, model states or telemetry.
 Listening shows only while the microphone is capturing, and the Aegis shield
 only on a real Aegis event. Owner's design rules for motion and accessibility
