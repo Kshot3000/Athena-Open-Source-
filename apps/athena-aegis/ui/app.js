@@ -21,7 +21,9 @@ import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, vo
 import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes } from "./athena-memory.mjs";
+import { loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote } from "./athena-memory.mjs";
+import { createMeaning } from "./meaning.mjs";
+import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, promptBytes, saveEarlierSettings, statementDate } from "./earlier-chats.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
@@ -103,6 +105,8 @@ const state = {
   // and when the app was last open (read once, before this launch
   // overwrites it, so the greeting can say "welcome back" truthfully).
   memory:initialMemory.notes,
+  // ATHENA-MEANING-1: what the owner said in chats, ready to be recalled.
+  earlier:loadEarlierSettings(),statements:[],
   // ATHENA-ALIVE-1 slice 2: notes the owner turned down this session,
   // so the same proposal is not offered twice. Never persisted.
   declinedProposals:new Set(),
@@ -130,6 +134,31 @@ const state = {
 const voiceAvailable=()=>state.neuralVoice.available;
 let neuralPlayer=null;
 const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(c,a)=>globalThis.__TAURI__.core.invoke(c,a)});
+// ATHENA-MEANING-1: recall by meaning, read by a small model in the app.
+const meaning=createMeaning((c,a)=>globalThis.__TAURI__.core.invoke(c,a),{busy:()=>state.busy});
+let meaningTimer=0;
+function syncMeaning(delay=1200){
+  if(!meaning.available)return;
+  clearTimeout(meaningTimer);
+  meaningTimer=setTimeout(()=>{
+    state.statements=state.earlier.on?earlierStatements(state.threads,screenInput,{aside:state.earlier.aside}):[];
+    void meaning.learn([...state.memory,...state.statements].map(n=>n.text));
+  },delay);
+}
+/** Put aside the chats that mention something she was told to forget. */
+function forgetInChats(ids){
+  const known=ids.filter(id=>!state.earlier.aside.has(id));
+  if(!known.length)return 0;
+  known.forEach(id=>state.earlier.aside.add(id));
+  state.statements=state.statements.filter(s=>!state.earlier.aside.has(s.threadId));
+  saveEarlier();syncMeaning();
+  return known.length;
+}
+function saveEarlier(){
+  // Ids of chats that no longer exist mean nothing; but an unread store may still hold them.
+  if(!state.historyProblem)state.earlier.aside=new Set([...state.earlier.aside].filter(id=>state.threads.some(t=>t.id===id)));
+  if(!saveEarlierSettings(state.earlier))info("This device would not save that choice. It lasts until the app closes.");
+}
 // ATHENA-WORLD-1: the World globe. She opens it herself when asked what is
 // going on in the world, and speaks only through her own Kokoro voice.
 const world = createWorld($("world"), {
@@ -437,6 +466,7 @@ function renderMessages(){
       const cards=m.recordings.map(recording=>({recording,...recordingCard(document,recording,m.content,m.recordings)}));
       linkTimes(document,text,cards);right.append(...cards.map(c=>c.card));
     }
+    if(m.recalled?.length)right.append(recalledRow(m.recalled));
     if(m.role!=="user") right.append(messageActions(thread,m));
     else{
       if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
@@ -670,6 +700,25 @@ function messageActions(thread,m){
 // Nothing is stored until Remember is pressed, and that press goes
 // through planRemember (Aegis screen, secret refusal, limits) exactly
 // like a typed "remember that".
+// ATHENA-MEANING-1: what she looked back at for this answer. Each line
+// opens the chat it came from.
+function recalledRow(recalled){
+  const row=document.createElement("div");row.className="recalled";
+  const title=document.createElement("span");title.textContent="From your earlier chats";row.append(title);
+  for(const s of recalled){
+    const button=document.createElement("button");button.type="button";
+    const when=document.createElement("small");when.textContent=statementDate(s.ts)+" · ";
+    button.append(when,s.text);
+    button.addEventListener("click",()=>{
+      const thread=state.threads.find(t=>t.id===s.threadId);
+      if(!thread){info("That chat is no longer on this device.");return;}
+      if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
+      openSearchResult({thread,messageIndex:Math.max(0,thread.messages.indexOf(s.message))});
+    });
+    row.append(button);
+  }
+  return row;
+}
 function memoryProposalRow(m){
   const p=m.memoryProposal;
   const row=document.createElement("div");row.className="memory-proposal";
@@ -1482,7 +1531,7 @@ function renderMemory(){
     const text=document.createElement("span");text.textContent=note.text;
     const forget=document.createElement("button");forget.type="button";forget.textContent="Forget";
     forget.setAttribute("aria-label","Forget: "+note.text);
-    forget.addEventListener("click",()=>{state.memory=state.memory.filter(n=>n!==note);persistMemory();});
+    forget.addEventListener("click",()=>{state.memory=state.memory.filter(n=>n!==note);forgetInChats(chatsMentioning(state.threads,note.text));persistMemory();});
     li.append(text,forget);list.append(li);
   }
   $("memory-empty").hidden=state.memory.length>0;
@@ -1507,6 +1556,13 @@ function renderMemory(){
     ?"On: conversations are kept on this device. Turning this off erases them."
     :"Off: conversations are cleared when the app closes.";
   $("about-chat-storage").textContent=state.keepConversations?"Kept on this device":"Memory only · cleared on exit";
+  $("earlier-chats").checked=state.earlier.on&&meaning.available;
+  $("earlier-chats").disabled=!meaning.available;
+  $("earlier-chats-hint").textContent=!meaning.available
+    ?"Needs the recall by meaning file, which this copy of Athena does not have. She matches your notes by words instead."
+    :!state.earlier.on?"Off: Athena uses only your notes and the chat that is open."
+    :state.keepConversations?"On: she finds things you told her in any chat kept on this device, and shows you which."
+    :"On: she finds things you told her in this session's chats. Keep conversations to let her look further back.";
   if(state.keepConversations&&state.historyProblem){
     // Only a storage failure can read differently next launch; damaged
     // or newer data pauses until it is erased, and say so plainly.
@@ -1527,7 +1583,7 @@ function renderMemory(){
 }
 function persistMemory(){
   if(!saveMemory(state.memory)) info("Memory changes are temporary. Previously saved notes may return when you reopen Athena.");
-  renderMemory();renderGreeting();
+  renderMemory();renderGreeting();syncMeaning();
 }
 function persistReminders(){
   if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
@@ -1634,7 +1690,7 @@ function rejectLocalCommand(plan,t,options){
   renderAll();
   info(plan.reply);
 }
-function handleMemoryCommand(command,content,t,options={}){
+function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
   let reply;
   if(command.action==="remember"){
@@ -1643,8 +1699,17 @@ function handleMemoryCommand(command,content,t,options={}){
     state.memory=plan.notes;reply=plan.reply;
   }else if(command.action==="forget"){
     const plan=planForget(state.memory,command.query);state.memory=plan.notes;reply=plan.reply;
+    if(plan.reason!=="ambiguous"){
+      const chats=forgetInChats(chatsMentioning(state.threads,command.query));
+      if(chats)reply=(plan.ok?plan.reply+" You":"Forgotten. You")+` also said it in ${chats===1?"a chat":chats+" chats"}, and I will not bring anything up from there again.`;
+      else if(!plan.ok){
+        const near=nearestNote([...state.memory,...state.statements],score);
+        if(near)reply+=` The closest thing you told me is: “${near.text}” To remove it, say forget and then its own words.`;
+      }
+    }
   }else if(command.action==="forget_all"){
     const plan=planForgetAll(state.memory);state.memory=plan.notes;reply=plan.reply;
+    if(forgetInChats(state.threads.map(t=>t.id)))reply+=" I will not bring up anything from your chats so far either.";
   }else reply=recallReply(state.memory);
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
@@ -2121,7 +2186,15 @@ async function sendMessage(options={}){
   const reminderCommand=!task&&parseReminderCommand(content,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
-  if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  if(memoryCommand){
+    const mt=current();if(!mt)return;
+    let score=null;
+    if(memoryCommand.action==="forget"&&meaning.available){
+      state.busy=true;
+      try{score=await meaning.ask(memoryCommand.query);}finally{state.busy=false;}
+    }
+    handleMemoryCommand(memoryCommand,content,mt,options,score);return;
+  }
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
@@ -2168,11 +2241,18 @@ async function sendMessage(options={}){
   const question=task?task.ask:content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
   const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant")?.content});
-  const plan=prepareRecentMessages(baseMessages,question,{reserveTokens:(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0),contextTokens:state.model.context_tokens});
+  // ATHENA-MEANING-1: find what bears on this question, in other words too.
+  let score=null;
+  if(meaning.available){
+    state.busy=true;
+    try{score=await meaning.ask(question);}finally{state.busy=false;}
+  }
+  const recalled=state.earlier.on&&mode==="athena"?pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}):[];
+  const plan=prepareRecentMessages(baseMessages,question,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0),contextTokens:state.model.context_tokens});
   plan.messages=withDiagramHint(plan.messages,diagram);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
-  const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content)}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
+  const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,state.reasoning.level,continuity);}
   catch(error){
     if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
@@ -2261,13 +2341,14 @@ async function sendMessage(options={}){
       if(decision.ok)calls.push({name:decision.name,args:decision.args,state:entry.state});
     }
     const stats=replyStats(answer.stats);
-    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(stats?{stats}:{}),
+    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(stats?{stats}:{}),...(recalled.length?{recalled}:{}),
       ...(task?{source:"task"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     state.aegisBlock=0;
     if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(content);
     const saveNotice=persistConversations(true);
+    syncMeaning();
     const followLatest=nearLatest();
     renderAll();
     if(followLatest) scrollToLatest();
@@ -2675,7 +2756,8 @@ if(initialReminders.problem)
   info("Some reminders could not be read and were left out.");
 $("nav-memory").addEventListener("click",()=>{closeMenu();renderMemory();$("memory-dialog").showModal();});
 $("memory-close").addEventListener("click",()=>$("memory-dialog").close());
-$("memory-forget-all").addEventListener("click",()=>{state.memory=planForgetAll(state.memory).notes;persistMemory();});
+$("memory-forget-all").addEventListener("click",()=>{state.memory=planForgetAll(state.memory).notes;forgetInChats(state.threads.map(t=>t.id));persistMemory();});
+$("earlier-chats").addEventListener("change",event=>{state.earlier.on=!!event.target.checked;if(!state.earlier.on)state.statements=[];saveEarlier();syncMeaning(0);renderMemory();});
 $("unsavable-chat-memory-only").addEventListener("click",keepBlockingChatInMemoryOnly);
 $("keep-conversations").addEventListener("change",event=>{
   state.keepConversations=!!event.target.checked;
@@ -2709,6 +2791,7 @@ if(nativeAvailable()){
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
     .finally(()=>{renderVoice();});
+  void meaning.check().then(()=>{renderMemory();syncMeaning(4000);});
   globalThis.__TAURI__.core.invoke("athena_hearing_status")
     .then(raw=>{
       const reason=typeof raw?.reason==="string"?raw.reason:"Speech recognition is unavailable on this device.";

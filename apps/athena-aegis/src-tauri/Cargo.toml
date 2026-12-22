@@ -44,6 +44,13 @@ regex = "1"
 # normalisation (unicode-normalization).
 fancy-regex = "0.17"
 unicode-normalization = "0.1"
+# ATHENA-MEANING-1: the small sentence model behind recall by meaning.
+# Pure Rust, so it builds the same way for Windows and Android.
+candle-core = { version = "0.11", default-features = false }
+candle-nn = { version = "0.11", default-features = false }
+candle-transformers = { version = "0.11", default-features = false }
+tokenizers = { version = "0.23", default-features = false, features = ["fancy-regex"] }
+rayon = "1"
 sherpa-onnx = { version = "=2.0.3", optional = true }
 # ATHENA-NOTICE-1: a due reminder reaches the owner as a system
 # notification while Athena runs in the background. Used only from the

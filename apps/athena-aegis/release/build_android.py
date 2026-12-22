@@ -17,6 +17,7 @@ from zipfile import ZIP_STORED, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hearing_files import HEARING_FILES, check_hearing_dir  # noqa: E402
+from meaning_files import MEANING_FILES, check_meaning_dir  # noqa: E402
 
 APP = Path(__file__).resolve().parents[1]
 PROJECT = APP / "src-tauri/gen/android"
@@ -86,6 +87,7 @@ RUNNER = "lib/arm64-v8a/libathena_runner.so"
 RUNNER_FAST = "lib/arm64-v8a/libathena_runner_fast.so"
 VOICE_PREFIX = "assets/athena-voice/"
 HEARING_ASSETS = "assets/athena-hearing/"
+MEANING_ASSETS = "assets/athena-meaning/"
 # PHONE-VOICE-BUNDLE-1: the five Kokoro files (sherpa-onnx
 # kokoro-multi-lang-v1_0), pinned by size and SHA-256. The same pins
 # live in src-tauri/src/android_bundle.rs (VOICE_FILES), which
@@ -418,6 +420,8 @@ def pack(args):
     voice_files = check_voice_dir(args.voice)
     hearing = getattr(args, "hearing", None)
     hearing_files = check_hearing_dir(hearing) if hearing else {}
+    meaning = getattr(args, "meaning", None)
+    meaning_files = check_meaning_dir(meaning) if meaning else {}
     if args.out.exists():
         raise ValueError("Choose a new output filename")
     args.out.parent.mkdir(parents=True,exist_ok=True)
@@ -485,6 +489,8 @@ def pack(args):
                 out.write(path, VOICE_PREFIX+name, compress_type=ZIP_STORED)
             for name, path in hearing_files.items():
                 out.write(path, HEARING_ASSETS+name, compress_type=ZIP_STORED)
+            for name, path in meaning_files.items():
+                out.write(path, MEANING_ASSETS+name, compress_type=ZIP_STORED)
             out.writestr(PREFIX+"phone-variant",variant+"\n",compress_type=ZIP_STORED)
             if hexagon_list:
                 out.writestr(PREFIX+"hexagon.sha256",hexagon_list,compress_type=ZIP_STORED)
@@ -530,6 +536,10 @@ def pack(args):
                 with final.open(HEARING_ASSETS+name) as part:
                     if sha(part) != HEARING_FILES[name][1]:
                         raise ValueError(f"Signed APK did not preserve the speech recognition file: {name}")
+            for name in meaning_files:
+                with final.open(MEANING_ASSETS+name) as part:
+                    if sha(part) != MEANING_FILES[name][1]:
+                        raise ValueError(f"Signed APK did not preserve the recall by meaning file: {name}")
             if check_voice_libs(final, "Signed APK") != voice_libs:
                 raise ValueError("Signed APK did not preserve the Kokoro native libraries")
             if UNUSED_SHERPA_JNI in final.namelist():
@@ -538,6 +548,7 @@ def pack(args):
             receipt={"apk_sha256":sha(f),"variant":variant,"model_sha256":pin["sha"],"runtime_sha256":runtime_hash,"runtime_fast_sha256":runtime_fast_hash,
                      "voice_sha256":{n: d for n, (_, d) in VOICE_FILES.items()},
                      "hearing_sha256":{n: HEARING_FILES[n][1] for n in hearing_files},
+                     "meaning_sha256":{n: MEANING_FILES[n][1] for n in meaning_files},
                      "voice_native_lib_sha256":voice_libs}
         signed.replace(args.out)
         print(json.dumps(receipt))
@@ -559,6 +570,8 @@ def main(argv=None):
                              help="Directory holding the five pinned Kokoro voice files; required for both variants")
         command.add_argument("--hearing",type=Path,
                              help="Directory holding the pinned speech recognition files (src-tauri/voice/hearing.json); optional")
+        command.add_argument("--meaning",type=Path,
+                             help="Directory holding the pinned recall by meaning files (src-tauri/meaning/model.json); optional")
         command.add_argument("--runtime-fast",type=Path,required=False,default=None)
         command.add_argument("--variant",choices=sorted(VARIANTS),default="standard")
         command.add_argument("--alias",required=True)
@@ -572,6 +585,8 @@ def main(argv=None):
             check_voice_dir(args.voice)
             if args.hearing:
                 check_hearing_dir(args.hearing)
+            if args.meaning:
+                check_meaning_dir(args.meaning)
             cli = APP/"node_modules/.bin"/("tauri.cmd" if os.name=="nt" else "tauri")
             if not PROJECT.exists():
                 subprocess.run([str(cli),"android","init","--ci"],cwd=APP,check=True)

@@ -738,6 +738,12 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .memory-proposal-result{font-size:11px;color:#9fb4c9}
 .memory-proposal[data-state="kept"] .memory-proposal-result{color:#cfe8ef}
 @media (max-width:600px){.memory-proposal .message-action{flex:1}}
+/* ATHENA-MEANING-1: what she looked back at for this answer. */
+.recalled{margin-top:10px;padding-top:8px;border-top:1px solid #eec96f33;display:grid;gap:4px;font-size:12px;color:#b7c8d7}
+.recalled>span{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#eec96f}
+.recalled button{display:block;width:100%;min-height:44px;padding:6px 10px;text-align:left;font:inherit;line-height:1.45;color:#e6eef5;background:#eec96f0d;border:1px solid #eec96f33;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+.recalled button small{color:#9fb4c9}
+.recalled button:hover,.recalled button:focus-visible{background:#eec96f1a;border-color:#eec96f}
 
 /* ATHENA-ALIVE-2: her stage reacts to the ONE real presence state
    (hero[data-presence], stamped from ui/athena-presence.mjs). Halo

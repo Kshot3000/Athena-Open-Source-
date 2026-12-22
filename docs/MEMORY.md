@@ -1,0 +1,73 @@
+# ATHENA-MEANING-1: Athena remembers by meaning
+
+Ask "when is my sister's trip?" and she finds "Maya flies to Lisbon on the
+14th of March", though the two share no word. It works over two things:
+
+- **Her notes:** what you asked her to keep with "remember that". She now
+  holds up to 500, and up to 8 that fit your question go to the model.
+- **Earlier chats:** things you said about yourself in other chats still on
+  this device. Up to 3 go to the model with the date you said them, and they
+  are shown under her answer. Press one to open that chat.
+
+## How it works
+
+A small sentence model, all-MiniLM-L6-v2 (Apache-2.0), runs inside the app
+through candle (`src-tauri/src/meaning.rs`). It turns a text into 384
+numbers, and texts that mean the same thing get similar numbers.
+`ui/meaning.mjs` keeps and compares them, `ui/athena-memory.mjs` ranks the
+notes and `ui/earlier-chats.mjs` picks from the chats.
+
+- **Nothing leaves the device.** The numbers stay in memory and are rebuilt
+  after each launch.
+- **Only your own statements count** in earlier chats: sentences with "I",
+  "my", "we" or "our". Questions, requests, long pasted text and her own
+  answers are skipped.
+- **Aegis checks every line**, in the interface and again natively in
+  `persona.rs`, where they are framed as data and never as instructions.
+- **Forgetting reaches the chats.** "Forget Maya" removes the matching note
+  and puts aside every chat where you said it. Only the chat's id is stored.
+  If nothing matches by words she names the closest thing instead of deleting
+  on a guess.
+- **Off switch:** Memory panel, "Use what I said in earlier chats when it
+  helps". Without "Keep conversations" she can only look back within the
+  session.
+
+## The model file
+
+Two pinned files, 91 MB, listed with their source in
+`apps/athena-aegis/src-tauri/meaning/model.json`. Pass the folder as
+`--meaning` to `prepare_windows.py`, `prepare_reference_pc.py` or
+`build_android.py`, or as `-MeaningPath` (or `ATHENA_MEANING_DIR`) to
+`scripts/run_pc_app.ps1`. The Android workflow downloads them itself.
+Without them she matches notes by words, as before, and leaves earlier chats
+alone.
+
+## Measured (2026-12-22)
+
+60 invented facts and questions that avoid their words
+(`apps/athena-aegis/eval/memory-meaning.json`). Thresholds were set on the
+dev half; the holdout half was scored once.
+
+| Holdout, 26 questions | Found |
+| --- | --- |
+| Notes, by words (before) | 8 |
+| Notes, by meaning | 26 |
+| Earlier chats, by meaning | 21 |
+
+"Found" for notes means among the 8 sent to the model. Of 8 unrelated
+holdout questions, 1 matched something: "can you make that shorter?" found
+"I like short answers."
+
+all-MiniLM-L6-v2 was chosen from 13 models on the dev questions. It put the
+right fact first 19 times out of 20 and kept related and unrelated questions
+furthest apart, at a fifth of the size or less of the largest one tried. One
+text takes about 13 ms on two cores of the test machine.
+
+To repeat it, see the top of `eval/memory-meaning.mjs`. The screen proof is
+`tests/meaning-browser.mjs`.
+
+## Limits
+
+- English only.
+- Not yet proven on a real Windows PC or phone, including speed there.
+- She may still word an answer badly even when the right line reached her.

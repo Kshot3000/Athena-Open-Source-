@@ -11,6 +11,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { executeModelAction } from "./model-manage.mjs";
 import { isReasoningLevel, MAX_OUTPUT_TOKENS } from "./reasoning.mjs";
 import { MEMORY_LIMITS, looksSecret } from "./athena-memory.mjs";
+import { EARLIER_LIMITS } from "./earlier-chats.mjs";
 import { noticeOutcome } from "./reminder-notices.mjs";
 
 export const MODES = Object.freeze(["athena", "aegis"]);
@@ -243,6 +244,16 @@ function validateContinuity(continuity) {
       throw new Error("Athena's memory notes are malformed");
     }
     if (notes.length) out.memory = [...notes];
+  }
+  if (continuity.earlier !== undefined) {
+    // ATHENA-MEANING-1: re-validated natively (src-tauri/src/persona.rs).
+    const earlier = continuity.earlier;
+    if (!Array.isArray(earlier) || earlier.length > EARLIER_LIMITS.prompt
+        || earlier.some(e => typeof e?.text !== "string" || !e.text.trim() || e.text.length > EARLIER_LIMITS.chars
+          || !/^\d{1,2} [A-Z][a-z]{2,8} \d{4}$/.test(e.date))) {
+      throw new Error("What Athena recalled from earlier chats is malformed");
+    }
+    if (earlier.length) out.earlier = earlier.map(({ date, text }) => ({ date, text }));
   }
   if (continuity.moment !== undefined) {
     if (typeof continuity.moment !== "string" || !/^[A-Za-z0-9 ,:()-]{1,64}$/.test(continuity.moment)) {

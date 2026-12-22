@@ -46,6 +46,7 @@ mod context_plan;
 mod recap;
 mod pc_models;
 mod speech_lexicon;
+mod meaning;
 mod speech_in;
 mod speech_out;
 mod reminder_notice;
@@ -731,6 +732,9 @@ struct ChatRequest {
     // owner's local time of day. Both optional and re-validated natively.
     #[serde(default)]
     memory: Option<Vec<String>>,
+    // ATHENA-MEANING-1: what the owner said in earlier chats.
+    #[serde(default)]
+    earlier: Option<Vec<persona::Earlier>>,
     #[serde(default)]
     moment: Option<String>,
     // ATHENA-RECAP-1 (src/recap.rs): her recap of earlier turns that no
@@ -1273,7 +1277,7 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
     // re-validated) onto the trusted base BEFORE the agent block, so
     // every check below still applies to the whole request unchanged.
     let base = persona::compose_system_prompt(
-        &trusted_prompt(&request.mode)?, request.memory.as_deref(), request.moment.as_deref(),
+        &trusted_prompt(&request.mode)?, request.memory.as_deref(), request.earlier.as_deref(), request.moment.as_deref(),
         request.recap.as_deref())?;
     let reasoning = reasoning_controls(request.reasoning.as_deref())?;
     let tools = if request.tools {
@@ -2031,6 +2035,7 @@ pub fn run() {
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
+            meaning::athena_meaning_status, meaning::athena_meaning,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             #[cfg(target_os = "windows")]
