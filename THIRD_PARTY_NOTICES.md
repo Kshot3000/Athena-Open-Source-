@@ -109,6 +109,7 @@ non-commercial use.
 - Project: Astronomy Engine 2.1.19 — https://github.com/cosinekitty/astronomy
 - License: MIT
 - Use: Sun, Moon, planet, rise, set and eclipse calculations in the Night sky
+  view, and positions, tilts and spin in the Solar system
   view. A tree-shaken build is vendored at
   `apps/athena-aegis/ui/vendor/sky/astronomy.min.js`.
 
@@ -411,6 +412,12 @@ non-commercial use.
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
+
+## Wakusei Planets (planet pictures)
+
+- Project: @johnmorrisdotca/wakusei-planets 1.4.0, from npm
+- Use: the 16 pictures in `apps/athena-aegis/ui/vendor/planets` cover the planets, moons and rings in the Solar system view.
+- License: package MIT, Copyright (c) 2026 John Morris. Pictures by their makers: Solar System Scope, Shady Tex and Nestaeric under CC BY 4.0; the rest from NASA and its partners, public domain. The full list, with links and what was changed, is in `apps/athena-aegis/ui/vendor/planets/LICENSE`, and the view names the maker of each picture.
 
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
