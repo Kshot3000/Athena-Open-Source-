@@ -1,0 +1,45 @@
+# Translator
+
+Two people who speak different languages talk, and Athena stands between them. Say "I need to talk to someone who speaks Spanish" or "be my interpreter for French", or open **Translator**. Then press **Start listening** and just talk.
+
+## What happens
+
+1. Each person has a half of the screen in their own language, buttons included. On a phone the far half is turned round, so the phone can lie between you.
+2. Athena hears which of the two languages is being spoken. If she gets it wrong, that person presses **Speak** on their half first.
+3. The model on this device translates. The translation is shown large, and spoken in her own voice where she can say that language.
+4. Anyone can correct a misheard word by clicking it; she translates the line again. You can also type, or press the arrow beside a line to hear it again.
+
+**Save as Word** keeps both sides of the talk. Nothing is kept otherwise except the pair of languages.
+
+## Languages
+
+| | Languages |
+| --- | --- |
+| Heard and shown | English, Spanish, French, German, Italian, Portuguese, Dutch, Polish, Russian, Ukrainian, Turkish, Chinese, Japanese, Korean, Indonesian |
+| Also spoken | English, Spanish, French, Italian, Portuguese (Brazilian) |
+
+For the others the screen says "Shown, not spoken". In her voice, speech recognition got two of five Chinese test sentences wrong, so Chinese is shown for now.
+
+It needs one download, "Other languages, for the translator" (375 MB), besides her voice and brain. After that it works without the internet.
+
+## How it works
+
+- `athena_hear_in` hears with Whisper small and may only choose between the two languages in use. The sound is dropped once it is words.
+- `src-tauri/src/speech_world.rs` turns Spanish, Italian, Portuguese and French spelling into the sounds Kokoro reads. These are our own rules; the usual tool for this is GPL.
+- `ui/translate-source.mjs` holds the languages, the request, and the reading of the answer. What people say reaches the model as words to translate, never as instructions.
+- When the figures in a translation differ from what was said, it is marked "Check the numbers".
+
+## The microphone
+
+It opens only when you press a button there, and closes when you press **Stop listening** or leave the screen. While she speaks, what the microphone picks up is ignored, so she does not translate herself. Wait until she has finished before you answer.
+
+## Limits
+
+- She can misunderstand and mistranslate. Don't rely on her alone for medical, legal or safety matters.
+- One person at a time. She waits for a pause before she translates.
+- Real recorded speech was tried only in English, Spanish and French. Italian and Portuguese were tried with computer voices. The other nine were not tried by ear.
+- Not yet tried on Windows, on a phone, or with a real microphone.
+
+## Checks
+
+`node --test tests/translate-source.test.mjs`, and `tests/translate-browser.mjs` for a whole talk in the real page; its header says how to run it with real speech and the real model. With `ATHENA_VOICE_DIR` and `ATHENA_LANGUAGES_DIR` set, the Rust test `she_understands_herself_in_every_language_she_speaks` says a sentence in each language and hears it back.

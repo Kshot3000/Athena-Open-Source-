@@ -43,10 +43,15 @@ const MARKS = Object.freeze({
   "nav-lessons": "lessons",
   "nav-water": "water",
   "nav-meeting": "meeting",
+  "nav-translate": "translate",
   "nav-physics": "physics",
   "nav-wiki": "wiki",
   "nav-room": "room",
   "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",
+  "nav-workshop": "workshop",
+  "nav-links": "links",
+  "nav-home": "home",
+  "nav-addons": "addons",
   "nav-folders": "folders", "document-open": "document", "attach-document": "read", "nav-skills": "skills", "nav-memory": "memory", "nav-privacy": "privacy", "nav-access": "access", "nav-backup": "backup", "nav-profiles": "profiles",
   "nav-pulse": "pulse", "nav-world": "world", "nav-now": "now", "nav-sky": "sky", "nav-molecules": "molecules", "nav-music": "music", "nav-graphs": "graphs", "nav-chess": "chess", "nav-hands": "hands", "nav-jobs": "jobs", "nav-sites": "sites", "nav-pc": "pc", "nav-studio": "studio", "nav-solar": "solar", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",
   "reasoning-select": "reasoning", "nav-diagnostics": "readiness", "nav-updates": "updates",
@@ -54,7 +59,7 @@ const MARKS = Object.freeze({
   watch_recording: "recording", write_file: "write",
 });
 /** The entity's own mark, or "" for its kind's. */
-export const olympusMark = ({ ref }) => MARKS[ref.app?.target ?? ref.tool?.runner] ?? (ref.kind === "folder" ? "folders" : ref.checks ? "checker" : "");
+export const olympusMark = ({ ref }) => MARKS[ref.app?.target ?? ref.tool?.runner] ?? (ref.app?.target?.startsWith("nav-addon-") ? "addons" : null) ?? (ref.kind === "folder" ? "folders" : ref.checks ? "checker" : "");
 
 /** Orbs drawn at once. The stationary list always holds every match. */
 export const OLYMPUS_MAX_ORBS = 48;

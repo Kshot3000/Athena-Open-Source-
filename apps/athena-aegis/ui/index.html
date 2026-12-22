@@ -28,6 +28,8 @@
 <link rel="stylesheet" href="./graph.css">
 <link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./jobs.css">
+<link rel="stylesheet" href="./workshop.css">
+<link rel="stylesheet" href="./home.css">
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./places.css">
 <link rel="stylesheet" href="./body.css">
@@ -38,6 +40,7 @@
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./meeting.css">
+<link rel="stylesheet" href="./translate.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./privacy.css">
@@ -182,11 +185,16 @@
       <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
       <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
       <button type="button" id="nav-sites" class="sidebar-link" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span> Websites</button>
+      <button type="button" id="nav-workshop" class="sidebar-link" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span> Workshop</button>
+      <button type="button" id="nav-home" class="sidebar-link" aria-haspopup="dialog" aria-controls="home"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-home.svg)" aria-hidden="true"></span> Home</button>
+      <button type="button" id="nav-links" class="sidebar-link" aria-haspopup="dialog" aria-controls="links"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-links.svg)" aria-hidden="true"></span> Connections</button>
+      <button type="button" id="nav-addons" class="sidebar-link" aria-haspopup="dialog" aria-controls="addons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-addons.svg)" aria-hidden="true"></span> Add-ons</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
       <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
       <button type="button" id="nav-wiki" class="sidebar-link" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span> Wikipedia</button>
+      <button type="button" id="nav-translate" class="sidebar-link" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span> Translator</button>
       <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
@@ -324,6 +332,70 @@
     <ol class="jobs-list" data-jobs="list"></ol>
   </section>
   <div class="jobs-body" data-jobs="body" tabindex="-1" role="region" aria-label="This job"></div>
+</dialog>
+<dialog id="workshop" class="pulse jobs" aria-labelledby="workshop-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-shop="back" aria-label="Back to everything she built">‹</button>
+    <h2 id="workshop-title">Workshop</h2>
+    <form class="pulse-form" data-shop="form">
+      <label class="sr-only" for="workshop-topic">What should she build?</label>
+      <input id="workshop-topic" data-shop="topic" maxlength="2000" autocomplete="off" enterkeyhint="go" placeholder="An app, a game or a script">
+      <label class="sr-only" for="workshop-kind">What kind</label>
+      <select id="workshop-kind" data-shop="kind"><option value="app">App</option><option value="python">Python script</option><option value="javascript">JavaScript script</option></select>
+      <button type="submit">Build it</button>
+    </form>
+    <button type="button" class="pulse-close" data-shop="close" aria-label="Close the workshop">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="What she built">
+    <p data-shop="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-shop="list"></ol>
+  </section>
+  <div class="jobs-body" data-shop="body" tabindex="-1" role="region" aria-label="This one"></div>
+</dialog>
+<dialog id="addons" class="pulse jobs" aria-labelledby="addons-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-addons="back" aria-label="Back to all add-ons">‹</button>
+    <h2 id="addons-title">Add-ons</h2>
+    <form class="pulse-form" data-addons="form">
+      <label class="sr-only" for="addons-topic">Paste the address of an add-on</label>
+      <input id="addons-topic" data-addons="topic" maxlength="1000" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Paste the address of an add-on">
+      <button type="submit">Add</button>
+    </form>
+    <button type="button" class="pulse-close" data-addons="close" aria-label="Close add-ons">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Your add-ons">
+    <p data-addons="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-addons="list"></ol>
+    <p class="sites-forget"><button type="button" data-addons="new">Find more</button></p>
+    <input type="file" data-addons="file" accept=".html,.htm,.md,text/html,text/markdown" hidden aria-label="Add-on file">
+  </section>
+  <div class="jobs-body" data-addons="body" tabindex="-1" role="region" aria-label="This add-on"></div>
+</dialog>
+<dialog id="home" class="pulse jobs home-view" aria-labelledby="home-title">
+  <header class="pulse-bar">
+    <h2 id="home-title">Home</h2>
+    <button type="button" class="pulse-close" data-home="close" aria-label="Close your home">×</button>
+  </header>
+  <p data-home="status" role="status" aria-live="polite"></p>
+  <div class="jobs-body" data-home="body" tabindex="-1" role="region" aria-label="Your home"></div>
+</dialog>
+<dialog id="links" class="pulse jobs" aria-labelledby="links-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-links="back" aria-label="Back to all connections">‹</button>
+    <h2 id="links-title">Connections</h2>
+    <form class="pulse-form" data-links="form">
+      <label class="sr-only" for="links-topic">Paste an address, a command or a settings block</label>
+      <input id="links-topic" data-links="topic" maxlength="20000" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Paste an address, a command or its settings">
+      <button type="submit">Add</button>
+    </form>
+    <button type="button" class="pulse-close" data-links="close" aria-label="Close connections">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Your connections">
+    <p data-links="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-links="list"></ol>
+    <p class="sites-forget"><button type="button" data-links="new">Add another</button></p>
+  </section>
+  <div class="jobs-body" data-links="body" tabindex="-1" role="region" aria-label="This connection"></div>
 </dialog>
 <dialog id="sites" class="pulse jobs" aria-labelledby="sites-title">
   <header class="pulse-bar">
@@ -948,10 +1020,10 @@
     <p id="share-status" class="memory-hint" role="status"></p>
   </section>
   <h3 class="memory-subhead">Reminders</h3>
-  <p class="memory-hint">Say <strong>remind me to</strong> … with a time, such as “at 3pm”, “tomorrow” or “in 20 minutes”. Athena speaks up when one comes due while the app is open; one that falls due while it is closed is shown when you next open it.</p>
+  <p class="memory-hint">Say <strong>remind me to</strong> … with a time, such as “at 3pm”, “tomorrow” or “in 20 minutes”. Athena speaks up when one comes due.</p>
   <ul id="reminder-list" class="memory-list" aria-label="Reminders"></ul>
   <p id="reminder-empty">No reminders set.</p>
-  <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due while Athena is in the background</label>
+  <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due and I am not in Athena</label>
   <p id="reminder-notices-hint" class="memory-hint">Off: reminders appear in the chat while Athena is open.</p>
   <label class="memory-keep"><input type="checkbox" id="keep-conversations"> Keep conversations on this device between launches</label>
   <p id="memory-keep-hint" class="memory-hint">Off: conversations are cleared when the app closes.</p>
@@ -1058,6 +1130,32 @@
   </ul>
   <p>Your camera picture is read on this device and dropped at once. It is never saved or sent. Hands can move and open things, but they can never approve anything.</p>
   <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" data-hands="start" autofocus>Turn on camera</button></div>
+</dialog>
+<dialog id="translate" class="pulse translate" aria-labelledby="translate-title">
+  <header class="pulse-bar">
+    <h2 id="translate-title" tabindex="-1" data-translate="title">Translator</h2>
+    <div class="translate-tools"><button type="button" data-translate="turn" aria-pressed="false">Face to face</button><button type="button" data-translate="aloud" aria-pressed="true">Voice on</button></div>
+    <button type="button" class="pulse-close" data-translate="close" aria-label="Close the translator">×</button>
+  </header>
+  <canvas class="translate-light" data-translate="light" aria-hidden="true"></canvas>
+  <p class="translate-hint">Two people talk. I say each one in the other's language.</p>
+  <div class="translate-sides">
+    <section class="translate-side" data-side="0" aria-label="Your language">
+      <div class="translate-head"><label class="sr-only" for="translate-language-0">Your language</label><select id="translate-language-0" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small></div>
+      <ol class="translate-log" data-part="log" aria-live="polite"></ol>
+      <div class="translate-foot"><button type="button" data-part="speak" aria-pressed="false">Speak</button><span data-part="state"></span></div>
+    </section>
+    <section class="translate-side" data-side="1" aria-label="Their language">
+      <div class="translate-head"><label class="sr-only" for="translate-language-1">Their language</label><select id="translate-language-1" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small></div>
+      <ol class="translate-log" data-part="log" aria-live="polite"></ol>
+      <div class="translate-foot"><button type="button" data-part="speak" aria-pressed="false">Speak</button><span data-part="state"></span></div>
+    </section>
+  </div>
+  <p class="translate-status"><span data-translate="status" role="status" aria-live="polite"></span><button type="button" data-translate="get" hidden>Go to Downloads</button></p>
+  <div class="translate-controls">
+    <div class="pulse-tools"><button type="button" class="translate-start" data-translate="start" aria-pressed="false">Start listening</button><button type="button" data-translate="save" hidden>Save as Word</button><button type="button" data-translate="clear" hidden>Clear</button></div>
+    <form class="translate-type" data-translate="form"><label class="sr-only" for="translate-as">Typed language</label><select id="translate-as" data-translate="typeas"></select><label class="sr-only" for="translate-words">Words to translate</label><input id="translate-words" data-translate="type" maxlength="1200" autocomplete="off" enterkeyhint="go" placeholder="Or type it here"><button type="submit">Translate</button></form>
+  </div>
 </dialog>
 <dialog id="meeting" class="pulse meeting" aria-labelledby="meeting-title">
   <header class="pulse-bar">

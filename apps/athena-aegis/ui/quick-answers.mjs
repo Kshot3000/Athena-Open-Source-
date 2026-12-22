@@ -3,6 +3,26 @@
 // conversions. Pure logic; every function takes `now`. Anything this file is
 // not sure about returns null and goes to Athena as usual.
 
+import { aboutApp, nextFact, nextJoke, parseFactRequest, parseJokeRequest } from "./jokes.mjs";
+// The model spells letter by letter badly. These are the words people ask
+// about; a near miss ("neccessary") finds the right one, any other word goes
+// to Athena, because echoing a typo back would be worse.
+const TRICKY = `absence accommodate accidentally achieve acknowledge acquire acquaintance address aisle amateur apparent appreciate argument assassinate beautiful because beginning believe bouquet broccoli bureaucracy business calendar camouflage cemetery changeable chauffeur colleague colonel column commitment committee conscience conscientious conscious convenient criticism definitely diarrhea dilemma disappear disappoint discipline ecstasy eighth embarrass entrepreneur environment exaggerate exhilarate existence familiar february fiery foreign fourth fulfill gauge genius government grammar grateful guarantee guard handkerchief harass height hierarchy hygiene immediately independent indispensable inoculate intelligence jewelry judgment knowledge leisure liaison library license lieutenant lightning maintenance maneuver mayonnaise medieval millennium miniature miscellaneous mischievous misspell mississippi mortgage necessary neighbor niece noticeable occasion occasionally occurred occurrence onomatopoeia parallel parliament pastime perseverance phenomenon pneumonia possession potatoes prejudice privilege pronunciation psychology publicly queue questionnaire receipt receive recommend rehearsal relevant restaurant rhythm sandwich schedule scissors seize separate sergeant silhouette sincerely supersede surprise temperature tomatoes tomorrow tongue twelfth tyranny unfortunately until vacuum vegetable villain wednesday weird wholly yacht zucchini`.split(" ");
+const FIRST = new Set(TRICKY.map(word => word[0]));
+function apart(a, b) {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) row = row.reduce((next, up, j) => (next.push(j ? Math.min(up + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : i), next), []);
+  return row[b.length];
+}
+function spelling(text) {
+  const said = /^(?:how (?:do|would) (?:you|i|u) spell|how(?:'s| is)|spell|what(?:'s| is) the (?:right |correct )?spelling (?:of|for))(?: out)?(?: the word)? "?([a-z'-]{4,18})"?( spelled| spelt)?$/i.exec(tidy(text));
+  if (!said || /^how(?:'s| is)/i.test(tidy(text)) && !said[2] || !FIRST.has(said[1][0].toLowerCase())) return null;
+  const asked = said[1].toLowerCase(), best = TRICKY.map(word => [apart(asked, word), word]).sort((a, b) => a[0] - b[0]);
+  const [far, word] = best[0];
+  if (far > (asked.length > 7 ? 2 : asked.length > 5 ? 1 : 0) || far && best[1][0] === far) return null;
+  const name = /^(?:february|wednesday|mississippi)$/.test(word) ? word[0].toUpperCase() + word.slice(1) : word;
+  return `${name[0].toUpperCase()}${name.slice(1)}: ${word.toUpperCase().replace(/[^A-Z]/g, " ").split("").join("-").replace(/- -/g, " ")}.`;
+}
 const LEAD = /^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]? )?(?:(?:can|could|would) you )?(?:please )?(?:tell me |quick question[:,]? )?/i;
 const tidy = text => String(text ?? "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim().replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|athena|for me)$/i, "").trim();
 
@@ -159,6 +179,12 @@ function units(ask) {
 export function parseQuickRequest(text, now = new Date()) {
   if (/[\n\r]/.test(String(text ?? "").trim()) || String(text ?? "").length > 120) return null;
   const ask = tidy(text);
+  if (parseJokeRequest(text)) return { answer: nextJoke(), source: "" };
+  if (parseFactRequest(text)) return { answer: nextFact(), source: "" };
+  const word = spelling(text);
+  if (word) return { answer: word, source: "" };
+  const own = aboutApp(text);
+  if (own) return { answer: own, source: "" };
   const answer = ask && (clock(ask, now) ?? sums(ask) ?? units(ask));
   return answer ? { answer } : null;
 }

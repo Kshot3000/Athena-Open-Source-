@@ -21,6 +21,26 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-sites"
   },
   {
+    "name": "Workshop",
+    "description": "Describe an app, a game or a script and she builds it, tests it and fixes it here",
+    "target": "nav-workshop"
+  },
+  {
+    "name": "Home",
+    "description": "Lights, heating, locks and more through your own Home Assistant",
+    "target": "nav-home"
+  },
+  {
+    "name": "Connections",
+    "description": "Link her to your other tools through MCP and she works in them, with your yes before changes",
+    "target": "nav-links"
+  },
+  {
+    "name": "Add-ons",
+    "description": "Screens and skills other people made for her, each in a closed box",
+    "target": "nav-addons"
+  },
+  {
     "name": "World",
     "description": "See live events on the globe and hear a briefing",
     "target": "nav-world"
@@ -79,6 +99,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Meeting notes",
     "description": "Write down what is said, with decisions and things to do",
     "target": "nav-meeting"
+  },
+  {
+    "name": "Translator",
+    "description": "Two people talk, and each hears the other in their own language",
+    "target": "nav-translate"
   },
   {
     "name": "Lessons",

@@ -103,7 +103,7 @@ test("a refused note or reminder never reaches chat history, titles or speech",(
   const state={memory:[],reminders:[],voice:{autoSpeak:false}};
   const el={prompt:{value:"my pin is 4821"}};
   const thread={messages:[],title:"New conversation"};
-  const api=bind({state,el,planRemember,planReminder,screenInput,stopSpeech(){},renderAll(){},info(){}},
+  const api=bind({state,el,planRemember,planReminder,screenInput,reminderReach:()=>"",stopSpeech(){},renderAll(){},info(){}},
     section("function rejectLocalCommand(","function deliverDueReminders(")+
     "return {handleMemoryCommand,handleReminderCommand}");
   const text=el.prompt.value;

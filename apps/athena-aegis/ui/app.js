@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -41,7 +41,7 @@ import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
-import { noticeSchedule, noticeHint, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
+import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
@@ -96,6 +96,8 @@ import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
 import { createMeeting } from "./meeting-view.mjs";
+import { parseTranslateRequest } from "./translate-source.mjs";
+import { createTranslator } from "./translate-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
@@ -104,6 +106,19 @@ import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from 
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
 import { createSitesView } from "./sites-view.mjs";
+import { WORKSHOP_STORAGE_KEY, decodeWorkshop, encodeWorkshop, kindOfBlock, parseWorkshopRequest } from "./workshop.mjs";
+import { createTester } from "./workshop-sandbox.mjs";
+import { createWorkshop, workshopReply } from "./workshop-runner.mjs";
+import { createWorkshopView } from "./workshop-view.mjs";
+import { CONNECT_STORAGE_KEY, decodeChoices, encodeChoices, parseConnectionRequest } from "./connections.mjs";
+import { connectionReply, createConnectionRunner } from "./connection-runner.mjs";
+import { createConnectionsView } from "./connections-view.mjs";
+import { createHome } from "./home-control.mjs";
+import { createHomeView } from "./home-view.mjs";
+import { parseHomeRequest } from "./home.mjs";
+import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
+import { createAddons } from "./addon-runner.mjs";
+import { createAddonsView } from "./addons-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
@@ -173,7 +188,7 @@ const state = {
   declinedProposals:new Set(),
   reminders:initialReminders.reminders,
   tasks:initialTasks.tasks,
-  reminderNotices:loadNoticeSetting(),noticesScheduled:null,noticesPermission:null,
+  reminderNotices:loadNoticeSetting(),noticesScheduled:null,noticesPermission:null,noticesClosed:false,
   keepConversations:keepConversationsEnabled(),
   historyProblem:null,
   // Chats too large to save at all, and the ones the owner chose to
@@ -511,6 +526,10 @@ function renderMessages(){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Studio · on this device";heading.append(tag);
     }
+    if(m.source==="translate"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Translator · on this device";heading.append(tag);
+    }
     if(m.source==="meeting"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Meeting notes · on this device";heading.append(tag);
@@ -526,6 +545,22 @@ function renderMessages(){
     if(m.source==="job"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Long job · on this device";heading.append(tag);
+    }
+    if(m.source==="connection"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent=m.connection?`Connection · ${m.connection}`:"Connections";heading.append(tag);
+    }
+    if(m.source==="home"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Your home";heading.append(tag);
+    }
+    if(m.source==="addon"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Add-ons · on this device";heading.append(tag);
+    }
+    if(m.source==="workshop"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Workshop · on this device";heading.append(tag);
     }
     if(m.source==="site"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -553,7 +588,7 @@ function renderMessages(){
     // createElement/textContent only (ui/markdown.mjs); user text stays
     // literal. Nothing is ever interpreted as HTML.
     if(m.role==="user") text.textContent=m.content;
-    else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText}));}
+    else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText,onRun:runBlock}));}
     right.append(heading);
     if(m.photo){
       const image=document.createElement("img");image.src=m.photo.url;image.className="message-photo";image.alt="Your photo: "+m.photo.name;
@@ -1321,7 +1356,7 @@ function stopTalking(){
 // How the microphone should be open right now, or null for closed.
 function earMode(){
   // Her recorded lines are short and can hold her own name.
-  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening)return null;
+  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening||translator.listening)return null;
   const byName=state.wake&&state.wakeReady&&!(document.hidden&&platform==="android")?"name":null;
   if(!talking())return byName;
   if(speakingAloud())return "over";
@@ -1941,25 +1976,27 @@ const share=createMemoryShare({
 });
 function persistReminders(){
   if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
-  syncReminderNotices();
+  const synced=syncReminderNotices();
   renderMemory();renderGreeting();
+  return synced;
 }
 // ATHENA-NOTICE-1: hand the native side the schedule of open reminders
-// when the owner opted in; an empty list cancels any pending notice.
+// while the switch is on; an empty list cancels any pending notice.
 function syncReminderNotices(){
-  if(!nativeAvailable())return;
+  if(!nativeAvailable())return Promise.resolve();
   const notices=noticeSchedule(state.reminders,{enabled:state.reminderNotices,now:new Date()});
   // The opt-in is recorded natively first: the schedule command alone
   // never turns notices on.
-  setReminderNoticesEnabled(state.reminderNotices)
+  return setReminderNoticesEnabled(state.reminderNotices)
     .then(()=>scheduleReminderNotices(notices))
-    .then(outcome=>{state.noticesScheduled=state.reminderNotices&&outcome?outcome.scheduled:null;state.noticesPermission=state.reminderNotices&&outcome?outcome.permission:null;renderNoticeHint();})
-    .catch(()=>{state.noticesScheduled=null;state.noticesPermission=null;if(state.reminderNotices)info("Athena could not schedule system notifications. Reminders still appear in the chat.");});
+    .then(outcome=>{state.noticesScheduled=state.reminderNotices&&outcome?outcome.scheduled:null;state.noticesPermission=state.reminderNotices&&outcome?outcome.permission:null;state.noticesClosed=!!(state.reminderNotices&&outcome?.whenClosed);renderNoticeHint();})
+    .catch(()=>{state.noticesScheduled=null;state.noticesPermission=null;state.noticesClosed=false;if(state.reminderNotices)info("Athena could not schedule system notifications. Reminders still appear in the chat.");});
 }
+const reminderReach=()=>whenLabel({enabled:state.reminderNotices,permission:state.noticesPermission,whenClosed:state.noticesClosed});
 function renderNoticeHint(){
   $("reminder-notices").checked=state.reminderNotices;
   $("reminder-notices").disabled=!nativeAvailable();
-  $("reminder-notices-hint").textContent=noticeHint({enabled:state.reminderNotices,native:nativeAvailable(),scheduled:state.noticesScheduled,permission:state.noticesPermission});
+  $("reminder-notices-hint").textContent=noticeHint({enabled:state.reminderNotices,native:nativeAvailable(),scheduled:state.noticesScheduled,permission:state.noticesPermission,whenClosed:state.noticesClosed});
 }
 // COMPOSER-DRAFT-PERSIST-1: the composer is the live draft. Every code
 // path that changes it (typing, suggestions, dialogs, the clear button)
@@ -2077,8 +2114,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 }
 // RELIABLE-1: the time, dates, sums and conversions have one right answer,
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
-function handleQuickRequest({answer},content,t,options={}){
-  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),source:"exact"};
+function handleQuickRequest({answer,source="exact"},content,t,options={}){
+  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})};
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -2090,10 +2127,10 @@ function handleQuickRequest({answer},content,t,options={}){
 // ATHENA-PROACTIVE-1: reminder commands are answered by the app's own
 // reminder store with the exact time it understood, never by Qwen.
 function handleReminderCommand(command,content,t,options={}){
-  const mode="athena",now=new Date();
+  const mode="athena",now=new Date(),reach=reminderReach();
   let reply;
   if(command.action==="set"){
-    const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now});
+    const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach});
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
     state.reminders=plan.reminders;reply=plan.reply;
   }else if(command.action==="cancel"){
@@ -2107,7 +2144,13 @@ function handleReminderCommand(command,content,t,options={}){
   t.messages.push(message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
-  persistReminders();persistConversations();
+  // The first one may bring up the phone's own question about notices: put
+  // right what she said once it is answered.
+  void persistReminders().then(()=>{
+    if(command.action!=="set"||reminderReach()===reach)return;
+    message.content=message.content.replace(reach,reminderReach());persistConversations();renderAll();
+  });
+  persistConversations();
   if(state.voice.autoSpeak||talking()) startSpeechStream(message);
   renderAll();scrollToLatest();
 }
@@ -2303,8 +2346,8 @@ const storedJobs=loadJobs();
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
   waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
-  ask:(prompt,{level})=>{
-    const turn=chatWithQwenStream("athena",[{role:"user",content:prompt}],level,()=>{},{continuity:{moment:momentLabel(new Date())}}).then(answer=>answer.content);
+  ask:(prompt,{level,long=false,onEvent=()=>{}})=>{
+    const turn=chatWithQwenStream("athena",[{role:"user",content:prompt}],level,onEvent,long?{long}:{continuity:{moment:momentLabel(new Date())}}).then(answer=>answer.content);
     const settled=turn.catch(()=>{}).then(()=>{if(jobThinking===settled)jobThinking=null;});
     jobThinking=settled;
     return turn;
@@ -2396,6 +2439,135 @@ const sitesView=createSitesView($("sites"),{
   runner:()=>siteRunner,available:()=>nativeAvailable()&&platform!=="android",copy:copyText,
   show:()=>{void siteCall("show").catch(()=>{});},forget:()=>siteCall("close",{forget:true}),
 });
+// WORKSHOP-1: she writes a small app or script, runs it in a sandbox with no
+// internet and no files, and fixes what breaks (docs/WORKSHOP.md).
+let storedShop=[];try{storedShop=decodeWorkshop(deviceStorage()?.getItem(WORKSHOP_STORAGE_KEY));}catch{}
+const workshop=createWorkshop({
+  idle:jobHost.idle,waiting:jobHost.waiting,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,tester:createTester(),
+  ask:(prompt,{onText})=>{let text="";return jobHost.ask(prompt,{level:"off",long:true,onEvent:event=>{if(event.kind==="delta")text+=event.text;else if(event.kind==="reset")text="";else return;onText(text);}});},
+  // Bytes of code that fit beside the request and room for the answer.
+  room:()=>{const all=state.model.context_tokens||4096;return Math.min(36000,(all-Math.min(4096,Math.max(768,all*3/8))-764)*3);},
+  save:projects=>{try{deviceStorage()?.setItem(WORKSHOP_STORAGE_KEY,encodeWorkshop(projects));}catch{info("This device would not save what she built. Save it as a file to keep it.");}},
+  changed:()=>{workshopView.render();olympus.sync();},typed:project=>workshopView.typed(project),
+  finished:async(project,change)=>{
+    while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+    const t=current();if(!t)return;
+    const message={role:"assistant",content:workshopReply(project,change),mode:"athena",ts:new Date(),source:"workshop"};
+    t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(project.name);
+    persistConversations();renderAll();scrollToLatest();
+    if(!workshopView.isOpen&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
+  },
+},storedShop);
+const workshopView=createWorkshopView($("workshop"),{shop:()=>workshop,available:()=>state.model.state==="ready",save:saveMadeFile});
+$("nav-workshop").addEventListener("click",()=>{closeMenu();workshopView.open();});
+/** A code block in an answer gets a Run button when the Workshop can run it. */
+function runBlock(code,lang){
+  const kind=kindOfBlock(lang,code);
+  return kind&&!childHere?()=>{const asked=current()?.messages.findLast(message=>message.role==="user")?.content??"";workshopView.open(workshop.adopt(kind,code,asked).id);}:null;
+}
+function handleWorkshopRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  if(request.action==="open")workshopView.open();else workshopView.begin(request.kind,request.ask);
+  const message={role:"assistant",content:request.action==="open"?"The Workshop is open.":"I am building it in the Workshop. I will try it out and fix what breaks before I call it done.",mode:"athena",ts:new Date(),source:"workshop"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  return true;
+}
+// CONNECT-1: other tools through MCP. The programs, addresses and keys stay on
+// the native side; what may happen without a yes is settled in connections.mjs.
+let linkChoices={};try{linkChoices=decodeChoices(deviceStorage()?.getItem(CONNECT_STORAGE_KEY));}catch{}
+const linkRunner=createConnectionRunner({
+  idle:jobHost.idle,waiting:jobHost.waiting,ask:(prompt,level)=>jobHost.ask(prompt,level),cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,room:jobHost.room,id:identity,
+  native:(what,args)=>connectionCall(what,args),today:()=>new Intl.DateTimeFormat("en",{dateStyle:"full"}).format(new Date())+`, ${new Date().toLocaleDateString("sv")}`,
+  choices:()=>linkChoices,keepChoices:next=>{linkChoices=next;try{deviceStorage()?.setItem(CONNECT_STORAGE_KEY,encodeChoices(next));}catch{info("This device would not save that choice. It lasts until the app closes.");}},
+  changed:()=>{linksView.render();olympus.sync();},needs:task=>{linksView.open(task.connection);},
+  finished:async task=>{
+    while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+    const t=current();if(!t)return;
+    const name=linkRunner.find(task.connection)?.name??"that connection",message={role:"assistant",content:connectionReply(task,name),mode:"athena",ts:new Date(),source:"connection",connection:name};
+    t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(task.task);
+    persistConversations();renderAll();scrollToLatest();
+    if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  },
+});
+const linksView=createConnectionsView($("links"),{runner:()=>linkRunner,available:nativeAvailable,programs:()=>platform!=="android",ready:()=>state.model.state==="ready"});
+$("nav-links").addEventListener("click",()=>{closeMenu();linksView.open();});
+if(nativeAvailable())void linkRunner.refresh().catch(()=>{});
+function handleConnectionRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  const refused=request.action==="open"?"":linkRunner.start(request.connection,request.task);
+  if(request.action==="open")linksView.open();
+  const name=linkRunner.find(request.connection)?.name,message={role:"assistant",content:refused||(name?`I am on it in ${name}. I will ask before I change anything there.`:"Your connections are open."),mode:"athena",ts:new Date(),source:"connection",connection:name};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
+}
+// HOME-1: lights, heating and locks through the owner's own Home Assistant.
+const home=createHome({native:homeCall,wait:jobHost.wait,changed:()=>homeView.render(),needs:()=>{if(!homeView.isOpen)homeView.open();}});
+const homeView=createHomeView($("home"),{home:()=>home,available:nativeAvailable});
+$("nav-home").addEventListener("click",()=>{closeMenu();homeView.open();});
+if(nativeAvailable()&&!childHere)void home.start().catch(()=>{});
+const homeRequest=text=>parseHomeRequest(text,home.things,home.status.linked);
+function handleHomeRequest(request,content,t,options={}){
+  const message={role:"assistant",content:request.action==="open"?"Your home is open.":request.action==="link"?"I am not linked to your home yet. I opened Home, where you can link your Home Assistant.":"One moment…",mode:"athena",ts:new Date(),source:"home"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  const speak=()=>{if(state.voice.autoSpeak||talking())startSpeechStream(message);};
+  if(["open","link"].includes(request.action)){homeView.open();speak();return true;}
+  void home.carryOut(request).then(answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();scrollToLatest();speak();});
+  return true;
+}
+// ADDON-1: screens and skills other people made. A screen runs in the
+// Workshop's closed box; what it may ask for is settled in addon-runner.mjs.
+let storedAddons=[];try{storedAddons=decodeAddons(deviceStorage()?.getItem(ADDON_STORAGE_KEY));}catch{}
+const addons=createAddons({
+  idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,fetch:addonFetch,
+  bundled:async file=>{const found=await fetch(`./addons/${file}`);if(!found.ok)throw new Error("That add-on is not in this copy of Athena.");return found.text();},
+  reserved:()=>READY_TOOLS.map(tool=>tool.name),
+  save:list=>{try{deviceStorage()?.setItem(ADDON_STORAGE_KEY,encodeAddons(list));}catch{throw new Error("This device has no room to keep that.");}},
+  changed:()=>{syncAddonButtons();addonsView.render();olympus.refresh();olympus.sync();},
+},storedAddons);
+const addonsView=createAddonsView($("addons"),{addons:()=>addons,save:saveMadeFile,useSkill:useAddonSkill});
+$("nav-addons").addEventListener("click",()=>{closeMenu();addonsView.open();});
+/** Every added screen has its own light in the Constellation, opened by a button like the others. */
+const addonButton=id=>`nav-addon-${id}`;
+function syncAddonButtons(){
+  const wanted=new Set(addons.installed.map(addon=>addonButton(addon.id)));
+  for(const node of document.querySelectorAll('[id^="nav-addon-"]'))if(!wanted.has(node.id))node.remove();
+  for(const addon of addons.installed){
+    if($(addonButton(addon.id)))continue;
+    const node=document.createElement("button"),glyph=document.createElement("span");
+    node.type="button";node.id=addonButton(addon.id);node.className="sidebar-link";node.setAttribute("aria-haspopup","dialog");node.setAttribute("aria-controls","addons");
+    glyph.className="oly-glyph";glyph.style.setProperty("--icon","url(./assets/olympus/app-addons.svg)");glyph.setAttribute("aria-hidden","true");
+    node.append(glyph,` ${addon.name}`);node.addEventListener("click",()=>{closeMenu();addonsView.open(addon.id);});
+    $("nav-addons").after(node);
+  }
+}
+/** Puts a skill in the Ask bar, in full, so the owner sees what is sent. */
+function useAddonSkill(addon,text){
+  if(state.busy||state.pendingSend||state.editing)return"Stop the current answer first.";
+  el.prompt.value=skillDraft(addon,text);scheduleDraftSave();renderComposer();
+  if(text)void sendMessage();else{info(`${addon.name} is in the Ask bar. Add your text below it and send.`);el.prompt.focus();}
+  return"";
+}
+function handleAddonRequest(request,content,t,options={}){
+  const addon=addons.find(request.id);
+  if(request.action==="use"){el.prompt.value="";const refused=useAddonSkill(addon,request.text);if(refused)info(refused);return true;}
+  addonsView.open(addon?.id);
+  const message={role:"assistant",content:addon?`${addon.name} is open.`:"Your add-ons are open.",mode:"athena",ts:new Date(),source:"addon"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
+}
 $("nav-sites").hidden=platform==="android";
 $("nav-sites").addEventListener("click",()=>{closeMenu();sitesView.open();});
 function handleSiteRequest(request,content,t,options={}){
@@ -2932,7 +3104,7 @@ function handleStudioRequest(request,content,t,options={}){
 // stays open between sentences; Talk and her name wait until it is closed.
 const meeting=createMeeting($("meeting"),$("meeting-badge"),{
   storage:deviceStorage,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
-  cannotHear:()=>!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first."
+  cannotHear:()=>translator.listening?"Stop the translator first. It is using the microphone.":!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first."
     :!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   // Echo removal would also take out people heard over the loudspeakers.
   openEar(on){
@@ -2991,6 +3163,33 @@ function handleLessonRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   return true;
+}
+// TRANSLATE-1: Athena between two people who speak different languages. She
+// says each line in her own voice, through a player of its own.
+let translateLang="en",translateStop=0;
+const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang})});
+const translator=createTranslator($("translate"),{
+  storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
+  languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:on=>nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),
+  cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
+  openEar(on){const translateEar=createEar(on,{button:"Start listening"});void translateEar.open("name");return translateEar;},
+  quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),
+  async speak(parts,lang){
+    const mine=++translateStop,chunks=parts.map((text,index)=>({text,index}));translateLang=lang;
+    for(let i=0;i<chunks.length&&mine===translateStop;i++)if(!await translatePlayer.speakChunk(chunks,i))return;
+  },
+  hush(){translateStop++;translatePlayer.stop();},voiceLevel:()=>mouthOpenness(translatePlayer.sound().rms),
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  downloads(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});},
+  screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),save:saveMadeFile,
+});
+$("nav-translate").addEventListener("click",()=>{closeMenu();translator.open();});
+function handleTranslateRequest(request,content,t,options={}){
+  const [mine,theirs]=translator.open(request);
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:`The translator is open for ${mine} and ${theirs}. Press Start listening, then just talk.`,mode:"athena",ts:new Date(),source:"translate"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
 }
 // HANDS-1: turn, zoom and open things with bare hands. The camera waits for
 // "Turn on camera", and a request in chat only brings that question up.
@@ -3201,6 +3400,9 @@ async function sendMessage(options={}){
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
+  // What the home's own things are called decides, so nothing else is caught.
+  const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(content):null;
+  if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(content):null;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(content):null;
@@ -3229,6 +3431,10 @@ async function sendMessage(options={}){
   // A report on an attached document is written from it, not from the web.
   const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
+  const addonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAddonRequest(content,addons.installed):null;
+  if(addonRequest){const dt=current();if(dt&&handleAddonRequest(addonRequest,content,dt,options))return;}
+  const linkRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?parseConnectionRequest(content,linkRunner.connections):null;
+  if(linkRequest&&(linkRequest.action==="open"||state.model.state==="ready")){const lt=current();if(lt&&handleConnectionRequest(linkRequest,content,lt,options))return;}
   const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(content):null;
   if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
   const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(asked):null;
@@ -3249,7 +3455,11 @@ async function sendMessage(options={}){
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(content):null;
   if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
+  const workshopRequest=!studioRequest&&!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkshopRequest(content):null;
+  if(workshopRequest&&(workshopRequest.action==="open"||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const wt=current();if(wt&&handleWorkshopRequest(workshopRequest,content,wt,options))return;}
   const meetingRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMeetingRequest(content,{any:meeting.any,live:meeting.live}):null;
+  const translateRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseTranslateRequest(content):null;
+  if(translateRequest){const lt=current();if(lt){handleTranslateRequest(translateRequest,content,lt,options);return;}}
   if(meetingRequest&&(!meetingRequest.ask||state.model.state==="ready"&&!state.recapping)){const gt=current();if(gt){handleMeetingRequest(meetingRequest,content,gt,options);return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
@@ -3704,9 +3914,9 @@ if(childHere){
 }
 function closedToChild(content){
   const asked=plainView(content);
-  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest].some(parse=>parse(content))
+  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
     ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseMeetingRequest(content,{any:false,live:false})||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
@@ -3838,7 +4048,7 @@ const olympus=createOlympus($("olympus"),{
   sources:()=>({
     folders:state.shared,threads:state.threads,permissions:state.toolPermissions,helpers:teamOf(jobRunner.working),
     tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
-    apps:READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden),
+    apps:[...addons.installed.map(addon=>({name:addon.name,description:addon.about,target:addonButton(addon.id)})),...READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden)],
     notes:state.memory,
     reminders:state.reminders.map(({text,due})=>({text,when:dueLabel(new Date(due),new Date())})),
   }),
@@ -3855,6 +4065,7 @@ const olympus=createOlympus($("olympus"),{
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
+syncAddonButtons();
 syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();};
 const library=$("tool-library-dialog");
 const readyList=$("tool-library-ready");

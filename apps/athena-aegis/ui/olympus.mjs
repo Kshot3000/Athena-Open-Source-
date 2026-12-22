@@ -566,7 +566,7 @@ export function createOlympus(root, host) {
   // Nothing stands in for her while her stars load: they are what forms her.
   // The painting takes her place only where the device cannot draw them.
   painting.hidden = true;
-  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6, strands: 1500 } : cosmos?.strong ? { stars: 150000, strands: 9000 } : {}).then(made => {
+  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6 } : cosmos?.strong ? { stars: 150000 } : {}).then(made => {
     statue = made;
     marble.hidden = !made;
     painting.hidden = Boolean(made);

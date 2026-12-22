@@ -43,7 +43,7 @@ export function createRoom(root, host) {
       const stream = await window.navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
       if (mine !== turn) { for (const track of stream.getTracks()) track.stop(); return; }
       mineRun.stream = stream; ui.video.srcObject = stream; for (const track of stream.getVideoTracks()) track.onended = () => { if (mine === turn) stop("The camera was disconnected."); };
-      await ui.video.play(); making ??= createStatue(ui.her, host.painting, host.phone ? { stars: 18000, detail: 0.6, strands: 1500 } : {}); statue = await making; if (mine !== turn) return;
+      await ui.video.play(); making ??= createStatue(ui.her, host.painting, host.phone ? { stars: 18000, detail: 0.6 } : {}); statue = await making; if (mine !== turn) return;
       if (!statue || statue.lost) { making = null; stop("This device could not draw her here."); return; }
     } catch (error) { if (mine === turn) stop(TROUBLE[error?.name] ?? "The camera could not start on this device."); return; }
     mineRun.live = true; mineRun.met = window.performance.now(); say(hint()); mark(); ui.words.textContent = "";

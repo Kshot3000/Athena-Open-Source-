@@ -184,7 +184,7 @@ chat | how are you
 chat | who are you
 chat | what can you do
 chat | thank you
-chat | tell me a joke
+quick | tell me a joke
 chat | I'm feeling down today
 chat | write a birthday message for my dad
 chat | write an email to my boss asking for Friday off
@@ -196,7 +196,7 @@ quick | what's 15% of 80
 quick | what is 347 times 29
 quick | convert 5 miles to kilometers
 quick | how many ounces in a cup
-chat | spell necessary
+quick | spell necessary
 chat | what does ubiquitous mean
 chat | how do you say thank you in Japanese
 chat | translate good morning to Spanish
@@ -229,13 +229,13 @@ chat | what would you do if you were me
 chat | I got the job!
 chat | my dog died yesterday
 chat | do you ever get tired
-chat | are you listening to me all the time
-chat | is my data private
+quick | are you listening to me all the time
+quick | is my data private
 chat | proofread this: their going to the store tomorow
 chat | make this sound more professional: hey can u send me the file asap
 chat | what's a synonym for happy
 chat | how do I change a flat tire
-chat | give me a fun fact
+quick | give me a fun fact
 chat | what rhymes with orange
 chat | should I text my ex
 chat | help me plan a birthday party for a 6 year old
@@ -284,6 +284,24 @@ site | compare prices for a cast iron pan on ironworks.com and panhouse.com
 site | book a table for two on opentable.com
 site | fill out the form at library.org
 site | find me the cheapest price for a kettle
+
+# Building things in the Workshop
+workshop | make me a tip calculator app
+workshop | build a memory card game
+workshop | write a python script that renames my photos by date
+workshop | can you create a simple website for my bakery
+workshop | make a tic-tac-toe game
+workshop | code me a unit converter
+
+# Connections to other tools (a named one is proved in connections.test.mjs)
+home | open my smart home
+home | show me my smart home
+connection | open my connections
+connection | show me my connections
+
+# Add-ons (a named one is proved in addons.test.mjs)
+addon | open my add-ons
+addon | show me add-ons
 
 # Lessons she teaches and remembers
 lesson | teach me about black holes
