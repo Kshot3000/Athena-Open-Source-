@@ -48,15 +48,18 @@ pub struct ToolSet {
     pub read: bool,
     pub write: bool,
     pub web: bool,
+    /// SHOW-VIEW-1: opening the app's own views. The renderer runs it.
+    pub view: bool,
 }
 
 impl ToolSet {
-    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web }
+    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web && !self.view }
     pub fn names(self) -> Vec<&'static str> {
         let mut names = Vec::new();
         if self.read { names.extend(["list_folder", "read_file", "search_files", "watch_recording"]); }
         if self.write { names.push("write_file"); }
         if self.web { names.extend(["web_fetch", "get_weather", "show_on_globe"]); }
+        if self.view { names.push("show_view"); }
         names
     }
     pub fn contains(self, name: &str) -> bool { self.names().contains(&name) }
@@ -76,9 +79,10 @@ pub fn tool_schemas(set: ToolSet) -> Value {
                 "path":{"type":"string","description":"Folder path inside a shared folder"}},"required":["path"]}}}));
         tools.push(json!({"type":"function","function":{
             "name":"read_file",
-            "description":"Read a text file inside a folder the owner has shared with you.",
+            "description":"Read a text, PDF or Word (.docx) file inside a folder the owner has shared with you. For a PDF or Word file, give the question so you get the parts that answer it, with page numbers.",
             "parameters":{"type":"object","properties":{
-                "path":{"type":"string","description":"File path inside a shared folder"}},"required":["path"]}}}));
+                "path":{"type":"string","description":"File path inside a shared folder"},
+                "question":{"type":"string","description":"What to find in a PDF or Word file"}},"required":["path"]}}}));
         tools.push(json!({"type":"function","function":{
             "name":"search_files",
             "description":"Find lines containing some text in the text files of a shared folder.",
@@ -125,12 +129,25 @@ pub fn tool_schemas(set: ToolSet) -> Value {
                 "what":{"type":"string","description":"A few words, for example: Tokyo / earthquakes near Tokyo today / what is happening in Chile / world news / follow the space station"}},
                 "required":["what"]}}}));
     }
+    if set.view {
+        // Last 30 days searches public sites, so it goes with web access.
+        let views: Vec<&str> = VIEW_NAMES.into_iter().filter(|name| set.web || *name != "last_30_days").collect();
+        tools.push(json!({"type":"function","function":{
+            "name":"show_view",
+            "description":"Open one of your own views on the owner's screen and get back what it shows. night_sky: the real sky above the owner. molecule: a molecule in 3D. graph: curves and surfaces from a formula. music: the music player. last_30_days: what people posted about a topic this month.",
+            "parameters":{"type":"object","properties":{
+                "view":{"type":"string","enum":views},
+                "subject":{"type":"string","description":"What to show. night_sky: a planet, star, constellation, or \"full moon\"; empty for the whole sky. molecule: its name, such as caffeine. graph: a formula in x, such as 4x - x^2, or z = x^2 - y^2 for a surface. music: play, or empty. last_30_days: the topic."}},
+                "required":["view"]}}}));
+    }
     Value::Array(tools)
 }
 
 /// Every model tool name Athena has ever offered (transcript check).
 /// What one turn may actually call is its ToolSet, checked separately.
-pub const TOOL_NAMES: [&str; 8] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe"];
+pub const TOOL_NAMES: [&str; 9] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe", "show_view"];
+/// The views show_view may name. Same list as VIEWS in ui/view-tool.mjs.
+pub const VIEW_NAMES: [&str; 5] = ["night_sky", "molecule", "graph", "music", "last_30_days"];
 
 /// Credential-shaped names (lowercase). Any matching path component is
 /// refused. Mirrors the sensitive-path denial in ui/tool-layer.mjs.
@@ -312,6 +329,37 @@ pub fn read_file(roots: &[PathBuf], requested: &str) -> Result<ToolOutput, Strin
     withhold_secret_output(ToolOutput { text: out, summary: format!("Read {shown} ({lines} lines)"), target: shown })
 }
 
+/// DOCS-READ-1: a PDF or Word file for the renderer's reader
+/// (ui/document-text.mjs), which takes the text out in a worker and
+/// screens it. Same scope and path checks as every other read.
+#[derive(Serialize, Debug)]
+pub struct DocumentFile {
+    /// The file, base64.
+    pub data: String,
+    /// The path shown to the owner, relative to its shared folder.
+    pub target: String,
+}
+
+pub const MAX_DOCUMENT: u64 = 25 * 1024 * 1024;
+const DOCUMENT_TYPES: [&str; 3] = ["pdf", "docx", "doc"];
+
+pub fn read_document(roots: &[PathBuf], requested: &str) -> Result<DocumentFile, String> {
+    use base64::Engine;
+    screen_read_path(requested)?;
+    let (path, root) = resolve(roots, requested)?;
+    if path.is_dir() { return Err("That path is a folder. Use list_folder for folders.".into()); }
+    if !has_type(&path, &DOCUMENT_TYPES) { return Err("That is not a PDF or Word file.".into()); }
+    let mut raw = Vec::new();
+    fs::File::open(&path).and_then(|file| file.take(MAX_DOCUMENT + 1).read_to_end(&mut raw))
+        .map_err(|_| "Athena could not read that file.".to_string())?;
+    if raw.len() as u64 > MAX_DOCUMENT { return Err("That file is over 25 MB, which is more than Athena can read.".into()); }
+    let target = display(&root, &path);
+    if crate::native_aegis::contains_secret_shape(&target) {
+        return Err("Aegis withheld this content: it carries a credential-shaped value.".into());
+    }
+    Ok(DocumentFile { data: base64::engine::general_purpose::STANDARD.encode(&raw), target })
+}
+
 pub fn search_files(roots: &[PathBuf], query: &str, requested: &str) -> Result<ToolOutput, String> {
     let needle = query.trim().to_lowercase();
     if needle.is_empty() || needle.len() > 200 || has_control(query) {
@@ -329,7 +377,7 @@ pub fn search_files(roots: &[PathBuf], query: &str, requested: &str) -> Result<T
     let (start, root) = resolve(roots, requested)?;
     let shown = display(&root, &start);
     let mut stack = vec![(start.clone(), 0usize)];
-    let (mut visited, mut hits) = (0usize, Vec::new());
+    let (mut visited, mut hits, mut documents) = (0usize, Vec::new(), 0usize);
     'walk: while let Some((dir, depth)) = stack.pop() {
         let paths: Vec<PathBuf> = if dir.is_dir() {
             let Ok(read) = fs::read_dir(&dir) else { continue };
@@ -350,6 +398,7 @@ pub fn search_files(roots: &[PathBuf], query: &str, requested: &str) -> Result<T
             }
             visited += 1;
             if visited > MAX_VISIT { break 'walk; }
+            if has_type(&path, &DOCUMENT_TYPES) { documents += 1; continue; }
             if meta.len() > MAX_READ_FILE { continue; }
             let Some(text) = read_text(&path, MAX_READ_FILE) else { continue };
             for (i, line) in text.lines().enumerate() {
@@ -364,6 +413,7 @@ pub fn search_files(roots: &[PathBuf], query: &str, requested: &str) -> Result<T
     let mut text = format!("Search for \"{}\" in {shown}: {} match{}\n", query.trim(), hits.len(), if hits.len() == 1 { "" } else { "es" });
     for hit in &hits { text.push_str(hit); text.push('\n'); }
     if hits.len() >= MAX_HITS || visited > MAX_VISIT { text.push_str("[search stopped at its limit; narrow the folder or the text]\n"); }
+    if documents > 0 { text.push_str(&format!("[{documents} PDF or Word file{} not searched; open one with read_file and a question]\n", if documents == 1 { "" } else { "s" })); }
     let (body, _) = cut(&text, MAX_RETURN);
     withhold_secret_output(ToolOutput { text: body.to_owned(), summary: format!("Searched {shown} for \"{}\" ({} matches)", query.trim(), hits.len()), target: shown })
 }
@@ -688,6 +738,27 @@ mod tests {
     }
 
     #[test]
+    fn documents_leave_only_from_a_shared_folder() {
+        let (d, roots) = tree();
+        fs::write(d.path().join("Projects/notes/lease.PDF"), b"%PDF-1.7 pets").unwrap();
+        fs::write(d.path().join("outside.pdf"), b"%PDF-1.7").unwrap();
+        fs::write(d.path().join("Projects/.ssh/keys.pdf"), b"%PDF-1.7").unwrap();
+        let file = read_document(&roots, "notes/lease.PDF").unwrap();
+        assert_eq!((file.data.as_str(), file.target.as_str()), ("JVBERi0xLjcgcGV0cw==", "Projects/notes/lease.PDF"));
+        assert!(read_document(&roots, "../outside.pdf").is_err());
+        assert!(read_document(&[], "notes/lease.PDF").unwrap_err().contains("No folder is shared"));
+        assert!(read_document(&roots, ".ssh/keys.pdf").unwrap_err().starts_with("Aegis denied"));
+        assert!(read_document(&roots, "notes/sk-proj-9f8e7d6c5b4a39281706f5e4d3c2b1/../lease.PDF").unwrap_err().contains("credential-shaped"));
+        assert!(read_document(&roots, "notes/plan.md").unwrap_err().contains("not a PDF or Word"));
+        assert!(read_document(&roots, "notes").unwrap_err().contains("folder"));
+        let big = fs::File::create(d.path().join("Projects/big.pdf")).unwrap();
+        big.set_len(MAX_DOCUMENT + 1).unwrap();
+        assert!(read_document(&roots, "big.pdf").unwrap_err().contains("over 25 MB"));
+        // A search says what it did not look inside.
+        assert!(search_files(&roots, "pets", ".").unwrap().text.contains("[2 PDF or Word files not searched"));
+    }
+
+    #[test]
     fn schemas_are_capability_scoped_and_never_carry_a_shell() {
         let names = |set: ToolSet| -> Vec<String> { tool_schemas(set).as_array().unwrap().iter()
             .map(|t| t["function"]["name"].as_str().unwrap().to_owned()).collect() };
@@ -696,8 +767,14 @@ mod tests {
         assert_eq!(names(ToolSet { write: true, ..Default::default() }), ["write_file"]);
         // Weather needs no shared folder: that gate was the whole bug.
         assert_eq!(names(ToolSet { web: true, ..Default::default() }), ["get_weather", "web_fetch", "show_on_globe"]);
-        let all = ToolSet { read: true, write: true, web: true };
-        assert_eq!(all.count(), 8);
+        let views = |set: ToolSet| tool_schemas(set).as_array().unwrap().iter()
+            .find(|t| t["function"]["name"] == "show_view").map(|t| t["function"]["parameters"]["properties"]["view"]["enum"].clone());
+        assert_eq!(names(ToolSet { view: true, ..Default::default() }), ["show_view"]);
+        assert_eq!(views(ToolSet { view: true, web: true, ..Default::default() }), Some(json!(VIEW_NAMES)));
+        assert_eq!(views(ToolSet { view: true, ..Default::default() }), Some(json!(["night_sky", "molecule", "graph", "music"])),
+            "with web access off, a view that searches is not offered");
+        let all = ToolSet { read: true, write: true, web: true, view: true };
+        assert_eq!(all.count(), 9);
         assert!(names(all).iter().all(|n| TOOL_NAMES.contains(&n.as_str())));
         assert!(!names(all).iter().any(|n| n.contains("shell")));
         assert!(all.contains("get_weather") && !ToolSet { read: true, ..Default::default() }.contains("get_weather"));

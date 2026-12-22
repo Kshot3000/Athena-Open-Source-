@@ -90,6 +90,8 @@ export function planTeach(tasks, name, did, now = new Date()) {
     return no("nothing", "I have no steps to learn from. Ask me to do it with my tools first, then say “learn that as” and a name.");
   if (did.calls.some(call => call.name === "write_file"))
     return no("writes", "I can only learn tasks that look things up. That one created a file, and the file would already be there next time.");
+  if (did.calls.some(call => call.name === "show_view"))
+    return no("views", "I can only learn tasks that look things up, and that one opened a view. Ask me for the look-ups on their own, then teach me that.");
   const steps = [], seen = new Set();
   for (const { name: tool, args, state } of did.calls) {
     const key = JSON.stringify([tool, args]);

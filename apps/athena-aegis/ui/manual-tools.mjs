@@ -3,7 +3,7 @@ import { planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
 const folder=["path","Shared folder",".",1024];
 const forms={
   list_folder:[folder],
-  read_file:[["path","File in a shared folder","notes.txt",1024]],
+  read_file:[["path","File in a shared folder","notes.txt",1024],["question","Question, for a PDF or Word file","",300]],
   search_files:[folder,["query","Search text","project",1024]],
   watch_recording:[["path","Transcript or folder",".",1024],["question","Question, or a time such as 12:40","",300]],
   write_file:[["path","New file in a writable folder","notes.txt",1024],["content","Complete text","",16384]],

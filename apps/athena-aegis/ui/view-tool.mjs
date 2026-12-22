@@ -1,0 +1,72 @@
+/**
+ * SHOW-VIEW-1: the views Athena can open by herself (show_view).
+ *
+ * The plain-word shortcuts ("plot sin(x)") open a view without the model.
+ * This is the other way in: the local model understood the question and
+ * picked a view and what to show in it. Its choice is untrusted text, so a
+ * subject is only ever looked up in what the view already holds, and one it
+ * does not hold fails before anything opens. What goes back to the model is
+ * the view's own answer, worked out by the view.
+ *
+ * Last 30 days is the one view here that sends its subject to public sites.
+ * ui/agent-tools.mjs always shows the owner that topic first, and the view
+ * writes the answer itself when its sources have replied.
+ */
+import { findMolecule, moleculeAnswer } from "./molecule-source.mjs";
+import { readFormulas } from "./graph-source.mjs";
+import { findTarget } from "./sky-math.mjs";
+import { planPulse } from "./pulse-view.mjs";
+
+/** Name for the model to the name the owner knows. Same list as VIEW_NAMES in src-tauri/src/agent_tools.rs. */
+export const VIEWS = Object.freeze({ __proto__: null,
+  night_sky: "Night sky", molecule: "Molecules", graph: "Graphs", music: "Music", last_30_days: "Last 30 days" });
+export const isView = name => typeof name === "string" && name in VIEWS;
+/** Views whose subject leaves the device. */
+export const isOnlineView = name => name === "last_30_days";
+export const MAX_SUBJECT = 160;
+
+const fail = text => { throw new Error(text); };
+const WHOLE_SKY = /^(?:the |my )?(?:whole |entire |night )*(?:sky|stars|planets|constellations|stars and planets)?(?: ?(?:right now|now|tonight|today|overhead|above me))*$/i;
+const COMING = [["meteors", /\bmeteors?\b|\bshooting stars?\b/i], ["lunar", /\blunar eclipse\b|\beclipse of the moon\b/i], ["solar", /\bsolar eclipse\b|\beclipse of the sun\b/i], ["eclipse", /\beclipse\b/i], ["moon", /\bfull moon\b/i]];
+
+function skyRequest(subject) {
+  if (WHOLE_SKY.test(subject)) return { target: null };
+  const coming = COMING.find(([, pattern]) => pattern.test(subject))?.[0];
+  if (coming) return { target: null, coming };
+  const target = findTarget(subject.replace(/^(?:the )?(?:planet|star|constellation) /i, "").replace(/ (?:planet|star|tonight|right now|now)$/i, ""));
+  return target ? { target: target.id } : fail(`The night sky view has nothing called ${subject}. It knows the Sun, Moon, planets, bright stars, constellations, and the next full moon, eclipse or meteor shower.`);
+}
+function moleculeRequest(subject) {
+  if (!subject) return { id: null };
+  const found = findMolecule(subject);
+  return found ? { id: found.id } : fail(moleculeAnswer({ unknown: subject }));
+}
+function graphRequest(subject) {
+  if (!subject) fail("Give a formula to draw, such as sin(x) or z = x^2 - y^2.");
+  try { readFormulas(subject); } catch (error) { fail(`That formula cannot be drawn. ${error.message}`); }
+  return { formula: subject };
+}
+
+/**
+ * Open one view. Throws with words for the model when it cannot, and then
+ * nothing has opened. `late` is set when the answer is still on its way: the
+ * caller gives it the finished chat message to fill in.
+ */
+export function openView({ view, subject = "" }, { sky, molecules, graphs, music, pulse, hushMic = () => {}, aloud, permission }) {
+  const about = String(subject).replace(/\s+/g, " ").trim(), tour = { tell: true, aloud };
+  const opened = (text, summary) => ({ summary, target: VIEWS[view],
+    text: `${VIEWS[view]} is open on the owner's screen and you are pointing this out there:\n${text}\nNow answer the owner's question in a few sentences. Do not call another tool.` , answer: text });
+  switch (view) {
+    case "night_sky": return opened(sky.open(skyRequest(about), tour), "Opened Night sky");
+    case "molecule": return opened(molecules.open(moleculeRequest(about), tour), "Opened Molecules");
+    case "graph": return opened(graphs.open(graphRequest(about), tour), "Opened Graphs");
+    case "music": hushMic(); return opened(music.open({ play: /\b(?:play|lyre|song|tune|calm|relax\w*)\b/i.test(about) }), "Opened Music");
+    case "last_30_days": {
+      const plan = planPulse(about, { permission: permission(), native: true });
+      if (!plan.ok) fail(plan.reason);
+      return { summary: "Opened Last 30 days", target: VIEWS[view], text: "Last 30 days is open and searching.", answer: `Looking up the last 30 days on ${plan.topic}…`,
+        late: (message, changed) => pulse.open(plan.topic, { approved: true, done: summary => { message.content = summary; message.ts = new Date(); changed(); } }) };
+    }
+    default: return fail("Athena has no view by that name.");
+  }
+}
