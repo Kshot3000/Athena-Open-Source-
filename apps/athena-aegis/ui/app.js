@@ -16,7 +16,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
-import { startLivingGoddess, heroFrameRate, SLOW_FPS } from "./goddess-living.mjs";
+import { heroFrameRate } from "./pace.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
@@ -271,9 +271,6 @@ new MutationObserver(syncHeroMotion).observe(body, {
   subtree: true, attributes: true, attributeFilter: ["open", "class"],
 });
 window.addEventListener("focus", syncHeroMotion);
-// APP-GODDESS-LIVING-1: the launch figure comes to life over her own
-// pixels (goddess-living.mjs); the still <img> stays as the fallback.
-startLivingGoddess(el.portrait, hero, { reducedMotion: reduceMotion });
 window.addEventListener("blur", syncHeroMotion);
 document.addEventListener("visibilitychange", syncHeroMotion);
 
@@ -2164,15 +2161,7 @@ createDiagrams({
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
 });
-// PHONE-SPEED-1: pace the living figure (goddess-living.mjs) so the
-// phone's CPU, GPU and thermal budget go to Qwen while she answers.
-let slowDrawing=false;
-function syncHeroPace(){
-  const fps=slowDrawing&&state.busy?SLOW_FPS:heroFrameRate({platform,busy:state.busy});
-  if(fps){if(hero.dataset.fps!==String(fps))hero.dataset.fps=String(fps);}
-  else if("fps" in hero.dataset)delete hero.dataset.fps;
-}
-function renderAll(){syncHeroPace();renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderQuickReplies();renderToolPermissions();renderModels();renderShared();}
+function renderAll(){renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderQuickReplies();renderToolPermissions();renderModels();renderShared();}
 function closeMenu(restoreFocus=false){
   const wasOpen=body.classList.contains("menu-open");
   body.classList.remove("menu-open");
@@ -2791,8 +2780,8 @@ const olympus=createOlympus($("olympus"),{
     step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
     model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
+  // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
-  strained:()=>{slowDrawing=true;syncHeroPace();},
   soundLevel:()=>ear.active?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
