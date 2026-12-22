@@ -83,8 +83,12 @@ import { parseBodyRequest } from "./body-source.mjs";
 import { createBody } from "./body-view.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
 import { createWaterView } from "./water-view.mjs";
+import { parsePhysicsRequest } from "./physics-source.mjs";
+import { createPhysics } from "./physics-view.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
+import { parseMeetingRequest } from "./meeting-source.mjs";
+import { createMeeting } from "./meeting-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
@@ -497,6 +501,10 @@ function renderMessages(){
     if(m.source==="studio"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Studio · on this device";heading.append(tag);
+    }
+    if(m.source==="meeting"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Meeting notes · on this device";heading.append(tag);
     }
     if(m.source==="lesson"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -1146,6 +1154,7 @@ function renderVoiceIn(){
 }
 function toggleVoiceIn(){
   if(!talking()){
+    if(meeting.listening){info("She is taking notes with the microphone. Pause or finish the notes first.");return;}
     const choice=voiceInEngineChoice(VOICE_IN_MEASUREMENTS);
     if(!choice.engine||!state.hearing.available){
       info((choice.engine?state.hearing.reason:choice.reason)+" Mic motion reacts to sound without transcribing it.");
@@ -1303,7 +1312,7 @@ function stopTalking(){
 // How the microphone should be open right now, or null for closed.
 function earMode(){
   // Her recorded lines are short and can hold her own name.
-  if(clipPlaying||state.voiceIn==="transcribing"||mic.active)return null;
+  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening)return null;
   const byName=state.wake&&state.wakeReady&&!(document.hidden&&platform==="android")?"name":null;
   if(!talking())return byName;
   if(speakingAloud())return "over";
@@ -2636,7 +2645,7 @@ function handleGraphRequest(request,content,t,options={}){
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
-  :openView(args,{sky,solar,places,anatomy,water,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+  :openView(args,{sky,solar,places,anatomy,water,physics,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
@@ -2675,6 +2684,7 @@ const forgetKept={
     for(const job of [...jobRunner.jobs])jobRunner.remove(job.id);
   },
   studio(){if(!studio.forget())return "Let her finish the work in the Studio, or press Stop there first.";},
+  meetings(){if(!meeting.forget())return "Finish the meeting notes she is taking first.";},
   lessons(){lessons.forget();renderGreeting();},
   places(){rightNow.forgetPlace();sky.forgetPlace();},
   chess(){chess.forget();},
@@ -2790,6 +2800,24 @@ function handleWaterRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+const physics=createPhysics($("physics"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,
+  voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  sounds:()=>tones.on,
+});
+$("nav-physics").addEventListener("click",()=>{closeMenu();physics.open();});
+function handlePhysicsRequest(request,content,t,options={}){
+  const now=new Date(),reply=physics.open(request,{tell:true});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"physics"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
 // MAKE-1: one question to the model from a full-screen view, outside the
 // conversation. Null means it was not her turn, so the view asks again.
 let asideAsking=false;
@@ -2871,6 +2899,34 @@ function handleStudioRequest(request,content,t,options={}){
     message.ts=new Date();persistConversations();renderAll();
   });
   return true;
+}
+// MEETING-1: notes on a meeting. It has a microphone opening of its own that
+// stays open between sentences; Talk and her name wait until it is closed.
+const meeting=createMeeting($("meeting"),$("meeting-badge"),{
+  storage:deviceStorage,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
+  cannotHear:()=>!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first."
+    :!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
+  // Echo removal would also take out people heard over the loudspeakers.
+  openEar(on){
+    const meetingEar=createEar(on,{button:"Start",request:()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true},video:false})});
+    void meetingEar.open("name");return meetingEar;
+  },
+  warm:()=>nativeInvoke("athena_hearing_warm").catch(()=>{}),transcribe:audio=>nativeInvoke("athena_hear",audio),
+  quiet(){stopTalking();stopMic();ear.close();},speaking:speakingAloud,changed:()=>queueMicrotask(syncEar),
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),info,copy:copyText,save:saveMadeFile,
+});
+$("nav-meeting").addEventListener("click",()=>{closeMenu();meeting.open();});
+function handleMeetingRequest(request,content,t,options={}){
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"meeting"},was=meeting.live,got=meeting.open(request);
+  message.content=request.ask?"I'm looking through the meeting."
+    :request.do==="start"?was?"I'm already taking notes.":got?"I'm taking notes. Press Finish when the meeting is over.":meeting.status
+    :request.do==="stop"?"I've stopped listening and I'm writing up the notes.":"Here are your meetings.";
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  if(request.ask)void got.then(words=>{message.content=words??"I was stopped before I could answer.";message.ts=new Date();persistConversations();renderAll();});
 }
 // TEACHER-1: "teach me about black holes" becomes a lesson she remembers. It
 // is written between chats, like a long job, so she can always be interrupted.
@@ -3115,6 +3171,8 @@ async function sendMessage(options={}){
   if(bodyRequest){const bt=current();if(bt){handleBodyRequest(bodyRequest,content,bt,options);return;}}
   const waterRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWaterRequest(asked):null;
   if(waterRequest){const lt=current();if(lt){handleWaterRequest(waterRequest,content,lt,options);return;}}
+  const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
+  if(physicsRequest){const ft=current();if(ft){handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
@@ -3142,6 +3200,8 @@ async function sendMessage(options={}){
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(content):null;
   if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
+  const meetingRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMeetingRequest(content,{any:meeting.any,live:meeting.live}):null;
+  if(meetingRequest&&(!meetingRequest.ask||state.model.state==="ready"&&!state.recapping)){const gt=current();if(gt){handleMeetingRequest(meetingRequest,content,gt,options);return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
@@ -3689,6 +3749,8 @@ const olympus=createOlympus($("olympus"),{
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
+  // The words she is saying aloud right now, so her face can fit them.
+  saying:()=>state.speechStream==="speaking"?state.speechMessage?.content??"":"",
   soundLevel:()=>ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
