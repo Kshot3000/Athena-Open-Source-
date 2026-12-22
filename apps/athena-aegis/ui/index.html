@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="./physics.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./meeting.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./first-run.css">
@@ -181,6 +182,7 @@
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
+      <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
       <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
@@ -965,6 +967,41 @@
   <p>Your camera picture is read on this device and dropped at once. It is never saved or sent. Hands can move and open things, but they can never approve anything.</p>
   <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" data-hands="start" autofocus>Turn on camera</button></div>
 </dialog>
+<dialog id="meeting" class="pulse meeting" aria-labelledby="meeting-title">
+  <header class="pulse-bar">
+    <h2 id="meeting-title" tabindex="-1" data-meeting="title">Meeting notes</h2>
+    <form class="pulse-form" data-meeting="form">
+      <label class="sr-only" for="meeting-ask">Ask about this meeting</label>
+      <input id="meeting-ask" data-meeting="ask" maxlength="400" autocomplete="off" enterkeyhint="go" placeholder="Ask about this meeting">
+      <button type="submit" data-meeting="send">Ask</button>
+    </form>
+    <button type="button" data-meeting="browse" aria-pressed="false">Your meetings</button>
+    <button type="button" class="pulse-close" data-meeting="close" aria-label="Close meeting notes">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Your meetings">
+    <h3>Your meetings</h3>
+    <ul class="pulse-list" data-meeting="list"></ul>
+    <p data-meeting="none">Your notes are kept here, on this device, until you delete them.</p>
+    <button type="button" data-meeting="fresh">Start new notes</button>
+  </section>
+  <p class="meeting-status"><span data-meeting="status" role="status" aria-live="polite"></span></p>
+  <section class="meeting-welcome" data-meeting="welcome">
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <h3>Shall I take notes?</h3>
+    <p>I write down what is said and pick out decisions, things to do and open questions as you talk. The microphone stays open until you finish. The sound is never saved, and nothing leaves this device.</p>
+    <button type="button" class="meeting-gold" data-meeting="start">Start taking notes</button>
+  </section>
+  <div class="meeting-tabs"><button type="button" data-meeting="tab-notes" aria-pressed="true">Notes</button><button type="button" data-meeting="tab-words" aria-pressed="false">What was said</button></div>
+  <div class="meeting-stage" data-meeting="stage" hidden>
+    <section class="pulse-panel meeting-paper" aria-label="Notes"><div class="meeting-notes" data-meeting="notes"></div></section>
+    <section class="pulse-panel meeting-said" aria-label="What was said"><h3>What was said</h3><p data-meeting="quiet">Words appear here a moment after they are said.</p><ol class="meeting-lines" data-meeting="lines"></ol></section>
+  </div>
+  <footer class="pulse-foot" data-meeting="foot" hidden>
+    <canvas class="meeting-line" data-meeting="canvas" aria-hidden="true"></canvas>
+    <div class="meeting-controls"><div class="meeting-live" data-meeting="live"><i></i><strong data-meeting="time">0:00</strong><span data-meeting="behind"></span></div><div class="pulse-tools" data-meeting="tools"></div></div>
+  </footer>
+</dialog>
+<aside id="meeting-badge" class="meeting-badge" aria-label="Meeting notes" hidden><span data-badge="state"></span><span data-badge="time"></span><button type="button" data-badge="open">Open</button></aside>
 <aside id="hands" class="hands" popover="manual" aria-label="Hand control" hidden>
   <div class="hands-beam" data-hands="beam" aria-hidden="true" hidden></div>
   <div class="hands-ghost" data-hands="ghost" aria-hidden="true" hidden><canvas></canvas></div>

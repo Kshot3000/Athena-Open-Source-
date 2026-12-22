@@ -145,6 +145,7 @@ export function createCosmos(canvas, { stars = STARS } = {}) {
   };
   const named = gl.getExtension("WEBGL_debug_renderer_info");
   const software = Boolean(named) && /swiftshader|llvmpipe|basic render|software/i.test(gl.getParameter(named.UNMASKED_RENDERER_WEBGL));
+  const strong = Boolean(named) && /nvidia|geforce|rtx|radeon rx|radeon pro|arc\(tm\)|apple m/i.test(gl.getParameter(named.UNMASKED_RENDERER_WEBGL)) && !software;
   let cloud, lay, star;
   try { cloud = build(SHEET, CLOUD); lay = build(SHEET, LAY); star = build(STAR_VERTEX, STAR); } catch { return null; }
   const points = gatherGalaxy(stars.disc, stars.far), count = points.length / 6;
@@ -179,6 +180,8 @@ export function createCosmos(canvas, { stars = STARS } = {}) {
     get lost() { return lost; },
     /** True when no graphics chip is drawing this. */
     software,
+    /** True on a graphics card with power to spare. */
+    strong,
     /** `x`, `y` is the heart and `reach` the galaxy's radius, all in CSS pixels. */
     draw({ width, height, x, y, reach, camera, seconds, color, level, heard, wake = 1, calm = 1, sharpness = 1, still = false }) {
       if (lost) return;

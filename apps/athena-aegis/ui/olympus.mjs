@@ -12,7 +12,8 @@ import { createCosmos, createReach } from "./cosmos.mjs";
 import { createWorlds, worldOf } from "./worlds.mjs";
 import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
-import { STATUE, createStatue, headPose, statuePlace, statuePose } from "./statue.mjs";
+import { STATUE, createStatue, gestureOf, headPose, statuePlace, statuePose } from "./statue.mjs";
+import { toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createFlight } from "./flight.mjs";
 import { createTrails } from "./light-trails.mjs";
@@ -82,7 +83,9 @@ export function createOlympus(root, host) {
   const portrait = root.querySelector(".oly-portrait"), painting = portrait.querySelector("img"), marble = $("statue");
   let statue = null, statueAt = -Infinity, form = 0;
   // Where her head and eyes are, on their way to where they are going.
-  const face = headPose({}), glance = { until: 0 };
+  const face = headPose({}), glance = { until: 0 }, arms = [0, 0];
+  // How the words she is saying feel, read again only when they change.
+  let said = "", feels = 0, tone = 0;
   // Some of her own stars go to what she is using: where, and how many so far.
   const errand = { id: "", share: 0 };
   const pace = createPace(), detail = createDetail(cosmos?.software);
@@ -554,8 +557,8 @@ export function createOlympus(root, host) {
     statueAt = now;
     marble.style.cssText = `width:${width}px;height:${height}px;left:${left}px`;
     const inside = ({ x, y }) => ({ x: x - left, y });
-    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, form: whole, face, voice: mood.state === "speaking" ? sound : 0, errand: goal && { ...goal, ...inside(goal) },
-      ribbon: ribbon && told > .001 ? { ...ribbon, ...inside(ribbon), share: told } : null, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7,
+    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, form: whole, face, arms, tone, state: acting(), voice: mood.state === "speaking" ? sound : 0, errand: goal && { ...goal, ...inside(goal) },
+      ribbon: ribbon && told > .001 ? { ...ribbon, ...inside(ribbon), share: told } : null, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: cosmos?.strong ? 1.5 : 1,
       pose: statuePose({ seconds, turn: sway.x * .2 + Math.sin(view.yaw) * .22, lift: sway.y * .05 + (view.pitch - HOME.pitch) * .12 }),
       // The key light drifts, and follows the pointer.
       light: { x: -.62 + .3 * Math.sin(seconds * .21) + sway.x * .9, y: .55 - sway.y * .5 } });
@@ -564,12 +567,15 @@ export function createOlympus(root, host) {
   // Nothing stands in for her while her stars load: they are what forms her.
   // The painting takes her place only where the device cannot draw them.
   painting.hidden = true;
-  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6 } : {}).then(made => {
+  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6, strands: 1500 } : cosmos?.strong ? { stars: 150000, strands: 9000 } : {}).then(made => {
     statue = made;
     marble.hidden = !made;
     painting.hidden = Boolean(made);
     draw();
   });
+
+  /** What she is doing, for her face and hands: using a tool shows as itself. */
+  const acting = () => mood.state === "thinking" && working.length ? "tool" : mood.state;
 
   /** She looks at what she is using, at the orb he points to, or his pointer when it moves. */
   function lookAbout(now, elapsed) {
@@ -581,6 +587,11 @@ export function createOlympus(root, host) {
     for (const turn of ["yaw", "pitch", "roll"]) face[turn] += (next[turn] - face[turn]) * share;
     for (const axis of ["x", "y"]) face.gaze[axis] += (next.gaze[axis] - face.gaze[axis]) * eyes;
     face.lids = mood.state === "error" ? 0 : next.lids;
+    const words = host.saying?.() ?? "";
+    if (words !== said) { said = words; feels = toneOf(words); }
+    tone += (feels - tone) * share;
+    const lifted = gestureOf({ seconds, voice: mood.state === "speaking" ? sound : 0, state: acting(), toward: toward?.x ?? 0 });
+    for (const side of [0, 1]) arms[side] += (lifted[side] - arms[side]) * (1 - Math.exp(-elapsed / 520));
   }
 
   const running = () => !paused && !reduced.matches && !document.hidden &&
