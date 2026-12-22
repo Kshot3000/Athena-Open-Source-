@@ -1,16 +1,17 @@
 // ATHENA-STARLIGHT-1: Athena, made of living starlight. Owner, 2026-12-22:
 // "Create her the way you would to make her function best in the app."
 //
-// Tens of thousands of stars hold her shape in three dimensions. Her face,
-// crown and owl stay marble and gold; the rest of her is dark glass with the
-// stars in it. The shape and colours come from her launch painting and the
+// She is a hologram, all of her ("she should be a starlight hologram
+// complete"). Tens of thousands of stars hold her shape in three dimensions,
+// in a body of clear light. The shape and colours come from her painting and the
 // relief sculpted from it (release/derive_athena_relief.py), so she is still
 // herself. Being stars is what lets her work: they gather to form her, move
 // with sound, and fly out to what she is using.
 //
 // The light that follows sound is a record of real loudness: her voice
 // travels outward from her heart and the owner's travels in. Silence sends
-// nothing. She never blinks or gestures.
+// nothing. Her head is alive too (owner: "you can not leave her head a statue
+// still"): she looks at what she is using, and her lips move with her voice.
 //
 // Drawing only. When WebGL 2 is missing the painting itself is shown instead.
 
@@ -38,6 +39,24 @@ export function statuePose({ seconds = 0, turn = 0, lift = 0 }) {
   };
 }
 
+/**
+ * Where her head and eyes go. `toward` is what she attends to, from -1 to 1
+ * across and up the screen: the thing she is using, or the owner's pointer.
+ * With nothing to attend to she looks about slowly. Listening, she faces him
+ * with her head a little to one side. `lids` closes for a moment now and then.
+ */
+export function headPose({ seconds = 0, toward = null, listening = false, thinking = false }) {
+  const idle = { x: .55 * Math.sin(seconds * .37) * Math.sin(seconds * .113 + 1), y: .3 * Math.sin(seconds * .29 + 2) };
+  const to = listening ? { x: 0, y: .1 } : toward ?? idle, hold = value => Math.max(-1, Math.min(1, value));
+  // Unevenly spaced, the same every time: about one blink in five seconds.
+  const beat = seconds / 5.2, turn = Math.floor(beat), late = Math.abs(Math.sin(turn * 127.1) * 43758.5453) % 1 * .7, since = (beat - turn - late) * 5.2;
+  return {
+    yaw: hold(to.x) * .15, pitch: -hold(to.y) * .11 - (thinking ? .035 : 0), roll: listening ? .055 : .018 * Math.sin(seconds * .41),
+    gaze: { x: hold(to.x) * .0024, y: -hold(to.y) * .0011 },
+    lids: since > 0 && since < .24 ? Math.sin(since / .24 * Math.PI) : 0,
+  };
+}
+
 /** The last moments of loudness, newest first, evenly spaced in time. */
 export function createEcho() {
   const levels = new Uint8Array(ECHO.slots), step = ECHO.seconds / ECHO.slots;
@@ -53,12 +72,28 @@ export function createEcho() {
   };
 }
 
+// Her features, in the painting's own coordinates.
+const FACE = Object.freeze({ middle: [.505, .110], reach: [.050, .046], eyes: [[.4799, .0992], [.5264, .0992]], mouth: [.5049, .1318], neck: .158 });
+const at2 = pair => `vec2(${pair.map(value => value.toFixed(5)).join(",")})`;
+// Her head turns on her neck. The crown goes with it; the owl does not.
+const HEAD = `
+uniform vec3 head;
+float skull(vec2 uv){return (1.-smoothstep(.138,.182,uv.y))*(1.-(1.-smoothstep(.405,.432,uv.x))*smoothstep(.108,.132,uv.y));}
+vec3 headed(vec3 at,vec2 uv){
+ float hold=skull(uv);vec3 neck=vec3((${FACE.middle[0]}-.5)*${STATUE.aspect.toFixed(5)},.5-${FACE.neck},.02);
+ vec3 c=cos(head*hold),s=sin(head*hold);at-=neck;
+ at.xy=vec2(c.z*at.x-s.z*at.y,s.z*at.x+c.z*at.y);
+ at.yz=vec2(c.y*at.y-s.y*at.z,s.y*at.y+c.y*at.z);
+ at.xz=vec2(c.x*at.x+s.x*at.z,c.x*at.z-s.x*at.x);
+ return at+neck;
+}`;
+
 const BODY_VERTEX = `#version 300 es
 in vec3 spot;uniform mat3 turn;uniform vec4 place;uniform vec3 lens;
-out vec2 uv;out vec3 at;
+out vec2 uv;out vec3 at;${HEAD}
 void main(){
  uv=spot.xy;
- at=turn*vec3((spot.x-.5)*${STATUE.aspect.toFixed(5)},.5-spot.y,(spot.z-.5)*${STATUE.relief});
+ at=turn*headed(vec3((spot.x-.5)*${STATUE.aspect.toFixed(5)},.5-spot.y,(spot.z-.5)*${STATUE.relief}),spot.xy);
  at.y+=lens.y;
  float near=lens.x/(lens.x-at.z);
  gl_Position=vec4(place.xy+at.xy*near*place.zw,-at.z*.5,1.);
@@ -68,17 +103,27 @@ precision highp float;
 in vec2 uv;in vec3 at;out vec4 paint;
 uniform sampler2D skin,form,echo;uniform mat3 turn;
 uniform vec3 key,star,tint;uniform vec2 fade;
-uniform float time,energy,swirl,fault,ward,inward,wake,glow,solid;
+uniform vec2 gaze;uniform float time,energy,swirl,fault,ward,inward,wake,glow,solid,voice,lids;
 const vec3 GOLD=vec3(1.,.8,.46),MARBLE=vec3(.863,.91,.941);
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){
- vec4 art=texture(skin,uv);
+ // Her lips part with the real loudness of her voice, on light, not teeth.
+ vec2 lip=(uv-${at2(FACE.mouth)})/vec2(.0135,.0200);
+ float gap=voice*.0078*max(0.,1.-lip.x*lip.x),below=uv.y-${FACE.mouth[1]};
+ vec2 from=uv-vec2(0.,step(0.,below)*gap*(1.-smoothstep(0.,1.15,lip.y))*step(abs(lip.x),1.));
+ float inside=smoothstep(0.,.0008,below)*(1.-smoothstep(gap*.72,gap+.0004,below))*step(.0006,gap);
+ // Her eyelids: the skin above each eye comes down over it.
+ vec2 leftEye=(uv-${at2(FACE.eyes[0])})/vec2(.0135,.0052),rightEye=(uv-${at2(FACE.eyes[1])})/vec2(.0135,.0052);
+ float eye=max(0.,1.-min(dot(leftEye,leftEye),dot(rightEye,rightEye)));
+ float shut=step(uv.y,${FACE.eyes[0][1]}-.0052+.0104*lids)*smoothstep(0.,.25,eye)*step(.02,lids);
+ from.y-=shut*.0085;
+ vec4 art=texture(skin,from);
  if(art.a<.02)discard;
  vec3 shape=texture(form,uv).rgb;
  vec3 n=vec3(shape.rg*2.-1.,0.);
  n.z=sqrt(max(.04,1.-dot(n,n)));
  n=normalize(turn*n);
- float metal=smoothstep(.10,.34,art.r-art.b);
+ float metal=smoothstep(.10,.34,art.r-art.b)*(1.-smoothstep(1.4,.9,length((uv-${at2(FACE.mouth)})/vec2(.017,.011))));
  // The painting already holds soft light. Shade around it, never over it.
  vec3 color=art.rgb*(.26+.18*(n.y*.5+.5)+.70*max(dot(n,key),0.));
  vec3 half_=normalize(key+vec3(0.,0.,1.));
@@ -90,9 +135,25 @@ void main(){
  color+=(art.rgb*.8+.12)*mix(tint,MARBLE,.25)*lit*glow;
  float rim=pow(1.-n.z,2.4);
  color+=mix(tint,MARBLE,.3)*rim*(.16+.34*energy);
- // Her face, crown, owl and gold are solid. The rest of her is dark glass.
- float whole=max(solid,max(metal*.85,1.-smoothstep(.145,.235,uv.y)));
- color=mix(color*vec3(.26,.36,.46)+mix(tint,MARBLE,.3)*rim*.35,color,whole);
+ // All of her is light: the painting only says how bright and which colour.
+ // Her crown and jewels are golden light, the rest takes the colour of her
+ // state. Edges glow, and what faces you is clear enough to see through.
+ vec2 facing=(uv-${at2(FACE.middle)})/${at2(FACE.reach)};
+ float face=(1.-smoothstep(.78,1.12,length(facing)))*(1.-metal);
+ // Her hair is clearer than the rest, with light running down its waves.
+ float hair=(1.-smoothstep(.138,.160,uv.y))*(1.-face)*(1.-metal)*step(.425,uv.x);
+ float shade=dot(color,vec3(.3,.5,.2))*(1.+.40*face-.30*hair);
+ vec3 deep=mix(vec3(.010,.045,.10),vec3(.09,.045,.012),metal);
+ vec3 mid=mix(mix(tint,vec3(.10,.48,.76),.62)*.8,GOLD*vec3(1.,.82,.5),metal);
+ vec3 high=mix(mix(tint,vec3(.88,.98,1.),.8),vec3(1.,.95,.78),metal);
+ vec3 lightly=mix(deep,mid,smoothstep(.10,.66,shade));
+ lightly=mix(lightly,high,smoothstep(.50,1.,shade)*mix(.7,.9,max(face,metal)));
+ // A fine weave of scan lines, and one slow bright band that climbs her.
+ float weave=.93+.07*sin(uv.y*1500.-time*2.),band=pow(.5+.5*cos((uv.y+time*.075)*6.2832),60.);
+ lightly=lightly*weave*(1.+.55*band)+mix(tint,GOLD,metal)*(rim*(.55+.35*energy)+band*.05);
+ lightly+=hair*mix(tint,vec3(.8,.97,1.),.4)*(shape.b*.7+.25*shade)*pow(.5+.5*sin(length(facing)*9.-time*1.6+facing.x*2.),3.);
+ color=mix(lightly,color,solid);
+ float whole=max(solid,max(max(metal*.6,face*.66),min(.85,smoothstep(.25,.95,shade)*.7+rim*.8)));
  // Light in the threads of the marble.
  float reach=distance((uv-vec2(${STATUE.heart}))*vec2(${STATUE.aspect.toFixed(5)},1.),vec2(0.));
  float rest=pow(.5+.5*cos(reach*21.-time*1.15),10.)*.34;
@@ -102,13 +163,19 @@ void main(){
  float charge=.10+rest*(1.-.6*swirl)+energy*.26+heard*heard*mix(1.5,.7,metal)+climb*1.25+ward*(.25+.25*sin(time*2.2-reach*16.));
  color+=mix(mix(tint,MARBLE,.25),GOLD,metal*.85)*shape.b*charge*(1.-fault);
  color+=art.rgb*heard*heard*.2;
+ // Her eyes are lit, and look where she is looking.
+ vec2 l=(uv-${at2(FACE.eyes[0])}-gaze)/vec2(.0050,.0034),r=(uv-${at2(FACE.eyes[1])}-gaze)/vec2(.0050,.0034);
+ float iris=min(dot(l,l),dot(r,r)),open_=smoothstep(.05,.45,eye)*(1.-shut)*(1.-fault*.7);
+ color+=open_*(mix(tint,vec3(.75,.97,1.),.35)*exp(-iris*1.6)*(.80+.7*energy)+vec3(.45)*exp(-iris*16.));
+ color+=(1.-fault)*(1.-lids)*tint*.16*exp(-iris*.10)*face;
+ color=mix(color,vec3(.01,.05,.09)+tint*(.10+.35*voice)*smoothstep(.0,gap+.0001,below),inside);
  color=mix(color,vec3(dot(color,vec3(.3,.55,.15)))*vec3(.62,.74,.84),fault*.8);
  // She wakes from the heart outward: the threads first, then the marble.
  float front=wake*1.25;
  float awake=smoothstep(reach-.02,reach+.30,front);
  float edge=smoothstep(.16,0.,abs(front-reach-.03))*step(wake,.999);
  color=color*awake+mix(tint,MARBLE,.4)*(shape.b*1.6+.10)*edge;
- float body=max(awake,edge*(.15+shape.b))*mix(.66,1.,whole);
+ float body=max(awake,edge*(.15+shape.b))*mix(mix(.30,.12,hair),1.,whole*(1.-.35*hair));
  // Below the star she dissolves into light.
  float grain=hash(floor(uv*vec2(1024.,1536.)));
  float gone=smoothstep(fade.x,fade.y,uv.y+(grain-.5)*.05);
@@ -122,7 +189,7 @@ const STAR_VERTEX = `#version 300 es
 in vec4 home;in vec3 hue;in vec4 luck;
 uniform mat3 turn;uniform vec4 place;uniform vec3 lens,tint,goal;uniform vec2 fade;uniform sampler2D echo,line;uniform vec4 ribbon;
 uniform float time,size,energy,swirl,fault,inward,form,errand,power,answer;
-out vec3 color;
+out vec3 color;${HEAD}
 void main(){
  vec2 uv=home.xy;
  vec3 at=vec3((uv.x-.5)*${STATUE.aspect.toFixed(5)},.5-uv.y,(home.z-.5)*${STATUE.relief});
@@ -141,6 +208,16 @@ void main(){
  float shown=mix(1.,sin(life*3.1416),loose);
  // Thinking draws a tide of light upward through her.
  float tide=pow(fract(uv.y*1.7+time*.42+.06*sin(uv.x*19.)),7.)*swirl;
+ // Her hair: long strands of stars that wave down behind her shoulders.
+ float strand=floor(luck.z*64.),hair=step(fract(luck.y*31.7+luck.x*7.3),.20)*(1.-step(luck.y,.05)),down=fract(luck.w+time*.018*(1.+swirl));
+ float side=mod(strand,2.)*2.-1.,which=fract(strand*.618);
+ // From the parting, over the waves at her temple, then loose past her shoulder.
+ float over=smoothstep(0.,.34,down),fall=max(0.,down-.26)/.74;
+ vec3 lock=vec3(.0033+side*(.008+(.038+.014*which)*sin(over*1.5708)),.5-.058-.012*which-(.050+.020*which)*over*over,mix(.062,.004-.04*which,over));
+ lock.x+=side*(.042+.062*which)*pow(fall,.7)+sin(down*11.-time*(.8+.3*which)+strand*.35)*.012*sqrt(down)*(1.+.8*energy);
+ lock.y-=(.12+.17*which)*fall-.010*sin(time*.4+strand)*fall;
+ lock.z-=.05*fall;lock+=(vec3(luck.x,fract(luck.x*17.),fract(luck.x*41.))-.5)*vec3(.0024,.0024,.006);
+ at=mix(headed(at,uv),headed(lock,vec2(.505,mix(.09,.17,down))),hair);
  at=turn*at;at.y+=lens.y;
  // Some of her goes to what she is using, and comes back.
  float sent=step(luck.y,.05)*errand,trip=fract(luck.w*7.+time*(.28+.2*luck.z)),path=.5-.5*cos(trip*6.2832);
@@ -162,12 +239,14 @@ void main(){
  float near=lens.x/(lens.x-at.z);
  gl_Position=vec4(place.xy+at.xy*near*place.zw,-at.z*.5-.004,1.);
  float twinkle=.62+.38*sin(time*(1.1+2.6*luck.z)+phase*3.);
- float gone=smoothstep(fade.x-.05,fade.y+.03,uv.y)*late*(1.-sent*path)*(1.-drawn);
+ shown=mix(shown,smoothstep(0.,.05,down)*(1.-smoothstep(.5,1.,down))*1.15,hair*(1.-drawn));
+ float gone=(1.-hair)*smoothstep(fade.x-.05,fade.y+.03,uv.y)*late*(1.-sent*path)*(1.-drawn);
  float bright=home.w*twinkle*(1.+1.1*energy+1.6*heard*heard+2.4*tide+3.*sent*path+1.6*drawn)*(1.-gone)*shown;
  bright*=mix(1.,.45,fault)*mix(.9,1.,late)*(1.-.75*(1.-form)*step(.35,luck.y)*step(form,.02));
- color=mix(hue,tint*(.4+.6*max(hue.g,hue.b)),.28+.5*max(sent*path,drawn))*bright*power;
+ vec3 own=mix(hue,mix(vec3(.30,.80,1.),vec3(1.,.83,.52),step(.82,which)),hair);
+ color=mix(own,tint*(.4+.6*max(hue.g,hue.b)),.28+.5*max(sent*path,drawn))*bright*power;
  color=mix(color,vec3(dot(color,vec3(.34)))*vec3(.62,.74,.84),fault*.8);
- gl_PointSize=size*(.72+2.*pow(luck.y,9.)+.25*heard+.7*sent*path+.5*(1.-late)+.25*drawn)*near;
+ gl_PointSize=size*mix(1.,.62,step(uv.y,.150)*(1.-drawn))*(.72+2.*pow(luck.y,9.)+.25*heard+.7*sent*path+.5*(1.-late)+.25*drawn)*near;
 }`;
 const STAR = `#version 300 es
 precision mediump float;in vec3 color;out vec4 paint;
@@ -175,6 +254,97 @@ void main(){float d=length(gl_PointCoord-.5)*2.;
  // Light laid over light never clips: each star covers as much as it shines.
  vec3 light=min(vec3(1.),color*max(0.,exp(-d*d*4.5)-.011));
  paint=vec4(light,max(light.r,max(light.g,light.b)));}`;
+
+// The light she is projected in, behind her: rays from her crown that swell
+// with sound, and a beam rising from below. `here` is in her own heights.
+const SHEET = `#version 300 es
+in vec2 corner;out vec2 uv;void main(){uv=corner*.5+.5;gl_Position=vec4(corner,0.,1.);}`;
+const AIR = `#version 300 es
+precision highp float;in vec2 uv;out vec4 paint;
+uniform vec4 place;uniform vec3 tint;uniform float time,energy,fault,wake,low;
+float hash(float n){return fract(sin(n)*43758.5453);}
+float noise(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hash(i),hash(i+1.),f);}
+void main(){
+ vec2 here=(uv*2.-1.-place.xy)/place.zw,crown=here-vec2(.003,.41);
+ float r=length(crown),a=atan(crown.x,crown.y)/6.2832*40.+20.;
+ // Wrapped at the seam behind her neck, where nothing shows.
+ float rays=noise(a+time*.35)*noise(a*2.3-time*.5)*1.9;
+ float halo=exp(-r*9.)*.34+exp(-r*5.2)*(.16+.55*rays*rays)*(.34+.9*energy);halo*=smoothstep(.035,.11,r);
+ float up=here.y-low,wide=.13+.16*max(0.,.55-up),beam=exp(-pow(here.x/wide,2.)*1.6)*smoothstep(-.02,.10,up)*exp(-max(up,0.)*2.4);
+ beam*=.10+.16*noise(here.x*46.+time*.25)*noise(here.x*17.-time*.18+4.);
+ vec2 floor_=vec2(here.x,(here.y-low-.02)*4.6);float d=length(floor_);
+ float rings=0.;for(int i=0;i<3;i++){float out_=fract(time*.11+float(i)/3.);rings+=exp(-pow((d-.05-out_*.36)*95.,2.))*(1.-out_)*smoothstep(0.,.12,out_);}
+ float edge=smoothstep(1.,.72,abs(uv.x*2.-1.))*smoothstep(1.,.9,uv.y);
+ vec3 light=(mix(tint,vec3(1.,.86,.6),.18)*halo+tint*beam+tint*rings*(.30+.5*energy))*wake*edge*(1.-.75*fault);
+ light=min(light,vec3(1.));paint=vec4(light,max(light.r,max(light.g,light.b))*.6);
+}`;
+// Bright light spills: her picture is shrunk, blurred twice and laid back over.
+const BLUR = `#version 300 es
+precision mediump float;in vec2 uv;out vec4 paint;uniform sampler2D from;uniform vec2 step_;uniform float keep;
+void main(){vec3 sum=vec3(0.);float all=0.;
+ for(int i=-4;i<=4;i++){float w=exp(-float(i*i)*.16);vec3 c=texture(from,uv+step_*float(i)).rgb;float top=max(c.r,max(c.g,c.b));sum+=c*w*mix(smoothstep(.42,1.,top),1.,keep);all+=w;}
+ paint=vec4(sum/all,1.);}`;
+const SPILL = `#version 300 es
+precision mediump float;in vec2 uv;out vec4 paint;uniform sampler2D near_,wide;uniform float amount;
+void main(){vec3 c=(texture(near_,uv).rgb*.75+texture(wide,uv).rgb*1.15)*amount;c=min(c,vec3(1.));paint=vec4(c,max(c.r,max(c.g,c.b)));}`;
+
+/** The glow. Returns null when the device refuses it, and she is drawn without. */
+function createSpill(gl, sheet) {
+  let blur, lay;
+  try { blur = build(gl, SHEET, BLUR); lay = build(gl, SHEET, SPILL); } catch { return null; }
+  const rooms = [4, 4, 16, 16].map(share => ({ share, frame: gl.createFramebuffer(), picture: gl.createTexture(), width: 0, height: 0 }));
+  const fit = (w, h) => {
+    if (rooms[0].full === w * 65536 + h) return;
+    rooms[0].full = w * 65536 + h;
+    gl.activeTexture(gl.TEXTURE4);
+    for (const room of rooms) {
+      room.width = Math.max(1, Math.ceil(w / room.share)); room.height = Math.max(1, Math.ceil(h / room.share));
+      gl.bindTexture(gl.TEXTURE_2D, room.picture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, room.width, room.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, room.frame);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, room.picture, 0);
+    }
+  };
+  const shrink = (from, fw, fh, room) => {
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, from);
+    gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, room.frame);
+    gl.blitFramebuffer(0, 0, fw, fh, 0, 0, room.width, room.height, gl.COLOR_BUFFER_BIT, gl.LINEAR);
+  };
+  const pass = (from, to, x, y, keep) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to.frame);
+    gl.viewport(0, 0, to.width, to.height);
+    gl.bindTexture(gl.TEXTURE_2D, from.picture);
+    gl.uniform2f(blur.at("step_"), x / from.width, y / from.height);
+    gl.uniform1f(blur.at("keep"), keep);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  return (w, h, amount) => {
+    const [near, spare, wide, other] = rooms;
+    fit(w, h);
+    gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
+    gl.bindVertexArray(sheet);
+    gl.useProgram(blur.program);
+    gl.uniform1i(blur.at("from"), 4);
+    gl.activeTexture(gl.TEXTURE4);
+    shrink(null, w, h, near);
+    pass(near, spare, 1, 0, 0); pass(spare, near, 0, 1, 1);
+    shrink(near.frame, near.width, near.height, wide);
+    pass(wide, other, 1.3, 0, 1); pass(other, wide, 0, 1.3, 1);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, w, h);
+    gl.enable(gl.BLEND);
+    // Screened on, so light never burns her face out.
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_COLOR, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(lay.program);
+    gl.bindTexture(gl.TEXTURE_2D, near.picture);
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindTexture(gl.TEXTURE_2D, wide.picture);
+    gl.uniform1i(lay.at("near_"), 4); gl.uniform1i(lay.at("wide"), 5);
+    gl.uniform1f(lay.at("amount"), amount);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+}
 
 function build(gl, vertex, fragment) {
   const program = gl.createProgram();
@@ -184,6 +354,7 @@ function build(gl, vertex, fragment) {
     gl.compileShader(shader);
     gl.attachShader(program, shader);
   }
+  gl.bindAttribLocation(program, 0, "corner");   // one sheet serves every full-canvas pass
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "shader");
   const slots = new Map();
@@ -237,11 +408,11 @@ export function gatherStars({ skin, form, relief, width, height }, count) {
     if (skin[i + 3] < 128) continue;
     const thread = form[i + 2] / 255, slope = Math.hypot(form[i] - 128, form[i + 1] - 128) / 128;
     const light = (skin[i] + skin[i + 1] + skin[i + 2]) / 765;
-    // The face stays marble, so it gets only a dusting.
-    const head = v < .155 && Math.hypot((u - .505) / .075, (v - .108) / .06) < 1 ? .1 : 1;
-    if (next() > (.07 + .75 * thread + .30 * slope * slope + .12 * light) * head) continue;
+    // Her face is drawn in finer stars, close together where the light falls.
+    const face = Math.hypot((u - FACE.middle[0]) / FACE.reach[0], (v - FACE.middle[1]) / FACE.reach[1]) < 1;
+    if (next() > (face ? .10 + .55 * light * light + .5 * thread : .07 + .75 * thread + .30 * slope * slope + .12 * light)) continue;
     const back = next() < .16, depth = relief[i] / 255;
-    home.set([u, v, back ? .5 - depth * .8 : depth + (next() - .4) * .05, (back ? .28 : .42 + .75 * thread) * (head < 1 ? .5 : 1)], made * 4);
+    home.set([u, v, back ? .5 - depth * .8 : depth + (next() - .4) * .05, (back ? .28 : .42 + .75 * thread) * (face ? .25 + .5 * light : 1)], made * 4);
     const top = Math.max(skin[i], skin[i + 1], skin[i + 2], 1);
     hue.set([skin[i] / top, skin[i + 1] / top, skin[i + 2] / top], made * 3);
     luck.set([next(), next(), next(), next()], made * 4);
@@ -257,12 +428,13 @@ export function gatherStars({ skin, form, relief, width, height }, count) {
 export async function createStatue(canvas, painting, { stars = 64000, detail = 1 } = {}) {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
   if (!gl) return null;
-  let body, dust, count, lost = false;
+  let body, dust, air, sheet, spill, count, lost = false;
   try {
     const [form, relief] = await Promise.all(["surface", "depth"].map(name => loadPicture(`./assets/goddess/athena-${name}.webp`)));
     await painting.decode();
     body = build(gl, BODY_VERTEX, BODY);
     dust = build(gl, STAR_VERTEX, STAR);
+    air = build(gl, SHEET, AIR);
     const columns = Math.round(160 * detail), rows = Math.round(240 * detail);
     const mesh = reliefMesh(readPixels(relief, columns, rows), readPixels(painting, columns, rows), columns, rows);
     count = mesh.cells.length;
@@ -283,6 +455,8 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
     const [width, height] = [512, 768], sky = gatherStars({ width, height, skin: readPixels(painting, width, height),
       form: readPixels(form, width, height), relief: readPixels(relief, width, height) }, stars);
     fill(dust, [["home", sky.home, 4], ["hue", sky.hue, 3], ["luck", sky.luck, 4]]);
+    fill(air, [["corner", new Float32Array([-1, -1, 3, -1, -1, 3]), 2]]);
+    sheet = air.shape;
     const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
     [painting, form].forEach((picture, unit) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
@@ -313,6 +487,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
   gl.uniform1i(dust.at("line"), 3);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  spill = createSpill(gl, sheet);
   const echo = createEcho();
   let heights = null;
   canvas.addEventListener("webglcontextlost", () => { lost = true; });
@@ -324,11 +499,13 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
      * Sizes are CSS pixels inside the canvas: `middle` is the centre of her
      * painting, `tall` her full height, `star` the core in front of her and
      * `errand` the orb she is using, with `share` how far her light has gone.
+     * `face` is a headPose and `voice` how loud she is speaking, 0 to 1.
+     * `glowing` is the light she stands in and lets bright light spill, which a slow PC goes without.
      * `ribbon` is the box of the line an answer draws, its `heights` from 0 to
      * 255 and its `share` how much of it is drawn. `form` gathers her stars
      * from the sky, 0 to 1.
      */
-    draw({ width, height, middle, tall, star, pose, light, seconds, look, energy, fade, form = 1, errand = null, ribbon = null, sharpness = 1 }) {
+    draw({ width, height, middle, tall, star, pose, light, seconds, look, energy, fade, form = 1, errand = null, ribbon = null, face = headPose({}), voice = 0, sharpness = 1, glowing = true }) {
       if (lost) return;
       const ratio = Math.min(1.75, globalThis.devicePixelRatio || 1) * sharpness;
       const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
@@ -356,14 +533,25 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
         gl.uniform3f(kit.at("lens"), STATUE.eye, pose.bob, 0);
         gl.uniform3fv(kit.at("tint"), look.color);
         gl.uniform2f(kit.at("fade"), fade[0], fade[1]);
+        gl.uniform3f(kit.at("head"), face.yaw, face.pitch, face.roll);
         for (const [name, value] of Object.entries({ time: seconds, energy: power, swirl: look.swirl, fault: look.fault, inward, ...numbers }))
           gl.uniform1f(kit.at(name), value);
       };
+      if (glowing) {
+        gl.disable(gl.DEPTH_TEST);
+        gl.useProgram(air.program);
+        gl.bindVertexArray(sheet);
+        gl.uniform4fv(air.at("place"), place);
+        gl.uniform3fv(air.at("tint"), look.color);
+        for (const [name, value] of Object.entries({ time: seconds, energy: power, fault: look.fault, wake: form * form, low: .5 - Math.min(1, (fade[0] + fade[1]) / 2) })) gl.uniform1f(air.at(name), value);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
       gl.enable(gl.DEPTH_TEST);
       // Her glass and marble appear once the stars have found their places.
       const wake = Math.max(0, (form - .45) / .55);
       if (wake > 0) {
-        shared(body, { ward: look.ward, wake, glow: .85 + 2.2 * power, solid: look.fault * .5 });
+        shared(body, { ward: look.ward, wake, glow: .85 + 2.2 * power, solid: 0, voice: Math.min(1, voice), lids: face.lids });
+        gl.uniform2f(body.at("gaze"), face.gaze.x, face.gaze.y);
         const long = Math.hypot(light.x, light.y, 1);
         gl.uniform3f(body.at("key"), light.x / long, light.y / long, 1 / long);
         gl.uniform3f(body.at("star"), ...inside(star), .24);
@@ -377,6 +565,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
       if (ribbon) gl.uniform4f(dust.at("ribbon"), ...inside(ribbon), ribbon.width / tall, ribbon.height / tall);
       gl.depthMask(false);
       gl.drawArrays(gl.POINTS, 0, drawn);
+      if (glowing) spill?.(w, h, (.42 + .34 * power) * (1 - .6 * look.fault));
       gl.depthMask(true);
     },
   };

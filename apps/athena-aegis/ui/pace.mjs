@@ -47,13 +47,17 @@ const LATE = 24, SMOOTH = 18.5;       // milliseconds a frame takes at full rate
 const PATIENCE = 700, RETRY = 20000;  // milliseconds late before a step down, smooth before a step up
 const STALL = 250;                    // a pause this long is a hidden window or a load, not a slow chip
 
-export function createDetail() {
-  let step = 0, average = 16, late = 0, smooth = 0, wait = RETRY;
+/** `software`: pictures are drawn without a graphics chip, so start low. */
+export function createDetail(software = false) {
+  let stalls = 0, step = software ? 2 : 0, average = 16, late = 0, smooth = 0, wait = RETRY;
   return {
     get sharpness() { return SHARPNESS[step]; },
     /** One frame took `elapsed` milliseconds under a cap of `fps`, 0 for none. */
     frame(elapsed, fps = 0) {
-      if (!(elapsed > 0) || elapsed > STALL) return SHARPNESS[step];
+      if (!(elapsed > 0)) return SHARPNESS[step];
+      // One long gap is a pause. Many in a row are a machine far behind.
+      stalls = elapsed > STALL ? stalls + 1 : 0;
+      if (stalls && stalls < 4) return SHARPNESS[step];
       // A capped frame is judged against its own turn, not a 60 Hz one.
       average += (elapsed * (fps ? Math.min(1, fps / 60) : 1) - average) * .1;
       late = average > LATE ? late + elapsed : 0;

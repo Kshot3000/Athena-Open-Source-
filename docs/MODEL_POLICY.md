@@ -30,7 +30,8 @@ word fails closed with an honest error.
     (`docs/ATHENA_JARVIS_MODE.md`). Its registry scores are `null`
     (eval battery pending): it is the designated strong-PC brain,
     promoted to any default only through the eval-battery gate,
-    never by naming alone.
+    never by naming alone. GLIMMER-APP-1 (2026-12-22) put it in the PC
+    app as the recommended big brain; see "Glimmer in the PC app".
   - **Windows weak PC = Qwen3.5-4B** (registry roles
     `[pc-lite, phone]`, still the registry `default`).
   - **Android = Qwen3.5-4B** — the same 4B that already runs on
@@ -256,6 +257,26 @@ that shipped default in its recording slice — after Kyle's
 2026-11-18 promotion of qwen3.8-27b in f59f4cd, a 2026-12-04
 Qwen4-35B-A3B default, and a brief same-morning return to
 Qwen3.8 27B).
+
+## Glimmer in the PC app (GLIMMER-APP-1, 2026-12-22)
+
+The owner chooses it under Models and downloads it once (15.7 GB, pinned in
+`src-tauri/packs.json`), or Athena uses the copy Hermes or LM Studio already
+has. The 4B stays bundled, stays the default and still gives the quick replies
+where the PC has room for both.
+
+- **Hardware:** 15.7 GB of weights plus the conversation. A 24 GB card is the
+  comfortable size. Anything that does not fit runs from ordinary memory and is
+  slow.
+- **It always thinks.** Its template knows only `reasoning_effort` (low, medium,
+  high, xhigh) and falls back to xhigh. On b13171 `enable_thinking` is not a
+  switch and `reasoning_budget_tokens` 0 did not stop it. So Off and Low both
+  send low, and thinking gets its own room on top of the 768-token answer
+  (`glimmer_effort` in `lib.rs`) and of the window.
+- **No photos yet:** its 1.5 vision file needs a newer llama.cpp than b13171.
+- **Not for under-18s:** Meta's model card and usage policy say so. The Models
+  panel tells the owner, and a children's profile must not use it.
+- Scores in the registry stay `null` until issue #116 is done.
 
 ## Cloud models
 

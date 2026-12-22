@@ -34,10 +34,14 @@
 <link rel="stylesheet" href="./places.css">
 <link rel="stylesheet" href="./body.css">
 <link rel="stylesheet" href="./water.css">
+<link rel="stylesheet" href="./physics.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./meeting.css">
+<link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./privacy.css">
+<link rel="stylesheet" href="./locked-backup.css">
 <link rel="stylesheet" href="./olympus.css">
 <link rel="stylesheet" href="./access.css">
 </head>
@@ -56,6 +60,7 @@
   </header>
   <div class="oly-workspace">
     <section id="oly-stage" class="oly-stage" aria-label="Athena, with your things orbiting her. Use the arrow keys to move between orbs.">
+      <canvas id="oly-cosmos" class="oly-sky oly-cosmos" aria-hidden="true"></canvas>
       <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
       <canvas id="oly-weather" class="oly-sky oly-weather" aria-hidden="true"></canvas>
       <div id="hero" class="oly-portrait" aria-hidden="true">
@@ -182,6 +187,8 @@
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
+      <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
+      <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
       <button type="button" id="nav-molecules" class="sidebar-link" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span> Molecules</button>
@@ -193,6 +200,7 @@
       <button type="button" id="nav-places" class="sidebar-link" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span> Real places</button>
       <button type="button" id="nav-body" class="sidebar-link" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span> Human body</button>
       <button type="button" id="nav-water" class="sidebar-link" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span> Living water</button>
+      <button type="button" id="nav-physics" class="sidebar-link" aria-haspopup="dialog" aria-controls="physics"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-physics.svg)" aria-hidden="true"></span> Physics playground</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -204,6 +212,7 @@
       <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span> License</button>
       <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
       <button type="button" id="nav-privacy" class="sidebar-link" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span> Privacy <small id="privacy-state"></small></button>
+      <button type="button" id="nav-backup" class="sidebar-link" aria-haspopup="dialog" aria-controls="backup"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span> Backup</button>
       <button type="button" id="nav-access" class="sidebar-link" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-access.svg)" aria-hidden="true"></span> Accessibility</button>
       <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
       <button type="button" id="drawer-sounds" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mute sounds</span></button>
@@ -240,7 +249,7 @@
     <div class="tool-settings" id="pack-settings" hidden>
       <p class="sidebar-label">Downloads</p>
       <div id="pack-list"></div>
-      <small>Athena's brain, voice, hearing and eyes for photos are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
+      <small>Athena's brain, voice and hearing are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
     </div>
     <div class="tool-settings model-settings">
       <p class="sidebar-label">Models</p>
@@ -570,6 +579,38 @@
   <footer class="pulse-foot" data-studio="foot" hidden><div class="pulse-tools" data-studio="tools"></div></footer>
 </dialog>
 
+<dialog id="lessons" class="pulse lessons" aria-labelledby="lessons-title">
+  <canvas data-lessons="stars" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="lessons-title" tabindex="-1">Lessons</h2>
+    <form class="pulse-form" data-lessons="form">
+      <label class="sr-only" for="lessons-field">What you would like to learn</label>
+      <input id="lessons-field" data-lessons="field" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="What would you like to learn?">
+      <button type="submit">Teach me</button>
+    </form>
+    <button type="button" data-lessons="browse" aria-pressed="false">Your lessons</button>
+    <button type="button" class="pulse-close" data-lessons="close" aria-label="Close Lessons">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Your lessons">
+    <h3>Your lessons</h3>
+    <button type="button" data-lessons="due" hidden></button>
+    <ul class="pulse-list" data-lessons="list"></ul>
+    <p data-lessons="none"></p>
+  </section>
+  <p class="lessons-status" data-lessons="status" role="status"></p>
+  <div class="lessons-top">
+    <header class="lessons-head" data-lessons="head" hidden><h3 data-lessons="title"></h3><div data-lessons="tools"></div></header>
+    <nav class="lessons-sky" data-lessons="sky" aria-label="Steps of this lesson" hidden></nav>
+  </div>
+  <section class="lessons-welcome" data-lessons="welcome">
+    <svg viewBox="0 0 460 150" aria-hidden="true"><g stroke="#f7dda4" stroke-width="1.2" opacity=".75"><path fill="none" d="M20 108 112 46 214 88 322 28 438 74"/></g><g fill="#f7dda4"><circle cx="20" cy="108" r="4"/><circle cx="112" cy="46" r="5"/><circle cx="214" cy="88" r="4"/><circle cx="322" cy="28" r="6"/><circle cx="438" cy="74" r="4"/></g><g fill="#fff"><circle cx="20" cy="108" r="1.800"/><circle cx="112" cy="46" r="2.400"/><circle cx="214" cy="88" r="1.800"/><circle cx="322" cy="28" r="3"/><circle cx="438" cy="74" r="1.800"/></g></svg>
+    <h3>What shall I teach you?</h3>
+    <p>I take it one idea at a time and ask you a question after each. I remember how you did, and bring the questions back on later days so it stays with you.</p>
+    <div class="pulse-actions"><button type="button" data-example="how the tides work">How the tides work</button><button type="button" data-example="the basics of photography">The basics of photography</button><button type="button" data-example="how compound interest grows money">How compound interest works</button></div>
+  </section>
+  <section class="lessons-body" data-lessons="body" tabindex="-1" aria-label="Your lesson" hidden></section>
+</dialog>
+
 <dialog id="music" class="pulse music" aria-labelledby="music-title">
   <canvas data-music="canvas" aria-hidden="true"></canvas>
   <header class="pulse-bar">
@@ -698,6 +739,22 @@
   </footer>
 </dialog>
 
+<dialog id="physics" class="pulse physics" aria-labelledby="physics-title">
+  <canvas data-physics="canvas" aria-hidden="true"></canvas>
+  <div class="pulse-labels" data-physics="labels"></div>
+  <header class="pulse-bar">
+    <h2 id="physics-title" tabindex="-1" autofocus>Physics playground</h2>
+    <button type="button" class="pulse-close" data-physics="close" aria-label="Close physics playground">×</button>
+  </header>
+  <p class="physics-status" data-physics="status" role="status" aria-live="polite"></p>
+  <footer class="pulse-foot">
+    <p class="physics-readout" data-physics="readout"></p>
+    <div class="pulse-tools" data-physics="scenes" role="group" aria-label="What to play with"></div>
+    <div class="pulse-tools" data-physics="worlds" role="group" aria-label="Whose gravity"></div>
+    <div class="pulse-tools"><button type="button" class="physics-act" data-physics="act"></button><button type="button" data-physics="slow" aria-pressed="false">Slow motion</button><button type="button" data-physics="reset">Set up again</button></div>
+  </footer>
+</dialog>
+
 <dialog id="body-view" class="pulse body" aria-labelledby="body-title">
   <canvas data-body="canvas" aria-hidden="true"></canvas>
   <header class="pulse-bar">
@@ -742,6 +799,33 @@
   </footer>
 </dialog>
 
+<dialog id="backup" class="about-dialog access-dialog backup" aria-labelledby="backup-title">
+  <div class="dialog-head"><h2 id="backup-title">Backup</h2><button type="button" data-backup="close" aria-label="Close backup">×</button></div>
+  <p data-backup="status" role="status"></p>
+  <h3>Make a backup</h3>
+  <p>One file with everything she keeps for you: notes, chats, reminders, tasks, the things she made, and your settings. It is locked on this device before it is saved.</p>
+  <p data-backup="chats" hidden>Conversations are not kept on this device, so they will not be in it.</p>
+  <form data-backup="make" class="backup-two">
+    <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200"></label>
+    <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200"></label>
+    <button type="submit" data-backup="save">Save a backup</button>
+  </form>
+  <p class="backup-warn">Write the password down. Nobody can open the file without it, and nobody can reset it.</p>
+  <p data-backup="last"></p>
+  <h3>Put a backup back</h3>
+  <form data-backup="unlock" class="backup-two">
+    <label>Backup file<input type="file" data-backup="file"></label>
+    <label>Its password<input type="password" data-backup="key" autocomplete="off" maxlength="200"></label>
+    <button type="submit" data-backup="open">Open the backup</button>
+  </form>
+  <section data-backup="found" aria-labelledby="backup-when" hidden>
+    <h4 id="backup-when" data-backup="when" tabindex="-1"></h4>
+    <ul data-backup="list"></ul>
+    <button type="button" data-backup="restore">Put it back</button>
+  </section>
+  <label class="backup-show"><input type="checkbox" data-backup="show">Show the passwords</label>
+  <p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices and website sign-ins. Set those up again on a new device.</p>
+</dialog>
 <dialog id="access" class="about-dialog access-dialog" aria-labelledby="access-title">
   <div class="dialog-head"><h2 id="access-title" tabindex="-1" autofocus>Accessibility</h2><button type="button" data-access="close" aria-label="Close accessibility">×</button></div>
   <div class="access-row" data-access="sizes"><div><strong>Text size</strong><span data-access="hint">Everything grows with it. Ctrl and plus or minus works on every screen.</span></div>
@@ -951,6 +1035,41 @@
   <p>Your camera picture is read on this device and dropped at once. It is never saved or sent. Hands can move and open things, but they can never approve anything.</p>
   <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" data-hands="start" autofocus>Turn on camera</button></div>
 </dialog>
+<dialog id="meeting" class="pulse meeting" aria-labelledby="meeting-title">
+  <header class="pulse-bar">
+    <h2 id="meeting-title" tabindex="-1" data-meeting="title">Meeting notes</h2>
+    <form class="pulse-form" data-meeting="form">
+      <label class="sr-only" for="meeting-ask">Ask about this meeting</label>
+      <input id="meeting-ask" data-meeting="ask" maxlength="400" autocomplete="off" enterkeyhint="go" placeholder="Ask about this meeting">
+      <button type="submit" data-meeting="send">Ask</button>
+    </form>
+    <button type="button" data-meeting="browse" aria-pressed="false">Your meetings</button>
+    <button type="button" class="pulse-close" data-meeting="close" aria-label="Close meeting notes">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Your meetings">
+    <h3>Your meetings</h3>
+    <ul class="pulse-list" data-meeting="list"></ul>
+    <p data-meeting="none">Your notes are kept here, on this device, until you delete them.</p>
+    <button type="button" data-meeting="fresh">Start new notes</button>
+  </section>
+  <p class="meeting-status"><span data-meeting="status" role="status" aria-live="polite"></span></p>
+  <section class="meeting-welcome" data-meeting="welcome">
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <h3>Shall I take notes?</h3>
+    <p>I write down what is said and pick out decisions, things to do and open questions as you talk. The microphone stays open until you finish. The sound is never saved, and nothing leaves this device.</p>
+    <button type="button" class="meeting-gold" data-meeting="start">Start taking notes</button>
+  </section>
+  <div class="meeting-tabs"><button type="button" data-meeting="tab-notes" aria-pressed="true">Notes</button><button type="button" data-meeting="tab-words" aria-pressed="false">What was said</button></div>
+  <div class="meeting-stage" data-meeting="stage" hidden>
+    <section class="pulse-panel meeting-paper" aria-label="Notes"><div class="meeting-notes" data-meeting="notes"></div></section>
+    <section class="pulse-panel meeting-said" aria-label="What was said"><h3>What was said</h3><p data-meeting="quiet">Words appear here a moment after they are said.</p><ol class="meeting-lines" data-meeting="lines"></ol></section>
+  </div>
+  <footer class="pulse-foot" data-meeting="foot" hidden>
+    <canvas class="meeting-line" data-meeting="canvas" aria-hidden="true"></canvas>
+    <div class="meeting-controls"><div class="meeting-live" data-meeting="live"><i></i><strong data-meeting="time">0:00</strong><span data-meeting="behind"></span></div><div class="pulse-tools" data-meeting="tools"></div></div>
+  </footer>
+</dialog>
+<aside id="meeting-badge" class="meeting-badge" aria-label="Meeting notes" hidden><span data-badge="state"></span><span data-badge="time"></span><button type="button" data-badge="open">Open</button></aside>
 <aside id="hands" class="hands" popover="manual" aria-label="Hand control" hidden>
   <div class="hands-beam" data-hands="beam" aria-hidden="true" hidden></div>
   <div class="hands-ghost" data-hands="ghost" aria-hidden="true" hidden><canvas></canvas></div>

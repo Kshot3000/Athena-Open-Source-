@@ -35,6 +35,9 @@ pub struct Pack {
     pub model: Option<String>,
     /// Part of what a new installation needs.
     pub starter: bool,
+    /// PHONE-SMALL-1: the brain of the Lite phone app; a PC never offers it.
+    #[serde(default)]
+    pub phone_only: bool,
     pub folder: String,
     pub license: String,
     pub files: Vec<PackFile>,
@@ -57,8 +60,33 @@ fn find(id: &str) -> Result<&'static Pack, String> {
     packs().iter().find(|p| p.id == id).ok_or_else(|| "Athena has no download with that name.".into())
 }
 
+/// PHONE-SMALL-1: does this app use the pack? `phone_brain` is the hash of
+/// the one model a phone app runs, or None on a PC.
+fn offered(pack: &Pack, phone_brain: Option<&str>) -> bool {
+    match phone_brain {
+        None => !pack.phone_only,
+        Some(brain) => match pack.kind.as_str() {
+            "model" => pack.files.iter().any(|f| f.sha256 == brain),
+            "voice" | "hearing" | "meaning" => true,
+            // The phone app cannot see photos or paint yet.
+            _ => false,
+        },
+    }
+}
+
+fn phone_brain() -> Option<&'static str> {
+    #[cfg(target_os = "android")]
+    { Some(crate::android_bundle::variant().map(|v| v.pin().model_sha256).unwrap_or("")) }
+    #[cfg(not(target_os = "android"))]
+    { None }
+}
+
 /// Where packs are kept. Roaming profiles must not carry gigabytes, so
-/// this is the local data folder, not the settings folder.
+/// this is the local data folder, not the settings folder. On a phone it is
+/// the private folder that the parts of a full package are unpacked into.
+#[cfg(target_os = "android")]
+pub fn root(_: &AppHandle) -> Result<PathBuf, String> { crate::android_bundle::private_dir() }
+#[cfg(not(target_os = "android"))]
 pub fn root(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_local_data_dir().map_err(|_| "Athena's data folder is unavailable.".into())
 }
@@ -90,11 +118,53 @@ pub fn main_file(app: &AppHandle, id: &str) -> Option<PathBuf> {
     Some(folder(app, id)?.join(&find(id).ok()?.files.first()?.name))
 }
 
+/// PHONE-SMALL-1: the finished download of the model with this hash.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn model_with_hash(root: &Path, sha256: &str) -> Option<PathBuf> {
+    let pack = packs().iter().find(|p| p.kind == "model" && p.files.len() == 1 && p.files[0].sha256 == sha256)?;
+    ready(root, pack).then(|| root.join(&pack.folder).join(&pack.files[0].name))
+}
+
 /// The finished download of a PC model inside the models folder, or None.
 pub fn model_in(models_dir: &Path, model: &str) -> Option<PathBuf> {
     let pack = packs().iter().find(|p| p.kind == "model" && p.model.as_deref() == Some(model))?;
     let done = |f: &PackFile| std::fs::metadata(models_dir.join(&f.name)).is_ok_and(|m| m.len() == f.bytes);
     pack.files.iter().all(done).then(|| models_dir.join(&pack.files[0].name))
+}
+
+fn large_pack(model: &str) -> Option<&'static Pack> {
+    packs().iter().find(|p| p.kind == "model" && !p.starter && !p.phone_only && p.model.as_deref() == Some(model))
+}
+
+/// Folders where other local-AI apps on this PC keep a model file:
+/// Hermes, LM Studio and the Hugging Face cache.
+fn other_apps(home: &Path, local: &Path, file: &PackFile) -> Vec<PathBuf> {
+    let parts: Vec<_> = file.url.split('/').collect();
+    let [_, _, _, owner, repo, _, revision, ..] = parts[..] else { return Vec::new() };
+    vec![
+        local.join("hermes/models"),
+        home.join(".lmstudio/models").join(owner).join(repo),
+        home.join(".cache/huggingface/hub").join(format!("models--{owner}--{repo}")).join("snapshots").join(revision),
+    ]
+}
+
+fn copy_in(home: &Path, local: &Path, pack: &Pack) -> Option<PathBuf> {
+    let first = pack.files.first()?;
+    other_apps(home, local, first).into_iter()
+        .find(|dir| pack.files.iter().all(|f| std::fs::metadata(dir.join(&f.name)).is_ok_and(|m| m.is_file() && m.len() == f.bytes)))
+        .map(|dir| dir.join(&first.name))
+}
+
+/// GLIMMER-APP-1: a large model another app already downloaded, so the
+/// owner need not fetch it twice. Only the exact name and size count, and
+/// the file is only ever read. The bundled brain is never taken from there.
+pub fn from_other_app(model: &str) -> Option<PathBuf> {
+    if cfg!(target_os = "android") { return None; }
+    let pack = large_pack(model)?;
+    let dir = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
+    let home = dir("USERPROFILE").or_else(|| dir("HOME"))?;
+    let local = dir("LOCALAPPDATA").unwrap_or_else(|| home.join(".local/share"));
+    copy_in(&home, &local, pack)
 }
 
 /// The finished vision file for this model with its pinned hash, or None.
@@ -132,7 +202,8 @@ pub struct PackView {
     pub model: Option<&'static str>,
     pub starter: bool,
     pub license: &'static str,
-    /// "installed" (came with the app), "ready", "partial" or "missing".
+    /// "installed" (came with the app), "ready", "found" (another app on
+    /// this PC has it), "partial" or "missing".
     pub state: &'static str,
     pub bytes_done: u64,
     pub bytes_total: u64,
@@ -146,23 +217,27 @@ fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, 
     let done = bytes_done(&root, pack);
     let state = if comes_with_app(app, pack) { "installed" }
         else if ready(&root, pack) { "ready" }
+        else if pack.kind == "model" && pack.model.as_deref().and_then(from_other_app).is_some() { "found" }
         else if done > 0 { "partial" } else { "missing" };
     Ok(PackView {
         id: &pack.id, kind: &pack.kind, title: &pack.title, model: pack.model.as_deref(),
-        starter: pack.starter, license: &pack.license, state,
-        bytes_done: if state == "installed" { total } else { done }, bytes_total: total, active,
+        starter: pack.starter || pack.phone_only, license: &pack.license, state,
+        bytes_done: if state == "installed" || state == "found" { total } else { done }, bytes_total: total, active,
     })
 }
 
 /// A full installer or an APK already carries this pack.
 fn comes_with_app(app: &AppHandle, pack: &Pack) -> bool {
-    // The phone app cannot see photos yet, so its package has no eyes.
-    if cfg!(target_os = "android") { return pack.starter && pack.kind != "vision"; }
-    let Ok(resources) = app.path().resource_dir() else { return false };
-    match pack.kind.as_str() {
-        "model" => pack.starter && resources.join("models/athena.gguf").is_file(),
-        "voice" | "hearing" | "meaning" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
-        _ => false,
+    #[cfg(target_os = "android")]
+    { let _ = app; pack.files.iter().all(|f| crate::android_bundle::carries(&pack.kind, &f.name)) }
+    #[cfg(not(target_os = "android"))]
+    {
+        let Ok(resources) = app.path().resource_dir() else { return false };
+        match pack.kind.as_str() {
+            "model" => pack.starter && resources.join("models/athena.gguf").is_file(),
+            "voice" | "hearing" | "meaning" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
+            _ => false,
+        }
     }
 }
 
@@ -179,7 +254,11 @@ impl Downloads {
 
 /// Frees the slot however the download ends, a dropped future included.
 struct Slot<'a>(&'a Downloads);
-impl Drop for Slot<'_> { fn drop(&mut self) { if let Ok(mut slot) = self.0.0.lock() { *slot = None; } } }
+impl Drop for Slot<'_> { fn drop(&mut self) {
+    if let Ok(mut slot) = self.0.0.lock() { *slot = None; }
+    #[cfg(target_os = "android")]
+    crate::android_bundle::keep_awake(false);
+} }
 
 #[derive(Debug, PartialEq)]
 enum Stop {
@@ -272,13 +351,13 @@ async fn fetch(client: &reqwest::Client, folder: &Path, file: &PackFile, cancel:
     std::fs::rename(&part, folder.join(&file.name)).map_err(disk)
 }
 
-/// Room for what is still to come, and some for the PC to breathe.
+/// Room for what is still to come, and some for the device to breathe.
 fn check_space(folder: &Path, needed: u64) -> Result<(), String> {
     const SPARE: u64 = 1024 * 1024 * 1024;
     let Ok(free) = fs4::available_space(folder) else { return Ok(()) };
     if free >= needed + SPARE { return Ok(()); }
     let gb = |bytes: u64| bytes as f64 / 1e9;
-    Err(format!("This drive has {:.1} GB free and Athena needs {:.1} GB. Free some space and start again.",
+    Err(format!("This device has {:.1} GB free and Athena needs {:.1} GB. Free some space and start again.",
         gb(free), gb(needed + SPARE)))
 }
 
@@ -334,7 +413,8 @@ const RETRY_STEP: Duration = Duration::from_millis(5);
 #[tauri::command]
 pub fn pack_list(app: AppHandle, downloads: State<'_, Downloads>) -> Result<Vec<PackView>, String> {
     let active = downloads.active();
-    packs().iter().map(|p| view(&app, p, active.as_deref() == Some(p.id.as_str()))).collect()
+    let brain = phone_brain();
+    packs().iter().filter(|p| offered(p, brain)).map(|p| view(&app, p, active.as_deref() == Some(p.id.as_str()))).collect()
 }
 
 /// Download or resume one pack. Resolves when it is ready, or when it was
@@ -343,6 +423,7 @@ pub fn pack_list(app: AppHandle, downloads: State<'_, Downloads>) -> Result<Vec<
 pub async fn pack_download(app: AppHandle, downloads: State<'_, Downloads>, id: String,
     on_progress: Channel<PackProgress>) -> Result<PackView, String> {
     let pack = find(&id)?;
+    if !offered(pack, phone_brain()) { return Err("Athena does not use that download on this device.".into()); }
     if comes_with_app(&app, pack) { return view(&app, pack, false); }
     let cancel = CancellationToken::new();
     {
@@ -353,6 +434,9 @@ pub async fn pack_download(app: AppHandle, downloads: State<'_, Downloads>, id: 
         *slot = Some((id, cancel.clone()));
     }
     let _slot = Slot(&downloads);
+    // Android stops an app's work soon after the screen goes dark.
+    #[cfg(target_os = "android")]
+    crate::android_bundle::keep_awake(true);
     let root = root(&app)?;
     let result = download(&client()?, &root, pack, &cancel, |p| { let _ = on_progress.send(p); }).await;
     match result {
@@ -473,7 +557,7 @@ mod tests {
     }
 
     fn pack(url: &str, body: &[u8], sha: Option<&str>) -> &'static Pack {
-        Box::leak(Box::new(Pack { id: "test".into(), kind: "model".into(), title: "t".into(), model: None, starter: false,
+        Box::leak(Box::new(Pack { id: "test".into(), kind: "model".into(), title: "t".into(), model: None, starter: false, phone_only: false,
             folder: "models".into(), license: "MIT".into(),
             files: vec![PackFile { name: "a.gguf".into(), url: url.into(), bytes: body.len() as u64,
                 sha256: sha.map(str::to_string).unwrap_or_else(|| format!("{:x}", Sha256::digest(body))) }] }))
@@ -562,6 +646,45 @@ mod tests {
         let dir = Dir::new();
         let p = pack("http://127.0.0.1:1/x", b"abc", None);
         assert!(matches!(download(&reqwest::Client::new(), &dir.0, p, &CancellationToken::new(), |_| {}).await, Err(Stop::Network(_))));
+    }
+
+    #[test]
+    fn a_model_another_app_downloaded_is_used_where_it_is() {
+        let dir = Dir::new();
+        let p = pack("https://huggingface.co/o/r/resolve/c0/f.gguf", b"abc", None);
+        let name = &p.files[0].name;
+        let (home, local) = (dir.0.join("home"), dir.0.join("local"));
+        assert_eq!(copy_in(&home, &local, p), None);
+        for folder in [local.join("hermes/models"), home.join(".lmstudio/models/o/r"), home.join(".cache/huggingface/hub/models--o--r/snapshots/c0")] {
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join(name), b"half").unwrap();
+            assert_eq!(copy_in(&home, &local, p), None, "another size is another file");
+            std::fs::write(folder.join(name), b"abc").unwrap();
+            assert_eq!(copy_in(&home, &local, p), Some(folder.join(name)));
+            std::fs::remove_file(folder.join(name)).unwrap();
+        }
+    }
+
+    #[test]
+    fn each_device_is_offered_only_what_it_uses() {
+        use crate::phone_variant::PhoneVariant::{Lite, Standard};
+        let ids = |brain| packs().iter().filter(|p| offered(p, brain)).map(|p| p.id.as_str()).collect::<Vec<_>>();
+        assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b"));
+        assert_eq!(ids(Some(Standard.pin().model_sha256)), ["qwen3.5-4b", "voice-kokoro", "hearing-whisper", "meaning-minilm"]);
+        assert_eq!(ids(Some(Lite.pin().model_sha256)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm"]);
+        assert_eq!(find("qwen3.5-0.8b").unwrap().bytes(), Lite.pin().model_bytes);
+    }
+
+    #[test]
+    fn a_phone_finds_its_downloaded_brain_by_hash() {
+        let dir = Dir::new();
+        let pack = find("qwen3.5-0.8b").unwrap();
+        assert!(model_with_hash(&dir.0, &pack.files[0].sha256).is_none());
+        std::fs::create_dir_all(dir.0.join("models")).unwrap();
+        let path = dir.0.join("models").join(&pack.files[0].name);
+        File::create(&path).unwrap().set_len(pack.files[0].bytes).unwrap();
+        assert_eq!(model_with_hash(&dir.0, &pack.files[0].sha256), Some(path));
+        assert!(model_with_hash(&dir.0, "another").is_none());
     }
 
     #[test]

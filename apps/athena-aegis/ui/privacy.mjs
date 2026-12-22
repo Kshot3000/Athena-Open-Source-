@@ -18,6 +18,8 @@ export const KEPT = Object.freeze([
   { id: "workshop", label: "Apps and scripts she built", keys: ["athena.workshop.v1"], one: "one", many: "of them", open: "nav-workshop" },
   { id: "addons", label: "Add-ons and what they saved", keys: ["athena.addons.v1"], one: "add-on", many: "add-ons", open: "nav-addons" },
   { id: "studio", label: "Slides, documents and sheets she made", keys: ["athena.studio.works.v1"], one: "work", many: "works", open: "nav-studio" },
+  { id: "lessons", label: "Lessons, and how you did in them", keys: ["athena.lessons.v1"], one: "lesson", many: "lessons", open: "nav-lessons" },
+  { id: "meetings", label: "Meetings she took notes of", keys: ["athena.meetings.v1"], one: "meeting", many: "meetings", open: "nav-meeting" },
   { id: "skills", label: "Skills you saved", keys: ["athena.custom-skills.v1"], one: "skill", many: "skills", open: "nav-skills" },
   { id: "places", label: "Places you typed", keys: ["athena.now.place.v1", "athena.sky.place.v1"], one: "place", many: "places" },
   { id: "chess", label: "Your chess game", keys: ["athena.chess.v1"], one: "game", many: "games", open: "nav-chess" },
@@ -34,7 +36,7 @@ export const SETTINGS = Object.freeze([
   "athena.earlierChats.v1",
   // What each tool of a connection may do without asking.
   "athena.connections.v1",
-  "athena.access.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.wake-word.v1", "athena.reasoning.settings.v1",
+  "athena.access.v1", "athena.backup.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.wake-word.v1", "athena.reasoning.settings.v1",
   "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v3",
   "athena.music.scene.v1", "athena.obelisk-launcher.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
 ]);
