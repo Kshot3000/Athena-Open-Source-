@@ -31,6 +31,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-access"
   },
   {
+    "name": "Backup",
+    "description": "Save everything she keeps for you in one locked file, or put it back on a new device",
+    "target": "nav-backup"
+  },
+  {
     "name": "Privacy",
     "description": "See what she remembers and what went online, delete it, or keep her offline",
     "target": "nav-privacy"
