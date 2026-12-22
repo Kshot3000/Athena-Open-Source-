@@ -37,6 +37,7 @@ mod reply_text;
 mod stream_gate;
 mod agent_tools;
 mod tool_runner;
+mod page_reader;
 mod world_feeds;
 mod research_feed;
 mod now_feeds;
@@ -1875,6 +1876,12 @@ async fn tool_web_fetch(url: String) -> Result<tool_runner::RunnerOutput, String
     tool_runner::web_fetch(url, &host, addr).await
 }
 
+/// LONG-JOBS-1: the readable text of one public page (src/page_reader.rs).
+#[tauri::command]
+async fn tool_read_page(url: String) -> Result<page_reader::Page, String> {
+    page_reader::read_page(&url).await
+}
+
 #[tauri::command]
 async fn tool_get_weather(place: String, latitude: f64, longitude: f64) -> Result<tool_runner::RunnerOutput, String> {
     tool_runner::get_weather(&place, latitude, longitude).await
@@ -2090,13 +2097,14 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
-            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, research_feed, now_feed, stop_qwen, local_diagnostics,
+            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, research_feed, now_feed, stop_qwen, local_diagnostics,
             packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
+            reminder_notice::job_ready_notice,
             #[cfg(target_os = "windows")]
             obelisk_window::show_obelisk_launcher,
             #[cfg(target_os = "windows")]
