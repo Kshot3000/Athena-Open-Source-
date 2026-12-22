@@ -5,22 +5,33 @@
 builds on it as the baseline. The baseline picture is
 [`desktop-constellation.jpg`](../council/reviews/athena-hears-1/desktop-constellation.jpg);
 the current screens are in
-[`council/reviews/athena-one-view-1/`](../council/reviews/athena-one-view-1/).
+[`council/reviews/athena-presence-3d-1/`](../council/reviews/athena-presence-3d-1/).
 
-How it is put together:
+How it is put together (reworked 2026-12-22, ATHENA-PRESENCE-3D-1, at the
+owner's request to make it the most impressive screen there is):
 
 - The app opens straight into it. It is the page itself, so there is no home
-  to go back to and no close button.
-- Left: search, filters by kind, and a list that mirrors every orb.
-- Center: the living core, with the owner's real files, folders, sessions,
-  tools, apps, memories and photos on their orbits. No Greek-key rings.
-- Right: Athena, close-up and alive, with her true state. Approvals, refusals
-  and faults appear on a card under her.
+  to go back to and no close button. The stage is the whole window.
+- Center: **Athena in three dimensions**, floating among the orbits, with the
+  living core before her. Orbs and orbit lines pass behind and in front of
+  her. She turns and catches the light, and energy runs through the threads of
+  her marble. She is a statue: no blinking, no gestures. No Greek-key rings.
+  `ui/statue.mjs` draws her from her own painting and a relief sculpted from
+  it (`release/derive_athena_relief.py`); the painting itself is unchanged and
+  stands in when WebGL 2 is missing.
+- The light in the marble is real sound: her voice travels out from her heart,
+  the owner's travels in. Silence sends nothing.
+- Top left: her name, her true state and her greeting. Top right: **Find** and
+  the menu. Nothing else is on screen until it is needed.
+- **Find** opens everything as a list with search, filters and view controls.
 - Foot: one Ask bar with a "+" menu (photos, text, skills, folders) and Talk.
-  The conversation opens as a panel over the foot of the stage, and the
-  orbits move up to make room. On a phone the panel is a sheet.
-- The menu button at the top right holds conversations, settings and system
-  screens. Every screen opens over the Constellation and closes back to it.
+  Once there is a conversation it stands beside her, and she and the orbits
+  glide over to make room. On a phone it is a sheet.
+- Approvals, refusals, faults and opened items appear on a card at the right.
+- The menu button holds conversations, settings and system screens. Every
+  screen opens over the Constellation and closes back to it.
+- `ui/pace.mjs` keeps it smooth: a slow PC gets fewer pixels, never less
+  motion, and draws less often while she answers. Phones get a lighter mesh, fewer motes and paced frames.
 
 **New features open from here.** Add an entry to `READY_TOOLS` in
 `ui/tool-library.mjs` and it becomes an orb; give it a mark in
