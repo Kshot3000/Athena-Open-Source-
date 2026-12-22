@@ -14,6 +14,11 @@ const KINDS: &[(&str, &str, &str)] = &[
     ("png", "Picture", "image/png"),
     ("md", "Markdown", "text/markdown"),
     ("txt", "Text", "text/plain"),
+    ("html", "Web page", "text/html"),
+    ("py", "Python script", "text/x-python"),
+    ("js", "JavaScript", "text/javascript"),
+    ("csv", "Spreadsheet (CSV)", "text/csv"),
+    ("json", "JSON", "application/json"),
     ("athena-backup", "Athena backup", "application/octet-stream"),
 ];
 

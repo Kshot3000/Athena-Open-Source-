@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Best hour outside</title>
+<script type="application/json" id="athena-addon">
+{
+  "id": "best-hour",
+  "name": "Best hour outside",
+  "version": "1.0.0",
+  "author": "Athena project",
+  "license": "Apache-2.0",
+  "about": "Finds the nicest hour of the next day for a walk or a run in your town",
+  "say": ["best hour", "walk planner"],
+  "uses": { "web": ["geocoding-api.open-meteo.com", "api.open-meteo.com"] }
+}
+</script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px 20px;background:radial-gradient(circle at 50% 30%,#14384f,#071523 62%,#040b14);color:#e8f4fb;font:16px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:18px}
+form{display:flex;gap:10px;width:min(520px,100%)}
+input{flex:1;min-width:0;min-height:46px;padding:0 14px;border-radius:14px;border:1px solid #62e5ff3a;background:#04101e;color:#fff;font:inherit}
+button{min-height:46px;padding:0 20px;border-radius:14px;border:0;background:linear-gradient(#f1dba9,#cda765);color:#1a1408;font:inherit;font-weight:600;cursor:pointer}
+:is(button,input):focus-visible{outline:3px solid #62e5ff;outline-offset:2px}
+main{width:min(660px,100%);display:grid;gap:10px;text-align:center}
+h1{margin:0;font-size:18px;font-weight:500;color:#a9c0cf}
+#hour{font-size:clamp(44px,12vw,76px);font-weight:300;line-height:1.1;color:#f3e3c0}
+#why{margin:0;font-size:19px}
+#hours{display:flex;align-items:end;gap:3px;height:120px;margin-top:14px}
+#hours i{flex:1;border-radius:4px 4px 0 0;background:#2f6d86}
+#hours i.best{background:#e9c987;box-shadow:0 0 18px #e9c98799}
+#hours i.night{background:#1c3546}
+.ends{display:flex;justify-content:space-between;color:#a9c0cf;font-size:13px}
+#said,small{color:#a9c0cf;margin:0;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<form id="ask"><input id="town" maxlength="80" aria-label="Town" placeholder="A town, such as Denver"><button>Find it</button></form>
+<main id="answer" hidden><h1 id="place"></h1><div id="hour"></div><p id="why"></p><div id="hours" role="img"></div><div class="ends"><span>Now</span><span>In 24 hours</span></div></main>
+<p id="said" role="status"></p>
+<small>Weather data by Open-Meteo.com. Taller is nicer. Dark hours are after sunset.</small>
+<script>
+const $ = id => document.getElementById(id), say = text => { $("said").textContent = text; };
+const read = async url => { if (!window.athena?.get) throw new Error("Open this in Athena to read the weather."); return JSON.parse(await athena.get(url)); };
+/** 0 to 100. 60 °F with no rain, wind or strong sun is the best there is. */
+function score(hour) {
+  const heat = Math.abs(hour.feels - 60), warm = Math.max(0, heat - 8) * 2.2;
+  return Math.max(4, 100 - warm - hour.rain * .7 - Math.max(0, hour.wind - 8) * 1.8 - Math.max(0, hour.uv - 5) * 6 - (hour.day ? 0 : 35));
+}
+const clock = time => { const at = Number(time.slice(11, 13)); return `${at % 12 || 12} ${at < 12 ? "AM" : "PM"}`; };
+async function check(town) {
+  say("Checking"); $("answer").hidden = true;
+  try {
+    const found = (await read(`https://geocoding-api.open-meteo.com/v1/search?count=1&format=json&name=${encodeURIComponent(town)}`)).results?.[0];
+    if (!found) return say(`No town called ${town} was found.`);
+    const { hourly } = await read(`https://api.open-meteo.com/v1/forecast?latitude=${found.latitude}&longitude=${found.longitude}&hourly=apparent_temperature,precipitation_probability,wind_speed_10m,uv_index,is_day&temperature_unit=fahrenheit&wind_speed_unit=mph&forecast_hours=24&timezone=auto`);
+    const hours = hourly.time.map((time, at) => ({ time, feels: hourly.apparent_temperature[at], rain: hourly.precipitation_probability[at] ?? 0, wind: hourly.wind_speed_10m[at], uv: hourly.uv_index[at] ?? 0, day: hourly.is_day[at] === 1 })).filter(hour => Number.isFinite(hour.feels)).map(hour => ({ ...hour, score: score(hour) }));
+    if (!hours.length) return say("There is no forecast for that town.");
+    const best = hours.reduce((top, hour) => hour.score > top.score ? hour : top);
+    $("place").textContent = [found.name, found.admin1, found.country].filter(Boolean).join(", ");
+    $("hour").textContent = `${best.time.slice(0, 10) === hours[0].time.slice(0, 10) ? "" : "Tomorrow, "}${clock(best.time)}`;
+    $("why").textContent = `Feels like ${Math.round(best.feels)} °F, ${best.rain}% chance of rain, wind ${Math.round(best.wind)} mph.${best.score < 45 ? " Even the best hour is not great." : ""}`;
+    $("hours").replaceChildren(...hours.map(hour => { const bar = document.createElement("i"); bar.style.height = `${hour.score}%`; bar.className = hour === best ? "best" : hour.day ? "" : "night"; bar.title = `${clock(hour.time)}: feels like ${Math.round(hour.feels)} °F`; return bar; }));
+    $("hours").setAttribute("aria-label", `How nice each of the next 24 hours is. The best is ${clock(best.time)}.`);
+    $("answer").hidden = false; say(""); localStorage.setItem("town", town);
+  } catch (error) { say(error.message); }
+}
+$("ask").onsubmit = event => { event.preventDefault(); const town = $("town").value.trim(); if (town) check(town); };
+const last = localStorage.getItem("town"); if (last) { $("town").value = last; check(last); }
+</script>
+</body>
+</html>

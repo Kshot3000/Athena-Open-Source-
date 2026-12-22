@@ -1,0 +1,53 @@
+# Athena builds small apps and scripts
+
+Say "make me a tip calculator app" or "write a Python script that adds up my
+spending", or open Workshop from the Constellation. She writes it, runs it in a
+closed box, reads what went wrong and fixes it before she calls it done. If a
+problem is left after three rounds, she says so.
+
+**What she makes.** An app is one HTML page that also opens in any browser. A
+script is Python (standard library) or plain JavaScript. A script can read text
+files you add, up to 2 MB each, and hand files back. You can ask for changes,
+undo the last three, see the code and save it. Code in a chat answer has a Run
+button that opens it here.
+
+**How she tests.** A page is opened out of sight, its fields are filled and up
+to 24 of its buttons pressed; any error is a problem to fix, and so is a page
+that shows nothing. A script must end without an error within 30 seconds and
+print something or make a file. That shows it runs. It does not show that every
+answer it gives is right.
+
+**The box.** The code runs in a frame with an origin of its own that no other
+part of the app shares (`src-tauri/src/workshop.rs`,
+`src-tauri/src/workshop_frame.html`).
+
+- No internet: the policy lets the frame load its own Python and nothing else.
+- No app: it cannot call Athena's commands, or read chats, notes or files.
+- No windows, downloads, camera or pop-ups. A file it makes is offered to you
+  through the system's save window.
+- A loop that never lets go is stopped after 2 seconds in a page, and a script
+  after 30.
+- What an app keeps for itself stays with that app, up to 100 KB.
+
+**What is kept.** The last 30 finished ones, on this device, under
+`athena.workshop.v1`. "Delete everything" on the Privacy page removes them.
+Files you add are read into memory and never kept.
+
+**The model.** Code turns ask for `long` (lib.rs): up to 4,096 tokens of answer
+on a PC, a programmer's prompt instead of the persona, no tools, notes or
+photos. A program longer than one answer is continued; a change to a longer one
+comes back as pieces that must each fit exactly one place.
+
+**Python** is [Pyodide](https://pyodide.org) 314.0.8 (Python 3.14) in
+`ui/vendor/pyodide`, 13 MB, loaded only when a script runs. Packages such as
+numpy are not included.
+
+Code: `ui/workshop.mjs` (rules and prompts), `ui/workshop-runner.mjs`,
+`ui/workshop-sandbox.mjs`, `ui/workshop-view.mjs`. Proof:
+`tests/workshop.test.mjs`, `tests/workshop-browser.mjs` (escape attempts, real
+Python, the view) and `tests/workshop-app.py` (the same box in the real app on
+Linux). Not proven: Windows and Android.
+
+**With the real model.** On 2026-12-22 the bundled Qwen3.5 4B wrote a Python
+spending script and a tip calculator that both worked at the first try. The
+calculator took 18 minutes on a busy processor without a graphics card.

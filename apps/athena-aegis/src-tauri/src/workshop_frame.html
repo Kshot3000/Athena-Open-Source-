@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Workshop</title>
+<style>html,body{height:100%;margin:0;background:transparent}iframe{display:block;width:100%;height:100%;border:0;background:#fff}</style>
+<!--
+WORKSHOP-1: runs what Athena wrote (docs/WORKSHOP.md). The app frames this
+page with no origin of its own. An app she wrote goes one frame deeper, a
+script goes in a worker, so this page can always stop them. It speaks only in
+messages; the app treats every one as untrusted.
+-->
+<script type="text/plain" id="inside">
+(() => {
+  const tell = message => parent.postMessage(message, "*"), clip = (text, most) => String(text).slice(0, most);
+  const lines = __LINES__;
+  let errors = 0;
+  const wrong = (text, line) => { if (++errors <= 20) tell({ is: "error", text: clip(text, 500), line: line > lines ? line - lines : 0 }); };
+  addEventListener("error", event => {
+    if (event.target !== window && event.target?.tagName) return wrong(`${event.target.tagName.toLowerCase()} could not load ${clip(event.target.src || event.target.href || "a file", 120)}. Files from outside are not available.`, 0);
+    // A loop stopped by __go below is blamed on the line that called it.
+    const own = [event.lineno, ...[...String(event.error?.stack ?? "").matchAll(/:(\d+):\d+/g)].map(([, line]) => Number(line))].find(line => line > lines);
+    wrong(event.message, own ?? 0);
+  }, true);
+  addEventListener("unhandledrejection", event => wrong(`Unhandled promise rejection: ${event.reason?.message ?? event.reason}`, 0));
+  const report = console.error;
+  console.error = (...said) => { wrong(said.map(each => each?.message ?? String(each)).join(" "), 0); report(...said); };
+  for (const name of ["RTCPeerConnection", "webkitRTCPeerConnection", "WebTransport"]) try { delete window[name]; } catch {}
+  const store = (start, save) => {
+    const kept = new Map(Object.entries(start));
+    const api = {
+      getItem: key => kept.get(String(key)) ?? null, key: at => [...kept.keys()][at] ?? null, clear: () => { kept.clear(); save(kept); },
+      setItem: (key, value) => { kept.set(String(key), String(value)); save(kept); }, removeItem: key => { kept.delete(String(key)); save(kept); },
+    };
+    return new Proxy(api, {
+      get: (_, key) => key === "length" ? kept.size : api[key] ?? kept.get(key), has: (_, key) => key in api || kept.has(key), ownKeys: () => [...kept.keys()],
+      set: (_, key, value) => { api.setItem(key, value); return true; }, deleteProperty: (_, key) => { api.removeItem(key); return true; },
+      getOwnPropertyDescriptor: (_, key) => kept.has(key) ? { value: kept.get(key), enumerable: true, configurable: true, writable: true } : undefined,
+    });
+  };
+  Object.defineProperty(window, "localStorage", { configurable: true, value: store(__DATA__, kept => tell({ is: "data", data: Object.fromEntries(kept) })) });
+  Object.defineProperty(window, "sessionStorage", { configurable: true, value: store({}, () => {}) });
+  window.alert = text => {
+    const note = document.createElement("div"); note.textContent = text; note.setAttribute("role", "status");
+    note.style.cssText = "position:fixed;left:50%;top:16px;transform:translateX(-50%);max-width:80%;padding:12px 18px;border-radius:12px;background:#12283a;color:#fff;font:16px system-ui;z-index:2147483647;box-shadow:0 6px 30px #0006";
+    document.body?.append(note); setTimeout(() => note.remove(), 3500);
+  };
+  window.confirm = () => true;
+  window.prompt = (_, usual) => usual ?? "";
+  // A loop that never lets go would freeze the page: stop it after 2 seconds.
+  let since = 0, turns = 0;
+  window.__go = () => {
+    if (++turns & 1023) return;
+    const now = performance.now();
+    if (!since) { since = now; setTimeout(() => { since = 0; }); } else if (now - since > 2000) throw new Error("A loop ran for 2 seconds without finishing.");
+  };
+  const send = async (name, href) => { try { const bytes = await (await __read(href)).arrayBuffer(); if (bytes.byteLength <= 5e6) tell({ is: "file", name: clip(name || "file.txt", 120), bytes }); } catch (error) { wrong(`The file could not be made: ${error.message}`, 0); } };
+  const __read = async href => {
+    if (href.startsWith("data:")) { const [head, body] = [href.slice(5, href.indexOf(",")), href.slice(href.indexOf(",") + 1)]; return new Response(/;base64/i.test(head) ? Uint8Array.from(atob(decodeURIComponent(body)), each => each.charCodeAt(0)) : decodeURIComponent(body)); }
+    const blob = blobs.get(href); if (!blob) throw new Error("only a file made on this page can be saved"); return new Response(blob);
+  };
+  const blobs = new Map(), make = URL.createObjectURL.bind(URL);
+  URL.createObjectURL = thing => { const href = make(thing); if (thing instanceof Blob) { blobs.set(href, thing); if (blobs.size > 20) blobs.delete(blobs.keys().next().value); } return href; };
+  const press = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute("download")) void send(this.download, this.href); else press.call(this); };
+  addEventListener("click", event => {
+    const link = event.target.closest?.("a[href]"); if (!link) return;
+    if (link.hasAttribute("download")) { event.preventDefault(); void send(link.download, link.href); }
+    else if (!link.getAttribute("href").startsWith("#")) event.preventDefault();
+    else { event.preventDefault(); document.getElementById(decodeURIComponent(link.hash.slice(1)))?.scrollIntoView(); }
+  });
+  addEventListener("submit", event => event.preventDefault());
+
+  // An add-on (docs/ADDONS.md) gets the helpers its owner agreed to.
+  const helps = __HELPS__, waits = new Map(); let wishes = 0;
+  const wish = kind => value => new Promise((done, fail) => { const id = ++wishes; waits.set(id, [done, fail]); tell({ is: "wish", id, kind, value: clip(value, 8000) }); });
+  if (helps.ask || helps.get) Object.defineProperty(window, "athena", { value: Object.freeze({ version: 1, ...(helps.ask ? { ask: wish("ask") } : {}), ...(helps.get ? { get: wish("get") } : {}) }) });
+  addEventListener("message", event => {
+    if (event.source !== parent || event.data?.do !== "answer") return;
+    const [done, fail] = waits.get(event.data.id) ?? []; waits.delete(event.data.id);
+    if (event.data.ok) done?.(event.data.value); else fail?.(new Error(event.data.value));
+  });
+
+  const rest = ms => new Promise(done => setTimeout(done, ms));
+  /** Try the page the way a person would: fill fields, press buttons and keys. */
+  async function poke() {
+    let pressed = 0;
+    const shown = node => node.getClientRects().length > 0 && !node.disabled;
+    const fill = () => { for (const node of document.querySelectorAll("input,textarea,select")) {
+      if (!shown(node) || node.readOnly) continue;
+      if (["checkbox", "radio"].includes(node.type)) continue;
+      if (node.tagName !== "SELECT" && !node.value) try { node.value = { number: "12", range: "5", date: "2026-03-14", time: "10:30", month: "2026-03", email: "a@example.com", color: "#336699", tel: "5550100" }[node.type] ?? "Test 12"; } catch {}
+      for (const kind of ["input", "change"]) node.dispatchEvent(new Event(kind, { bubbles: true }));
+    } };
+    fill();
+    const seen = new Set();
+    for (let round = 0; round < 24; round++) {
+      const next = [...document.querySelectorAll("button,[role=button],input[type=button],input[type=submit],[onclick]")].find(node => shown(node) && !seen.has(node));
+      if (!next) break;
+      seen.add(next); pressed++; fill(); next.click(); await rest(25);
+    }
+    for (const key of ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " ", "Enter"]) for (const kind of ["keydown", "keyup"]) (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent(kind, { key, code: key === " " ? "Space" : key, bubbles: true, cancelable: true }));
+    await rest(120);
+    tell({ is: "poked", pressed });
+  }
+  addEventListener("message", event => { if (event.source === parent && event.data?.do === "poke") void poke(); });
+  addEventListener("load", () => setTimeout(() => {
+    const body = document.body, bare = !body || !body.innerText.trim() && !body.querySelector("canvas,svg,img,video,input,button,select,textarea");
+    tell({ is: "loaded", bare, name: clip(document.title, 80) });
+  }, 150));
+})();
+</script>
+<script type="text/plain" id="python">
+let python;
+const said = kind => text => postMessage({ is: "out", kind, text: text.slice(0, 4000) + "\n" });
+const known = new Map();
+onmessage = async ({ data }) => {
+  if (data.do === "load") {
+    try {
+      const { loadPyodide } = await import(`${data.base}pyodide.mjs`);
+      python = await loadPyodide({ indexURL: data.base, stdout: said("out"), stderr: said("err"), jsglobals: Object.freeze({ __proto__: null, Object, setTimeout, clearTimeout, setInterval, clearInterval }) });
+      python.FS.mkdirTree("/work"); python.FS.chdir("/work");
+      postMessage({ is: "up" });
+    } catch (error) { postMessage({ is: "done", ok: false, error: `Python could not start: ${error.message}`, files: [] }); }
+    return;
+  }
+  for (const { name, bytes } of data.files) { python.FS.writeFile(name, new Uint8Array(bytes)); known.set(name, python.FS.stat(name).mtime.getTime() + ":" + bytes.byteLength); }
+  let ok = true, error = "", line = 0;
+  try {
+    python.setStdin({ error: true });
+    const scope = python.toPy({ __name__: "__main__" });
+    await python.runPythonAsync(data.code, { filename: "script.py", globals: scope });
+  } catch (thrown) {
+    const text = String(thrown.message);
+    if (!/^SystemExit(?:: (?:0|None))?\s*$/m.test(text.trim().split("\n").at(-1))) {
+      ok = false;
+      const kept = text.split("\n"), first = kept.findIndex(each => each.includes('File "script.py"'));
+      error = (first < 0 ? kept.slice(-4) : kept.slice(first)).join("\n").trim().slice(-1500);
+      line = Number([...text.matchAll(/File "script\.py", line (\d+)/g)].at(-1)?.[1] ?? 0);
+    }
+  }
+  const files = [];
+  const walk = folder => { for (const name of python.FS.readdir(folder)) {
+    if (name === "." || name === ".." || name === "__pycache__") continue;
+    const path = `${folder}/${name}`, stat = python.FS.stat(path);
+    if (python.FS.isDir(stat.mode)) { if (path.split("/").length < 6) walk(path); continue; }
+    if (known.get(name) === stat.mtime.getTime() + ":" + stat.size || files.length === 10 || stat.size > 5e6) continue;
+    files.push({ name, bytes: python.FS.readFile(path).buffer });
+  } };
+  try { walk("/work"); } catch {}
+  postMessage({ is: "done", ok, error, line, files });
+};
+</script>
+<script type="text/plain" id="script">
+const __said = kind => (...all) => postMessage({ is: "out", kind, text: all.map(each => typeof each === "string" ? each : each instanceof Error ? String(each) : (() => { try { return JSON.stringify(each, null, 2) ?? String(each); } catch { return String(each); } })()).join(" ").slice(0, 4000) + "\n" });
+Object.assign(console, { log: __said("out"), info: __said("out"), table: __said("out"), warn: __said("err"), error: __said("err") });
+const __given = new Map(), __made = new Map();
+const read = name => { if (!__given.has(name) && !__made.has(name)) throw new Error(`There is no file called ${name}`); return __made.get(name) ?? new TextDecoder().decode(__given.get(name)); };
+const save = (name, text) => { __made.set(String(name), String(text)); };
+const __end = (ok, error = "", line = 0) => postMessage({ is: "done", ok, error, line, files: [...__made].slice(0, 10).map(([name, text]) => ({ name, bytes: new TextEncoder().encode(text).buffer })) });
+const __fail = (error, line) => { const at = line || Number(/:(\d+):\d+/.exec(String(error?.stack ?? "").split("\n").slice(0, 3).join(" "))?.[1] ?? 0); __end(false, String(error?.name ? `${error.name}: ${error.message}` : error).slice(0, 800), Math.max(0, at - __LINES__)); };
+self.onerror = (message, _, line) => { __fail(message, line); return true; };
+self.onunhandledrejection = event => { event.preventDefault(); __fail(event.reason); };
+onmessage = ({ data }) => { for (const { name, bytes } of data.files) __given.set(name, new Uint8Array(bytes)); __main().then(() => __end(true), __fail); };
+const __main = async () => {
+</script>
+<script>
+"use strict";
+(() => {
+  const app = window.parent, base = new URL("/python/", location.href).href, text = id => document.getElementById(id).textContent.trim() + "\n";
+  const tell = (message, move = []) => app.postMessage(message, "*", move);
+  const FROM_APP = new Set(["error", "data", "file", "loaded", "poked", "wish"]);
+  let inner = null, worker = null, timer = 0, run = 0;
+  function stop() { run++; clearTimeout(timer); worker?.terminate(); worker = null; inner?.remove(); inner = null; }
+  /** Put her page in a frame of its own, with the helper script first. */
+  function show({ code, data, helps, run: id }) {
+    stop();
+    const helper = text("inside"), lines = helper.split("\n").length + 1;
+    const start = `<!doctype html><script>\n${helper.replace("__LINES__", lines).replace("__HELPS__", JSON.stringify({ ask: helps?.ask === true, get: helps?.get === true })).replace("__DATA__", () => JSON.stringify(data ?? {}).replace(/</g, "\\u003c"))}<\/script>\n`;
+    inner = document.createElement("iframe");
+    inner.title = "App"; inner.setAttribute("sandbox", "allow-scripts allow-forms"); inner.setAttribute("allow", "");
+    inner.dataset.run = id; inner.srcdoc = start + code;
+    document.body.append(inner);
+  }
+  function script({ kind, code, files, seconds, run: id }) {
+    stop();
+    const mine = run, python = kind === "python", helper = text(python ? "python" : "script");
+    const source = python ? helper : `${helper.replace("__LINES__", helper.split("\n").length - 1)}${code}\n};`;
+    const address = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+    const end = message => { if (mine !== run) return; stop(); tell({ ...message, is: "done", run: id }, message.files.map(file => file.bytes)); };
+    const late = (ms, why) => { clearTimeout(timer); timer = setTimeout(() => end({ ok: false, error: why, line: 0, files: [] }), ms); };
+    const go = () => { tell({ is: "started", run: id }); late(seconds * 1000, `It was still running after ${seconds} seconds, so it was stopped.`); worker.postMessage({ do: "run", code, files }); };
+    worker = new Worker(address, python ? {} : {});
+    worker.onmessage = ({ data }) => { if (data?.is === "up") go(); else if (data?.is === "done") end({ ok: data.ok === true, error: String(data.error ?? ""), line: Number(data.line) || 0, files: Array.isArray(data.files) ? data.files : [] }); else if (data?.is === "out") tell({ is: "out", kind: data.kind, text: String(data.text), run: id }); };
+    worker.onerror = event => { event.preventDefault(); end({ ok: false, error: event.message || "The script could not start.", line: python ? 0 : Math.max(0, event.lineno - helper.split("\n").length + 1), files: [] }); };
+    if (python) { late(60000, "Python did not start in time."); worker.postMessage({ do: "load", base }); } else go();
+  }
+  addEventListener("message", event => {
+    const said = event.data;
+    if (event.source === app) {
+      if (said?.do === "show") show(said); else if (said?.do === "script") script(said); else if (said?.do === "stop") stop(); else if (said?.do === "poke") inner?.contentWindow.postMessage({ do: "poke" }, "*"); else if (said?.do === "answer" && Number(inner?.dataset.run) === said.run) inner.contentWindow.postMessage({ do: "answer", id: said.id, ok: said.ok === true, value: String(said.value) }, "*");
+    } else if (inner && event.source === inner.contentWindow && FROM_APP.has(said?.is)) tell({ ...said, run: Number(inner.dataset.run) }, said.is === "file" && said.bytes instanceof ArrayBuffer ? [said.bytes] : []);
+  });
+  tell({ is: "ready" });
+})();
+</script>
