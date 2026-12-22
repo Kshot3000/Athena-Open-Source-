@@ -600,6 +600,8 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .reply-quick+.reply-stats{margin-left:0}
 .reasoning-row[hidden]{display:none}
 .reasoning-row input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#c9a861}
+#quick-replies-row{grid-template-columns:1fr auto;align-items:center}
+#quick-replies-row small{grid-column:1/-1}
 @media (max-width:600px){.message-actions{flex-wrap:wrap}.reply-stats{margin-left:0;flex-basis:100%;white-space:normal}}
 .message-actions-user{justify-content:flex-end}
 .message-streaming .message-content{color:#e3e8f0}
