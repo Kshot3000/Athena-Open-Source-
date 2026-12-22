@@ -1,0 +1,95 @@
+// LIVE-NOW-1 browser proof: drives the real app page and files captures.
+// Usage: node tests/now-browser.mjs [output folder]
+// Needs Playwright. The native layer is a stand-in that answers with the
+// small samples in now-fixtures.mjs, so the captures prove the view and its
+// wiring, not the live sources, Windows or Android. NOW_ANSWERS can name a
+// module whose default export (kind, query, lat, lon) answers instead.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import * as F from "./now-fixtures.mjs";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(process.argv[2] ?? "now-captures");
+mkdirSync(out, { recursive: true });
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
+const live = process.env.NOW_ANSWERS ? (await import(pathToFileURL(resolve(process.env.NOW_ANSWERS)))).default : null;
+const down = new Set();
+const sample = { place: F.place, weather: F.weather(), scores: F.scores, crypto: F.crypto, coin: { data: { amount: "5", currency: "USD" } }, company: { quotes: [] },
+  news: F.news(["Sample headline one, long enough to wrap on to a second line in a narrow card", "Sample headline two", "Sample headline three", "Sample headline four", "Sample headline five"]), search: F.news(["Sample search result", "Another sample result"]) };
+async function answer(kind, query, lat, lon) {
+  if (down.has(kind)) return { error: `${kind} did not answer.` };
+  if (live) { try { return { text: await live(kind, query, lat, lon), fetched_at: Date.now(), stale: false, note: "" }; } catch (error) { return { error: String(error.message ?? error) }; } }
+  const value = kind === "quote" ? F.quote(query) : sample[kind];
+  return { text: typeof value === "string" ? value : JSON.stringify(value), fetched_at: Date.now(), stale: false, note: "" };
+}
+
+const browser = await chromium.launch();
+async function open(options, permission) {
+  const context = await browser.newContext({ timezoneId: "America/Denver", ...options });
+  await context.route("**/*", async route => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname);
+    try { await route.fulfill({ body: await readFile(join(ui, path === "/" ? "index.html" : path)), contentType: TYPES[extname(path) || ".html"] }); } catch { await route.fulfill({ status: 404, body: "" }); }
+  });
+  const page = await context.newPage(), errors = [];
+  page.setDefaultTimeout(20000);
+  page.on("pageerror", error => errors.push(String(error)));
+  await page.exposeFunction("athenaNow", answer);
+  if (!live) await page.clock.setFixedTime(F.NOW);
+  await page.addInitScript(permission => {
+    if (permission) localStorage.setItem("athena.tool.permissions.v1", JSON.stringify({ "web-fetch": permission }));
+    globalThis.__TAURI__ = { core: { invoke: async (command, args) => {
+      if (command !== "now_feed") throw new Error("Not in this stand-in");
+      const got = await globalThis.athenaNow(args.kind, args.query, args.latitude, args.longitude);
+      if (got.error) throw got.error;
+      return got;
+    } } };
+  }, permission);
+  await page.goto("http://localhost/");
+  await page.waitForTimeout(1500);
+  return { context, page, errors, shot: async name => page.screenshot({ path: join(out, `${name}.png`) }) };
+}
+const ask = async (page, words) => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); await page.waitForSelector("#now[open]"); };
+const settled = page => page.waitForFunction(() => { const cards = [...document.querySelectorAll(".now-card")]; return cards.length && cards.every(card => card.dataset.state !== "loading"); });
+const line = page => page.textContent("[data-now=line]");
+const lastReply = page => page.evaluate(() => [...document.querySelectorAll("#messages .message")].at(-1)?.textContent ?? "");
+
+for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
+  const { context, page, errors, shot } = await open({ deviceScaleFactor: process.env.NOW_SCALE ? Number(process.env.NOW_SCALE) : 1, ...options });
+  await page.click("#mobile-menu"); await page.click("#nav-now"); await settled(page); await page.waitForTimeout(300);
+  assert.equal(await page.locator(".now-card").count(), 7);
+  await shot(`${label}-everything`);
+  for (const [name, words] of [["weather", "what's the weather in Denver, CO"], ["team", "did the Lakers win?"], ["coin", "bitcoin price"], ["stock", "Apple stock"], ["war", "war news"], ["scores", "nba scores"]]) {
+    await page.click("[data-now=close]"); await ask(page, words); await settled(page); await page.waitForTimeout(250);
+    const said = await line(page);
+    if (!live) assert.match(said, { weather: /^It's 28° in Denver, Colorado/, team: /^The Lakers beat the Suns/, coin: /^Bitcoin \(BTC\) is \$100,000/, stock: /^AAPL Test Co/, war: /^War\. From Test Paper/, scores: /^NBA\. Live now/ }[name]);
+    const wide = await page.evaluate(() => [...document.querySelectorAll("#now, .now-grid, .now-card")].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));
+    assert.deepEqual(wide, [], `${label} ${name} fits its width`);
+    await shot(`${label}-${name}`);
+    if (name === "weather") { await page.click("[data-now=close]"); assert.match(await lastReply(page), /Source: Open-Meteo/); await ask(page, words); }
+    if (name === "stock") { await page.focus(".now-hero .now-chart"); await page.keyboard.press("ArrowLeft"); assert.equal(await page.isVisible(".now-tip"), true); }
+  }
+  if (!live) {
+    // One source down: its card says so and the rest still answer.
+    down.add("crypto"); down.add("coin"); await page.click('[data-topic=all]'); await settled(page);
+    assert.match(await page.textContent('.now-card[aria-label=Crypto]'), /did not answer/);
+    assert.equal(await page.locator('.now-card[data-state=ready]').count(), 6);
+    await shot(`${label}-source-down`); down.clear();
+    await page.click("[data-now=brief]"); await page.waitForSelector(".now-card[data-on]"); await shot(`${label}-briefing`);
+    await page.keyboard.press("Escape"); assert.equal(await page.locator(".now-card[data-on]").count(), 0); assert.equal(await page.isVisible("#now"), true);
+  }
+  assert.deepEqual(errors, []); await context.close();
+}
+if (!live) for (const permission of ["ask", "deny"]) {
+  const { context, page, shot } = await open({ viewport: { width: 1440, height: 860 }, reducedMotion: "reduce" }, permission);
+  await ask(page, "bitcoin price");
+  assert.equal(await page.locator(".now-card").count(), 0, "nothing is looked up first");
+  await shot(`permission-${permission}`);
+  if (permission === "ask") { await page.click("[data-now=agree]"); await settled(page); assert.match(await line(page), /^Bitcoin/); } else assert.match(await line(page), /set to Deny/);
+  await context.close();
+}
+await browser.close();
+console.log(`Right now: every check passed. Captures in ${out}`);

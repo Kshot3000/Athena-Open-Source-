@@ -21,6 +21,7 @@
 <link rel="stylesheet" href="./work-tools.css">
 <link rel="stylesheet" href="./world.css">
 <link rel="stylesheet" href="./pulse.css">
+<link rel="stylesheet" href="./now.css">
 <link rel="stylesheet" href="./sky.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./olympus.css">
@@ -143,6 +144,7 @@
       <button type="button" id="nav-model" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-models.svg)" aria-hidden="true"></span> Models</button>
       <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span> Skills</button>
       <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
+      <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
@@ -184,7 +186,7 @@
     <div class="tool-settings">
       <p class="sidebar-label">Tool permissions</p>
       <div id="tool-permissions"></div>
-      <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, fetch a web page and get US weather. Set Fetch a web page to Allow for automatic public searches. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather and file writes still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
+      <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, fetch a web page and get US weather. Internet search is on: Fetch a web page starts at Allow, so she can search and look things up without asking first. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather and file writes still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
     </div>
     <div class="tool-settings model-settings">
       <p class="sidebar-label">Models</p>
@@ -323,6 +325,31 @@
       <button type="button" data-sky="figures" aria-pressed="true">Figures</button>
       <button type="button" data-sky="tour">Talk me through it</button>
     </div>
+  </footer>
+</dialog>
+
+<dialog id="now" class="pulse now" aria-labelledby="now-title">
+  <header class="pulse-bar">
+    <h2 id="now-title" tabindex="-1" autofocus>Right now</h2>
+    <form class="pulse-form" data-now="form">
+      <label class="sr-only" for="now-input">Look up</label>
+      <input id="now-input" data-now="input" maxlength="120" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A team, stock, coin, city or subject">
+      <button type="submit">Look up</button>
+    </form>
+    <button type="button" class="pulse-close" data-now="close" aria-label="Close right now">×</button>
+  </header>
+  <nav class="now-rail" data-now="topics" aria-label="Subjects"></nav>
+  <nav class="now-rail now-leagues" data-now="leagues" aria-label="Leagues" hidden></nav>
+  <main class="now-grid" data-now="grid"></main>
+  <section class="pulse-panel now-consent" data-now="consent" aria-label="Permission" hidden>
+    <p data-now="sources"></p>
+    <button type="button" class="now-gold" data-now="agree">Look it up</button>
+  </section>
+  <footer class="now-athena">
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-now="line"></p>
+    <div><button type="button" data-now="refresh">Check again</button><button type="button" class="now-gold" data-now="brief">Brief me</button></div>
+    <span class="sr-only" role="status" aria-live="polite" data-now="status"></span>
   </footer>
 </dialog>
 

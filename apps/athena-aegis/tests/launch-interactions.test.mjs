@@ -11,6 +11,7 @@ import { loadNoticeSetting } from "../ui/reminder-notices.mjs";
 import { playClip, stopClip, observeAthenaClip } from "../ui/voice.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
 import { parseWorldRequest } from "../ui/world-brief.mjs";
+import { parseNowRequest } from "../ui/now-ask.mjs";
 
 // Exercise the actual event handlers with a small set of UI and native
 // dependencies. No installed model, audio device or stored chat is used.
@@ -49,7 +50,7 @@ test("loading queue sends once and never sends a different draft or session",()=
     let active=thread;
     const state={busy:false,model:{state:"starting"},pendingSend:{thread,draft:"first"},tasks:[]};
     const el={send:{},cancel:{},prompt:{value:"first"},clear:{},find:{}};
-    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},document:{hidden:false},parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
+    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},document:{hidden:false},parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
       section("const modelLoading=","function renderPersona(")+
       section("function flushPendingSend(","async function refreshStatus(")+
       section("function matchOwnerTool","async function sendMessage(")+
@@ -73,7 +74,7 @@ test("loading queue sends once and never sends a different draft or session",()=
 test("Ask matches Enter offline: local commands and edits reach the handler, ordinary chat waits for Qwen",()=>{
   const state={busy:false,model:{state:"error"},pendingSend:false,editing:null,tasks:[{name:"morning check"}]};
   const el={send:{},cancel:{},prompt:{value:""},clear:{},find:{}};
-  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest},
+  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest},
     section("const modelLoading=","function renderPersona(")+
     section("function matchOwnerTool","async function sendMessage(")+"return {renderComposer}");
   const ask=(model,draft,editing=null,busy=false)=>{
