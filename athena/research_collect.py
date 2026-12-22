@@ -542,6 +542,10 @@ __all__ = [
     "nvd_search_url",
     "parse_nvd_items",
     "collect_nvd",
+    "DM_SOURCE",
+    "dailymotion_search_url",
+    "parse_dailymotion_items",
+    "collect_dailymotion",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -6651,10 +6655,214 @@ def collect_nvd(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-DAILYMOTION-1: Dailymotion video search ---
+#
+# The thirty-eighth keyless collector: Dailymotion public
+# video search via the public API (``api.dailymotion.com``;
+# no API key, no account; verified live 2026-12-22: HTTP
+# 200, the ``search`` query honoured, ``sort=recent``
+# honoured, and a no-match query returning ``total`` 0
+# with an empty ``list``). The contract differences,
+# stated plainly:
+#
+# - the item date is the UTC calendar date of the video's
+#   ``created_time``, served as epoch seconds (full
+#   precision, windowable honestly) — when the video was
+#   created on Dailymotion, named as what it is. A row
+#   whose ``created_time`` is missing, not an integer, or
+#   not positive is skipped: it cannot be windowed
+#   honestly,
+# - the request asks for one page of 50 sorted
+#   most-recent-first (``sort=recent``) with only the
+#   fields this collector uses, but no server sort is
+#   trusted: ``collect_dailymotion`` re-checks the exact
+#   ``days`` days up to ``reference`` (inclusive)
+#   client-side and sorts the in-window items
+#   newest-first client-side (the WordPress / Maven
+#   precedent; the brief re-checks the window anyway).
+#   No second page is fetched: one page is the slice
+#   this source honestly offers, so a narrow window can
+#   honestly yield few items,
+# - the item title is the served ``title`` with markup
+#   stripped, entities unescaped and whitespace
+#   normalised. A row with no title is skipped. The item
+#   text is the served ``description``, cleaned the same
+#   way; honestly empty when the response carries none,
+# - the item URL is rebuilt as
+#   ``https://www.dailymotion.com/video/<id>`` from the
+#   served ``id`` only when the id matches the served
+#   shape (``x`` followed by lowercase alphanumerics)
+#   AND the served ``url`` equals the rebuilt URL
+#   exactly — the rebuilt URL is byte-identical to the
+#   served one or the row is skipped: no other served
+#   link field is ever used,
+# - engagement is the video's ``views_total`` count the
+#   API itself returns (a view count, named as what it
+#   is); a missing or malformed count is honestly 0,
+# - the response's owner/uploader fields are never
+#   requested (the ``fields`` parameter names only the
+#   fields above) and never read, stored or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped first for this slot (live,
+# 2026-12-22): RubyGems search and NuGet search carry no
+# date field at all, and Docker Hub search carries no
+# date in its results, so none of them can be windowed
+# honestly; Wikimedia Commons search returned its
+# too-busy error payload again; the Bundestag DIP API
+# answered 401; Canada CKAN and Socrata payloads are
+# huge and author/contact-laden, a weaker fit; and
+# openFDA label search carries no per-item date/title
+# pair.
+
+DM_SOURCE = "Dailymotion"
+_DM_SEARCH = "https://api.dailymotion.com/videos"
+_DM_PAGE_SIZE = 50
+_DM_LIMIT_MAX = 50
+_DM_ID = re.compile(r"^x[0-9a-z]+$")
+_DM_TAG = re.compile(r"<[^>]+>")
+_DM_FIELDS = "id,title,description,created_time,views_total,url"
+
+
+def _dm_clean(value) -> str:
+    """Video text -> plain text: markup stripped, entities
+    unescaped, whitespace normalised."""
+    text = _DM_TAG.sub(" ", str(value or ""))
+    return " ".join(html.unescape(text).split())
+
+
+def _dm_date(value):
+    """A ``created_time`` epoch-seconds value -> its UTC
+    calendar date, or None when the value is not a
+    positive integer epoch."""
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    if value <= 0:
+        return None
+    try:
+        return datetime.fromtimestamp(value, tz=timezone.utc).date()
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def dailymotion_search_url(query: str, days: int = 30,
+                           reference: date | None = None,
+                           limit: int = 50) -> str:
+    """The Dailymotion video search URL for ``query``. The
+    URL carries the search text, the fixed page size of
+    50, the most-recent-first sort and only the fields
+    this collector uses; ``collect_dailymotion`` still
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) client-side on each video's
+    ``created_time`` date and sorts newest-first
+    client-side, because no server sort is trusted.
+    ``limit`` is the client-side take after that sort,
+    not a page size (1..50, the shared cap). No API key
+    is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _DM_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_DM_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "search": query.strip(),
+        "sort": "recent",
+        "fields": _DM_FIELDS,
+        "limit": str(_DM_PAGE_SIZE),
+    })
+    return f"{_DM_SEARCH}?{params}"
+
+
+def parse_dailymotion_items(text: str) -> list:
+    """Dailymotion video search response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail
+    loud, never brief a guessed parse. No served link
+    field other than the exactly-matching ``url`` is
+    used, and no owner/uploader field is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Dailymotion response is not JSON: {e}") from None
+    rows = data.get("list") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("Dailymotion response holds no 'list' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = _dm_clean(row.get("title"))
+        if not title:
+            continue  # no title: no honest item
+        video_id = row.get("id")
+        if not isinstance(video_id, str) \
+                or _DM_ID.fullmatch(video_id.strip()) is None:
+            continue  # no validated id: no honest link
+        video_id = video_id.strip()
+        url = f"https://www.dailymotion.com/video/{video_id}"
+        if row.get("url") != url:
+            continue  # served URL is not the rebuilt one: skip
+        stamp = _dm_date(row.get("created_time"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        views = row.get("views_total")
+        if isinstance(views, bool) \
+                or not isinstance(views, int) or views < 0:
+            views = 0
+        items.append({
+            "source": DM_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": _dm_clean(row.get("description")),
+            "url": url,
+            "engagement": views,
+        })
+    return items
+
+
+def collect_dailymotion(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50,
+                        fetcher=None) -> list:
+    """Collect Dailymotion videos for ``query``: the API
+    returns one most-recent-first page,
+    ``collect_dailymotion`` re-checks the exact ``days``
+    days up to ``reference`` (inclusive) on each video's
+    ``created_time`` date, sorts newest-first client-side
+    and caps at ``limit``. ``fetcher`` is injectable for
+    tests; the default fetcher is the only code path in
+    this module that touches the network, and this
+    collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _DM_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_DM_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = dailymotion_search_url(query, days=days,
+                                 reference=reference,
+                                 limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Dailymotion fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_dailymotion_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty-seven separate runs. ``collect_all`` runs each collector
+# not thirty-eight separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -6677,7 +6885,8 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
-            "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd")
+            "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
+            "dailymotion")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -6717,6 +6926,7 @@ _COLLECTORS = {
     "peertube": (PT_SOURCE, collect_peertube),
     "hex": (HEX_SOURCE, collect_hex),
     "nvd": (NV_SOURCE, collect_nvd),
+    "dailymotion": (DM_SOURCE, collect_dailymotion),
 }
 
 
