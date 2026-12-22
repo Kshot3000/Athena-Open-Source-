@@ -115,7 +115,17 @@ function ringOf(ids, arcs) {
     const line = id < 0 ? [...arcs[~id]].reverse() : arcs[id];
     ring.push(...(ring.length ? line.slice(1) : line));
   }
-  return ring;
+  // A ring that crosses 180 degrees jumps from one edge of the map to the
+  // other; carry the turn along so the shape stays in one piece.
+  let turn = 0;
+  const whole = ring.map(([lon, lat], i) => {
+    const step = i ? lon - ring[i - 1][0] : 0;
+    if (step > 180) turn -= 360; else if (step < -180) turn += 360;
+    return [lon + turn, lat];
+  });
+  // Antarctica goes all the way round, so it closes at the pole.
+  const first = whole[0], last = whole.at(-1);
+  return Math.abs(last[0] - first[0]) > 300 ? [...whole, [last[0], -90], [first[0], -90], first] : whole;
 }
 function centroid(ring) {
   let area = 0, x = 0, y = 0;
@@ -132,7 +142,6 @@ export function countryCentres(topology) {
   for (const shape of topology.objects.countries.geometries) {
     const polygons = shape.type === "Polygon" ? [shape.arcs] : shape.type === "MultiPolygon" ? shape.arcs : [];
     const best = polygons.map(polygon => centroid(ringOf(polygon[0], arcs))).sort((a, b) => b.area - a.area)[0];
-    // Russia and Fiji are drawn past 180 degrees; positions are not.
     if (best) centres.set(shape.properties.name, { lat: best.lat, lon: ((best.lon + 540) % 360) - 180, span: Math.sqrt(best.area) });
   }
   return centres;
