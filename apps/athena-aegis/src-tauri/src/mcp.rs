@@ -229,6 +229,8 @@ mod program {
                 let needs = match command { "npx" | "node" | "npm" => " It comes with Node.js, from nodejs.org.", "uvx" | "uv" => " It comes with uv, from astral.sh.", "docker" => " It comes with Docker.", _ => "" };
                 format!("There is no program called {} on this PC.{needs}", clip(command, 60))
             } else { format!("{} could not be started.", clip(command, 60)) }))?;
+            #[cfg(windows)]
+            if let Some(handle) = child.raw_handle() { crate::leash::hold(handle); }
             let said = Arc::new(Mutex::new(String::new()));
             if let Some(mut errors) = child.stderr.take() {
                 let said = said.clone();

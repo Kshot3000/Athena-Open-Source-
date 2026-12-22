@@ -4,6 +4,7 @@ import { plainView } from "../ui/everyday-asks.mjs";
 import { parseGlobeAsk, parseRecent, parseWorldRequest, recentScript } from "../ui/world-brief.mjs";
 import { notOnGlobe, openView } from "../ui/view-tool.mjs";
 import { planAgentToolCall } from "../ui/agent-tools.mjs";
+import { parseCalendarRequest } from "../ui/calendar-source.mjs";
 import { routeOf } from "./everyday/route.mjs";
 
 test("everyday wording becomes the plain request a view knows", () => {
@@ -19,6 +20,13 @@ test("everyday wording becomes the plain request a view knows", () => {
     "what's everyone saying about AI agents lately": "what are people saying about AI agents lately",
     "graph a bell curve": "plot exp(-x^2/2)",
     "can you beat me at chess": "play chess",
+    "what does the spine look like": "show me the human spine",
+    "show me the bones in my hand": "show me the human hand",
+    "come out of the screen": "show yourself in my room",
+    "what would you look like standing in my kitchen": "show yourself in my kitchen",
+    "I wish I could be in a forest right now": "walk me through the forest",
+    "I'm so stressed, help me calm down": "breathe with me",
+    "let me walk around a garden": "walk me through the garden",
   })) assert.equal(plainView(ask), want);
 });
 test("conversation is left alone, and so are requests that only look alike", () => {
@@ -30,6 +38,29 @@ test("conversation is left alone, and so are requests that only look alike", () 
   }
   // Not a graph to plot: since MAKE-2 she paints it.
   assert.equal(plainView("draw a horse"), "draw a horse"); assert.equal(routeOf("draw a horse", new Date(2026, 11, 22, 13)), "studio");
+});
+
+test("today's newer abilities are not set off by talk that only sounds like them", () => {
+  const at = new Date(2026, 11, 22, 13);
+  for (const ask of ["I have a meeting with my boss tomorrow at 9, how should I prepare?", "I have a meeting every Monday at 9", "I have a question about my appointment at 3", "clear my browser history", "what is my day job", "how is my day going",
+    "show me my morning routine", "I want to learn how to swim", "I want to learn to cook", "quiz me on this", "what does a hand grenade look like", "I'm anxious about my exam tomorrow", "write an invitation email to Sam", "connect to the wifi",
+    "connect my printer", "how do I take notes in a meeting", "I'm in a meeting", "listen to this song", "can you see what I'm saying"]) assert.equal(routeOf(ask, at), null, ask);
+  // "Take notes" once read as taking a meeting off the calendar.
+  assert.equal(routeOf("take notes in this meeting", at), "meeting");
+  // "Draw a parabola" once opened the picture maker instead of the graph.
+  assert.equal(routeOf("draw a parabola", at), "graph");
+});
+test("the calendar hears a day described, and an appointment told with its time", () => {
+  const at = new Date(2026, 11, 22, 13), look = ask => parseCalendarRequest(ask, at);
+  assert.equal(look("what does my day look like tomorrow").span.label, "tomorrow");
+  assert.deepEqual([look("clear my afternoon").do, look("clear my schedule for tomorrow").do], ["look", "look"], "clearing shows what is there and removes nothing");
+  const told = look("I have a dentist appointment on Monday at 2"); assert.equal(told.do, "add"); assert.equal(told.when.start.getHours(), 14);
+});
+
+test("a view opens on the way the model words its subject", () => {
+  const opened = [], view = { open: request => opened.push(request) }, open = (name, subject) => openView({ view: name, subject }, { graphs: view, solar: view });
+  open("graph", "graph: y = x^3 - 3x"); open("solar_system", "Jupiter Great Red Spot");
+  assert.equal(opened[0].formula, "y = x^3 - 3x"); assert.equal(opened[1].body, "jupiter");
 });
 
 const now = Date.UTC(2026, 11, 22, 12), hour = 3_600_000;

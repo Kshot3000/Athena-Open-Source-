@@ -51,7 +51,7 @@ await Promise.all([page.waitForEvent("load"), page.click("#profiles .who-person:
 for (const id of ["nav-now", "nav-world", "nav-sites", "nav-files", "nav-privacy", "nav-backup", "nav-model", "attach-document", "attach-photo"]) assert.equal(await shown(id), false, id);
 for (const id of ["nav-chess", "nav-sky", "nav-lessons", "nav-profiles"]) assert.equal(await shown(id), true, id);
 assert.ok(!(await page.evaluate(() => document.body.textContent)).includes("surprise"), "nobody else's notes are in the page");
-for (const text of ["what's going on in the world?", "look at my screen", "take meeting notes", "make a backup", "draw a picture of a dragon"]) { await say(text); assert.equal(await page.evaluate(() => document.querySelector("dialog[open]")?.id ?? null), null, text); }
+for (const text of ["what's going on in the world?", "look at my screen", "take meeting notes", "make a backup", "open wikipedia", "look up volcanoes on wikipedia", "open the map", "draw a picture of a dragon"]) { await say(text); assert.equal(await page.evaluate(() => document.querySelector("dialog[open]")?.id ?? null), null, text); }
 assert.match(await page.evaluate(() => localStorage.getItem("profile.0123456789ab.athena.conversations.v1") ?? document.body.textContent), /grown-ups/);
 await page.evaluate(() => document.getElementById("privacy").showModal()); assert.equal(await page.evaluate(() => document.getElementById("privacy").open), false);
 const quiet = await page.evaluate(() => window.asked.filter(n => /memory_share|app_update|pack_|site_|world|now_|online/.test(n))); console.log("a child's window still asked for:", quiet.join(", ") || "nothing closed");

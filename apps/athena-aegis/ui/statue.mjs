@@ -207,19 +207,33 @@ void main(){
  float weave=.975+.025*sin(uv.y*1500.-time*2.),band=pow(.5+.5*cos((uv.y+time*.075)*6.2832),60.);
  lightly=lightly*weave*(1.+.55*band)+mix(own,GOLD,metal)*(rim*(.55+.35*energy)+band*.05);
  lightly+=hair*mix(own,vec3(.8,.97,1.),.4)*(shape.b*.7+.25*shade)*pow(.5+.5*sin(length(facing)*9.-time*1.6+facing.x*2.),3.);
- // Her head is one blue light with her body (owner's choice, 2026-12-22). The
- // seams in it are threads of gold.
- float lum=dot(art.rgb,vec3(.3,.55,.15)),mine=finer*smoothstep(.02,.10,lum);
+ // Her head is the same hologram as her gown (owner, 2026-12-22): one blue
+ // light, clear where the painting is dark, with lines of light that hold her
+ // features, her edges and the waves of her hair. Its seams are threads of gold.
+ vec3 grey=vec3(.3,.55,.15);
+ float lum=dot(art.rgb,grey),mine=finer*smoothstep(.02,.10,lum);
  float gilt=smoothstep(.15,.33,art.r-art.b)*smoothstep(.9,1.4,length((uv-${at2(FACE.mouth)})/vec2(.019,.013)));
  float tone=lum*(.70+.42*max(dot(n,key),0.));tone=mix(tone,tone*tone*1.45,.62)*.95;
+ // A line is where the painting is brighter than what is around it. Seen from
+ // afar the lines are softer, and at her neck they fade into her body.
+ float wide=max(1.2,length(fwidth(at_))*float(textureSize(fine,0).x)*.8);
+ float line_=clamp((lum-dot(textureLod(fine,at_,log2(wide)+3.2).rgb,grey))*5./(1.+.12*(wide-1.2)),-1.,1.);
+ float hold=1.-smoothstep(.128,.176,uv.y),ridge=max(0.,line_)*mix(.25,1.,hold);
+ // Her skin is a thin blue glow over what is behind her.
  vec3 lamp=mix(vec3(.006,.035,.085),mix(own,vec3(.05,.42,.78),.6)*.75,smoothstep(.02,.42,tone));
  lamp=mix(lamp,mix(own,vec3(.90,.99,1.),.82),smoothstep(.42,1.08,tone));
  lamp=mix(lamp,mix(vec3(.16,.07,.015),vec3(1.,.76,.34),smoothstep(.12,.95,lum)),gilt*.92);
  lamp+=mix(own,vec3(1.),.2)*smoothstep(.10,.34,art.b-art.r)*lum*.28*(1.-smoothstep(.96,1.22,length(facing)));
  lamp+=mix(own,MARBLE,.4)*rim*.34*(1.-gilt);
- lightly=mix(lightly,lamp*mix(1.,weave,.8)*(1.+.45*band),mine);
+ lamp+=mix(mix(own,vec3(.85,.98,1.),.45),vec3(1.,.80,.42),gilt)*(ridge*.42+rim*.60*mix(.45,1.,hold));
+ vec3 skinny=mix(vec3(.015,.13,.36),mix(own*vec3(.74,.90,1.06),vec3(.84,.96,1.),smoothstep(.45,1.,tone)*.85),smoothstep(.05,.75,tone));
+ lamp=mix(lamp,skinny,.80*(1.-gilt)*(1.-ridge));
+ float solid=clamp(.17+.70*smoothstep(.12,.95,tone)+ridge*.55+rim*.55+gilt*.30+max(0.,-line_)*.30*face,0.,1.);
+ // Scan lines, left out where they would be finer than the screen.
+ float scan=mix(.5+.5*sin(uv.y*3200.-time*2.),.5,smoothstep(1.2,2.4,3200.*fwidth(uv.y)));
+ lightly=mix(lightly,lamp*(1.-.14*scan)*(1.+.9*band),mine);
  color=lightly;
- float whole=max(max(max(metal*.6,face*.66),mine*(.66+.32*smoothstep(.10,.5,lum))),min(.85,smoothstep(.25,.95,shade)*.7+rim*.8));
+ float whole=mix(max(max(metal*.6,face*.66),min(.85,smoothstep(.25,.95,shade)*.7+rim*.8)),solid,mine);
  // Light in the threads of the marble.
  float reach=distance((uv-vec2(${STATUE.heart}))*vec2(${STATUE.aspect.toFixed(5)},1.),vec2(0.));
  float rest=pow(.5+.5*cos(reach*21.-time*1.15),10.)*.34;
@@ -243,7 +257,7 @@ void main(){
  float awake=smoothstep(reach-.02,reach+.30,front);
  float edge=smoothstep(.16,0.,abs(front-reach-.03))*step(wake,.999);
  color=color*awake+mix(tint,MARBLE,.4)*(shape.b*1.6+.10)*edge;
- float body=max(awake,edge*(.15+shape.b))*mix(mix(.30,.12,hair*(1.-mine)),1.,whole*(1.-.35*hair*(1.-mine)));
+ float body=max(awake,edge*(.15+shape.b))*mix(mix(mix(.30,.12,hair),.04,mine),1.,whole*(1.-.35*hair*(1.-mine)));
  // Below the star she dissolves into light.
  float grain=hash(floor(uv*vec2(1024.,1536.)));
  float gone=smoothstep(fade.x,fade.y,uv.y+(grain-.5)*.05);
@@ -312,11 +326,11 @@ void main(){
  float gone=(1.-hair)*smoothstep(fade.x-.05,fade.y+.03,uv.y)*late*(1.-sent*path)*(1.-drawn);
  float bright=home.w*twinkle*(1.+1.1*energy+1.6*heard*heard+2.4*tide+3.*sent*path+1.6*drawn)*(1.-gone)*shown;
  bright*=mix(1.,.45,fault)*mix(.9,1.,late)*(1.-.75*(1.-form)*step(.35,luck.y)*step(form,.02));
- // Few stars before her head, and fewest over her features, so she reads clearly.
+ // Stars fill her hair and crown. Fewer lie over her features, so she reads clearly.
  vec2 face=(uv-vec2(.503,.098))/.040;
  float still=(1.-hair)*(1.-drawn)*(1.-sent*path);
- bright*=1.-.90*still*(1.-smoothstep(.7,1.35,length(face)));
- bright*=1.-.62*still*(1.-smoothstep(.135,.165,uv.y))*step(.43,uv.x);
+ bright*=1.-.50*still*(1.-smoothstep(.7,1.35,length(face)));
+ bright*=1.+.35*still*(1.-smoothstep(.135,.165,uv.y))*step(.43,uv.x);
  vec3 own=mix(hue,mix(vec3(.30,.80,1.),vec3(1.,.83,.52),step(.82,which)),hair);
  color=mix(own,tint*(.4+.6*max(hue.g,hue.b)),.28+.5*max(sent*path,drawn))*bright*power;
  color=mix(color,vec3(dot(color,vec3(.34)))*vec3(.62,.74,.84),fault*.8);
@@ -474,7 +488,7 @@ export function gatherStars({ skin, form, relief, width, height }, count) {
     const light = (skin[i] + skin[i + 1] + skin[i + 2]) / 765;
     // Her face is drawn in finer stars, close together where the light falls.
     const face = Math.hypot((u - FACE.middle[0]) / FACE.reach[0], (v - FACE.middle[1]) / FACE.reach[1]) < 1;
-    if (next() > (face ? .10 + .55 * light * light + .5 * thread : .07 + .75 * thread + .30 * slope * slope + .12 * light)) continue;
+    if (next() > (face ? .10 + .55 * light * light + .5 * thread : v < .16 ? .12 + .75 * thread + .55 * slope * slope + .25 * light : .07 + .75 * thread + .30 * slope * slope + .12 * light)) continue;
     const back = next() < .16, depth = relief[i] / 255;
     home.set([u, v, back ? .5 - depth * .8 : depth + (next() - .4) * .05, (back ? .28 : .42 + .75 * thread) * (face ? .25 + .5 * light : 1)], made * 4);
     const top = Math.max(skin[i], skin[i + 1], skin[i + 2], 1);

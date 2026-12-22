@@ -26,7 +26,7 @@ const clip = (text, limit) => { const words = plain(text); if (words.length <= l
 const NOUNS = [
   ["slides", "(?:power ?point|slide)s?(?: (?:deck|presentation|show|slides?))?|(?:slide|pitch) ?decks?|deck|presentation|slideshow"],
   ["sheet", "(?:excel )?(?:spreadsheet|worksheet|workbook)|excel (?:file|sheet|table)|budget (?:sheet|table)|budget"],
-  ["document", "(?:word )?document|word (?:file|doc)|report|essay|article|(?:business |project |grant )?proposal|(?:user |study |how-?to |travel )?guide|handbook|white ?paper|one-?pager|(?:business|lesson|marketing|study) plan|cover letter|fact ?sheet"],
+  ["document", "(?:word )?document|word (?:file|doc)|report|essay|article|(?:business |project |grant )?proposal|(?:user |study |how-?to |travel )?guide|handbook|white ?paper|one-?pager|(?:business|lesson|marketing|study) plan|cover letter|flyer|leaflet|brochure|newsletter|invitation(?! e-?mail)|fact ?sheet"],
 ].map(([kind, words]) => [kind, new RegExp(`^(?:${words})(?![\\w-])`, "i")]);
 const LEAD = /^(?:(?:hey |ok |okay )?athena[,:]? )?(?:(?:can|could|would|will) you (?:please )?|please |i (?:want|need) you to |i(?:'d| would) like you to |let's |help me )?(?:make|create|build|write|draft|prepare|generate|produce|put together|design|turn (?:this|that|it|my (?:notes|document|file|report)) into|i (?:need|want|would like)|i'd like|give me|\/studio)(?: me| us| up)? /i;
 const COUNT = /^(?:(?:a|an|the|some|my|our)\b ?)?(?:(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)[- ]?(?:slides?|pages?|sections?)?[- ]?)?(?:(?:short|quick|simple|brief|detailed|long|full|nice|good|great|beautiful|professional|new|clean|fun|basic|monthly|weekly|yearly|household|family|personal|persuasive|formal|friendly|small|one-page|school) )*/i;

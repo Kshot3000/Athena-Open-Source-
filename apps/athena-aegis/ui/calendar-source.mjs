@@ -131,6 +131,10 @@ const LOOK = [
   new RegExp(String.raw`^(?:what|which|do i have(?: any| an?)?|any) (?:${THING}s?|plans)(?: do i have| have i got)?\b(.*)$`, "i"),
   /^(?:what do i have|what have i got|do i have (?:anything|something|plans)|what am i doing|what are my plans)(?: (?:planned|scheduled|going on|on|for))*\b(.*)$/i,
 ];
+// "What does my week look like" and "clear my afternoon": a stretch of the
+// owner's own days. Clearing shows what is there first, since each thing on it
+// is taken off by name.
+const MY_DAYS = /^(?:(?:what(?:'s| is| does)|how(?:'s| is| does)|show me) (?:my|the rest of my)|(?:clear|empty|free up) (?:my|the rest of my)) (day|schedule|calendar|today|tomorrow|week|weekend|month|morning|afternoon|evening|next week|monday|tuesday|wednesday|thursday|friday|saturday|sunday)(?: (?:look(?:ing)?|shaping up)(?: like)?)?(.*)$/i;
 const NEXT = new RegExp(String.raw`^(?:when(?:'s| is)|what(?:'s| is)) my next (?:${THING}|thing)$`, "i");
 const WHEN_IS = new RegExp(String.raw`^(?:when(?:'s| is)|what time is) (?:my |the |our )(.{2,80}?)(?: ${THING})?$`, "i");
 const FREE = /^(?:am i|are we|will i be) (?:free|busy|available)\b(.*)$|^do i have (?:time|room)\b(.*)$/i;
@@ -139,6 +143,8 @@ const ADD = [
   new RegExp(String.raw`^(?:add|put)\s+(?:to|on|in)\s+${CAL}[:,]?\s+(.+)()$`, "i"),
   new RegExp(String.raw`^(?:add|create|make|set up|schedule|book|plan)\s+(?:an?|the|my)?\s*(?:new\s+)?(?:calendar\s+)?((?:.{0,60}\s)?${THING}\b.*)()$`, "i"),
   /^schedule\s+(.+)()$/i,
+  // Telling her about one with a time is asking her to keep it.
+  new RegExp(String.raw`^(?:i(?:'ve| have)(?: got)?|there(?:'s| is)) (?:an?|my)\s+(?!.*(?:[,?]|\b(?:question|problem|idea|how|what|why|should|help|can|could|need|every|each|and|but|because|so)\b))((?:[\w'-]+\s){0,4}${THING}\b.*)()$`, "i"),
 ];
 const DROP = new RegExp(String.raw`^(?:cancel|delete|remove|take|clear)\s+(?:my\s+|the\s+)?(.+?)(?:\s+(?:from|off)\s+${CAL}|\s+${THING})(?:\s+(.*))?$`, "i");
 const MOVE = new RegExp(String.raw`^(?:move|reschedule|change|push)\s+(?:my\s+|the\s+)?(.+?)(?:\s+${THING})?(?:\s+(?:in|on)\s+${CAL})?\s+(?:to|until)\s+(.+)$`, "i");
@@ -161,6 +167,10 @@ export function parseCalendarRequest(content, now) {
   if (NEXT.test(ask)) return { do: "next" };
   let m = FREE.exec(ask);
   if (m) { const span = readSpan(m[1] ?? m[2] ?? "", now); return span ? { do: "free", span } : null; }
+  if ((m = MY_DAYS.exec(ask))) {
+    const word = m[1].toLowerCase(), tail = m[2].replace(/^ (?:for|on)\b/i, ""), span = readSpan(/^(?:day|schedule|calendar)$/.test(word) && tail.trim() ? tail : `${{ day: "today", schedule: "today", calendar: "today", week: "this week", weekend: "this weekend", month: "this month", morning: "this morning", afternoon: "this afternoon", evening: "this evening" }[word] ?? word}${tail}`, now);
+    if (span && !leftover(tail, now)) return { do: "look", span };
+  }
   for (const look of LOOK) {
     if (!(m = look.exec(ask))) continue;
     const tail = m[1].trim(), span = tail ? readSpan(tail, now) : null;
@@ -177,7 +187,7 @@ export function parseCalendarRequest(content, now) {
     return { do: "add", title, place, when: { start: when.start, end: when.end, allDay: when.allDay } };
   }
   if ((m = MOVE.exec(ask))) { const when = readWhen(m[2], now); if (when && !leftover(m[2], now) && (new RegExp(`${THING}|${CAL}`, "i").test(ask) || /^reschedule/i.test(ask))) return { do: "move", what: clean(m[1]), when: { start: when.start, end: when.end, allDay: when.allDay, exact: !!when.exact, dayOnly: when.allDay, timeOnly: !hasDay(m[2], now) } }; }
-  if ((m = DROP.exec(ask)) && !/\breminders?\b|\btimer\b|\balarm\b/i.test(ask)) { const words = `${m[1]} ${m[2] ?? ""}`, when = readWhen(words, now), what = clean(when ? when.rest : words); return { do: "drop", what, day: when ? when.day : null }; }
+  if ((m = DROP.exec(ask)) && !/^(?:take|remove|delete) .*\b(?:notes|minutes)\b/i.test(ask) && !/\breminders?\b|\btimer\b|\balarm\b/i.test(ask)) { const words = `${m[1]} ${m[2] ?? ""}`, when = readWhen(words, now), what = clean(when ? when.rest : words); return { do: "drop", what, day: when ? when.day : null }; }
   if ((m = WHEN_IS.exec(ask)) && new RegExp(THING, "i").test(ask)) return { do: "find", what: clean(m[1]) };
   return null;
 }

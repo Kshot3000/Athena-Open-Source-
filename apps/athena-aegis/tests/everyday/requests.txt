@@ -104,7 +104,7 @@ molecule | what does a water molecule look like
 molecule | let me see ibuprofen in 3d
 molecule/chat | why does chili pepper burn
 molecule/chat | what is penicillin made of
-molecule | what makes chocolate make me happy, show me the molecule
+molecule/chat | what makes chocolate make me happy, show me the molecule
 
 # Music
 music | play some music
@@ -126,7 +126,7 @@ graph | graph a bell curve
 graph | plot z = x^2 - y^2
 graph | show me what a sine wave looks like
 graph | can you graph 2x + 3 for me
-graph/chat | what's the path of a ball thrown in the air
+graph/physics/chat | what's the path of a ball thrown in the air
 
 # Chess
 chess | play chess with me
@@ -221,7 +221,9 @@ chat | hi
 chat | Good morning Athena
 chat | how are you
 chat | who are you
-chat | what can you do
+help | what can you do
+help | how can you help me?
+chat | help me with my homework
 chat | thank you
 quick | tell me a joke
 chat | I'm feeling down today
@@ -358,8 +360,8 @@ lesson | what should I review today
 lesson | quiz me on what I learned
 lesson | continue my lesson on black holes
 lesson | show my lessons
-chat | teach me a joke
-chat | teach me something new
+quick | teach me a joke
+quick | teach me something new
 chat | how do I teach my dog to sit
 memory | delete everything you know about me
 memory | forget everything you know about me
@@ -374,6 +376,106 @@ wiki | open Wikipedia
 wiki | download Wikipedia
 wiki | look up black holes on Wikipedia
 chat | who founded Wikipedia
+
+# Today's abilities, the way people really ask (RELIABLE-1)
+meeting | take notes in this meeting
+meeting | start taking notes for my call
+meeting | record this meeting and write it up
+meeting | listen in and take notes
+meeting | stop taking notes
+meeting | I have a meeting now, can you take minutes
+translate | translate between English and Spanish for us
+translate | help me talk to someone who speaks French
+translate | be our interpreter, she speaks German
+translate | I need a translator for Italian
+translate | start the live translator
+translate/chat | how do you say thank you in Japanese
+chat | translate where is the bathroom to French
+lesson | teach me how photosynthesis works
+lesson | I want to learn Spanish
+lesson | help me study for my biology test
+chat/lesson | explain fractions to me step by step like a teacher
+lesson | quiz me on the American Revolution
+workshop | make me a little game I can play
+workshop | build an app that splits a restaurant bill
+workshop | can you write a program that counts words in a file
+workshop | make a countdown timer page for my wedding
+workshop | open the workshop
+connection | connect to my GitHub
+connection | hook up my Notion
+connection | what are you connected to
+home | turn off the living room lights
+home | is the front door locked
+home | set the thermostat to 70
+home | turn on the lights
+home | dim the bedroom lamp to 30 percent
+calendar | what does my week look like
+calendar | put lunch with Sam on Thursday at noon on my calendar
+calendar | do I have anything this weekend
+calendar | what time is my meeting tomorrow
+calendar | clear my afternoon
+calendar | I have a dentist appointment on Monday at 2
+wiki | open the offline Wikipedia
+wiki | what does Wikipedia say about Genghis Khan
+places | show me a real place I can walk around in
+places | take me for a walk in the woods
+places | let me walk around a garden
+body | show me the human heart
+body | where is my liver
+body | show me the bones in the hand
+body | what does the spine look like
+body | show me the muscles
+room | stand in my room
+room | show yourself in my room
+room | I want to see you in augmented reality
+room | come out of the screen
+physics | let me knock over some dominoes
+physics | what would falling on the moon look like
+physics | drop a ball on Jupiter
+water | help me relax
+water | I need to calm down, breathe with me
+water | guide me through a breathing exercise
+chat/water | I'm stressed out
+studio | make me a picture of a dragon over a castle
+studio | draw me a cat wearing a hat
+studio | make a slideshow about our trip to Italy
+studio | create a flyer for my yard sale
+screen | what's on my screen
+screen | look at my screen and tell me what this error means
+screen | can you see what I'm looking at
+hands | let me control you with my hands
+backup | back up my chats
+privacy | what did you send online today
+access | make the text bigger
+chat/web/site | order me a pizza online
+chat/pc | open Spotify
+pc | clean up my downloads folder
+pc | find my resume
+
+# Near today's abilities, but wanting an answer or a different one
+chat | my knee hurts when I run
+chat | how many bones does a baby have
+body/chat | which muscle is the strongest in the body
+body/chat | how does the heart pump blood
+body | can I look inside a human chest
+physics/chat | why do heavy and light things fall at the same speed
+physics | I want to play with gravity
+physics | let me throw balls at a tower on Mars
+chat | how much water should I drink
+water/chat | I can't sleep
+water | show me something calming to look at
+places | I wish I could be in a forest right now
+places/chat | show me somewhere peaceful to walk
+room | what would you look like standing in my kitchen
+chat | how do I ask my boss for a raise
+chat | what makes a meeting productive
+chat | is Spanish hard to learn
+chat | who won the war of 1812
+chat/web | who is the mayor of Chicago
+chat | what's the difference between RAM and storage
+chat | write a thank you note to my teacher
+chat | my wife is mad at me what do I do
+chat | is it safe to eat raw cookie dough
 translate | translate for me and a Spanish speaker
 meeting | what did we decide in the meeting?
 chat | what should I say in my interview?

@@ -1,0 +1,31 @@
+/**
+ * "What can you do?" is what most people ask first. The answer is a list of
+ * things to say, made from the screens this device and this person have, so
+ * it is quick and never promises what is not here.
+ */
+const ASKED = /^(?:(?:hey|hi|hello|ok|okay),? )?(?:athena,? )?(?:so,? )?(?:what (?:else )?(?:can|could) (?:you|athena) (?:do|help(?: me)? with)(?: for me)?|what are you able to do|what (?:are|is) (?:your|all your) (?:features|skills|abilities)|how can you help(?: me)?|what can i (?:ask|do with)(?: you)?|(?:show|tell) me what you can do|what are you capable of|help)$/i;
+export const parseHelpRequest = content => ASKED.test(String(content ?? "").trim().replace(/\s+/g, " ").replace(/[.!?]+$/, "")) ? { action: "help" } : null;
+
+/** [what, the screens it needs (any), what to say] */
+const LINES = [
+  ["Answer, write and explain", null, "help me write a short thank-you note"],
+  ["Remember things and remind you", null, "remind me at 5 to call Sam"],
+  ["Tell you what is going on in the world, on a live globe", ["nav-world"], "what's going on in the world?"],
+  ["Look things up and write reports with sources", ["nav-jobs"], "research quiet fans and write me a report"],
+  ["Make slides, documents and sheets", ["nav-studio"], "make slides about our garden"],
+  ["Build small apps and games", ["nav-workshop"], "make me a tip calculator"],
+  ["Use websites, and stop before anything is sent", ["nav-sites"], "compare prices for a kettle"],
+  ["Find your files and tidy folders", ["nav-pc"], "find my tax files"],
+  ["Keep your calendar", ["nav-calendar"], "what's on my calendar tomorrow?"],
+  ["Take meeting notes and translate between two people", ["nav-meeting"], "take meeting notes"],
+  ["Teach you something and check that it stuck", ["nav-lessons"], "teach me how the tides work"],
+  ["Show you the stars, planets, molecules and graphs", ["nav-sky"], "show me the solar system"],
+  ["Play chess", ["nav-chess"], "let's play chess"],
+];
+export function helpReply(tools, { child = false } = {}) {
+  const here = new Set(tools.map(tool => tool.target));
+  const lines = LINES.filter(([, needs]) => !needs || needs.some(target => here.has(target)));
+  return [child ? "Lots of things! You can say:" : "Quite a lot, and it stays on this device unless you ask for something online. For example:", "",
+    ...lines.map(([what, , say]) => `- **${what}:** “${say}”`), "",
+    child ? "What would you like to start with?" : "Everything else is one tap away in the stars around me, or under Find."].join("\n");
+}

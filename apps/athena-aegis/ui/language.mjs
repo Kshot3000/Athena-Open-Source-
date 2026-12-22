@@ -25,19 +25,26 @@ export function pickLanguage(saved, device = []) {
 export function savedLanguage(storage = deviceStorage()) { try { const kept = storage?.getItem(LANGUAGE_KEY); return known(kept) ? kept : "auto"; } catch { return "auto"; } }
 export function saveLanguage(code, storage = deviceStorage()) { try { if (known(code)) storage.setItem(LANGUAGE_KEY, code); else storage.removeItem(LANGUAGE_KEY); return true; } catch { return false; } }
 
-const flat = text => text.replace(/\s+/g, " ").trim(), LONGEST = 600;
+const flat = text => text.replace(/\s+/g, " ").trim(), LONGEST = 1200;
 /** A function from English to the pack's language; null when there is no translation. */
 export function makeTranslator(pack) {
   const exact = new Map(), forms = [];
   for (const [from, to] of Object.entries(pack)) {
     if (!from.includes("{}")) { exact.set(from, to); continue; }
     const parts = from.split("{}").map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    forms.push([new RegExp(`^${parts.join("(.{1,240}?)")}$`, "u"), to, from.replaceAll("{}", "").length]);
+    forms.push([new RegExp(`^${parts.join("(.{1,240}?)")}$`, "u"), to, from.replaceAll("{}", "").length, from.split("{}")]);
   }
   // The most particular form wins.
   forms.sort((a, b) => b[2] - a[2]);
+  // Comparing plain words first keeps hundreds of forms cheap on every text drawn.
+  const could = (text, words) => {
+    if (!text.startsWith(words[0]) || !text.endsWith(words.at(-1))) return false;
+    let at = 0;
+    return words.every(word => { const found = text.indexOf(word, at); at = found + word.length; return found >= 0; });
+  };
   const filled = text => {
-    for (const [form, to] of forms) {
+    for (const [form, to, , words] of forms) {
+      if (!could(text, words)) continue;
       const found = form.exec(text);
       // A gap may hold a known text itself, such as the name of a planet.
       if (found) { let next = 1; return to.replace(/\{\}/g, () => { const words = found[next++]; return exact.get(words) ?? words; }); }
@@ -109,6 +116,8 @@ export function setWords(node, words) { if (last.get(node) === words) return fal
 
 export const language = pickLanguage(savedLanguage(), globalThis.navigator?.languages ?? []);
 let translator = null;
+/** For dates and numbers. English keeps the American order it always had. */
+export const LOCALE = { en: "en-US", pt: "pt-BR" }[language] ?? language;
 /** One text in the chosen language, for what is spoken or kept rather than drawn. */
 export const inLanguage = text => translator?.(text) ?? text;
 export async function startLanguage(root = document.body) {
