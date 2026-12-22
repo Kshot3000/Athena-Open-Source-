@@ -294,6 +294,8 @@ workshop | make a tic-tac-toe game
 workshop | code me a unit converter
 
 # Connections to other tools (a named one is proved in connections.test.mjs)
+home | open my smart home
+home | show me my smart home
 connection | open my connections
 connection | show me my connections
 

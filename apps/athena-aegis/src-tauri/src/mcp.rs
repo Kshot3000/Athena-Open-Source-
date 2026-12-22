@@ -63,6 +63,9 @@ fn load(file: &Path) -> Vec<Connection> {
 }
 /// Kept beside the app's other settings, readable by this user only.
 fn save(file: &Path, all: &[Connection]) -> Result<(), String> {
+    keep_private(file, &serde_json::to_vec(all).map_err(|_| "The connection could not be saved.".to_string())?)
+}
+pub(crate) fn keep_private(file: &Path, bytes: &[u8]) -> Result<(), String> {
     let write = || -> std::io::Result<()> {
         if let Some(dir) = file.parent() { std::fs::create_dir_all(dir)?; }
         let next = file.with_extension("tmp");
@@ -72,12 +75,12 @@ fn save(file: &Path, all: &[Connection]) -> Result<(), String> {
         #[cfg(unix)]
         { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
         let mut out = options.open(&next)?;
-        out.write_all(&serde_json::to_vec(all)?)?;
+        out.write_all(bytes)?;
         out.sync_all()?;
         drop(out);
         std::fs::rename(&next, file)
     };
-    write().map_err(|_| "The connection could not be saved.".into())
+    write().map_err(|_| "That could not be saved on this device.".into())
 }
 static LIST: Mutex<()> = Mutex::new(());
 fn change<T>(app: &AppHandle, act: impl FnOnce(&mut Vec<Connection>) -> Result<T, String>) -> Result<T, String> {
@@ -113,7 +116,7 @@ pub(crate) fn web_address(text: &str) -> Result<Url, String> {
     }
 }
 /// This device or the owner's own network: nothing sent there goes online.
-fn at_home(url: &Url) -> bool {
+pub(crate) fn at_home(url: &Url) -> bool {
     use std::net::IpAddr;
     let Some(host) = url.host_str() else { return false };
     match host.trim_matches(['[', ']']).parse::<IpAddr>() {
@@ -622,7 +625,7 @@ fn keep_grant(app: &AppHandle, id: &str, fresh: Option<Grant>) -> Result<(), Str
 
 // ── Commands ──────────────────────────────────────────────────
 
-fn only_main(window: &tauri::WebviewWindow) -> Result<(), String> {
+pub(crate) fn only_main(window: &tauri::WebviewWindow) -> Result<(), String> {
     if window.label() == "main" { Ok(()) } else { Err("Only Athena's own window can do this.".into()) }
 }
 #[tauri::command]

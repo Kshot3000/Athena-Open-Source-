@@ -59,6 +59,7 @@ mod meaning;
 mod vision;
 mod workshop;
 mod mcp;
+mod home;
 mod mcp_sign_in;
 mod speech_in;
 mod wake_word;
@@ -2687,6 +2688,7 @@ pub fn run() {
             pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
             wake_word::athena_wake_start, wake_word::athena_wake_hear,
             meaning::athena_meaning_status, meaning::athena_meaning,
+            home::home_status, home::home_link, home::home_unlink, home::home_things, home::home_do,
             mcp::connection_list, mcp::connection_add, mcp::connection_remove, mcp::connection_tools, mcp::connection_call,
             mcp::connection_sign_in, mcp::connection_sign_out, mcp::connection_stop,
             reminder_notice::schedule_reminder_notices,

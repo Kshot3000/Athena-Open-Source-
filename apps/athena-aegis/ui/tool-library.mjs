@@ -26,6 +26,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-workshop"
   },
   {
+    "name": "Home",
+    "description": "Lights, heating, locks and more through your own Home Assistant",
+    "target": "nav-home"
+  },
+  {
     "name": "Connections",
     "description": "Link her to your other tools through MCP and she works in them, with your yes before changes",
     "target": "nav-links"

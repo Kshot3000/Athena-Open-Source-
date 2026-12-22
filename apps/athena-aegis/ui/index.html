@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./jobs.css">
 <link rel="stylesheet" href="./workshop.css">
+<link rel="stylesheet" href="./home.css">
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./places.css">
 <link rel="stylesheet" href="./body.css">
@@ -175,6 +176,7 @@
       <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
       <button type="button" id="nav-sites" class="sidebar-link" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span> Websites</button>
       <button type="button" id="nav-workshop" class="sidebar-link" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span> Workshop</button>
+      <button type="button" id="nav-home" class="sidebar-link" aria-haspopup="dialog" aria-controls="home"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-home.svg)" aria-hidden="true"></span> Home</button>
       <button type="button" id="nav-links" class="sidebar-link" aria-haspopup="dialog" aria-controls="links"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-links.svg)" aria-hidden="true"></span> Connections</button>
       <button type="button" id="nav-addons" class="sidebar-link" aria-haspopup="dialog" aria-controls="addons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-addons.svg)" aria-hidden="true"></span> Add-ons</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
@@ -350,6 +352,14 @@
     <input type="file" data-addons="file" accept=".html,.htm,.md,text/html,text/markdown" hidden aria-label="Add-on file">
   </section>
   <div class="jobs-body" data-addons="body" tabindex="-1" role="region" aria-label="This add-on"></div>
+</dialog>
+<dialog id="home" class="pulse jobs home-view" aria-labelledby="home-title">
+  <header class="pulse-bar">
+    <h2 id="home-title">Home</h2>
+    <button type="button" class="pulse-close" data-home="close" aria-label="Close your home">×</button>
+  </header>
+  <p data-home="status" role="status" aria-live="polite"></p>
+  <div class="jobs-body" data-home="body" tabindex="-1" role="region" aria-label="Your home"></div>
 </dialog>
 <dialog id="links" class="pulse jobs" aria-labelledby="links-title">
   <header class="pulse-bar">

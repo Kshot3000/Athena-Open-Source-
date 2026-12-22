@@ -47,3 +47,7 @@ Code: `ui/workshop.mjs` (rules and prompts), `ui/workshop-runner.mjs`,
 `tests/workshop.test.mjs`, `tests/workshop-browser.mjs` (escape attempts, real
 Python, the view) and `tests/workshop-app.py` (the same box in the real app on
 Linux). Not proven: Windows and Android.
+
+**With the real model.** On 2026-12-22 the bundled Qwen3.5 4B wrote a Python
+spending script and a tip calculator that both worked at the first try. The
+calculator took 18 minutes on a busy processor without a graphics card.

@@ -15,6 +15,8 @@ publishes. Five ready-made ones are on the first page. You can keep twelve.
 - Everything else shows you exactly what will be sent and waits for your yes.
 - You can say "always" for one tool, but never for one that sends, buys,
   shares, runs or deletes. Any tool can be turned off.
+- Before a tool that writes over something, she has to read what is there. If
+  she did not, the card says so.
 - If a tool changes what it says it does, every "always" has to be said again.
 - An address, link or phone number that neither you nor the tool mentioned
   makes her ask, even for a lookup.
@@ -48,3 +50,9 @@ real sign-in at Notion, Linear or GitHub.
 
 `docs/CONNECTORS.md` describes an earlier design with signed packages. Its
 rule on dangerous names is in use here; its registry is not.
+
+**With the real model.** On 2026-12-22 the bundled Qwen3.5 4B worked through the
+official MCP folder server. It took a connection's name for a folder at first,
+so its name is now kept out of the task. After that it found a lease in a
+folder, read it and answered correctly in three steps. This was on a slow
+processor without a graphics card, about half a minute a step.

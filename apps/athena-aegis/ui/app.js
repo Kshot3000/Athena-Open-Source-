@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -97,6 +97,9 @@ import { createWorkshopView } from "./workshop-view.mjs";
 import { CONNECT_STORAGE_KEY, decodeChoices, encodeChoices, parseConnectionRequest } from "./connections.mjs";
 import { connectionReply, createConnectionRunner } from "./connection-runner.mjs";
 import { createConnectionsView } from "./connections-view.mjs";
+import { createHome } from "./home-control.mjs";
+import { createHomeView } from "./home-view.mjs";
+import { parseHomeRequest } from "./home.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
 import { createAddonsView } from "./addons-view.mjs";
@@ -516,6 +519,10 @@ function renderMessages(){
     if(m.source==="connection"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent=m.connection?`Connection · ${m.connection}`:"Connections";heading.append(tag);
+    }
+    if(m.source==="home"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Your home";heading.append(tag);
     }
     if(m.source==="addon"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -2437,6 +2444,23 @@ function handleConnectionRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   return true;
 }
+// HOME-1: lights, heating and locks through the owner's own Home Assistant.
+const home=createHome({native:homeCall,wait:jobHost.wait,changed:()=>homeView.render(),needs:()=>{if(!homeView.isOpen)homeView.open();}});
+const homeView=createHomeView($("home"),{home:()=>home,available:nativeAvailable});
+$("nav-home").addEventListener("click",()=>{closeMenu();homeView.open();});
+if(nativeAvailable())void home.start().catch(()=>{});
+const homeRequest=text=>parseHomeRequest(text,home.things,home.status.linked);
+function handleHomeRequest(request,content,t,options={}){
+  const message={role:"assistant",content:request.action==="open"?"Your home is open.":request.action==="link"?"I am not linked to your home yet. I opened Home, where you can link your Home Assistant.":"One moment…",mode:"athena",ts:new Date(),source:"home"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  const speak=()=>{if(state.voice.autoSpeak||talking())startSpeechStream(message);};
+  if(["open","link"].includes(request.action)){homeView.open();speak();return true;}
+  void home.carryOut(request).then(answer=>{message.content=answer;message.ts=new Date();persistConversations();renderAll();scrollToLatest();speak();});
+  return true;
+}
 // ADDON-1: screens and skills other people made. A screen runs in the
 // Workshop's closed box; what it may ask for is settled in addon-runner.mjs.
 let storedAddons=[];try{storedAddons=decodeAddons(deviceStorage()?.getItem(ADDON_STORAGE_KEY));}catch{}
@@ -3177,6 +3201,9 @@ async function sendMessage(options={}){
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
+  // What the home's own things are called decides, so nothing else is caught.
+  const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(content):null;
+  if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(content):null;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.

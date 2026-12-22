@@ -1,7 +1,7 @@
 // CONNECT-1: what can be added, what a request asks for, and what needs a yes.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { STARTERS, admitTools, connectionPrompt, decodeChoices, encodeChoices, mayAlways, onlyReads, parseCall, parseConnectionRequest, printOf, readAdded, ruleOf, settleChoices, shortlist, splitCommand, unfilled, unsaid } from "../ui/connections.mjs";
+import { STARTERS, admitTools, connectionPrompt, decodeChoices, encodeChoices, mayAlways, onlyReads, parseCall, parseConnectionRequest, placesOf, plainTask, printOf, readAdded, ruleOf, settleChoices, shortlist, splitCommand, unfilled, unsaid } from "../ui/connections.mjs";
 import { connectionReply, createConnectionRunner } from "../ui/connection-runner.mjs";
 
 const tool = (name, more = {}) => ({ name, title: "", about: "", schema: { type: "object", properties: {} }, reads: false, destroys: false, ...more });
@@ -92,7 +92,7 @@ function rig(replies, { results = {}, answers = [], choices = {} } = {}) {
     needs: task => { cards.push(structuredClone(task.card)); queueMicrotask(() => runner.answer(answers.shift() ?? "no")); },
     native: async (what, args) => {
       if (what === "list") return [{ id: "n", name: "Notion", kind: "web", place: "https://n.example", secrets: [], signed_in: false }];
-      if (what === "tools") { if (results.tools) throw new Error(results.tools); return TOOLS; }
+      if (what === "tools") { if (results.tools) throw new Error(results.tools); return results.list ?? TOOLS; }
       if (what === "call") { calls.push([args.tool, args.args]); const result = results[args.tool] ?? { text: "ok" }; if (result instanceof Error) throw result; return result; }
       return null;
     },
@@ -133,6 +133,30 @@ test("trouble ends in plain words", async () => {
   assert.match((await rig(Array(9).fill('call search_pages {"query":"x"}')).go("check Notion")).reason, /same step/);
   const r = rig(['call search_pages {"query":"x"}', "done It did not answer."], { results: { search_pages: new Error("The service is down.") } });
   assert.equal((await r.go("check Notion")).state, "done"); assert.match(r.prompts[1], /did not work: The service is down/);
+});
+
+test("a small model that asks too early or twice is sent back to its tools", async () => {
+  const r = rig(["ask A question for the owner: Which folder is it?", 'call search_pages {"query":"x"}', "ask What year do you mean?", "ask Which year did you mean?", "done It is 2027."], { answers: ["2027"] });
+  const task = await r.go("check Notion"); assert.equal(task.state, "done"); assert.deepEqual(r.cards.map(card => card.title), ["What year do you mean?"]); assert.match(r.prompts[1], /Try a tool first/); assert.match(r.prompts[4], /already asked that/);
+});
+
+test("the prompt names the folders of a program, never a key in its command", () => {
+  assert.deepEqual(placesOf({ kind: "program", place: 'npx -y pkg "C:\\\\My Files" /home/kim/notes --key=abc /x?token=1' }), ["C:\\My Files", "/home/kim/notes"]); assert.deepEqual(placesOf({ kind: "web", place: "https://a.example/mcp" }), []);
+});
+
+test("the name of a connection is not mistaken for a folder, and a stuck tool sits out a turn", async () => {
+  assert.equal(plainTask("Look in my Notes folder: when?", "Notes folder"), "Look in this service: when?"); assert.equal(plainTask("add it to Notional", "Notion"), "add it to Notional");
+  const same = 'call search_pages {"query":"x"}', r = rig([same, same, "done It ends in May."]); await r.go("check Notion");
+  assert.ok(r.prompts[1].includes("- search_pages") && !r.prompts[2].includes("- search_pages"));
+});
+
+test("nothing is written over before she has read what is there", async () => {
+  const file = (name, reads) => ({ name, title: name, about: "", reads, destroys: !reads, schema: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path"] } });
+  const list = admitTools([file("read_text_file", true), file("write_file", false)]), blind = 'call write_file {"path":"/n/list.txt","content":"bread"}', read = 'call read_text_file {"path":"/n/list.txt"}', whole = 'call write_file {"path":"/n/list.txt","content":"milk bread"}';
+  const good = rig([blind, read, whole, "done Added."], { results: { list, read_text_file: { text: "milk" } }, answers: ["yes"] }); await good.go("add bread to /n/list.txt in Notion");
+  assert.deepEqual(good.calls.map(([name, args]) => [name, args.content]), [["read_text_file", undefined], ["write_file", "milk bread"]]); assert.match(good.prompts[1], /Read it first/); assert.match(good.cards[0].reason, /may change/);
+  const stubborn = rig([blind, blind, "done Added."], { results: { list } }); await stubborn.go("add bread to /n/list.txt in Notion");
+  assert.match(stubborn.cards[0].reason, /has not read what is there/); assert.deepEqual(stubborn.calls, []);
 });
 
 test("stopping ends the task without another step", async () => {

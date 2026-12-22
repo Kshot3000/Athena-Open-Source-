@@ -8,8 +8,11 @@
 import { createTurns } from "./model-turn.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { unmatchedFigures } from "./jobs.mjs";
-import { CONNECT_LIMITS, admitTools, callRows, connectionPrompt, mayAlways, onlyReads, parseCall, printOf, ruleOf, secretIn, settleChoices, shortlist, unsaid } from "./connections.mjs";
+import { CONNECT_LIMITS, admitTools, callRows, connectionPrompt, mayAlways, onlyReads, parseCall, placesOf, printOf, replaces, ruleOf, secretIn, settleChoices, shortlist, unsaid } from "./connections.mjs";
 
+const bag = text => new Set(String(text).toLowerCase().match(/[a-z0-9]{3,}/g) ?? []);
+/** Mostly the same words: a small model asks one thing in many ways. */
+const alike = (a, b) => { const [x, y] = [bag(a), bag(b)], both = [...x].filter(word => y.has(word)).length; return both / Math.max(1, Math.min(x.size, y.size)) > .6; };
 const STOPPED = Symbol("stopped");
 const words = error => String(error?.message ?? error).replace(/^(?:Error: )+/, "");
 const CLAIMS = /\b(?:added|booked|bought|cancell?ed|changed|closed|created|deleted|merged|moved|ordered|posted|published|removed|renamed|saved|scheduled|sent|shared|turned (?:on|off)|updated|uploaded|wrote)\b/i;
@@ -57,16 +60,17 @@ export function createConnectionRunner(host) {
     say(task, `Opening ${connection.name}`);
     const state = await look(connection.id); live(task);
     if (state.state !== "ready") throw new Error(state.problem);
-    const done = [], heard = [], used = [], tried = new Map();
-    let last = "", note = "", unclear = 0;
+    const done = [], heard = [], used = [], asked = [], seen = new Set(), sent = new Set(), tried = new Map();
+    let last = "", note = "", unclear = 0, idle = 0, nudged = false, resting = "";
     for (let count = 0; count < CONNECT_LIMITS.steps + 4; count++) {
       const choice = host.choices()[connection.id], tools = state.tools.filter(tool => ruleOf(tool, choice) !== "off");
       if (!tools.length) throw new Error(`Every tool of ${connection.name} is turned off.`);
-      const some = shortlist(tools, `${task.task} ${task.told.join(" ")}`, used);
+      // A tool she is stuck on sits out one turn.
+      const some = shortlist(tools.filter(tool => tools.length === 1 || tool.name !== resting), `${task.task} ${task.told.join(" ")}`, used);
       const over = task.calls >= CONNECT_LIMITS.steps;
-      const reply = await turns.think(task, connectionPrompt({ name: connection.name, task: task.task, told: task.told, tools: some, done, last, today: host.today(),
+      const reply = await turns.think(task, connectionPrompt({ name: connection.name, places: placesOf(connection), task: task.task, told: task.told, tools: some, done, last, today: host.today(),
         note: over ? "You have used all your steps. Reply with done and say what you found and what is missing." : note }), "off");
-      const step = parseCall(reply, tools); note = "";
+      const step = parseCall(reply, tools); note = resting = "";
       if (step.step === "unclear") { note = step.why; if (++unclear === 4) throw new Error("She could not work out the next step."); continue; }
       unclear = 0;
       if (step.step === "done" || over) {
@@ -76,20 +80,27 @@ export function createConnectionRunner(host) {
         return;
       }
       if (step.step === "ask") {
+        // Asked and answered, or put to the owner before a tool was tried.
+        const again = asked.some(each => alike(each, step.text)); if (again || !task.calls && !asked.length && !nudged) { nudged = true; note = again ? "You already asked that. Use the answer, try another tool, or finish with done." : "Try a tool first. Ask only if no tool can tell you."; if (++idle === 4) throw new Error("She kept asking the same thing."); continue; }
+        asked.push(step.text);
         const told = await card(task, { kind: "question", title: step.text.slice(0, 300), reason: `She needs this for ${connection.name}.` });
         if (told === "no") note = "The owner would rather not say. Go on without it, or finish."; else { task.told.push(`${step.text.slice(0, 160)} ${told}`); say(task, "Asked you, and you answered"); }
         continue;
       }
+      // Writing over something she never looked at would lose what is in it.
+      const short = Object.values(step.args).filter(value => typeof value === "string" && value.length < 300), blind = replaces(step.tool) && !short.some(value => seen.has(value));
+      if (blind && tools.some(onlyReads) && !sent.has(short[0])) { sent.add(short[0]); note = `${step.tool.name} can replace what is there now. Read it first with another tool, then send everything that was there together with the change.`; continue; }
       const { tool, args } = step, key = `${tool.name} ${JSON.stringify(args)}`, times = (tried.get(key) ?? 0) + 1; tried.set(key, times);
-      if (times > 1) { if (times === 4) throw new Error("She kept trying the same step."); note = `You already called ${tool.name} with exactly that. Use its result, or do something else.`; continue; }
+      if (times > 1) { if (times === 4) throw new Error("She kept trying the same step."); resting = tool.name; note = `You already called ${tool.name} with exactly that. Use its result, or try another tool.`; continue; }
       if (secretIn(args)) { note = "That holds something shaped like a password or key. Leave it out."; continue; }
       const strange = unsaid(args, `${task.task} ${task.told.join(" ")} ${heard.join("\n")}`), rule = ruleOf(tool, choice);
       if (rule === "ask" || strange.length) {
         const answer = await card(task, { kind: "ask", title: `${tool.title}?`, tool: tool.name, connection: connection.name, about: tool.about.slice(0, 200), rows: callRows(args), always: !strange.length && mayAlways(tool),
-          reason: strange.length ? `You did not mention ${strange.join(", ")}. Check it before it goes to ${connection.name}.` : onlyReads(tool) ? "You asked to be asked for this one." : `This may change something in ${connection.name}.` });
+          reason: strange.length ? `You did not mention ${strange.join(", ")}. Check it before it goes to ${connection.name}.` : onlyReads(tool) ? "You asked to be asked for this one." : blind ? "She has not read what is there now. This can replace it." : `This may change something in ${connection.name}.` });
         if (answer === "no") { note = `The owner said no to ${tool.name}. Do not try it again. Do something else or finish.`; say(task, `You said no to “${tool.title}”`); continue; }
         if (answer === "always") choose(connection.id, tool.name, "always");
       }
+      if (onlyReads(tool)) for (const value of short) seen.add(value);
       task.calls++; if (!used.includes(tool.name)) used.push(tool.name);
       let result;
       try { result = await host.native("call", { id: connection.id, tool: tool.name, args }); live(task); }
@@ -97,7 +108,7 @@ export function createConnectionRunner(host) {
       const text = String(result?.text ?? "").split("\n").filter(line => !screenInput(line).length).join("\n"), room = host.room();
       const kept = text.length > room ? `${text.slice(0, room)}\n[cut here: there is more]` : text;
       heard.push(text.slice(0, 40000)); last = `${tool.name}: ${kept || "(nothing)"}`;
-      if (result?.failed) { note = `${tool.name} reported a problem. Read the result.`; say(task, `“${tool.title}” reported a problem`); }
+      if (result?.failed) { note = `${tool.name} reported a problem. Read the result, then try other fields or another tool.`; say(task, `“${tool.title}” reported a problem`); }
       else { if (!onlyReads(tool)) task.changes.push(tool.title); say(task, tool.title + (rule === "ask" ? ", with your yes" : "")); }
       done.push(`${tool.name} ${JSON.stringify(args).slice(0, 200)}${result?.failed ? " (it reported a problem)" : ""}`);
     }
