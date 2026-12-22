@@ -109,8 +109,14 @@ in Wine and checks every file. Not yet opened on a real Windows PC.
 
 `cargo test packs` runs the engine against a server that drops connections,
 ignores ranges and sends wrong bytes. `node tests/packs-browser.mjs` drives the
-list in the real page over a stand-in. Not yet proven: a full download by the
-app itself on a Windows PC. The phone side
+list in the real page over a stand-in. `tests/first-run-app.py` is a new owner's
+set-up for real: the app on Linux with an empty home, the real files, the
+shipped Windows engine through Wine, and on the way a full drive, a lost
+connection, a pause and a power cut. On 2026-12-22 it ended with all 12 files
+(4.03 GB) matching their hashes, a first answer and first spoken words.
+`ATHENA_PHONE_SET=<empty folder> cargo test the_lite_phones_set` does the same
+downloads for the Lite phone app, with a pause in each. Not yet proven: the app
+window, the graphics card and the speed on a real Windows PC. The phone side
 compiles for Android and `tests/test_phone_small.py` packs a small APK with
 stand-in signing tools. Not yet proven: a real small APK, or a download on a
 phone.

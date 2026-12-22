@@ -49,6 +49,7 @@ const MARKS = Object.freeze({
   "nav-physics": "physics",
   "nav-wiki": "wiki",
   "nav-map": "map",
+  "nav-draw": "draw",
   "nav-room": "room",
   "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",
   "nav-workshop": "workshop",

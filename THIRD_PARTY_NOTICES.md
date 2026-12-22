@@ -638,6 +638,17 @@ the licenses recorded in `athena/models.json`.
   The source code is at https://github.com/pyodide/pyodide/tree/314.0.8.
 - Full licenses: `apps/athena-aegis/ui/vendor/pyodide/LICENSE`.
 
+## Whiteboard (DRAW-1): Rough.js, perfect-freehand, Quick, Draw! and Caveat
+
+- Rough.js 4.6.6, https://github.com/rough-stuff/rough, MIT: hand-drawn lines and shapes.
+- perfect-freehand 1.2.3, https://github.com/steveruizok/perfect-freehand, MIT: the pen's stroke.
+- The Quick, Draw! Dataset, https://github.com/googlecreativelab/quickdraw-dataset, made available by
+  Google, Inc. under Creative Commons Attribution 4.0: 321 drawings, one for each thing, with points
+  rounded and thinned as in Google's simplified files.
+- Caveat, https://github.com/googlefonts/caveat, SIL Open Font License 1.1: a Latin and Cyrillic subset.
+- Files: `apps/athena-aegis/ui/vendor/board/` with both MIT licences, and
+  `apps/athena-aegis/ui/assets/fonts/` with the font's licence.
+
 ## ical.js 2.2.1 (calendar files, CALENDAR-1)
 
 - Source: https://github.com/kewisch/ical.js, npm package `ical.js`

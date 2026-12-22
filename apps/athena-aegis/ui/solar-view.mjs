@@ -2,7 +2,7 @@
  * SOLAR-1: the "Solar system" view. Choose a world, fly to it, and let time
  * run. Works offline, uses no model.
  */
-import { setWords } from "./language.mjs";
+import { LOCALE, setWords } from "./language.mjs";
 import { BODIES, SIZES_LINE, TOUR, bodyById, factsOf, findBody, moonsOf, overview, solarAnswer, tellOf, the, tourLine } from "./solar-source.mjs";
 import { createSolarScene } from "./solar-scene.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
@@ -44,7 +44,7 @@ export function createSolarSystem(root, host) {
     return { date, spin };
   }
   function clock() {
-    ui.when.textContent = new Intl.DateTimeFormat("en-US", { dateStyle: "long", ...(rate === "now" || rate === "hour" ? { timeStyle: "short" } : {}) }).format(date);
+    ui.when.textContent = new Intl.DateTimeFormat(LOCALE, { dateStyle: "long", ...(rate === "now" || rate === "hour" ? { timeStyle: "short" } : {}) }).format(date);
     const table = ui.detail.querySelector("dl"); if (table && chosen) { const cells = table.querySelectorAll("dd"); factsOf(chosen, date).forEach(([, value], i) => { if (cells[i]) setWords(cells[i], value); }); }
   }
   function setRate(id) { rate = id; if (id === "now") date = spin = new Date(); else spin = date; for (const node of ui.rates.children) node.setAttribute("aria-pressed", String(node.dataset.rate === id)); clock(); }
