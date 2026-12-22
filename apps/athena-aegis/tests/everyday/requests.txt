@@ -346,3 +346,8 @@ wiki | open Wikipedia
 wiki | download Wikipedia
 wiki | look up black holes on Wikipedia
 chat | who founded Wikipedia
+map | open maps
+map | download a map of Chicago
+map | save a map of Denver for offline use
+map | show me a street map of Boston
+chat | who made the first map of America

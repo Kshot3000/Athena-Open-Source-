@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="./water.css">
 <link rel="stylesheet" href="./physics.css">
 <link rel="stylesheet" href="./wiki.css">
+<link rel="stylesheet" href="./map.css">
 <link rel="stylesheet" href="./room.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
@@ -198,6 +199,7 @@
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
       <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
       <button type="button" id="nav-wiki" class="sidebar-link" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span> Wikipedia</button>
+      <button type="button" id="nav-map" class="sidebar-link" aria-haspopup="dialog" aria-controls="map"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span> Maps</button>
       <button type="button" id="nav-translate" class="sidebar-link" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span> Translator</button>
       <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
@@ -592,6 +594,49 @@
   <section class="studio-stage" data-studio="stage" aria-label="What you are making" hidden></section>
   <section class="pulse-panel pulse-info" data-studio="side" aria-label="Change it" hidden></section>
   <footer class="pulse-foot" data-studio="foot" hidden><div class="pulse-tools" data-studio="tools"></div></footer>
+</dialog>
+
+<dialog id="map" class="pulse streets" data-stage="get" aria-labelledby="map-title">
+  <div class="streets-canvas" data-map="canvas"></div>
+  <header class="pulse-bar">
+    <h2 id="map-title" tabindex="-1" autofocus>Maps</h2>
+    <form class="pulse-form" data-map="form" hidden>
+      <label class="sr-only" for="map-field">Place to find</label>
+      <input id="map-field" data-map="field" maxlength="120" autocomplete="off" enterkeyhint="search" placeholder="A name, a street, or coffee">
+      <button type="submit">Find</button>
+    </form>
+    <button type="button" data-map="browse" aria-pressed="false">List</button>
+    <button type="button" data-map="get" hidden>Get another area</button>
+    <button type="button" class="pulse-close" data-map="close" aria-label="Close Maps">×</button>
+  </header>
+  <p class="streets-status" data-map="status" role="status"></p>
+  <section class="streets-get" tabindex="0" aria-label="Get a map">
+    <h3 data-map="target">Which place would you like to keep?</h3>
+    <p>Every street, building and shop of one area, on this device. It works with no internet, and nobody sees where you look.</p>
+    <form class="pulse-form" data-map="pick">
+      <label class="sr-only" for="map-where">Town or city</label>
+      <input id="map-where" data-map="where" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="A town or city">
+      <button type="submit" data-map="look">Look up</button>
+    </form>
+    <div class="streets-sizes" data-map="sizes" role="group" aria-label="How much around it" hidden></div>
+    <progress data-map="meter" max="1" value="0" aria-label="Progress" hidden></progress>
+    <button type="button" class="streets-gold" data-map="go" hidden>Download</button>
+    <p class="streets-note">Looking up a town sends its name to Open-Meteo. The map comes from the public Protomaps file. Map data © OpenStreetMap contributors.</p>
+  </section>
+  <section class="pulse-panel pulse-side" data-map="side" aria-label="Places and areas" hidden>
+    <div class="streets-head"><h3 data-map="head">On this device</h3><button type="button" data-map="clear" hidden>Clear</button></div>
+    <ul class="pulse-list" data-map="list" tabindex="0" aria-label="Places and areas"></ul>
+  </section>
+  <section class="pulse-panel streets-card" data-map="card" aria-label="Chosen place" hidden>
+    <h3 data-map="name"></h3><p data-map="kind"></p><p><small data-map="point"></small></p>
+    <div class="pulse-tools"><button type="button" data-map="ask">Ask Athena</button><button type="button" data-map="nearby">Food nearby</button></div>
+  </section>
+  <div class="streets-moves" role="group" aria-label="Move the map">
+    <button type="button" data-map="in" aria-label="Closer">+</button><button type="button" data-map="out" aria-label="Farther">−</button>
+    <button type="button" data-map="north" aria-label="North up, flat or tilted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4.500 10h-9z" fill="#f0d9a6"/><path d="M12 22l-4.500-10h9z" fill="#5d86a0"/></svg></button>
+    <button type="button" data-map="world" aria-label="See the whole world"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.600"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></g></svg></button>
+  </div>
+  <p class="streets-credit">© OpenStreetMap contributors · Protomaps</p>
 </dialog>
 
 <dialog id="wiki" class="pulse wiki" data-stage="get" aria-labelledby="wiki-title">

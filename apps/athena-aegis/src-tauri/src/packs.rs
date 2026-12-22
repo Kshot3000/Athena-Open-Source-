@@ -359,7 +359,7 @@ async fn fetch(client: &reqwest::Client, folder: &Path, file: &PackFile, cancel:
 }
 
 /// Room for what is still to come, and some for the device to breathe.
-fn check_space(folder: &Path, needed: u64) -> Result<(), String> {
+pub(crate) fn check_space(folder: &Path, needed: u64) -> Result<(), String> {
     const SPARE: u64 = 1024 * 1024 * 1024;
     let Ok(free) = fs4::available_space(folder) else { return Ok(()) };
     if free >= needed + SPARE { return Ok(()); }

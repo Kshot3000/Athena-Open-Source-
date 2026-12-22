@@ -93,6 +93,8 @@ import { parsePhysicsRequest } from "./physics-source.mjs";
 import { createPhysics } from "./physics-view.mjs";
 import { parseWikiRequest } from "./wiki-source.mjs";
 import { createWiki } from "./wiki-view.mjs";
+import { parseMapRequest } from "./map-source.mjs";
+import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
 import { createRoom } from "./room-view.mjs";
 import { olympusState } from "./olympus-state.mjs";
@@ -3170,6 +3172,20 @@ async function handleWikiRequest(request,content,t,options={}){
   t.messages.push({role:"assistant",content:await wiki.open(request),mode:"athena",ts:new Date(),source:"wiki"});
   persistConversations();renderAll();scrollToLatest();
 }
+// OFFLINE-2: street maps on this device. An area downloads only from its button.
+const streets=createMap($("map"),{
+  native:nativeAvailable,invoke:nativeInvoke,channel:()=>new globalThis.__TAURI__.core.Channel(),language:()=>navigator.language,
+  blocked:()=>state.toolPermissions["web-fetch"]==="deny",motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  ask(name){el.prompt.value=`About ${name}: `;el.prompt.focus();},
+});
+$("nav-map").addEventListener("click",()=>{closeMenu();void streets.open();});
+async function handleMapRequest(request,content,t,options={}){
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
+  t.messages.push({role:"assistant",content:await streets.open(request),mode:"athena",ts:new Date(),source:"map"});
+  persistConversations();renderAll();scrollToLatest();
+}
 // TEACHER-1: "teach me about black holes" becomes a lesson she remembers. It
 // is written between chats, like a long job, so she can always be interrupted.
 const lessons=createLessons($("lessons"),{
@@ -3517,6 +3533,8 @@ async function sendMessage(options={}){
   if(waterRequest){const lt=current();if(lt){handleWaterRequest(waterRequest,content,lt,options);return;}}
   const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
+  const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved):null;
+  if(mapRequest){const kt=current();if(kt){await handleMapRequest(mapRequest,content,kt,options);return;}}
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
   if(physicsRequest){const ft=current();if(ft){handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
   const roomRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomRequest(asked):null;
@@ -4348,7 +4366,7 @@ async function autoLoadModel(){
 }
 void autoLoadModel();
 void refreshShared();
-if(!childHere)void wiki.refresh();
+if(!childHere){void wiki.refresh();void streets.refresh();}
 jobRunner.wake();
 $("share-folder").addEventListener("click",async()=>{
   if(state.busy)return;
