@@ -10,6 +10,7 @@ an app update never downloads them again.
 | Athena's voice (Kokoro) | 366 MB | `voice/kokoro/` |
 | Hearing (Whisper base.en) | 161 MB | `voice/hearing/` |
 | Remembering by meaning (all-MiniLM-L6-v2) | 91 MB | `meaning/` |
+| Seeing photos, with Qwen3.5 4B | 672 MB | `models/` |
 | Qwen3.8 27B | 16.6 GB | `models/` |
 | Qwen4 35B-A3B, two files | 35.2 GB | `models/` |
 
@@ -36,7 +37,8 @@ A full offline installer or an APK that already carries a pack shows it as
 - Screen: `createPacks()` in `ui/packs.mjs` lists, downloads, pauses and
   removes; `starterLeft(packs)` is what a new installation still needs.
 - Native: `packs::main_file(app, id)` is the path of a finished pack, and
-  `packs::vision_file(app, model)` the vision file that fits a model.
+  `packs::vision_file(app, model)` the vision file that fits a model, with
+  its pinned hash.
 - A new file is one more entry in `packs.json`. Allow its folder in
   `the_shipped_list_is_pinned_and_safe` if it is a new one.
 

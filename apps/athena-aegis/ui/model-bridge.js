@@ -277,6 +277,8 @@ function validateContinuity(continuity) {
   return out;
 }
 
+const MAX_PHOTO_CHARS = 4 * 1024 * 1024;
+
 export function validateRequest(mode, messages, reasoning = "default", continuity = null) {
   if (!MODES.includes(mode)) throw new Error("Select Athena or Aegis");
   // APP-REASONING-1: the user's reasoning level rides the request to
@@ -291,7 +293,7 @@ export function validateRequest(mode, messages, reasoning = "default", continuit
     throw new Error("Local Qwen accepts between 1 and 32 messages");
   }
   let total = 0;
-  let openCall = null;
+  let openCall = null, photos = 0;
   const shaped = [];
   for (const message of messages) {
     if (message?.role === "assistant" && message.tool_call && !message.tool_call_id) {
@@ -317,7 +319,16 @@ export function validateRequest(mode, messages, reasoning = "default", continuit
         || message.content.trim().length === 0) {
       throw new Error("Message is empty or not supported");
     }
-    shaped.push({ role: message.role, content: message.content });
+    const turn = { role: message.role, content: message.content };
+    // PHOTO-SEE-1: one picture, on an owner turn. The native side
+    // (src-tauri/src/vision.rs) checks it again.
+    if (message.image !== undefined) {
+      if (message.role !== "user" || ++photos > 1 || typeof message.image !== "string"
+          || !/^(?:\/9j\/|iVBORw0KGgo)/.test(message.image) || message.image.length > MAX_PHOTO_CHARS)
+        throw new Error("Athena can look at one JPEG or PNG photo at a time");
+      turn.image = message.image;
+    }
+    shaped.push(turn);
     const size = bytes(message.content);
     if (size > MAX_MESSAGE_BYTES) throw new Error("A message exceeds 12,000 UTF-8 bytes. Shorten it and try again.");
     total += size;
