@@ -16,7 +16,11 @@ import argparse
 import hashlib
 import json
 import shutil
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hearing_files import HEARING_FILES, HEARING_PREFIX, check_hearing_dir  # noqa: E402
 
 APP = Path(__file__).resolve().parents[1]
 
@@ -80,7 +84,7 @@ def check_voice_dir(voice_dir: Path) -> dict:
 
 def stage_windows(model: Path, runtime: Path, model_sha: str,
                   runtime_sha: str, license_reviewed: bool,
-                  voice: Path) -> dict:
+                  voice: Path, hearing: Path | None = None) -> dict:
     if not license_reviewed:
         raise ValueError("Commercial Qwen weights, quantization and runtime licenses need human approval")
     for name, file, expected in (("model", model, model_sha), ("runtime", runtime, runtime_sha)):
@@ -97,6 +101,7 @@ def stage_windows(model: Path, runtime: Path, model_sha: str,
     if voice is None:
         raise ValueError("Kokoro voice is required: supply --voice with the five pinned kokoro-multi-lang-v1_0 files")
     voice_files = check_voice_dir(voice)
+    hearing_files = check_hearing_dir(hearing) if hearing else {}
 
     manifest_path = APP / "release" / "model-manifest.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -135,6 +140,14 @@ def stage_windows(model: Path, runtime: Path, model_sha: str,
         shutil.copyfile(src, dest)
         if sha256(dest) != VOICE_FILES[name][1]:
             raise ValueError(f"Staged voice file changed during copying: {name}")
+    # An earlier staging must not leave files this one did not verify.
+    shutil.rmtree(resources / HEARING_PREFIX, ignore_errors=True)
+    for name, src in hearing_files.items():
+        dest = resources / HEARING_PREFIX / name
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src, dest)
+        if sha256(dest) != HEARING_FILES[name][1]:
+            raise ValueError(f"Staged speech recognition file changed during copying: {name}")
 
     windows = manifest["platforms"]["windows"]
     windows["model_sha256"] = model_sha
@@ -153,6 +166,8 @@ def stage_windows(model: Path, runtime: Path, model_sha: str,
     }
     for name in voice_files:
         bundled[f"resources/voice/kokoro/{name}"] = f"voice/kokoro/{name}"
+    for name in hearing_files:
+        bundled[f"resources/{HEARING_PREFIX}{name}"] = HEARING_PREFIX + name
     config = {
         "bundle": {
             "resources": bundled,
@@ -167,6 +182,7 @@ def stage_windows(model: Path, runtime: Path, model_sha: str,
         "local_qwen_verified": True,
         "neural_voice_staged": bool(voice_files),
         "neural_voice_bytes": sum(VOICE_FILES[n][0] for n in voice_files),
+        "speech_recognition_staged": bool(hearing_files),
         "native_android_ready": False,
         "next": "Build a signed Windows installer, test cold installs offline, and audit license notices",
     }
@@ -181,6 +197,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--voice", type=Path, required=True,
                         help="Directory holding the five pinned Kokoro voice files "
                              "(kokoro-multi-lang-v1_0); required - there is no system-voice build")
+    parser.add_argument("--hearing", type=Path,
+                        help="Directory holding the pinned speech recognition files "
+                             "(src-tauri/voice/hearing.json); without it the app has no Talk button")
     parser.add_argument("--license-reviewed", action="store_true",
                         help="Reviewer has checked license and redistribution requirements")
     args = parser.parse_args(argv)
@@ -188,7 +207,8 @@ def main(argv: list[str] | None = None) -> int:
         result = stage_windows(args.model, args.runtime,
                                args.approved_model_sha256,
                                args.approved_runtime_sha256,
-                               args.license_reviewed, voice=args.voice)
+                               args.license_reviewed, voice=args.voice,
+                               hearing=args.hearing)
     except (ValueError, OSError) as exc:
         parser.exit(2, f"Refusing release staging: {exc}\n")
     print(json.dumps(result, indent=2))

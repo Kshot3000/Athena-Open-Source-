@@ -9,10 +9,10 @@ Servers at start and end: 18434 `/health` 200 (Hermes brain, untouched),
 ## (a) Native Windows build — DONE
 
 - Command: `cd apps/athena-aegis && npm install --no-package-lock`
-  then `CARGO_TARGET_DIR=C:\Users\kyleb_ypppor6\AthenaDev\apps\athena-aegis\src-tauri\target npm run desktop:build:app`
+  then `CARGO_TARGET_DIR=C:\Users\<user>\AthenaDev\apps\athena-aegis\src-tauri\target npm run desktop:build:app`
   (`tauri build --no-bundle --features neural-voice`).
 - Observed: `Finished release profile in 1m 59s`, `BUILD_RC=0`,
-  exe `C:\Users\kyleb_ypppor6\AthenaDev\apps\athena-aegis\src-tauri\target\release\athena-aegis-app.exe`
+  exe `C:\Users\<user>\AthenaDev\apps\athena-aegis\src-tauri\target\release\athena-aegis-app.exe`
   40,625,152 B. Launched with `LLM_SERVER_API_KEY` injected from the
   user registry (value never printed/logged; scratch value file deleted
   after launch); PID 20424 alive, window "Athena Aegis Systems",

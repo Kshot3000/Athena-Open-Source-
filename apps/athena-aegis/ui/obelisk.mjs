@@ -765,5 +765,5 @@ export function createObelisk(root, host) {
   new ResizeObserver(redraw).observe(root.querySelector(".ob-workspace"));
   if (canFloat) globalThis.__TAURI__?.event?.listen("obelisk-launcher-open", () => open(null, { floating: true }))
     ?.catch(() => {});
-  return { open, refresh, get isOpen() { return root.open; } };
+  return { open, refresh, get isOpen() { return root.open; }, get pickedFiles() { return picked; } };
 }

@@ -76,6 +76,16 @@ projects it builds on keep their own licenses.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
 
+## Whisper base.en (speech recognition, ATHENA-HEARS-1)
+
+- Project: Whisper, by OpenAI (https://github.com/openai/whisper)
+- License: MIT
+- Use: the exact int8 ONNX files pinned in
+  `apps/athena-aegis/src-tauri/voice/hearing.json`, as exported by the
+  sherpa-onnx project. The files are not in this repository. A package that
+  includes them must also include the MIT license text and OpenAI's
+  copyright notice.
+
 ## Bundled components
 
 Third-party tools, models, fonts, and libraries bundled with Athena

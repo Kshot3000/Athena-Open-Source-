@@ -7,8 +7,8 @@ import { validateRequest, chatWithQwenStream, agentInvoke } from "../ui/model-br
 
 const call = (name, args, id = "c1") => ({ id, name, arguments: JSON.stringify(args) });
 
-test("only the six chat tools exist (never a shell), and model input is validated", () => {
-  assert.deepEqual(AGENT_TOOL_NAMES, ["list_folder", "read_file", "search_files", "write_file", "web_fetch", "get_weather"]);
+test("only the seven chat tools exist (never a shell), and model input is validated", () => {
+  assert.deepEqual(AGENT_TOOL_NAMES, ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather"]);
   for (const bad of [null, {}, call("shell", { command: "dir" }), call("constructor", {}), call("__proto__", {}),
     { id: "c1", name: "read_file", arguments: "{not json" }, { id: "c1", name: "read_file", arguments: "[]" },
     call("read_file", { path: 7 }), call("search_files", { path: "." }), { name: "read_file", arguments: "{}" }])

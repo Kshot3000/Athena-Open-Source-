@@ -92,23 +92,23 @@ test("UNC network paths are refused in both spellings (UNC-SWEEP-1, 2026-12-08)"
 });
 
 test("trailing dot/space path segments are refused (TRAILING-SWEEP-1, 2026-12-08)", () => {
-  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/Kyle/Documents." }] }).decision, "deny");
-  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/Kyle /Documents" }] }).decision, "deny");
+  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/owner/Documents." }] }).decision, "deny");
+  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/owner /Documents" }] }).decision, "deny");
 });
 
 test("Windows reserved device names are refused (RESERVED-SWEEP-1, 2026-12-08)", () => {
-  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/Kyle/NUL" }] }).decision, "deny");
-  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/Kyle/com9.txt" }] }).decision, "deny");
+  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/owner/NUL" }] }).decision, "deny");
+  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/owner/com9.txt" }] }).decision, "deny");
 });
 
 test("Windows reserved device names padded with spaces before the extension are refused (RESERVED-SPACE-SWEEP-1, 2026-12-08)", () => {
-  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/Kyle/com9 .txt" }] }).decision, "deny");
+  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/owner/com9 .txt" }] }).decision, "deny");
 });
 test("Windows console device names CONIN$/CONOUT$ are refused (RESERVED-CONSOLE-SWEEP-1, 2026-12-08)", () => {
-  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/Kyle/CONIN$.txt" }] }).decision, "deny");
+  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/owner/CONIN$.txt" }] }).decision, "deny");
 });
 test("Windows-forbidden filename characters in a path segment are refused (INVALID-CHARS-SWEEP-1, 2026-12-08)", () => {
-  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/Kyle/a*b.txt" }] }).decision, "deny");
+  assert.equal(planMcpFsGrant({ roots: [{ path: "C:/Users/owner/a*b.txt" }] }).decision, "deny");
 });
 
 test("NTFS alternate data stream paths are refused in any segment (ADS-SWEEP-2, 2026-12-08)", () => {

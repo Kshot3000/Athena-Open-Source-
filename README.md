@@ -66,7 +66,7 @@ python3 -m athena eval-security  # the Aegis suite: attacks must flag, legitimat
 python3 -m athena scan <file>  # Aegis Scan: audit one file/script/message/log export (verdict + findings)
 python3 -m athena eval-scan  # the Aegis Scan corpus: clean files must pass, hostile files must flag
 python3 -m athena research <items.json>  # RESEARCH-BRIEF-1: brief collected last-30-days items (sources/dates/engagement shown, all unverified)
-python3 -m athena research-collect hn <query>  # keyless collectors (HN, GitHub, Polymarket, arXiv, Crossref, Europe PMC, Stack Overflow, PLOS, HAL, OpenAIRE, Hugging Face, Zenodo, DOAJ, Internet Archive, DataCite, GitLab, INSPIRE, ClinicalTrials.gov, Federal Register, Dryad, Apple Podcasts, Spaceflight News, NASA Images, crates.io, npm, Maven Central, Wikipedia, NASA NTRS, Harvard Dataverse, NIST NVD, Dailymotion, TVMaze, MusicBrainz, Lemmy, MetaCPAN) collect and brief; `research-collect all` runs them all, failure-isolated; Reddit has no keyless route anymore (verified 2026-12-21, issue #11)
+python3 -m athena research-collect hn <query>  # keyless collectors (HN, GitHub, Polymarket, arXiv, Crossref, Europe PMC, Stack Overflow, PLOS, HAL, OpenAIRE, Hugging Face, Zenodo, DOAJ, Internet Archive, DataCite, GitLab, INSPIRE, ClinicalTrials.gov, Federal Register, Dryad, Apple Podcasts, Spaceflight News, NASA Images, crates.io, npm, Maven Central, Wikipedia, NASA NTRS, Harvard Dataverse, NIST NVD, Dailymotion, TVMaze, MusicBrainz, Lemmy, MetaCPAN, GBIF, GitHub Advisories, USGS Earthquakes) collect and brief; `research-collect all` runs them all, failure-isolated; Reddit has no keyless route anymore (verified 2026-12-21, issue #11)
 python3 -m athena doctor    # check the committed registry's local model end-to-end (endpoint, env, round-trip)
 python3 -m athena session-proof  # end-to-end Agent session on the registry default, transcript written (the readiness proof)
 python3 -m athena models    # the model registry: configured models, default, eval-battery scores
@@ -205,14 +205,19 @@ lmstudio-community build's record: on the 3090 seat (2026-11-22,
 Kyle option 1) the endpoint serves the Qwen3.8-27B-UD build, so the
 scores are pending re-measurement (queued as LOCAL-1-UD). Single
 observations at temp 1.0, per MODEL_POLICY: the published spread is
-89–92/94. `glimmer-30b` (Muse Glimmer 30B, Q4_K_M, local
+89–92/94. `glimmer-30b` (Muse Glimmer 1.5 30B, INT4-Q4_K, local
 tier, Apache-2.0, `http://127.0.0.1:18435/v1`) was registered
 2026-11-18 with a 900-second per-registry timeout for slow local
 inference; status `compatible`, registry scores pending — a
 partial battery is logged in
 `council/reviews/local1_glimmer_results.md` (main 12/12 + 8/8,
-semantic 11/12 + 8/8), and finishing it is the local agent's
-LOCAL-1 work on Kyle's hardware. `qwen3.5-4b` (Qwen 3.5 4B,
+semantic 11/12 + 8/8). GLIMMER-EVAL-1 (2026-12-22) completed the
+full battery at 92/94 against the resident INT4-Q4_K build on the
+local seat (`council/reviews/glimmer_eval_b9a61f4_2026-12-22.md`),
+and the registry entry was reconciled to that artifact
+(GLIMMER-REGISTRY-RECONCILE-1, issue #116); the scores stay
+unrecorded until a re-run through the registry endpoint
+reproduces them. `qwen3.5-4b` (Qwen 3.5 4B,
 Q4_K_M, phone tier, Apache-2.0, `http://127.0.0.1:18436/v1`) was
 registered 2026-11-18 for PHONE-1 with a 900-second timeout;
 status `bundled` (the phone tier's bundled model): PHONE-1 is

@@ -1,0 +1,570 @@
+// OLYMPUS-APP-1: the constellation view. The owner's real entities float as
+// glass orbs around the core; the stationary list below holds the same
+// entities and the two always show the same selection (PR #59 behaviour).
+//
+// This file only draws and routes clicks. What exists and what may open is
+// decided in olympus-entities.mjs; what opening does belongs to the host.
+
+import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen,
+  olympusCounts, olympusEntities, olympusLinks, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
+import { createCore, createSky } from "./olympus-sky.mjs";
+import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
+import { renderMarkdown } from "./markdown.mjs";
+import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
+
+const SPIN = .00009;          // radians per millisecond
+const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
+const SETTLE = 260;           // milliseconds for the core to ease into a new state
+const HOME = Object.freeze({ yaw: 0, pitch: .5 });
+
+function make(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function action(label, run, className = "oly-button") {
+  const node = make("button", className, label);
+  node.type = "button";
+  node.addEventListener("click", run);
+  return node;
+}
+
+export function createOlympus(root, host) {
+  const $ = id => root.querySelector("#oly-" + id);
+  const stage = $("stage"), nodes = $("nodes"), list = $("matches");
+  const search = $("search"), zoom = $("zoom"), pause = $("pause"), card = $("card"), status = $("status");
+  const narrow = matchMedia("(max-width: 820px)");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let live = { entities: [], withheld: 0, disabled: 0 };
+  let picked = [], shown = [], type = "all", selected = null, key = "", built = "";
+  let paused = false, view = { ...HOME }, frame = 0, last = 0, drag = null, turned = false;
+  let ticket = 0, statusTimer = 0, returnFocus = null, androidHistory = false;
+  const orbs = new Map(), rows = new Map(), filters = new Map();
+  let orbits = [], seats = new Map(), links = [], time = 0, seconds = 0, aimed = null;
+  const sky = createSky($("sky")), core = createCore($("core").querySelector("canvas"));
+  $("core").dataset.still = String(!core);
+  // The core: the state decided in olympus-state.mjs, eased on screen.
+  let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
+  let sound = 0, pulse = 0, heat = 0, working = null, asked = false, earlier = null, answerKey = "";
+  const ask = $("ask"), input = $("input"), send = $("send"), stop = $("stop"), answer = $("answer");
+
+  for (const id of ["all", ...OLYMPUS_TYPE_IDS]) {
+    const button = action("", () => { type = id; ticket++; render(); }, "oly-filter");
+    button.dataset.type = id;
+    if (id !== "all") button.style.setProperty("--c", OLYMPUS_TYPES[id].color);
+    const mark = make("i", "oly-glyph"), count = make("small");
+    mark.setAttribute("aria-hidden", "true");
+    button.append(mark, make("span", "", id === "all" ? "Everything" : OLYMPUS_TYPES[id].plural), count);
+    filters.set(id, { button, count });
+    $("filters").append(button);
+  }
+
+  // ── Data ────────────────────────────────────────────────────
+  function refresh() {
+    if (!root.open) return;
+    const sources = host.sources();
+    live = olympusEntities({ ...sources, files: [...sources.files, ...picked] });
+    const next = JSON.stringify([live.entities.map(({ id, name, detail }) => [id, name, detail]), live.withheld, live.disabled]);
+    if (next !== key) { key = next; render(); }
+  }
+
+  function render() {
+    shown = filterOlympus(live.entities, { type, query: search.value });
+    if (selected && !shown.some(entity => entity.id === selected)) clearSelection();
+    const drawn = shown.slice(0, OLYMPUS_MAX_ORBS);
+    // Rebuild only when the visible set changes, so focus survives a refresh.
+    const signature = JSON.stringify(shown.map(({ id, name, detail }) => [id, name, detail]));
+    if (signature !== built) {
+      const focused = document.activeElement?.dataset?.entity;
+      const inList = list.contains(document.activeElement);
+      built = signature;
+      build(drawn);
+      if (focused) (inList ? rows : orbs).get(focused)?.focus({ preventScroll: true });
+    }
+    for (const { type: id, count } of [{ type: "all", count: live.entities.length }, ...olympusCounts(live.entities)]) {
+      const { button, count: label } = filters.get(id);
+      label.textContent = String(count);
+      button.setAttribute("aria-pressed", String(type === id));
+    }
+    $("count").textContent = `${shown.length} ${shown.length === 1 ? "item" : "items"}` +
+      (shown.length > drawn.length ? ` · first ${drawn.length} shown as orbs` : "");
+    renderEmpty();
+    renderWithheld();
+    syncSelection();
+    draw();
+    sync();
+  }
+
+  function build(drawn) {
+    orbs.clear(); rows.clear();
+    nodes.replaceChildren(...drawn.map(entity => {
+      const orb = action("", () => { if (!turned) activate(entity.id, orb); }, "oly-orb");
+      dress(orb, entity);
+      const name = make("span", "oly-name", entity.name), glass = make("span", "oly-glass");
+      glass.append(make("i", "oly-glyph"));
+      name.setAttribute("aria-hidden", "true");
+      glass.setAttribute("aria-hidden", "true");
+      orb.append(glass, name);
+      orb.tabIndex = orbs.size ? -1 : 0;
+      orbs.set(entity.id, orb);
+      return orb;
+    }));
+    list.replaceChildren(...shown.map(entity => {
+      const row = make("li"), pick = action("", () => activate(entity.id, pick), "oly-row");
+      dress(pick, entity);
+      const mark = make("i", "oly-glyph"), copy = make("span", "oly-copy");
+      mark.setAttribute("aria-hidden", "true");
+      copy.append(make("strong", "", entity.name), make("small", "", `${OLYMPUS_TYPES[entity.type].label} · ${entity.detail}`));
+      pick.append(mark, copy);
+      rows.set(entity.id, pick);
+      row.append(pick);
+      return row;
+    }));
+    ({ orbits, seats } = olympusOrbits(drawn));
+    links = olympusLinks(drawn);
+    aimed = null;
+  }
+
+  function dress(node, entity) {
+    node.dataset.entity = entity.id;
+    node.dataset.type = entity.type;
+    node.style.setProperty("--c", OLYMPUS_TYPES[entity.type].color);
+    node.setAttribute("aria-label", `Open ${OLYMPUS_TYPES[entity.type].label.toLowerCase()}: ${entity.name}. ${entity.detail}`);
+    node.setAttribute("aria-pressed", "false");
+  }
+
+  function renderEmpty() {
+    const box = $("empty");
+    box.hidden = shown.length > 0;
+    if (shown.length) { box.replaceChildren(); return; }
+    const searching = !!search.value.trim();
+    const parts = [make("p", "", searching ? "Nothing matches this search."
+      : type === "all" ? "Nothing here yet." : OLYMPUS_TYPES[type].empty)];
+    if (searching) parts.push(action("Clear search", () => { search.value = ""; render(); search.focus(); }));
+    else if (type === "file") parts.push(action("Choose files", () => $("file-input").click()));
+    else if (type === "photo") parts.push(action("Choose photos", () => $("photo-input").click()));
+    else if (type === "session") parts.push(action("Start a conversation", () => { close(); host.startConversation(); }));
+    box.replaceChildren(...parts);
+  }
+
+  function renderWithheld() {
+    const { withheld, disabled } = live, notes = [];
+    if (withheld) notes.push(`Aegis withheld ${withheld} chosen ${withheld === 1 ? "file" : "files"} that looked like credentials.`);
+    if (disabled) notes.push(`${disabled} chosen ${disabled === 1 ? "file is" : "files are"} hidden because reading files is off in Tool permissions.`);
+    $("withheld").hidden = !notes.length;
+    $("withheld").textContent = notes.join(" ");
+  }
+
+  function say(message) {
+    clearTimeout(statusTimer);
+    status.textContent = message;
+    if (message) statusTimer = setTimeout(() => { status.textContent = ""; }, 6000);
+  }
+
+  // Aegis appears only when he has really refused something here.
+  function raiseBlock(reason) {
+    ownRefusal = reason;
+    host.playVerdict();
+    sync();
+  }
+
+  // ── What Athena is doing ────────────────────────────────────
+  const ACTIONS = {
+    "dismiss-aegis": ["Dismiss", () => { ownRefusal = ""; host.dismissRefusal(); sync(); $("title").focus({ preventScroll: true }); }],
+    "retry-model": ["Load her model", () => host.retryModel()],
+    diagnostics: ["Open diagnostics", () => { close({ restoreFocus: false }); host.openDiagnostics(); }],
+    "edit-again": ["Edit and ask again", () => { host.dismissError(); input.focus(); }],
+    "dismiss-error": ["Dismiss", () => host.dismissError()],
+  };
+
+  function renderMood(signals) {
+    mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
+    const request = mood.actions.includes("allow") ? signals.approval : null;
+    working = orbs.has(`tool:${signals.tool}`) ? `tool:${signals.tool}` : null;
+    const next = JSON.stringify([mood, request?.preview]);
+    if (next === moodKey) return;
+    moodKey = next;
+    root.dataset.state = mood.state;
+    const guarded = mood.state === "aegis", failed = mood.state === "error";
+    $("presence").textContent = guarded ? "Aegis is on guard" : mood.label;
+    const buttons = request
+      ? [action("Allow once", () => host.decide(request.request, true)), action("Don't allow", () => host.decide(request.request, false))]
+      : mood.actions.map(id => action(...ACTIONS[id]));
+    const box = guarded ? $("aegis") : failed ? $("fault") : $("calm");
+    for (const other of [$("aegis"), $("fault"), $("calm")]) other.hidden = other !== box || (!mood.detail && !buttons.length);
+    box.querySelector("h3")?.replaceChildren(mood.label);
+    box.querySelector("p").textContent = mood.detail;
+    const tools = box.querySelector(".oly-actions");
+    // Everything being approved is shown in full, exactly as the chat shows it.
+    const preview = request?.preview ? [make("strong", "", request.preview.title), make("pre", "", request.preview.body)] : [];
+    if (preview.length) preview[1].tabIndex = 0;
+    if (guarded) $("aegis-preview").replaceChildren(...preview);
+    tools.replaceChildren(...buttons);
+  }
+
+  // Notices live under the main composer, which this view covers. Repeat the
+  // one an action just caused, unless the core's state already explains it.
+  function act(run) {
+    const before = host.composer().notice;
+    run();
+    sync();
+    const { notice } = host.composer();
+    if (notice !== before && mood.state === "standby") say(notice);
+  }
+
+  function renderConsole() {
+    const now = host.composer();
+    if (input.value !== now.draft) input.value = now.draft;
+    input.disabled = now.locked;
+    send.disabled = !now.canAsk;
+    send.hidden = !!now.stop;
+    stop.hidden = !now.stop && !now.speaking;
+    if (!stop.hidden) send.hidden = true;
+    const talk = $("mic");
+    talk.hidden = !stop.hidden;
+    if (talk.textContent !== now.mic.label) talk.textContent = now.mic.label;
+    talk.setAttribute("aria-pressed", String(now.mic.on));
+    stop.textContent = now.stop || "Stop speaking";
+    // Only an answer to something asked from here, never an older one.
+    const reply = host.answer(), showing = asked && !!reply.text && (reply.live || reply.message !== earlier);
+    if (answer.hidden === showing) answer.hidden = !showing;
+    const next = JSON.stringify([showing, reply.text, reply.live, now.speaking]);
+    if (!showing || next === answerKey) return;
+    answerKey = next;
+    const page = $("answer-text"), pinned = page.scrollHeight - page.scrollTop - page.clientHeight < 40;
+    page.replaceChildren(renderMarkdown(document, reply.text));
+    if (reply.live && pinned) page.scrollTop = page.scrollHeight;
+    $("answer-listen").hidden = reply.live || now.speaking;
+  }
+
+  // ── Selection and opening ───────────────────────────────────
+  function syncSelection() {
+    for (const group of [orbs, rows])
+      for (const [id, node] of group) node.setAttribute("aria-pressed", String(id === selected));
+  }
+
+  function clearSelection() {
+    selected = null; ticket++;
+    card.hidden = true;
+    card.replaceChildren();
+  }
+
+  function activate(id, from) {
+    const entity = live.entities.find(item => item.id === id);
+    if (!entity) return;
+    selected = id;
+    say("");
+    if (orbs.has(id)) for (const [other, orb] of orbs) orb.tabIndex = other === id ? 0 : -1;
+    syncSelection();
+    draw();
+    void openEntity(entity, from);
+  }
+
+  function showCard(entity, message, ...extra) {
+    const head = make("div", "oly-card-head"), dismiss = action("×", () => {
+      const focus = rows.get(entity.id);
+      clearSelection(); syncSelection(); draw();
+      focus?.focus();
+    }, "oly-close-card");
+    dismiss.setAttribute("aria-label", "Close this item");
+    head.append(make("small", "", OLYMPUS_TYPES[entity.type].label), dismiss);
+    card.replaceChildren(head, make("h3", "", entity.name), make("p", "", message), ...extra);
+    card.hidden = false;
+  }
+
+  async function openEntity(entity, from, approved = false) {
+    const turn = ++ticket;
+    const verdict = gateOlympusOpen(entity, { entities: live.entities, permissions: host.permissions(), toolIdFor: host.toolIdFor });
+    if (verdict.decision === "deny") {
+      showCard(entity, verdict.reason);
+      if (verdict.security) raiseBlock(verdict.reason);
+      return;
+    }
+    if (verdict.decision === "ask" && !approved) {
+      const allow = action("Allow once", () => void openEntity(entity, from, true));
+      showCard(entity, verdict.reason, allow);
+      allow.focus();
+      return;
+    }
+    const { ref } = entity;
+    if (ref.kind === "file") { await readFile(entity, turn); return; }
+    if (ref.kind === "session" || ref.kind === "app") {
+      const refusal = host.blocked(ref);
+      if (refusal) { showCard(entity, refusal); return; }
+      // These screens belong to the main window, so the view steps aside.
+      close({ restoreFocus: false });
+      if (ref.kind === "session") host.openSession(ref.thread); else host.openApp(ref.app);
+      return;
+    }
+    const refusal = ref.kind === "photo" ? host.openPhoto(ref.file, approved)
+      : ref.kind === "memory" ? host.openMemory()
+      : ref.kind === "folder" ? host.openFolder(ref.folder) : host.openTool(ref.tool);
+    showCard(entity, refusal || entity.detail, action("Open again", () => void openEntity(entity, from)));
+  }
+
+  async function readFile(entity, turn) {
+    const { file } = entity.ref;
+    try {
+      if (file.size > fileBudget) throw new Error("Athena can open UTF-8 text files up to 512 KB. This one is larger.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (turn !== ticket || !root.open) return;
+      const text = readUtf8(bytes);
+      const show = start => {
+        const passage = makeExcerpt(entity.name, text, start);
+        const page = make("pre", "", passage.excerpt), tools = make("div", "oly-actions");
+        page.tabIndex = 0;
+        page.setAttribute("aria-label", `Text of ${entity.name}`);
+        tools.append(action("Add to draft", () => {
+          try { host.setDraft(addToDraft(host.getDraft(), passage.excerpt)); say("Added to your draft."); }
+          catch (error) { say(error.message); }
+        }));
+        if (passage.last < passage.total) tools.append(action("Next lines", () => {
+          try { show(passage.last + 1); } catch (error) { say(error.message); }
+        }));
+        showCard(entity, `Lines ${passage.first}–${passage.last} of ${passage.total}`, page, tools);
+      };
+      show(1);
+    } catch (error) {
+      if (turn !== ticket || !root.open) return;
+      showCard(entity, error instanceof TypeError ? "This is not a UTF-8 text file, so Athena cannot show it."
+        : error.name === "NotFoundError" || error.name === "NotReadableError"
+          ? "This file was moved or changed. Choose it again to open it." : error.message);
+    }
+  }
+
+  // ── Drawing ─────────────────────────────────────────────────
+  // Nearest names win. A name waits its turn when it would cover another
+  // name, hide behind a nearer orb or run off the stage.
+  function placeNames(spots, width) {
+    const taken = [];
+    for (const { orb, x, y, depth, half } of spots.sort((a, b) => b.depth - a.depth)) {
+      const top = y + (orb.dataset.low === "true" ? -58 : 34);
+      const clear = depth > .45 && x > half && x < width - half &&
+        taken.every(box => Math.abs(box.x - x) > box.half + half || Math.abs(box.top - top) > box.tall);
+      orb.dataset.named = String(clear);
+      taken.push({ x, top: y - 10, half: 26, tall: 36 });
+      if (clear) taken.push({ x, top, half, tall: 20 });
+    }
+  }
+
+  function draw() {
+    const width = stage.clientWidth, height = stage.clientHeight;
+    if (!width || !height) return;
+    // A tall phone stage gets steeper orbits so they use its height.
+    const tall = height > width * 1.05;
+    const camera = { ...view, time, roll: tall ? .8 : 0,
+      radius: (tall ? width * .47 : Math.min(width * .4, height * .56)) * Number(zoom.value) / 100 };
+    const places = new Map(), names = [];
+    for (const [id, orb] of orbs) {
+      const seat = seats.get(id), place = projectOrbit(orbits[seat.orbit], seat.phase, camera);
+      const x = Math.max(30, Math.min(width - 30, width / 2 + place.x));
+      const y = Math.max(30, Math.min(height - 30, height / 2 + place.y));
+      places.set(id, { x, y });
+      orb.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
+      // The core sits at layer 50: orbs pass behind it and in front of it.
+      orb.style.zIndex = String(Math.round(place.depth * 100));
+      orb.style.setProperty("--size", place.scale.toFixed(3));
+      orb.style.setProperty("--near", place.depth.toFixed(3));
+      orb.dataset.far = String(place.depth < .3);
+      // Names flip above the orb near the bottom edge so they stay readable.
+      orb.dataset.low = String(y > height - 80);
+      names.push({ orb, x, y, depth: place.depth, half: Math.min(95, orb.textContent.length * 3.6 + 6) });
+    }
+    placeNames(names, width);
+    // While a tool runs, the core reaches for that tool's own orb.
+    const focus = aimed ?? working ?? selected, spot = places.get(focus);
+    // The sky covers the whole window on a desktop and only the stage on a phone.
+    const { offsetLeft, offsetTop } = stage, wide = !narrow.matches;
+    const dx = wide ? offsetLeft : 0, dy = wide ? offsetTop : 0;
+    const shift = ({ x, y }) => ({ x: x + dx, y: y + dy });
+    $("sky").style.translate = `${-dx}px ${-dy}px`;
+    sky.draw({
+      width: wide ? root.clientWidth : width, height: wide ? root.clientHeight : height,
+      x: width / 2 + dx, y: height / 2 + dy, camera, orbits, litOrbit: seats.get(focus)?.orbit,
+      links: links.map(([from, to]) => ({ a: shift(places.get(from)), b: shift(places.get(to)), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
+      beam: spot && { ...shift(spot), color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color,
+        flow: focus === working ? seconds : null },
+    });
+    const size = Math.min(width, height) * (tall ? .7 : .6);
+    $("core").style.width = $("core").style.height = size.toFixed(0) + "px";
+    const level = look.level + sound * look.voice + pulse * .4;
+    root.style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
+    core?.draw({ ...look, size, seconds, heat, sound, level });
+  }
+
+  const running = () => root.open && !paused && !reduced.matches && !document.hidden &&
+    document.documentElement.dataset.motion === "running";
+  const resting = () => drag || stage.matches(":hover") || stage.querySelector(":focus-visible");
+
+  function step(now) {
+    frame = 0;
+    if (!running()) return;
+    const elapsed = Math.min(50, now - last);
+    last = now;
+    look = blendLook(look, CORE_LOOKS[mood.state], 1 - Math.exp(-elapsed / SETTLE));
+    // A sound is met quickly and let go slowly, like a real meter.
+    const heard = look.voice ? host.soundLevel() : 0;
+    sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
+    pulse *= Math.exp(-elapsed / 320);
+    heat += elapsed / 1000 * look.churn;
+    seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
+    if (!resting()) time += elapsed * SPIN;
+    draw();
+    frame = requestAnimationFrame(step);
+  }
+
+  function sync() {
+    if (!root.open) {
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      return;
+    }
+    const before = mood.state + working;
+    renderMood(host.signals());
+    renderConsole();
+    const on = running();
+    root.dataset.live = String(on);
+    if (on && !frame) { last = performance.now(); frame = requestAnimationFrame(step); }
+    if (!on && frame) { cancelAnimationFrame(frame); frame = 0; }
+    // Held still, the core changes state at once instead of easing.
+    if (!on && before !== mood.state + working) { look = CORE_LOOKS[mood.state]; sound = pulse = 0; draw(); }
+  }
+
+  /** One piece of her answer arrived. */
+  function beat() { if (frame) pulse = Math.min(1, pulse + .3); }
+
+  stage.addEventListener("pointerdown", event => {
+    if (event.button) return;
+    turned = false;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, ...view };
+  });
+  stage.addEventListener("pointermove", event => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!turned && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    if (!turned) stage.setPointerCapture(event.pointerId);
+    turned = true;
+    view = { yaw: drag.yaw - dx * .006, pitch: Math.max(.12, Math.min(1.3, drag.pitch + dy * .006)) };
+    draw();
+  });
+  for (const name of ["pointerup", "pointercancel"]) stage.addEventListener(name, event => {
+    if (drag?.id !== event.pointerId) return;
+    drag = null;
+    // The click that ends a turn is delivered after pointerup.
+    if (turned) setTimeout(() => { turned = false; });
+  });
+  stage.addEventListener("wheel", event => {
+    event.preventDefault();
+    zoom.value = String(Number(zoom.value) - Math.sign(event.deltaY) * 5);
+    draw();
+  }, { passive: false });
+  // Pointing at or focusing an orb lights its orbit and the core reaches for it.
+  const aim = event => {
+    const id = event.target.closest?.("[data-entity]")?.dataset.entity ?? null;
+    if (id === aimed || drag) return;
+    aimed = id && orbs.has(id) ? id : null;
+    draw();
+  };
+  for (const area of [nodes, list]) {
+    area.addEventListener("pointerover", aim);
+    area.addEventListener("focusin", aim);
+    for (const name of ["pointerleave", "focusout"]) area.addEventListener(name, () => { aimed = null; draw(); });
+  }
+  nodes.addEventListener("keydown", event => {
+    const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    if (!move && event.key !== "Home" && event.key !== "End") return;
+    const all = [...orbs.values()], at = all.indexOf(event.target);
+    if (at < 0) return;
+    event.preventDefault();
+    const next = event.key === "Home" ? 0 : event.key === "End" ? all.length - 1 : (at + move + all.length) % all.length;
+    all[at].tabIndex = -1;
+    all[next].tabIndex = 0;
+    all[next].focus();
+  });
+
+  // ── Opening and closing the view ────────────────────────────
+  function open(from) {
+    if (root.open || document.querySelector("dialog[open]")) return;
+    returnFocus = from ?? document.activeElement;
+    host.closeMenu();
+    root.showModal();
+    if (host.platform === "android") {
+      history.pushState({ ...history.state, athenaOlympus: true }, "");
+      androidHistory = true;
+    }
+    key = built = moodKey = answerKey = "";
+    asked = false;
+    refresh();
+    look = CORE_LOOKS[mood.state];
+    draw();
+    root.scrollTop = 0;
+    $("title").focus({ preventScroll: true });
+  }
+
+  function close({ restoreFocus = true, navigate = true } = {}) {
+    if (!root.open) return;
+    ticket++;
+    root.close();
+    if (androidHistory && navigate) history.back();
+    androidHistory = false;
+    if (restoreFocus) returnFocus?.focus?.();
+    sync();
+  }
+
+  function pick(event) {
+    const added = [...event.target.files], names = new Set(added.map(file => file.name));
+    event.target.value = "";
+    if (!added.length) return;
+    const before = live.withheld;
+    // Choosing a file again replaces its old handle, so a moved file recovers.
+    picked = [...picked.filter(file => !names.has(file.name)), ...added];
+    key = "";
+    refresh();
+    say("Your choices stay on this device and clear when the app closes.");
+    if (live.withheld > before) raiseBlock("Aegis withheld a chosen file because its name looks like a credential. It was not opened.");
+  }
+
+  $("close").addEventListener("click", () => close());
+  $("add-files").addEventListener("click", () => $("file-input").click());
+  $("add-photos").addEventListener("click", () => $("photo-input").click());
+  $("file-input").addEventListener("change", pick);
+  $("photo-input").addEventListener("change", pick);
+  search.addEventListener("input", () => { ticket++; render(); });
+  zoom.addEventListener("input", draw);
+  pause.addEventListener("click", () => {
+    paused = !paused;
+    pause.setAttribute("aria-pressed", String(paused));
+    pause.textContent = paused ? "Resume orbit" : "Pause orbit";
+    sync();
+  });
+  ask.addEventListener("submit", event => {
+    event.preventDefault();
+    if (send.disabled || send.hidden) return;
+    asked = true;
+    earlier = host.answer().message;
+    act(host.ask);
+  });
+  input.addEventListener("input", () => host.setDraft(input.value));
+  input.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    ask.requestSubmit();
+  });
+  stop.addEventListener("click", () => host.stop());
+  $("mic").addEventListener("click", () => { asked = true; earlier = host.answer().message; act(host.toggleMic); });
+  $("answer-close").addEventListener("click", () => { asked = false; answer.hidden = true; input.focus(); });
+  $("answer-listen").addEventListener("click", () => host.listen(host.answer().message));
+  $("reset").addEventListener("click", () => { view = { ...HOME }; zoom.value = "100"; draw(); });
+  root.addEventListener("cancel", event => { event.preventDefault(); close(); });
+  window.addEventListener("popstate", () => {
+    if (!root.open || !androidHistory) return;
+    androidHistory = false;
+    close({ navigate: false });
+  });
+  reduced.addEventListener("change", sync);
+  document.addEventListener("visibilitychange", sync);
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
+  new ResizeObserver(draw).observe(stage);
+
+  return { open, close, refresh, sync, beat, get isOpen() { return root.open; } };
+}

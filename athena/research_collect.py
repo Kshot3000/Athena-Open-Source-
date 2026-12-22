@@ -370,6 +370,30 @@ authentication (HTTP 401), catalog.data.gov
 package_search answered HTTP 404, and the ChemRxiv
 public API answered HTTP 403.
 
+RESEARCH-COLLECT-GBIF-1 adds the forty-fifth: GBIF
+occurrence search, at the end of this module under the
+same contract, with the differences stated plainly in
+its section note — one keyless request, the window's
+years (and its months, inside one calendar year) ride
+server-side in ``year`` / ``month`` ranges assembled
+from validated date objects only (never from user
+text) and the exact window is re-checked client-side
+on the record's ``year`` / ``month`` / ``day`` fields
+(all three required; the free-text ``eventDate``,
+which can hold intervals and partial dates, is never
+parsed), the item text is the ``datasetTitle`` the
+response itself returns (honestly empty when a record
+carries none), the item URL is built only from a
+validated integer occurrence ``key``, engagement is
+honestly 0, and the record's ``recordedBy`` /
+``identifiedBy`` person names and its coordinates are
+never read. PubMed was re-probed first for this slot
+and dropped again: its E-utilities still need two
+requests per collect (esearch returns only ids),
+which breaks the one-request-per-source contract —
+the same bar recorded at the INSPIRE, Wikipedia and
+NVD slots.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -566,6 +590,18 @@ __all__ = [
     "metacpan_search_url",
     "parse_metacpan_items",
     "collect_metacpan",
+    "OL_SOURCE",
+    "openlibrary_search_url",
+    "parse_openlibrary_items",
+    "collect_openlibrary",
+    "GB_SOURCE",
+    "gbif_search_url",
+    "parse_gbif_items",
+    "collect_gbif",
+    "GHA_SOURCE",
+    "ghsa_search_url",
+    "parse_ghsa_items",
+    "collect_ghsa",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -7875,10 +7911,828 @@ def collect_metacpan(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-GBIF-1: GBIF occurrence search ------------
+#
+# RESEARCH-COLLECT-GBIF-1 adds the forty-fifth keyless
+# collector: GBIF (Global Biodiversity Information
+# Facility) occurrence search via the public API
+# (``api.gbif.org/v1/occurrence/search``; no API key, no
+# account), at the end of this module under the same
+# contract. GBIF is the biodiversity-data slot: every
+# item is a species occurrence record (a specimen or an
+# observation) with the date it was collected or seen.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless, the ``limit`` page size was
+# honoured exactly (limit=1 returned 1 result), the
+# query is honoured (a nonsense query returned count 0),
+# a year-bounded page carried an exact year/month/day
+# on every record probed (5 of 5), and a ``month``
+# range was honoured (a month=11,12 page carried only
+# November and December records, 9 of them inside a
+# 30-day window). GBIF's ``q`` is a
+# full-text search across the record, so a match can
+# ride on any record field — that is the server's own
+# search semantics, stated here rather than hidden.
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the window's YEARS ride server-side in a ``year``
+#   range (``year=<start year>,<reference year>``), and
+#   its months in a ``month`` range when the window lies
+#   inside one calendar year, assembled from validated
+#   date objects only, never from user text (the
+#   ClinicalTrials.gov precedent); no finer server
+#   window and no server sort is trusted,
+#   so ``collect_gbif`` re-checks the exact ``days`` days
+#   up to ``reference`` (inclusive) client-side and sorts
+#   the in-window items newest-first client-side,
+# - the item date is assembled only from the record's
+#   ``year``, ``month`` and ``day`` fields, and only when
+#   all three are present and form a real calendar date.
+#   The free-text ``eventDate`` field is never parsed: it
+#   can hold a year alone, a month range or an interval,
+#   none of which can be windowed honestly. A record with
+#   no full date is skipped,
+# - the item title is the record's ``scientificName``
+#   with whitespace normalised. A record with no
+#   scientific name is skipped. The item text is the
+#   record's ``datasetTitle`` with whitespace normalised
+#   — honestly empty when the record carries none (many
+#   records do not),
+# - the item URL is the canonical occurrence page
+#   ``https://www.gbif.org/occurrence/<key>``, built only
+#   when the record's ``key`` is a positive integer — no
+#   URL is built from an unvalidated part,
+# - engagement is honestly 0: the occurrence response
+#   carries no citation or popularity metric for a
+#   record, so none is claimed,
+# - the response's ``recordedBy`` and ``identifiedBy``
+#   fields — which carry the names of the people who
+#   collected and identified the specimen — and the
+#   record's coordinates and locality fields are never
+#   read, stored or briefed,
+# - an error response carries no ``results`` list, so
+#   the parser fails loud and ``collect_all`` isolates
+#   this source by name,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# PubMed (re-probed: HTTP 200 and a nonsense query
+# returned 0, but its E-utilities still need two requests
+# per collect — esearch returns only ids — which breaks
+# this module's one-request-per-source contract; dropped
+# for the same reason at the INSPIRE, Wikipedia and NVD
+# slots, and its ``pubdate`` is month-precision), and
+# iNaturalist (HTTP 200 and honoured query, but its
+# observation records centre on observer accounts, which
+# this module does not brief).
+
+GB_SOURCE = "GBIF"
+_GB_SEARCH = "https://api.gbif.org/v1/occurrence/search"
+_GB_PAGE = "https://www.gbif.org/occurrence/"
+_GB_LIMIT_MAX = 50
+
+
+def _gb_date(row):
+    """A record's ``year`` / ``month`` / ``day`` fields ->
+    their calendar date, or None when any field is
+    missing, not an integer, or the three do not form a
+    real calendar date (a partial or impossible date
+    cannot be windowed honestly). Booleans are not
+    integers here, however Python types them."""
+    year, month, day = row.get("year"), row.get("month"), row.get("day")
+    for value in (year, month, day):
+        if isinstance(value, bool) or not isinstance(value, int):
+            return None
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def gbif_search_url(query: str, days: int = 30,
+                    reference: date | None = None,
+                    limit: int = 50) -> str:
+    """The GBIF occurrence-search URL for ``query``. The
+    URL carries the search text, the page size and a
+    ``year`` range spanning the window's years — plus a
+    ``month`` range when the window lies inside one
+    calendar year — assembled from the validated window
+    dates only; the exact window is re-checked
+    client-side by ``collect_gbif`` on each record's
+    year/month/day fields. No API key is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GB_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GB_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = {"q": query.strip(),
+              "limit": str(limit),
+              "year": f"{start.year},{reference.year}"}
+    if start.year == reference.year:
+        # a month range is only meaningful inside one
+        # calendar year; a window crossing a year
+        # boundary sends the year range alone
+        params["month"] = f"{start.month},{reference.month}"
+    return f"{_GB_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def parse_gbif_items(text: str) -> list:
+    """GBIF occurrence-search response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail
+    loud, never brief a guessed parse (an error response
+    holds no ``results`` list and fails here). The item
+    URL is built only from a validated positive-integer
+    occurrence key, and no ``recordedBy``,
+    ``identifiedBy``, coordinate or locality field is
+    ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"GBIF response is not JSON: {e}") from None
+    rows = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("GBIF response holds no 'results' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = " ".join(str(row.get("scientificName") or "").split())
+        if not name:
+            continue  # no scientific name: no honest item
+        key = row.get("key")
+        if isinstance(key, bool) or not isinstance(key, int) or key <= 0:
+            continue  # no validated occurrence key: no honest link
+        stamp = _gb_date(row)
+        if stamp is None:
+            continue  # no full date: cannot window honestly
+        items.append({
+            "source": GB_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(str(row.get("datasetTitle") or "").split()),
+            "url": f"{_GB_PAGE}{key}",
+            "engagement": 0,
+        })
+    return items
+
+
+# --- RESEARCH-COLLECT-OPENLIBRARY-1: Open Library work search ---
+
+# The forty-fourth keyless collector: Open Library work
+# search via the public API (``openlibrary.org/search.json``;
+# no API key, no account — probed live 2026-12-22, HTTP 200
+# with the search honoured). Semantic Scholar was probed
+# first the same day and returned 429 on its shared keyless
+# pool, so it was not built (the GDELT #22 class). The
+# contract differences, stated plainly:
+#
+# - the item date is the LATEST ``publish_date`` entry that
+#   parses as an exact full calendar date — the most recent
+#   dated edition of the work, named as what it is. Entries
+#   that are year-only ("2013"), month-only ("May 2015") or
+#   in any other shape are partial and never used; a work
+#   with no full-date entry is skipped: it cannot be
+#   windowed honestly. Slash dates are read month-first,
+#   the convention of the US-published catalog records the
+#   API serves,
+# - the API offers no trusted window or date sort for this
+#   search, so ``collect_openlibrary`` re-checks the exact
+#   ``days`` days up to ``reference`` (inclusive)
+#   client-side, sorts newest-first client-side and caps
+#   at ``limit``,
+# - the item title is the served ``title`` cleaned
+#   (whitespace normalised). A row with no title is
+#   skipped. The item text is the served ``author_name``
+#   list joined — the work's authors as served, honestly
+#   empty when the response carries none; no other author
+#   metadata field is ever read,
+# - the item URL is built only from a validated work key
+#   (``/works/OL<digits>W``) — no other served link field
+#   is ever used,
+# - engagement is the served ``edition_count`` — the
+#   number of editions of the work the catalog itself
+#   reports; a missing or malformed count is honestly 0,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+OL_SOURCE = "Open Library"
+_OL_SEARCH = "https://openlibrary.org/search.json"
+_OL_PAGE = "https://openlibrary.org"
+_OL_LIMIT_MAX = 50
+_OL_KEY = re.compile(r"/works/OL\d+W")
+_OL_FIELDS = "key,title,author_name,publish_date,edition_count"
+_OL_DATE_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%Y-%m-%d",
+                    "%m/%d/%Y")
+
+
+def _ol_date(value):
+    """A ``publish_date`` entry -> its calendar date, or
+    None when the entry is not an exact full date in one
+    of the shapes the catalog serves (a year-only or
+    month-only entry is partial: it cannot be windowed
+    honestly)."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = " ".join(value.split())
+    for fmt in _OL_DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def openlibrary_search_url(query: str, days: int = 30,
+                           reference: date | None = None,
+                           limit: int = 50) -> str:
+    """The Open Library work-search URL for ``query``. The
+    URL carries the search text, the served-fields list
+    and the page size; the API offers no trusted window
+    for this search, so ``collect_openlibrary`` re-checks
+    the exact ``days`` days up to ``reference`` (inclusive)
+    client-side on each work's latest full ``publish_date``
+    entry and sorts newest-first client-side. No API key
+    is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _OL_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_OL_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "fields": _OL_FIELDS,
+        "limit": str(limit),
+    })
+    return f"{_OL_SEARCH}?{params}"
+
+
+def parse_openlibrary_items(text: str) -> list:
+    """Open Library work-search response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail loud,
+    never brief a guessed parse (an error response holds
+    no ``docs`` list and fails here). The item URL is
+    built only from a validated work key, and no field
+    beyond title, author_name, publish_date and
+    edition_count is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Open Library response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or not isinstance(data.get("docs"), list):
+        raise ValueError("Open Library response holds no 'docs' list")
+    items = []
+    for row in data["docs"]:
+        if not isinstance(row, dict):
+            continue
+        title = " ".join(str(row.get("title") or "").split())
+        if not title:
+            continue  # no title: no honest item
+        key = row.get("key")
+        if not isinstance(key, str) \
+                or _OL_KEY.fullmatch(key) is None:
+            continue  # no validated work key: no honest link
+        raw_dates = row.get("publish_date")
+        if not isinstance(raw_dates, list):
+            raw_dates = []
+        stamps = [stamp for stamp in
+                  (_ol_date(entry) for entry in raw_dates)
+                  if stamp is not None]
+        if not stamps:
+            continue  # no full date: cannot window honestly
+        authors = row.get("author_name")
+        if not isinstance(authors, list):
+            authors = []
+        names = [name for name in
+                 (" ".join(str(entry or "").split())
+                  for entry in authors)
+                 if name]
+        count = row.get("edition_count")
+        items.append({
+            "source": OL_SOURCE,
+            "date": max(stamps).isoformat(),
+            "title": title,
+            "text": ", ".join(names),
+            "url": _OL_PAGE + key,
+            "engagement": count if isinstance(count, int)
+            and not isinstance(count, bool) and count >= 0 else 0,
+        })
+    return items
+
+
+def collect_openlibrary(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50,
+                        fetcher=None) -> list:
+    """Collect Open Library works for ``query``: the API
+    returns its matches in relevance order,
+    ``collect_openlibrary`` re-checks the exact ``days``
+    days up to ``reference`` (inclusive) on each work's
+    latest full ``publish_date`` entry, sorts newest-first
+    client-side and caps at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _OL_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_OL_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = openlibrary_search_url(query, days=days,
+                                 reference=reference,
+                                 limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Open Library fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_openlibrary_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+def collect_gbif(query: str, days: int = 30,
+                 reference: date | None = None,
+                 limit: int = 50,
+                 fetcher=None) -> list:
+    """Collect GBIF occurrence records for ``query``: the
+    API returns its full-text matches in its own order,
+    ``collect_gbif`` re-checks the exact ``days`` days up
+    to ``reference`` (inclusive) on each record's
+    year/month/day date, then sorts newest-first
+    client-side and caps at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the
+    only code path in this module that touches the
+    network, and this collector makes exactly one
+    request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GB_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GB_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = gbif_search_url(query, days=days,
+                          reference=reference,
+                          limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("GBIF fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_gbif_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
+# --- RESEARCH-COLLECT-GHSA-1: GitHub Advisory Database search ---
+#
+# RESEARCH-COLLECT-GHSA-1 adds the forty-sixth keyless
+# collector: GitHub Advisory Database search via the
+# public global-advisories API
+# (``api.github.com/advisories``; no API key, no account),
+# at the end of this module under the same contract.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless, ``type=reviewed`` with
+# ``sort=published`` newest-first returned advisories
+# published the same day, the ``published`` date range
+# was honoured server-side (a January-2020 range returned
+# January-2020 records, not recent ones), and
+# ``per_page`` was honoured exactly (per_page=7 returned
+# 7 records).
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the window rides server-side in a ``published``
+#   range (``published=<start>..<reference>``) assembled
+#   from validated date objects only, never from user
+#   text, and the server sort is newest-published-first;
+#   ``collect_ghsa`` still re-checks the exact ``days``
+#   days up to ``reference`` (inclusive) client-side on
+#   each advisory's ``published_at`` date,
+# - the endpoint offers no text search at all, so the
+#   query text is never sent to the server; instead
+#   ``collect_ghsa`` re-checks the query client-side —
+#   every query term must appear among the tokens of the
+#   advisory's summary and description (the MetaCPAN
+#   re-check precedent, issue #107) — and an advisory
+#   that does not mention the query is never briefed,
+# - the item date is the calendar date of the advisory's
+#   ``published_at`` timestamp. An advisory whose
+#   timestamp is missing or not a full date is skipped:
+#   a partial date cannot be windowed honestly,
+# - the item title is the advisory's ``summary`` with
+#   whitespace normalised. An advisory with no summary
+#   is skipped. The item text is the advisory's
+#   ``description`` with whitespace normalised —
+#   honestly empty when the advisory carries none,
+# - the item URL is the canonical advisory page
+#   ``https://github.com/advisories/<ghsa_id>``, built
+#   only when the record's ``ghsa_id`` matches the GHSA
+#   id shape exactly — no served URL field is ever used,
+# - a withdrawn advisory (``withdrawn_at`` set) is
+#   skipped: it is no longer a live advisory. A record
+#   whose ``type`` is not ``reviewed`` is skipped: this
+#   collector briefs reviewed advisories only,
+# - engagement is honestly 0: the response's CVSS and
+#   EPSS figures are severity and likelihood metrics,
+#   not engagement (the NVD precedent: CVSS is
+#   severity), so none is claimed,
+# - the response's ``credits`` field — which carries
+#   the names and accounts of the people credited with
+#   the report — and its ``references`` and
+#   ``source_code_location`` fields are never read,
+#   stored or briefed,
+# - an error response is a JSON object holding a
+#   ``message``, not the documented list, so the parser
+#   fails loud and ``collect_all`` isolates this source
+#   by name,
+# - nothing is screened here either — Aegis still
+#   screens at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# Openverse (HTTP 429), Wikimedia Commons (the
+# cirrussearch too-busy error payload again, as at the
+# Dataverse and NVD slots), Open Food Facts (the v2
+# search route does not honour its query — a nonsense
+# query returned the whole database count; the legacy
+# search route honoured its query but answered HTTP
+# 503 intermittently and does not honour its
+# ``sort_by``), iTunes song search (already dropped at
+# the GOV.UK slot: a premiere-date window over a
+# relevance page yields nothing), Jikan (timed out
+# again, as at the GOV.UK slot), and ROR (the v2 record
+# shape carries no usable per-item date).
+
+GHA_SOURCE = "GitHub Advisories"
+_GHA_SEARCH = "https://api.github.com/advisories"
+_GHA_PAGE = "https://github.com/advisories/"
+_GHA_LIMIT_MAX = 50
+_GHA_ID = re.compile(r"GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}")
+
+
+def ghsa_search_url(query: str, days: int = 30,
+                    reference: date | None = None,
+                    limit: int = 50) -> str:
+    """The GitHub Advisory Database search URL. The URL
+    carries only the reviewed type, the newest-first
+    published sort, a ``published`` range spanning the
+    window and the page size — the endpoint offers no
+    text search, so the query itself is never sent;
+    ``collect_ghsa`` re-checks it client-side against
+    each advisory's summary and description. No API key
+    is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GHA_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GHA_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = {"type": "reviewed",
+              "sort": "published",
+              "direction": "desc",
+              "published": f"{start.isoformat()}..{reference.isoformat()}",
+              "per_page": str(limit)}
+    return f"{_GHA_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def parse_ghsa_items(text: str) -> list:
+    """GitHub Advisory Database response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail
+    loud, never brief a guessed parse (an error response
+    is a JSON object, not the documented list, and fails
+    here). The item URL is built only from a validated
+    GHSA id, withdrawn and non-reviewed records are
+    skipped, and no ``credits``, ``references`` or
+    ``source_code_location`` field is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"GitHub Advisories response is not JSON: {e}") from None
+    if not isinstance(data, list):
+        raise ValueError("GitHub Advisories response is not a list")
+    items = []
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        if row.get("type") != "reviewed":
+            continue  # not a reviewed advisory: not briefed
+        if row.get("withdrawn_at") is not None:
+            continue  # withdrawn: no longer a live advisory
+        ghsa_id = row.get("ghsa_id")
+        if not isinstance(ghsa_id, str) \
+                or _GHA_ID.fullmatch(ghsa_id) is None:
+            continue  # no validated GHSA id: no honest link
+        title = " ".join(str(row.get("summary") or "").split())
+        if not title:
+            continue  # no summary: no honest item
+        raw = row.get("published_at")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        items.append({
+            "source": GHA_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(row.get("description") or "").split()),
+            "url": f"{_GHA_PAGE}{ghsa_id}",
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_ghsa(query: str, days: int = 30,
+                 reference: date | None = None,
+                 limit: int = 50,
+                 fetcher=None) -> list:
+    """Collect GitHub Advisory Database advisories for
+    ``query``: the API returns the window's reviewed
+    advisories newest-first, ``collect_ghsa`` re-checks
+    the exact ``days`` days up to ``reference``
+    (inclusive) on each advisory's ``published_at`` date
+    and re-checks the query itself — every query term
+    must appear among the summary/description tokens,
+    because the endpoint offers no text search — then
+    sorts newest-first client-side and caps at
+    ``limit``. ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module
+    that touches the network, and this collector makes
+    exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GHA_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GHA_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = ghsa_search_url(query, days=days,
+                          reference=reference,
+                          limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("GitHub Advisories fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_ghsa_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    terms = set(re.findall(r"[a-z0-9]+", query.lower()))
+    if terms:
+        in_window = [item for item in in_window
+                     if terms <= set(re.findall(
+                         r"[a-z0-9]+",
+                         (item["title"] + " " + item["text"]).lower()))]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
+# --- RESEARCH-COLLECT-USGS-1: USGS earthquake search ------------
+#
+# RESEARCH-COLLECT-USGS-1 adds the forty-seventh keyless
+# collector: USGS Earthquake Catalog search via the FDSN
+# event API (``earthquake.usgs.gov/fdsnws/event/1/query``;
+# no API key, no account), at the end of this module under
+# the same contract.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless, the ``starttime``/``endtime``
+# window was honoured server-side (a 2020-01-01 to
+# 2020-01-03 range returned events dated 2020-01-02, the
+# newest day in that range), ``orderby=time`` returned
+# events newest-first, and ``limit=7`` returned exactly
+# 7 features.
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the window rides server-side as ``starttime`` /
+#   ``endtime`` assembled from validated date objects
+#   only, never from user text; the FDSN ``endtime`` is
+#   an exclusive bound, so it is set to the day after
+#   ``reference`` and the reference day is fully included.
+#   ``collect_usgs`` still re-checks the exact ``days``
+#   days up to ``reference`` (inclusive) client-side on
+#   each event's UTC calendar date,
+# - ``eventtype=earthquake`` rides server-side, and a
+#   feature whose ``type`` is not ``earthquake`` (a quarry
+#   blast, an explosion) or whose ``status`` is
+#   ``deleted`` is still skipped in the parser,
+# - the endpoint offers no text search at all, so the
+#   query text is never sent to the server; instead
+#   ``collect_usgs`` re-checks the query client-side —
+#   every query term must appear among the tokens of the
+#   event's title (the MetaCPAN / GHSA re-check
+#   precedent) — and an event that does not mention the
+#   query is never briefed,
+# - the item date is the UTC calendar date of the
+#   event's ``time`` (epoch milliseconds). An event whose
+#   time is missing or not an integer is skipped: a
+#   partial date cannot be windowed honestly,
+# - the item title is the event's ``title`` with
+#   whitespace normalised (it carries the magnitude and
+#   the place, e.g. "M 3.4 - 28 km WNW of Ferndale, CA").
+#   An event with no title is skipped. The item text is
+#   honestly empty: the response carries no description
+#   field for an event,
+# - the item URL is the canonical event page
+#   ``https://earthquake.usgs.gov/earthquakes/eventpage/<id>``,
+#   built only when the feature's ``id`` is a plain
+#   alphanumeric event id — no served URL field is ever
+#   used,
+# - engagement is honestly 0: the response's magnitude
+#   and ``sig`` figures are severity and significance
+#   metrics, not engagement (the NVD precedent: CVSS is
+#   severity), so none is claimed,
+# - the feature's ``place``, coordinate and ``url`` /
+#   ``detail`` fields are never read, stored or briefed
+#   beyond the place text the title itself carries,
+# - an error response is not the documented GeoJSON
+#   FeatureCollection shape, so the parser fails loud
+#   and ``collect_all`` isolates this source by name,
+# - nothing is screened here either — Aegis still
+#   screens at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# bioRxiv's details API (answered HTTP 200 keyless and
+# honoured its interval window server-side, but returns
+# its first page oldest-first with no sort parameter —
+# a wide window would only ever scan its first day, too
+# weak to brief honestly).
+
+UG_SOURCE = "USGS Earthquakes"
+_UG_SEARCH = "https://earthquake.usgs.gov/fdsnws/event/1/query"
+_UG_PAGE = "https://earthquake.usgs.gov/earthquakes/eventpage/"
+_UG_LIMIT_MAX = 50
+_UG_ID = re.compile(r"[A-Za-z0-9]+")
+
+
+def usgs_search_url(query: str, days: int = 30,
+                    reference: date | None = None,
+                    limit: int = 50) -> str:
+    """The USGS Earthquake Catalog search URL. The URL
+    carries only the GeoJSON format, a ``starttime`` /
+    ``endtime`` range spanning the window (``endtime`` is
+    the FDSN exclusive bound, so it is the day after
+    ``reference``), the newest-first time sort, the
+    earthquake event type and the page size — the
+    endpoint offers no text search, so the query itself
+    is never sent; ``collect_usgs`` re-checks it
+    client-side against each event's title. No API key
+    is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _UG_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_UG_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    end = reference + timedelta(days=1)
+    params = {"format": "geojson",
+              "starttime": start.isoformat(),
+              "endtime": end.isoformat(),
+              "orderby": "time",
+              "eventtype": "earthquake",
+              "limit": str(limit)}
+    return f"{_UG_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def parse_usgs_items(text: str) -> list:
+    """USGS Earthquake Catalog response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented GeoJSON FeatureCollection shape —
+    a collector must fail loud, never brief a guessed
+    parse. The item URL is built only from a validated
+    alphanumeric event id, non-earthquake and deleted
+    features are skipped, and no ``place``, coordinate,
+    ``url`` or ``detail`` field is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"USGS Earthquakes response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or data.get("type") != "FeatureCollection" \
+            or not isinstance(data.get("features"), list):
+        raise ValueError("USGS Earthquakes response is not a FeatureCollection")
+    items = []
+    for feature in data["features"]:
+        if not isinstance(feature, dict):
+            continue
+        props = feature.get("properties")
+        if not isinstance(props, dict):
+            continue
+        if props.get("type") != "earthquake":
+            continue  # not an earthquake: not briefed
+        if props.get("status") == "deleted":
+            continue  # deleted event: no longer a live event
+        event_id = feature.get("id")
+        if not isinstance(event_id, str) \
+                or _UG_ID.fullmatch(event_id) is None:
+            continue  # no validated event id: no honest link
+        title = " ".join(str(props.get("title") or "").split())
+        if not title:
+            continue  # no title: no honest item
+        raw = props.get("time")
+        if not isinstance(raw, int) or isinstance(raw, bool):
+            continue  # missing/non-integer time: cannot window honestly
+        stamp = datetime.fromtimestamp(raw / 1000, tz=timezone.utc).date()
+        items.append({
+            "source": UG_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": "",
+            "url": f"{_UG_PAGE}{event_id}",
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_usgs(query: str, days: int = 30,
+                 reference: date | None = None,
+                 limit: int = 50,
+                 fetcher=None) -> list:
+    """Collect USGS earthquake events for ``query``: the
+    API returns the window's earthquakes newest-first,
+    ``collect_usgs`` re-checks the exact ``days`` days up
+    to ``reference`` (inclusive) on each event's UTC
+    calendar date and re-checks the query itself — every
+    query term must appear among the title tokens,
+    because the endpoint offers no text search — then
+    sorts newest-first client-side (stable, so the
+    server's time order survives inside a day) and caps
+    at ``limit``. ``fetcher`` is injectable for tests;
+    the default fetcher is the only code path in this
+    module that touches the network, and this collector
+    makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _UG_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_UG_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = usgs_search_url(query, days=days,
+                          reference=reference,
+                          limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("USGS Earthquakes fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_usgs_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    terms = set(re.findall(r"[a-z0-9]+", query.lower()))
+    if terms:
+        in_window = [item for item in in_window
+                     if terms <= set(re.findall(
+                         r"[a-z0-9]+", item["title"].lower()))]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-three separate runs. ``collect_all`` runs each collector
+# not forty-seven separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -7903,7 +8757,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
             "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
-            "metacpan")
+            "metacpan", "openlibrary", "gbif", "ghsa", "usgs")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -7949,6 +8803,10 @@ _COLLECTORS = {
     "openalex": (OAX_SOURCE, collect_openalex),
     "lemmy": (LM_SOURCE, collect_lemmy),
     "metacpan": (MC_SOURCE, collect_metacpan),
+    "openlibrary": (OL_SOURCE, collect_openlibrary),
+    "gbif": (GB_SOURCE, collect_gbif),
+    "ghsa": (GHA_SOURCE, collect_ghsa),
+    "usgs": (UG_SOURCE, collect_usgs),
 }
 
 

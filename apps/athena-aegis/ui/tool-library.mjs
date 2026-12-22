@@ -99,6 +99,12 @@ export const READY_TOOLS = Object.freeze([
     "scope": "read"
   },
   {
+    "name": "Ask a recording",
+    "description": "Find what was said in a call or video transcript, with exact times",
+    "runner": "watch_recording",
+    "scope": "read"
+  },
+  {
     "name": "Write a text file",
     "description": "Create a new file after reviewing the full text",
     "runner": "write_file",

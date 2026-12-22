@@ -5,6 +5,7 @@ const forms={
   list_folder:[folder],
   read_file:[["path","File in a shared folder","notes.txt",1024]],
   search_files:[folder,["query","Search text","project",1024]],
+  watch_recording:[["path","Transcript or folder",".",1024],["question","Question, or a time such as 12:40","",300]],
   write_file:[["path","New file in a writable folder","notes.txt",1024],["content","Complete text","",16384]],
   web_fetch:[["url","HTTPS address","https://",2048]],
   get_weather:[["place","US location","City, state",120],["latitude","Latitude","43.04",20],["longitude","Longitude","-87.91",20]]
@@ -118,7 +119,7 @@ export function manualDialog({invoke,permissions,folders,share,available}){
       field.name=key;field.maxLength=limit;field.placeholder=hint;
       if(hint===".")field.value=".";
       if(key==="url")field.inputMode="url";
-      if(key==="url"||key==="place")field.value=prefill;
+      if(key==="url"||key==="place"||key==="path"&&prefill)field.value=prefill;
       field.autocomplete="off";field.spellcheck=false;
       row.append(field);form.append(row);
     }

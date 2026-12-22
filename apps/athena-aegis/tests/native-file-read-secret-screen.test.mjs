@@ -21,11 +21,12 @@ test("native file tools withhold credential-shaped reads, listings and searches"
   const lib = read("../src-tauri/src/lib.rs");
   assert.match(tools, /fn withhold_secret_output/);
   // Every ToolOutput the file tools build must pass through the
-  // screen: exactly the three constructors (list, read, search),
-  // each wrapped. A dropped wrapper fails here, not only in the
+  // screen: exactly the four constructors (list, read, search,
+  // recording), each wrapped. A dropped wrapper fails here, not only in the
   // Rust unit tests, which need a full Tauri build to run.
   const wrapped = tools.match(/withhold_secret_output\(ToolOutput \{/g) ?? [];
-  assert.equal(wrapped.length, 3);
+  assert.equal(wrapped.length, 4);
+  assert.equal((tools.match(/Ok\(RecordingOutput \{/g) ?? []).length, 1, "a recording leaves only through that screen");
   // The search query is screened before the folder is resolved,
   // so a credential-shaped query never reaches the walk and its
   // refusal is the search-specific message, not the generic one.

@@ -70,8 +70,10 @@ enforcement does not depend on the renderer.
 
 **Read-only folder tools (APP-AGENT-1).** On Windows the owner can
 share folders with Athena through the native folder picker (Share a
-folder). With at least one shared, Qwen is offered exactly three fixed
-tools, `list_folder`, `read_file` and `search_files`. Each step passes
+folder). With at least one shared, Qwen is offered exactly four fixed
+read tools, `list_folder`, `read_file`, `search_files` and
+`watch_recording` (what was said in a call or video transcript, with
+exact times and a timeline under the answer). Each step passes
 the Aegis action gate and sensitive-path denial plus the owner's
 "Read a file" setting (ask means the owner approves that step in the
 chat). Then `src-tauri/src/agent_tools.rs` re-validates natively: the
