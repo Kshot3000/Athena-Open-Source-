@@ -9,11 +9,12 @@ an app update never downloads them again.
 | Qwen3.5 4B, the everyday brain | 2.7 GB | `models/` |
 | Athena's voice (Kokoro) | 366 MB | `voice/kokoro/` |
 | Hearing (Whisper base.en) | 161 MB | `voice/hearing/` |
+| Remembering by meaning (all-MiniLM-L6-v2) | 91 MB | `meaning/` |
 | Seeing photos, with Qwen3.5 4B | 672 MB | `models/` |
 | Qwen3.8 27B | 16.6 GB | `models/` |
 | Qwen4 35B-A3B, two files | 35.2 GB | `models/` |
 
-The first three are what a new installation needs. The folder on Windows is
+The first five are what a new installation needs. The folder on Windows is
 `%LOCALAPPDATA%\com.kshot.athenaaegissystems`.
 
 ## Rules
@@ -33,8 +34,10 @@ A full offline installer or an APK that already carries a pack shows it as
 
 ## The first five minutes (FIRST-RUN-1)
 
-While her brain is missing, a window opens by itself. It is also under
-Downloads in the menu.
+The full download carries everything she needs, so on the first launch a window
+only checks the PC, says hello and offers three things to ask. If a part is
+missing, the same window opens and downloads it. It is also under Downloads in
+the menu.
 
 1. It looks at the PC: total memory, free space, and the graphics cards the
    shipped runtime lists (`llama-server --list-devices`). `pc_check` in
@@ -43,8 +46,9 @@ Downloads in the menu.
    offered with 24 GB of video memory, Qwen4 35B-A3B with 12 GB of video
    memory and 64 GB of memory. These rules come from file sizes, not from
    speed tests.
-3. One button downloads her brain, voice and hearing. Extras, such as seeing
-   photos, are ticked by the owner. She wakes once her brain has arrived.
+3. One button downloads what is missing: brain, voice, hearing, eyes for photos
+   and memory. A larger brain is an extra the owner ticks. She wakes once her
+   brain has arrived.
 
 `ui/first-run.mjs` is the window, `node tests/first-run-browser.mjs` its proof
 with a stand-in. Not yet proven: the check and a full set-up on Windows.

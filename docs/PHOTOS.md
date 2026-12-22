@@ -5,8 +5,8 @@ box, or press **Ask Athena about this photo** in the Photos window. Ask in
 plain words: "what is this?", "read this receipt". The photo stays with the
 conversation for follow-up questions until **×** is pressed.
 
-She needs her photo file first: **Seeing photos** under Downloads, 672 MB,
-once. It works with Qwen3.5 4B on a PC and takes about 1 GB more memory while
+She needs her photo file, 672 MB. The full download carries it; otherwise it is
+**Seeing photos** under Downloads. It works with Qwen3.5 4B on a PC and takes about 1 GB more memory while
 she runs. Without it the app offers no photo questions, and never pretends to
 have looked.
 

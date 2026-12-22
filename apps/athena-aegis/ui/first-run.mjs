@@ -44,9 +44,9 @@ export function advise(pc, packs) {
 
 /** Brain first, so she wakes while the rest arrives. */
 export function setupOrder(packs, extras = []) {
-  const rank = { model: 0, voice: 1, hearing: 2, vision: 3 };
+  const rank = { model: 0, voice: 1, hearing: 2, vision: 3, meaning: 4 };
   return packs.filter(p => !packReady(p) && (p.starter || extras.includes(p.id)))
-    .sort((a, b) => b.starter - a.starter || (rank[a.kind] ?? 4) - (rank[b.kind] ?? 4));
+    .sort((a, b) => b.starter - a.starter || (rank[a.kind] ?? 5) - (rank[b.kind] ?? 5));
 }
 
 export const brainMissing = packs => packs.some(p => p.kind === "model" && p.starter && !packReady(p));
@@ -71,25 +71,25 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
   let wasAwake = false, packs = [], pc = null, advice = advise(null, []), running = null, pausing = false, trouble = "", line = "", opened = false;
   const chosen = new Set();
 
-  const optional = () => [packs.find(p => p.kind === "vision" && p.model === packs.find(b => b.kind === "model" && b.starter)?.model), advice.bigger].filter(p => p && !packReady(p));
   function draw() {
     wasAwake = awake();
     const queue = setupOrder(packs, [...chosen]), left = bytesLeft(queue), short = running ? 0 : spaceShort(pc, left);
-    const done = !queue.length && packs.length > 0 && !running;
-    dialog.dataset.step = done ? "done" : running ? "loading" : "start";
-    $("title").textContent = done ? awake() ? "Athena is awake" : "Everything is on this PC" : running ? "Getting Athena ready" : "Let's wake Athena";
+    // Everything she needs is here, whether it came with the app or not.
+    const whole = packs.some(p => p.starter) && packs.every(p => !p.starter || packReady(p)) && !running;
+    dialog.dataset.step = whole ? "done" : running ? "loading" : "start";
+    $("title").textContent = whole ? awake() ? "Athena is awake" : "Athena is waking up" : running ? "Getting Athena ready" : "Let's wake Athena";
     // A question already typed is the first question.
-    const waiting = done && !!draft();
+    const waiting = whole && !!draft();
     $("intro").textContent = waiting ? "Your question is still in the message box. Close this and press Ask."
-      : done
-      ? awake() ? "She works on this PC from here on, without an account. Try one of these:" : "She is loading her brain now. This can take a minute. Pick a first question while you wait:"
-      : running && awake() ? "She is awake and you can close this window and talk to her. The rest keeps arriving."
+      : whole ? awake() ? "Everything she needs is on this PC, and there is no account to make. Try one of these:"
+        : "Everything she needs is on this PC. She is loading her brain, which can take a minute. Pick a first question while you wait:"
+      : running && awake() ? "She is awake, so you can close this window and talk to her. The rest keeps arriving."
       : running ? "You can close this window. The download carries on while Athena is open."
-      : "She lives on this PC. Her brain, voice and hearing are downloaded once, and then she answers without the internet.";
-    $("pc").hidden = done || !!running;
+      : "She lives on this PC. What is missing is downloaded once, and then she answers without the internet.";
+    $("pc").hidden = !!running;
     $("facts").replaceChildren(...advice.facts.flatMap(([name, value]) => [make("dt", name), make("dd", value)]));
     $("advice").textContent = advice.words;
-    const rows = done ? [] : packs.filter(p => p.starter || chosen.has(p.id) || (!running && optional().includes(p))).map(pack => {
+    const rows = packs.filter(p => p.starter ? !whole : chosen.has(p.id) && !packReady(p) || !running && p === advice.bigger).map(pack => {
       const row = make(pack.starter || running ? "div" : "label", undefined, "first-pack");
       row.dataset.state = packReady(pack) ? "ready" : running === pack.id ? "loading" : "waiting";
       if (!pack.starter && !running) {
@@ -101,8 +101,7 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
         row.append(box);
       } else row.append(make("span", undefined, "first-dot"));
       const words = make("span", pack.title);
-      if (!pack.starter) words.append(make("small", pack.kind === "vision" ? "Extra. Ask her about pictures. Uses about 1 GB more memory."
-        : "Extra. Deeper answers, slower to load, and no photos. Pick it in the menu under Models."));
+      if (!pack.starter) words.append(make("small", "Extra. Deeper answers, slower to load, and no photos. Pick it in the menu under Models."));
       row.append(words, make("span", packReady(pack) ? "Ready" : pack.done ? `${percent(pack.done, pack.total)}% of ${sizeText(pack.total)}` : sizeText(pack.total), "first-size"));
       return row;
     });
@@ -112,13 +111,13 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     $("trouble").textContent = trouble || (short ? `This drive needs ${sizeText(short)} more free space${chosen.size ? ", or fewer extras" : ""}.` : "");
     $("trouble").hidden = !$("trouble").textContent;
     const go = $("go"), begun = queue.some(p => p.done > 0);
-    go.hidden = done || !!running;
+    go.hidden = !queue.length || !!running;
     go.disabled = !queue.length || short > 0;
-    go.textContent = trouble ? "Try again" : begun ? `Carry on, ${sizeText(left)} left` : `Download ${sizeText(left)} and wake her`;
+    go.textContent = trouble ? "Try again" : begun ? `Carry on, ${sizeText(left)} left` : `Download ${sizeText(left)}${whole ? "" : " and wake her"}`;
     $("pause").hidden = !running;
     $("pause").disabled = pausing;
-    $("later").textContent = done || running ? "Close" : "Not now";
-    $("asks").hidden = !done || waiting;
+    $("later").textContent = whole || running ? "Close" : "Not now";
+    $("asks").hidden = !whole || waiting;
   }
   async function refresh() {
     try { packs = await api.list(); } catch { packs = []; }
@@ -186,8 +185,8 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
   }));
   return Object.freeze({
     open, refresh: async () => { if (!running) await refresh(); else draw(); },
-    /** Open by itself only while she has no brain at all. */
-    async offer() { await list(); if (brainMissing(packs)) await open(); return dialog.open; },
+    /** Open by itself on the first launch, and while she has no brain at all. */
+    async offer({ first = false } = {}) { await list(); if (brainMissing(packs) || first && packs.length) await open(); },
     needed: () => brainMissing(packs),
     /** Her brain may have just loaded. */
     woke() { if (dialog.open && awake() !== wasAwake) draw(); },

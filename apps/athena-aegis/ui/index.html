@@ -627,7 +627,7 @@
     <h2 id="memory-title">What Athena remembers</h2>
     <button type="button" id="memory-close" aria-label="Close memory">×</button>
   </div>
-  <p>Athena keeps only what you ask her to: start a message with <strong>remember that</strong>. Say <strong>forget that</strong> to remove a note, or use Forget below. Notes stay on this device, and on any device you connect below. They are refused if they look like a password, key or card number.</p>
+  <p>Athena keeps only the notes you ask her to: start a message with <strong>remember that</strong>. Say <strong>forget that</strong> to remove a note, or use Forget below. Notes stay on this device, and on any device you connect below. They are refused if they look like a password, key or card number.</p>
   <ul id="memory-list" class="memory-list" aria-label="Remembered notes"></ul>
   <p id="memory-empty">Nothing remembered yet.</p>
   <section id="memory-share" class="memory-share" aria-labelledby="memory-share-title">
@@ -664,6 +664,8 @@
   <p id="memory-keep-hint" class="memory-hint">Off: conversations are cleared when the app closes.</p>
   <p id="unsavable-chat-hint" class="memory-hint" role="status" hidden></p>
   <button type="button" id="unsavable-chat-memory-only" class="runtime-action" hidden>Keep in memory only</button>
+  <label class="memory-keep"><input type="checkbox" id="earlier-chats"> Use what I said in earlier chats when it helps</label>
+  <p id="earlier-chats-hint" class="memory-hint"></p>
   <div class="memory-actions"><button type="button" id="memory-forget-all" class="runtime-action">Forget all notes</button></div>
 </dialog>
 

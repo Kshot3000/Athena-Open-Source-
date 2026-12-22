@@ -26,7 +26,7 @@ pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha
 #[derive(Deserialize)]
 pub struct Pack {
     pub id: String,
-    /// "model", "voice", "hearing" or "vision".
+    /// "model", "voice", "hearing", "meaning" or "vision".
     pub kind: String,
     pub title: String,
     /// The PC model this pack is, or belongs to (a vision file fits one model).
@@ -100,7 +100,10 @@ pub fn model_in(models_dir: &Path, model: &str) -> Option<PathBuf> {
 #[cfg_attr(target_os = "android", allow(dead_code))]
 pub fn vision_file(app: &AppHandle, model: &str) -> Option<(PathBuf, &'static str)> {
     let pack = packs().iter().find(|p| p.kind == "vision" && p.model.as_deref() == Some(model))?;
-    Some((main_file(app, &pack.id)?, pack.files[0].sha256.as_str()))
+    let path = if comes_with_app(app, pack) {
+        app.path().resource_dir().ok()?.join(&pack.folder).join(&pack.files[0].name)
+    } else { main_file(app, &pack.id)? };
+    Some((path, pack.files[0].sha256.as_str()))
 }
 
 #[derive(Deserialize)]
@@ -155,11 +158,12 @@ fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, 
 
 /// A full installer or an APK already carries this pack.
 fn comes_with_app(app: &AppHandle, pack: &Pack) -> bool {
-    if cfg!(target_os = "android") { return pack.starter; }
+    if cfg!(target_os = "android") { return pack.starter && pack.kind != "vision"; }
     let Ok(resources) = app.path().resource_dir() else { return false };
     match pack.kind.as_str() {
         "model" => pack.starter && resources.join("models/athena.gguf").is_file(),
-        "voice" | "hearing" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
+        // A full installer carries her photo file beside her brain.
+        "voice" | "hearing" | "meaning" | "vision" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
         _ => false,
     }
 }
@@ -492,7 +496,7 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing"].contains(&p.folder.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "meaning"].contains(&p.folder.as_str()));
             assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
@@ -509,6 +513,9 @@ mod tests {
         assert_eq!(get("qwen3.5-4b").files[0].sha256, crate::artifact_hash_from(include_str!("../../release/model-manifest.json"), "windows", "model_sha256").unwrap());
         assert_eq!(get("voice-kokoro").files.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), crate::speech_out::VOICE_FILES);
         for (a, b) in get("hearing-whisper").files.iter().zip(crate::speech_in::files()) {
+            assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
+        }
+        for (a, b) in get("meaning-minilm").files.iter().zip(crate::meaning::files()) {
             assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
         }
         for m in &crate::pc_models::PC_MODELS { assert!(packs().iter().any(|p| p.kind == "model" && p.model.as_deref() == Some(m.id)), "{}", m.id); }

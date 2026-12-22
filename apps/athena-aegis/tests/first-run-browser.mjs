@@ -66,11 +66,11 @@ async function run(label, options) {
 
   await dialog.waitFor();
   assert.match(await part("facts").textContent(), /Memory32 GBGraphics cardNVIDIA GeForce RTX 4090, 24 GBFree space412\.0 GB/);
-  assert.equal(await part("go").textContent(), "Download 3.3 GB and wake her");
+  assert.match(await part("go").textContent(), /^Download 4\.\d GB and wake her$/);
   assert.equal(await page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false, "nothing downloads by itself");
-  assert.equal(await dialog.locator("input").count(), 2);
-  await dialog.locator("label", { hasText: "Seeing photos" }).click();
-  assert.equal(await part("go").textContent(), "Download 3.9 GB and wake her");
+  await dialog.locator("label", { hasText: "Qwen3.8 27B" }).click();
+  assert.match(await part("go").textContent(), /^Download 2\d\.\d GB and wake her$/);
+  await dialog.locator("label", { hasText: "Qwen3.8 27B" }).click();
   await fits();
   await shot("start");
 
@@ -92,7 +92,7 @@ async function run(label, options) {
   assert.match(await part("line").textContent(), /^40% · 1\.1 GB of 2\.7 GB/);
   await shot("loading");
   await part("pause").click();
-  await page.waitForFunction(() => /^Carry on, 2\.\d GB left$/.test(document.querySelector('[data-first="go"]').textContent));
+  await page.waitForFunction(() => /^Carry on, \d\.\d GB left$/.test(document.querySelector('[data-first="go"]').textContent));
   await page.evaluate(() => { rig.fail = "The connection was lost. What has arrived is kept."; });
   await part("go").click();
   await part("trouble").waitFor();
@@ -108,6 +108,7 @@ async function run(label, options) {
   await finish("voice-kokoro");
   await finish("hearing-whisper");
   await finish("vision-qwen3.5-4b");
+  await finish("meaning-minilm");
   await page.waitForFunction(() => rig.calls.includes("stop_qwen") && rig.calls.filter(c => c === "start_qwen").length >= 3);
   await page.evaluate(() => document.querySelector("#first-run-open").click());
   await dialog.waitFor();
@@ -130,19 +131,32 @@ async function run(label, options) {
   await low.page.locator("#first-run").waitFor();
   await low.page.waitForFunction(() => /more free space/.test(document.querySelector('[data-first="trouble"]').textContent));
   assert.equal(await low.page.locator('[data-first="go"]').isDisabled(), true);
-  assert.equal(await low.page.locator("#first-run input").count(), 1);
+  assert.equal(await low.page.locator("#first-run input").count(), 0);
   assert.match(await low.page.locator('[data-first="advice"]').textContent(), /on the processor/);
   await low.page.screenshot({ path: join(out, `${label}-small-pc.png`) });
   assert.deepEqual(low.errors, []);
   await low.context.close();
 
-  // A PC that has her brain is left alone.
-  const later = await open(options, { facts: strong, ready: true });
-  await later.page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
-  await later.page.waitForTimeout(400);
-  assert.equal(await later.page.locator("#first-run").isVisible(), false);
-  assert.deepEqual(later.errors, []);
-  await later.context.close();
+  // The full download has everything: the first launch only says hello.
+  const full = await open(options, { facts: strong, ready: true }), hello = full.page.locator("#first-run");
+  await hello.waitFor();
+  await full.page.waitForFunction(() => document.querySelector('[data-first="title"]').textContent === "Athena is awake" && /4090/.test(document.querySelector('[data-first="facts"]').textContent));
+  assert.equal(await hello.locator('[data-first="go"]').isVisible(), false, "there is nothing to download");
+  assert.equal(await hello.locator(".first-pack").count(), 1, "only the larger brain is offered");
+  await full.page.waitForTimeout(500);
+  await full.page.screenshot({ path: join(out, `${label}-hello.png`) });
+  await hello.locator("label").click();
+  assert.equal(await hello.locator('[data-first="go"]').textContent(), "Download 16.6 GB");
+  await hello.locator('[data-first="asks"] button').first().click();
+  assert.equal(await full.page.inputValue("#prompt"), "What can you do?");
+  assert.equal(await full.page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false);
+  // The next launch leaves the owner alone.
+  await full.page.reload();
+  await full.page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
+  await full.page.waitForTimeout(600);
+  assert.equal(await hello.isVisible(), false);
+  assert.deepEqual(full.errors, []);
+  await full.context.close();
   console.log(`${label}: passed`);
 }
 try { await Promise.all([run("desktop", { viewport: { width: 1440, height: 900 } }), run("narrow", { viewport: { width: 480, height: 760 } })]); }

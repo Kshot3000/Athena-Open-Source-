@@ -17,6 +17,7 @@ from xml.sax.saxutils import quoteattr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hearing_files import HEARING_FILES, HEARING_PREFIX  # noqa: E402
+from meaning_files import MEANING_FILES, MEANING_PREFIX  # noqa: E402
 
 APP = Path(__file__).resolve().parents[1]
 TARGET = "x86_64-pc-windows-msvc"
@@ -89,8 +90,8 @@ def reviewed_inputs(app: Path, inventory: Path) -> dict[str, tuple[Path, str]]:
     destinations = {name.casefold() for name in inputs}
     for entry in entries:
         name = entry["destination"]
-        if not isinstance(name, str) or not name.startswith(("runtime/", "notices/", VOICE_PREFIX, HEARING_PREFIX)):
-            raise ValueError("Additional files must install under runtime/, notices/ or voice/kokoro/ (or voice/hearing/)")
+        if not isinstance(name, str) or not name.startswith(("runtime/", "notices/", VOICE_PREFIX, HEARING_PREFIX, MEANING_PREFIX)):
+            raise ValueError("Additional files must install under runtime/, notices/ or voice/kokoro/ (or voice/hearing/ or meaning/)")
         if name.startswith(VOICE_PREFIX):
             voice_name = name[len(VOICE_PREFIX):]
             if voice_name not in VOICE_FILES:
@@ -101,6 +102,10 @@ def reviewed_inputs(app: Path, inventory: Path) -> dict[str, tuple[Path, str]]:
             pin = HEARING_FILES.get(name[len(HEARING_PREFIX):])
             if pin is None or str(entry["sha256"]).lower() != pin[1]:
                 raise ValueError(f"Not a pinned speech recognition file: {name}")
+        if name.startswith(MEANING_PREFIX):
+            pin = MEANING_FILES.get(name[len(MEANING_PREFIX):])
+            if pin is None or str(entry["sha256"]).lower() != pin[1]:
+                raise ValueError(f"Not a pinned recall by meaning file: {name}")
         parts = name.split("/")
         if any(not re.fullmatch(r"[a-zA-Z0-9_+(). -]+", part) or part.endswith((" ", "."))
                or PureWindowsPath(part).is_reserved() for part in parts):
@@ -116,6 +121,9 @@ def reviewed_inputs(app: Path, inventory: Path) -> dict[str, tuple[Path, str]]:
     staged_hearing = {name[len(HEARING_PREFIX):] for name in inputs if name.startswith(HEARING_PREFIX)}
     if staged_hearing not in (set(), set(HEARING_FILES)):
         raise ValueError("Speech recognition ships as all of its pinned files or none of them")
+    staged_meaning = {name[len(MEANING_PREFIX):] for name in inputs if name.startswith(MEANING_PREFIX)}
+    if staged_meaning not in (set(), set(MEANING_FILES)):
+        raise ValueError("Recall by meaning ships as all of its pinned files or none of them")
     if not any(name.startswith("notices/") for name in inputs):
         raise ValueError("Include the redistribution notices for the selected artifacts")
     for name, (path, expected) in inputs.items():
