@@ -51,6 +51,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-folders"
   },
   {
+    "name": "Studio",
+    "description": "Make slides, documents and spreadsheets, and save them as real files",
+    "target": "nav-studio"
+  },
+  {
     "name": "Last 30 days",
     "description": "Fly through what people posted about a topic this month",
     "target": "nav-pulse"
@@ -84,6 +89,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Chess",
     "description": "Play Athena on a marble and obsidian board",
     "target": "nav-chess"
+  },
+  {
+    "name": "Hand control",
+    "description": "Turn, zoom and open things in the air, through your camera",
+    "target": "nav-hands"
   },
   {
     "name": "Your PC",

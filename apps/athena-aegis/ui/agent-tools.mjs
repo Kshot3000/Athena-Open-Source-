@@ -42,7 +42,7 @@ import { watchRecording } from "./recording-moments.mjs";
 import { doneText, findText, pcRefusal, planPcStep, runFind } from "./pc-work.mjs";
 import { isDocumentPath, readDocument } from "./document-text.mjs";
 import { documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
-import { MAX_SUBJECT, VIEWS, isOnlineView, isView } from "./view-tool.mjs";
+import { MAX_SUBJECT, VIEWS, isOnlineView, isView, notOnGlobe } from "./view-tool.mjs";
 
 export const MAX_AGENT_STEPS = 8;
 
@@ -98,12 +98,16 @@ const refuse = reason => Object.freeze({ ok: false, reason });
 /** Validate a model tool call {id, name, arguments(JSON text)}. */
 export function parseToolCall(call) {
   if (!call || typeof call !== "object") return refuse("The model's tool request was unreadable.");
-  const { id, name, arguments: raw } = call;
+  const { id, arguments: raw } = call;
+  let { name } = call;
   if (typeof name !== "string" || !Object.hasOwn(TOOLS, name)) return refuse(`Athena has no tool named ${JSON.stringify(String(name)).slice(0, 60)}.`);
   if (typeof id !== "string" || !id || id.length > 64) return refuse("The model's tool request had no usable id.");
   let parsed;
   try { parsed = raw === "" || raw === undefined ? {} : JSON.parse(raw); } catch { return refuse("The model's tool arguments were not valid JSON."); }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return refuse("The model's tool arguments must be an object.");
+  // A planet or an eclipse is not on the globe, but a view does hold it.
+  const elsewhere = name === "show_on_globe" && typeof parsed.what === "string" ? notOnGlobe(parsed.what) : null;
+  if (elsewhere) { name = "show_view"; parsed = elsewhere; }
   const spec = TOOLS[name];
   const args = {};
   for (const key of spec.args) {

@@ -266,6 +266,8 @@ function validateContinuity(continuity) {
   return out;
 }
 
+const MAX_PHOTO_CHARS = 4 * 1024 * 1024;
+
 export function validateRequest(mode, messages, reasoning = "default", continuity = null) {
   if (!MODES.includes(mode)) throw new Error("Select Athena or Aegis");
   // APP-REASONING-1: the user's reasoning level rides the request to
@@ -280,7 +282,7 @@ export function validateRequest(mode, messages, reasoning = "default", continuit
     throw new Error("Local Qwen accepts between 1 and 32 messages");
   }
   let total = 0;
-  let openCall = null;
+  let openCall = null, photos = 0;
   const shaped = [];
   for (const message of messages) {
     if (message?.role === "assistant" && message.tool_call && !message.tool_call_id) {
@@ -306,7 +308,16 @@ export function validateRequest(mode, messages, reasoning = "default", continuit
         || message.content.trim().length === 0) {
       throw new Error("Message is empty or not supported");
     }
-    shaped.push({ role: message.role, content: message.content });
+    const turn = { role: message.role, content: message.content };
+    // PHOTO-SEE-1: one picture, on an owner turn. The native side
+    // (src-tauri/src/vision.rs) checks it again.
+    if (message.image !== undefined) {
+      if (message.role !== "user" || ++photos > 1 || typeof message.image !== "string"
+          || !/^(?:\/9j\/|iVBORw0KGgo)/.test(message.image) || message.image.length > MAX_PHOTO_CHARS)
+        throw new Error("Athena can look at one JPEG or PNG photo at a time");
+      turn.image = message.image;
+    }
+    shaped.push(turn);
     const size = bytes(message.content);
     if (size > MAX_MESSAGE_BYTES) throw new Error("A message exceeds 12,000 UTF-8 bytes. Shorten it and try again.");
     total += size;
@@ -489,13 +500,15 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity);
   screenRequest(request);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
   if (tools && views) request.views = true;
   if (tools && openTools) request.open_tools = true;
+  // QUICK-REPLY-1: the native side re-checks the shape of a quick ask.
+  if (quick) request.quick = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
   const channel = new globalThis.__TAURI__.core.Channel();
   channel.onmessage = message => {
@@ -513,6 +526,21 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
     }
     throw error;
   }
+}
+
+// QUICK-REPLY-1: once the brain is ready, start (or stop) the small model
+// for quick replies and have both read their instructions ahead of time.
+// Returns who gives quick replies, or "off" when the app cannot say.
+export async function prepareQwen(mode, reasoning, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
+  if (!nativeAvailable()) return "off";
+  const request = validateRequest(mode, [{ role: "user", content: "Hello." }], reasoning, continuity);
+  if (tools) request.tools = true;
+  if (tools && webTools) request.web_tools = true;
+  if (tools && views) request.views = true;
+  if (tools && openTools) request.open_tools = true;
+  if (quick) request.quick = true;
+  const report = await nativeCall("qwen_prepare", { request });
+  return ["same", "beside", "no_room", "unavailable"].includes(report?.quick) ? report.quick : "off";
 }
 
 // APP-AGENT-1/TOOLS-11: folders the owner shares with Athena (native
