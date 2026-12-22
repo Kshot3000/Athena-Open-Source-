@@ -40,10 +40,12 @@ const words = value => typeof value === "string" ? value.replace(/^(?:Error: )+/
  * @param {string}  [s.refusal]   why Aegis refused, while that notice is up
  * @param {object}  [s.approval]  { label } of the tool waiting for the owner
  * @param {string}  [s.activity]  resolvePresence activity
+ * @param {string}  [s.voiceIn]   voice-in state while the owner is talking to her
  * @param {string}  [s.step]      the tool step running now
  * @param {object}  [s.model]     { state, description }
  * @param {boolean} [s.loading]   the model is being loaded
  * @param {string}  [s.turnError]  why the last request failed
+ * @param {string}  [s.hearingError] why she can't hear the owner
  * @param {string}  [s.voiceError] why her voice stopped
  */
 export function olympusState(s = {}) {
@@ -52,7 +54,9 @@ export function olympusState(s = {}) {
   if (s.approval) return result("aegis", "Waiting for your approval", words(s.approval.label), ["allow", "deny"]);
   switch (Object.hasOwn(PRESENCE, s.activity) ? PRESENCE[s.activity] : "") {
     case "speaking": return result("speaking", "Speaking");
-    case "listening": return result("listening", "Listening", "She hears how loud you are. She can't understand speech yet.");
+    case "listening": return result("listening", "Listening", s.voiceIn === "transcribing" ? "Working out what you said."
+      : s.voiceIn === "listening" || s.voiceIn === "hearing" ? "Go ahead. Your voice stays on this device."
+        : "Mic motion reacts to how loud you are. It doesn't understand words.");
     case "thinking": return result("thinking", "Thinking", words(s.step));
   }
   const model = s.model ?? {}, description = words(model.description);
@@ -60,6 +64,7 @@ export function olympusState(s = {}) {
   // The failed request is the newest news, unless the model itself is down.
   if (model.state === "error") return result("error", "Her model stopped", description || "The app gave no reason.", ["retry-model", "diagnostics"]);
   if (words(s.turnError)) return result("error", "That didn't finish", words(s.turnError), ["edit-again", "dismiss-error"]);
+  if (words(s.hearingError)) return result("error", "She can't hear you", words(s.hearingError), ["dismiss-error"]);
   if (words(s.voiceError)) return result("error", "Her voice stopped", words(s.voiceError), ["dismiss-error"]);
   if (model.state === "ready") return result("standby", "Standing by");
   if (model.state === "disconnected") return result("standby", "Asleep", "Her model isn't loaded.", ["retry-model"]);

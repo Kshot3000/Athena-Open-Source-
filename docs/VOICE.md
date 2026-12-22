@@ -148,6 +148,31 @@ bake-off has run (ADDON-VOICE-EVAL-1), so the Voice in control
 refuses honestly rather than pretending to listen. Aegis keeps his
 own path and is never auto-spoken.
 
+## Talking to her (2026-12-22, ATHENA-HEARS-1)
+
+Press **Talk**, speak, and pause. Athena writes down what you said, Aegis
+checks it like typed text, and she answers out loud. Then the microphone
+opens again for your next turn. Press the button again, press Stop, or leave
+the app to end it. It also ends after 45 seconds of quiet.
+
+- **Engine:** Whisper base.en (MIT) on sherpa-onnx, the library that already
+  runs Kokoro. It led the noise tests in
+  `council/reviews/athena-hears-1/`. This replaces the "no engine" status
+  recorded above for 2026-12-11.
+- **Privacy:** the microphone is closed while she works out the words, thinks
+  and speaks. The recording stays in memory and is dropped after one
+  recognition. It is never written to disk or sent anywhere.
+- **Files:** three pinned files, 160 MB, listed in
+  `apps/athena-aegis/src-tauri/voice/hearing.json`. Download and extract the
+  archive named there, then pass the folder as `--hearing` to
+  `prepare_windows.py`, `prepare_reference_pc.py` or `build_android.py`, or as
+  `-HearingPath` (or `ATHENA_HEARING_DIR`) to `scripts/run_pc_app.ps1`.
+- **Without them** the Talk button stays hidden and everything else works.
+  A folder that does not match the pins is refused by the packaging scripts,
+  and left out with a reason by the launcher.
+
+English only for now. Not yet proven on a real Windows PC or phone.
+
 ## Implementation status (2026-12-12, KOKORO-BOTH-APPS-1)
 
 Kyle's ruling: Kokoro-82M reading the text in **both** apps, she

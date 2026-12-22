@@ -43,6 +43,7 @@ mod context_plan;
 mod recap;
 mod pc_models;
 mod speech_lexicon;
+mod speech_in;
 mod speech_out;
 mod reminder_notice;
 #[cfg(target_os = "windows")]
@@ -1991,6 +1992,7 @@ pub fn run() {
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, tool_shell, stop_qwen, local_diagnostics,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
+            speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             #[cfg(target_os = "windows")]

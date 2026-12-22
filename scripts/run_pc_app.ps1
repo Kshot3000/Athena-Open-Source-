@@ -85,6 +85,7 @@ param(
   [string]$StatePath = (Join-Path $env:USERPROFILE 'athena-dev-state.json'),
   [string]$LockPath  = (Join-Path $env:USERPROFILE 'athena-dev.lock'),
   [string]$VoicePath = '',
+  [string]$HearingPath = '',
   [switch]$BuildOnly
 )
 
@@ -225,8 +226,8 @@ function Resolve-VoicePath {
   return (Join-Path $env:USERPROFILE 'Downloads\voice\kokoro-multi-lang-v1_0')
 }
 
-function Test-VoiceDir([string]$Dir) {
-  foreach ($pin in $script:VoicePins) {
+function Test-VoiceDir([string]$Dir, $Pins = $script:VoicePins) {
+  foreach ($pin in $Pins) {
     $file = Join-Path $Dir $pin.Name
     if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { return "missing $($pin.Name)" }
     if ((Get-Item -LiteralPath $file).Length -ne $pin.Bytes) { return "wrong size: $($pin.Name)" }
@@ -297,6 +298,22 @@ try {
   }
   Write-AppLog "Kokoro voice verified at its pins: $voiceDir"
 
+  # ATHENA-HEARS-1: speech recognition is optional. Files that are present
+  # must match the pins in src-tauri/voice/hearing.json, or they are left out.
+  $hearingDir = $HearingPath
+  if (-not $hearingDir) { $hearingDir = $env:ATHENA_HEARING_DIR }
+  $hearingPins = @((Get-Content -Raw (Join-Path $appDir 'src-tauri/voice/hearing.json') | ConvertFrom-Json).files |
+    ForEach-Object { @{ Name = $_.name; Bytes = $_.bytes; Sha = $_.sha256 } })
+  if (-not $hearingDir) {
+    Write-AppLog 'No speech recognition folder given (-HearingPath or ATHENA_HEARING_DIR). The app will have no Talk button.'
+  } else {
+    $hearingProblem = Test-VoiceDir $hearingDir $hearingPins
+    if ($hearingProblem) {
+      Write-AppLog "Speech recognition left out: $hearingProblem in $hearingDir"
+      $hearingDir = ''
+    }
+  }
+
   $targetDir = Join-Path $appDir 'src-tauri/target/rig'
   $previousTarget = $env:CARGO_TARGET_DIR
   Push-Location $appDir
@@ -325,6 +342,17 @@ try {
   $copyProblem = Test-VoiceDir $voiceInstall
   if ($copyProblem) {
     Fail "the staged Kokoro voice beside the executable failed verification ($copyProblem in $voiceInstall)."
+  }
+  $hearingInstall = Join-Path $releaseDir 'voice/hearing'
+  if (Test-Path $hearingInstall) { Remove-Item -LiteralPath $hearingInstall -Recurse -Force }
+  if ($hearingDir) {
+    New-Item -ItemType Directory -Force -Path $hearingInstall | Out-Null
+    foreach ($pin in $hearingPins) {
+      Copy-Item -LiteralPath (Join-Path $hearingDir $pin.Name) -Destination $hearingInstall -Force
+    }
+    $hearingProblem = Test-VoiceDir $hearingInstall $hearingPins
+    if ($hearingProblem) { Fail "the staged speech recognition files failed verification ($hearingProblem)." }
+    Write-AppLog "Speech recognition staged beside the executable: $hearingInstall"
   }
   # Static linking is expected; ship any voice DLL the build made anyway.
   Get-ChildItem -LiteralPath $releaseDir -Recurse -Filter '*.dll' -ErrorAction SilentlyContinue |

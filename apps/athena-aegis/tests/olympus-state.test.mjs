@@ -34,9 +34,9 @@ test("Aegis shows only with a reason or a waiting approval, above everything els
 
 test("every error says what failed and offers a next step", () => {
   const cases = [{ model: { state: "error", description: "Qwen did not respond" }, turnError: "older" },
-    { model: { state: "error" } }, { model: ready, turnError: "Error: timed out" }, { model: ready, voiceError: "Kokoro is missing" }];
+    { model: { state: "error" } }, { model: ready, turnError: "Error: timed out" }, { model: ready, voiceError: "Kokoro is missing" }, { model: ready, hearingError: "No microphone" }];
   const shown = cases.map(olympusState);
-  assert.deepEqual(shown.map(item => item.detail), ["Qwen did not respond", "The app gave no reason.", "timed out", "Kokoro is missing"]);
+  assert.deepEqual(shown.map(item => item.detail), ["Qwen did not respond", "The app gave no reason.", "timed out", "Kokoro is missing", "No microphone"]);
   for (const item of shown) { assert.equal(item.state, "error"); assert.ok(item.actions.length); }
   assert.equal(stateOf({ ...cases[2], activity: "thinking" }), "thinking", "a new request replaces an old failure");
 });

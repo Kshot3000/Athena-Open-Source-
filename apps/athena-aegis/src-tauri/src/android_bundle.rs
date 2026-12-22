@@ -111,13 +111,25 @@ pub const VOICE_FILES: [(&str, u64, &str); 5] = [
 ];
 
 /// Extract the bundled voice files into voice/kokoro in private
-/// storage, verifying every file against its pin. Idempotent: when
-/// all five are already present at their pinned sizes this is a
-/// metadata check only. Voice failure must never block the model,
-/// so callers treat an Err here as "voice unavailable", not fatal.
+/// storage. Voice failure must never block the model, so callers treat
+/// an Err here as "voice unavailable", not fatal.
 pub fn prepare_voice() -> Result<PathBuf, String> {
-    let dir = voice_dir()?;
-    let installed = |dir: &std::path::Path| VOICE_FILES.iter().all(|(name, size, _)| {
+    extract_pinned(voice_dir()?, "assets/athena-voice/", &VOICE_FILES)
+}
+
+/// ATHENA-HEARS-1: the speech recognition files, pinned in
+/// voice/hearing.json. An APK packed without them reports that plainly.
+pub fn prepare_hearing() -> Result<PathBuf, String> {
+    let files: Vec<_> = super::speech_in::files().iter()
+        .map(|f| (f.name.as_str(), f.bytes, f.sha256.as_str())).collect();
+    extract_pinned(private_dir()?.join("voice/hearing"), "assets/athena-hearing/", &files)
+}
+
+/// Copy pinned APK assets into private storage, verifying every file
+/// against its size and SHA-256. Idempotent: when all are already present
+/// at their pinned sizes this is a metadata check only.
+fn extract_pinned(dir: PathBuf, prefix: &str, files: &[(&str, u64, &str)]) -> Result<PathBuf, String> {
+    let installed = |dir: &std::path::Path| files.iter().all(|(name, size, _)| {
         fs::metadata(dir.join(name)).map(|m| m.len() == *size).unwrap_or(false)
     });
     if installed(&dir) { return Ok(dir); }
@@ -128,8 +140,8 @@ pub fn prepare_voice() -> Result<PathBuf, String> {
     fs::create_dir_all(&dir).map_err(|_| "Cannot create the voice directory")?;
     let mut archive = ZipArchive::new(File::open(&b.apk).map_err(|_| "Cannot open installed APK")?)
         .map_err(|_| "Unreadable installed APK")?;
-    for (name, size, hash) in VOICE_FILES {
-        let mut part = archive.by_name(&format!("assets/athena-voice/{name}"))
+    for &(name, size, hash) in files {
+        let mut part = archive.by_name(&format!("{prefix}{name}"))
             .map_err(|_| format!("Missing bundled voice file {name}"))?;
         if part.size() != size { return Err(format!("Invalid bundled voice file size: {name}")); }
         let mut temp = tempfile::NamedTempFile::new_in(&dir)

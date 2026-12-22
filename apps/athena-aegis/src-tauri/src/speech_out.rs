@@ -134,6 +134,12 @@ mod engine {
     }
 }
 
+/// Her real voice, for the recognizer's round-trip test (speech_in.rs).
+#[cfg(all(test, feature = "neural-voice"))]
+pub fn synthesize_for_test(dir: &std::path::Path, text: &str) -> Result<Vec<u8>, String> {
+    engine::synthesize(dir, text)
+}
+
 #[tauri::command]
 pub fn athena_voice_status(app: AppHandle) -> VoiceStatus {
     let base = |available, reason: String| VoiceStatus { available, engine: "kokoro-82m/sherpa-onnx", voice: "bf_isabella", reason };

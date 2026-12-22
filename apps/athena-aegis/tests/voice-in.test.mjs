@@ -108,7 +108,7 @@ test("an empty final transcript is discarded, not submitted", () => {
 });
 
 test("no engine is bound until a measurement passes; a fail never wins", () => {
-  assert.deepEqual(VOICE_IN_ENGINES.map(e => e.status), ["unevaluated", "unevaluated"]);
+  assert.deepEqual(VOICE_IN_ENGINES.map(e => e.status), ["measured", "unevaluated"]);
   const none = voiceInEngineChoice([]);
   assert.equal(none.engine, null);
   const failed = voiceInEngineChoice([{ engine: "sherpa-onnx", verdict: "fail" }]);
@@ -151,7 +151,7 @@ test("slice 2 wiring: a final transcript is screened before it can reach sendMes
   const receive = appJs.slice(appJs.indexOf("function receiveVoiceTranscript"),
     appJs.indexOf("function toggleSpeak"));
   assert.ok(receive.includes("screenInput(text)"), "transcripts are not screened");
-  assert.ok(receive.indexOf("screenInput(text)") < receive.indexOf("sendMessage()"),
+  assert.ok(receive.indexOf("screenInput(text)") < receive.indexOf("sendMessage("),
     "the screen must run before submission");
   assert.ok(receive.includes('plan.action==="block"'), "a flagged final has no block path");
 });
