@@ -60,7 +60,7 @@ Glimmer itself were left untouched.
 The battery instead ran against the already-resident Glimmer
 llama-server (Hermes lazy-load backend, PID 1688, ephemeral port
 49832, verified live): `/health` 200; `/props` model_path
-`C:\Users\kyleb_ypppor6\AppData\Local\hermes\models\Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`,
+`C:\Users\<user>\AppData\Local\hermes\models\Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`,
 `n_ctx` 331776; unauthenticated `/v1/models` lists only
 `Muse-Glimmer-1.5-30B-INT4-Q4_K`. The runner used
 `athena.llm.LocalProvider(name="glimmer-30b", model="Muse-Glimmer-1.5-30B-INT4-Q4_K",
