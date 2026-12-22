@@ -9,6 +9,8 @@ import { createPacks, mountPacks, packReady } from "./packs.mjs";
 import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
+import { OWNER, who } from "./who.mjs";
+import { CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
@@ -92,6 +94,8 @@ import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
 import { createMeeting } from "./meeting-view.mjs";
+import { parseTranslateRequest } from "./translate-source.mjs";
+import { createTranslator } from "./translate-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
@@ -124,6 +128,8 @@ const portraits = Object.freeze({
   athena: { image:"./assets/goddess/athena-launch.webp?v=235de49a", placeholder:"Ask Athena", glyph:"Α" },
   aegis: { glyph:"⛨" },
 });
+// PROFILE-1: a child is using her; see profiles-view.mjs.
+const childHere = who.active.child;
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 const mobileLayout = matchMedia("(max-width: 820px)");
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
@@ -504,6 +510,10 @@ function renderMessages(){
     if(m.source==="studio"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Studio · on this device";heading.append(tag);
+    }
+    if(m.source==="translate"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Translator · on this device";heading.append(tag);
     }
     if(m.source==="meeting"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -1315,7 +1325,7 @@ function stopTalking(){
 // How the microphone should be open right now, or null for closed.
 function earMode(){
   // Her recorded lines are short and can hold her own name.
-  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening)return null;
+  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening||translator.listening)return null;
   const byName=state.wake&&state.wakeReady&&!(document.hidden&&platform==="android")?"name":null;
   if(!talking())return byName;
   if(speakingAloud())return "over";
@@ -1813,7 +1823,7 @@ function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current());
   const plan=greetingPlan({now:new Date(),lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
     memoryCount:state.memory.length,modelState:state.startingModel?"starting":state.model.state,
-    ownerName:ownerNameFromNotes(state.memory)});
+    ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)});
   $("athena-greeting-line").textContent=plan.line;
   const now=new Date(),review=lessons.due();
   const brief=briefPlan({now,lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,
@@ -2653,7 +2663,7 @@ const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
 const chess=createChess($("chess"),{
-  phone:platform==="android"||mobileLayout.matches,storage:window.localStorage,
+  phone:platform==="android"||mobileLayout.matches,storage:deviceStorage(),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
   speak:speakInView,
@@ -2926,7 +2936,7 @@ function handleStudioRequest(request,content,t,options={}){
 // stays open between sentences; Talk and her name wait until it is closed.
 const meeting=createMeeting($("meeting"),$("meeting-badge"),{
   storage:deviceStorage,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
-  cannotHear:()=>!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first."
+  cannotHear:()=>translator.listening?"Stop the translator first. It is using the microphone.":!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first."
     :!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   // Echo removal would also take out people heard over the loudspeakers.
   openEar(on){
@@ -2970,6 +2980,33 @@ function handleLessonRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   return true;
+}
+// TRANSLATE-1: Athena between two people who speak different languages. She
+// says each line in her own voice, through a player of its own.
+let translateLang="en",translateStop=0;
+const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang})});
+const translator=createTranslator($("translate"),{
+  storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
+  languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:on=>nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),
+  cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
+  openEar(on){const translateEar=createEar(on,{button:"Start listening"});void translateEar.open("name");return translateEar;},
+  quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),
+  async speak(parts,lang){
+    const mine=++translateStop,chunks=parts.map((text,index)=>({text,index}));translateLang=lang;
+    for(let i=0;i<chunks.length&&mine===translateStop;i++)if(!await translatePlayer.speakChunk(chunks,i))return;
+  },
+  hush(){translateStop++;translatePlayer.stop();},voiceLevel:()=>mouthOpenness(translatePlayer.sound().rms),
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  downloads(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});},
+  screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),save:saveMadeFile,
+});
+$("nav-translate").addEventListener("click",()=>{closeMenu();translator.open();});
+function handleTranslateRequest(request,content,t,options={}){
+  const [mine,theirs]=translator.open(request);
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:`The translator is open for ${mine} and ${theirs}. Press Start listening, then just talk.`,mode:"athena",ts:new Date(),source:"translate"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
 }
 // HANDS-1: turn, zoom and open things with bare hands. The camera waits for
 // "Turn on camera", and a request in chat only brings that question up.
@@ -3148,6 +3185,8 @@ async function sendMessage(options={}){
   let content=draft.trim();
   if(!content||state.busy||state.pendingSend)return;
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
+  if(childHere&&closedToChild(content)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
+  if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(content)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(content,state.tasks);
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
@@ -3225,6 +3264,8 @@ async function sendMessage(options={}){
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(content):null;
   if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
   const meetingRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMeetingRequest(content,{any:meeting.any,live:meeting.live}):null;
+  const translateRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseTranslateRequest(content):null;
+  if(translateRequest){const lt=current();if(lt){handleTranslateRequest(translateRequest,content,lt,options);return;}}
   if(meetingRequest&&(!meetingRequest.ask||state.model.state==="ready"&&!state.recapping)){const gt=current();if(gt){handleMeetingRequest(meetingRequest,content,gt,options);return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
@@ -3663,6 +3704,33 @@ function syncMotion(focused=document.hasFocus()){
   if(motionHeld||document.hidden||!focused)stopMic();
   document.documentElement.dataset.motion=motionHeld||document.hidden||!focused||(platform==="android"&&state.busy)?"paused":"running";
 }
+// PROFILE-1: a page for the people, and what a child's profile leaves out.
+// Native code refuses the same things; this keeps them from being offered.
+const profiles=createProfiles($("profiles"),{
+  who,available:nativeAvailable(),storage:()=>localStorage,busy:forgetBusy,
+  call:(name,args)=>globalThis.__TAURI__.core.invoke(name,args),
+  settle(){syncComposerDraft();persistConversations();},restart(){location.reload();},
+});
+$("nav-profiles").addEventListener("click",()=>{closeMenu();profiles.open();});
+$("profile-name").textContent=who.people.length>1?who.active.name:"";
+if(childHere){
+  document.documentElement.dataset.profile="child";
+  closeForChild(document,info);
+  document.querySelectorAll('#studio [data-kind=picture][data-example],#studio-kind option[value=picture]').forEach(node=>node.remove());
+}
+function closedToChild(content){
+  const asked=plainView(content);
+  return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest].some(parse=>parse(content))
+    ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
+    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+}
+/** An answer that needs no model, kept in the chat like any other. */
+function answerLocally(t,content,reply,source,options={}){
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
 // BACKUP-1: one locked file with everything she keeps, and back again.
 const BACKUP_DONE="athena.restored";
 const keep={setItem:Storage.prototype.setItem,removeItem:Storage.prototype.removeItem};
@@ -3680,11 +3748,8 @@ if(sessionStorage.getItem(BACKUP_DONE)){sessionStorage.removeItem(BACKUP_DONE);b
 $("nav-backup").addEventListener("click",()=>{closeMenu();backup.open();});
 function handleBackupRequest({action},content,t,options={}){
   backup.open(action);
-  const now=new Date(),reply=action==="restore"?"Choose your backup file and type its password. I show you what is inside before anything is replaced.":"Choose a password and I will put everything I keep for you in one locked file.";
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"backup"});
-  if(t.title==="New conversation")t.title=conversationTitle(content);
-  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
-  persistConversations();renderAll();scrollToLatest();
+  const reply=action==="restore"?"Choose your backup file and type its password. I show you what is inside before anything is replaced.":"Choose a password and I will put everything I keep for you in one locked file.";
+  answerLocally(t,content,reply,"backup",options);
 }
 // ACCESS-1: text size, captions, contrast and the keyboard page.
 const access=createAccess($("access"),{
@@ -3695,11 +3760,7 @@ const access=createAccess($("access"),{
 $("nav-access").addEventListener("click",()=>{closeMenu();access.open();});
 addEventListener("keydown",event=>{if(event.key==="F1"){event.preventDefault();access.open();}});
 function handleAccessRequest(request,content,t,options={}){
-  const now=new Date(),reply=access.run(request);
-  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"access"});
-  if(t.title==="New conversation")t.title=conversationTitle(content);
-  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
-  persistConversations();renderAll();scrollToLatest();
+  answerLocally(t,content,access.run(request),"access",options);
 }
 $("drawer-motion").addEventListener("click",event=>{
   motionHeld=!motionHeld;
@@ -3719,7 +3780,7 @@ document.addEventListener("visibilitychange",()=>{
 const photos=mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,
   canAsk:()=>!!state.model.vision,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
-const READY_TOOLS=availableTools(nativeAvailable(),platform);
+const READY_TOOLS=availableTools(nativeAvailable(),platform).filter(tool=>!childHere||CHILD_SCREENS.includes(tool.target));
 const showManual=manualDialog({
   invoke:agentInvoke,permissions:()=>state.toolPermissions,
   available:()=>!state.busy&&!state.pendingSend&&nativeAvailable(),
@@ -3958,7 +4019,8 @@ function readVoiceParts(){
 }
 if(nativeAvailable())readVoiceParts();
 else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
-void share.start();
+if(who.active.id===OWNER)void share.start();
+else $("memory-share").hidden=true;
 saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});
@@ -4007,7 +4069,8 @@ if(packApi.available){
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     // PHOTO-SEE-1: the model takes its photo file when it starts.
-    if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision)void restartForPhotos();
+    if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision
+      &&(!state.registry||pack.model===activeModelIdFor(state.registry,state.model.model)))void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
   }});
   void packList.refresh().then(()=>{

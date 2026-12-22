@@ -160,6 +160,51 @@
       ]
     },
     {
+      "id": "languages-whisper-small",
+      "kind": "languages",
+      "title": "Other languages, for the translator",
+      "starter": false,
+      "folder": "voice/languages",
+      "license": "MIT",
+      "files": [
+        {
+          "name": "small-encoder.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/8f3c18b358db4d1f2fc1eae49d75cd20989e4309/small-encoder.int8.onnx",
+          "bytes": 112442483,
+          "sha256": "4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9"
+        },
+        {
+          "name": "small-decoder.int8.onnx",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/8f3c18b358db4d1f2fc1eae49d75cd20989e4309/small-decoder.int8.onnx",
+          "bytes": 262226114,
+          "sha256": "acad50b5c782696e91b55914cc5ab4f756f1532f76e22aa6fc615f39fb69a8ee"
+        },
+        {
+          "name": "small-tokens.txt",
+          "url": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-small/resolve/8f3c18b358db4d1f2fc1eae49d75cd20989e4309/small-tokens.txt",
+          "bytes": 816730,
+          "sha256": "b34b360dbb493e781e479794586d661700670d65564001f23024971d1f2fa126"
+        }
+      ]
+    },
+    {
+      "id": "vision-glimmer-30b",
+      "kind": "vision",
+      "title": "Seeing photos, with Muse Glimmer 1.5 30B",
+      "model": "glimmer-30b",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "url": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760,
+          "sha256": "7b7ccaf0d05732d42c6c41add16616086cffdf426c7c55b9460db82429da2827"
+        }
+      ]
+    },
+    {
       "id": "pictures-flux2-klein",
       "kind": "pictures",
       "title": "Painting pictures",

@@ -9,7 +9,7 @@ export const PHOTO_SIDE = 2400;
 /** Room a photo takes in the window (src-tauri/src/vision.rs IMAGE_COST). */
 export const PHOTO_TOKENS = 1040;
 export const PHOTO_ACCEPT = "image/jpeg,image/png,image/webp";
-export const PHOTO_BLIND = "Athena cannot see photos yet. In the menu under Downloads, get Seeing photos (672 MB), and use Qwen3.5 4B.";
+export const PHOTO_BLIND = "Athena cannot see photos yet. In the menu under Downloads, get Seeing photos for the brain she uses: Qwen3.5 4B or Muse Glimmer.";
 
 /** The size to draw a photo at. A small one is never enlarged. */
 export function photoSize(width, height) {

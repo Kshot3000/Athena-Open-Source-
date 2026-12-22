@@ -49,6 +49,7 @@ mod recap;
 mod pc_files;
 mod pc_models;
 mod backup;
+mod profiles;
 mod made_file;
 mod pictures;
 mod screen_look;
@@ -61,6 +62,7 @@ mod vision;
 mod speech_in;
 mod wake_word;
 mod speech_out;
+mod speech_world;
 mod reminder_notice;
 #[cfg(desktop)]
 mod site_window;
@@ -132,6 +134,8 @@ struct Engine {
     api_key: Option<String>,
     /// CONTEXT-1: the --ctx-size the running bundled server was given.
     context_tokens: Option<usize>,
+    /// PROFILE-1: the id of the brain it was started with (pc_models.rs).
+    brain: &'static str,
     /// PHOTO-SEE-1: the running server was given its vision encoder.
     vision: bool,
     /// The server stopped while it had the encoder, most likely for lack of
@@ -239,6 +243,13 @@ fn current_model() -> &'static str {
     { android_bundle::variant().map(|v| v.pin().model).unwrap_or("Qwen3.5") }
     #[cfg(not(target_os = "android"))]
     { pc_models::active().display }
+}
+/// PROFILE-1: what kind of brain an engine started now runs.
+fn brain_id() -> &'static str {
+    #[cfg(target_os = "android")]
+    { match android_bundle::variant() { Ok(phone_variant::PhoneVariant::Standard) => pc_models::PC_MODELS[0].id, Ok(_) => "qwen3.5-0.8b", Err(_) => "" } }
+    #[cfg(not(target_os = "android"))]
+    { pc_models::active().id }
 }
 fn current_platform() -> &'static str {
     if cfg!(target_os = "android") { "android" } else { "windows" }
@@ -376,7 +387,7 @@ async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
                 inner.context_tokens = None;
                 if std::mem::take(&mut inner.vision) {
                     inner.vision_failed = true;
-                    return Ok(view("error", "Qwen stopped while it had its photo file loaded, which needs about 1 GB more memory. Start Qwen again to run it without photos."));
+                    return Ok(view("error", "Athena's brain stopped while it had its photo file loaded, which needs 1 to 2 GB more memory. Start it again to run without photos."));
                 }
                 return Ok(view("error", "Local Qwen process exited. Verify model files and compatibility."));
             }
@@ -633,6 +644,7 @@ async fn try_start_hexagon(
                     if !inner.running() {
                         inner.hexagon = true;
                         inner.port = Some(port);
+                        inner.brain = brain_id();
                         inner.api_key = Some(key.to_string());
                         inner.context_tokens = Some(context);
                         android_hexagon::record(&private, &Attempt::new("ok", format!(
@@ -688,6 +700,12 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     if already_running {
         return qwen_status(state).await;
     }
+    #[cfg(not(target_os = "android"))]
+    let chosen = pc_models::active();
+    #[cfg(not(target_os = "android"))]
+    let brain = chosen.id;
+    #[cfg(target_os = "android")]
+    let brain = brain_id();
     // PHONE-SMALL-1: the small phone app has no brain until it is downloaded.
     #[cfg(target_os = "android")]
     if android_bundle::variant().is_ok() && !android_bundle::has_model() {
@@ -722,7 +740,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
             let (bundled, runtime) = files(&app)?;
             // APP-PC-MODELS-1: the bundled 4B stays hash-pinned; a larger
             // edition loads from the owner's own GGUF (picked natively).
-            let model = match pc_owner_model(&app)? {
+            let model = match pc_owner_model(&app, chosen)? {
                 None => {
                     verify_file(&bundled, &expected_artifact_hash("model_sha256")?)?;
                     bundled
@@ -732,7 +750,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
             verify_engine(&runtime)?;
             // PHOTO-SEE-1: a vision file fits one model. A copy that is
             // missing or altered never stops the model from starting.
-            let eyes = Some(pc_models::active()).filter(|m| try_vision && m.bundled)
+            let eyes = Some(chosen).filter(|_| try_vision)
                 .and_then(|m| packs::vision_file(&app, m.id))
                 .filter(|(path, sha256)| verify_file(path, sha256).is_ok())
                 .map(|(path, _)| path);
@@ -757,16 +775,19 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
 
     let mut inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?;
     if !inner.running() {
+        // Someone else sat down while this brain was loading.
+        if brain != brain_id() { return Err("The profile changed while Athena was loading. Load her model again.".into()); }
         #[cfg(target_os = "android")]
         let window = context;
         #[cfg(not(target_os = "android"))]
-        let window = context + thinking_room(pc_models::active().id);
+        let window = context + thinking_room(chosen.id);
         let args = runner_args(model.to_str().ok_or("Invalid model path")?,
             port, &key, window, cfg!(target_os = "android"), std::thread::available_parallelism().map_or(8, |n| n.get()),
             eyes.as_deref().and_then(Path::to_str));
         let child = spawn_runner(&runtime, &args, runner_log_path())?;
         inner.child = Some(child);
         inner.port = Some(port);
+        inner.brain = brain;
         inner.api_key = Some(key.clone());
         inner.context_tokens = Some(context);
         inner.vision = eyes.as_deref().and_then(Path::to_str).is_some();
@@ -1109,6 +1130,8 @@ fn trusted_prompt_for(mode: &str, android: bool) -> Result<String, String> {
     } else { base.to_string() })
 }
 fn trusted_prompt(mode: &str) -> Result<String, String> {
+    // PROFILE-1: one Athena for a child, whichever persona was asked for.
+    if profiles::child() { return Ok(trusted_prompt_for("athena", cfg!(target_os = "android"))? + profiles::CHILD_PROMPT); }
     trusted_prompt_for(mode, cfg!(target_os = "android"))
 }
 
@@ -1135,6 +1158,10 @@ async fn qwen_connection(state: &AppState) -> Result<QwenConnection, String> {
     let inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?;
     if !inner.running() {
         return Err("Qwen has not started. Install and load the bundled model first.".into());
+    }
+    // PROFILE-1: whatever left it running, a larger brain never answers a child.
+    if !pc_models::may_answer(inner.brain, profiles::child()) {
+        return Err("Athena's everyday brain is not running yet. Load her model again.".into());
     }
     let port = inner.port.ok_or("Missing local Qwen port")?;
     Ok(QwenConnection {
@@ -1453,7 +1480,7 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
     // conversation that carries one is answered without any.
     let photos = request.messages.iter().filter(|m| m.image.is_some()).count();
     if photos > 1 { return Err("Athena looks at one photo at a time".into()); }
-    let tools = if request.tools && photos == 0 {
+    let tools = if request.tools && photos == 0 && !profiles::child() {
         agent_tools::ToolSet { read: !shared.is_empty(), write: !write_shared.is_empty(), web: request.web_tools, view: request.views,
             tidy: request.tidy_tools, open: request.open_tools }
     } else { agent_tools::ToolSet::default() };
@@ -2167,7 +2194,7 @@ fn pc_take(state: &AppState, id: &str) -> Result<PcJob, String> {
 }
 
 fn pc_journal(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(app.path().app_data_dir().map_err(|_| "App data folder unavailable".to_string())?.join("tidy-undo.json"))
+    Ok(app.path().app_data_dir().map_err(|_| "App data folder unavailable".to_string())?.join(profiles::own("tidy-undo.json")))
 }
 
 fn pc_folder_list(state: &AppState) -> Result<Vec<PathBuf>, String> {
@@ -2301,8 +2328,9 @@ fn prepare_quick(request: &ChatRequest) -> Result<Vec<Value>, String> {
         return Err("That message is not one for a quick reply".into());
     }
     let (mut messages, _, _) = prepare_chat(request, &[], &[], LOCAL_CONTEXT_TOKENS)?;
+    let base = if profiles::child() { format!("{}{}", quick_lane::QUICK_PROMPT, profiles::CHILD_PROMPT) } else { quick_lane::QUICK_PROMPT.to_string() };
     messages[0]["content"] = json!(persona::compose_system_prompt(
-        quick_lane::QUICK_PROMPT, request.memory.as_deref(), None, request.moment.as_deref(), None)?);
+        &base, request.memory.as_deref(), None, request.moment.as_deref(), None)?);
     Ok(messages)
 }
 
@@ -2496,6 +2524,19 @@ fn stop_qwen(state: State<'_, AppState>) -> Result<(), String> {
     stop_engine(&state)
 }
 
+/// PROFILE-1: another person takes over. What the last one opened for this
+/// session is taken back, and the model stops when it has to be another one.
+fn leave_person(app: &AppHandle, state: &AppState, other_brain: bool) {
+    if let Ok(config) = app.path().app_config_dir() { went_online::open(config); }
+    for folders in [&state.shared, &state.write_shared, &state.pc_folders] { if let Ok(mut list) = folders.lock() { list.clear(); } }
+    if let Ok(mut ticket) = state.pc_ticket.lock() { *ticket = None; }
+    packs::pack_pause(app.state());
+    #[cfg(desktop)]
+    site_window::put_away(app);
+    if other_brain { let _ = stop_engine(state); }
+    else if let Ok(slot) = state.cancel.lock() { if let Some(token) = &*slot { token.cancel(); } }
+}
+
 fn stop_engine(state: &AppState) -> Result<(), String> {
     if let Ok(slot) = state.cancel.lock() {
         if let Some(token) = &*slot { token.cancel(); }
@@ -2535,8 +2576,7 @@ fn pc_dirs(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
 /// None for the bundled model; the owner's GGUF for a larger edition,
 /// or an error that says exactly where to put it.
 #[cfg(not(target_os = "android"))]
-fn pc_owner_model(app: &AppHandle) -> Result<Option<PathBuf>, String> {
-    let model = pc_models::active();
+fn pc_owner_model(app: &AppHandle, model: &'static pc_models::PcModel) -> Result<Option<PathBuf>, String> {
     if model.bundled { return Ok(None); }
     let (config, models) = pc_dirs(app)?;
     let path = pc_models::owner_file(model, &pc_models::load_choice(&config), &models)
@@ -2648,8 +2688,9 @@ pub fn run() {
         .manage(reminder_notice::NoticeSchedule::default())
         .manage(packs::Downloads::default())
         .setup(|app| {
+            // PROFILE-1: who is using her comes first.
             // PRIVACY-1: the off switch is read before anything can be sent.
-            if let Ok(config) = app.path().app_config_dir() { went_online::open(config); }
+            if let Ok(config) = app.path().app_config_dir() { profiles::open(config.clone()); went_online::open(config); }
             // MEMORY-SHARE-1: opens nothing until the owner connects a device.
             memory_share::manage(app.handle());
             // Production Windows builds alone can check/install signed updates.
@@ -2676,7 +2717,8 @@ pub fn run() {
             }
             let _ = (window, event);
         })
-        .invoke_handler(tauri::generate_handler![
+        .invoke_handler(profiles::guarded(tauri::generate_handler![
+            profiles::profile_list, profiles::profile_switch, profiles::profile_add, profiles::profile_remove, profiles::profile_pin, profiles::profile_rename,
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
@@ -2684,8 +2726,9 @@ pub fn run() {
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
-            speech_out::athena_voice_status, speech_out::athena_speak,
+            speech_out::athena_voice_status, speech_out::athena_speak, speech_out::athena_speak_in,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
+            speech_in::languages::athena_languages, speech_in::languages::athena_languages_warm, speech_in::languages::athena_hear_in,
             made_file::save_made_file,
             backup::backup_save, backup::backup_open, screen_look::look_at_screen,
             pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
@@ -2726,7 +2769,7 @@ pub fn run() {
             updates::signed::download_app_update,
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::discard_app_update,
-        ])
+        ]))
         .build(context)
         .expect("Athena Aegis app startup failed")
         .run(|app, event| {

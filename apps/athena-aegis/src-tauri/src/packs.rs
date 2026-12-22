@@ -27,7 +27,7 @@ pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha
 #[derive(Deserialize)]
 pub struct Pack {
     pub id: String,
-    /// "model", "voice", "hearing", "meaning", "vision" or "pictures".
+    /// "model", "voice", "hearing", "meaning", "languages", "vision" or "pictures".
     pub kind: String,
     pub title: String,
     /// The PC model this pack is, or belongs to (a vision file fits one model).
@@ -67,7 +67,7 @@ fn offered(pack: &Pack, phone_brain: Option<&str>) -> bool {
         None => !pack.phone_only,
         Some(brain) => match pack.kind.as_str() {
             "model" => pack.files.iter().any(|f| f.sha256 == brain),
-            "voice" | "hearing" | "meaning" => true,
+            "voice" | "hearing" | "meaning" | "languages" => true,
             // The phone app cannot see photos or paint yet.
             _ => false,
         },
@@ -155,23 +155,25 @@ fn copy_in(home: &Path, local: &Path, pack: &Pack) -> Option<PathBuf> {
         .map(|dir| dir.join(&first.name))
 }
 
-/// GLIMMER-APP-1: a large model another app already downloaded, so the
-/// owner need not fetch it twice. Only the exact name and size count, and
-/// the file is only ever read. The bundled brain is never taken from there.
-pub fn from_other_app(model: &str) -> Option<PathBuf> {
-    if cfg!(target_os = "android") { return None; }
-    let pack = large_pack(model)?;
+/// GLIMMER-APP-1: a large model, or its photo file, that another app
+/// already downloaded, so the owner need not fetch it twice. Only the exact
+/// name and size count, and the file is only ever read. The bundled brain is
+/// never taken from there.
+fn elsewhere(pack: &Pack) -> Option<PathBuf> {
+    if cfg!(target_os = "android") || pack.starter || !["model", "vision"].contains(&pack.kind.as_str()) { return None; }
     let dir = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
     let home = dir("USERPROFILE").or_else(|| dir("HOME"))?;
     let local = dir("LOCALAPPDATA").unwrap_or_else(|| home.join(".local/share"));
     copy_in(&home, &local, pack)
 }
 
+pub fn from_other_app(model: &str) -> Option<PathBuf> { elsewhere(large_pack(model)?) }
+
 /// The finished vision file for this model with its pinned hash, or None.
 #[cfg_attr(target_os = "android", allow(dead_code))]
 pub fn vision_file(app: &AppHandle, model: &str) -> Option<(PathBuf, &'static str)> {
     let pack = packs().iter().find(|p| p.kind == "vision" && p.model.as_deref() == Some(model))?;
-    Some((main_file(app, &pack.id)?, pack.files[0].sha256.as_str()))
+    Some((main_file(app, &pack.id).or_else(|| elsewhere(pack))?, pack.files[0].sha256.as_str()))
 }
 
 #[derive(Deserialize)]
@@ -217,7 +219,7 @@ fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, 
     let done = bytes_done(&root, pack);
     let state = if comes_with_app(app, pack) { "installed" }
         else if ready(&root, pack) { "ready" }
-        else if pack.kind == "model" && pack.model.as_deref().and_then(from_other_app).is_some() { "found" }
+        else if elsewhere(pack).is_some() { "found" }
         else if done > 0 { "partial" } else { "missing" };
     Ok(PackView {
         id: &pack.id, kind: &pack.kind, title: &pack.title, model: pack.model.as_deref(),
@@ -670,8 +672,8 @@ mod tests {
         use crate::phone_variant::PhoneVariant::{Lite, Standard};
         let ids = |brain| packs().iter().filter(|p| offered(p, brain)).map(|p| p.id.as_str()).collect::<Vec<_>>();
         assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b"));
-        assert_eq!(ids(Some(Standard.pin().model_sha256)), ["qwen3.5-4b", "voice-kokoro", "hearing-whisper", "meaning-minilm"]);
-        assert_eq!(ids(Some(Lite.pin().model_sha256)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm"]);
+        assert_eq!(ids(Some(Standard.pin().model_sha256)), ["qwen3.5-4b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small"]);
+        assert_eq!(ids(Some(Lite.pin().model_sha256)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small"]);
         assert_eq!(find("qwen3.5-0.8b").unwrap().bytes(), Lite.pin().model_bytes);
     }
 
@@ -692,7 +694,7 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "meaning", "pictures"].contains(&p.folder.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures"].contains(&p.folder.as_str()));
             assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
@@ -723,6 +725,7 @@ mod tests {
         // A vision file comes from the same commit as the model it fits.
         let commit = |id: &str| get(id).files[0].url.split('/').nth(6).unwrap().to_string();
         assert_eq!(commit("vision-qwen3.5-4b"), commit("qwen3.5-4b"));
+        assert_eq!(commit("vision-glimmer-30b"), commit("glimmer-30b"));
         assert!(allowed_host("us.aws.cdn.hf.co") && !allowed_host("evilhf.co") && !allowed_host("huggingface.co.example"));
     }
 

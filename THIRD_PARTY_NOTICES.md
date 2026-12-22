@@ -498,6 +498,16 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   includes them must also include the MIT license text and OpenAI's
   copyright notice.
 
+## Whisper small (other languages, TRANSLATE-1)
+
+- Project: Whisper, by OpenAI (https://github.com/openai/whisper)
+- License: MIT
+- Use: hearing the 15 languages of the translator. The int8 ONNX files, as
+  exported by the sherpa-onnx project, are not in this repository. The owner
+  downloads them from the addresses pinned in
+  `apps/athena-aegis/src-tauri/packs.json`. A package that includes them must
+  also include the MIT license text and OpenAI's copyright notice.
+
 ## stable-diffusion.cpp, FLUX.2 klein 4B and Qwen3 4B (pictures)
 
 - Projects: https://github.com/leejet/stable-diffusion.cpp (release
@@ -544,7 +554,7 @@ Rust libraries compiled into the app, unmodified:
 
 ## llama.cpp and its libraries (Windows installer, INSTALL-1)
 
-The small Windows installer carries the official llama.cpp b13171 Vulkan build
+The small Windows installer carries the official llama.cpp b13636 Vulkan build
 (https://github.com/ggml-org/llama.cpp), unchanged and pinned file by file in
 `apps/athena-aegis/src-tauri/runtime.json`. Its OpenMP library carries its own
 license beside it, `runtime/LICENSE-LLVM-OpenMP`. `msvcp140.dll`,
@@ -576,12 +586,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Athena's sculpted head
+## Athena's hologram face
 
-`apps/athena-aegis/ui/assets/goddess/athena-head.bin` is shaped from the base
-mesh and shape targets of MakeHuman
-(https://github.com/makehumancommunity/makehuman), whose assets are released
-under CC0 1.0 Universal. No MakeHuman program code is used.
+The `athena-face-*.webp` pictures in `apps/athena-aegis/ui/assets/goddess/` are
+made from Athena's own artwork. Real-ESRGAN (BSD-3-Clause) and Depth Anything
+V2 Small (Apache-2.0) were used as tools to prepare them. Neither is included.
 
 ## Bundled components
 
