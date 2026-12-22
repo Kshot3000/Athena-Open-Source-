@@ -71,6 +71,10 @@ zeroize = "1"
 # PC-WORK-1: read the words inside Office files when finding a file by
 # description (docx, xlsx, pptx and odt are zip archives).
 zip = { version = "4", default-features = false, features = ["deflate"] }
+# OFFLINE-1: Wikipedia on the device. parquet reads Wikimedia's own file;
+# tantivy is the search index built from it here.
+parquet = { version = "60", default-features = false, features = ["snap"] }
+tantivy = { version = "0.27", default-features = false, features = ["mmap", "stemmer"] }
 # CALENDAR-1: reads what a calendar server answers.
 roxmltree = "0.21"
 # ATHENA-NOTICE-1: a due reminder reaches the owner as a system

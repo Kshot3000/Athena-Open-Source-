@@ -342,3 +342,7 @@ screenname | is there an update
 screenname | change your voice
 chat | what is a workshop
 chat | how do backups work
+wiki | open Wikipedia
+wiki | download Wikipedia
+wiki | look up black holes on Wikipedia
+chat | who founded Wikipedia

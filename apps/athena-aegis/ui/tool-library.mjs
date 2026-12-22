@@ -172,6 +172,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-room"
   },
   {
+    "name": "Wikipedia",
+    "description": "Look things up in 241,787 articles with no internet",
+    "target": "nav-wiki"
+  },
+  {
     "name": "Physics playground",
     "description": "Knock down towers and dominoes under the gravity of other worlds",
     "target": "nav-physics"

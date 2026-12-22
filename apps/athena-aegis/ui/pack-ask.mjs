@@ -11,6 +11,7 @@ const NAMES = {
   "vision-qwen3.5-4b": ["eyes", "photo file", "photo eyes"],
   "vision-glimmer-30b": ["glimmer's eyes"],
   "pictures-flux2-klein": ["picture maker", "picture painter", "painter", "painting"],
+  "wikipedia-simple": ["wikipedia", "offline wikipedia", "encyclopedia"],
   "qwen3.8-27b": ["qwen3.8", "qwen 3.8"],
   "qwen4-35b-a3b": ["qwen4", "qwen 4"],
 };
