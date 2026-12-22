@@ -4124,6 +4124,8 @@ el.prompt.addEventListener("paste",event=>{
 $("nav-files").addEventListener("click",()=>{closeMenu();olympus.choose("file");});
 $("nav-folders").addEventListener("click",()=>{closeMenu();olympus.choose("folder");});
 $("read-aloud").addEventListener("click",()=>interruptSpeech("barge_in"));
+// Stopping her voice in the middle of a routine ends the routine too.
+$("read-aloud").addEventListener("click",()=>routineRunner.stop());
 $("voice-in").addEventListener("click",toggleVoiceIn);
 $("nav-wake").addEventListener("click",()=>{closeMenu();toggleWake();});
 $("vision-look").addEventListener("click",invokeVisionLook);
