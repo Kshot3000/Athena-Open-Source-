@@ -1,6 +1,8 @@
 package com.kshot.athenaaegissystems
 
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.annotation.Keep
 
 class MainActivity : TauriActivity() {
     // The receiver is the context Rust stashes for the Hexagon
@@ -10,6 +12,16 @@ class MainActivity : TauriActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         registerBundle(applicationInfo.sourceDir, applicationInfo.nativeLibraryDir, noBackupFilesDir.absolutePath)
+    }
+
+    // PHONE-SMALL-1: Rust holds the screen on while a download runs
+    // (android_bundle.rs). Called by name, so R8 must keep it.
+    @Keep
+    fun keepAwake(on: Boolean) {
+        runOnUiThread {
+            if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
     }
 
     // PHONE-HEXAGON-RUNTIME-FIX-1: auto-load can finish preparing

@@ -687,6 +687,11 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     if already_running {
         return qwen_status(state).await;
     }
+    // PHONE-SMALL-1: the small phone app has no brain until it is downloaded.
+    #[cfg(target_os = "android")]
+    if android_bundle::variant().is_ok() && !android_bundle::has_model() {
+        return Err("Athena's brain is not on this phone yet. Download it first.".into());
+    }
     // Android standard is Hexagon-or-error, and the probe runs before
     // the expensive model hashing/reconstruction below. Lite skips it
     // entirely and reaches the proven CPU child spawn; a missing or
