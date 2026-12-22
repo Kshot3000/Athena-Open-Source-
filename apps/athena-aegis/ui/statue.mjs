@@ -92,7 +92,9 @@ const FACE = Object.freeze({ middle: [.505, .110], reach: [.050, .046], eyes: [[
 const at2 = pair => `vec2(${pair.map(value => value.toFixed(5)).join(",")})`;
 // Her head turns on her neck. The crown goes with it; the owl does not.
 const SKULL = `
-float skull(vec2 uv){return (1.-smoothstep(.138,.182,uv.y))*(1.-(1.-smoothstep(.405,.432,uv.x))*smoothstep(.108,.132,uv.y));}`;
+float skull(vec2 uv){return (1.-smoothstep(.138,.182,uv.y))*(1.-(1.-smoothstep(.405,.432,uv.x))*smoothstep(.108,.132,uv.y));}
+// Where her finer head stands in for the painted one: down to the middle of her neck.
+float finer(vec2 uv){return (1.-smoothstep(.160,.177,uv.y))*(1.-(1.-smoothstep(.405,.425,uv.x))*smoothstep(.112,.128,uv.y));}`;
 // Her forearms lift from the elbow, her gown sways more the lower it hangs,
 // and she breathes. Which part a point belongs to is read off the painting.
 const CLOTH = `
@@ -217,8 +219,8 @@ void main(){
  float grain=hash(floor(uv*vec2(1024.,1536.)));
  float gone=smoothstep(fade.x,fade.y,uv.y+(grain-.5)*.05);
  color+=tint*shape.b*gone*.5;
- // Her sculpted head stands here instead of the painted one (athena-head.mjs).
- float a=art.a*body*(1.-gone)*(1.-crowned*smoothstep(.60,1.,skull(uv)));
+ // Her finer head stands here instead of the painted one (athena-head.mjs).
+ float a=art.a*body*(1.-gone)*(1.-crowned*finer(uv));
  if(a<.004)discard;
  paint=vec4(color*a,a);
 }`;
@@ -255,7 +257,7 @@ void main(){
  vec3 lock=vec3(.0033+side*(.008+(.038+.014*which)*sin(over*1.5708)),.5-.058-.012*which-(.050+.020*which)*over*over,mix(.062,.004-.04*which,over));
  lock.x+=side*(.042+.062*which)*pow(fall,.7)+sin(down*11.-time*(.8+.3*which)+strand*.35)*.012*sqrt(down)*(1.+.8*energy);
  lock.y-=(.12+.17*which)*fall-.010*sin(time*.4+strand)*fall;
- lock.z-=.05*fall;lock+=(vec3(luck.x,fract(luck.x*17.),fract(luck.x*41.))-.5)*vec3(.0024,.0024,.006);
+ lock.z-=.05*fall;lock+=(vec3(luck.x,fract(luck.x*17.),fract(luck.x*41.))-.5)*vec3(.0024+.075*fall,.0024+.03*fall,.006+.05*fall);
  at=mix(headed(swayed(at,uv),uv),headed(lock,vec2(.505,mix(.09,.17,down))),hair);
  at=turn*at;at.y+=lens.y;
  // Some of her goes to what she is using, and comes back.
@@ -278,10 +280,10 @@ void main(){
  float near=lens.x/(lens.x-at.z);
  gl_Position=vec4(place.xy+at.xy*near*place.zw,-at.z*.5-.004,1.);
  float twinkle=.62+.38*sin(time*(1.1+2.6*luck.z)+phase*3.);
- shown=mix(shown,smoothstep(0.,.05,down)*(1.-smoothstep(.5,1.,down))*1.15,hair*(1.-drawn));
+ shown=mix(shown,smoothstep(0.,.05,down)*(1.-smoothstep(.4,.95,down))*.42,hair*(1.-drawn));
  float gone=(1.-hair)*smoothstep(fade.x-.05,fade.y+.03,uv.y)*late*(1.-sent*path)*(1.-drawn);
  float bright=home.w*twinkle*(1.+1.1*energy+1.6*heard*heard+2.4*tide+3.*sent*path+1.6*drawn)*(1.-gone)*shown;
- bright*=1.-crowned*(1.-drawn)*(1.-sent*path)*max(hair,step(.35,skull(uv)));
+ bright*=1.-crowned*(1.-drawn)*(1.-sent*path)*(1.-hair)*finer(uv)*.9;
  bright*=mix(1.,.45,fault)*mix(.9,1.,late)*(1.-.75*(1.-form)*step(.35,luck.y)*step(form,.02));
  vec3 own=mix(hue,mix(vec3(.30,.80,1.),vec3(1.,.83,.52),step(.82,which)),hair);
  color=mix(own,tint*(.4+.6*max(hue.g,hue.b)),.28+.5*max(sent*path,drawn))*bright*power;
@@ -466,7 +468,7 @@ export function gatherStars({ skin, form, relief, width, height }, count) {
  * Bring her to life on `canvas`. Resolves to null when the device cannot, and
  * the caller keeps showing the painting.
  */
-export async function createStatue(canvas, painting, { stars = 64000, detail = 1, strands = 5200 } = {}) {
+export async function createStatue(canvas, painting, { stars = 64000, detail = 1 } = {}) {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
   if (!gl) return null;
   let body, dust, air, sheet, spill, count, lost = false;
@@ -529,8 +531,8 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   spill = createSpill(gl, sheet);
-  // Without her sculpted head she keeps the painted one.
-  const head = await createHead(gl, build, { strands }).catch(() => null);
+  // Without her finer head she keeps the painted one.
+  const head = await createHead(gl, build, { stance: HEAD, detail }).catch(error => { console.warn("Her face:", error.message); return null; });
   const echo = createEcho();
   let heights = null;
   canvas.addEventListener("webglcontextlost", () => { lost = true; });
@@ -580,8 +582,8 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
         gl.uniform2f(kit.at("fade"), fade[0], fade[1]);
         gl.uniform2f(kit.at("arms"), arms[0], arms[1]);
         gl.uniform1f(kit.at("flow"), seconds);
-        // The painted head has no far side to show, so it turns less.
-        const free = head ? 1 : .45;
+        // A face drawn from the front has no far side to show, so it turns less.
+        const free = head ? .62 : .45;
         gl.uniform3f(kit.at("head"), face.yaw * free, face.pitch * free, face.roll);
         for (const [name, value] of Object.entries({ time: seconds, energy: power, swirl: look.swirl, fault: look.fault, inward, ...numbers }))
           gl.uniform1f(kit.at(name), value);
@@ -613,8 +615,8 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
       if (ribbon) gl.uniform4f(dust.at("ribbon"), ...inside(ribbon), ribbon.width / tall, ribbon.height / tall);
       gl.depthMask(false);
       gl.drawArrays(gl.POINTS, 0, drawn);
-      head?.draw({ tell: (kit, shape, numbers) => shared({ ...kit, shape }, numbers), key, wake, form, tall, ratio, yaw: face.yaw + pose.yaw, slow: !glowing,
-        gaze: { x: face.gaze.x * 95, y: -face.gaze.y * 95 }, shape: expressionOf({ seconds, voice, state, tone, lids: face.lids }) });
+      head?.draw({ tell: (kit, shape, numbers) => shared({ ...kit, shape }, numbers), key, wake, form, tall, ratio,
+        gaze: { x: face.gaze.x * 170, y: face.gaze.y * 330 }, shape: expressionOf({ seconds, voice, state, tone, lids: face.lids }) });
       gl.depthMask(false);
       if (glowing) spill?.(w, h, (.42 + .34 * power) * (1 - .6 * look.fault));
       gl.depthMask(true);
