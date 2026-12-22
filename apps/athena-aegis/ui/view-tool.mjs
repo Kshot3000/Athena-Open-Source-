@@ -16,11 +16,12 @@ import { findMolecule, moleculeAnswer } from "./molecule-source.mjs";
 import { readFormulas } from "./graph-source.mjs";
 import { findTarget } from "./sky-math.mjs";
 import { findBody } from "./solar-source.mjs";
+import { parsePlacesRequest } from "./places-source.mjs";
 import { planPulse } from "./pulse-view.mjs";
 
 /** Name for the model to the name the owner knows. Same list as VIEW_NAMES in src-tauri/src/agent_tools.rs. */
 export const VIEWS = Object.freeze({ __proto__: null,
-  night_sky: "Night sky", solar_system: "Solar system", molecule: "Molecules", graph: "Graphs", chess: "Chess", music: "Music", last_30_days: "Last 30 days" });
+  night_sky: "Night sky", solar_system: "Solar system", real_place: "Real places", molecule: "Molecules", graph: "Graphs", chess: "Chess", music: "Music", last_30_days: "Last 30 days" });
 export const isView = name => typeof name === "string" && name in VIEWS;
 /** Views whose subject leaves the device. */
 export const isOnlineView = name => name === "last_30_days";
@@ -73,13 +74,14 @@ function graphRequest(subject) {
  * nothing has opened. `late` is set when the answer is still on its way: the
  * caller gives it the finished chat message to fill in.
  */
-export function openView({ view, subject = "" }, { sky, solar, molecules, graphs, chess, music, pulse, hushMic = () => {}, aloud, permission }) {
+export function openView({ view, subject = "" }, { sky, solar, places, molecules, graphs, chess, music, pulse, hushMic = () => {}, aloud, permission }) {
   const about = String(subject).replace(/\s+/g, " ").trim(), tour = { tell: true, aloud };
   const opened = (text, summary) => ({ summary, target: VIEWS[view],
     text: `${VIEWS[view]} is open on the owner's screen and you are pointing this out there:\n${text}\nNow answer the owner's question in a few sentences. Do not call another tool.` , answer: text });
   switch (view) {
     case "night_sky": return opened(sky.open(skyRequest(about), tour), "Opened Night sky");
     case "solar_system": return opened(solar.open(solarRequest(about), tour), "Opened Solar system");
+    case "real_place": return opened(places.open(parsePlacesRequest(`/places ${about}`) ?? { place: null }, tour), "Opened Real places");
     case "chess": return opened(chess.open(), "Opened Chess");
     case "molecule": return opened(molecules.open(moleculeRequest(about), tour), "Opened Molecules");
     case "graph": return opened(graphs.open(graphRequest(about), tour), "Opened Graphs");
