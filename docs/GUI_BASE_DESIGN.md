@@ -18,9 +18,13 @@ owner's request to make it the most impressive screen there is):
   the living core before her. All of her is light: face, hair, crown, owl and
   gown. She looks at the tool she is using, the orb he points to or his
   pointer, she blinks, and her lips move only with the voice that is really
-  playing. Her face is gathered from her own painting with the rest of her,
-  in one light. Two replacements were tried on 2026-12-22 and the owner
-  rejected both, so show him pictures before changing it. Her gown moves, a
+  playing. Her face is the owner's choice of 2026-12-22,
+  "Blue light": her own painting, every line of it kept, in one blue light
+  with gold in the seams. The finer picture of her head is
+  `athena-face.webp` (`release/derive_athena_face.py`). Whatever her state,
+  she stays blue: a state colours the light around her, never her skin. Two
+  redrawn, smoother faces were rejected, so show him pictures before changing
+  it. Her gown moves, a
   veil of light hangs behind her, and her hands open as she speaks or reach to the tool she is
   using (`gestureOf`). Light rises from below her and rays from her crown swell with
   sound. No Greek-key rings. `ui/statue.mjs` gathers her stars from her own
