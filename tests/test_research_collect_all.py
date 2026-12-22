@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-each of the thirty collectors, exactly one request each), the
+each of the thirty-one collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -194,6 +194,11 @@ CT = json.dumps({"totalCount": 1, "studies": [
                          {"date": "2026-12-20", "type": "ACTUAL"}},
         "descriptionModule": {"briefSummary": "A summary."}}}]})
 
+GOV = json.dumps({"total": 1, "results": [
+    {"title": "A GOV.UK page",
+     "public_timestamp": "2026-12-20T10:00:00Z",
+     "link": "/guidance/a-page",
+     "description": "A government page."}]})
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "arxiv": AX, "crossref": CR, "europepmc": EP,
             "stackoverflow": SO, "plos": PL, "hal": HA,
@@ -203,7 +208,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "federalregister": FR, "dryad": DR, "applepodcasts": AP,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
-            "dataverse": DV, "edgar": ED}
+            "dataverse": DV, "edgar": ED, "govuk": GOV}
 
 
 def good_fetchers(calls):
@@ -229,7 +234,7 @@ class TestCollectAll(unittest.TestCase):
             ["Apple Podcasts",
              "ClinicalTrials.gov", "Crossref", "DOAJ", "DataCite",
              "Dryad",
-             "Europe PMC", "Federal Register", "GitHub",
+             "Europe PMC", "Federal Register", "GOV.UK", "GitHub",
              "GitLab", "HAL",
              "Hacker News", "Harvard Dataverse", "Hugging Face",
              "INSPIRE",
@@ -239,7 +244,7 @@ class TestCollectAll(unittest.TestCase):
              "Spaceflight News",
              "Stack Overflow", "Wikipedia", "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 30)
+        self.assertEqual(len(items), 31)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -251,7 +256,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 29)
+        self.assertEqual(len(items), 30)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -260,7 +265,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 29)
+        self.assertEqual(len(items), 30)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):

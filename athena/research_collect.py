@@ -514,6 +514,10 @@ __all__ = [
     "edgar_search_url",
     "parse_edgar_items",
     "collect_edgar",
+    "GOV_SOURCE",
+    "govuk_search_url",
+    "parse_govuk_items",
+    "collect_govuk",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -5252,10 +5256,180 @@ def collect_edgar(query: str, days: int = 30,
     return in_window[:limit]
 
 
-# --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
+# --- RESEARCH-COLLECT-GOVUK-1: GOV.UK --------------------------------
+#
+# The thirty-first keyless collector: GOV.UK search
+# (``www.gov.uk/api/search.json``, no key, no account; verified
+# live 2026-12-22: HTTP 200 in ~0.3s, the query honoured — 22,863
+# results for a test query and total 0 for a no-match query — and
+# ``order=-public_timestamp`` honoured, with a 50-item page all
+# inside a 30-day window). The contract differences, stated
+# plainly:
+#
+# - the item date is the calendar date of the result's
+#   ``public_timestamp`` — when GOV.UK last published or
+#   updated the page, named as what it is. A result whose
+#   ``public_timestamp`` is missing or not a full date is
+#   skipped: it cannot be windowed honestly,
+# - the server-side sort by ``-public_timestamp`` was honoured
+#   live, so the one page fetched is the freshest slice; the
+#   exact ``days`` days up to ``reference`` (inclusive) are
+#   still re-checked client-side and the in-window items are
+#   sorted newest-first client-side (the brief re-checks the
+#   window anyway). ``count`` is fixed at 50 and no second page
+#   is fetched: one page is the slice this source honestly
+#   offers, so a narrow window can honestly yield few items,
+# - the item title is the result ``title``; a result with no
+#   title is skipped. The item text is the result
+#   ``description``, whitespace-normalised (honestly empty when
+#   a result carries none),
+# - the item URL is ``https://www.gov.uk`` plus the result's
+#   own site-relative ``link`` — a result whose link is
+#   missing, absolute, or protocol-relative has no honest link
+#   and is skipped,
+# - engagement is honestly 0: the response returns no
+#   engagement metric (``es_score`` is a relevance score, not
+#   engagement, and is never presented as one),
+# - the response's ``organisations``, ``expanded_organisations``,
+#   ``topical_events`` and ``world_locations`` fields are never
+#   read, stored or briefed,
+# - nothing is screened here either — Aegis still screens at
+#   the brief door.
+#
+# Probed and dropped first for this slot (live, 2026-12-22):
+# GDELT was re-probed again and answered HTTP 429 in 11.98s
+# (issue #22's revisit bar still unmet), Openverse answered
+# HTTP 401 on a repeat request (anonymous access is not
+# reliable), iTunes song search answered 200 but a 30-day
+# releaseDate window over a 50-item relevance page yielded 0
+# items (release is a premiere date, not recency), Steam's
+# storesearch carries no release date at all, Chocolatey
+# answered HTTP 400, Packagist's search carries no date field,
+# the RePEc API answered with a documentation stub, Mastodon's
+# public search reset the connection, Jikan timed out, and
+# AniList answered HTTP 400.
+
+GOV_SOURCE = "GOV.UK"
+_GOV_SEARCH = "https://www.gov.uk/api/search.json"
+_GOV_PAGE_SIZE = 50
+_GOV_LIMIT_MAX = 50
+_GOV_ORIGIN = "https://www.gov.uk"
+
+
+def govuk_search_url(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50) -> str:
+    """The GOV.UK search URL for ``query``. The API offers no
+    date-window parameter this collector can trust, so the URL
+    carries only the query text, the fixed page size of 50 and
+    the ``-public_timestamp`` sort; ``collect_govuk`` re-checks
+    the exact ``days`` days up to ``reference`` (inclusive)
+    client-side on each result's ``public_timestamp`` and sorts
+    newest-first client-side. ``limit`` is the client-side take
+    after that sort, not a page size (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GOV_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GOV_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "count": str(_GOV_PAGE_SIZE),
+        "order": "-public_timestamp",
+    })
+    return f"{_GOV_SEARCH}?{params}"
+
+
+def parse_govuk_items(text: str) -> list:
+    """GOV.UK search response text -> research item dicts. Raises
+    ValueError on a response that is not the documented shape — a
+    collector must fail loud, never brief a guessed parse. The
+    ``organisations``, ``expanded_organisations``,
+    ``topical_events`` and ``world_locations`` fields are never
+    read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"GOV.UK response is not JSON: {e}") from None
+    rows = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("GOV.UK response holds no 'results' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = " ".join(str(row.get("title") or "").split())
+        if not title:
+            continue  # no title: no page, no honest link
+        link = row.get("link")
+        if not isinstance(link, str) or not link.startswith("/") \
+                or link.startswith("//"):
+            continue  # no site-relative link: no honest link
+        raw = row.get("public_timestamp")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        items.append({
+            "source": GOV_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(row.get("description") or "").split()),
+            "url": _GOV_ORIGIN + link,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_govuk(query: str, days: int = 30,
+                  reference: date | None = None,
+                  limit: int = 50,
+                  fetcher=None) -> list:
+    """Collect GOV.UK pages for ``query``: the search returns
+    one page sorted by latest ``public_timestamp``,
+    ``collect_govuk`` re-checks the exact ``days`` days up to
+    ``reference`` (inclusive) on each result's
+    ``public_timestamp`` date, sorts newest-first client-side
+    and caps at ``limit``. ``fetcher`` is injectable for tests;
+    the default fetcher is the only code path in this module
+    that touches the network, and this collector makes exactly
+    one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GOV_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GOV_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = govuk_search_url(query, days=days,
+                           reference=reference,
+                           limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("GOV.UK fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_govuk_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
+# --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty separate runs. ``collect_all`` runs each collector
+# not thirty-one separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -5277,7 +5451,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
-            "wikipedia", "ntrs", "dataverse", "edgar")
+            "wikipedia", "ntrs", "dataverse", "edgar", "govuk")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -5310,6 +5484,7 @@ _COLLECTORS = {
     "ntrs": (NTRS_SOURCE, collect_ntrs),
     "dataverse": (DV_SOURCE, collect_dataverse),
     "edgar": (ED_SOURCE, collect_edgar),
+    "govuk": (GOV_SOURCE, collect_govuk),
 }
 
 
