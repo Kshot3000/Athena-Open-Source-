@@ -48,6 +48,9 @@ regex = "1"
 fancy-regex = "0.17"
 unicode-normalization = "0.1"
 sherpa-onnx = { version = "=2.0.3", optional = true }
+# PC-WORK-1: read the words inside Office files when finding a file by
+# description (docx, xlsx, pptx and odt are zip archives).
+zip = { version = "4", default-features = false, features = ["deflate"] }
 # ATHENA-NOTICE-1: a due reminder reaches the owner as a system
 # notification while Athena runs in the background. Used only from the
 # native schedule_reminder_notices command; no JS permission is granted.
@@ -60,4 +63,3 @@ tauri-plugin-dialog = "2"
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
 tempfile = "3"
-zip = { version = "4", default-features = false }

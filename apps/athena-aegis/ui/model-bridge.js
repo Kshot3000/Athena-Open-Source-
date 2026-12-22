@@ -489,12 +489,13 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, continuity = null, quick = false } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity);
   screenRequest(request);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
   if (tools && views) request.views = true;
+  if (tools && openTools) request.open_tools = true;
   // QUICK-REPLY-1: the native side re-checks the shape of a quick ask.
   if (quick) request.quick = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
@@ -519,12 +520,13 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
 // QUICK-REPLY-1: once the brain is ready, start (or stop) the small model
 // for quick replies and have both read their instructions ahead of time.
 // Returns who gives quick replies, or "off" when the app cannot say.
-export async function prepareQwen(mode, reasoning, { tools = false, webTools = false, views = false, continuity = null, quick = false } = {}) {
+export async function prepareQwen(mode, reasoning, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
   if (!nativeAvailable()) return "off";
   const request = validateRequest(mode, [{ role: "user", content: "Hello." }], reasoning, continuity);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
   if (tools && views) request.views = true;
+  if (tools && openTools) request.open_tools = true;
   if (quick) request.quick = true;
   const report = await nativeCall("qwen_prepare", { request });
   return ["same", "beside", "no_room", "unavailable"].includes(report?.quick) ? report.quick : "off";
@@ -549,6 +551,13 @@ export async function writableFolders() {
   try { return sharedList(await nativeCall("writable_folders")); } catch { return []; }
 }
 export async function shareFolderForWriting() { return sharedList(await nativeCall("share_folder_for_writing")); }
+/** PC-WORK-1: folders she may find, tidy and open files in. The native
+ *  dialog asks; `pick` chooses one folder instead of the usual ones. */
+export async function pcFolders() {
+  if (!nativeAvailable()) return [];
+  try { return sharedList(await nativeCall("pc_folders")); } catch { return []; }
+}
+export async function allowPcFolders(pick = false) { return sharedList(await nativeCall("pc_allow", { pick })); }
 export async function unshareFolders() { return sharedList(await nativeCall("unshare_folders")); }
 /** LAST30-APP-1: one approved source, one topic; no URL ever crosses. */
 export function researchFeed(source, topic) {
@@ -567,7 +576,8 @@ export function nowFeed(kind, query, latitude, longitude) {
   return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
 }
 export function agentInvoke(command, args) {
-  if (!["tool_list_folder", "tool_read_file", "tool_read_document", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
+  if (!["tool_list_folder", "tool_read_file", "tool_read_document", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather",
+    "tool_find_files", "pc_plan_tidy", "pc_plan_undo", "pc_plan_open", "pc_move", "pc_open"].includes(command))
     return Promise.reject(new Error("Not an agent tool"));
   return nativeCall(command, args);
 }
