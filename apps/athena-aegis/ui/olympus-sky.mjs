@@ -7,6 +7,7 @@ import { OLYMPUS_TYPES, projectOrbit } from "./olympus-entities.mjs";
 
 const ENERGY = "#62e5ff", MARBLE = "#dce8f0", OLYMPIAN = "#c5a66b";
 const STEPS = 96;
+const METEOR = { every: 9, lasts: .9 };   // seconds
 
 // A fixed sky: the same stars in the same places on every launch.
 function starField(count) {
@@ -50,6 +51,28 @@ export function createSky(canvas) {
       pen.arc(px, py, wide, 0, 7);
       pen.fill();
     }
+  }
+
+  // Now and then a shooting star crosses behind the orbits.
+  function drawMeteor(seconds) {
+    const turn = Math.floor(seconds / METEOR.every), run = (seconds % METEOR.every) / METEOR.lasts;
+    if (run >= 1) return;
+    const chance = salt => { const n = Math.sin(turn * 127.1 + salt * 311.7) * 43758.5453; return n - Math.floor(n); };
+    const slope = .35 + chance(3) * .4, side = chance(4) > .5 ? 1 : -1, size = Math.max(width, height);
+    const x = width * (.15 + chance(1) * .7) + side * run * size * .3, y = height * chance(2) * .45 + run * size * .3 * slope;
+    const tail = size * .11 * Math.sin(run * Math.PI);
+    const light = pen.createLinearGradient(x, y, x - side * tail, y - tail * slope);
+    light.addColorStop(0, MARBLE);
+    light.addColorStop(.3, ENERGY);
+    light.addColorStop(1, "transparent");
+    pen.strokeStyle = light;
+    pen.globalAlpha = Math.sin(run * Math.PI) * .9;
+    pen.lineWidth = 1.6;
+    pen.lineCap = "round";
+    pen.beginPath();
+    pen.moveTo(x, y);
+    pen.lineTo(x - side * tail, y - tail * slope);
+    pen.stroke();
   }
 
   // Each orbit is a hoop of light: faint behind the core, bright in front,
@@ -97,13 +120,14 @@ export function createSky(canvas) {
   }
 
   return {
-    draw({ width: w, height: h, x = w / 2, y = h / 2, camera, orbits, litOrbit = -1, links = [], beam = null }) {
+    draw({ width: w, height: h, x = w / 2, y = h / 2, camera, seconds = 0, orbits, litOrbit = -1, links = [], beam = null }) {
       resize(w, h);
       cx = x; cy = y;
       pen.setTransform(ratio, 0, 0, ratio, 0, 0);
       pen.clearRect(0, 0, w, h);
       pen.globalCompositeOperation = "lighter";
       drawStars(camera, camera.time);
+      if (seconds) drawMeteor(seconds);
       orbits.forEach((orbit, index) => drawOrbit(orbit, camera, index === litOrbit));
       pen.lineWidth = 1;
       for (const { a, b, color } of links) {
