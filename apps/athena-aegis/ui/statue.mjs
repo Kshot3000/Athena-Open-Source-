@@ -15,6 +15,7 @@
 //
 // Drawing only. When WebGL 2 is missing the painting itself is shown instead.
 
+import { burning, kindle } from "./kindle.mjs";
 
 export const STATUE = Object.freeze({
   aspect: 1024 / 1536,
@@ -326,9 +327,7 @@ precision mediump float;in vec2 uv;out vec4 paint;uniform sampler2D near_,wide;u
 void main(){vec3 c=(texture(near_,uv).rgb*.75+texture(wide,uv).rgb*1.15)*amount;c=min(c,vec3(1.));paint=vec4(c,max(c.r,max(c.g,c.b)));}`;
 
 /** The glow. Returns null when the device refuses it, and she is drawn without. */
-function createSpill(gl, sheet) {
-  let blur, lay;
-  try { blur = build(gl, SHEET, BLUR); lay = build(gl, SHEET, SPILL); } catch { return null; }
+function createSpill(gl, sheet, blur, lay) {
   const rooms = [4, 4, 16, 16].map(share => ({ share, frame: gl.createFramebuffer(), picture: gl.createTexture(), width: 0, height: 0 }));
   const fit = (w, h) => {
     if (rooms[0].full === w * 65536 + h) return;
@@ -385,16 +384,7 @@ function createSpill(gl, sheet) {
 }
 
 function build(gl, vertex, fragment) {
-  const program = gl.createProgram();
-  for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-    const shader = gl.createShader(kind);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.bindAttribLocation(program, 0, "corner");   // one sheet serves every full-canvas pass
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "shader");
+  const program = kindle(gl, vertex, fragment, "corner");   // one sheet serves every full-canvas pass
   const slots = new Map();
   return { program, at: name => {
     if (!slots.has(name)) slots.set(name, gl.getUniformLocation(program, name));
@@ -466,13 +456,17 @@ export function gatherStars({ skin, form, relief, width, height }, count) {
 export async function createStatue(canvas, painting, { stars = 64000, detail = 1 } = {}) {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" });
   if (!gl) return null;
-  let body, dust, air, sheet, spill, count, lost = false;
+  let body, dust, air, blur, lay, sheet, spill, count, lost = false;
+  canvas.addEventListener("webglcontextlost", () => { lost = true; });
   try {
-    const [form, relief] = await Promise.all(["surface", "depth"].map(name => loadPicture(`./assets/goddess/athena-${name}.webp`)));
-    await painting.decode();
     body = build(gl, BODY_VERTEX, BODY);
     dust = build(gl, STAR_VERTEX, STAR);
     air = build(gl, SHEET, AIR);
+    blur = build(gl, SHEET, BLUR);
+    lay = build(gl, SHEET, SPILL);
+    const [form, relief] = await Promise.all(["surface", "depth"].map(name => loadPicture(`./assets/goddess/athena-${name}.webp`)));
+    await painting.decode();
+    await burning(gl, [body, dust, air].map(kit => kit.program));
     const columns = Math.round(160 * detail), rows = Math.round(240 * detail);
     const mesh = reliefMesh(readPixels(relief, columns, rows), readPixels(painting, columns, rows), columns, rows);
     count = mesh.cells.length;
@@ -518,6 +512,8 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
     smooth();
     if (gl.getError() !== gl.NO_ERROR) throw new Error("texture");
   } catch { return null; }
+  // Without this last touch she only glows a little less.
+  spill = await burning(gl, [blur.program, lay.program]).then(() => createSpill(gl, sheet, blur, lay)).catch(() => null);
   gl.useProgram(body.program);
   ["skin", "form", "echo"].forEach((name, unit) => gl.uniform1i(body.at(name), unit));
   gl.useProgram(dust.program);
@@ -525,10 +521,8 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
   gl.uniform1i(dust.at("line"), 3);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  spill = createSpill(gl, sheet);
   const echo = createEcho();
   let heights = null;
-  canvas.addEventListener("webglcontextlost", () => { lost = true; });
 
   return {
     get lost() { return lost; },
@@ -602,7 +596,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
         gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
       }
       // Finer stars when she is small, so she never turns to snow.
-      const drawn = Math.round(stars * Math.max(.3, Math.min(1, (tall * ratio / 1000) ** 1.4)));
+      const drawn = Math.round(stars * Math.max(.3, Math.min(1, (tall * ratio / 1000) ** 1.4)) * (glowing ? 1 : .7));
       shared(dust, { form, errand: errand?.share ?? 0, answer: ribbon?.share ?? 0, size: Math.max(1.9, tall * ratio / 380), power: 1.5 });
       gl.uniform3f(dust.at("goal"), ...(errand ? inside(errand) : [0, 0]), errand?.behind ? -.25 : .25);
       if (ribbon) gl.uniform4f(dust.at("ribbon"), ...inside(ribbon), ribbon.width / tall, ribbon.height / tall);

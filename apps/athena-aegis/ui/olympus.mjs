@@ -17,7 +17,8 @@ import { toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createFlight } from "./flight.mjs";
 import { createTrails } from "./light-trails.mjs";
-import { createDetail, createPace } from "./pace.mjs";
+import { createDetail, createPace, IDLE_FPS } from "./pace.mjs";
+import { rekindle } from "./kindle.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
 
@@ -26,6 +27,7 @@ const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
 const BLOOM = 1500;           // milliseconds for orbs to open out from the core
 const GATHER = 3600;          // milliseconds for her stars to come together and form her
 const GLIDE = 420;            // milliseconds the camera takes to turn
+const ALONE = 120000;         // milliseconds without a move before she is drawn half as often
 const SETTLE = 260;           // milliseconds for the core to ease into a new state
 const FOLDER_FILES = 400;     // files taken from one chosen folder
 const MIN_FIELD = 240;        // the orbits never squeeze below this height
@@ -53,17 +55,29 @@ export function createOlympus(root, host) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let live = { entities: [], withheld: 0, disabled: 0 };
   let picked = [], shown = [], type = "all", selected = null, key = "", built = "";
-  let paused = false, view = { ...HOME }, frame = 0, last = 0, drag = null, turned = false;
+  let paused = false, view = { ...HOME }, frame = 0, last = 0, stirred = performance.now(), drag = null, turned = false;
   let ticket = 0, statusTimer = 0;
   const places = new Map(), orbs = new Map(), rows = new Map(), filters = new Map();
   let wakes = [], orbits = [], seats = new Map(), links = [], time = 0, seconds = 0, aimed = null;
-  const sky = createSky($("sky"), $("near")), core = createCore($("core").querySelector("canvas"));
-  $("core").dataset.still = String(!core);
+  const sky = createSky($("sky"), $("near")), makeCore = () => createCore($("core").querySelector("canvas"));
   // The galaxy behind it all and the little worlds the orbs are (cosmos.mjs, worlds.mjs).
-  const cosmos = createCosmos($("cosmos"), host.platform === "android" ? { stars: { disc: 11000, far: 3500 } } : {}), reached = createReach();
-  const planets = createWorlds(), natures = new Map();
-  $("cosmos").hidden = !cosmos;
-  root.dataset.worlds = String(Boolean(planets));
+  const makeCosmos = () => createCosmos($("cosmos"), host.platform === "android" ? { stars: { disc: 11000, far: 3500 } } : {});
+  let core = makeCore(), cosmos = makeCosmos(), planets = createWorlds();
+  const natures = new Map(), reached = createReach();
+  /** Say which layers stand, once each is ready or has given up. */
+  function layers() {
+    $("core").dataset.still = String(!core || core.lost);
+    $("cosmos").hidden = !cosmos || cosmos.lost;
+    root.dataset.worlds = String(Boolean(planets) && !planets.lost);
+  }
+  layers();
+  for (const layer of [core, cosmos, planets]) void layer?.ready.then(() => { layers(); if (!frame) draw(); });
+  // A layer the graphics chip dropped comes back by itself.
+  const settle = made => { layers(); void made?.ready.then(() => { layers(); if (!frame) draw(); }); };
+  if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore()); });
+  if (cosmos) rekindle(cosmos.canvas, () => settle(cosmos = makeCosmos()));
+  const againWorlds = () => { settle(planets = createWorlds()); if (planets) rekindle(planets.canvas, againWorlds); };
+  if (planets) rekindle(planets.canvas, againWorlds);
   // The core: the state decided in olympus-state.mjs, eased on screen.
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
   let sound = 0, pulse = 0, heat = 0, working = [];
@@ -558,7 +572,7 @@ export function createOlympus(root, host) {
     marble.style.cssText = `width:${width}px;height:${height}px;left:${left}px`;
     const inside = ({ x, y }) => ({ x: x - left, y });
     statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, form: whole, face, arms, tone, state: acting(), voice: mood.state === "speaking" ? sound : 0, errand: goal && { ...goal, ...inside(goal) },
-      ribbon: ribbon && told > .001 ? { ...ribbon, ...inside(ribbon), share: told } : null, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: cosmos?.strong ? 1.5 : 1,
+      ribbon: ribbon && told > .001 ? { ...ribbon, ...inside(ribbon), share: told } : null, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: cosmos?.strong && detail.sharpness === 1 ? 1.5 : 1,
       pose: statuePose({ seconds, turn: sway.x * .2 + Math.sin(view.yaw) * .22, lift: sway.y * .05 + (view.pitch - HOME.pitch) * .12 }),
       // The key light drifts, and follows the pointer.
       light: { x: -.62 + .3 * Math.sin(seconds * .21) + sway.x * .9, y: .55 - sway.y * .5 } });
@@ -567,12 +581,14 @@ export function createOlympus(root, host) {
   // Nothing stands in for her while her stars load: they are what forms her.
   // The painting takes her place only where the device cannot draw them.
   painting.hidden = true;
-  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6 } : cosmos?.strong ? { stars: 150000 } : {}).then(made => {
+  const formHer = () => createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6 } : cosmos?.strong ? { stars: 150000 } : {}).then(made => {
     statue = made;
     marble.hidden = !made;
     painting.hidden = Boolean(made);
     draw();
   });
+  rekindle(marble, formHer);
+  void formHer();
 
   /** What she is doing, for her face and hands: using a tool shows as itself. */
   const acting = () => mood.state === "thinking" && working.length ? "tool" : mood.state;
@@ -609,7 +625,9 @@ export function createOlympus(root, host) {
     if (!running()) return;
     const { fps: usual, busy } = host.pace();
     // Behind an open panel half the frames look the same and leave the chip free.
-    const fps = usual || !document.querySelector("dialog[open]") ? usual : 30;
+    // The same after a while with nobody there and nothing going on.
+    if (busy || mood.state !== "standby" || working.length || told > .001) stirred = now;
+    const fps = document.querySelector("dialog[open]") || now - stirred > ALONE ? Math.min(usual, IDLE_FPS) : usual;
     if (!pace.due(now, fps, busy)) { frame = requestAnimationFrame(step); return; }
     if (pace.strained) root.dataset.strained = "true";
     if (!(busy && pace.strained)) detail.frame(now - last, fps);
@@ -686,6 +704,7 @@ export function createOlympus(root, host) {
     // The click that ends a turn is delivered after pointerup.
     if (turned) setTimeout(() => { turned = false; });
   });
+  for (const name of ["pointermove", "pointerdown", "keydown", "wheel"]) addEventListener(name, () => { stirred = performance.now(); }, { passive: true });
   root.addEventListener("pointermove", event => {
     if (event.pointerType !== "mouse") return;
     pointer.x = event.clientX / innerWidth * 2 - 1;

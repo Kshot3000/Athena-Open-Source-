@@ -3,6 +3,8 @@
 // in the Find panel. Worlds are drawn on one hidden sheet, a few per frame, and
 // laid on the two sky canvases, so they really pass behind her and in front.
 
+import { burning, kindle } from "./kindle.mjs";
+
 export const WORLD = Object.freeze({ ice: 0, storm: 1, lattice: 2, giant: 3, mind: 4, iris: 5, sun: 6, earth: 7, waves: 8, galaxy: 9 });
 const BY_TYPE = Object.freeze({ file: "ice", session: "storm", tool: "lattice", app: "giant", memory: "mind", photo: "iris", helper: "sun" });
 // An app's world is named after its mark (MARKS in olympus-entities.mjs).
@@ -109,39 +111,40 @@ export function createWorlds() {
   const canvas = document.createElement("canvas"), sheet = document.createElement("canvas"), pen = sheet.getContext("2d");
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, preserveDrawingBuffer: true });
   if (!gl) return null;
-  const program = gl.createProgram();
-  for (const [kind, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-    const shader = gl.createShader(kind);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const corner = gl.getAttribLocation(program, "corner");
-  gl.enableVertexAttribArray(corner);
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-  const at = Object.fromEntries(["tint", "sun", "time", "seed", "lit", "kind"].map(name => [name, gl.getUniformLocation(program, name)]));
-  let lost = false, turn = 0, wait = 0, rows = 0, painted = "";
+  const program = kindle(gl, VERTEX, FRAGMENT);
+  let lost = false, awake = false, at = null, turn = 0, wait = 0, rows = 0, painted = "", fresh = 0;
   canvas.addEventListener("webglcontextlost", () => { lost = true; });
+  const ready = burning(gl, [program]).then(() => {
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const corner = gl.getAttribLocation(program, "corner");
+    gl.enableVertexAttribArray(corner);
+    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+    at = Object.fromEntries(["tint", "sun", "time", "seed", "lit", "kind"].map(name => [name, gl.getUniformLocation(program, name)]));
+    awake = true;
+  }).catch(() => { lost = true; });
   const rgb = color => [1, 3, 5].map(from => parseInt(color.slice(from, from + 2), 16) / 255);
   return {
+    canvas,
+    /** Settles once they can be painted, or cannot. */
+    ready,
     get lost() { return lost; },
     /** Paint some worlds anew: { kind, seed, color, x, y, lit } each, with the core at `heart`. */
     paint(worlds, { heart, seconds, all = false, slow = false }) {
+      if (!awake) return;
       const need = Math.max(1, Math.ceil(worlds.length / ROW)), set = worlds.map(world => world.id).join("\n");
       if (need !== rows) {
         rows = need;
         canvas.width = sheet.width = TILE * ROW; canvas.height = sheet.height = TILE * rows;
-        all = true;
+        all ||= painted !== "";
       }
-      if (set !== painted) { painted = set; all = true; }
+      // The first time, while the orbs still open, a few each frame are enough.
+      if (set !== painted) { if (painted) all = true; else fresh = worlds.length; painted = set; }
       // Copying the sheet is the dear part on a slow PC, so there it waits for three frames.
       if (!all && slow && wait++ % 4) return;
-      const some = all ? worlds.length : slow ? 5 : EACH;
+      const some = all ? worlds.length : fresh > 0 ? 6 : slow ? 5 : EACH;
+      fresh = all ? 0 : fresh - some;
       for (let i = 0; i < worlds.length; i++) {
         const world = worlds[i], due = (i - turn % worlds.length + worlds.length) % worlds.length < some;
         if (!due && !world.lit) continue;
