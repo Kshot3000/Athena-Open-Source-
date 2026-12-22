@@ -78,6 +78,18 @@ the chat with its sources.
   aircraft in view, GPS trouble, exploited software flaws. Replay
   covers the past seven days for anything that has a past; live
   snapshots are hidden there.
+- **Click anywhere.** A click, "fly to Tokyo" or typed coordinates open a
+  card for that place: country, local time, weather, population, a short
+  Wikipedia background, nearby articles, aircraft around it, headlines and
+  recent events. The country lights up and Athena tells the owner about it.
+  The country comes from the bundled map. Weather and place search come from
+  Open-Meteo, background from Wikipedia. A lookup sends only the clicked
+  point or the typed name. A source that does not answer is named.
+- **Close-ups.** Satellite pictures at 10 metres a pixel load as the camera
+  goes low: Sentinel-2 cloudless 2016 by EOX, the one year under CC BY 4.0.
+  They are not live, and the layer says so. The native side fetches each
+  tile by number, so the page still has no network of its own.
+- **The owner steers the briefing** with Back, Pause and Next.
 - **Honest placement.** A headline is placed at the centre of the first
   country it names, and the card says so. One that names no country is
   listed without a place. GPS trouble says jamming is one possible

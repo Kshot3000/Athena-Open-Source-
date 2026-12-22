@@ -8,6 +8,8 @@ import { LAYER } from "./world-feeds.mjs";
 
 const ASSETS = new URL("./vendor/cesium/", import.meta.url).href;
 const FAR = 21_000_000;
+// The bundled map blurs below this; the satellite pictures hold up far lower.
+const FLOOR = 250_000, PICTURE_FLOOR = 15_000;
 
 /** A soft light with a bright heart, drawn once per colour. */
 function glow(color, ring) {
@@ -47,12 +49,15 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   scene.globe.nightFadeInDistance = 1e9;
   scene.backgroundColor = color("#050b14");
   scene.skyAtmosphere.hueShift = -0.04;
-  scene.screenSpaceCameraController.minimumZoomDistance = 250_000;
+  scene.screenSpaceCameraController.minimumZoomDistance = FLOOR;
   scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
   scene.screenSpaceCameraController.enableTilt = false;
   widget.resolutionScale = Math.min(globalThis.devicePixelRatio || 1, 1.5);
   widget.imageryLayers.layerAdded.addEventListener(tint);
-  function tint(layer) { layer.brightness = 0.36; layer.saturation = 0.4; layer.contrast = 1.35; layer.hue = 0.05; }
+  let pictures = null;
+  function tint(layer) {
+    if (layer.pictures) return;
+    layer.brightness = 0.36; layer.saturation = 0.4; layer.contrast = 1.35; layer.hue = 0.05; }
   if (widget.imageryLayers.length) tint(widget.imageryLayers.get(0));
 
   // Points closer than a fifth of a degree add weight, not detail, at the
@@ -66,10 +71,15 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     const instances = paths.map(thin).filter(path => path.length > 1).map(path => new C.GeometryInstance({
       geometry: new C.PolylineGeometry({ positions: path.map(([lon, lat]) => at(lat, lon, 6000)), width, arcType: C.ArcType.NONE, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }),
     }));
-    scene.primitives.add(new C.Primitive({ geometryInstances: instances, asynchronous: false, allowPicking: false, appearance: new C.PolylineMaterialAppearance({ translucent: true, material: C.Material.fromType("Color", { color: color(css, alpha) }) }) }));
+    return scene.primitives.add(new C.Primitive({ geometryInstances: instances, asynchronous: false, allowPicking: false, appearance: new C.PolylineMaterialAppearance({ translucent: true, material: C.Material.fromType("Color", { color: color(css, alpha) }) }) }));
   };
-  lines(outlines.coast, "#62e5ff", 0.7, 1.4);
-  lines(outlines.border, "#d9bd85", 0.55, 1);
+  const drawn = [lines(outlines.coast, "#62e5ff", 0.7, 1.4), lines(outlines.border, "#d9bd85", 0.55, 1)];
+  // The bundled outlines are a few kilometres coarse: right from space, wrong
+  // against a close-up picture of the same shore.
+  scene.preUpdate.addEventListener(() => {
+    const show = !pictures || camera.positionCartographic.height > 700_000;
+    for (const line of [...drawn, ...marks.get("shade") ?? []]) line.show = show;
+  });
 
   const marks = new Map(), sprites = new Map(), entities = new Map();
   const sprite = (layer, kind) => {
@@ -91,7 +101,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       entities.set(e.id, e);
       const kind = plane ? "arrow" : e.weight >= 0.7 ? "ring" : "glow";
       group.add({
-        id: e.id, position: at(e.lat, e.lon, plane ? e.alt + 3000 : 12_000), image: sprite(layer, kind), imageId: `${layer}:${kind}`,
+        id: e.id, position: at(e.lat, e.lon, plane ? e.alt + 3000 : 4000), image: sprite(layer, kind), imageId: `${layer}:${kind}`,
         scale: plane ? 0.5 : 0.28 + e.weight * 0.75, rotation: plane && e.heading !== null ? -C.Math.toRadians(e.heading) : 0, alignedAxis: plane ? C.Cartesian3.UNIT_Z : C.Cartesian3.ZERO,
         scaleByDistance: new C.NearFarScalar(1e6, 1.25, 4e7, 0.7),
       });
@@ -130,6 +140,55 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
         // opaque sky hides every border, aircraft and GPS cell below it.
         appearance: new C.EllipsoidSurfaceAppearance({ flat: true, translucent: true,
           material: new C.Material({ fabric: { type: "Image", uniforms: { image: canvas } }, translucent: true }) }) })));
+    }
+    draw();
+  }
+
+  /** Real satellite pictures under a low camera. `fetchTile` answers with JPEG
+   *  bytes from the native side; this page has no network of its own. */
+  function setImagery(fetchTile, report) {
+    if (pictures) { widget.imageryLayers.remove(pictures, true); pictures = null; }
+    scene.screenSpaceCameraController.minimumZoomDistance = fetchTile ? PICTURE_FLOOR : FLOOR;
+    if (fetchTile) {
+      let active = 0, rest = 0;
+      const scheme = new C.WebMercatorTilingScheme();
+      const provider = {
+        tilingScheme: scheme, rectangle: scheme.rectangle, tileWidth: 256, tileHeight: 256, minimumLevel: 0, maximumLevel: 14, hasAlphaChannel: false,
+        errorEvent: new C.Event(), credit: undefined, proxy: undefined, tileDiscardPolicy: undefined, getTileCredits: () => undefined, pickFeatures: () => undefined,
+        requestImage(x, y, level) {
+          // Undefined asks Cesium to try again on a later frame.
+          if (active >= 6 || performance.now() < rest) { setTimeout(draw, 400); return undefined; }
+          active++;
+          return fetchTile(level, x, y).then(async bytes => {
+            const picture = await createImageBitmap(new Blob([bytes], { type: "image/jpeg" })), canvas = document.createElement("canvas");
+            canvas.width = canvas.height = 256; canvas.getContext("2d").drawImage(picture, 0, 0, 256, 256); picture.close();
+            report(""); return canvas;
+          }).catch(error => { rest = performance.now() + 15_000; report(String(error?.message ?? error)); throw error; }).finally(() => { active--; draw(); });
+        },
+      };
+      pictures = new C.ImageryLayer(provider, { minimumTerrainLevel: 5, brightness: 0.95, contrast: 1.08, saturation: 0.95 });
+      pictures.pictures = true;
+      widget.imageryLayers.add(pictures);
+    }
+    draw();
+  }
+
+  /** Light up one country: a gold wash and a bright edge. null clears it. */
+  function shade(polygons) {
+    drop("shade");
+    if (polygons?.length) {
+      const flat = points => C.Cartesian3.fromDegreesArray(points.flat()), pieces = [];
+      const rings = polygons.flat().filter(ring => ring.points.length > 3);
+      // A shape round the pole has no inside that can be filled; its edge still shows.
+      const fills = polygons.filter(p => p.length && p.every(ring => ring.east - ring.west < 300) && p[0].points.length > 3).map(([outer, ...holes]) => new C.GeometryInstance({
+        geometry: new C.PolygonGeometry({ height: 5000, granularity: C.Math.toRadians(2), vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT,
+          polygonHierarchy: new C.PolygonHierarchy(flat(outer.points.slice(0, -1)), holes.filter(h => h.points.length > 3).map(h => new C.PolygonHierarchy(flat(h.points.slice(0, -1))))) }) }));
+      if (fills.length) pieces.push(new C.Primitive({ asynchronous: false, allowPicking: false, geometryInstances: fills,
+        appearance: new C.EllipsoidSurfaceAppearance({ aboveGround: true, flat: true, translucent: true, material: C.Material.fromType("Color", { color: color("#e6b85c", 0.2) }) }) }));
+      pieces.push(new C.Primitive({ asynchronous: false, allowPicking: false,
+        geometryInstances: rings.map(ring => new C.GeometryInstance({ geometry: new C.PolylineGeometry({ positions: ring.points.map(([lon, lat]) => at(lat, lon, 8000)), width: 5, arcType: C.ArcType.NONE, vertexFormat: C.PolylineMaterialAppearance.VERTEX_FORMAT }) })),
+        appearance: new C.PolylineMaterialAppearance({ translucent: true, material: C.Material.fromType("PolylineGlow", { color: color("#ffdf9a", 1), glowPower: 0.28 }) }) }));
+      marks.set("shade", pieces.map(piece => scene.primitives.add(piece)));
     }
     draw();
   }
@@ -202,7 +261,9 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   const handler = new C.ScreenSpaceEventHandler(scene.canvas);
   handler.setInputAction(({ position }) => {
     const hit = scene.pick(position, 12, 12);
-    onPick(typeof hit?.id === "string" ? hit.id : null);
+    if (typeof hit?.id === "string") { onPick(hit.id, null); return; }
+    const ground = camera.pickEllipsoid(position, scene.globe.ellipsoid), g = ground && C.Cartographic.fromCartesian(ground);
+    onPick(null, g ? { lat: C.Math.toDegrees(g.latitude), lon: C.Math.toDegrees(g.longitude) } : null);
   }, C.ScreenSpaceEventType.LEFT_CLICK);
   let touched = 0;
   const touch = () => { touched = performance.now(); };
@@ -219,10 +280,12 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     onFrame?.(now);
     frame = requestAnimationFrame(tick);
   }
+  // A long way is flown high, a short hop stays low.
+  const travel = (lat, lon) => { const g = camera.positionCartographic; return Math.max(g.height, 1.4 * C.Cartesian3.distance(at(C.Math.toDegrees(g.latitude), C.Math.toDegrees(g.longitude)), at(lat, lon))); };
   const overlay = new C.Cartesian2(), normal = new C.Cartesian3(), toCamera = new C.Cartesian3();
 
   return {
-    setEntities, setGps, setAurora, setSatellites, showOrbit, satellite,
+    setEntities, setGps, setAurora, setSatellites, setImagery, shade, showOrbit, satellite,
     entity: id => entities.get(id) ?? null,
     /** Move the sun, the shadow line and every satellite to this moment. */
     setTime(ms, jump = false) {
@@ -237,7 +300,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
         const done = () => { flying = false; draw(); resolve(); };
         if (!seconds) { camera.setView({ destination: at(lat, lon, height) }); done(); return; }
         flying = true;
-        camera.flyTo({ destination: at(lat, lon, height), duration: seconds, maximumHeight: Math.max(height, 11_000_000), easingFunction: C.EasingFunction.CUBIC_IN_OUT, complete: done, cancel: done });
+        camera.flyTo({ destination: at(lat, lon, height), duration: seconds, maximumHeight: Math.max(height, Math.min(11_000_000, travel(lat, lon))), easingFunction: C.EasingFunction.CUBIC_IN_OUT, complete: done, cancel: done });
       });
     },
     stopFlight() { camera.cancelFlight(); },
@@ -249,7 +312,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     },
     /** Where a place is on screen, or null when it is behind the Earth. */
     screen(lat, lon) {
-      const p = at(lat, lon, 12_000);
+      const p = at(lat, lon, 4000);
       C.Cartesian3.normalize(p, normal); C.Cartesian3.subtract(camera.positionWC, p, toCamera);
       if (C.Cartesian3.dot(normal, toCamera) <= 0) return null;
       const w = C.SceneTransforms.worldToWindowCoordinates(scene, p, overlay);

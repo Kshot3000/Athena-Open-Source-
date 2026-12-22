@@ -20,7 +20,7 @@ use std::{
 
 use serde::Serialize;
 
-use crate::tool_runner::{fetch_status_error, plan_fetch};
+use crate::tool_runner::{fetch_status_error, plan_fetch, screen_fetch_url};
 
 pub struct Feed {
     pub id: &'static str,
@@ -56,7 +56,7 @@ pub const FEEDS: [Feed; 11] = [
 /// a whole degree before it leaves the device and is never written to disk.
 pub const AIRCRAFT: &str = "aircraft";
 const AIRCRAFT_MAX: usize = 8 * MB;
-/// No feed is asked twice within this long, even after a failure.
+/// No address is asked twice within this long, even after a failure.
 const RETRY_AFTER: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Serialize)]
@@ -78,20 +78,61 @@ pub struct FeedPlan {
     pub cache: Option<String>,
 }
 
-pub fn plan(id: &str, latitude: Option<f64>, longitude: Option<f64>) -> Result<FeedPlan, String> {
-    if id == AIRCRAFT {
-        let (Some(lat), Some(lon)) = (latitude, longitude) else {
-            return Err("Athena needs a place on the globe to look for aircraft.".into());
-        };
-        if !lat.is_finite() || !lon.is_finite() || !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
-            return Err("That is not a place on the globe.".into());
+/// Questions about one place the owner picked. Never written to disk.
+const PLACE_MAX: usize = MB;
+fn point(latitude: Option<f64>, longitude: Option<f64>) -> Result<(f64, f64), String> {
+    let (Some(lat), Some(lon)) = (latitude, longitude) else {
+        return Err("Athena needs a place on the globe for this.".into());
+    };
+    if !(-90.0..=90.0).contains(&lat) || !(-180.0..=180.0).contains(&lon) {
+        return Err("That is not a place on the globe.".into());
+    }
+    Ok((lat, lon))
+}
+/// A place name the owner typed. It becomes one encoded query value on a
+/// fixed address, so it can never add a parameter or change the host.
+fn place_name(name: Option<&str>) -> Result<&str, String> {
+    let name = name.map(str::trim).filter(|n| !n.is_empty() && n.chars().count() <= 80).ok_or("Athena needs the name of a place.")?;
+    if name.chars().any(|c| c.is_control() || c == '|') { return Err("That is not a place name.".into()); }
+    screen_fetch_url(name)
+}
+fn with_query(base: &str, pairs: &[(&str, &str)]) -> Result<String, String> {
+    reqwest::Url::parse_with_params(base, pairs).map(String::from).map_err(|_| "Athena could not ask about that place.".into())
+}
+const WIKIPEDIA: &str = "https://en.wikipedia.org/w/api.php";
+
+fn place_url(id: &str, latitude: Option<f64>, longitude: Option<f64>, name: Option<&str>) -> Result<Option<String>, String> {
+    Ok(Some(match id {
+        "weather" => {
+            let (lat, lon) = point(latitude, longitude)?;
+            with_query("https://api.open-meteo.com/v1/forecast", &[("latitude", &format!("{lat:.1}")), ("longitude", &format!("{lon:.1}")),
+                ("current", "temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"), ("timezone", "auto"), ("forecast_days", "1")])?
         }
+        "nearby" => {
+            let (lat, lon) = point(latitude, longitude)?;
+            let here = format!("{lat:.2}|{lon:.2}");
+            with_query(WIKIPEDIA, &[("action", "query"), ("format", "json"), ("formatversion", "2"), ("generator", "geosearch"), ("ggscoord", &here), ("ggsradius", "10000"), ("ggslimit", "20"),
+                ("prop", "coordinates|extracts|description"), ("codistancefrompoint", &here), ("colimit", "20"), ("exintro", "1"), ("explaintext", "1"), ("exsentences", "2"), ("exlimit", "20")])?
+        }
+        "about" => with_query(WIKIPEDIA, &[("action", "query"), ("format", "json"), ("formatversion", "2"), ("redirects", "1"), ("titles", place_name(name)?),
+            ("prop", "extracts|description"), ("exintro", "1"), ("explaintext", "1"), ("exsentences", "3")])?,
+        "find" => with_query("https://geocoding-api.open-meteo.com/v1/search", &[("name", place_name(name)?), ("count", "1"), ("language", "en"), ("format", "json")])?,
+        _ => return Ok(None),
+    }))
+}
+
+pub fn plan(id: &str, latitude: Option<f64>, longitude: Option<f64>, name: Option<&str>) -> Result<FeedPlan, String> {
+    if id == AIRCRAFT {
+        let (lat, lon) = point(latitude, longitude)?;
         return Ok(FeedPlan {
             url: format!("https://api.adsb.lol/v2/lat/{}/lon/{}/dist/250", lat.round() as i32, lon.round() as i32),
             max_bytes: AIRCRAFT_MAX,
             fresh_secs: 0,
             cache: None,
         });
+    }
+    if let Some(url) = place_url(id, latitude, longitude, name)? {
+        return Ok(FeedPlan { url, max_bytes: PLACE_MAX, fresh_secs: 0, cache: None });
     }
     let feed = FEEDS.iter().find(|f| f.id == id).ok_or("Aegis refused this feed: it is not one of the World view's sources.")?;
     Ok(FeedPlan {
@@ -124,17 +165,18 @@ fn is_fresh(written: SystemTime, now: SystemTime, fresh_secs: u64) -> bool {
     now.duration_since(written).is_ok_and(|age| age.as_secs() < fresh_secs)
 }
 
-fn may_ask(id: &str) -> bool {
+fn may_ask(url: &str) -> bool {
     static LAST: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
     let Ok(mut last) = LAST.lock() else { return false };
     let last = last.get_or_insert_with(HashMap::new);
-    if last.get(id).is_some_and(|at| at.elapsed() < RETRY_AFTER) { return false; }
-    last.insert(id.to_owned(), Instant::now());
+    if last.get(url).is_some_and(|at| at.elapsed() < RETRY_AFTER) { return false; }
+    last.retain(|_, at| at.elapsed() < RETRY_AFTER);
+    last.insert(url.to_owned(), Instant::now());
     true
 }
 
-async fn download(plan: &FeedPlan) -> Result<String, String> {
-    let target = plan.url.clone();
+/// A client pinned to the public address this URL's host resolves to now.
+async fn client_for(target: String) -> Result<(reqwest::Client, reqwest::Url, String), String> {
     let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || plan_fetch(&target))
         .await.map_err(|_| "The feed was interrupted.".to_string())??;
     let client = reqwest::Client::builder()
@@ -146,6 +188,10 @@ async fn download(plan: &FeedPlan) -> Result<String, String> {
         .user_agent("Athena-Aegis/0.1")
         .build()
         .map_err(|_| "Athena could not start the feed.".to_string())?;
+    Ok((client, url, host))
+}
+
+async fn body(client: &reqwest::Client, url: reqwest::Url, host: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
     let mut response = client.get(url).send().await
         .map_err(|_| format!("{host} did not answer."))?;
     let status = response.status().as_u16();
@@ -153,19 +199,53 @@ async fn download(plan: &FeedPlan) -> Result<String, String> {
         return Err(format!("{host} answered HTTP {status}."));
     }
     let too_big = || format!("{host} sent more data than this feed allows.");
-    if response.content_length().is_some_and(|n| n > plan.max_bytes as u64) { return Err(too_big()); }
+    if response.content_length().is_some_and(|n| n > max_bytes as u64) { return Err(too_big()); }
     let mut body: Vec<u8> = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|_| format!("{host} stopped mid-answer."))? {
-        if body.len() + chunk.len() > plan.max_bytes { return Err(too_big()); }
+        if body.len() + chunk.len() > max_bytes { return Err(too_big()); }
         body.extend_from_slice(&chunk);
     }
-    let text = String::from_utf8(body).map_err(|_| format!("{host} did not send text."))?;
+    Ok(body)
+}
+
+async fn download(plan: &FeedPlan) -> Result<String, String> {
+    let (client, url, host) = client_for(plan.url.clone()).await?;
+    let text = String::from_utf8(body(&client, url, &host, plan.max_bytes).await?).map_err(|_| format!("{host} did not send text."))?;
     if text.trim().is_empty() { return Err(format!("{host} sent an empty answer.")); }
     Ok(text)
 }
 
-pub async fn read(id: &str, latitude: Option<f64>, longitude: Option<f64>, cache_dir: PathBuf) -> Result<FeedOutput, String> {
-    let plan = plan(id, latitude, longitude)?;
+/// Sentinel-2 cloudless 2016 by EOX, CC BY 4.0. Later years are licensed for
+/// non-commercial use only, so this address stays on the first one.
+const TILE_ZOOM_MAX: u32 = 14;
+fn tile_url(z: u32, x: u32, y: u32) -> Result<String, String> {
+    if z > TILE_ZOOM_MAX || x >= 1 << z || y >= 1 << z { return Err("There is no satellite picture there.".into()); }
+    Ok(format!("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"))
+}
+
+/// One picture tile as JPEG bytes.
+pub async fn tile(z: u32, x: u32, y: u32) -> Result<Vec<u8>, String> {
+    // One view needs dozens of tiles from one host, so the connection is
+    // kept, and its address is checked again every five minutes.
+    static CLIENT: Mutex<Option<(Instant, reqwest::Client)>> = Mutex::new(None);
+    let target = tile_url(z, x, y)?;
+    let kept = CLIENT.lock().ok().and_then(|c| c.as_ref().filter(|(at, _)| at.elapsed() < Duration::from_secs(300)).map(|(_, c)| c.clone()));
+    let client = match kept {
+        Some(client) => client,
+        None => {
+            let (client, _, _) = client_for(target.clone()).await?;
+            if let Ok(mut slot) = CLIENT.lock() { *slot = Some((Instant::now(), client.clone())); }
+            client
+        }
+    };
+    let url = reqwest::Url::parse(&target).map_err(|_| "There is no satellite picture there.".to_string())?;
+    let bytes = body(&client, url, "tiles.maps.eox.at", MB).await?;
+    if !bytes.starts_with(&[0xff, 0xd8, 0xff]) { return Err("tiles.maps.eox.at did not send a picture.".into()); }
+    Ok(bytes)
+}
+
+pub async fn read(id: &str, latitude: Option<f64>, longitude: Option<f64>, name: Option<&str>, cache_dir: PathBuf) -> Result<FeedOutput, String> {
+    let plan = plan(id, latitude, longitude, name)?;
     let path = plan.cache.as_ref().map(|name| cache_dir.join(name));
     let kept = path.as_deref().and_then(read_kept);
     if let Some((text, written)) = &kept {
@@ -173,7 +253,7 @@ pub async fn read(id: &str, latitude: Option<f64>, longitude: Option<f64>, cache
             return Ok(FeedOutput { text: text.clone(), fetched_at: unix_ms(*written), stale: false, note: String::new() });
         }
     }
-    let answer = if may_ask(id) { download(&plan).await } else { Err("This feed was asked a moment ago.".into()) };
+    let answer = if may_ask(&plan.url) { download(&plan).await } else { Err("This feed was asked a moment ago.".into()) };
     match (answer, kept) {
         (Ok(text), _) => {
             // The kept copy is a convenience: a full disk must not hide live data.
@@ -192,10 +272,10 @@ mod tests {
     #[test]
     fn only_listed_feeds_have_an_address() {
         for id in ["", "quakes ", "QUAKES", "https://example.com/", "../quakes", "news"] {
-            assert!(plan(id, None, None).is_err(), "{id}");
+            assert!(plan(id, None, None, None).is_err(), "{id}");
         }
         for feed in &FEEDS {
-            let plan = plan(feed.id, Some(1.0), Some(2.0)).unwrap();
+            let plan = plan(feed.id, Some(1.0), Some(2.0), None).unwrap();
             assert_eq!(plan.url, feed.url);
             assert!(plan.url.starts_with("https://"));
             assert!(plan.fresh_secs >= 30 && plan.max_bytes <= 8 * MB);
@@ -216,11 +296,11 @@ mod tests {
 
     #[test]
     fn aircraft_position_is_rounded_and_never_kept() {
-        let plan = plan(AIRCRAFT, Some(52.5163), Some(-13.3777)).unwrap();
+        let plan = plan(AIRCRAFT, Some(52.5163), Some(-13.3777), None).unwrap();
         assert_eq!(plan.url, "https://api.adsb.lol/v2/lat/53/lon/-13/dist/250");
         assert_eq!(plan.cache, None);
         for (lat, lon) in [(None, None), (Some(1.0), None), (Some(f64::NAN), Some(0.0)), (Some(91.0), Some(0.0)), (Some(0.0), Some(181.0))] {
-            assert!(super::plan(AIRCRAFT, lat, lon).is_err());
+            assert!(super::plan(AIRCRAFT, lat, lon, None).is_err());
         }
     }
 
@@ -245,5 +325,33 @@ mod tests {
         assert!(may_ask("test-feed"));
         assert!(!may_ask("test-feed"));
         assert!(may_ask("another-test-feed"));
+    }
+
+    #[test]
+    fn a_place_question_stays_on_its_own_address() {
+        let ask = |id: &str, name: Option<&str>| super::plan(id, Some(35.6812), Some(139.7671), name);
+        let host = |id: &str, name| reqwest::Url::parse(&ask(id, name).unwrap().url).unwrap().host_str().unwrap().to_owned();
+        assert_eq!(host("weather", None), "api.open-meteo.com");
+        assert_eq!(host("nearby", None), "en.wikipedia.org");
+        // Weather gets a tenth of a degree, places a hundredth.
+        assert!(ask("weather", None).unwrap().url.contains("latitude=35.7&longitude=139.8"));
+        assert!(ask("nearby", None).unwrap().url.contains("ggscoord=35.68%7C139.77"));
+        for id in ["weather", "nearby"] { assert!(super::plan(id, None, None, None).is_err()); assert!(super::plan(id, Some(f64::NAN), Some(0.0), None).is_err()); }
+        for id in ["about", "find"] {
+            let plan = ask(id, Some("Tokyo&host=evil.example#x")).unwrap();
+            assert!(plan.cache.is_none());
+            let url = reqwest::Url::parse(&plan.url).unwrap();
+            assert!(url.fragment().is_none() && url.query_pairs().any(|(_, v)| v == "Tokyo&host=evil.example#x"));
+            assert!(!url.query_pairs().any(|(k, _)| k == "host"));
+            for bad in [None, Some(""), Some("  "), Some("a|b"), Some("a\nb")] { assert!(ask(id, bad).is_err()); }
+            assert!(ask(id, Some(&"x".repeat(81))).is_err());
+        }
+    }
+
+    #[test]
+    fn a_tile_is_a_number_on_one_fixed_address() {
+        assert_eq!(tile_url(12, 3638, 1612).unwrap(), "https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/12/1612/3638.jpg");
+        assert!(tile_url(0, 0, 0).is_ok());
+        for (z, x, y) in [(0, 1, 0), (3, 0, 8), (15, 0, 0), (u32::MAX, 0, 0)] { assert!(tile_url(z, x, y).is_err()); }
     }
 }
