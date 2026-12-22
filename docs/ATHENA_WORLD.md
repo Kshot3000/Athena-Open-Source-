@@ -588,6 +588,38 @@ for this slot and answered HTTP 429 again (issue #22's
 revisit bar still unmet), and RubyGems search was probed
 and dropped (its search response carries no date field at
 all, so nothing from it can be windowed honestly).
+The twenty-seventh live collector also exists
+(RESEARCH-COLLECT-WIKIPEDIA-1, `python -m athena
+research-collect wikipedia <query>`): English Wikipedia
+articles via the keyless MediaWiki action API
+(list=search), one request per collect (verified live on
+2026-12-21: HTTP 200 keyless in 1.4–1.8 seconds, and an
+empty-match query returns an empty list); the API offers
+no date-window parameter but does offer a last_edit_desc
+sort, so the one page fetched is the most recently revised
+page, the search is pinned to the main namespace (articles
+only), srlimit is fixed at 50, and the exact window is
+re-checked client-side against each article's timestamp —
+the moment of its latest revision, named as what it is,
+not the article's creation date — with the in-window items
+sorted newest-first client-side; no second page is
+fetched, so a narrow window over one page can honestly
+yield few items; an article whose timestamp is missing or
+not a full date is skipped, because it cannot be windowed
+honestly; the item title is the article title, the item
+text is the search snippet with its HTML markup stripped
+and entities unescaped (markup is never briefed), the item
+URL is the canonical article page
+https://en.wikipedia.org/wiki/<title> built from the title
+itself, and engagement is honestly 0 because the response
+returns no engagement metric (wordcount is the article's
+size in words, not engagement, and is never presented as
+one). Docker Hub search was probed first for this slot and
+dropped (its search response carries no date field at
+all), NuGet search was dropped (its versions carry no
+published date in the search index), and PubMed eutils was
+dropped (it needs two requests per collect, breaking the
+one-request contract).
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
