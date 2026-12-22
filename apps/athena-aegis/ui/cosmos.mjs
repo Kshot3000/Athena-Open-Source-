@@ -4,6 +4,8 @@
 // Returns null where the device cannot draw it: olympus-sky.mjs then keeps its
 // own stars, over the still nebula.
 
+import { burning, kindle } from "./kindle.mjs";
+
 const STARS = Object.freeze({ disc: 26000, far: 7000 });
 const FINE = 420;           // the soft clouds are drawn this many pixels wide
 const REST = 3;               // and only on every third frame, or ninth on a slow PC: they move slowly
@@ -130,24 +132,14 @@ export function createCosmos(canvas, { stars = STARS } = {}) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" });
   if (!gl) return null;
   const build = (vertex, fragment) => {
-    const program = gl.createProgram();
-    for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
-      const shader = gl.createShader(kind);
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    gl.bindAttribLocation(program, 0, vertex === SHEET ? "corner" : "at");
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "shader");
+    const program = kindle(gl, vertex, fragment, vertex === SHEET ? "corner" : "at");
     const slots = new Map();
     return { program, at: name => { if (!slots.has(name)) slots.set(name, gl.getUniformLocation(program, name)); return slots.get(name); } };
   };
   const named = gl.getExtension("WEBGL_debug_renderer_info");
   const software = Boolean(named) && /swiftshader|llvmpipe|basic render|software/i.test(gl.getParameter(named.UNMASKED_RENDERER_WEBGL));
   const strong = Boolean(named) && /nvidia|geforce|rtx|radeon rx|radeon pro|arc\(tm\)|apple m/i.test(gl.getParameter(named.UNMASKED_RENDERER_WEBGL)) && !software;
-  let cloud, lay, star;
-  try { cloud = build(SHEET, CLOUD); lay = build(SHEET, LAY); star = build(STAR_VERTEX, STAR); } catch { return null; }
+  const cloud = build(SHEET, CLOUD), lay = build(SHEET, LAY), star = build(STAR_VERTEX, STAR);
   const points = gatherGalaxy(stars.disc, stars.far), count = points.length / 6;
   const shape = (data, parts, stride) => {
     const array = gl.createVertexArray();
@@ -162,8 +154,9 @@ export function createCosmos(canvas, { stars = STARS } = {}) {
   };
   const sheet = shape(new Float32Array([-1, -1, 3, -1, -1, 3]), [[2, 0]], 2), field = shape(points, [[3, 0], [3, 3]], 6);
   const room = { frame: gl.createFramebuffer(), picture: gl.createTexture(), width: 0, height: 0, age: 0 };
-  let lost = false;
+  let lost = false, awake = false;
   canvas.addEventListener("webglcontextlost", () => { lost = true; canvas.hidden = true; });
+  const ready = burning(gl, [cloud, lay, star].map(kit => kit.program)).then(() => { awake = true; }).catch(() => { lost = true; canvas.hidden = true; });
 
   function fit(width, height, sharpness) {
     const CLOUDS = Math.round(FINE * (sharpness < .7 ? .6 : 1)), w = CLOUDS, h = Math.max(1, Math.round(CLOUDS * height / width)), wide = Math.min(w, Math.round(w * CLOUDS / Math.max(w, h))), high = Math.min(h, CLOUDS);
@@ -177,6 +170,9 @@ export function createCosmos(canvas, { stars = STARS } = {}) {
   }
 
   return {
+    canvas,
+    /** Settles once it can be drawn, or cannot. */
+    ready,
     get lost() { return lost; },
     /** True when no graphics chip is drawing this. */
     software,
@@ -184,7 +180,7 @@ export function createCosmos(canvas, { stars = STARS } = {}) {
     strong,
     /** `x`, `y` is the heart and `reach` the galaxy's radius, all in CSS pixels. */
     draw({ width, height, x, y, reach, camera, seconds, color, level, heard, wake = 1, calm = 1, sharpness = 1, still = false }) {
-      if (lost) return;
+      if (lost || !awake) return;
       const ratio = Math.min(1.5, globalThis.devicePixelRatio || 1) * sharpness, w = Math.round(width * ratio), h = Math.round(height * ratio);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       fit(width, height, sharpness);
