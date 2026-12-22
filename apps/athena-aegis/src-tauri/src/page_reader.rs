@@ -43,6 +43,7 @@ pub async fn read_page(raw: &str) -> Result<Page, String> {
             .timeout(Duration::from_secs(20))
             .user_agent("Athena-Aegis/0.1")
             .build().map_err(|_| "Athena could not start the page read.".to_string())?;
+        crate::went_online::leaving(&url)?;
         let mut response = client.get(url.clone()).header("Accept", "text/html,text/plain;q=0.9")
             .send().await.map_err(|_| "The page did not answer.".to_string())?;
         let status = response.status().as_u16();

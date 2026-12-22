@@ -50,6 +50,7 @@
 //! Chat wiring (HARNESS-GAP-TOOLS-11) approves every write and every
 //! internet request in the UI before these runners are called.
 
+use crate::went_online;
 use serde::Serialize;
 use std::{
     fs::OpenOptions,
@@ -296,6 +297,7 @@ pub fn plan_fetch(raw: &str) -> Result<(reqwest::Url, String, SocketAddr), Strin
     if ["metadata.google.internal", "metadata", "localhost"].contains(&host.as_str()) || host.ends_with(".localhost") || host.ends_with(".local") || host.ends_with(".internal") {
         return Err("Aegis refused this fetch: that host is local or a cloud metadata endpoint.".into());
     }
+    went_online::allowed()?;
     let addrs: Vec<SocketAddr> = (host.as_str(), 443).to_socket_addrs()
         .map_err(|_| "Athena could not resolve that host.".to_string())?.collect();
     if addrs.is_empty() || !addrs.iter().all(|a| is_public_ip(a.ip())) {
@@ -335,6 +337,7 @@ pub(crate) async fn fetch_text(url: &reqwest::Url, host: &str, addr: SocketAddr,
         .user_agent(user_agent)
         .build()
         .map_err(|_| "Athena could not start the fetch.".to_string())?;
+    went_online::leaving(url)?;
     let mut response = client.get(url.clone()).send().await
         .map_err(|_| "The fetch failed or timed out.".to_string())?;
     let status = response.status();
