@@ -28,13 +28,13 @@ export function hasName(text) {
   return !!found && words(text.slice(0, found.index)).length <= 5;
 }
 
-/** "Hey Athena, what time is it?" becomes "what time is it?". */
+/** "Hey Athena, what time is it?" becomes "What time is it?". */
 export function withoutName(text) {
   const said = String(text ?? "").trim(), found = NAME.exec(said);
   if (!found) return said;
   const before = said.slice(0, found.index).trim(), after = said.slice(found.index + found[0].length).replace(/^[\s,.!?;:…-]+/, "");
   // Someone else's sentence may have ended just before her name.
-  if (GREETING.test(before) || (/[.!?…]$/.test(before) && after)) return after;
+  if (GREETING.test(before) || (/[.!?…]$/.test(before) && after)) return after.charAt(0).toUpperCase() + after.slice(1);
   return said;
 }
 

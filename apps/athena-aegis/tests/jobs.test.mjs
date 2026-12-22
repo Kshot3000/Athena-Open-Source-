@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { approvePlan, decodeJobs, encodeJobs, finishedReply, jobStatus, makeJob, parseJobRequest, parsePlan, readCites, reportDocument, reportFileName, reportMarkdown,
   searchProblem, standardPlan, statusReply, topicProblem, unmatchedFigures } from "../ui/jobs.mjs";
 import { createJobRunner, webSearchUrl, wikipediaHits } from "../ui/job-runner.mjs";
+import { busyHelpers, parseCheck, teamOf } from "../ui/job-team.mjs";
 import { pickPassages } from "../ui/document-passages.mjs";
 
 const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
@@ -15,7 +16,7 @@ test("plain requests for a long job, and the talk that is not one", () => {
     ["Can you research the best e-bikes for hills and have a report ready by 6pm?", "the best e-bikes for hills"],
     ["Athena, do a deep dive on heat pumps", "heat pumps"], ["write me a report about solar panels", "solar panels"],
     ["put together a detailed report on local AI", "local AI"], ["look into used EV batteries and report back", "used EV batteries"],
-    ["investigate mold in basements while I sleep", "mold in basements"], ["work on a week of cheap dinners in the background", "a week of cheap dinners"],
+    ["investigate mold in basements while I sleep", "mold in basements"], ["put a team on the best heat pumps", "the best heat pumps"], ["have your helpers look into quiet fans and report back", "quiet fans"], ["work on a week of cheap dinners in the background", "a week of cheap dinners"],
     ["do some research on Lisbon for me", "Lisbon"], ["/job quiet dishwashers", "quiet dishwashers"], ["research this and have it ready tonight", ""],
     ["Research black and white film photography", "black and white film photography"],
   ]) assert.equal(topic(said), want, said);
@@ -103,7 +104,7 @@ test("the owner always gets the model back, and the step is done again", async (
   assert.equal(tries, 0);
   busy(false);
   await until(() => job.state === "done");
-  assert.equal(tries, 3, "the interrupted step ran again");
+  assert.equal(tries, 4, "the interrupted step ran again, and then the check");
 });
 
 test("a job stops, goes on, and survives a restart without repeating finished work", async () => {
@@ -137,9 +138,9 @@ test("web access is checked at the start and again at every request", async () =
   setting = "ask";
   const later = runner.plan("milk", { quick: true }).job;
   hits = () => { setting = "deny"; return [{ url: "https://a.example/", title: "Milk", snippet: "Milk is white" }]; };
-  runner.approve(later.id, [{ question: "What is milk?", search: "milk" }, { question: "Is it white?", search: "white milk" }]);
+  runner.approve(later.id, [{ question: "What is milk?", search: "milk" }, { question: "Is it white?", search: "white milk" }, { question: "Is it old?", search: "old milk" }, { question: "Is it cold?", search: "cold milk" }]);
   await until(() => later.state === "done");
-  assert.deepEqual([seen.fetched.length, seen.opened.length], [1, 0]); assert.match(later.parts[1].note, /turned off/);
+  assert.deepEqual([seen.fetched.length, seen.opened.length], [3, 0], "three were out; the fourth never left"); assert.match(later.parts[3].note, /turned off/);
   assert.match(jobStatus(later), /no web pages read/);
 });
 
@@ -165,4 +166,44 @@ test("a stored job that was tampered with is left out", () => {
     assert.equal(got.jobs.length, 0); assert.match(got.problem, /left out/);
   }
   assert.match(decodeJobs("{").problem, /could not be read/);
+});
+
+test("helpers read side by side, write one at a time, and are shown doing only that", async () => {
+  let out = 0, most = 0, writing = 0, together = 0;
+  const lines = new Set();
+  const made = rig({
+    readPage: async url => { out++; most = Math.max(most, out); await new Promise(done => setTimeout(done, 8)); out--; return { title: url, text: PAGE }; },
+    hits: () => [{ url: `https://site${Math.random()}.example/`, title: "Hill test", snippet: "" }],
+    ask: async prompt => { writing++; together = Math.max(together, writing); await new Promise(done => setTimeout(done, 3)); writing--; return prompt.startsWith("You check") ? "all supported" : "It went 48 miles [1]."; },
+    changed: () => { const job = made?.runner.jobs[0]; if (job?.state !== "running") return; lines.add(busyHelpers(job));
+      for (const helper of teamOf(job)) assert.equal(helper.active, helper.name === "Themis" ? job.parts.some(p => p.state === "checking") : ["searching", "reading", "writing", "fixing"].includes(job.parts[["Clio", "Urania", "Thalia", "Erato", "Euterpe"].indexOf(helper.name)].state)); },
+  });
+  const { runner } = made, { job } = runner.plan("tea", { quick: true });
+  assert.deepEqual(teamOf(job), [], "no team before the yes");
+  runner.approve(job.id, [1, 2, 3, 4, 5].map(n => ({ question: `Question number ${n}?`, search: `tea ${n}` })));
+  assert.deepEqual(teamOf(job).map(h => h.name), ["Clio", "Urania", "Thalia", "Erato", "Euterpe", "Themis"]);
+  await until(() => job.state === "done");
+  assert.deepEqual([most, together], [3, 1]);
+  assert.ok([...lines].some(line => /and .* are reading/.test(line)), [...lines].join("\n"));
+  assert.ok([...lines].some(line => line.startsWith("Themis is checking Clio's answer")));
+  assert.deepEqual(teamOf(job), [], "the team goes home");
+});
+
+test("the checker sends an answer back once, and what still stands is marked", async () => {
+  const draft = "It went 48 miles [1]. The battery lasts ten years in the snow [1]. Riders love the seat [1].";
+  assert.deepEqual(parseCheck("- The battery lasts ten years in the snow.\nThe moon is made of cheese and wine.", draft), ["The battery lasts ten years in the snow [1]."]);
+  assert.deepEqual(parseCheck("all supported", draft), []);
+  const { runner, seen } = rig({ ask: async prompt => { seen.asked.push(prompt); return prompt.startsWith("You check") ? "The battery lasts ten years in the snow [1].\nRiders love the seat"
+    : prompt.includes("A checker found") ? "It went 48 miles [1]. Riders love the seat [1]." : prompt.startsWith("These are") ? "Short [1]." : draft; } });
+  const { job } = runner.plan("tea", { quick: true });
+  runner.approve(job.id, [{ question: "How far does it go?", search: "tea" }]);
+  await until(() => job.state === "done");
+  const [part] = job.parts;
+  assert.equal(part.text, "It went 48 miles [1]. Riders love the seat [1].");
+  assert.equal(part.sent.length, 2); assert.deepEqual(part.doubts, ["Riders love the seat [1]."]);
+  assert.match(reportMarkdown(job), /Themis found no support in the sources for: “Riders love the seat/);
+  const next = runner.plan("milk", { quick: true }).job; seen.asked.length = 0;
+  runner.approve(next.id, [{ question: "How far does it go?", search: "milk" }], { check: false });
+  await until(() => next.state === "done");
+  assert.ok(!seen.asked.some(prompt => prompt.startsWith("You check")));
 });

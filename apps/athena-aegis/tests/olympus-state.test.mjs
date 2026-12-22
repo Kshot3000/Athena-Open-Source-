@@ -54,3 +54,15 @@ test("looks ease between states and only sound states react to sound", () => {
   assert.equal(blendLook(standby, aegis, .5).ward, .5);
   for (const quiet of ["standby", "thinking", "error"]) assert.equal(CORE_LOOKS[quiet].voice, 0, quiet);
 });
+
+test("a team at work is named only while nothing else is going on", () => {
+  const ready = { model: { state: "ready" }, team: "Clio is writing" };
+  assert.deepEqual([olympusState(ready).label, olympusState(ready).detail], ["Her team is working", "Clio is writing"]);
+  assert.equal(olympusState({ ...ready, activity: "speaking" }).label, "Speaking");
+  assert.equal(olympusState({ ...ready, team: "" }).label, "Standing by");
+});
+
+test("an open microphone is named even while her team works", () => {
+  for (const team of ["", "Two helpers are reading."]) assert.match(olympusState({ model: { state: "ready" }, waking: true, team }).detail, /Say “Athena”/);
+  assert.equal(olympusState({ model: { state: "ready" } }).detail, "");
+});

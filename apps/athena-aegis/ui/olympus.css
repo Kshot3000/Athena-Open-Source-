@@ -82,6 +82,7 @@
 [data-type=app]{--icon:url("./assets/olympus/icon-app.svg")}
 [data-type=memory]{--icon:url("./assets/olympus/icon-memory.svg")}
 [data-type=photo]{--icon:url("./assets/olympus/icon-photo.svg")}
+[data-type=helper]{--icon:url("./assets/olympus/icon-helper.svg")}
 .oly-orb:is(:hover,:focus-visible,[aria-pressed=true]){z-index:200!important}
 .oly-orb:is(:hover,:focus-visible,[aria-pressed=true]) .oly-glass{opacity:1;filter:none;
  box-shadow:inset 0 0 12px var(--c),0 0 0 3px #050b14,0 0 0 4.5px var(--marble),0 0 34px var(--c),0 0 90px color-mix(in srgb,var(--c) 60%,transparent)}
@@ -94,6 +95,8 @@
 .oly-name{position:absolute;left:50%;top:calc(100% + 8px);translate:-50% 0;width:max-content;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
  font-size:15px;line-height:1.3;color:var(--marble);text-shadow:0 1px 3px #000,0 0 10px #000,0 0 18px #050b14;opacity:0;transition:opacity .3s;pointer-events:none}
 .oly-orb[data-named=true] .oly-name{opacity:calc(.35 + .65*var(--near,1))}
+/* A team at work is always named. */
+.oly-orb[data-type=helper] .oly-name{opacity:calc(.5 + .5*var(--near,1));color:#fff}
 .oly-orb[data-low=true] .oly-name{top:auto;bottom:calc(100% + 8px)}
 .oly-orb:is(:hover,:focus-visible,[aria-pressed=true]) .oly-name{opacity:1;padding:4px 10px;border-radius:8px;background:#06121ff0;max-width:260px}
 

@@ -59,6 +59,8 @@ mod speech_in;
 mod wake_word;
 mod speech_out;
 mod reminder_notice;
+#[cfg(desktop)]
+mod site_window;
 mod memory_share;
 #[cfg(target_os = "windows")]
 mod obelisk_window;
@@ -2630,6 +2632,16 @@ pub fn run() {
             memory_share::memory_share_join, memory_share::memory_share_set_notes, memory_share::memory_share_now,
             memory_share::memory_share_remove,
             reminder_notice::job_ready_notice,
+            #[cfg(desktop)]
+            site_window::site_open,
+            #[cfg(desktop)]
+            site_window::site_look,
+            #[cfg(desktop)]
+            site_window::site_act,
+            #[cfg(desktop)]
+            site_window::site_show,
+            #[cfg(desktop)]
+            site_window::site_close,
             #[cfg(target_os = "windows")]
             obelisk_window::show_obelisk_launcher,
             #[cfg(target_os = "windows")]

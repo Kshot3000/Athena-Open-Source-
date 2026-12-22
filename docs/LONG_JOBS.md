@@ -17,6 +17,7 @@ through the plan between your chats and tells you when the report is done.
   at once and does that step again later.
 - She works while the app is open. After a restart she goes on from the last
   finished question. Reports stay on this device until you delete them.
+- Each question has its own helper, and answers are checked: docs/AGENT_TEAM.md.
 - "Start without the web" writes from what the model already knows, and says so.
 
 Code: `ui/jobs.mjs` (plans, checks, report, storage), `ui/job-runner.mjs` (the

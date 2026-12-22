@@ -1,0 +1,15 @@
+Captured places for the Real places view.
+
+  garden.spz  from the scene "beetle"
+  woods.spz   from the scene "tree"
+  leaves.spz  from the scene "rock"
+
+Author: loopce. Source: https://huggingface.co/datasets/loopce/gaussiansplats
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Changes, made by apps/athena-aegis/scripts/build-places.py: each scene was
+turned upright, centred and scaled; the points that fill least of the pictures
+were left out and the rest widened slightly; view-dependent colour is not
+included; the result was saved as .spz. paths.json holds a smoothed copy of the
+camera positions that came with the scenes. The author does not endorse Athena.

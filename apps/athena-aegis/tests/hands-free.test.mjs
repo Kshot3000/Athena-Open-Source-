@@ -16,9 +16,9 @@ test("her name is found as the recognizer really writes it, near the start only"
 });
 
 test("her name is taken off a request, and nothing else is", () => {
-  assert.equal(withoutName("Hey, Athena, what time is it?"), "what time is it?");
+  assert.equal(withoutName("Hey, Athena, what time is it?"), "What time is it?");
   assert.equal(withoutName("Athena."), "");
-  assert.equal(withoutName("red tiles on the shed. Athena, stop."), "stop.");
+  assert.equal(withoutName("red tiles on the shed. Athena, stop."), "Stop.");
   for (const kept of ["Tell me about Athena.", "What does Athena mean?", "What time is it, Athena?", "What time is it?"]) assert.equal(withoutName(kept), kept);
 });
 
@@ -59,7 +59,7 @@ test("a clear name takes the floor at once, and the rest of the sentence follows
   free.sound(1); free.sound(2); await tick();
   assert.deepEqual([log, free.busy], [["keep 2000", "floor"], true]);
   await free.utterance(3);
-  assert.deepEqual([log.at(-1), free.busy], ["words:what is the weather?", false]);
+  assert.deepEqual([log.at(-1), free.busy], ["words:What is the weather?", false]);
 });
 
 test("each stretch of speech is listened to afresh", async () => {
@@ -81,7 +81,7 @@ test("an unclear name counts only when the words confirm it", async () => {
   assert.deepEqual(no.log, ["keep 2000"]);
   const yes = rig({ names: ["maybe"], hears: ["Asina, stop"] });
   yes.free.start("name"); yes.free.sound(1); await tick(); await yes.free.utterance(2);
-  assert.deepEqual(yes.log, ["keep 2000", "floor", "words:stop"]);
+  assert.deepEqual(yes.log, ["keep 2000", "floor", "words:Stop"]);
 });
 
 test("without her name, talk in the room is never even written down", async () => {
@@ -102,7 +102,7 @@ test("her own voice coming back softens her for a moment and never stops her", a
 });
 
 test("called over her voice, leftovers of her own sentence are not a request", async () => {
-  for (const [heard, asked] of [["the", ""], ["water the garden", ""], ["Athena, stop", "stop"], ["Tina stop", "stop"], ["Athena, when is it due?", "when is it due?"]]) {
+  for (const [heard, asked] of [["the", ""], ["water the garden", ""], ["Athena, stop", "Stop"], ["Tina stop", "stop"], ["Athena, when is it due?", "When is it due?"]]) {
     const { log, free } = rig({ says: "water the garden", hears: [heard], names: ["sure"] });
     free.start("over"); free.sound(1); await tick(); await free.utterance(2);
     assert.equal(log.at(-1), `words:${asked}`);
@@ -132,7 +132,7 @@ test("speech that starts while the last is being judged is its own turn", async 
   answer("Athena, old words"); await first;
   assert.deepEqual(log, ["floor"], "the first one no longer has a say");
   await free.utterance("two");
-  assert.deepEqual(log, ["floor", "hello there"]);
+  assert.deepEqual(log, ["floor", "Hello there"]);
 });
 
 test("stopping while words are worked out drops them; a failure is reported", async () => {
