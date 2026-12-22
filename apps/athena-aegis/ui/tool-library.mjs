@@ -86,6 +86,12 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-chess"
   },
   {
+    "name": "Your PC",
+    "description": "Find a file, tidy a folder or open an app. She asks first",
+    "target": "nav-pc",
+    "platform": "windows"
+  },
+  {
     "name": "Solar system",
     "description": "Fly to the planets and moons where they are right now",
     "target": "nav-solar"
@@ -183,7 +189,7 @@ export const READY_TOOLS = Object.freeze([
 ].map(Object.freeze));
 
 export function availableTools(native,platform){
-  return READY_TOOLS.filter(tool=>!tool.runner || (native && (!tool.scope || platform==="windows")));
+  return READY_TOOLS.filter(tool=>(!tool.platform || (native && platform===tool.platform)) && (!tool.runner || (native && (!tool.scope || platform==="windows"))));
 }
 export const PLANNED_TOOLS = Object.freeze([
   {
