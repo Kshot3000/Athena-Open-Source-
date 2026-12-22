@@ -54,6 +54,9 @@ test("headlines are placed by whole, case-matched country names", () => {
 test("every country has a centre on the globe, and lines split into coast and border", () => {
   const near = (name, lat, lon) => { const c = centres.get(name); assert.ok(Math.abs(c.lat - lat) < 6 && Math.abs(c.lon - lon) < 8, `${name} ${c.lat},${c.lon}`); };
   near("Japan", 36, 138); near("Brazil", -10, -53); near("Australia", -25, 134); near("France", 46, 2);
+  // Both cross 180 degrees, where a careless average lands on the wrong side of the world.
+  near("Russia", 62, 97); near("Fiji", -17.5, 178);
+  assert.ok(centres.get("Antarctica").lat < -75 && centres.get("Antarctica").span > 60);
   for (const [name, c] of centres) assert.ok(Math.abs(c.lat) <= 90 && Math.abs(c.lon) <= 180, name);
   const { coast, border } = outlines(atlas);
   assert.ok(coast.length > 1000 && border.length > 300);
