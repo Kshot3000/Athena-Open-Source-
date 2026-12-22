@@ -20,7 +20,9 @@ owner's request to make it the most impressive screen there is):
   pointer, she blinks, and her lips move only with the voice that is really
   playing. Her face is the owner's choice of 2026-12-22,
   "Blue light": her own painting, every line of it kept, in one blue light
-  with gold in the seams. The finer picture of her head is
+  with gold in the seams. The same day he asked for her head to be
+  "holographic like her body", so it is clear where the painting is dark, with
+  lines of light and stars in it. The finer picture of her head is
   `athena-face.webp` (`release/derive_athena_face.py`). Whatever her state,
   she stays blue: a state colours the light around her, never her skin. Two
   redrawn, smoother faces were rejected, so show him pictures before changing
