@@ -255,7 +255,7 @@ test("a first-message title never cuts half a character before the ellipsis", ()
   // uses the one helper instead of slicing code units itself.
   assert.equal(store.conversationTitle("Plan   the\nlaunch"), "Plan the launch");
   assert.equal(store.conversationTitle("x".repeat(39)), "x".repeat(38) + "…");
-  assert.equal((appJs.match(/conversationTitle\(content\)/g) || []).length, 4);
+  assert.equal((appJs.match(/conversationTitle\(content\)/g) || []).length, 5);
   assert.ok(!appJs.includes("slice(0,38)"));
 });
 
@@ -333,7 +333,7 @@ test("the Athena system prompt carries her voice guide and stays honest about to
 });
 
 test("app wiring: memory commands bypass Qwen, replies are labelled, storage label is live", () => {
-  assert.match(appJs, /const memoryCommand=parseMemoryCommand\(content\);\n\s*if\(memoryCommand\)/);
+  assert.match(appJs, /const memoryCommand=!task&&parseMemoryCommand\(content\);\n\s*if\(memoryCommand\)/);
   assert.ok(appJs.indexOf("parseMemoryCommand(content)") < appJs.indexOf('if(state.model.state!=="ready"){\n    if(modelLoading()'),
     "memory works before the model has loaded");
   assert.match(appJs, /Memory · on this device/);
