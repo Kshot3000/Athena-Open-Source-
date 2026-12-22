@@ -41,7 +41,7 @@ import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
-import { noticeSchedule, noticeHint, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
+import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
@@ -173,7 +173,7 @@ const state = {
   declinedProposals:new Set(),
   reminders:initialReminders.reminders,
   tasks:initialTasks.tasks,
-  reminderNotices:loadNoticeSetting(),noticesScheduled:null,noticesPermission:null,
+  reminderNotices:loadNoticeSetting(),noticesScheduled:null,noticesPermission:null,noticesClosed:false,
   keepConversations:keepConversationsEnabled(),
   historyProblem:null,
   // Chats too large to save at all, and the ones the owner chose to
@@ -1945,25 +1945,27 @@ const share=createMemoryShare({
 });
 function persistReminders(){
   if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
-  syncReminderNotices();
+  const synced=syncReminderNotices();
   renderMemory();renderGreeting();
+  return synced;
 }
 // ATHENA-NOTICE-1: hand the native side the schedule of open reminders
-// when the owner opted in; an empty list cancels any pending notice.
+// while the switch is on; an empty list cancels any pending notice.
 function syncReminderNotices(){
-  if(!nativeAvailable())return;
+  if(!nativeAvailable())return Promise.resolve();
   const notices=noticeSchedule(state.reminders,{enabled:state.reminderNotices,now:new Date()});
   // The opt-in is recorded natively first: the schedule command alone
   // never turns notices on.
-  setReminderNoticesEnabled(state.reminderNotices)
+  return setReminderNoticesEnabled(state.reminderNotices)
     .then(()=>scheduleReminderNotices(notices))
-    .then(outcome=>{state.noticesScheduled=state.reminderNotices&&outcome?outcome.scheduled:null;state.noticesPermission=state.reminderNotices&&outcome?outcome.permission:null;renderNoticeHint();})
-    .catch(()=>{state.noticesScheduled=null;state.noticesPermission=null;if(state.reminderNotices)info("Athena could not schedule system notifications. Reminders still appear in the chat.");});
+    .then(outcome=>{state.noticesScheduled=state.reminderNotices&&outcome?outcome.scheduled:null;state.noticesPermission=state.reminderNotices&&outcome?outcome.permission:null;state.noticesClosed=!!(state.reminderNotices&&outcome?.whenClosed);renderNoticeHint();})
+    .catch(()=>{state.noticesScheduled=null;state.noticesPermission=null;state.noticesClosed=false;if(state.reminderNotices)info("Athena could not schedule system notifications. Reminders still appear in the chat.");});
 }
+const reminderReach=()=>whenLabel({enabled:state.reminderNotices,permission:state.noticesPermission,whenClosed:state.noticesClosed});
 function renderNoticeHint(){
   $("reminder-notices").checked=state.reminderNotices;
   $("reminder-notices").disabled=!nativeAvailable();
-  $("reminder-notices-hint").textContent=noticeHint({enabled:state.reminderNotices,native:nativeAvailable(),scheduled:state.noticesScheduled,permission:state.noticesPermission});
+  $("reminder-notices-hint").textContent=noticeHint({enabled:state.reminderNotices,native:nativeAvailable(),scheduled:state.noticesScheduled,permission:state.noticesPermission,whenClosed:state.noticesClosed});
 }
 // COMPOSER-DRAFT-PERSIST-1: the composer is the live draft. Every code
 // path that changes it (typing, suggestions, dialogs, the clear button)
@@ -2094,10 +2096,10 @@ function handleQuickRequest({answer,source="exact"},content,t,options={}){
 // ATHENA-PROACTIVE-1: reminder commands are answered by the app's own
 // reminder store with the exact time it understood, never by Qwen.
 function handleReminderCommand(command,content,t,options={}){
-  const mode="athena",now=new Date();
+  const mode="athena",now=new Date(),reach=reminderReach();
   let reply;
   if(command.action==="set"){
-    const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now});
+    const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach});
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
     state.reminders=plan.reminders;reply=plan.reply;
   }else if(command.action==="cancel"){
@@ -2111,7 +2113,13 @@ function handleReminderCommand(command,content,t,options={}){
   t.messages.push(message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
-  persistReminders();persistConversations();
+  // The first one may bring up the phone's own question about notices: put
+  // right what she said once it is answered.
+  void persistReminders().then(()=>{
+    if(command.action!=="set"||reminderReach()===reach)return;
+    message.content=message.content.replace(reach,reminderReach());persistConversations();renderAll();
+  });
+  persistConversations();
   if(state.voice.autoSpeak||talking()) startSpeechStream(message);
   renderAll();scrollToLatest();
 }
