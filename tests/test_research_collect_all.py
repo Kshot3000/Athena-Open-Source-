@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-each of the twenty-four collectors, exactly one request each), the
+each of the twenty-six collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -118,6 +118,11 @@ CIO = json.dumps({"crates": [
     {"name": "athena-core", "updated_at": "2026-12-20T10:00:00Z",
      "downloads": 1234, "description": "A crate.",
      "repository": "https://example.org/never-read"}]})
+MVN = json.dumps({"response": {"numFound": 1, "docs": [
+    {"id": "com.example:athena-core", "g": "com.example",
+     "a": "athena-core", "latestVersion": "1.0.0",
+     "timestamp": 1797760800000, "versionCount": 3,
+     "text": ["never-briefed"], "ec": [".jar"]}]}})
 NPM = json.dumps({"total": 1, "objects": [
     {"package": {"name": "athena-core",
                  "date": "2026-12-20T10:00:00.000Z",
@@ -163,7 +168,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "gitlab": GL, "inspire": IN, "clinicaltrials": CT,
             "federalregister": FR, "dryad": DR, "applepodcasts": AP,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
-            "npm": NPM}
+            "npm": NPM, "maven": MVN}
 
 
 def good_fetchers(calls):
@@ -192,10 +197,10 @@ class TestCollectAll(unittest.TestCase):
              "Europe PMC", "Federal Register", "GitHub",
              "GitLab", "HAL",
              "Hacker News", "Hugging Face", "INSPIRE",
-             "Internet Archive", "NASA Images",
+             "Internet Archive", "Maven Central", "NASA Images",
              "OpenAIRE", "PLOS", "Polymarket", "Spaceflight News",
              "Stack Overflow", "Zenodo", "arXiv", "crates.io", "npm"])
-        self.assertEqual(len(items), 25)
+        self.assertEqual(len(items), 26)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -207,7 +212,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 24)
+        self.assertEqual(len(items), 25)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -216,7 +221,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 24)
+        self.assertEqual(len(items), 25)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -232,7 +237,7 @@ class TestCollectAll(unittest.TestCase):
                      "INSPIRE", "ClinicalTrials.gov",
                      "Federal Register", "Dryad", "Apple Podcasts",
                      "Spaceflight News", "NASA Images", "crates.io",
-                     "npm"):
+                     "npm", "Maven Central"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)

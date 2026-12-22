@@ -278,6 +278,24 @@ bar still unmet), and openFDA was probed and dropped (its
 drug-event search answered 404 no-matches for a plain
 date-range query).
 
+RESEARCH-COLLECT-MAVEN-1 adds the twenty-sixth: Maven
+Central artifact search, at the end of this module under
+the same contract, with the differences stated plainly in
+its section note — the API offers no date-window or
+date-sort parameter, so the window is re-checked
+client-side on each artifact's ``timestamp`` (the moment
+its latest version was published, named as what it is)
+and the in-window items are sorted newest-first
+client-side, the response carries no description, so the
+item text is honestly empty, and it returns no download
+or engagement metric, so engagement is honestly 0. The
+detail URL is built only from validated group/artifact
+ids. GDELT was re-probed first for this slot and answered
+HTTP 429 again (2026-12-21, issue #22's revisit bar still
+unmet), and RubyGems search was probed and dropped (its
+search response carries no date field at all, so nothing
+from it can be windowed honestly).
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -402,6 +420,10 @@ __all__ = [
     "npm_search_url",
     "parse_npm_items",
     "collect_npm",
+    "MVN_SOURCE",
+    "maven_search_url",
+    "parse_maven_items",
+    "collect_maven",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -4262,10 +4284,164 @@ def collect_npm(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-MAVEN-1: the Maven Central collector ----
+#
+# The Maven Central search API (search.maven.org Solr search)
+# is keyless (verified live 2026-12-21: HTTP 200 in about a
+# second for a plain search, and an empty-match query returns
+# an empty ``docs`` list). The honest shape of this source:
+#
+# - the item date is the UTC calendar date of the artifact's
+#   ``timestamp`` — epoch milliseconds of the moment the
+#   artifact's latest version was published, named as what
+#   it is. An artifact whose timestamp is missing, not an
+#   integer count, or not positive is skipped: it cannot be
+#   windowed honestly,
+# - the API offers no date-window or date-sort parameter:
+#   results arrive in relevance order, so the exact window
+#   is re-checked client-side and the in-window items are
+#   sorted newest-first client-side. ``rows`` is fixed at
+#   200 (verified live 2026-12-21: a rows=200 request
+#   returns 200 docs), and no second page is fetched: one
+#   relevance page is the slice this source honestly
+#   offers, so a narrow window can honestly yield few
+#   items,
+# - the item title is the artifact id ``<group>:<artifact>``;
+#   an item with no group or artifact id is skipped. The
+#   item text is honestly empty: the search response
+#   carries no description (its ``text`` field is a token
+#   list of file names, not prose, and is never briefed),
+# - the item URL is the human detail page
+#   ``https://central.sonatype.com/artifact/<group>/<artifact>``
+#   built only from ids that match the Maven id rule (a
+#   letter or digit, then letters / digits / ``.`` / ``-``
+#   / ``_``); an item whose ids fail that rule is skipped,
+#   because it has no honest link — a URL is never
+#   invented,
+# - engagement is honestly 0: the response returns no
+#   download or engagement metric (``versionCount`` counts
+#   published versions, not engagement, and is never
+#   presented as one),
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+MVN_SOURCE = "Maven Central"
+_MVN_SEARCH = "https://search.maven.org/solrsearch/select"
+_MVN_PAGE_SIZE = 200
+_MVN_LIMIT_MAX = 50
+_MVN_DETAIL = "https://central.sonatype.com/artifact/"
+_MVN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def maven_search_url(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50) -> str:
+    """The Maven Central search URL for ``query``. The API
+    offers no date-window or date-sort parameter, so the
+    URL carries only the query text, the fixed page size
+    of 200 and the JSON response flag; ``collect_maven``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) client-side on each artifact's
+    ``timestamp`` and sorts newest-first client-side.
+    ``limit`` is the client-side take after that sort, not
+    a page size (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _MVN_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_MVN_LIMIT_MAX}: {limit!r}")
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "rows": str(_MVN_PAGE_SIZE),
+        "wt": "json",
+    })
+    return f"{_MVN_SEARCH}?{params}"
+
+
+def parse_maven_items(text: str) -> list:
+    """Maven Central search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``text`` and ``ec`` token
+    lists and the ``versionCount`` field are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Maven Central response is not JSON: {e}") \
+            from None
+    response = data.get("response") if isinstance(data, dict) else None
+    rows = response.get("docs") if isinstance(response, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("Maven Central response holds no 'docs' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        group = str(row.get("g") or "").strip()
+        artifact = str(row.get("a") or "").strip()
+        if not _MVN_ID.match(group) or not _MVN_ID.match(artifact):
+            continue  # no honest detail link without valid ids
+        stamp_ms = row.get("timestamp")
+        if isinstance(stamp_ms, bool) or not isinstance(stamp_ms, int) \
+                or stamp_ms <= 0:
+            continue  # undated: cannot window honestly
+        try:
+            day = datetime.fromtimestamp(
+                stamp_ms / 1000, tz=timezone.utc).date()
+        except (OverflowError, OSError, ValueError):
+            continue  # out-of-range stamp: cannot window honestly
+        items.append({
+            "source": MVN_SOURCE,
+            "date": day.isoformat(),
+            "title": f"{group}:{artifact}",
+            "text": "",
+            "url": _MVN_DETAIL + urllib.parse.quote(
+                group, safe="._-") + "/" + urllib.parse.quote(
+                    artifact, safe="._-"),
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_maven(query: str, days: int = 30,
+                  reference: date | None = None,
+                  limit: int = 50,
+                  fetcher=None) -> list:
+    """Collect Maven Central artifacts for ``query``: the
+    search returns one relevance-ordered page,
+    ``collect_maven`` re-checks the exact ``days`` days up
+    to ``reference`` (inclusive) on each artifact's
+    latest-version ``timestamp`` date, sorts newest-first
+    client-side and caps at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = maven_search_url(query, days=days,
+                           reference=reference,
+                           limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Maven Central fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_maven_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-five separate runs. ``collect_all`` runs each collector
+# not twenty-six separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -4286,7 +4462,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "huggingface", "zenodo", "doaj", "internetarchive",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
-            "spaceflightnews", "nasaimages", "crates", "npm")
+            "spaceflightnews", "nasaimages", "crates", "npm", "maven")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -4314,6 +4490,7 @@ _COLLECTORS = {
     "nasaimages": (NI_SOURCE, collect_nasaimages),
     "crates": (CIO_SOURCE, collect_crates),
     "npm": (NPM_SOURCE, collect_npm),
+    "maven": (MVN_SOURCE, collect_maven),
 }
 
 

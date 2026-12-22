@@ -556,6 +556,38 @@ at all: those records carry personal email addresses,
 which never enter Athena. GDELT was re-probed first for
 this slot too and answered HTTP 429 again (issue #22's
 revisit bar still unmet).
+The twenty-sixth live collector also exists
+(RESEARCH-COLLECT-MAVEN-1, `python -m athena
+research-collect maven <query>`): Maven Central artifacts
+via the keyless search.maven.org Solr search API, one
+request per collect (verified live on 2026-12-21: HTTP
+200 keyless in about a second, and an empty-match query
+returns an empty list); the API offers no date-window or
+date-sort parameter, so results arrive in relevance order
+and the exact window is re-checked client-side against
+each artifact's timestamp — the moment its latest version
+was published, named as what it is — with the in-window
+items sorted newest-first client-side; rows is fixed at
+200 (verified live), and no second page is fetched, so a
+narrow window over one relevance page can honestly yield
+few items; an item whose timestamp is missing or not a
+positive integer count is skipped, because it cannot be
+windowed honestly; the item title is the artifact id
+<group>:<artifact>, the item text is honestly empty
+because the search response carries no description (its
+text field is a token list of file names, never briefed),
+the item URL is the human detail page
+https://central.sonatype.com/artifact/<group>/<artifact>
+built only from ids matching the Maven id rule (an item
+whose ids fail the rule is skipped, because it has no
+honest link), and engagement is honestly 0 because the
+response returns no download or engagement metric
+(versionCount counts published versions, not engagement,
+and is never presented as one). GDELT was re-probed first
+for this slot and answered HTTP 429 again (issue #22's
+revisit bar still unmet), and RubyGems search was probed
+and dropped (its search response carries no date field at
+all, so nothing from it can be windowed honestly).
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
