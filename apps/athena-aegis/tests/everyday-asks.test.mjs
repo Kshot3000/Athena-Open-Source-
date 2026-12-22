@@ -23,6 +23,8 @@ test("everyday wording becomes the plain request a view knows", () => {
     "what does the spine look like": "show me the human spine",
     "show me the bones in my hand": "show me the human hand",
     "come out of the screen": "show yourself in my room",
+    "what would you look like standing in my kitchen": "show yourself in my kitchen",
+    "I wish I could be in a forest right now": "walk me through the forest",
     "I'm so stressed, help me calm down": "breathe with me",
     "let me walk around a garden": "walk me through the garden",
   })) assert.equal(plainView(ask), want);

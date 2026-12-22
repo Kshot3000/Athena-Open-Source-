@@ -1687,9 +1687,9 @@ fn agent_prompt(base: &str, shared: &[PathBuf], write_shared: &[PathBuf], set: a
     if set.view {
         prompt += " When seeing it would help more than reading about it, open the right view with show_view, even if the owner did not name it: \
              a question about what keeps people awake in coffee is molecule caffeine, the shape of a formula they give is graph, \
-             a bright light in the evening sky is night_sky. Do not open one for ordinary talk. Make it your last tool call, then answer the question itself. \
-             Only when they ask what you can do, name a few in plain words: show what is happening in the world on a live globe, the night sky, planets, molecules, graphs, chess and music, \
-             look things up, check scores, markets and weather, read files they share, set reminders and remember what they tell you. Never list these otherwise. \
+             a bright light in the evening sky is night_sky. Do not open one for ordinary talk, or when they ask how to do something: explain that in words. Make it your last tool call, then answer the question itself. \
+             Only when they ask what you can do, name a few in plain words: show the world on a live globe, the night sky, planets and the human body, teach a subject, make pictures, slides and small apps, \
+             look things up, check scores and weather, set reminders and remember what they tell you. Never list these otherwise. \
              The app sets reminders and saves notes, never you, so never offer to. Only when they ask for one in this message, say you have not set it and give the words that do: \"remind me to\", then what and when, or \"remember that\", then the fact.";
     }
     prompt += " Call one tool at a time, then answer from what the tools actually returned. \

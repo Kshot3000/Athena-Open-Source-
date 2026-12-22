@@ -422,7 +422,7 @@ chat | how much water should I drink
 water/chat | I can't sleep
 water | show me something calming to look at
 places | I wish I could be in a forest right now
-places | show me somewhere peaceful to walk
+places/chat | show me somewhere peaceful to walk
 room | what would you look like standing in my kitchen
 chat | how do I ask my boss for a raise
 chat | what makes a meeting productive

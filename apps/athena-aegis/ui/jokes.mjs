@@ -41,9 +41,12 @@ export const FACTS = Object.freeze([
 /** What the app does with the owner's words, said the same way every time. */
 const ABOUT_APP = [
   [/^(?:is|are) (?:my|our|this|these|the) (?:data|chats?|conversations?|messages?|information|stuff|info)(?: (?:kept|really|still))? (?:private|safe|secure|confidential)(?: (?:here|with you))?$|^(?:do|does|will|can) (?:you|athena|this app|anyone) (?:share|sell|send|see|read|upload) (?:my|our) (?:data|chats?|conversations?|messages?|information|info)(?: .{1,30})?$|^where (?:is|are) my (?:data|chats?|conversations?|messages?) (?:stored|kept|saved)$/i,
-    "Your chats, notes and reminders stay on this device unless you link another one of your own, and I do my thinking here too. When I look something up online, only the words of that search or the page I open go out. The Privacy page lists every site, and telling me to go offline stops it all."],
+    "Your chats, notes and reminders stay on this device unless you link another one of your own, and I do my thinking here too. When I look something up online, only the words of that search or the page I open go out. A service you connect yourself gets what the job you give it needs. The Privacy page lists every site, and telling me to go offline stops it all."],
   [/^(?:are you|do you) (?:always )?(?:listening|listen|recording|record)(?: to)?(?: (?:me|us|everything|everything i say))?(?: (?:all the time|always|right now|now|24\/7))?$|^can you (?:always )?hear me(?: all the time)?$/i,
     "I hear you only while listening is switched on, and the screen shows it when it is. What you say is turned into words on this device."],
+  // The model's own list was always the oldest few of these.
+  [/^(?:what (?:all )?can you do(?: for me)?|what (?:things |else )?(?:can|do) you (?:help(?: me)? with|do)|what are you (?:able to do|capable of)|what are your (?:abilities|features|skills)|how can you help(?: me)?|show me what you can do)$/i,
+    "I can talk things through, look things up, and keep your reminders, calendar and notes. I can make pictures, slides, documents and small apps, teach you a subject, take notes in a meeting, and translate between two people. I can also show you the world as it is now, the night sky, the planets, the human body and real places to walk through. Try \"teach me about volcanoes\", \"what's happening in the world\" or \"make me a budget spreadsheet\"."],
 ];
 export function aboutApp(text) {
   const ask = String(text ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/^(?:(?:hey|ok|okay)[, ]+)?athena[,:]? +/i, "").replace(/[?.!\s]+$/, "");
@@ -53,7 +56,7 @@ let last = -1, lastFact = -1;
 /** { joke } for "tell me a joke" and "another one, a joke"; else null. */
 export function parseJokeRequest(text) {
   const ask = String(text ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "");
-  return /^(?:(?:hey|ok|okay)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:tell|give) (?:me|us) |do you (?:know|have) |got |say )?(?:a|an|any|another|one more|some)(?: (?:good|funny|quick|short|clean|silly|new|other))* jokes?(?: please| for me)?$/i.test(ask) || /^(?:make me laugh|tell me something funny)$/i.test(ask) ? { joke: true } : null;
+  return /^(?:(?:hey|ok|okay)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:tell|give|teach) (?:me|us) |do you (?:know|have) |got |say )?(?:a|an|any|another|one more|some)(?: (?:good|funny|quick|short|clean|silly|new|other))* jokes?(?: please| for me)?$/i.test(ask) || /^(?:make me laugh|tell me something funny)$/i.test(ask) ? { joke: true } : null;
 }
 /** Never the same one twice in a row, and all of them before any repeats. */
 export function nextJoke(random = Math.random) {
@@ -62,7 +65,7 @@ export function nextJoke(random = Math.random) {
 }
 export function parseFactRequest(text) {
   const ask = String(text ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "");
-  return /^(?:(?:hey|ok|okay)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:tell|give) (?:me|us) |do you (?:know|have) )?(?:a|an|any|another|one more|some)(?: (?:good|other|new))* (?:fun|interesting|random|cool) facts?$|^tell me something interesting$/i.test(ask) ? { fact: true } : null;
+  return /^(?:(?:hey|ok|okay)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please )?(?:(?:tell|give) (?:me|us) |do you (?:know|have) )?(?:a|an|any|another|one more|some)(?: (?:good|other|new))* (?:fun|interesting|random|cool) facts?$|^(?:tell|teach) (?:me|us) something (?:interesting|new|cool|fun)$/i.test(ask) ? { fact: true } : null;
 }
 export function nextFact(random = Math.random) {
   lastFact = lastFact < 0 ? Math.floor(random() * FACTS.length) : (lastFact + 1) % FACTS.length;

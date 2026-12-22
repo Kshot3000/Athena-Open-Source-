@@ -60,3 +60,6 @@ test("a short name finds that part, not one with the same letters inside it", ()
   assert.equal(findInBody(body, "ear", { loose: true }).name, "External ear");
   for (const [ask, name] of [["intestines", "Small intestine"], ["knee", "Patella"], ["arm", "Humerus"]]) assert.equal(findInBody(body, ask, { loose: true }).name, name);
 });
+test("the chest is its organs when the body is meant", () => {
+  assert.deepEqual(parseBodyRequest("/body chest"), { look: "organs" }); assert.equal(parseBodyRequest("show me the chest"), null);
+});

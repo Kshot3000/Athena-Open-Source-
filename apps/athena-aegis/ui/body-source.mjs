@@ -116,10 +116,10 @@ export function sizeOf(body, items) {
 }
 export const layName = part => LAY[sideless(part.key)] ?? "";
 
-const LOOK_WORDS = [["bones", /^(?:skeleton|bones|skeletal system)$/], ["muscles", /^(?:muscles|muscular system|muscle system)$/], ["vessels", /^(?:blood vessels|veins and arteries|arteries and veins|arteries|veins|circulatory system|cardiovascular system|blood system)$/], ["nerves", /^(?:nerves|nervous system|brain and nerves)$/], ["organs", /^(?:organs|internal organs|digestive system|insides)$/], ["whole", /^(?:body|anatomy|whole body|body parts|body in 3d)$/]];
+const LOOK_WORDS = [["bones", /^(?:skeleton|bones|skeletal system)$/], ["muscles", /^(?:muscles|muscular system|muscle system)$/], ["vessels", /^(?:blood vessels|veins and arteries|arteries and veins|arteries|veins|circulatory system|cardiovascular system|blood system)$/], ["nerves", /^(?:nerves|nervous system|brain and nerves)$/], ["organs", /^(?:organs|internal organs|digestive system|insides|chest|belly|abdomen|torso)$/], ["whole", /^(?:body|anatomy|whole body|body parts|body in 3d)$/]];
 const lookFor = name => LOOK_WORDS.find(([, words]) => words.test(name))?.[0];
 // Words with an everyday meaning too: these need "human", or /body.
-const DOUBLE = new Set(["wrist", "ankle", "tongue", "teeth", "tooth", "calf", "calves", "eye", "eyes", "traps", "bowel", "veins", "organs", "insides", "bladder", "airways", "colon"]);
+const DOUBLE = new Set(["wrist", "ankle", "tongue", "teeth", "tooth", "calf", "calves", "eye", "eyes", "traps", "bowel", "veins", "organs", "insides", "chest", "belly", "torso", "bladder", "airways", "colon"]);
 /** { look } for the whole body, { stop } for a thing in it, { name } for a
  * name to look up, or null when it is not about the body. */
 export function parseBodyRequest(content) {

@@ -30,9 +30,10 @@ const ASKS = [
   say(`how (?:far(?: away)?|distant) (?:is|are) (?:planet )?${PLANET}(?: away)?(?: from (?:here|us|earth|the earth))?${WHEN}`, m => `take me to ${m[1]}`),
   // Real places, the body, a room, physics, water
   say("(?:show me|take me to|let me (?:see|visit|explore)) (?:a |some )?(?:real )?places? (?:that )?(?:i|we) can (?:walk|look|move) (?:around|through|about)(?: in)?|(?:let me |let's |i want to )(?:walk|look) around (?:somewhere|a place|someplace)(?: real)?", () => "show me a real place"),
-  say("(?:let me|let's|i want to|i'd like to) (?:walk|go for a walk|take a walk|wander) (?:around|through|in) (?:a |the |some )?(garden|woods|forest|trees|autumn leaves|fall leaves)", m => `walk me through the ${m[1]}`),
+  say("(?:let me|let's|i want to|i'd like to) (?:walk|go for a walk|take a walk|wander) (?:around|through|in) (?:a |the |some )?(garden|woods|forest|trees|autumn leaves|fall leaves)|i (?:wish i (?:could be|was|were)|want to be|wish we were) (?:in|walking (?:in|through)) (?:a |the |some )?(garden|woods|forest)(?: right now| now| today)?", m => `walk me through the ${m[1] ?? m[2]}`),
   say(`(?:what (?:does|do) (?:the |a |my )?(?:human )?${BODY}(?: really)? look like(?: inside)?|(?:show me|let me see|see) (?:the |all the )?(?:bones|parts|muscles|tendons|nerves) (?:in|of|inside) (?:the |a |my )?(?:human )?${BODY})`, m => `show me the human ${m[1] ?? m[2]}`),
   say("(?:i want to|i'd like to|can i|let me) (?:see|meet) you in (?:augmented reality|ar|real life|person)|(?:come|step|get|jump) out of (?:the|my|that) (?:screen|computer|phone)|(?:come|step) into (?:the real world|real life)", () => "show yourself in my room"),
+  say("what (?:would|do) you look like(?: (?:standing|if you (?:stood|were)))? ((?:in|on) (?:my|the|our) [\\w ]{3,20})", m => `show yourself ${m[1]}`),
   say("what (?:would|does) (?:falling|it be like to fall|dropping (?:something|a ball)) on (the moon|mars|jupiter|earth) (?:look|be|feel) ?(?:like)?|how (?:do|would) things fall on (the moon|mars|jupiter|earth)", m => `drop a ball on ${m[1] ?? m[2]}`),
   say("(?:i(?:'m| am) (?:so |very |really |feeling )*(?:stressed|anxious|tense|nervous|overwhelmed)|i need to (?:calm down|relax))(?: out)?[,.!]? (?:and |so |please )*(?:breathe with me|help me (?:breathe|relax|calm down)|let's breathe)", () => "breathe with me"),
   // World
