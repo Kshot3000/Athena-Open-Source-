@@ -76,6 +76,8 @@ export function parseConnectionRequest(content, connections = []) {
   if (!whole || whole.length > CONNECT_LIMITS.task) return null;
   const text = flat(whole);
   if (/^(?:open|show(?: me)?|manage) (?:my |the |your )?connections[.!]?$/i.test(text) || /^\/connections$/i.test(text)) return Object.freeze({ action: "open" });
+  // Asking to link a well-known service, or what is linked, opens the page where that is done.
+  if (/^(?:(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?(?:connect|hook up|link|set up|add)(?: yourself| me)?(?: to| with)? (?:my |the |our )?(?:git ?hub|git ?lab|notion|slack|google drive|trello|jira|linear|asana|todoist|dropbox|figma|discord|obsidian|airtable)(?: account| workspace)?(?: to (?:you|athena))?|what (?:are you|is athena) (?:connected|linked|hooked up) to|what(?:'s| is) connected(?: to you)?)[.!?]*$/i.test(text)) return Object.freeze({ action: "open" });
   if (/^(?:how|why|what) (?:do|does|did|is|are|can) (?:i|you|it|the)\b.*\b(?:work|connect|mean)\b/i.test(text)) return null;
   for (const connection of [...connections].sort((a, b) => b.name.length - a.name.length)) {
     const name = `(?:my |our |the )?${escape(connection.name).replace(/\\? /g, "\\s+")}`;

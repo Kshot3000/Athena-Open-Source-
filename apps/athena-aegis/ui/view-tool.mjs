@@ -59,7 +59,7 @@ const WHOLE_SYSTEM = /^(?:the |our )?(?:whole |entire )?(?:solar system|planets)
 function solarRequest(subject) {
   if (WHOLE_SYSTEM.test(subject)) return { body: null, sizes: false };
   if (/\bsizes?\b|\bside by side\b/i.test(subject)) return { body: null, sizes: true };
-  const found = findBody(subject.replace(/^(?:the )?(?:planet|moon) (?=\w)/i, "").replace(/(?:'s)? (?:rings|moons|planet|distance|size|surface|up close|right now|now|today)$/i, "").replace(/^(?:rings|moons|surface|distance (?:to|from)) (?:of )?/i, ""));
+  const found = findBody(subject.replace(/^(?:the )?(?:planet|moon) (?=\w)/i, "").replace(/(?:'s)? (?:rings|moons|planet|distance|size|surface|up close|right now|now|today|(?:great )?(?:red )?(?:spot|storms?))$/i, "").replace(/^(?:rings|moons|surface|distance (?:to|from)) (?:of )?/i, ""));
   return found ? { body: found.id, sizes: false } : fail(`The solar system view has nothing called ${subject}. It has the Sun, the planets, Pluto, the Moon, Io, Europa, Ganymede and Callisto.`);
 }
 function moleculeRequest(subject) {
@@ -67,7 +67,8 @@ function moleculeRequest(subject) {
   const found = findMolecule(subject);
   return found ? { id: found.id } : fail(moleculeAnswer({ unknown: subject }));
 }
-function graphRequest(subject) {
+function graphRequest(said) {
+  const subject = said.replace(/^(?:the )?(?:graph|plot|curve|formula|function)(?: of)?[: ]+(?=\S)/i, "");
   if (!subject) fail("Give a formula to draw, such as sin(x) or z = x^2 - y^2.");
   try { readFormulas(subject); } catch (error) { fail(`That formula cannot be drawn. ${error.message}`); }
   return { formula: subject };

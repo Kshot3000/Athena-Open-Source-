@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 
 const app = readFileSync(new URL("../../ui/app.js", import.meta.url), "utf8");
 const send = app.slice(app.indexOf("async function sendMessage("), app.indexOf("DIAGRAM-1", app.indexOf("async function sendMessage(")));
-const order = [...new Set([...send.matchAll(/\b(parse[A-Z]\w+)\((?:content|asked)/g)].map(hit => hit[1])), "parseDiagramRequest"];
+// Only the views are asked with the plain wording; the rest get the owner's own.
+const plainly = new Set([...send.matchAll(/\bparse(\w+?)(?:Request|Command)\(asked/g)].map(hit => hit[1].toLowerCase()));
+const order = [...new Set([...send.matchAll(/\b(parse[A-Z]\w+|homeRequest)\((?:content|asked)/g)].map(hit => hit[1].replace(/^home/, "parseHome"))), "parseDiagramRequest"];
 const home = name => new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from "(\\./[^"]+)"`).exec(app)?.[1];
 const parsers = await Promise.all(order.map(async name =>
   [name.replace(/^parse|Request$|Command$/g, "").toLowerCase(), (await import(new URL("../../ui/" + home(name), import.meta.url)))[name]]));
@@ -15,7 +17,7 @@ const { plainView } = await import("../../ui/everyday-asks.mjs");
 export function routeOf(ask, now = new Date()) {
   const plain = plainView(ask);
   for (const [name, parse] of parsers) {
-    const hit = name === "screenname" ? parse(ask, screens) : name === "task" ? parse(ask, []) : ["reminder", "calendar", "memory", "quick"].includes(name) ? parse(ask, now) : ["job", "pc"].includes(name) ? parse(ask) : parse(plain);
+    const hit = name === "screenname" ? parse(ask, screens) : name === "task" ? parse(ask, []) : name === "home" ? parse(ask, [], false) : ["reminder", "calendar", "memory", "quick"].includes(name) ? parse(ask, now) : ["job", "pc"].includes(name) ? parse(ask) : name === "meeting" ? parse(ask, { live: true }) : parse(plainly.has(name) ? plain : ask);
     // Last 30 days keeps its own requests, and "open the window" goes on to
     // the model when nothing on the PC has that name.
     if (hit && !(name === "job" && parsers.some(([other, pulse]) => other === "pulse" && pulse(ask))) && !(name === "pc" && hit.action === "open" && !hit.sure)) return name;

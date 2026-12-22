@@ -14,7 +14,7 @@ const PATTERNS = [
   new RegExp(`^${LOOK} (?:(?:what(?:'s| is)|everything|the \\w+(?: \\w+)?|whatever(?:'s| is)?) (?:currently )?(?:on|in) )?${PLACE}\\b`),
   new RegExp(`^(?:tell me |show me |do you (?:know|see) )?what(?:'s| is| do you see| can you see|'s showing| does it say)(?: (?:currently|showing|shown|open|this|that|wrong|happening|going on))*(?: (?:\\w+ ){0,3})?(?:on|in|with) ${PLACE}\\b`),
   new RegExp(`^(?:help me|i need help|give me a hand)(?: \\w+){0,6} (?:on|with|in) (?:what(?:'s| is) on )?${PLACE}\\b`),
-  new RegExp(`^(?:do you|can you|are you able to) see ${PLACE}\\b`),
+  new RegExp(`^(?:do you|can you|are you able to) see (?:${PLACE}|what i(?:'m| am) (?:looking at|seeing|doing))\\b`),
   new RegExp(`^(?:what|who|which|where|why|how|is|are|does|do)\\b.{0,160}\\b(?:on|in) (?:my ${THING}|this window)\\b.{0,80}$`),
   /^(?:what am i (?:looking at|seeing)|look at (?:this|what i(?:'m| am) (?:doing|looking at|seeing|working on)))(?: (?:right )?now)?[?.! ]*$/,
 ];

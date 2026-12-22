@@ -51,7 +51,7 @@ export function parseHomeRequest(content, things = [], linked = true) {
   const text = flat(content).replace(/[.!?]+$/, "").replace(LEAD, "").replace(/ (?:please|now|for me)$/i, "");
   if (!text || text.length > 160) return null;
   if (OPEN.test(text)) return Object.freeze({ action: "open" });
-  if (!linked) return /^(?:(?:turn|switch) (?:on|off) (?:the |my |all )?(?:[\w ]+ )?(?:lights?|lamps?|thermostat|heating|ceiling fan)|(?:turn|switch) (?:the |my |all )?(?:[\w ]+ )?(?:lights?|lamps?|thermostat|heating) (?:on|off)|dim the (?:[\w ]+ )?lights?|(?:un)?lock (?:the |my )?(?:front|back|side) door)$/i.test(text) ? Object.freeze({ action: "link" }) : null;
+  if (!linked) return /^(?:(?:turn|switch) (?:on|off) (?:the |my |all )?(?:[\w ]+ )?(?:lights?|lamps?|thermostat|heating|ceiling fan)|(?:turn|switch) (?:the |my |all )?(?:[\w ]+ )?(?:lights?|lamps?|thermostat|heating) (?:on|off)|dim the (?:[\w ]+ )?lights?|(?:dim|set|turn) (?:the |my )?(?:[\w ]+ )?(?:lights?|lamps?|thermostat|heating)(?: (?:up|down))? (?:to|at) \d{1,3} ?(?:%|percent|degrees?|°)?(?: ?[cf])?|(?:un)?lock (?:the |my )?(?:front|back|side) door|(?:is|did i leave) (?:the |my )?(?:front|back|side|garage) door (?:still )?(?:open|closed|shut|(?:un)?locked)|(?:are|did i leave) (?:the |my |any )?(?:[\w ]+ )?lights (?:still )?(?:on|off))$/i.test(text) ? Object.freeze({ action: "link" }) : null;
   const make = (found, verb, value) => Array.isArray(found) ? found.length ? Object.freeze({ action: "do", verb, ...(value === undefined ? {} : { value }), ids: found.map(thing => thing.id) }) : null : Object.freeze({ action: "which", names: found.which.slice(0, 6), verb });
   const kinds = (...all) => thing => all.includes(thing.kind);
   let hit;

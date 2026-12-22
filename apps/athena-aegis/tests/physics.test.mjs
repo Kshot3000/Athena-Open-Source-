@@ -65,3 +65,4 @@ test("she can open it herself, and it ships with its licence", () => {
   assert.match(read("../ui/vendor/cannon/LICENSE"), /cannon\.js Authors[\s\S]*Permission is hereby granted/); assert.match(read("../ui/vendor/cannon/cannon-es.min.js").split("\n")[0], /MIT/);
   const app = read("../ui/app.js"), at = app.indexOf("parsePhysicsRequest(asked)"); assert.ok(at > 0 && at < app.indexOf("parseWorldRequest(asked)"));
 });
+test("a tower stays a tower when it is falling", () => assert.deepEqual(parsePhysicsRequest("/physics tower falling on mars"), { scene: "tower", world: "mars" }));

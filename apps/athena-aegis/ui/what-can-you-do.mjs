@@ -3,7 +3,7 @@
  * things to say, made from the screens this device and this person have, so
  * it is quick and never promises what is not here.
  */
-const ASKED = /^(?:(?:hey|hi|hello|ok|okay),? )?(?:athena,? )?(?:so,? )?(?:what (?:else )?(?:can|could) (?:you|athena) (?:do|help(?: me)? with)(?: for me)?|what are you able to do|what (?:are|is) (?:your|all your) (?:features|skills|abilities)|how can you help(?: me)?|what can i (?:ask|do with)(?: you)?|help)$/i;
+const ASKED = /^(?:(?:hey|hi|hello|ok|okay),? )?(?:athena,? )?(?:so,? )?(?:what (?:else )?(?:can|could) (?:you|athena) (?:do|help(?: me)? with)(?: for me)?|what are you able to do|what (?:are|is) (?:your|all your) (?:features|skills|abilities)|how can you help(?: me)?|what can i (?:ask|do with)(?: you)?|(?:show|tell) me what you can do|what are you capable of|help)$/i;
 export const parseHelpRequest = content => ASKED.test(String(content ?? "").trim().replace(/\s+/g, " ").replace(/[.!?]+$/, "")) ? { action: "help" } : null;
 
 /** [what, the screens it needs (any), what to say] */
