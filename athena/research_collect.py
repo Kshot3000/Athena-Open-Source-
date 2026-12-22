@@ -375,6 +375,10 @@ __all__ = [
     "spaceflightnews_search_url",
     "parse_spaceflightnews_items",
     "collect_spaceflightnews",
+    "NI_SOURCE",
+    "nasaimages_search_url",
+    "parse_nasaimages_items",
+    "collect_nasaimages",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -3738,10 +3742,182 @@ def collect_spaceflightnews(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-NASAIMAGES-1: twenty-third collector ----
+#
+# NASA Images library search (images-api.nasa.gov/search)
+# needs no key, login or token. Same contract as the
+# collectors above, with the differences stated plainly:
+#
+# - the window rides server-side only at year granularity
+#   as ``year_start`` / ``year_end`` assembled from the
+#   validated window's start and end years — never from
+#   user text — and ``collect_nasaimages`` re-checks the
+#   exact window client-side on each item's own
+#   ``date_created`` anyway (the brief re-checks it too).
+#   Verified live 2026-12-21: the year filters are honoured
+#   server-side but only at year granularity,
+# - the default ordering is relevance, NOT date (verified
+#   live 2026-12-21: a 100-item page returned dates
+#   unsorted), so ``collect_nasaimages`` sorts its
+#   in-window items newest-first client-side and takes the
+#   limit — and never paginates past the one request to
+#   hide that a narrow window over one relevance page can
+#   honestly yield few items,
+# - the item date is the calendar date of the item's
+#   ``data[0].date_created`` timestamp. An item whose date
+#   is missing or not a full date is skipped: a partial
+#   date cannot be windowed honestly. An item with no
+#   ``data`` record at all is skipped the same way,
+# - the item title is ``data[0].title``; an item with no
+#   title is skipped,
+# - the item text is ``data[0].description``, honestly
+#   empty when an item carries none,
+# - the item URL is the human detail page
+#   ``https://images.nasa.gov/details/<nasa_id>`` with the
+#   nasa_id URL-quoted (a detail page was verified live to
+#   resolve on 2026-12-21); an item with no nasa_id is
+#   skipped, because it has no honest link — a URL is
+#   never invented,
+# - engagement is honestly 0: the response returns no
+#   engagement metric,
+# - the ``links`` image renditions (no hotlinking asset
+#   files), ``description_508``, and the photographer /
+#   location fields are deliberately never read, stored
+#   or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+NI_SOURCE = "NASA Images"
+_NI_SEARCH = "https://images-api.nasa.gov/search"
+_NI_PAGE_SIZE = 100
+_NI_LIMIT_MAX = 50
+_NI_DETAIL = "https://images.nasa.gov/details/"
+
+
+def nasaimages_search_url(query: str, days: int = 30,
+                          reference: date | None = None,
+                          limit: int = 50) -> str:
+    """The NASA Images library-search URL for ``query`` in
+    the ``days`` days up to ``reference`` (inclusive). The
+    window rides in the URL only as ``year_start`` /
+    ``year_end`` assembled from the validated window's
+    years; ``collect_nasaimages`` re-checks the exact
+    window client-side anyway. The page size is fixed at
+    100 (served live 2026-12-21); ``limit`` is the
+    client-side take after the newest-first sort, not a
+    page size (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _NI_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_NI_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "media_type": "image",
+        "page_size": str(_NI_PAGE_SIZE),
+        "year_start": str(start.year),
+        "year_end": str(reference.year),
+    })
+    return f"{_NI_SEARCH}?{params}"
+
+
+def parse_nasaimages_items(text: str) -> list:
+    """NASA Images library-search response text -> research
+    item dicts. Raises ValueError on a response that is not
+    the documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``links`` renditions,
+    ``description_508``, photographer and location fields
+    are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"NASA Images response is not JSON: {e}") from None
+    collection = data.get("collection") if isinstance(data, dict) else None
+    rows = collection.get("items") if isinstance(collection, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError(
+            "NASA Images response holds no 'collection.items' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        records = row.get("data")
+        record = records[0] if isinstance(records, list) and records \
+            and isinstance(records[0], dict) else None
+        if record is None:
+            continue  # no data record: nothing honest to brief
+        title = " ".join(str(record.get("title") or "").split())
+        if not title:
+            continue  # an item without a title is not a result
+        raw = record.get("date_created")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        nasa_id = str(record.get("nasa_id") or "").strip()
+        if not nasa_id:
+            continue  # no nasa_id: no honest detail-page link
+        items.append({
+            "source": NI_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(record.get("description") or "").split()),
+            "url": _NI_DETAIL + urllib.parse.quote(nasa_id, safe=""),
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_nasaimages(query: str, days: int = 30,
+                       reference: date | None = None,
+                       limit: int = 50,
+                       fetcher=None) -> list:
+    """Collect NASA Images library items for ``query``,
+    windowed server-side at year granularity and re-checked
+    client-side against the exact ``days`` days up to
+    ``reference`` (inclusive), sorted newest-first
+    client-side (the API's default order is relevance, not
+    date) and capped at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = nasaimages_search_url(query, days=days,
+                                reference=reference,
+                                limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("NASA Images fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_nasaimages_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-two separate runs. ``collect_all`` runs each collector
+# not twenty-three separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -3762,7 +3938,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "huggingface", "zenodo", "doaj", "internetarchive",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
-            "spaceflightnews")
+            "spaceflightnews", "nasaimages")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -3787,6 +3963,7 @@ _COLLECTORS = {
     "dryad": (DR_SOURCE, collect_dryad),
     "applepodcasts": (AP_SOURCE, collect_applepodcasts),
     "spaceflightnews": (SF_SOURCE, collect_spaceflightnews),
+    "nasaimages": (NI_SOURCE, collect_nasaimages),
 }
 
 
