@@ -7,10 +7,9 @@ import { DESKTOP, PHONE, launch, tooWide } from "./view-harness.mjs";
 
 // Tuesday, December 22 2026, 07:28. The page can move its clock on.
 const clock = "{const Real=Date;let shift=new Real(2026,11,22,7,28).getTime()-Real.now();globalThis.skip=ms=>{shift+=ms;};globalThis.Date=class extends Real{constructor(...a){super(...(a.length?a:[Real.now()+shift]));}static now(){return Real.now()+shift;}};}";
-let notices = [];
 const app = await launch(process.argv[2] ?? "/tmp/routines", { answer: words => `You asked: ${words}`, native: (command, args) => {
   if (command === "set_reminder_notices_enabled") return args.enabled;
-  if (command === "schedule_reminder_notices") { notices = args.notices; return { scheduled: notices.length, permission: "granted", whenClosed: true }; }
+  if (command === "schedule_reminder_notices") return { scheduled: args.notices.length, permission: "granted", whenClosed: true };
   // Sample weather and headlines, so this proves the run and not the sources.
   const found = { place: F.place, weather: F.weather(), news: F.news(["Sample headline one", "Sample headline two", "Sample headline three"]).replace(/<pubDate>.*?<\/pubDate>/g, "<pubDate>Tue, 22 Dec 2026 05:00:00 GMT</pubDate>") }[command === "now_feed" && args.kind];
   if (found) return { text: typeof found === "string" ? found : JSON.stringify(found), fetched_at: Date.now(), stale: false, note: "" };
@@ -27,12 +26,13 @@ async function morning() {
   assert.deepEqual(errors, []); console.log("morning: weather, calendar and news, one after the other");
 }
 await Promise.all([morning(), ...[["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, options]) => {
-  const { page, errors, shot, say, lastReply } = await app.open(options, { init: clock });
+  const { page, errors, calls, shot, say, lastReply } = await app.open(options, { init: clock });
   const wait = ms => page.waitForTimeout(ms), words = () => page.$$eval("#messages .message .message-content", nodes => nodes.map(node => node.textContent.trim())), until = (text, timeout = 25_000) => page.waitForFunction(text => document.querySelector("#messages").textContent.includes(text), text, { timeout });
   await say("add dentist today at 3pm to my calendar"); await wait(400);
   await say("every weekday at 7:30 tell me my calendar, a joke and my reminders"); await wait(400);
   assert.match(await lastReply(), /Every weekday at 7:30 am I will do this by myself: your calendar, a joke and your reminders\. The first time is today at 7:30 am\./); await shot(`${label}-made`);
   await say("remind me every day at 8pm to take my pills"); await wait(400); assert.match(await lastReply(), /You will get a notification even if Athena is closed/);
+  const notices = calls.findLast(([command]) => command === "schedule_reminder_notices")[1].notices;
   assert.ok(notices.some(n => n.text === "take my pills") && notices.some(n => /^Open Athena for your calendar/.test(n.text)) && notices.length <= 32);
   await say("what are my reminders?"); await wait(300); assert.match(await lastReply(), /These repeat:\s*Every day at 8:00 pm: take my pills/);
   await say("every day at 9 send an email to Bob"); await wait(300); assert.match(await lastReply(), /By myself I only look things up/);
