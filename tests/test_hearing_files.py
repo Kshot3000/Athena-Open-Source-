@@ -109,6 +109,21 @@ class PhonePackTests(unittest.TestCase):
         with phone.VariantPack.pack(self, "standard", out="plain.apk") as apk:
             self.assertFalse([n for n in apk.namelist() if "athena-hearing" in n])
 
+    def test_the_whole_phone_bundle_stays_inside_one_apk(self):
+        speech = sum(entry["bytes"] for entry in PINS["files"])
+        voice_bytes = sum(size for size, _ in phone.packer.VOICE_FILES.values())
+        # 512 MB is left for the app, runners and native libraries.
+        self.assertLess(phone.packer.VARIANTS["standard"]["bytes"] + voice_bytes + speech
+                        + 512 * 1024 ** 2, 0xfffffffe)
+
+    def test_the_android_workflow_packs_the_pinned_archive_and_its_license(self):
+        """ATHENA-HEARS-2: without --hearing the APK has no Talk button."""
+        workflow = (voice.ROOT / ".github/workflows/android-offline.yml").read_text()
+        self.assertIn(PINS["source"], workflow)
+        folder = PINS["source"].rsplit("/", 1)[1].removesuffix(".tar.bz2")
+        self.assertIn(f'--hearing "$RUNNER_TEMP/{folder}"', workflow)
+        self.assertIn('--notice "$RUNNER_TEMP/Whisper-LICENSE"', workflow)
+
 
 if __name__ == "__main__":
     unittest.main()
