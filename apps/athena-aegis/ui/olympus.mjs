@@ -567,7 +567,6 @@ export function createOlympus(root, host) {
     const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
     // A full-screen view needs the graphics chip; the orbits wait under it.
-    if (document.querySelector("#world[open],dialog.pulse[open]")) { frame = requestAnimationFrame(step); return; }
     if (flight.active || views.some(view => view.open)) { frame = requestAnimationFrame(step); return; }
     look = blendLook(look, CORE_LOOKS[mood.state], 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
