@@ -1,15 +1,17 @@
 // APP-AGENT-1 + HARNESS-GAP-TOOLS-11: Athena's agent loop, renderer side.
 //
-// Qwen may ask for nine tools, capability-scoped natively: four
+// Qwen may ask for twelve tools, capability-scoped natively: four
 // read-only folder tools (JARVIS-WATCH-CHAT-1 added watch_recording),
 // write_file (a folder shared for writing),
 // web_fetch / get_weather / show_on_globe (web settings not denied),
 // and show_view (SHOW-VIEW-1), which opens one of the app's own views. No
-// shell. show_on_globe runs in the World view, which reads only its own
+// shell. PC-WORK-1 adds find_files (read), tidy_folder and open_on_pc: those
+// two are planned natively first (prepareAgentStep), the owner approves the
+// plan itself, and only that single-use plan can run. show_on_globe runs in the World view, which reads only its own
 // fixed sources and has its own permission from the owner.
 // Every request passes, in order:
 //
-//   1. parseToolCall — the name must be one of the nine (own-property
+//   1. parseToolCall — the name must be one of the twelve (own-property
 //      lookup, GROK-TOOL-ID-1) and the arguments a bounded JSON
 //      object. Model output is untrusted; anything else refuses.
 //   2. gateToolCall from ui/tool-layer.mjs — the Aegis action gate,
@@ -37,6 +39,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { ownersWords, parseGlobeAsk } from "./world-brief.mjs";
 import { watchRecording } from "./recording-moments.mjs";
+import { doneText, findText, pcRefusal, planPcStep, runFind } from "./pc-work.mjs";
 import { isDocumentPath, readDocument } from "./document-text.mjs";
 import { documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { MAX_SUBJECT, VIEWS, isOnlineView, isView } from "./view-tool.mjs";
@@ -78,6 +81,9 @@ const TOOLS = Object.freeze({
   web_fetch: Object.freeze({ toolId: "web-fetch", command: "tool_web_fetch", args: Object.freeze(["url"]), required: Object.freeze(["url"]) }),
   get_weather: Object.freeze({ toolId: "weather", command: "tool_get_weather", args: Object.freeze(["place", "latitude", "longitude"]), required: Object.freeze(["place", "latitude", "longitude"]) }),
   show_on_globe: Object.freeze({ toolId: "web-fetch", command: "world_show", args: Object.freeze(["what"]), required: Object.freeze(["what"]) }),
+  find_files: Object.freeze({ toolId: "file-read", command: "tool_find_files", args: Object.freeze(["description"]), required: Object.freeze(["description"]) }),
+  tidy_folder: Object.freeze({ toolId: "file-move", command: "pc_move", args: Object.freeze(["folder", "how", "files", "into"]), required: Object.freeze(["folder", "how"]) }),
+  open_on_pc: Object.freeze({ toolId: "app-open", command: "pc_open", args: Object.freeze(["what"]), required: Object.freeze(["what"]) }),
   // Runs in the app, not natively: runAgentTool hands it to the caller's showView.
   show_view: Object.freeze({ toolId: "show-view", command: "show_view", args: Object.freeze(["view", "subject"]), required: Object.freeze(["view"]) }),
 });
@@ -85,7 +91,7 @@ export const AGENT_TOOL_NAMES = Object.freeze(Object.keys(TOOLS));
 /** The permission id that governs a runner, or undefined for an unknown one. */
 export const permissionIdFor = name => Object.hasOwn(TOOLS, name) ? TOOLS[name].toolId : undefined;
 /** Tool ids whose every call the owner approves, under any setting but deny. */
-const ALWAYS_ASK = new Set(["file-write", "web-fetch", "weather"]);
+const ALWAYS_ASK = new Set(["file-write", "web-fetch", "weather", "file-move", "app-open"]);
 const utf8 = new TextEncoder();
 const refuse = reason => Object.freeze({ ok: false, reason });
 
@@ -121,6 +127,7 @@ export function parseToolCall(call) {
   if ((name === "search_files" || name === "watch_recording") && !args.path?.trim()) args.path = ".";
   if (name === "write_file" && utf8.encode(args.content).length > MAX_WRITE_BYTES)
     return refuse(`Aegis refused this write: over the ${MAX_WRITE_BYTES}-byte cap a full-content approval can show.`);
+  if (name === "tidy_folder" && !["type", "month", "match"].includes(args.how)) return refuse("Athena sorts a folder by type, by month, or by matching files.");
   if (name === "web_fetch") {
     let url;
     try { url = new URL(args.url.trim()); } catch { return refuse("Aegis refused this fetch: the URL does not parse."); }
@@ -158,6 +165,9 @@ export function describeAgentStep(name, args) {
   const where = args.path && args.path !== "." ? args.path : "the shared folder";
   if (name === "search_files") return `Search ${where} for “${args.query}”`;
   if (name === "watch_recording") return `Go through ${args.path === "." ? "the recording" : args.path}${args.question?.trim() ? ` for “${args.question.trim()}”` : ""}`;
+  if (name === "find_files") return `Find “${args.description}”`;
+  if (name === "tidy_folder") return args.how === "match" ? `Move ${args.files || "files"} in ${args.folder} to ${args.into || "a folder"}` : `Tidy ${args.folder} by ${args.how}`;
+  if (name === "open_on_pc") return `Open ${args.what}`;
   if (name === "list_folder") return `Look in ${where}`;
   if (name === "write_file") return `Create ${args.path}`;
   if (name === "web_fetch") return `Fetch ${fetchStepName(args.url)}`;
@@ -250,6 +260,10 @@ export function planAgentToolCall(call, permissions, question = "", { globe = fa
     if (isOnlineView(args.view) && gateToolCall("web-fetch", {}, permissions).decision === "deny")
       return Object.freeze({ ok: false, reason: `Aegis refused: ${VIEWS[args.view]} searches public sites, and web access is off in settings.`, label, denied: true });
   }
+  if (["find_files", "tidy_folder", "open_on_pc"].includes(name)) {
+    const reason = pcRefusal(name, args);
+    if (reason) return Object.freeze({ ok: false, reason, label, denied: reason.startsWith("Aegis") });
+  }
   const autoSearch = name === "web_fetch" && verdict.decision === "allow" && automaticSearch(args.url, question);
   // A topic the model chose never leaves the device unseen.
   const alwaysAsk = ALWAYS_ASK.has(toolId) && !autoSearch || name === "show_view" && isOnlineView(args.view);
@@ -264,6 +278,36 @@ export function planAgentToolCall(call, permissions, question = "", { globe = fa
     action: describeToolCall(toolId, gateArgs),
     proposal, preview: alwaysAsk || name === "show_view" && verdict.decision === "ask" ? approvalPreview(name, args) : null,
   });
+}
+
+/**
+ * PC-WORK-1: a tidy or an open is planned natively before the owner is asked,
+ * so the card shows the real list of moves or the real app. Every other call
+ * passes through. When there is nothing to approve (nothing to tidy, no such
+ * app, or several files fit) the plan carries its `outcome` and never asks.
+ */
+export async function prepareAgentStep(nativeInvoke, plan, permissions) {
+  if (!plan?.ok || !["tidy_folder", "open_on_pc", "undo"].includes(plan.name)) return plan;
+  const settled = outcome => Object.freeze({ ...plan, decision: "allow", proposal: null, preview: null, outcome: Object.freeze(outcome) });
+  try {
+    const step = await planPcStep(nativeInvoke, plan.name, plan.args);
+    if (step.choose) return settled({ ok: true, text: toolResultForModel({ text: `Several files fit. Ask the owner which one.\n${findText(step.choose)}` }),
+      summary: `${step.choose.total} files fit`, target: "", found: step.choose });
+    const args = Object.freeze({ ...plan.args, ticket: step.ticket });
+    return Object.freeze({ ...plan, args, step, preview: step.preview,
+      proposal: createToolProposal(plan.toolId, args, { ...permissions, [plan.toolId]: "ask" }) });
+  } catch (error) {
+    return settled({ ok: false, text: String(error?.message ?? error).slice(0, 400) || "The app could not plan that." });
+  }
+}
+
+/** Putting the last tidy back. Only the owner's own words start this; it is
+ *  not a tool the model can name. */
+export function planUndoTidy(permissions) {
+  const args = Object.freeze({ folder: "the last tidy", how: "undo" }), label = "Put the last tidy back";
+  const verdict = gateToolCall("file-move", args, permissions);
+  if (verdict.decision === "deny") return Object.freeze({ ok: false, reason: `Aegis refused: ${verdict.reasons.join("; ")}.`, label, denied: true });
+  return Object.freeze({ ok: true, id: "undo", name: "undo", toolId: "file-move", autoSearch: false, decision: "ask", command: "pc_move", args, label, action: label, proposal: null, preview: null });
 }
 
 /** Slicing by UTF-16 code units can land between the halves of a
@@ -416,9 +460,17 @@ async function runShowView(invoke, plan, permissions) {
  */
 export async function runAgentTool(nativeInvoke, plan, approved = false, permissions = undefined, question = "", owner = "") {
   if (!plan?.ok) return Object.freeze({ ok: false, text: plan?.reason || "Refused." });
+  if (plan.outcome) return plan.outcome;
   if (plan.decision === "ask" && approved !== true) return Object.freeze({ ok: false, text: "The owner did not approve this step." });
   let output;
   try {
+    if (plan.name === "find_files") {
+      if (permissions !== undefined && gateToolCall(plan.toolId, {}, permissions).decision === "deny")
+        return Object.freeze({ ok: false, text: "Aegis refused: reading is disabled in settings now." });
+      const found = await runFind(nativeInvoke, plan.args);
+      return Object.freeze({ ok: true, text: toolResultForModel({ text: findText(found) }), found, target: "",
+        summary: found.files.length ? `Found ${found.total} file${found.total === 1 ? "" : "s"}` : "Nothing fits that description" });
+    }
     if (plan.name === "show_view") return await runShowView(nativeInvoke, plan, permissions);
     if (plan.name === "show_on_globe") {
       if (normalizePermissions(permissions)["web-fetch"] === "deny") return Object.freeze({ ok: false, text: "Aegis refused: web access is disabled in settings now." });
@@ -439,6 +491,10 @@ export async function runAgentTool(nativeInvoke, plan, approved = false, permiss
         { permissions, ...proposalRunOptions(confirmed, plan.toolId, plan.args) });
       if (!ran.ok) return Object.freeze({ ok: false, text: ran.reasons.join("; ").slice(0, 400) });
       output = ran.result;
+      if (plan.step) {
+        const text = doneText(output, plan.step.kind);
+        return Object.freeze({ ok: true, text: toolResultForModel({ text }), summary: text.slice(0, 200), target: plan.step.name.slice(0, 300), said: text });
+      }
     } else {
       if (permissions !== undefined && gateToolCall(plan.toolId, { path: plan.args.path }, permissions).decision === "deny")
         return Object.freeze({ ok: false, text: "Aegis refused: reading is disabled in settings now." });

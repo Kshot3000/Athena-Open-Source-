@@ -50,15 +50,20 @@ pub struct ToolSet {
     pub web: bool,
     /// SHOW-VIEW-1: opening the app's own views. The renderer runs it.
     pub view: bool,
+    /// PC-WORK-1: folders she may tidy, and opening apps and files.
+    pub tidy: bool,
+    pub open: bool,
 }
 
 impl ToolSet {
-    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web && !self.view }
+    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web && !self.view && !self.tidy && !self.open }
     pub fn names(self) -> Vec<&'static str> {
         let mut names = Vec::new();
-        if self.read { names.extend(["list_folder", "read_file", "search_files", "watch_recording"]); }
+        if self.read { names.extend(["list_folder", "read_file", "search_files", "watch_recording", "find_files"]); }
         if self.write { names.push("write_file"); }
         if self.web { names.extend(["web_fetch", "get_weather", "show_on_globe"]); }
+        if self.tidy { names.push("tidy_folder"); }
+        if self.open { names.push("open_on_pc"); }
         if self.view { names.push("show_view"); }
         names
     }
@@ -97,6 +102,31 @@ pub fn tool_schemas(set: ToolSet) -> Value {
                 "path":{"type":"string","description":"Transcript file or part of its name; \".\" if the owner did not name one"},
                 "question":{"type":"string","description":"The key words to find, or a time such as 12:40. Leave empty for a summary of the whole recording"}},
                 "required":["path"]}}}));
+    }
+    if set.read {
+        tools.push(json!({"type":"function","function":{
+            "name":"find_files",
+            "description":"Find files from a description: words in the name or inside, the kind of file, and when it was used.",
+            "parameters":{"type":"object","properties":{
+                "description":{"type":"string","description":"The owner's own words, for example: the lease pdf from March"}},"required":["description"]}}}));
+    }
+    if set.tidy {
+        tools.push(json!({"type":"function","function":{
+            "name":"tidy_folder",
+            "description":"Sort the loose files of one folder into subfolders. The owner sees every move and must approve. Nothing is deleted or overwritten.",
+            "parameters":{"type":"object","properties":{
+                "folder":{"type":"string","description":"Folder name, for example Downloads"},
+                "how":{"type":"string","enum":["type","month","match"],"description":"Sort by type, by month, or move only matching files"},
+                "files":{"type":"string","description":"For match: which files, for example screenshots"},
+                "into":{"type":"string","description":"For match: the name of the subfolder they go into"}},
+                "required":["folder","how"]}}}));
+    }
+    if set.open {
+        tools.push(json!({"type":"function","function":{
+            "name":"open_on_pc",
+            "description":"Open an installed app, or a file or folder shared with you, on the owner's PC. The owner must approve.",
+            "parameters":{"type":"object","properties":{
+                "what":{"type":"string","description":"App name such as Spotify, or a file path another tool returned"}},"required":["what"]}}}));
     }
     if set.write {
         tools.push(json!({"type":"function","function":{
@@ -145,7 +175,7 @@ pub fn tool_schemas(set: ToolSet) -> Value {
 
 /// Every model tool name Athena has ever offered (transcript check).
 /// What one turn may actually call is its ToolSet, checked separately.
-pub const TOOL_NAMES: [&str; 9] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe", "show_view"];
+pub const TOOL_NAMES: [&str; 12] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe", "show_view", "find_files", "tidy_folder", "open_on_pc"];
 /// The views show_view may name. Same list as VIEWS in ui/view-tool.mjs.
 pub const VIEW_NAMES: [&str; 5] = ["night_sky", "molecule", "graph", "music", "last_30_days"];
 
@@ -763,7 +793,9 @@ mod tests {
         let names = |set: ToolSet| -> Vec<String> { tool_schemas(set).as_array().unwrap().iter()
             .map(|t| t["function"]["name"].as_str().unwrap().to_owned()).collect() };
         assert!(names(ToolSet::default()).is_empty());
-        assert_eq!(names(ToolSet { read: true, ..Default::default() }), ["list_folder", "read_file", "search_files", "watch_recording"]);
+        assert_eq!(names(ToolSet { read: true, ..Default::default() }), ["list_folder", "read_file", "search_files", "watch_recording", "find_files"]);
+        assert_eq!(names(ToolSet { tidy: true, ..Default::default() }), ["tidy_folder"]);
+        assert_eq!(names(ToolSet { open: true, ..Default::default() }), ["open_on_pc"]);
         assert_eq!(names(ToolSet { write: true, ..Default::default() }), ["write_file"]);
         // Weather needs no shared folder: that gate was the whole bug.
         assert_eq!(names(ToolSet { web: true, ..Default::default() }), ["get_weather", "web_fetch", "show_on_globe"]);
@@ -773,8 +805,8 @@ mod tests {
         assert_eq!(views(ToolSet { view: true, web: true, ..Default::default() }), Some(json!(VIEW_NAMES)));
         assert_eq!(views(ToolSet { view: true, ..Default::default() }), Some(json!(["night_sky", "molecule", "graph", "music"])),
             "with web access off, a view that searches is not offered");
-        let all = ToolSet { read: true, write: true, web: true, view: true };
-        assert_eq!(all.count(), 9);
+        let all = ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true };
+        assert_eq!(all.count(), 12);
         assert!(names(all).iter().all(|n| TOOL_NAMES.contains(&n.as_str())));
         assert!(!names(all).iter().any(|n| n.contains("shell")));
         assert!(all.contains("get_weather") && !ToolSet { read: true, ..Default::default() }.contains("get_weather"));

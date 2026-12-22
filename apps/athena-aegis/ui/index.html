@@ -146,6 +146,7 @@
     <p class="sidebar-label">Your workspace</p>
     <nav class="sidebar-links" aria-label="Workspace views">
       <button type="button" id="nav-files" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span> Files</button>
+      <button type="button" id="nav-pc" class="sidebar-link" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span> Your PC</button>
       <button type="button" id="nav-photos" class="sidebar-link" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span> Photos</button>
       <button type="button" id="nav-folders" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span> Folders</button>
       <button type="button" id="nav-model" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-models.svg)" aria-hidden="true"></span> Models</button>
@@ -197,7 +198,7 @@
     <div class="tool-settings">
       <p class="sidebar-label">Tool permissions</p>
       <div id="tool-permissions"></div>
-      <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, fetch a web page, get US weather and open her own views, such as Night sky or Molecules. Internet search is on: Fetch a web page starts at Allow, so she can search and look things up without asking first. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather and file writes still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
+      <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, tidy folders and open apps on this PC, fetch a web page, get US weather and open her own views, such as Night sky or Molecules. Internet search is on: Fetch a web page starts at Allow, so she can search and look things up without asking first. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather, file writes, moves and opening apps still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
     </div>
     <div class="tool-settings model-settings">
       <p class="sidebar-label">Models</p>
@@ -609,6 +610,15 @@
   <pre id="manual-output" tabindex="0" hidden></pre>
   <button type="button" id="manual-review">Review request</button>
   <button type="button" id="manual-approve" hidden>Approve and run once</button>
+</dialog>
+<dialog class="tool-library-dialog work-dialog pc-dialog" id="pc-dialog" aria-labelledby="pc-title">
+  <header><h2 id="pc-title">Your PC</h2><button type="button" id="pc-close" aria-label="Close Your PC">×</button></header>
+  <p>Ask in the chat, or start here. Athena shows you what she will do and waits for your yes. She never deletes, and a tidy can be undone.</p>
+  <form id="pc-find"><label for="pc-find-text">Find a file</label><div><input id="pc-find-text" maxlength="160" placeholder="the lease pdf from March" autocomplete="off"><button type="submit">Find</button></div></form>
+  <form id="pc-open"><label for="pc-open-text">Open an app or file</label><div><input id="pc-open-text" maxlength="80" placeholder="Calculator" autocomplete="off"><button type="submit">Open</button></div></form>
+  <form id="pc-tidy"><label for="pc-tidy-folder">Tidy a folder</label><div><select id="pc-tidy-folder"></select><select id="pc-tidy-how" aria-label="Sort by"><option value="type">By type</option><option value="month">By month</option></select><button type="submit">See the plan</button></div></form>
+  <p id="pc-access" role="status"></p>
+  <div class="pc-actions"><button type="button" id="pc-allow">Allow my usual folders</button><button type="button" id="pc-pick">Add one folder</button><button type="button" id="pc-undo">Undo the last tidy</button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
   <header><h2 id="photo-title">Photos</h2><button type="button" id="photo-close" aria-label="Close photos">×</button></header>

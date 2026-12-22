@@ -73,6 +73,17 @@ export const TOOLS = Object.freeze({
     risk: "network",
     defaultPermission: "ask",
   }),
+  // PC-WORK-1. "Allow" never skips the owner's yes for either of these.
+  "file-move": Object.freeze({
+    label: "Tidy files on this PC",
+    risk: "write",
+    defaultPermission: "ask",
+  }),
+  "app-open": Object.freeze({
+    label: "Open apps and files",
+    risk: "execute",
+    defaultPermission: "ask",
+  }),
   // Opens one of Athena's own screens. It changes nothing on the device; a
   // view that would send its topic out also needs web-fetch (agent-tools.mjs).
   "show-view": Object.freeze({
@@ -367,6 +378,10 @@ export function describeToolCall(toolId, args = {}) {
       return String(args.command ?? "");
     case "web-fetch":
       return `fetch ${args.url ?? ""}`;
+    case "file-move":
+      return `tidy ${[args.folder, args.how, args.files, args.into].filter(Boolean).join(" ")}`;
+    case "app-open":
+      return `open ${args.what ?? ""}`;
     case "weather":
       return `weather ${args.place ?? ""} ${args.latitude ?? ""},${args.longitude ?? ""}`;
     case "show-view":

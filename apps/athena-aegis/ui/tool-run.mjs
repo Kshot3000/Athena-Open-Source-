@@ -39,6 +39,9 @@ export const TOOL_COMMANDS = Object.freeze({
   shell: "tool_shell",
   "web-fetch": "tool_web_fetch",
   weather: "tool_get_weather",
+  // PC-WORK-1: runs one plan the native side already holds.
+  "file-move": "pc_move",
+  "app-open": "pc_open",
 });
 
 const REQUIRED_ARG = Object.freeze({
@@ -47,6 +50,8 @@ const REQUIRED_ARG = Object.freeze({
   shell: "command",
   "web-fetch": "url",
   weather: "place",
+  "file-move": "ticket",
+  "app-open": "ticket",
 });
 
 /** Optional arguments a staged call may also carry, per tool. */
@@ -56,6 +61,8 @@ const OPTIONAL_ARGS = Object.freeze({
   shell: Object.freeze([]),
   "web-fetch": Object.freeze([]),
   weather: Object.freeze(["latitude", "longitude"]),
+  "file-move": Object.freeze([]),
+  "app-open": Object.freeze([]),
 });
 
 /** Optional arguments that are numbers, not text (weather coordinates). */
