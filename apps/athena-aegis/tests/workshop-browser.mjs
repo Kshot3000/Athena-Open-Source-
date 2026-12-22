@@ -40,7 +40,7 @@ async function open(options, replies = []) {
       shared_folders: () => [], writable_folders: () => [], cancel_generation: () => {}, save_made_file: ({ name, data }) => { rig.saved.push([name, atob(data)]); return name; },
       qwen_chat_stream: async ({ request, onEvent }) => {
         rig.prompts.push(request); const text = rig.replies.shift() ?? "Nothing.";
-        for (let at = 0; at < text.length; at += 90) { onEvent.onmessage({ kind: "delta", text: text.slice(at, at + 90) }); await new Promise(done => setTimeout(done, 12)); }
+        for (let at = 0; at < text.length; at += 90) { onEvent.onmessage({ kind: "delta", text: text.slice(at, at + 90) }); await new Promise(done => setTimeout(done, 60)); }
         return { content: text };
       },
     };
@@ -127,7 +127,7 @@ async function view(label, options) {
 
   // 1. Asked for in the chat; written, cut off, finished, tested, fixed.
   await page.fill("#prompt", "Make me a tip calculator app"); await page.press("#prompt", "Enter");
-  await page.waitForFunction(() => document.querySelector("#workshop[open] .shop-code")?.textContent.length > 900); await shot("writing");
+  await page.waitForFunction(() => document.querySelector("#workshop[open] .shop-code")?.textContent.length > 900, null, { polling: 50 }); await shot("writing");
   await said("I made Tip Splitter and tried it out");
   const prompts = await page.evaluate(() => rig.prompts);
   assert.ok(prompts.every(request => request.long === true && !request.tools)); assert.match(prompts[1].messages[0].content, /cut off/); assert.match(prompts[2].messages[0].content, /redraw is not defined \(line 4\d: redraw\(\);\)/);
@@ -136,12 +136,12 @@ async function view(label, options) {
   await app().getByText("15%").click(); assert.equal(await app().locator("#each").textContent(), "$37.09");
   await shot("app");
   // 2. What the app keeps is there when it is opened again.
-  await press("Close the workshop"); assert.equal(await page.locator(".workshop-frame").count(), 0);
+  await press("Close the workshop"); await page.locator(".workshop-frame").waitFor({ state: "detached" });
   await page.evaluate(() => document.querySelector("#nav-workshop").click());
-  assert.equal(await app().locator("#each").textContent(), "$37.09");
+  await app().locator("#each", { hasText: "$37.09" }).waitFor();
   // 3. A change that comes back in no usable form is asked for again, whole.
   await page.fill(".shop-change input", "Add a reset button"); await page.press(".shop-change input", "Enter");
-  await said("I changed Tip Splitter"); await app().getByText("Reset").click(); assert.equal(await app().locator("#each").textContent(), "$0.00");
+  await said("I changed Tip Splitter"); await app().getByText("Reset").click(); await app().locator("#each", { hasText: "$0.00" }).waitFor();
   await press("Save as a file"); assert.equal((await page.evaluate(() => rig.saved))[0][0], "tip-splitter.html");
   await press("Undo the last change"); await app().locator("#each").waitFor(); assert.equal(await app().getByText("Reset").count(), 0);
   assert.equal((await page.evaluate(() => JSON.parse(localStorage["athena.workshop.v1"]).projects[0].code)).includes("redraw"), false);
