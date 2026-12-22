@@ -308,6 +308,12 @@ OL = json.dumps({"numFound": 1, "docs": [
      "publish_date": ["December 20, 2026"],
      "edition_count": 7,
      "isbn": ["9780000000000"]}]})
+GB = json.dumps({"offset": 0, "limit": 50, "count": 1, "results": [
+    {"key": 101, "scientificName": "Apis mellifera",
+     "year": 2026, "month": 12, "day": 20,
+     "eventDate": "2026-12-20", "datasetTitle": "Linz Occurrences",
+     "recordedBy": "Never Read", "identifiedBy": "Never Read",
+     "decimalLatitude": 48.3, "decimalLongitude": 14.3}]})
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "arxiv": AX, "crossref": CR, "europepmc": EP,
             "stackoverflow": SO, "plos": PL, "hal": HA,
@@ -318,7 +324,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
             "dataverse": DV, "edgar": ED, "govuk": GOV,
-            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM, "metacpan": MC, "openlibrary": OL}
+            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM, "metacpan": MC, "openlibrary": OL, "gbif": GB}
 
 
 def good_fetchers(calls):
@@ -344,7 +350,7 @@ class TestCollectAll(unittest.TestCase):
             ["Apple Podcasts",
              "ClinicalTrials.gov", "Crossref", "DOAJ", "Dailymotion",
              "DataCite", "Dryad",
-             "Europe PMC", "Federal Register", "GOV.UK", "GitHub",
+             "Europe PMC", "Federal Register", "GBIF", "GOV.UK", "GitHub",
              "GitLab", "Google News", "HAL",
              "Hacker News", "Harvard Dataverse", "Hex.pm", "Hugging Face",
              "INSPIRE",
@@ -357,7 +363,7 @@ class TestCollectAll(unittest.TestCase):
              "Stack Overflow", "TVMaze", "Wikipedia", "WordPress Plugins",
              "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 44)
+        self.assertEqual(len(items), 45)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -369,7 +375,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 43)
+        self.assertEqual(len(items), 44)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -378,7 +384,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 43)
+        self.assertEqual(len(items), 44)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -396,7 +402,7 @@ class TestCollectAll(unittest.TestCase):
                      "Spaceflight News", "NASA Images", "crates.io",
                      "npm", "Maven Central", "Wikipedia", "NASA NTRS", "NIST NVD",
                      "Harvard Dataverse", "SEC EDGAR", "GOV.UK",
-                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD", "Dailymotion", "TVMaze", "MusicBrainz", "OpenAlex", "Lemmy", "MetaCPAN", "Open Library"):
+                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD", "Dailymotion", "TVMaze", "MusicBrainz", "OpenAlex", "Lemmy", "MetaCPAN", "Open Library", "GBIF"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)
