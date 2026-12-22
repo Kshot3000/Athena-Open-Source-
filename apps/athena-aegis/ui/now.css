@@ -2,7 +2,7 @@
    differs is here. Text wears text colours; a mark beside it carries meaning. */
 .now {background:linear-gradient(180deg,#050b14f0,#06121ee0 60%,#050b14f5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .now::before {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 46% 40% at 78% 8%,#1b5a7a55,transparent),radial-gradient(ellipse 50% 46% at 12% 84%,#164a6b4d,transparent)}
-.now[open] {display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:0}
+.now:is([open],.leaving) {display:grid;grid-template-rows:auto auto auto minmax(0,1fr) auto;gap:0}
 .now [hidden] {display:none!important}
 .now * {box-sizing:border-box}
 .now .pulse-bar {position:relative;inset:auto;padding:max(14px,env(safe-area-inset-top)) 18px 10px}
