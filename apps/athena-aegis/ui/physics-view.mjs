@@ -3,6 +3,7 @@
  * go, under the gravity of another world. Works offline and uses no model.
  */
 import { CRADLE, RACE, ROW, createPhysicsScene } from "./physics-scene.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 import { UNITS, WAVE, createCradle, createPile, dominoPieces, fallAt, fallTime, swingRate, towerPieces, waveAngle, waveLength } from "./physics-sim.mjs";
 import { DROP, SCENES, WORLDS, physicsAnswer, sceneById, worldById } from "./physics-source.mjs";
 
@@ -95,7 +96,7 @@ export function createPhysics(root, host) {
   root.addEventListener("close", () => { picture?.stop(); hush(); fingers.clear(); letGo(); if (sound) { void sound.audio.close(); sound = null; } });
 
   async function wake() {
-    if (!picture && !failed) { loading ??= createPhysicsScene(ui.canvas, { phone: host.phone }); try { picture = await loading; } catch { failed = true; root.dataset.scene = "off"; say("This device could not draw the playground."); return false; } }
+    if (!picture && !failed) { loading ??= takeBack(ui.canvas).then(() => createPhysicsScene(ui.canvas, { phone: host.phone })); try { picture = await loading; } catch { failed = true; root.dataset.scene = "off"; say("This device could not draw the playground."); return false; } }
     if (!picture || !root.open) return false; const foot = root.querySelector(".pulse-foot").getBoundingClientRect(); picture.setFree({ top: 118, bottom: innerHeight - foot.top }); picture.start({ tick, motion: host.motion, voice: host.voiceLevel }); return true;
   }
   /** Open on a request from parsePhysicsRequest; returns the words that stay
@@ -108,5 +109,6 @@ export function createPhysics(root, host) {
     });
     return words;
   }
+  restWhenClosed(root, ui.canvas, () => { if (!picture) return false; picture.dispose(); pile = pieces = cradle = null; picture = loading = null; return true; });
   mark(); return Object.freeze({ open, close: () => root.close(), get isOpen() { return root.open; }, get state() { return { kind, world: world.id, down, balls: pile ? pile.bodies.length - pile.count : 0, still: pile?.still ?? null, phase, ready: Boolean(picture) }; } });
 }

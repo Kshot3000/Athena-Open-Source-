@@ -5,6 +5,7 @@
  */
 import { CARE, MINUTES, PATTERNS, WORDS, breathAt, breathsIn, doneWords, patternById, waterAnswer } from "./water-source.mjs";
 import { LIGHTS, createWater } from "./water-sim.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 
@@ -60,7 +61,8 @@ export function createWaterView(root, host) {
     if (busy || drawn < 2) { water.step(Math.min(0.0167, gone || 0.0167)); water.draw(); drawn++; }
   }
   let drawn = 0;
-  function wake() {
+  async function wake() {
+    await takeBack(ui.canvas); if (!root.open) return;
     if (!water && !failed) { try { water = createWater(ui.canvas, { phone: host.phone }); } catch { failed = true; root.dataset.scene = "off"; } }
     drawn = 0; if (water) { water.resize(); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.12 + i * 0.03; water.stir(0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, Math.cos(a + 1.7) * 900, Math.sin(a + 1.7) * 900, light(i, 0.7), 0.004); } if (!host.motion()) for (let i = 0; i < 40; i++) water.step(0.0167); }
     cancelAnimationFrame(frame); last = performance.now(); frame = requestAnimationFrame(loop);
@@ -88,5 +90,6 @@ export function createWaterView(root, host) {
   ui.close.addEventListener("click", close);
   root.addEventListener("cancel", e => { if (session) { e.preventDefault(); stop(); } });
   root.addEventListener("close", () => { cancelAnimationFrame(frame); stop(); setSea(false); touches.clear(); });
+  restWhenClosed(root, ui.canvas, () => { if (!water) return false; water = null; return true; });
   mark(); return Object.freeze({ open, close, stop, get isOpen() { return root.open; }, get breathing() { return Boolean(session); } });
 }

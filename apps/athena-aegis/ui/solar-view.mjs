@@ -4,6 +4,7 @@
  */
 import { BODIES, SIZES_LINE, TOUR, bodyById, factsOf, findBody, moonsOf, overview, solarAnswer, tellOf, the, tourLine } from "./solar-source.mjs";
 import { createSolarScene } from "./solar-scene.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330), HOUR = 3600000;
 const RATES = [["now", "Now", 0], ["hour", "Hour a second", HOUR], ["day", "Day a second", 24 * HOUR], ["month", "Month a second", 30 * 24 * HOUR]];
@@ -23,7 +24,7 @@ export function createSolarSystem(root, host) {
 
   function browse(on) { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Browse"; ui.browse.setAttribute("aria-pressed", String(on)); }
   function openScene() {
-    pending ??= createSolarScene(ui.canvas, { labels: ui.labels, phone: host.phone, onPick: id => show(id, { byOwner: true }) })
+    pending ??= takeBack(ui.canvas).then(() => createSolarScene(ui.canvas, { labels: ui.labels, phone: host.phone, onPick: id => show(id, { byOwner: true }) }))
       .then(made => { scene = made; panels(); if (sizes) scene.setSizes(true, { moving: false }); scene.fly(chosen, { moving: host.motion() }); wake(); })
       .catch(() => { root.dataset.scene = "off"; });
   }
@@ -109,5 +110,6 @@ export function createSolarSystem(root, host) {
   });
   root.addEventListener("close", () => { endTour(); scene?.stop(); });
   addEventListener("resize", panels);
+  restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
   return Object.freeze({ open, close, show, get isOpen() { return root.open; }, get chosen() { return chosen; }, get scene() { return scene; }, get date() { return date; } });
 }
