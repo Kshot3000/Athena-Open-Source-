@@ -143,6 +143,8 @@ async fn paint(program: &Path, args: Vec<String>, cancel: &CancellationToken, mu
     #[cfg(windows)]
     command.creation_flags(0x0800_0000 | 0x0000_4000); // No window; below normal, so the PC stays usable.
     let mut child = command.spawn().map_err(|_| "The painting program could not start.")?;
+    #[cfg(windows)]
+    if let Some(handle) = child.raw_handle() { crate::leash::hold(handle); }
     let (mut out, mut err) = (child.stdout.take().ok_or("The painting program could not be followed.")?, child.stderr.take().ok_or("The painting program could not be followed.")?);
     let (mut told, mut tail) = ([0u8; 4096], [0u8; 4096]);
     let (mut last_words, mut step, mut out_open, mut err_open) = (String::new(), 0, true, true);

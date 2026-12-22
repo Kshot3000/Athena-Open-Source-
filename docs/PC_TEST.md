@@ -27,19 +27,20 @@ decision or a licence only the owner can give.
 | --- | --- | --- | --- |
 | 1.1 | Agent | Run the installer as an ordinary user | No administrator question. An "unknown publisher" warning is expected: it is unsigned |
 | 1.2 | Person | Look at the first window | The Constellation draws, no white flash, no empty box |
-| 1.3 | Agent | Read what the set-up window says about the PC | Memory, free space and graphics card are right |
-| 1.4 | Agent | Press the one button | Brain, voice, hearing, memory and eyes arrive, 4 GB. Pause it, unplug the network, close the app: it carries on where it was |
+| 1.3 | Agent | Read what the set-up window says about the PC | It names the actual graphics card, and memory and free space are right. On a card with 24 GB it offers Glimmer |
+| 1.4 | Agent | Press the one button | All of it works inside the Windows app window. Brain, voice, hearing, memory and eyes arrive, 4 GB. Pause it, unplug the network, close the app: it carries on where it was |
 | 1.5 | Agent | See if Glimmer shows as already here from Hermes | "Already on this PC from another app", and no second 15.7 GB |
 | 1.6 | Person | Ask one of the three suggested questions | She answers in words and aloud |
 | 1.7 | Agent | Close and open again | She is ready without a set-up window. Note the seconds |
-| 1.8 | Agent | Install a newer build over it | Downloads, chats and settings are still there |
-| 1.9 | Agent | Uninstall, on a copy or at the very end | The app is gone. Read what it says about the large files |
+| 1.8 | Agent | End Athena from Task Manager while her brain is loaded | `llama-server.exe` ends with her and graphics memory is free again |
+| 1.9 | Agent | Install a newer build over it | Downloads, chats and settings are still there |
+| 1.10 | Agent | Uninstall, on a copy or at the very end | The app is gone. Read what it says about the large files |
 
 ## 2. Speed and looks
 
 | # | Who | Do | Should happen |
 | --- | --- | --- | --- |
-| 2.1 | Agent | Time the first word, 4B on the graphics card: "hi", "what is the capital of Peru", "plan a week of dinners" | Note three numbers. The container's processor alone is far slower |
+| 2.1 | Agent | Time the first word, 4B on the graphics card: "hi", "what is the capital of Peru", "plan a week of dinners" | Note three numbers, and the tokens per second shown under each answer. The container's processor alone is far slower |
 | 2.2 | Agent | The same with Glimmer, "low" and "high" reasoning | It answers and does not run out of graphics memory. It always thinks first |
 | 2.3 | Agent | Glimmer with the 4B helper for quick replies beside it | Both stay loaded, or she says plainly that only one fits |
 | 2.4 | Person | Turn the Constellation, open World, Solar system, Molecules, Your room, one after another for ten minutes | Smooth. Graphics memory does not climb |
@@ -99,7 +100,7 @@ decision or a licence only the owner can give.
 | # | Who | Do | Should happen |
 | --- | --- | --- | --- |
 | 7.1 | Owner | Accept Google's Android SDK licence, build the small APK | It installs |
-| 7.2 | Person | Open it, folded and unfolded | Set-up downloads the phone's own brain. Nothing under the camera or the fold |
+| 7.2 | Person | Open it, folded and unfolded | Set-up makes its first download, the phone's own brain, voice and hearing, on the real small APK. Nothing under the camera or the fold |
 | 7.3 | Person | Ask, talk, ask again for ten minutes | Note seconds, heat and battery |
 | 7.4 | Person | Let the screen go dark during a download | It carries on when opened again |
 | 7.5 | Person | A reminder with the app closed | A notification on time |
