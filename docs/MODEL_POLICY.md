@@ -58,7 +58,9 @@ word fails closed with an honest error.
   Face, Apache-2.0, revision 2fc06364715b967f1860aea9cf38778875588b17;
   Qwen publishes no Qwen3.5-0.8B-GGUF, so the GGUF follows the same
   Unsloth route as the 4B pin, hash-pinned. Vision mmproj is NOT
-  bundled in either edition (text runner, as before).
+  bundled in either edition (text runner, as before). On the PC it is
+  an optional download for Qwen3.5-4B, pinned in `packs.json`; see
+  `docs/PHOTOS.md`.
 - **Hexagon evidence, kept straight:** the earlier Athena probe
   timeout is root-caused — upstream `llama-server --list-devices`
   calls `exit(0)`, so the done marker the old probe waited for could
