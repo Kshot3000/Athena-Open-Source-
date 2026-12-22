@@ -73,7 +73,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .insp-card p{color:var(--muted);font-size:12px;line-height:1.6;margin:0}
 .insp-presence{display:flex;gap:12px;align-items:center}
 .insp-avatar{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid #86ddf78c;
- background:#10243a url("./assets/goddess/athena-launch.webp?v=235de49a") center 18% / cover no-repeat;
+ background:#10243a url("./assets/goddess/athena-hologram-face.webp") center / cover no-repeat;
  box-shadow:0 0 14px var(--highlight)}
 .insp-presence-copy{display:grid;gap:2px;min-width:0}
 .insp-presence-copy strong{font-size:13px}
@@ -498,9 +498,9 @@ body.mode-athena .workspace-body.has-messages .hero{position:sticky;top:0;z-inde
 .workspace-title{position:relative;padding-inline-start:48px;min-height:40px;align-content:center}
 .workspace-title::before{content:"";position:absolute;inset-inline-start:0;top:50%;width:38px;height:38px;
  transform:translateY(-50%);border-radius:50%;border:1px solid var(--accent);
- background:#10243a url("./assets/goddess/athena-launch.webp?v=235de49a") center 18% / cover no-repeat;
+ background:#10243a url("./assets/goddess/athena-hologram-face.webp") center / cover no-repeat;
  box-shadow:0 0 14px var(--highlight)}.message-athena .message-avatar,.message-aegis .message-avatar{
- color:transparent;background:#10243a url("./assets/goddess/athena-launch.webp?v=235de49a") center 18% / cover no-repeat;
+ color:transparent;background:#10243a url("./assets/goddess/athena-hologram-face.webp") center / cover no-repeat;
  border-radius:50%;border-color:#86ddf78c}
 .message-aegis .message-avatar{background-image:url("./assets/aegis-flaming-shield.webp?v=1ea345a2");background-position:center;background-size:cover;background-color:#29141e;border-color:#ff9b788c}
 .app-shell:has(.sidebar[data-activity="thinking"]) .workspace-title::before,

@@ -86,6 +86,16 @@ Listening shows only while the microphone is capturing, and the Aegis shield
 only on a real Aegis event. Owner's design rules for motion and accessibility
 are in [CONSTELLATION_LAYOUT.md](CONSTELLATION_LAYOUT.md).
 
+**Everything that opens over it** (PANELS-1) shares one look, kept in
+`ui/panels.css`: panes of glass lit from their edges, gold Cinzel titles, round
+close buttons, and her galaxy (`assets/olympus/galaxy-still.webp`, a still of
+`cosmos.mjs`) drifting slowly behind the full-screen views. A new view gets it
+from the classes `pulse` and `pulse-panel`; add its own class to the lists in
+`panels.css` for the galaxy. Her portrait there is
+`assets/goddess/athena-hologram-face.webp`, a still of `statue.mjs`: draw both
+again when she or the galaxy changes. Nothing drifts with motion off, and high
+contrast removes the galaxy.
+
 Proof: `node tests/olympus-browser.mjs <folder>` in `apps/athena-aegis`
 drives the page in Chromium and files captures.
 
