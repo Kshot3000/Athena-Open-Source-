@@ -518,6 +518,10 @@ __all__ = [
     "govuk_search_url",
     "parse_govuk_items",
     "collect_govuk",
+    "WPP_SOURCE",
+    "wordpress_search_url",
+    "parse_wordpress_items",
+    "collect_wordpress",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -5426,10 +5430,215 @@ def collect_govuk(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-WORDPRESS-1: WordPress plugin directory ---
+#
+# The thirty-second keyless collector: WordPress.org plugin
+# directory search (``api.wordpress.org/plugins/info/1.2`` with
+# ``action=query_plugins``, no key, no account; verified live
+# 2026-12-22: HTTP 200 in ~2.4s, the query honoured — 10,000
+# results reported for a test query and an empty plugin list
+# for a no-match query). The contract differences, stated
+# plainly:
+#
+# - the item date is the calendar date of the plugin's
+#   ``last_updated`` timestamp (served in the API's own
+#   ``YYYY-MM-DD h:MMam/pm GMT`` shape) — when the plugin was
+#   last updated on the directory, named as what it is, not
+#   the ``added`` date the plugin first joined the directory.
+#   A plugin whose ``last_updated`` is missing or not in that
+#   full shape is skipped: it cannot be windowed honestly,
+# - the API offers no date window and no date sort this
+#   collector can trust (search results arrive in relevance
+#   order), so no server window or sort is claimed:
+#   ``collect_wordpress`` re-checks the exact ``days`` days up
+#   to ``reference`` (inclusive) client-side and sorts the
+#   in-window items newest-first client-side (the Maven /
+#   Wikipedia precedent; the brief re-checks the window
+#   anyway). ``request[per_page]`` is fixed at 50 and no
+#   second page is fetched: one page is the slice this source
+#   honestly offers, so a narrow window can honestly yield
+#   few items,
+# - the item title is the plugin ``name`` and the item text is
+#   its ``short_description``: both arrive HTML-escaped (and
+#   the description can carry markup), so tags are stripped
+#   and entities unescaped before whitespace-normalising —
+#   honestly empty when a plugin carries no description. A
+#   plugin with no name is skipped,
+# - the item URL is the canonical plugin page
+#   ``https://wordpress.org/plugins/<slug>/`` built only from
+#   a validated ``slug`` (lowercase letters, digits and
+#   single hyphens) — a plugin whose slug is missing or not
+#   in that shape has no honest link and is skipped,
+# - engagement is the plugin's all-time ``downloaded`` count
+#   the API itself returns (the crates.io precedent: a
+#   download count, named as what it is); a missing or
+#   malformed count is honestly 0. The ``rating`` and
+#   ``num_ratings`` fields are never presented as engagement,
+# - the response's ``author``, ``author_profile``, ``homepage``,
+#   ``donate_link`` and ``download_link`` fields — which carry
+#   author names, profile URLs and off-directory links — are
+#   never read, stored or briefed,
+# - nothing is screened here either — Aegis still screens at
+#   the brief door.
+#
+# Probed and dropped first for this slot (live, 2026-12-22):
+# Docker Hub search answered 200 but its results carry no
+# date field at all, so nothing from it can be windowed
+# honestly; the data.gov CKAN ``package_search`` route probed
+# answered 404; Semantic Scholar answered HTTP 429 (its
+# keyless tier is exhausted and it pushes a key); OpenAlex
+# answered HTTP 429 again (keyless budget exhausted, key
+# required — no key is ever requested for a collector);
+# GDELT was re-probed again and answered HTTP 429 in 17.0s
+# (issue #22's revisit bar still unmet).
+
+WPP_SOURCE = "WordPress Plugins"
+_WPP_SEARCH = "https://api.wordpress.org/plugins/info/1.2/"
+_WPP_PAGE_SIZE = 50
+_WPP_LIMIT_MAX = 50
+_WPP_ORIGIN = "https://wordpress.org/plugins/"
+_WPP_STAMP = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2}) (\d{1,2}):(\d{2})(am|pm) GMT$")
+_WPP_SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+_WPP_TAG = re.compile(r"<[^>]+>")
+
+
+def _wpp_clean(value) -> str:
+    """Directory text -> plain text: markup stripped, entities
+    unescaped, whitespace normalised."""
+    text = _WPP_TAG.sub(" ", str(value or ""))
+    return " ".join(html.unescape(text).split())
+
+
+def _wpp_date(value):
+    """A ``last_updated`` value -> its calendar date, or None
+    when the value is not the API's full timestamp shape."""
+    if not isinstance(value, str):
+        return None
+    match = _WPP_STAMP.match(value.strip())
+    if match is None:
+        return None
+    try:
+        stamp = date(int(match.group(1)), int(match.group(2)),
+                     int(match.group(3)))
+    except ValueError:
+        return None
+    hour, minute = int(match.group(4)), int(match.group(5))
+    if not 1 <= hour <= 12 or minute > 59:
+        return None  # not the served shape: cannot window honestly
+    return stamp
+
+
+def wordpress_search_url(query: str, days: int = 30,
+                         reference: date | None = None,
+                         limit: int = 50) -> str:
+    """The WordPress plugin directory search URL for ``query``.
+    The API offers no date-window or date-sort parameter this
+    collector can trust, so the URL carries only the query
+    text, the fixed page size of 50 and the first page;
+    ``collect_wordpress`` re-checks the exact ``days`` days up
+    to ``reference`` (inclusive) client-side on each plugin's
+    ``last_updated`` date and sorts newest-first client-side.
+    ``limit`` is the client-side take after that sort, not a
+    page size (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _WPP_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_WPP_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "action": "query_plugins",
+        "request[search]": query.strip(),
+        "request[per_page]": str(_WPP_PAGE_SIZE),
+        "request[page]": "1",
+    })
+    return f"{_WPP_SEARCH}?{params}"
+
+
+def parse_wordpress_items(text: str) -> list:
+    """WordPress plugin directory response text -> research
+    item dicts. Raises ValueError on a response that is not
+    the documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``author``, ``author_profile``,
+    ``homepage``, ``donate_link`` and ``download_link`` fields
+    are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"WordPress response is not JSON: {e}") from None
+    rows = data.get("plugins") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("WordPress response holds no 'plugins' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = _wpp_clean(row.get("name"))
+        if not title:
+            continue  # no name: no plugin page, no honest link
+        slug = row.get("slug")
+        if not isinstance(slug, str) \
+                or _WPP_SLUG.fullmatch(slug) is None:
+            continue  # no validated slug: no honest link
+        stamp = _wpp_date(row.get("last_updated"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        downloads = row.get("downloaded")
+        if isinstance(downloads, bool) \
+                or not isinstance(downloads, int) or downloads < 0:
+            downloads = 0
+        items.append({
+            "source": WPP_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": _wpp_clean(row.get("short_description")),
+            "url": _WPP_ORIGIN + slug + "/",
+            "engagement": downloads,
+        })
+    return items
+
+
+def collect_wordpress(query: str, days: int = 30,
+                      reference: date | None = None,
+                      limit: int = 50,
+                      fetcher=None) -> list:
+    """Collect WordPress plugins for ``query``: the search
+    returns one relevance-ordered page, ``collect_wordpress``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) on each plugin's ``last_updated`` date, sorts
+    newest-first client-side and caps at ``limit``. ``fetcher``
+    is injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _WPP_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_WPP_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = wordpress_search_url(query, days=days,
+                               reference=reference,
+                               limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("WordPress fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_wordpress_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty-one separate runs. ``collect_all`` runs each collector
+# not thirty-two separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -5451,7 +5660,8 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
-            "wikipedia", "ntrs", "dataverse", "edgar", "govuk")
+            "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
+            "wordpress")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -5485,6 +5695,7 @@ _COLLECTORS = {
     "dataverse": (DV_SOURCE, collect_dataverse),
     "edgar": (ED_SOURCE, collect_edgar),
     "govuk": (GOV_SOURCE, collect_govuk),
+    "wordpress": (WPP_SOURCE, collect_wordpress),
 }
 
 

@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-each of the thirty-one collectors, exactly one request each), the
+each of the thirty-two collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -199,6 +199,16 @@ GOV = json.dumps({"total": 1, "results": [
      "public_timestamp": "2026-12-20T10:00:00Z",
      "link": "/guidance/a-page",
      "description": "A government page."}]})
+WPP = json.dumps({"info": {"page": 1, "pages": 1, "results": 1},
+                  "plugins": [
+    {"name": "A Plugin", "slug": "a-plugin",
+     "last_updated": "2026-12-20 9:04pm GMT",
+     "short_description": "A plugin.", "downloaded": 4321,
+     "author": "Never Read",
+     "author_profile": "https://example.invalid/never-read",
+     "homepage": "https://example.invalid/never-read",
+     "donate_link": "https://example.invalid/never-read",
+     "download_link": "https://example.invalid/never-read.zip"}]})
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "arxiv": AX, "crossref": CR, "europepmc": EP,
             "stackoverflow": SO, "plos": PL, "hal": HA,
@@ -208,7 +218,8 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "federalregister": FR, "dryad": DR, "applepodcasts": AP,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
-            "dataverse": DV, "edgar": ED, "govuk": GOV}
+            "dataverse": DV, "edgar": ED, "govuk": GOV,
+            "wordpress": WPP}
 
 
 def good_fetchers(calls):
@@ -242,9 +253,10 @@ class TestCollectAll(unittest.TestCase):
              "NASA NTRS",
              "OpenAIRE", "PLOS", "Polymarket", "SEC EDGAR",
              "Spaceflight News",
-             "Stack Overflow", "Wikipedia", "Zenodo", "arXiv",
+             "Stack Overflow", "Wikipedia", "WordPress Plugins",
+             "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 31)
+        self.assertEqual(len(items), 32)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -256,7 +268,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 30)
+        self.assertEqual(len(items), 31)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -265,7 +277,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 30)
+        self.assertEqual(len(items), 31)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -282,7 +294,8 @@ class TestCollectAll(unittest.TestCase):
                      "Federal Register", "Dryad", "Apple Podcasts",
                      "Spaceflight News", "NASA Images", "crates.io",
                      "npm", "Maven Central", "Wikipedia", "NASA NTRS",
-                     "Harvard Dataverse", "SEC EDGAR"):
+                     "Harvard Dataverse", "SEC EDGAR", "GOV.UK",
+                     "WordPress Plugins"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)
