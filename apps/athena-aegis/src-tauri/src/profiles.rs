@@ -296,7 +296,14 @@ pub async fn profile_switch(app: AppHandle, state: State<'_, crate::AppState>, i
 }
 
 #[tauri::command]
-pub fn profile_add(name: String, kind: Kind) -> Result<People, String> { with(|b| { b.add(&name, kind)?; Ok(b.view()) }) }
+pub fn profile_add(name: String, kind: Kind) -> Result<People, String> {
+    // The small phone brain gets more wrong, and its engine is refused for a child.
+    #[cfg(target_os = "android")]
+    if kind == Kind::Child && !crate::pc_models::may_answer(crate::brain_id(), true) {
+        return Err("A child's profile needs Athena's 4B brain, and this phone runs the smaller one.".into());
+    }
+    with(|b| { b.add(&name, kind)?; Ok(b.view()) })
+}
 
 /// The window erases the person's notes and chats; their files go here.
 #[tauri::command]

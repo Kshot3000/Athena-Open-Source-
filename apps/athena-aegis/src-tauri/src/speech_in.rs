@@ -154,6 +154,141 @@ mod engine {
     }
 }
 
+/// TRANSLATE-1: hearing other languages, with a larger Whisper that knows many.
+/// Not tied to any screen: every call names the languages it may be.
+pub mod languages {
+    use super::*;
+
+    /// The codes this app offers. Whisper small knows more, but its mistakes
+    /// grow quickly outside these.
+    pub const HEARD: [&str; 15] = ["en", "es", "fr", "de", "it", "pt", "nl", "pl", "ru", "uk", "tr", "zh", "ja", "ko", "id"];
+    pub const PACK: &str = "languages-whisper-small";
+
+    #[derive(Serialize, Debug, PartialEq)]
+    pub struct Heard { pub text: String, pub lang: String }
+
+    #[derive(Serialize)]
+    pub struct Languages { pub ready: bool, pub hears: Vec<&'static str>, pub speaks: Vec<&'static str>, pub reason: String }
+
+    /// One byte for how many languages, two letters for each, then the sound.
+    pub fn unpack(body: &[u8]) -> Result<(Vec<&'static str>, &[u8]), String> {
+        let wrong = || "The recording was unreadable.".to_string();
+        let count = usize::from(*body.first().ok_or_else(wrong)?);
+        if count == 0 || count > HEARD.len() || body.len() < 1 + count * 2 { return Err(wrong()); }
+        let (codes, pcm) = body[1..].split_at(count * 2);
+        let known = codes.chunks_exact(2).map(|code| HEARD.iter().copied().find(|known| known.as_bytes() == code)
+            .ok_or_else(|| "She does not know that language.".to_string())).collect::<Result<Vec<_>, _>>()?;
+        Ok((known, pcm))
+    }
+
+    /// The most likely of the languages it may be. Whisper's own first guess
+    /// can be a third one, such as Galician for Spanish.
+    pub fn choose(allowed: &[&'static str], likely: &[(String, f32)]) -> &'static str {
+        allowed.iter().copied().max_by(|a, b| {
+            let p = |code: &str| likely.iter().find(|(lang, _)| lang == code).map_or(0.0, |(_, p)| *p);
+            p(a).total_cmp(&p(b)).then(std::cmp::Ordering::Greater)
+        }).unwrap_or("en")
+    }
+
+    #[cfg(feature = "neural-voice")]
+    mod engine {
+        use super::*;
+        use sherpa_onnx::{OfflineRecognizer, OfflineRecognizerConfig, OfflineWhisperModelConfig};
+        use std::sync::Mutex;
+
+        static ENGINE: Mutex<Option<OfflineRecognizer>> = Mutex::new(None);
+        const BROKEN: &str = "Speech recognition stopped working. Restart Athena.";
+
+        pub fn warm(dir: &Path) -> Result<(), String> {
+            let mut guard = ENGINE.lock().map_err(|_| BROKEN)?;
+            if guard.is_some() { return Ok(()); }
+            let path = |f: &str| Some(dir.join(f).to_string_lossy().into_owned());
+            let mut config = OfflineRecognizerConfig::default();
+            config.model_config.whisper = OfflineWhisperModelConfig {
+                encoder: path("small-encoder.int8.onnx"), decoder: path("small-decoder.int8.onnx"),
+                language: Some(String::new()), task: Some("transcribe".into()), ..Default::default()
+            };
+            config.model_config.tokens = path("small-tokens.txt");
+            config.model_config.num_threads = 4;
+            *guard = Some(OfflineRecognizer::create(&config).ok_or("The model for other languages could not be loaded.")?);
+            Ok(())
+        }
+        /// It is large, so it leaves memory when nobody is translating.
+        pub fn rest() { if let Ok(mut guard) = ENGINE.lock() { *guard = None; } }
+
+        pub fn hear(dir: &Path, allowed: &[&'static str], samples: &[f32]) -> Result<Heard, String> {
+            warm(dir)?;
+            let guard = ENGINE.lock().map_err(|_| BROKEN)?;
+            let engine = guard.as_ref().ok_or("Speech recognition is not loaded.")?;
+            // Words at the very end are lost without a little quiet after them.
+            let samples = [samples, &[0.0; SAMPLE_RATE / 2]].concat();
+            let listen = |lang: Option<&str>| {
+                let stream = engine.create_stream();
+                stream.set_option("max_tokens_per_second", "12");
+                match lang { Some(lang) => stream.set_option("language", lang), None => stream.set_option("top_k_langs", "99") }
+                stream.accept_waveform(SAMPLE_RATE as i32, &samples);
+                engine.decode(&stream);
+                stream.get_result().ok_or("Speech recognition gave no result.")
+            };
+            let mut heard = listen((allowed.len() == 1).then(|| allowed[0]))?;
+            let likely: Vec<(String, f32)> = heard.lang_probs.iter().map(|l| (l.lang.clone(), l.prob)).collect();
+            let lang = if allowed.len() == 1 { allowed[0] } else { choose(allowed, &likely) };
+            if allowed.len() > 1 && heard.lang != lang { heard = listen(Some(lang))?; }
+            let text = spoken_words(&heard.text);
+            Ok(Heard { text: if stuck(&text) { String::new() } else { text }, lang: lang.into() })
+        }
+    }
+
+    #[cfg(all(test, feature = "neural-voice"))]
+    pub fn hear_for_test(dir: &Path, allowed: &[&'static str], samples: &[f32]) -> Result<Heard, String> { engine::hear(dir, allowed, samples) }
+
+    fn dir(app: &AppHandle) -> Result<PathBuf, String> {
+        crate::packs::folder(app, PACK).ok_or_else(|| "She needs one download first: Other languages, for the translator, under Downloads.".into())
+    }
+
+    /// What she can hear and say right now, by language code.
+    #[tauri::command]
+    pub fn athena_languages(app: AppHandle) -> Languages {
+        let pack = if cfg!(feature = "neural-voice") { dir(&app) } else { Err("This build does not include speech recognition.".into()) };
+        Languages { ready: pack.is_ok(), hears: if pack.is_ok() { HEARD.to_vec() } else { vec![] }, speaks: crate::speech_out::spoken_languages(&app), reason: pack.err().unwrap_or_default() }
+    }
+
+    /// One finished utterance in, its words and which language they were.
+    #[tauri::command]
+    pub async fn athena_hear_in(app: AppHandle, request: tauri::ipc::Request<'_>) -> Result<Heard, String> {
+        let body = body_bytes(request.body())?;
+        let (allowed, pcm) = unpack(&body)?;
+        let samples = samples(pcm)?;
+        #[cfg(feature = "neural-voice")]
+        {
+            let dir = dir(&app)?;
+            tauri::async_runtime::spawn_blocking(move || engine::hear(&dir, &allowed, &samples))
+                .await.map_err(|_| "Speech recognition was interrupted.".to_string())?
+        }
+        #[cfg(not(feature = "neural-voice"))]
+        {
+            let _ = (app, allowed, samples);
+            Err("This build does not include speech recognition.".into())
+        }
+    }
+
+    /// Load the model ahead of the first words, or let it go again.
+    #[tauri::command]
+    pub async fn athena_languages_warm(app: AppHandle, on: bool) -> Result<(), String> {
+        #[cfg(feature = "neural-voice")]
+        {
+            let dir = dir(&app)?;
+            tauri::async_runtime::spawn_blocking(move || if on { engine::warm(&dir) } else { engine::rest(); Ok(()) })
+                .await.map_err(|_| "Speech recognition was interrupted.".to_string())?
+        }
+        #[cfg(not(feature = "neural-voice"))]
+        {
+            let _ = (app, on);
+            Err("This build does not include speech recognition.".into())
+        }
+    }
+}
+
 #[tauri::command]
 pub fn athena_hearing_status(app: AppHandle) -> HearingStatus {
     let status = |available, reason: String| HearingStatus { available, engine: "whisper-base.en/sherpa-onnx", reason };
@@ -212,6 +347,40 @@ pub fn to_16k_for_test(wav: &[u8]) -> Vec<f32> {
         let (low, share) = (at as usize, at.fract());
         speech[low] * (1.0 - share) + speech.get(low + 1).copied().unwrap_or(0.0) * share
     }).collect()
+}
+
+#[cfg(test)]
+mod language_tests {
+    use super::languages::*;
+    #[test]
+    fn a_recording_names_the_languages_it_may_be() {
+        assert_eq!(unpack(b"\x02enes\x01\x02").unwrap(), (vec!["en", "es"], &[1u8, 2][..]));
+        for wrong in [&b""[..], b"\x00", b"\x02en", b"\x01xx", b"\xffenes"] { assert!(unpack(wrong).is_err()); }
+    }
+    #[test]
+    fn she_chooses_only_between_the_two_languages() {
+        let likely = [("gl", 0.6), ("es", 0.3), ("en", 0.05)].map(|(l, p)| (l.to_string(), p));
+        assert_eq!(choose(&["en", "es"], &likely), "es"); assert_eq!(choose(&["en", "fr"], &likely), "en");
+        assert_eq!(choose(&["it", "fr"], &likely), "it", "a tie goes to the first");
+    }
+    /// The whole chain with the real files: she says it, and hears it back.
+    /// ATHENA_VOICE_DIR and ATHENA_LANGUAGES_DIR name their folders.
+    #[cfg(feature = "neural-voice")]
+    #[test]
+    fn she_understands_herself_in_every_language_she_speaks() {
+        let (Some(voice), Some(dir)) = (std::env::var_os("ATHENA_VOICE_DIR"), std::env::var_os("ATHENA_LANGUAGES_DIR")) else { return };
+        let (voice, dir) = (std::path::PathBuf::from(voice), std::path::PathBuf::from(dir));
+        for (lang, text, part) in [("es", "Me gustaría reservar una habitación para dos personas.", "habitación para dos personas"), ("fr", "Je voudrais réserver une chambre pour deux personnes.", "pour deux personnes"),
+            ("it", "Vorrei prenotare una camera per due persone.", "camera per due persone"), ("pt", "Eu gostaria de reservar um quarto para duas pessoas.", "quarto para duas pessoas")] {
+            let wav = crate::speech_out::say_for_test(&voice, lang, text).unwrap();
+            let sound: Vec<f32> = wav[44..].chunks_exact(2).map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32768.0).collect();
+            // 24 kHz to 16 kHz.
+            let sound: Vec<f32> = (0..sound.len() * 2 / 3).map(|i| { let at = i as f32 * 1.5; let k = at as usize; sound[k] + (sound.get(k + 1).unwrap_or(&0.0) - sound[k]) * at.fract() }).collect();
+            let heard = hear_for_test(&dir, &["en", lang], &sound).unwrap();
+            println!("{lang}: {}", heard.text);
+            assert_eq!(heard.lang, lang); assert!(heard.text.to_lowercase().contains(part), "{lang}: {}", heard.text);
+        }
+    }
 }
 
 #[cfg(test)]

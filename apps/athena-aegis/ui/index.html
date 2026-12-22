@@ -39,6 +39,7 @@
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./meeting.css">
+<link rel="stylesheet" href="./translate.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./privacy.css">
@@ -191,6 +192,7 @@
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
       <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
+      <button type="button" id="nav-translate" class="sidebar-link" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span> Translator</button>
       <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
@@ -1088,6 +1090,32 @@
   </ul>
   <p>Your camera picture is read on this device and dropped at once. It is never saved or sent. Hands can move and open things, but they can never approve anything.</p>
   <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" data-hands="start" autofocus>Turn on camera</button></div>
+</dialog>
+<dialog id="translate" class="pulse translate" aria-labelledby="translate-title">
+  <header class="pulse-bar">
+    <h2 id="translate-title" tabindex="-1" data-translate="title">Translator</h2>
+    <div class="translate-tools"><button type="button" data-translate="turn" aria-pressed="false">Face to face</button><button type="button" data-translate="aloud" aria-pressed="true">Voice on</button></div>
+    <button type="button" class="pulse-close" data-translate="close" aria-label="Close the translator">×</button>
+  </header>
+  <canvas class="translate-light" data-translate="light" aria-hidden="true"></canvas>
+  <p class="translate-hint">Two people talk. I say each one in the other's language.</p>
+  <div class="translate-sides">
+    <section class="translate-side" data-side="0" aria-label="Your language">
+      <div class="translate-head"><label class="sr-only" for="translate-language-0">Your language</label><select id="translate-language-0" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small></div>
+      <ol class="translate-log" data-part="log" aria-live="polite"></ol>
+      <div class="translate-foot"><button type="button" data-part="speak" aria-pressed="false">Speak</button><span data-part="state"></span></div>
+    </section>
+    <section class="translate-side" data-side="1" aria-label="Their language">
+      <div class="translate-head"><label class="sr-only" for="translate-language-1">Their language</label><select id="translate-language-1" data-part="language"></select><small data-part="silent" hidden>Shown, not spoken</small></div>
+      <ol class="translate-log" data-part="log" aria-live="polite"></ol>
+      <div class="translate-foot"><button type="button" data-part="speak" aria-pressed="false">Speak</button><span data-part="state"></span></div>
+    </section>
+  </div>
+  <p class="translate-status"><span data-translate="status" role="status" aria-live="polite"></span><button type="button" data-translate="get" hidden>Go to Downloads</button></p>
+  <div class="translate-controls">
+    <div class="pulse-tools"><button type="button" class="translate-start" data-translate="start" aria-pressed="false">Start listening</button><button type="button" data-translate="save" hidden>Save as Word</button><button type="button" data-translate="clear" hidden>Clear</button></div>
+    <form class="translate-type" data-translate="form"><label class="sr-only" for="translate-as">Typed language</label><select id="translate-as" data-translate="typeas"></select><label class="sr-only" for="translate-words">Words to translate</label><input id="translate-words" data-translate="type" maxlength="1200" autocomplete="off" enterkeyhint="go" placeholder="Or type it here"><button type="submit">Translate</button></form>
+  </div>
 </dialog>
 <dialog id="meeting" class="pulse meeting" aria-labelledby="meeting-title">
   <header class="pulse-bar">

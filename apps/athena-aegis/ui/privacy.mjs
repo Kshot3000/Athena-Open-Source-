@@ -28,15 +28,15 @@ export const KEPT = Object.freeze([
 
 /** Choices about how she works. They say nothing about the owner and stay when memories are deleted. */
 export const SETTINGS = Object.freeze([
+  // What each tool of a connection may do without asking.
+  "athena.connections.v1",
   // Numbers and times of forgotten notes, never their words. Connected
   // devices need them, or the other one would hand a deleted note back.
   "athena.memory.forgotten.v1",
   // Whether she may recall from chats, and the numbers of chats she may not
   // bring up again. Never any words from them.
   "athena.earlierChats.v1",
-  // What each tool of a connection may do without asking.
-  "athena.connections.v1",
-  "athena.access.v1", "athena.backup.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.wake-word.v1", "athena.reasoning.settings.v1",
+  "athena.access.v1", "athena.backup.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.wake-word.v1", "athena.translator.pair.v1", "athena.reasoning.settings.v1",
   "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v3",
   "athena.music.scene.v1", "athena.obelisk-launcher.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
 ]);

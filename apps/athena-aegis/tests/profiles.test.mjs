@@ -47,7 +47,8 @@ test("the child's screens exist, and native code holds the same line", () => {
   for (const id of ["nav-now", "nav-world", "nav-pulse", "nav-sites", "nav-files", "nav-privacy", "nav-model", "nav-photos"]) assert.ok(!CHILD_SCREENS.includes(id), id);
   assert.match(lib, /invoke_handler\(profiles::guarded\(tauri::generate_handler!\[/);
   assert.match(lib, /photos == 0 && !profiles::child\(\)/);
-  assert.match(read("../src-tauri/src/pc_models.rs"), /if super::profiles::child\(\) \{ return &PC_MODELS\[0\]; \}/);
+  assert.match(read("../src-tauri/src/pc_models.rs"), /brain_for\(ACTIVE\.load\(Ordering::SeqCst\), super::profiles::child\(\)\)/);
+  assert.match(lib, /async fn qwen_connection[\s\S]{0,700}may_answer\(inner\.brain, profiles::child\(\)\)/);
   assert.equal(read("../src-tauri/src/went_online.rs").match(/if crate::profiles::child\(\) \{ return Err/g).length, 2);
   assert.match(rust, /emergency number/);
   for (const [, name] of read("../ui/profiles-view.mjs").matchAll(/\bui\.([a-z]+)/g)) assert.ok(html.includes(`data-profiles="${name}"`), name);
