@@ -10,6 +10,7 @@
  */
 import { gateToolCall } from "./tool-layer.mjs";
 import { pickPassages } from "./document-passages.mjs";
+import { createTurns } from "./model-turn.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { checkPrompt, fixPrompt, parseCheck, stillThere } from "./job-team.mjs";
@@ -37,34 +38,12 @@ export function wikipediaHits(raw) {
  *   permission(), permissions(), room(), save(jobs), changed(), finished(job), wait(ms), now(), id()}
  */
 export function createJobRunner(host, jobs = []) {
-  let working = null, thinking = false;
+  let working = null;
   const changed = (save = true) => { if (save) host.save(jobs); host.changed(); };
   // `run` is one spell of work: helpers still out from an earlier one give up.
   const live = (job, run) => { if ((job.state !== "running" && job.state !== "planning") || (run && run !== working)) throw STOPPED; };
 
-  /** One turn of the shared model. Waits for it, and yields to the owner. */
-  async function think(job, prompt, level) {
-    for (let failures = 0;;) {
-      while (!host.idle()) {
-        const why = host.waiting();
-        if (job.reason !== why) { job.reason = why; changed(false); }
-        await host.wait(600); live(job);
-      }
-      if (job.reason) { job.reason = ""; changed(false); }
-      try {
-        thinking = true;
-        const answer = await host.ask(prompt, { level });
-        live(job);
-        return answer;
-      } catch (error) {
-        if (error === STOPPED) throw error;
-        live(job);
-        if (/cancelled|current generation first/i.test(words(error))) { await host.wait(400); live(job); continue; }
-        if (/^(?:Error: )?Aegis/i.test(words(error)) || ++failures === 3) throw error;
-        await host.wait(3000 * failures); live(job);
-      } finally { thinking = false; }
-    }
-  }
+  const turns = createTurns(host, { live, stopped: STOPPED, changed: () => changed(false) }), { think } = turns;
   const allowed = url => gateToolCall("web-fetch", { url }, host.permissions()).decision !== "deny";
 
   async function find(search) {
@@ -242,7 +221,7 @@ export function createJobRunner(host, jobs = []) {
       if (!["running", "planning", "paused"].includes(job?.state)) return;
       const planning = job.state === "planning";
       Object.assign(job, { state: "stopped", reason: "" });
-      if (thinking && (working?.job === job || planning)) host.cancelAsk();
+      if (turns.asking && (working?.job === job || planning)) host.cancelAsk();
       if (planning) jobs.splice(jobs.indexOf(job), 1);
       changed();
     },
@@ -266,6 +245,8 @@ export function createJobRunner(host, jobs = []) {
       jobs.splice(jobs.indexOf(job), 1); changed();
       return true;
     },
+    /** One search, for work outside a job (SITE-USE-1). */
+    find,
     /** Go on with what was approved before the app closed. */
     wake: turn,
     get working() { return working?.job ?? null; },

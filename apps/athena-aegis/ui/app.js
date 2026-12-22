@@ -4,7 +4,7 @@ import { mountPhotos } from "./photo-view.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -62,6 +62,9 @@ import { createSolarSystem } from "./solar-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
+import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
+import { createSiteRunner, siteReply } from "./site-runner.mjs";
+import { createSitesView } from "./sites-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
@@ -422,6 +425,10 @@ function renderMessages(){
     if(m.source==="job"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Long job · on this device";heading.append(tag);
+    }
+    if(m.source==="site"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Website · with your yes";heading.append(tag);
     }
     if(m.source==="last30"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -1937,7 +1944,7 @@ function handlePulseRequest(topic,content,t,options={}){
 // report itself is put together from what she really read (ui/jobs.mjs).
 let jobThinking=null;
 const storedJobs=loadJobs();
-const jobRunner=createJobRunner({
+const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
   waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
   ask:(prompt,{level})=>{
@@ -1966,7 +1973,8 @@ const jobRunner=createJobRunner({
     if(nativeAvailable())void jobReadyNotice(job.topic).catch(()=>{});
   },
   wait:ms=>new Promise(done=>setTimeout(done,ms)),now:()=>new Date(),id:identity,
-},storedJobs.jobs);
+};
+const jobRunner=createJobRunner(jobHost,storedJobs.jobs);
 const jobsView=createJobsView($("jobs"),{
   runner:()=>jobRunner,problem:()=>storedJobs.problem,
   modelReady:()=>state.model.state==="ready",
@@ -2006,6 +2014,42 @@ function handleJobRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  return true;
+}
+// SITE-USE-1: she uses a real website in a window of her own. The step she
+// proposes is settled in site-rules.mjs; sending and buying need a yes here.
+let storedSites=[];try{storedSites=decodeSites(deviceStorage()?.getItem(SITE_STORAGE_KEY));}catch{}
+const siteRunner=createSiteRunner({
+  idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,room:jobHost.room,now:jobHost.now,id:identity,
+  permission:()=>state.toolPermissions["web-fetch"],
+  open:url=>siteCall("open",{url}),look:()=>siteCall("look"),act:act=>siteCall("act",{act}),
+  search:words=>jobRunner.find(words),
+  save:tasks=>{try{deviceStorage()?.setItem(SITE_STORAGE_KEY,encodeSites(tasks));}catch{info("This device would not save the website task. It lasts until the app closes.");}},
+  changed:()=>{sitesView.render();olympus.sync();},
+  needs:task=>{sitesView.open(task.id);},
+  finished:async task=>{
+    while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+    const t=current();if(!t)return;
+    const message={role:"assistant",content:siteReply(task),mode:"athena",ts:new Date(),source:"site"};
+    t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(task.task);
+    persistConversations();renderAll();scrollToLatest();
+    if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  },
+},storedSites);
+const sitesView=createSitesView($("sites"),{
+  runner:()=>siteRunner,available:()=>nativeAvailable()&&platform!=="android",copy:copyText,
+  show:()=>{void siteCall("show").catch(()=>{});},forget:()=>siteCall("close",{forget:true}),
+});
+$("nav-sites").hidden=platform==="android";
+$("nav-sites").addEventListener("click",()=>{closeMenu();sitesView.open();});
+function handleSiteRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  if(request.action==="open")sitesView.open();else sitesView.begin(request.task,request.sites);
+  const message={role:"assistant",content:request.action==="open"?"Your website tasks are open.":"I set it up in Websites. Check it and press Start. I will stop for your yes before anything is sent, booked or bought.",mode:"athena",ts:new Date(),source:"site"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
   return true;
 }
 // SKY-APP-1: "what's in the sky tonight" opens the sky and she talks
@@ -2422,6 +2466,8 @@ async function sendMessage(options={}){
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
   const jobRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
+  const siteRequest=!task&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(content):null;
+  if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
   const pulseTopic=!task&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
   const skyRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;

@@ -78,3 +78,26 @@
  .jobs-plan label {grid-template-columns:minmax(0,1fr);gap:2px}
  .jobs-sources {padding-left:26px}
 }
+
+/* SITE-USE-1: the Websites view shares this sheet. */
+.sites-field {display:grid;gap:6px;margin-top:20px;font-size:14px;color:#a9c0cf}
+.sites-field textarea {width:100%;resize:vertical;min-height:46px;border-radius:12px;border:1px solid #62e5ff36;background:#04101eb0;color:#fff;font:16px/1.45 inherit;font-family:inherit;padding:10px 14px}
+.sites-field textarea:focus-visible,.sites-reply input:focus-visible {outline:2px solid var(--energy);outline-offset:1px}
+.sites-field textarea::placeholder {color:#8fa3b1}
+.sites-field small {font-size:13px}
+.sites-card {margin-top:22px;padding:20px 24px;border-radius:18px;border:1px solid var(--olympian);background:linear-gradient(160deg,#33301fd0,#0b1c2cf0);box-shadow:0 0 60px #c5a66b30}
+.sites-card h4 {color:#f3e3c0;font-size:20px}
+.sites-card p {margin:8px 0 0;font-size:16px;line-height:1.5}
+.sites-card .sites-address {font-size:13px;color:#a9c0cf;overflow-wrap:anywhere}
+.sites-card .sites-caption {margin-top:16px;font-size:13px;color:#a9c0cf}
+.sites-filled {display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:4px 18px;margin:6px 0 0;padding:12px 14px;border-radius:12px;background:#04101eb0;font-size:15px}
+.sites-filled dt {color:#a9c0cf}
+.sites-filled dd {margin:0;overflow-wrap:anywhere}
+.sites-reply {display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.sites-reply input {flex:1 1 220px;min-height:46px;border-radius:12px;border:1px solid #62e5ff36;background:#04101eb0;color:#fff;font:inherit;padding:8px 14px}
+.sites-log {margin:10px 0 0;padding:0 0 0 18px;list-style:none;border-left:1px solid #62e5ff36;display:grid;gap:7px;font-size:15px;line-height:1.45;color:#c3d5e0}
+.sites-log li {position:relative;overflow-wrap:anywhere}
+.sites-log li::before {content:"";position:absolute;left:-22px;top:.55em;width:7px;height:7px;border-radius:50%;background:#62e5ff90}
+.sites-forget {margin:0;padding:10px 16px 16px;font-size:13px;color:#a9c0cf}
+.sites-forget button {width:100%}
+@media (max-width:760px) {.jobs[data-picked=true] .sites-forget {display:none}.sites-card {padding:16px}}

@@ -53,6 +53,8 @@ mod speech_lexicon;
 mod speech_in;
 mod speech_out;
 mod reminder_notice;
+#[cfg(desktop)]
+mod site_window;
 #[cfg(target_os = "windows")]
 mod obelisk_window;
 #[cfg(target_os = "windows")]
@@ -2295,6 +2297,16 @@ pub fn run() {
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             reminder_notice::job_ready_notice,
+            #[cfg(desktop)]
+            site_window::site_open,
+            #[cfg(desktop)]
+            site_window::site_look,
+            #[cfg(desktop)]
+            site_window::site_act,
+            #[cfg(desktop)]
+            site_window::site_show,
+            #[cfg(desktop)]
+            site_window::site_close,
             #[cfg(target_os = "windows")]
             obelisk_window::show_obelisk_launcher,
             #[cfg(target_os = "windows")]

@@ -558,6 +558,9 @@ export function jobReadyNotice(topic) {
 export function nowFeed(kind, query, latitude, longitude) {
   return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
 }
+/** The website window (SITE-USE-1): open, look, one act, show, close. */
+export const siteCall = (command, args = {}) => ["open", "look", "act", "show", "close"].includes(command)
+  ? nativeCall(`site_${command}`, args) : Promise.reject(new Error("Not a website step"));
 export function agentInvoke(command, args) {
   if (!["tool_list_folder", "tool_read_file", "tool_read_document", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather",
     "tool_find_files", "pc_plan_tidy", "pc_plan_undo", "pc_plan_open", "pc_move", "pc_open"].includes(command))
