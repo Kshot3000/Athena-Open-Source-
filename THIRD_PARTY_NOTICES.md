@@ -586,12 +586,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Athena's hologram face
-
-The `athena-face-*.webp` pictures in `apps/athena-aegis/ui/assets/goddess/` are
-made from Athena's own artwork. Real-ESRGAN (BSD-3-Clause) and Depth Anything
-V2 Small (Apache-2.0) were used as tools to prepare them. Neither is included.
-
 ## Bundled components
 
 Third-party tools, models, fonts, and libraries bundled with Athena
