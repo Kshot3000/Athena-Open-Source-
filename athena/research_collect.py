@@ -398,6 +398,10 @@ __all__ = [
     "crates_search_url",
     "parse_crates_items",
     "collect_crates",
+    "NPM_SOURCE",
+    "npm_search_url",
+    "parse_npm_items",
+    "collect_npm",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -4091,10 +4095,177 @@ def collect_crates(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-NPM-1: the npm registry collector --------
+#
+# The npm registry search API is keyless (verified live
+# 2026-12-21: HTTP 200 in about a second for a plain search,
+# and an empty-match query returns an empty ``objects``
+# list). The honest shape of this source:
+#
+# - the item date is the calendar date of the package's
+#   ``date`` timestamp — the moment the package's latest
+#   version was published, named as what it is. A package
+#   whose timestamp is missing or not a full date is
+#   skipped: a partial date cannot be windowed honestly,
+# - the API offers no date-window or date-sort parameter:
+#   results arrive in relevance order, so the exact window
+#   is re-checked client-side and the in-window items are
+#   sorted newest-first client-side. ``size`` is fixed at
+#   250 (a larger value is silently clamped to 250,
+#   verified live 2026-12-21), and no second page is
+#   fetched: one relevance page is the slice this source
+#   honestly offers, so a narrow window can honestly yield
+#   few items,
+# - the item title is the package ``name``; an item with
+#   no name is skipped. The item text is the package
+#   ``description``, honestly empty when a package carries
+#   none,
+# - the item URL is the human detail page
+#   ``https://www.npmjs.com/package/<name>`` built only
+#   from a name that matches the npm naming rule (an
+#   unscoped lowercase name, or a scoped ``@scope/name``,
+#   each segment starting with a letter or digit and then
+#   letters / digits / ``.`` / ``-`` / ``_``, at most 214
+#   characters in total); an item whose name fails that
+#   rule is skipped, because it has no honest link — a URL
+#   is never invented, and the response's ``links`` fields
+#   are never used as the link,
+# - engagement is the ``downloads.monthly`` count the
+#   response itself returns (a missing or non-count value
+#   is honestly 0, never invented),
+# - the response's ``links`` (homepage / repository /
+#   bugs), ``publisher`` and ``maintainers`` fields are
+#   NEVER read: the publisher and maintainer records carry
+#   personal email addresses, which never enter Athena,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+NPM_SOURCE = "npm"
+_NPM_SEARCH = "https://registry.npmjs.org/-/v1/search"
+_NPM_PAGE_SIZE = 250
+_NPM_LIMIT_MAX = 50
+_NPM_DETAIL = "https://www.npmjs.com/package/"
+_NPM_NAME = re.compile(
+    r"^(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$")
+
+
+def npm_search_url(query: str, days: int = 30,
+                   reference: date | None = None,
+                   limit: int = 50) -> str:
+    """The npm registry search URL for ``query``. The API
+    offers no date-window or date-sort parameter, so the
+    URL carries only the query text and the fixed page
+    size of 250 (larger values are silently clamped to
+    250, verified live 2026-12-21); ``collect_npm``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) client-side on each package's ``date`` and
+    sorts newest-first client-side. ``limit`` is the
+    client-side take after that sort, not a page size
+    (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _NPM_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_NPM_LIMIT_MAX}: {limit!r}")
+    params = urllib.parse.urlencode({
+        "text": query.strip(),
+        "size": str(_NPM_PAGE_SIZE),
+    })
+    return f"{_NPM_SEARCH}?{params}"
+
+
+def parse_npm_items(text: str) -> list:
+    """npm registry search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``links``, ``publisher``
+    and ``maintainers`` fields are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"npm response is not JSON: {e}") from None
+    rows = data.get("objects") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("npm response holds no 'objects' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        package = row.get("package")
+        if not isinstance(package, dict):
+            continue
+        name = str(package.get("name") or "").strip()
+        if len(name) > 214 or not _NPM_NAME.match(name):
+            continue  # no valid npm name: no honest detail link
+        raw = package.get("date")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        downloads = row.get("downloads")
+        monthly = downloads.get("monthly") \
+            if isinstance(downloads, dict) else None
+        if isinstance(monthly, bool) or not isinstance(monthly, int) \
+                or monthly < 0:
+            monthly = 0
+        items.append({
+            "source": NPM_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(
+                str(package.get("description") or "").split()),
+            "url": _NPM_DETAIL + urllib.parse.quote(name, safe="/@"),
+            "engagement": monthly,
+        })
+    return items
+
+
+def collect_npm(query: str, days: int = 30,
+                reference: date | None = None,
+                limit: int = 50,
+                fetcher=None) -> list:
+    """Collect npm packages for ``query``: the registry
+    returns one relevance-ordered page, ``collect_npm``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) on each package's ``date``, sorts
+    newest-first client-side and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default
+    fetcher is the only code path in this module that
+    touches the network, and this collector makes exactly
+    one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = npm_search_url(query, days=days,
+                         reference=reference,
+                         limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("npm fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_npm_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-four separate runs. ``collect_all`` runs each collector
+# not twenty-five separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -4115,7 +4286,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "huggingface", "zenodo", "doaj", "internetarchive",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
-            "spaceflightnews", "nasaimages", "crates")
+            "spaceflightnews", "nasaimages", "crates", "npm")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -4142,6 +4313,7 @@ _COLLECTORS = {
     "spaceflightnews": (SF_SOURCE, collect_spaceflightnews),
     "nasaimages": (NI_SOURCE, collect_nasaimages),
     "crates": (CIO_SOURCE, collect_crates),
+    "npm": (NPM_SOURCE, collect_npm),
 }
 
 

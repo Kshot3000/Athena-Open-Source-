@@ -1293,7 +1293,7 @@ def main(argv: list[str] | None = None) -> int:
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
                  "hn|github|polymarket|arxiv|crossref|europepmc|"
-                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|internetarchive|datacite|gitlab|inspire|clinicaltrials|federalregister|dryad|applepodcasts|spaceflightnews|nasaimages|crates|all "
+                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|internetarchive|datacite|gitlab|inspire|clinicaltrials|federalregister|dryad|applepodcasts|spaceflightnews|nasaimages|crates|npm|all "
                  "<query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
@@ -1301,7 +1301,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(argv) < 3 or argv[1] not in (
                 "hn", "github", "polymarket", "arxiv", "crossref",
                 "europepmc", "stackoverflow", "plos", "hal", "openaire",
-                "huggingface", "zenodo", "doaj", "internetarchive", "datacite", "gitlab", "inspire", "clinicaltrials", "federalregister", "dryad", "applepodcasts", "spaceflightnews", "nasaimages", "crates", "all"):
+                "huggingface", "zenodo", "doaj", "internetarchive", "datacite", "gitlab", "inspire", "clinicaltrials", "federalregister", "dryad", "applepodcasts", "spaceflightnews", "nasaimages", "crates", "npm", "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
@@ -1324,6 +1324,7 @@ def main(argv: list[str] | None = None) -> int:
                        "spaceflightnews": "Spaceflight News",
                        "nasaimages": "NASA Images",
                        "crates": "crates.io",
+                       "npm": "npm",
                        "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
@@ -1336,6 +1337,7 @@ def main(argv: list[str] | None = None) -> int:
                                        collect_spaceflightnews,
                                        collect_nasaimages,
                                        collect_crates,
+                                       collect_npm,
                                        collect_dryad,
                                        collect_europepmc, collect_federalregister,
                                        collect_inspire,
@@ -1413,7 +1415,8 @@ def main(argv: list[str] | None = None) -> int:
                    "applepodcasts": collect_applepodcasts,
                    "spaceflightnews": collect_spaceflightnews,
                    "nasaimages": collect_nasaimages,
-                   "crates": collect_crates}.get(argv[1])
+                   "crates": collect_crates,
+                   "npm": collect_npm}.get(argv[1])
         failed_sources = []
         try:
             if collect is None:

@@ -525,6 +525,37 @@ and answered HTTP 429 again (issue #22's revisit bar
 still unmet), and openFDA was probed and dropped (its
 drug-event search answered 404 no-matches for a plain
 date-range query).
+The twenty-fifth live collector also exists
+(RESEARCH-COLLECT-NPM-1, `python -m athena
+research-collect npm <query>`): npm packages via the
+keyless npm registry search API, one request per collect
+(verified live on 2026-12-21: HTTP 200 keyless in about a
+second, and an empty-match query returns an empty list);
+the API offers no date-window or date-sort parameter, so
+results arrive in relevance order and the exact window
+is re-checked client-side against each package's date —
+the latest version's publish moment, named as what it
+is — with the in-window items sorted newest-first
+client-side; size is fixed at 250 (a larger value is
+silently clamped to 250, verified live), and no second
+page is fetched, so a narrow window over one relevance
+page can honestly yield few items; an item whose date
+is missing or not a full date is skipped, because it
+cannot be windowed honestly; the item title is the
+package name, the item text is its description (honestly
+empty when a package carries none), the item URL is the
+human detail page https://www.npmjs.com/package/<name>
+built only from a name matching the npm naming rule (an
+unscoped lowercase name, or a scoped @scope/name; an
+item whose name fails the rule is skipped, because it
+has no honest link), and engagement is the
+downloads.monthly count the response itself returns.
+The response's links fields are never used as the link,
+and its publisher and maintainers fields are never read
+at all: those records carry personal email addresses,
+which never enter Athena. GDELT was re-probed first for
+this slot too and answered HTTP 429 again (issue #22's
+revisit bar still unmet).
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
