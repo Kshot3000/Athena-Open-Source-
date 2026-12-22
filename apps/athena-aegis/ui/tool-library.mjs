@@ -117,6 +117,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-solar"
   },
   {
+    "name": "Physics playground",
+    "description": "Knock down towers and dominoes under the gravity of other worlds",
+    "target": "nav-physics"
+  },
+  {
     "name": "Living water",
     "description": "Stir liquid light, or slow down and breathe with Athena",
     "target": "nav-water"
