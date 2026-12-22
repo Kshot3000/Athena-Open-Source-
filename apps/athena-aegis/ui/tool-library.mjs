@@ -61,6 +61,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-graphs"
   },
   {
+    "name": "Ask a document",
+    "description": "Choose a PDF or Word file and ask about it, with the pages shown",
+    "target": "attach-document"
+  },
+  {
     "name": "Document excerpts",
     "description": "Review text and add selected lines to a draft",
     "target": "document-open"

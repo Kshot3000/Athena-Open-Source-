@@ -36,6 +36,8 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { ownersWords, parseGlobeAsk } from "./world-brief.mjs";
 import { watchRecording } from "./recording-moments.mjs";
+import { isDocumentPath, readDocument } from "./document-text.mjs";
+import { documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 
 export const MAX_AGENT_STEPS = 8;
 
@@ -67,7 +69,7 @@ export const MAX_WRITE_BYTES = 16 * 1024;
 
 const TOOLS = Object.freeze({
   list_folder: Object.freeze({ toolId: "file-read", command: "tool_list_folder", args: Object.freeze(["path"]), required: Object.freeze([]) }),
-  read_file: Object.freeze({ toolId: "file-read", command: "tool_read_file", args: Object.freeze(["path"]), required: Object.freeze([]) }),
+  read_file: Object.freeze({ toolId: "file-read", command: "tool_read_file", args: Object.freeze(["path", "question"]), required: Object.freeze([]) }),
   search_files: Object.freeze({ toolId: "file-read", command: "tool_search_files", args: Object.freeze(["query", "path"]), required: Object.freeze(["query"]) }),
   watch_recording: Object.freeze({ toolId: "file-read", command: "tool_read_recording", args: Object.freeze(["path", "question"]), required: Object.freeze([]) }),
   write_file: Object.freeze({ toolId: "file-write", command: "tool_file_write", args: Object.freeze(["path", "content"]), required: Object.freeze(["path", "content"]) }),
@@ -223,7 +225,7 @@ export function planAgentToolCall(call, permissions, question = "", { globe = fa
   if (name === "search_files" && screenInput(args.query).length) {
     return Object.freeze({ ok: false, reason: "Aegis refused: the search text matches a known injection or secret-fishing pattern.", label, denied: true });
   }
-  if (name === "watch_recording" && screenInput(args.question ?? "").length) {
+  if ((name === "watch_recording" || name === "read_file") && screenInput(args.question ?? "").length) {
     return Object.freeze({ ok: false, reason: "Aegis refused: the question matches a known injection or secret-fishing pattern.", label, denied: true });
   }
   const autoSearch = name === "web_fetch" && verdict.decision === "allow" && automaticSearch(args.url, question);
@@ -356,12 +358,23 @@ export function toolResultForModel(output, name = "", address = "") {
   return capBytes(text, MAX_TOOL_RESULT_BYTES);
 }
 
+/** DOCS-READ-1: a PDF or Word file from a shared folder. The native side
+ *  opens it; the parts that fit the question are picked and screened here. */
+async function openDocument(file, question) {
+  if (typeof file?.data !== "string" || typeof file.target !== "string") return Object.freeze({ ok: false, text: "The tool returned an unreadable result." });
+  const doc = await readDocument(file.target, Uint8Array.from(atob(file.data), letter => letter.charCodeAt(0)));
+  const picked = pickPassages(doc, question, { budget: MAX_TOOL_RESULT_BYTES - 900 });
+  const source = documentSource(doc, picked, question);
+  return Object.freeze({ ok: true, text: toolResultForModel({ text: documentForModel(doc, picked) }), target: file.target.slice(0, 300),
+    summary: `Read ${file.target}${source.pages.length ? `, ${source.pages.length} of ${doc.total} page${doc.total === 1 ? "" : "s"}` : ""}`.slice(0, 200), document: source });
+}
+
 /**
  * Run an allowed (or owner-approved) plan. Always-ask tools go
  * through the proposal fingerprint and executeToolCall's fresh
  * re-gate; reads re-gate too when fresh permissions are passed.
  */
-export async function runAgentTool(nativeInvoke, plan, approved = false, permissions = undefined, question = "") {
+export async function runAgentTool(nativeInvoke, plan, approved = false, permissions = undefined, question = "", owner = "") {
   if (!plan?.ok) return Object.freeze({ ok: false, text: plan?.reason || "Refused." });
   if (plan.decision === "ask" && approved !== true) return Object.freeze({ ok: false, text: "The owner did not approve this step." });
   let output;
@@ -389,7 +402,10 @@ export async function runAgentTool(nativeInvoke, plan, approved = false, permiss
       if (permissions !== undefined && gateToolCall(plan.toolId, { path: plan.args.path }, permissions).decision === "deny")
         return Object.freeze({ ok: false, text: "Aegis refused: reading is disabled in settings now." });
       // The question stays here: the native reader only opens the file.
-      output = await nativeInvoke(plan.command, plan.name === "watch_recording" ? { path: plan.args.path } : { ...plan.args });
+      const { question: _, ...sent } = plan.args;
+      if (plan.name === "read_file" && isDocumentPath(plan.args.path))
+        return await openDocument(await nativeInvoke("tool_read_document", sent), plan.args.question?.trim() || owner);
+      output = await nativeInvoke(plan.command, sent);
     }
   } catch (error) {
     return Object.freeze({ ok: false, text: String(error?.message ?? error).slice(0, 400) || "The tool failed." });
