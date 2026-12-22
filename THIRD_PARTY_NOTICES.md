@@ -472,6 +472,13 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   made by `apps/athena-aegis/scripts/build-body.mjs`. The LICENSE there says
   what was changed, and the view shows the credit.
 
+## WebGL Fluid Simulation
+
+- Project: https://github.com/PavelDoGreat/WebGL-Fluid-Simulation, by way of npm webgl-fluid 0.4.0
+- License: MIT, Copyright (c) 2017 Pavel Dobryakov, Copyright (c) 2020-present Cloyd Lau
+- Use: `apps/athena-aegis/ui/water-sim.mjs`, the water in the Living water view, is
+  a port of its steps. The full text is in `apps/athena-aegis/ui/vendor/fluid/LICENSE`.
+
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)

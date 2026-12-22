@@ -40,6 +40,7 @@ export const OLYMPUS_TYPE_IDS = Object.freeze(Object.keys(OLYMPUS_TYPES));
 const MARKS = Object.freeze({
   "nav-places": "places",
   "nav-body": "body",
+  "nav-water": "water",
   "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",
   "nav-folders": "folders", "document-open": "document", "attach-document": "read", "nav-skills": "skills", "nav-memory": "memory", "nav-privacy": "privacy", "nav-access": "access",
   "nav-pulse": "pulse", "nav-world": "world", "nav-now": "now", "nav-sky": "sky", "nav-molecules": "molecules", "nav-music": "music", "nav-graphs": "graphs", "nav-chess": "chess", "nav-hands": "hands", "nav-jobs": "jobs", "nav-sites": "sites", "nav-pc": "pc", "nav-studio": "studio", "nav-solar": "solar", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",

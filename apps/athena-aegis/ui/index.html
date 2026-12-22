@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./places.css">
 <link rel="stylesheet" href="./body.css">
+<link rel="stylesheet" href="./water.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./hands.css">
@@ -185,6 +186,7 @@
       <button type="button" id="nav-solar" class="sidebar-link" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span> Solar system</button>
       <button type="button" id="nav-places" class="sidebar-link" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span> Real places</button>
       <button type="button" id="nav-body" class="sidebar-link" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span> Human body</button>
+      <button type="button" id="nav-water" class="sidebar-link" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span> Living water</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -607,6 +609,22 @@
     <p class="solar-when" data-solar="when"></p>
     <div class="pulse-tools" data-solar="rates" role="group" aria-label="How fast time runs"></div>
     <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button></div>
+  </footer>
+</dialog>
+
+<dialog id="water" class="pulse water" aria-labelledby="water-title">
+  <canvas data-water="canvas" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="water-title" tabindex="-1" autofocus>Living water</h2>
+    <button type="button" class="pulse-close" data-water="close" aria-label="Close living water">×</button>
+  </header>
+  <div class="water-ring" data-water="ring" aria-hidden="true"><i></i><p data-water="word"></p><strong data-water="count"></strong></div>
+  <p class="water-status" data-water="status" role="status" aria-live="polite"></p>
+  <footer class="pulse-foot">
+    <p class="water-note" data-water="note"></p>
+    <div class="pulse-tools" data-water="patterns" role="group" aria-label="Way to breathe"></div>
+    <div class="pulse-tools" data-water="minutes" role="group" aria-label="How long"></div>
+    <div class="pulse-tools"><button type="button" class="water-start" data-water="start">Breathe with me</button><button type="button" data-water="sea" aria-pressed="false">Sea sound</button></div>
   </footer>
 </dialog>
 
