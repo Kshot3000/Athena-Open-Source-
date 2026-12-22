@@ -160,6 +160,23 @@
       ]
     },
     {
+      "id": "vision-glimmer-30b",
+      "kind": "vision",
+      "title": "Seeing photos, with Muse Glimmer 1.5 30B",
+      "model": "glimmer-30b",
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "url": "https://huggingface.co/meta-models/Muse-Glimmer-1.5-30B-GGUF/resolve/916bf4e6737f6e99751310a7d4c569f21da516aa/mmproj-Muse-Glimmer-1.5-30B-INT4.gguf",
+          "bytes": 1664293760,
+          "sha256": "7b7ccaf0d05732d42c6c41add16616086cffdf426c7c55b9460db82429da2827"
+        }
+      ]
+    },
+    {
       "id": "pictures-flux2-klein",
       "kind": "pictures",
       "title": "Painting pictures",

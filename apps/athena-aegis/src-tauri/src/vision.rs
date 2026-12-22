@@ -1,6 +1,6 @@
 //! PHOTO-SEE-1: the local model's own eyes.
 //!
-//! The PC's Qwen3.5-4B reads pictures through a second file, its vision
+//! The PC's Qwen3.5-4B and Muse Glimmer read pictures through a second file, their vision
 //! encoder (llama.cpp calls it mmproj; packs.json pins it). It is optional:
 //! without a verified copy the model starts as before and the app offers no photo questions.
 //! A photo travels only to the loopback server. Nothing here writes it down.
