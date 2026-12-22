@@ -343,6 +343,12 @@ INAT = json.dumps({"total_results": 1, "page": 1, "per_page": 50,
      "user": {"login": "Never Read"},
      "location": "0.0,0.0", "place_guess": "Never Read",
      "observation_photos": [{"photo": {"attribution": "Never Read"}}]}]})
+AUR = json.dumps({"version": 5, "type": "search", "resultcount": 1,
+    "results": [
+    {"Name": "athena-tool", "LastModified": 1797760800,
+     "Description": "A fixture package.", "NumVotes": 4,
+     "Maintainer": "Never Read",
+     "URL": "https://example.invalid/never-used"}]})
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "arxiv": AX, "crossref": CR, "europepmc": EP,
             "stackoverflow": SO, "plos": PL, "hal": HA,
@@ -353,7 +359,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
             "dataverse": DV, "edgar": ED, "govuk": GOV,
-            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM, "metacpan": MC, "openlibrary": OL, "gbif": GB, "ghsa": GHA, "usgs": UG, "dailymed": DMD, "inaturalist": INAT}
+            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM, "metacpan": MC, "openlibrary": OL, "gbif": GB, "ghsa": GHA, "usgs": UG, "dailymed": DMD, "inaturalist": INAT, "aur": AUR}
 
 
 def good_fetchers(calls):
@@ -376,7 +382,7 @@ class TestCollectAll(unittest.TestCase):
         self.assertEqual(len(calls), len(ALL_KEYS))
         self.assertEqual(
             sorted(i["source"] for i in items),
-            ["Apple Podcasts",
+            ["Apple Podcasts", "Arch User Repository",
              "ClinicalTrials.gov", "Crossref", "DOAJ", "DailyMed",
              "Dailymotion", "DataCite", "Dryad",
              "Europe PMC", "Federal Register", "GBIF", "GOV.UK", "GitHub",
@@ -393,7 +399,7 @@ class TestCollectAll(unittest.TestCase):
              "Stack Overflow", "TVMaze", "USGS Earthquakes", "Wikipedia", "WordPress Plugins",
              "Zenodo", "arXiv",
              "crates.io", "iNaturalist", "npm"])
-        self.assertEqual(len(items), 49)
+        self.assertEqual(len(items), 50)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -405,7 +411,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 48)
+        self.assertEqual(len(items), 49)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -414,7 +420,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 48)
+        self.assertEqual(len(items), 49)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
