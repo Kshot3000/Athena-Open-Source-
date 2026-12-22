@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, parseBrief, parsePulseRequest, rankPulse, relevance, tourScript } from "../ui/pulse-rank.mjs";
+import { PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, onTopic, parseBrief, parsePulseRequest, rankPulse, relevance, tourScript } from "../ui/pulse-rank.mjs";
 import { collectPulse, planPulse, pulseSummary, readingTime } from "../ui/pulse-view.mjs";
 import { DAY_DEPTH, orbSize, placeItem } from "../ui/pulse-scene.mjs";
 
@@ -49,6 +49,14 @@ test("relevance follows the topic, and generic words alone never match", () => {
   assert.ok(relevance("best laptop reviews", "The best reviews of the month") < 0.1);
 });
 
+test("sharing one word of the topic is not being about it", () => {
+  assert.equal(onTopic("fusion energy", "Solar energy for homes"), false);
+  assert.equal(onTopic("fusion energy", "Fusion: a new energy record"), true);
+  assert.equal(onTopic("AI agents", "An artificial intelligence agent for email"), true);
+  assert.equal(onTopic("Rust", "Rust 2.0 released"), true);
+  assert.equal(onTopic("latest news", "News, the latest"), true);
+});
+
 test("engagement is on one scale, and a source that reports none says so", () => {
   assert.equal(engagementScore("googlenews", { points: 900 }), null);
   assert.equal(engagementScore("lemmy", {}), null);
@@ -68,6 +76,11 @@ test("the same story from several places is one story, ranked above a lone post"
   assert.deepEqual([...stories[0].sources].sort(), ["googlenews", "hackernews", "lemmy"]);
   assert.equal(stories.length, 2, "off-topic items are dropped");
   assert.deepEqual(stories.map(s => s.id), [1, 2]);
+});
+
+test("a repository nobody starred ranks below news on the same day", () => {
+  const stories = rankPulse("fusion energy", [item("github", "someone/fusion energy", { engagement: { stars: 0 } }), item("googlenews", "Fusion energy lab opens")], TODAY);
+  assert.equal(stories[0].sources[0], "googlenews");
 });
 
 test("a live market never merges with a dated post, and one URL counts once", () => {
@@ -114,6 +127,14 @@ test("the tour quotes real counts and stops at real stories", () => {
   assert.match(words, /a live market on Polymarket: Fusion energy by 2027\? By 2027\? Odds now: Yes 31%, No 69%\. \$66,000 traded\./);
   assert.ok(script.slice(1).every(stop => stories.some(s => s.id === stop.story)));
   assert.ok(readingTime("one two") >= 3000);
+});
+
+test("the tour shows a range of sources and says what a repository is", () => {
+  const repos = ["alpha", "beta", "gamma"].map((name, i) => item("github", `someone/${name}`, { text: `${name} fusion energy toolkit`, engagement: { stars: 9000 - i } }));
+  const script = tourScript("fusion energy", rankPulse("fusion energy", [...repos, item("lemmy", "Fusion energy news thread")], TODAY), []);
+  assert.equal(script.filter(stop => stop.text.includes("GitHub on")).length, 2);
+  assert.match(script[1].text, /someone\/alpha\. alpha fusion energy toolkit\. It has 9,000 stars\./);
+  assert.ok(script.some(stop => stop.text.includes("Lemmy on")));
 });
 
 test("the model gets numbered data, and a citation it invents is removed", () => {

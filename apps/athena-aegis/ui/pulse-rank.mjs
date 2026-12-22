@@ -63,6 +63,16 @@ export function relevance(topic, text) {
   return Math.min(1, base + bonus);
 }
 
+/** Most of the topic's own words must appear: "solar energy" is not
+ * about fusion energy. A plural or a listed synonym counts. */
+export function onTopic(topic, text) {
+  const stem = word => word.length > 3 ? word.replace(/s$/, "") : word;
+  const said = new Set([...tokens(text)].map(stem));
+  const words = plain(topic).split(" ").filter(word => word.length > 1 && !STOP.has(word));
+  const strong = words.filter(word => !LOW_SIGNAL.has(word)), need = strong.length ? strong : words;
+  return need.filter(word => said.has(stem(word)) || SYNONYMS[word]?.every(same => said.has(stem(same)))).length * 2 > need.length || !need.length;
+}
+
 /** 0..100 on one absolute scale, or null when the source reports none. */
 export function engagementScore(sourceId, engagement = {}) {
   const source = BY_ID.get(sourceId);
@@ -116,13 +126,15 @@ export function rankPulse(topic, items, today) {
     seen.add(item.url);
     const source = BY_ID.get(item.source);
     const rel = relevance(topic, `${item.title}\n${item.text}`);
-    if (rel < 0.15) continue;
+    if (rel < 0.15 || !onTopic(topic, `${item.title}\n${item.text}`)) continue;
     const age = Math.max(0, end - dayNumber(item.date));
     // A live market has no day of its own, so it sits mid-scale.
     const fresh = item.live ? 50 : 10 + 0.8 * Math.max(0, 100 * (WINDOW_DAYS - age) / WINDOW_DAYS);
+    // A source that counts nothing gets a neutral share; a post nobody
+    // responded to, on a source that does count, gets none.
     const heat = engagementScore(item.source, item.engagement);
     pool.push({ ...item, age, relevance: rel, heat,
-      score: 100 * (0.5 * rel + 0.15 * (fresh / 100) + 0.3 * ((heat ?? 25) / 100) + 0.05 * source.quality),
+      score: 100 * (0.5 * rel + 0.15 * (fresh / 100) + 0.3 * ((heat ?? (source.ref ? 0 : 25)) / 100) + 0.05 * source.quality),
       shape: shape(item.title), names: new Set([...plain(item.title).split(" ")].filter(word => word.length >= 4 && !STOP.has(word))) });
   }
   pool.sort((a, b) => b.score - a.score || b.date.localeCompare(a.date) || a.url.localeCompare(b.url));
@@ -176,14 +188,21 @@ export function tourScript(topic, stories, statuses, stops = 5) {
   const failed = statuses.filter(status => status.state === "failed").length;
   const opening = `Here are the last 30 days on ${topic}. I found ${count} ${count === 1 ? "item" : "items"} on ${list(used)}.` +
     (failed ? ` ${failed} ${failed === 1 ? "source" : "sources"} did not answer.` : "");
-  return [{ story: null, text: opening }, ...stories.slice(0, stops).map((story, index) => {
+  // At most two stops lead with the same source, so she shows the range.
+  const led = new Map(), picks = stories.filter(({ items: [{ source }] }) => {
+    led.set(source, (led.get(source) ?? 0) + 1);
+    return led.get(source) <= 2;
+  }).slice(0, stops);
+  return [{ story: null, text: opening }, ...picks.map((story, index) => {
     const lead = story.items[0], label = BY_ID.get(lead.source).label;
     const start = index === 0 ? "The strongest signal" : ["Next", "Also", "Then", "And"][(index - 1) % 4];
     const heat = engagementText(lead);
     const others = story.sources.filter(id => id !== lead.source).map(id => BY_ID.get(id).label);
+    // A repository's name says little aloud; its own description helps.
+    const about = lead.source === "github" && lead.text ? ` ${sentence(lead.text.length > 140 ? `${lead.text.slice(0, 139).trimEnd()}…` : lead.text)}` : "";
     const text = lead.live
       ? `${start}, a live market on ${label}: ${sentence(lead.title)} ${lead.text}${heat ? ` ${heat}.` : ""}`
-      : `${start}, from ${label} on ${dateText(lead.date, true)}: ${sentence(lead.title)}${heat ? ` It has ${heat}.` : ""}` +
+      : `${start}, from ${label} on ${dateText(lead.date, true)}: ${sentence(lead.title)}${about}${heat ? ` It has ${heat}.` : ""}` +
         (others.length ? ` It also came up on ${list(others)}.` : "");
     return { story: story.id, text };
   })];

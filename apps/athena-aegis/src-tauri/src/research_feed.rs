@@ -13,11 +13,13 @@
 //! renderer screens what is left (ui/aegis-screen.mjs) before showing,
 //! speaking or handing any of it to the model.
 //!
-//! Endpoints and field choices follow athena/research_collect.py. Two
+//! Endpoints and field choices follow athena/research_collect.py. Four
 //! differ on purpose: Hacker News uses the popularity-ranked `search`
 //! route, so a busy topic yields its biggest stories rather than its
-//! newest fifty, and GitHub asks for repositories CREATED in the
-//! window, so their stars were earned in it.
+//! newest fifty; GitHub asks for repositories CREATED in the window,
+//! so their stars were earned in it; and Google News and Dailymotion
+//! are asked for the window itself, best match first, because their
+//! newest-first lists fill with a single day (checked live 2026-12-22).
 
 use crate::{native_aegis::contains_secret_shape, tool_runner};
 use regex::Regex;
@@ -140,6 +142,7 @@ pub fn feed_url(source: &str, topic: &str, today: i64) -> Result<reqwest::Url, S
     let window = format!("created_at_i>={start},created_at_i<={end}");
     // A qualifier typed in the topic ("user:x") is only search text.
     let words = topic.replace([':', '"'], " ");
+    let news = format!("{topic} when:{WINDOW_DAYS}d");
     let repos = format!("{} created:>={}", words.trim(), iso(from));
     let (base, params): (&str, Vec<(&str, &str)>) = match source {
         "hackernews" => ("https://hn.algolia.com/api/v1/search", vec![
@@ -147,7 +150,7 @@ pub fn feed_url(source: &str, topic: &str, today: i64) -> Result<reqwest::Url, S
         "lemmy" => ("https://lemmy.world/api/v3/search", vec![
             ("q", topic), ("type_", "Posts"), ("listing_type", "All"), ("sort", "TopMonth"), ("page", "1"), ("limit", "40")]),
         "googlenews" => ("https://news.google.com/rss/search", vec![
-            ("q", topic), ("hl", "en-US"), ("gl", "US"), ("ceid", "US:en")]),
+            ("q", &news), ("hl", "en-US"), ("gl", "US"), ("ceid", "US:en")]),
         "polymarket" => ("https://gamma-api.polymarket.com/public-search", vec![
             ("q", topic), ("events_status", "active"), ("sort", "volume"), ("ascending", "false"), ("limit_per_type", "10")]),
         "github" => ("https://api.github.com/search/repositories", vec![
@@ -158,7 +161,7 @@ pub fn feed_url(source: &str, topic: &str, today: i64) -> Result<reqwest::Url, S
         "podcasts" => ("https://itunes.apple.com/search", vec![
             ("term", topic), ("media", "podcast"), ("entity", "podcastEpisode"), ("limit", "100")]),
         "dailymotion" => ("https://api.dailymotion.com/videos", vec![
-            ("search", topic), ("sort", "recent"), ("fields", "id,title,description,created_time,views_total,url"), ("limit", "50")]),
+            ("search", topic), ("sort", "relevance"), ("created_after", &start), ("fields", "id,title,description,created_time,views_total,url"), ("limit", "50")]),
         _ => return Err("Aegis refused this search: that source is not on the approved list.".into()),
     };
     reqwest::Url::parse_with_params(base, params).map_err(|_| "Athena could not build that search.".to_string())
