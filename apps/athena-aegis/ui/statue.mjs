@@ -120,8 +120,8 @@ void main(){
 // fixed random numbers that give each one its own size, drift and path.
 const STAR_VERTEX = `#version 300 es
 in vec4 home;in vec3 hue;in vec4 luck;
-uniform mat3 turn;uniform vec4 place;uniform vec3 lens,tint,goal;uniform vec2 fade;uniform sampler2D echo;
-uniform float time,size,energy,swirl,fault,inward,form,errand,power;
+uniform mat3 turn;uniform vec4 place;uniform vec3 lens,tint,goal;uniform vec2 fade;uniform sampler2D echo,line;uniform vec4 ribbon;
+uniform float time,size,energy,swirl,fault,inward,form,errand,power,answer;
 out vec3 color;
 void main(){
  vec2 uv=home.xy;
@@ -146,6 +146,14 @@ void main(){
  float sent=step(luck.y,.05)*errand,trip=fract(luck.w*7.+time*(.28+.2*luck.z)),path=.5-.5*cos(trip*6.2832);
  vec3 bend=vec3(goal.y,-goal.x,.3)*.22*(luck.x-.5)*sin(path*3.1416);
  at=mix(at,goal+vec3(sin(phase),cos(phase),0.)*.02,path*sent)+bend*sent;
+ // An answer with a line in it is drawn by her own stars, left to right, with
+ // a little of their light falling below it.
+ float along=fract(luck.w*5.3+luck.x),told=step(.9,fract(luck.y*13.7+luck.z))*(1.-sent);
+ float drawn=clamp((answer*1.7-along)/.7,0.,1.)*told;drawn=drawn*drawn*(3.-2.*drawn);
+ float high=texture(line,vec2(along,.5)).r,under=step(.45,luck.z)*pow(luck.x,3.)*high;
+ vec3 there=vec3(ribbon.x+along*ribbon.z,ribbon.y-(1.-high+under)*ribbon.w+.0022*sin(time*1.3+phase*5.),0.);
+ at=mix(at,there,drawn)+vec3(0.,.16*(luck.x-.3),.25)*sin(drawn*3.1416);
+ shown=mix(shown,1.-.8*under/max(high,.01)*step(.001,under),drawn);
  // Before she forms, her stars are scattered through the sky.
  float late=clamp((form*1.6-reach*.5-luck.x*.35)/.75,0.,1.);late=late*late*(3.-2.*late);
  float wind=phase+(1.-late)*(2.4+luck.y*2.);
@@ -154,12 +162,12 @@ void main(){
  float near=lens.x/(lens.x-at.z);
  gl_Position=vec4(place.xy+at.xy*near*place.zw,-at.z*.5-.004,1.);
  float twinkle=.62+.38*sin(time*(1.1+2.6*luck.z)+phase*3.);
- float gone=smoothstep(fade.x-.05,fade.y+.03,uv.y)*late*(1.-sent*path);
- float bright=home.w*twinkle*(1.+1.1*energy+1.6*heard*heard+2.4*tide+3.*sent*path)*(1.-gone)*shown;
+ float gone=smoothstep(fade.x-.05,fade.y+.03,uv.y)*late*(1.-sent*path)*(1.-drawn);
+ float bright=home.w*twinkle*(1.+1.1*energy+1.6*heard*heard+2.4*tide+3.*sent*path+1.6*drawn)*(1.-gone)*shown;
  bright*=mix(1.,.45,fault)*mix(.9,1.,late)*(1.-.75*(1.-form)*step(.35,luck.y)*step(form,.02));
- color=mix(hue,tint*(.4+.6*max(hue.g,hue.b)),.28+.5*sent*path)*bright*power;
+ color=mix(hue,tint*(.4+.6*max(hue.g,hue.b)),.28+.5*max(sent*path,drawn))*bright*power;
  color=mix(color,vec3(dot(color,vec3(.34)))*vec3(.62,.74,.84),fault*.8);
- gl_PointSize=size*(.72+2.*pow(luck.y,9.)+.25*heard+.7*sent*path+.5*(1.-late))*near;
+ gl_PointSize=size*(.72+2.*pow(luck.y,9.)+.25*heard+.7*sent*path+.5*(1.-late)+.25*drawn)*near;
 }`;
 const STAR = `#version 300 es
 precision mediump float;in vec3 color;out vec4 paint;
@@ -288,17 +296,25 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value);
+    const smooth = () => { for (const [name, value] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+      [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, name, value); };
+    smooth();
+    // The line of the answer on screen, for her stars to follow.
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, 1, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, new Uint8Array(1));
+    smooth();
     if (gl.getError() !== gl.NO_ERROR) throw new Error("texture");
   } catch { return null; }
   gl.useProgram(body.program);
   ["skin", "form", "echo"].forEach((name, unit) => gl.uniform1i(body.at(name), unit));
   gl.useProgram(dust.program);
   gl.uniform1i(dust.at("echo"), 2);
+  gl.uniform1i(dust.at("line"), 3);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const echo = createEcho();
+  let heights = null;
   canvas.addEventListener("webglcontextlost", () => { lost = true; });
 
   return {
@@ -308,9 +324,11 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
      * Sizes are CSS pixels inside the canvas: `middle` is the centre of her
      * painting, `tall` her full height, `star` the core in front of her and
      * `errand` the orb she is using, with `share` how far her light has gone.
-     * `form` gathers her stars from the sky, 0 to 1.
+     * `ribbon` is the box of the line an answer draws, its `heights` from 0 to
+     * 255 and its `share` how much of it is drawn. `form` gathers her stars
+     * from the sky, 0 to 1.
      */
-    draw({ width, height, middle, tall, star, pose, light, seconds, look, energy, fade, form = 1, errand = null, sharpness = 1 }) {
+    draw({ width, height, middle, tall, star, pose, light, seconds, look, energy, fade, form = 1, errand = null, ribbon = null, sharpness = 1 }) {
       if (lost) return;
       const ratio = Math.min(1.75, globalThis.devicePixelRatio || 1) * sharpness;
       const w = Math.max(1, Math.round(width * ratio)), h = Math.max(1, Math.round(height * ratio));
@@ -325,6 +343,11 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
       const inward = look.ripple < 0 ? 1 : 0, power = Math.max(0, energy);
       gl.activeTexture(gl.TEXTURE2);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, ECHO.slots, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, echo.levels);
+      if (ribbon && ribbon.heights !== heights) {
+        heights = ribbon.heights;
+        gl.activeTexture(gl.TEXTURE3);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, heights.length, 1, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, heights);
+      }
       const shared = (kit, numbers) => {
         gl.useProgram(kit.program);
         gl.bindVertexArray(kit.shape);
@@ -349,8 +372,9 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
       }
       // Finer stars when she is small, so she never turns to snow.
       const drawn = Math.round(stars * Math.max(.3, Math.min(1, (tall * ratio / 1000) ** 1.4)));
-      shared(dust, { form, errand: errand?.share ?? 0, size: Math.max(1.9, tall * ratio / 380), power: 1.5 });
+      shared(dust, { form, errand: errand?.share ?? 0, answer: ribbon?.share ?? 0, size: Math.max(1.9, tall * ratio / 380), power: 1.5 });
       gl.uniform3f(dust.at("goal"), ...(errand ? inside(errand) : [0, 0]), errand?.behind ? -.25 : .25);
+      if (ribbon) gl.uniform4f(dust.at("ribbon"), ...inside(ribbon), ribbon.width / tall, ribbon.height / tall);
       gl.depthMask(false);
       gl.drawArrays(gl.POINTS, 0, drawn);
       gl.depthMask(true);
