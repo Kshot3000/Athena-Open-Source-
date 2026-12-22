@@ -19,9 +19,8 @@ orb. It works offline and uses no language model.
 
 - Spark (MIT) draws the splats, on three.js (MIT). `scripts/build-spark.mjs`
   makes `ui/vendor/spark`, and moves Spark's worker into a file of its own.
-- Spark sorts with WebAssembly, so the app's content policy now allows
-  `'wasm-unsafe-eval'`. That lets the app's own files compile WebAssembly. It
-  does not allow `eval` or scripts from anywhere else.
+- Spark reads and sorts with WebAssembly. It runs only in that worker, so the
+  page's content policy is unchanged.
 - `scripts/build-places.py` makes the three places from published captures
   (loopce, CC BY 4.0). They are about 26 MB together.
 

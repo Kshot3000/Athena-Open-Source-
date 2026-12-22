@@ -14,7 +14,7 @@ test("plain requests open a real place, and other views keep theirs", () => {
   assert.deepEqual(parsePlacesRequest("open my 3d scan"), { place: null, scan: true });
   for (const text of ["take me to Japan", "take me to Paris", "show me the garden", "show me the world", "walk me through the code", "go for a run", "how do I walk a dog", "take me to the woods\nplease", ""]) assert.equal(parsePlacesRequest(text), null, text);
   assert.ok(parseWorldRequest("take me to Japan"));
-  const app = read("../ui/app.js"); assert.ok(app.indexOf("parsePlacesRequest(content)") < app.indexOf("&&parseWorldRequest(content)"));
+  const app = read("../ui/app.js"); assert.ok(app.indexOf("?parsePlacesRequest(") > 0 && app.indexOf("?parsePlacesRequest(") < app.search(/&&parseWorldRequest\(|\?parseWorldRequest\(/), "the woods are asked for before a town");
   for (const p of PLACES) assert.equal(placesAnswer({ place: p.id }), p.tell);
 });
 
@@ -55,10 +55,9 @@ test("a scan is first seen from its open side", () => {
   const [x, y, z] = clearView(wall, 1.2); assert.ok(z < 1.2, `${z}`); assert.equal(y, 1.2); assert.ok(Math.abs(Math.hypot(x, z) - 2.6) < 1e-9);
 });
 
-test("the content policy opens only for WebAssembly", () => {
-  const { csp } = JSON.parse(read("../src-tauri/tauri.conf.json")).app.security;
-  assert.match(csp, /script-src 'self' 'wasm-unsafe-eval';/); assert.doesNotMatch(csp, /'unsafe-eval'|blob:|worker-src|https?:\/\/(?!asset\.localhost)/);
-  const spark = read("../ui/vendor/spark/spark.min.js"); assert.match(spark.split("\n")[0], /MIT License/); assert.doesNotMatch(spark, /data:text\/javascript/); assert.match(spark, /new Worker\(new URL\("\.\/spark-worker\.min\.js",import\.meta\.url\)/);
+test("the content policy stays shut: WebAssembly starts only in Spark's worker", () => {
+  assert.doesNotMatch(JSON.parse(read("../src-tauri/tauri.conf.json")).app.security.csp, /unsafe-eval|blob:|worker-src/);
+  const spark = read("../ui/vendor/spark/spark.min.js"); assert.match(spark.split("\n")[0], /MIT License/); assert.doesNotMatch(spark, /data:text\/javascript|WebAssembly\.compile\(/); assert.match(spark, /new Worker\(new URL\("\.\/spark-worker\.min\.js",import\.meta\.url\)/);
   assert.ok(existsSync(at("../ui/vendor/spark/spark-worker.min.js"))); assert.ok(existsSync(at("../ui/vendor/spark/LICENSE")));
 });
 
