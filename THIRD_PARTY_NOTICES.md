@@ -463,6 +463,15 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 - Use: the places in the Real places view, in `apps/athena-aegis/ui/vendor/places`.
   The LICENSE there says which scenes and what was changed.
 
+## BodyParts3D and Human Atlas (the human body)
+
+- Project: BodyParts3D 4.0, © The Database Center for Life Science, as prepared
+  by Human Atlas and packed as @dagno/anatomy-model 0.1.2, from npm
+- License: CC BY 4.0
+- Use: the shapes in the Human body view, in `apps/athena-aegis/ui/vendor/body`,
+  made by `apps/athena-aegis/scripts/build-body.mjs`. The LICENSE there says
+  what was changed, and the view shows the credit.
+
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)

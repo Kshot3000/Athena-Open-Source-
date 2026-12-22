@@ -1,0 +1,121 @@
+// ANSWER-SCENES-1: her answer, shown in the space around her. Owner,
+// 2026-12-22: "How can we make her the most impressive GUI": he chose answers
+// as scenes. A forecast changes the sky and floats beside her; a price draws
+// its own line in her starlight.
+//
+// Every number and mark comes from the lookup that answered (now-view.mjs),
+// with its source and time. The chart is a real, readable chart: her stars
+// only light the line that is already there.
+
+import { changeText, degrees, direction, placeLabel, placeTime, priceText, skyFor, stamp, usesFahrenheit, weatherDetail } from "./now-feeds.mjs";
+import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
+
+export const RIBBON = 128;    // points of the line her stars follow
+const TILES = 7;              // days shown
+
+/** What a finished lookup looks like as a scene, or null when it has none. */
+export function sceneOf({ kind, data } = {}) {
+  const item = data?.items?.[0];
+  if (!item) return null;
+  const from = source => `${source} · ${data.stale ? "older copy from " : ""}${stamp(data.at)}`;
+  if (kind === "weather") {
+    const f = usesFahrenheit(data.place), sky = skyFor(item.code), hour = i => placeTime(item.hours[i].time, item.offset, { hour: "numeric" });
+    return {
+      kind, sky: { icon: sky.icon, day: item.day }, title: placeLabel(data.place), note: data.place.guess ? "Guessed from your time zone" : "",
+      big: degrees(item.temp, f), under: sky.label, way: "", facts: weatherDetail(data.place, item), source: from("Open-Meteo"),
+      line: { name: "Temperature, next 24 hours", values: item.hours.map(h => h.temp), rest: 0, format: v => degrees(v, f),
+        label: i => `${hour(i)}${item.hours[i].rain === null ? "" : `, ${Math.round(item.hours[i].rain)}% wet`}`, ends: item.hours.length > 1 ? ["Now", hour(item.hours.length - 1)] : [] },
+      days: item.days.slice(0, TILES).map((day, i) => ({ name: i ? placeTime(day.time, item.offset, { weekday: "short" }) : "Today", ...skyFor(day.code),
+        high: degrees(day.high, f), low: degrees(day.low, f), rain: day.rain ? `${Math.round(day.rain)}%` : "" })),
+    };
+  }
+  if (kind === "price") {
+    const coin = item.kind === "coin", money = value => priceText({ ...item, price: value }), fact = (name, value) => value === null || value === undefined ? [] : [[name, money(value)]];
+    const last = item.line.length - 1;
+    return {
+      kind, sky: null, title: item.name, note: item.type === "INDEX" || item.symbol === item.name ? "" : item.symbol, big: priceText(item),
+      under: item.change === null ? "" : `${changeText(item.change)} ${coin ? "in 24 hours" : "from the previous close"}`, way: item.change === null ? "" : direction(item.change),
+      facts: [...fact(coin ? "24-hour high" : "High", item.high), ...fact(coin ? "24-hour low" : "Low", item.low), ...fact("Previous close", item.before || null)],
+      source: `${from(item.source)}. Prices can be delayed. Not financial advice.`,
+      line: { name: `${item.name}, ${item.span}`, values: item.line, rest: last, format: money,
+        label: i => i === last ? "Latest" : coin ? `${((last - i) / last * 7).toFixed(1)} days ago` : "Latest session", ends: coin ? ["7 days ago", "Now"] : ["Latest session", ""] },
+      days: [],
+    };
+  }
+  return null;
+}
+
+/** The line as heights from 0 to 255 for her stars to follow, or null. */
+export function ribbonOf(values) {
+  if (!(values?.length > 1) || !values.every(Number.isFinite)) return null;
+  const low = Math.min(...values), span = Math.max(...values) - low || 1;
+  return Uint8Array.from({ length: RIBBON }, (_, i) => {
+    const at = i / (RIBBON - 1) * (values.length - 1), before = Math.floor(at), after = Math.min(values.length - 1, before + 1);
+    return Math.round((values[before] + (values[after] - values[before]) * (at - before) - low) / span * 255);
+  });
+}
+
+export function createScene(box, sky, { close, more, talk }) {
+  const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const button = (text, run, className) => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", run); return node; };
+  const degreesOf = day => { const both = make("span"); both.append(make("b", "", day.high), " ", make("span", "scene-low", day.low)); return both; };
+  let chart = null, heights = null, paintSky = null;
+
+  function show(scene, words) {
+    const head = make("header"), shut = button("×", close, "oly-round"), big = make("p", "scene-big", scene.big), under = make("p", "scene-under", scene.under);
+    shut.setAttribute("aria-label", "Close this answer");
+    head.append(make("h2", "", scene.title), make("small", "", scene.note), shut);
+    under.dataset.way = scene.way;
+    const facts = make("dl", "scene-facts");
+    for (const [name, value] of scene.facts) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
+    // The big number says it; the full sentence is what she speaks.
+    const top = make("div", "scene-top"), about = make("div");
+    about.append(under, facts);
+    top.append(big, about);
+    const parts = [head, make("p", "sr-only", words), top];
+    heights = ribbonOf(scene.line.values); chart = null;
+    if (heights) {
+      const ends = make("div", "scene-ends");
+      ends.setAttribute("aria-hidden", "true");
+      ends.append(...scene.line.ends.map(text => make("span", "", text)));
+      chart = lineChart(scene.line.values, scene.line);
+      parts.push(chart, ends);
+    }
+    if (scene.days.length) {
+      const days = make("ul", "scene-days");
+      scene.days.forEach((day, i) => {
+        const tile = make("li");
+        tile.style.setProperty("--i", i);
+        tile.append(make("span", "", day.name), skyMark(day.icon), make("span", "sr-only", day.label), degreesOf(day), make("small", "", day.rain));
+        days.append(tile);
+      });
+      parts.push(days);
+    }
+    const foot = make("footer");
+    foot.append(make("small", "", scene.source), button("Conversation", talk, "oly-button"), button("More", more, "oly-button"));
+    box.replaceChildren(...parts, foot);
+    box.setAttribute("aria-label", `${scene.title}: her answer`);
+    box.hidden = false;
+    box.scrollTop = 0;
+    paintSky = scene.sky ? weatherSky(sky, scene.sky.icon, scene.sky.day, { spread: 3, size: 1.8, sharpness: .6 }) : null;
+    sky.dataset.on = String(Boolean(paintSky));
+  }
+  function hide() {
+    box.hidden = true;
+    box.replaceChildren();
+    sky.dataset.on = "false";
+    chart = heights = null;
+  }
+  return {
+    show, hide,
+    get open() { return !box.hidden; },
+    /** The sky keeps falling while it fades out. */
+    paint(ms) { if (paintSky && (box.hidden ? getComputedStyle(sky).opacity > .01 : true)) paintSky(ms); else if (box.hidden) paintSky = null; },
+    /** Where the line is on `stage`, for her stars, as lineChart draws it. */
+    ribbon(stage) {
+      if (!chart) return null;
+      const at = chart.getBoundingClientRect(), from = stage.getBoundingClientRect();
+      return { x: at.x - from.x, y: at.y - from.y + at.height * .12, width: at.width, height: at.height * .8, heights };
+    },
+  };
+}

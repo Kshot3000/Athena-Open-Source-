@@ -58,6 +58,8 @@ import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
 import { createNow } from "./now-view.mjs";
+import { sceneOf } from "./answer-scene.mjs";
+import { createTones } from "./tones.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
 import { plainView } from "./everyday-asks.mjs";
@@ -74,6 +76,8 @@ import { parseSolarRequest } from "./solar-source.mjs";
 import { createSolarSystem } from "./solar-view.mjs";
 import { parsePlacesRequest } from "./places-source.mjs";
 import { createPlaces } from "./places-view.mjs";
+import { parseBodyRequest } from "./body-source.mjs";
+import { createBody } from "./body-view.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
@@ -123,7 +127,7 @@ const state = {
   model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
   loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
   progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],pcFolders:[],approval:null,agentCancelled:false,recapping:null,
-  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:null,
+  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:null,looking:null,lookedUp:false,
   // APP-CHAT-EDIT-1: the owner's newest message being edited, or null.
   editing:null,
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
@@ -2358,14 +2362,32 @@ const rightNow=createNow($("now"),{
   deeper:topic=>pulse.open(topic),
 });
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
+// ANSWER-SCENES-1: weather and prices are answered in the space beside her.
+// Anything else, and anything that must be asked first, opens Right now.
+async function answerAsScene(request,message){
+  const looking=state.looking={};
+  state.lookedUp=false;syncOlympus();
+  const got=await rightNow.answer(request);
+  message.content=got.text;message.ts=new Date();
+  // Another question since then keeps the screen it has.
+  const newest=state.looking===looking;
+  if(newest){state.looking=null;state.lookedUp=Boolean(got.data);}
+  const scene=newest&&current()?.messages.at(-1)===message?sceneOf(got):null;
+  persistConversations();renderAll();
+  if(scene)olympus.showScene(scene,got.spoken,()=>rightNow.open(request));
+  else if(newest)olympus.showTalk();
+  syncOlympus();
+  if(newest&&(state.voice.autoSpeak||talking()))void speakInView(got.spoken);
+}
 function handleNowRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"now"};
-  const outcome=rightNow.open(request,{done:answer=>{
+  const outcome=rightNow.canAnswer(request)?"scene":rightNow.open(request,{done:answer=>{
     message.content=answer;message.ts=new Date();
     persistConversations();renderAll();
   }});
-  message.content=outcome==="searching"?"Looking that up…"
+  if(outcome==="scene")void answerAsScene(request,message);
+  message.content=outcome==="searching"||outcome==="scene"?"Looking that up…"
     :outcome==="asked"?"I opened Right now. Press Look it up there and I'll check the live source."
     :"I opened Right now, but nothing was looked up. The view says why.";
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
@@ -2552,7 +2574,7 @@ function handleGraphRequest(request,content,t,options={}){
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
-  :openView(args,{sky,solar,places,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+  :openView(args,{sky,solar,places,anatomy,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
@@ -2667,6 +2689,23 @@ $("nav-places").addEventListener("click",()=>{closeMenu();places.open();});
 function handlePlacesRequest(request,content,t,options={}){
   const now=new Date(),reply=places.open(request,{tell:!request.scan});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"places"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+const anatomy=createBody($("body-view"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,
+  voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+});
+$("nav-body").addEventListener("click",()=>{closeMenu();anatomy.open();});
+function handleBodyRequest(request,content,t,options={}){
+  const now=new Date(),reply=anatomy.open(request,{tell:true});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"body"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -2938,6 +2977,8 @@ async function sendMessage(options={}){
   if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   const placesRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlacesRequest(asked):null;
   if(placesRequest){const rt=current();if(rt){handlePlacesRequest(placesRequest,content,rt,options);return;}}
+  const bodyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseBodyRequest(asked):null;
+  if(bodyRequest){const bt=current();if(bt){handleBodyRequest(bodyRequest,content,bt,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
@@ -3119,7 +3160,7 @@ async function sendMessage(options={}){
           entry.state="declined";
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
-          state.activeTool=decision;syncOlympus();
+          state.activeTool=decision;state.lookedUp=false;syncOlympus();
           outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentRun,decision,approved,state.toolPermissions,asked,content);
           state.activeTool=null;
           if(id!==state.requestSeq)return;
@@ -3443,7 +3484,17 @@ function openAppTarget(id){
 const answering=()=>state.busy||state.pendingSend;
 const taskOrbs=()=>state.tasks.map(task=>({runner:`task:${task.name}`,name:task.name,task,
   description:`A task you taught her. ${task.steps.length} ${task.steps.length===1?"step":"steps"}, version ${task.version}.`}));
+// TONES-1: soft sounds for real events. Never over her voice or his.
+const talkingNow=()=>talking()||state.speechStream==="speaking"||Boolean(playingSound());
+const tones=createTones({storage:deviceStorage(),quiet:()=>talkingNow()||document.hidden});
+const renderSounds=()=>{
+  $("drawer-sounds").setAttribute("aria-pressed",String(!tones.on));
+  $("drawer-sounds").querySelector(".sidebar-link-label").textContent=tones.on?"Mute sounds":"Turn sounds on";
+};
+$("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
+renderSounds();
 const olympus=createOlympus($("olympus"),{
+  tone:name=>tones.play(name),
   platform,closeMenu,
   // A taught task answers to the first of its permissions that is off.
   toolIdFor:runner=>{
@@ -3452,13 +3503,13 @@ const olympus=createOlympus($("olympus"),{
   },
   // OLYMPUS-STATE-1: the real signals behind the core's state.
   signals:()=>({
-    activity:presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
+    activity:state.looking?"thinking":presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
     approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
     voiceIn:talking()?state.voiceIn:"off",waking:ear.active&&ear.mode==="name",
-    step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,
+    step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
     // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
-    working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task})],
-    worked:state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
+    working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
+    worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
     model:state.model,loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
@@ -3471,7 +3522,7 @@ const olympus=createOlympus($("olympus"),{
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
   // The open conversation, for its panel: which one, how long, and whether
   // an answer is being written.
-  talk:()=>({id:state.selectedId,title:current()?.title,count:current()?.messages.length??0,live:!!state.progress}),
+  talk:()=>({id:state.selectedId,title:current()?.title,count:current()?.messages.length??0,live:!!state.progress,quiet:!!state.looking}),
   permissions:()=>state.toolPermissions,
   playVerdict:()=>{if(state.voice.autoSpeak)playClip("aegisBlocked");},
   sources:()=>({
@@ -3494,7 +3545,7 @@ const olympus=createOlympus($("olympus"),{
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
-syncOlympus=()=>olympus.sync();
+syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();};
 const library=$("tool-library-dialog");
 const readyList=$("tool-library-ready");
 const plannedList=$("tool-library-planned");

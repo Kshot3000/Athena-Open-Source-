@@ -112,6 +112,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-solar"
   },
   {
+    "name": "Human body",
+    "description": "See bones, muscles and organs, and tap any piece for its name",
+    "target": "nav-body"
+  },
+  {
     "name": "Real places",
     "description": "Walk round places captured in 3D, or open your own scan",
     "target": "nav-places"

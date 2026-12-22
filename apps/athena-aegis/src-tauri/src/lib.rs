@@ -2577,6 +2577,15 @@ async fn pc_choose_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
+    // BUNDLE-1: the full download's installer asks for its files to be put
+    // in place. No window opens and nothing else starts.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+        let root = || std::env::var_os(if cfg!(windows) { "LOCALAPPDATA" } else { "XDG_DATA_HOME" }).map(|dir| PathBuf::from(dir).join(&context.config().identifier));
+        if let Some(code) = packs::add_files_step(&args, root) { std::process::exit(code); }
+    }
     let builder = tauri::Builder::default();
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_dialog::init());
@@ -2662,7 +2671,7 @@ pub fn run() {
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::discard_app_update,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("Athena Aegis app startup failed")
         .run(|app, event| {
             // INSTALL-1: a downloaded update goes in as Athena closes.
