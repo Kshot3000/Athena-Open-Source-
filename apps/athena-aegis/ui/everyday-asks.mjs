@@ -41,7 +41,7 @@ const ASKS = [
   // Right now
   say(`(?:should|do) i (?:wear|need|bring|take|need to wear|need to bring) (?:an? )?(?:rain ?)?(?:jacket|coat|umbrella|sweater|hoodie)(.*)`, m => `do i need a coat${m[1]}`),
   say(`(?:is|are) the (?:stock )?markets? (?:up|down|open|up or down|doing (?:well|ok|okay|good))${WHEN}`, () => "how are the markets doing today"),
-  say("(?:when(?:'s| is)|what time(?:'s| is)) (?:the )?(?:next )?([\\p{L} .-]{3,30}?)(?:'s?)? (?:next )?game(?: today| tonight)?", m => `when do the ${m[1]} play next`),
+  say("(?:when(?:'s| is)|what time(?:'s| is)) (?:the )?(?:next )?([\\p{L} .-]{3,30}?)(?:'s?)? (?:next )?game(?: today| tonight)?", m => (/^(?:the|it|this|that|my|your|our|his|her|their|next)\b/i.test(m[1]) ? null : `when do the ${m[1]} play next`)),
   say("(?:are there |is there |what )?(?:any )?(soccer|football|basketball|baseball|hockey|nba|nfl|mlb|nhl) (?:games?|matches|match)(?: (?:on|are on|is on|being played|playing))?( today| tonight| right now)?", m => `${m[1]} games${m[2] ?? ""}`),
   // Molecules, music, graphs, chess
   say("(?:what(?:'s| is)|show me) the molecule (?:that|which) (?:keeps (?:me|you|us|people) awake|wakes (?:me|you) up)(?: in coffee)?|(?:what(?:'s| is)|show me) (?:in )?coffee (?:that )?(?:keeps|wakes) .{2,30}", () => "show me the caffeine molecule"),
