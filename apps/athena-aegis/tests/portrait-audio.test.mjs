@@ -1,24 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { soundFrame, micMotion } from "../ui/portrait-audio.mjs";
-import { createLivingMotion } from "../ui/goddess-living.mjs";
+import { ECHO, createEcho } from "../ui/statue.mjs";
 import { mouthOpenness } from "../ui/neural-voice.mjs";
 
-test("real sample energy drives glow and mouth, brightness separates sounds, silence closes",()=>{
+test("real sample energy drives the light in her marble, brightness separates sounds, silence sends none",()=>{
   const wave=rate=>soundFrame(Float32Array.from({length:1024},(_,i)=>.15*Math.sin(i*rate)));
   const low=wave(.05),high=wave(1);
   assert.ok(high.bright>low.bright);
-  const m=createLivingMotion();
-  m.sample(0);
-  const level=mouthOpenness(low.rms);
-  const p=m.sample(33,"speaking",level,0,0,low.bright);
-  assert.ok(p.mouth>0 && p.resonance>0 && p.power===level);
-  assert.ok(m.sample(66,"speaking",level,0,0,high.bright).bright>p.bright);
-  for(let t=100;t<=400;t+=20)m.sample(t,"speaking",0);
-  assert.equal(m.sample(420,"speaking",0).mouth,0);
-  const listening=m.sample(460,"listening",1,0,0,0,.9);
-  assert.equal(listening.mouth,0);
-  assert.equal(listening.power,.9);
+  const echo=createEcho(),level=mouthOpenness(low.rms),slot=ECHO.seconds/ECHO.slots;
+  assert.ok(level>0);
+  for(let i=0;i<8;i++)echo.hear(level,slot);
+  assert.equal(echo.levels[1],Math.round(255*level));
+  assert.equal(echo.levels[40],0,"the sound has not travelled that far yet");
+  for(let i=0;i<ECHO.slots+8;i++)echo.hear(0,slot);
+  assert.ok(echo.levels.every(value=>value===0),"silence sends nothing");
   assert.deepEqual(soundFrame(new Float32Array(1024)),{rms:0,bright:0});
 });
 
