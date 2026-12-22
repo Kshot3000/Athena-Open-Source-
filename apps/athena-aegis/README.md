@@ -84,6 +84,13 @@ conversation. Shares last for the session only. Neither persona can
 write, move or delete files, run programs, make payments or browse
 the internet in the app.
 
+**Opening views (SHOW-VIEW-1).** `show_view` lets Qwen open Night sky,
+Molecules, Graphs, Music or Last 30 days when seeing something helps, even
+if the owner named no view, and answer from what that view worked out. The
+"Open a view" setting governs it. A Last 30 days topic Qwen chose goes to
+public sites, so it is always shown for approval first. How often the
+real model picks the right view is not yet measured.
+
 ### How Qwen runs locally
 
 Windows uses a verified, bundled inference helper compatible with the

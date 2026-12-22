@@ -50,7 +50,9 @@ fn meaning_dir(app: &AppHandle) -> Result<PathBuf, String> {
     #[cfg(not(target_os = "android"))]
     {
         use tauri::Manager;
-        Ok(app.path().resource_dir().map_err(|_| "The recall by meaning folder is unavailable.")?.join("meaning"))
+        let with_app = app.path().resource_dir().map_err(|_| "The recall by meaning folder is unavailable.")?.join("meaning");
+        if missing_files(&with_app).is_empty() { return Ok(with_app); }
+        Ok(crate::packs::folder(app, "meaning-minilm").unwrap_or(with_app))
     }
 }
 

@@ -156,6 +156,10 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .tool-settings>small{display:block;color:#a3b5c7;font-size:10px;line-height:1.5;padding:8px 13px 0}
 .model-settings .model-row{padding-top:10px;border-top:1px solid #ffffff10}
 .model-settings .model-note{color:#a3b5c7;font-size:11px;line-height:1.5;padding:8px 13px 0}
+.pack-row strong{color:#dbe8f3;font-size:13px;font-weight:600}
+.pack-row progress{width:100%;height:6px;accent-color:#eec96f}
+.pack-row .model-action:not(:disabled){cursor:pointer;color:#e9f8ff}
+.pack-row .pack-failure{color:#ffb4a8}
 .model-action{display:block;width:100%;text-align:left;padding:6px 8px;color:#8fa5ba;background:#101d2e;border:1px solid #b49b7130;border-radius:7px;font:inherit;font-size:10px;line-height:1.45;cursor:not-allowed}
 .history-group{flex:1;min-height:118px;overflow:auto;overscroll-behavior-y:contain}
 .history-heading{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -867,3 +871,21 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
   .composer-meta{max-height:17dvh;overflow-y:auto;overscroll-behavior:contain}
   .shared-folders{max-height:10dvh;overflow-y:auto}
 }
+/* DOCS-READ-1: the attached document, and the passages under an answer. */
+.attached-document{display:flex;align-items:center;gap:10px;min-width:0;margin:0 4px 8px;padding:4px 6px 4px 14px;border:1px solid #eec96f55;border-radius:14px;background:#0c2032e6;color:var(--muted);font-size:13px}
+.attached-document strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f3e3b8;font-weight:600}
+.attached-document span{flex:none}
+.attached-document button{flex:none;margin-left:auto}
+.doc-sources{margin:12px 0 4px}
+.doc-source{border:1px solid #eec96f33;border-radius:14px;background:#071322e6}
+.doc-source summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;min-height:44px;padding:8px 16px;cursor:pointer}
+.doc-source summary::before{content:"▸";color:#eec96f}
+.doc-source[open] summary::before{content:"▾"}
+.doc-source summary strong{color:#f3e3b8;font-weight:600;overflow-wrap:anywhere}
+.doc-source summary span{color:var(--muted);font-size:12px}
+.doc-source blockquote{margin:0 16px;padding:10px 0;border:0;border-top:1px solid #ffffff14}
+.doc-passages{max-height:300px;overflow:auto;overscroll-behavior:contain;border-radius:0 0 14px 14px}
+.doc-source cite{color:#91e7fc;font-size:12px;font-style:normal}
+.doc-source blockquote p{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
+.doc-note{margin:6px 4px 0;color:var(--muted);font-size:12px}
+.doc-check{color:#ffd6a0}

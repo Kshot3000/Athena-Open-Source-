@@ -194,26 +194,31 @@ export function prepareRecentMessages(transcript, content, { reserveTokens = 0, 
   const messages = [{role:"user", content}];
   let total = bytes(content);
   let tokens = estimateTokens(content);
-  for (let i = transcript.length - 2; i >= 0 && messages.length + 2 <= MAX_MESSAGES; i -= 2) {
-    const user = transcript[i];
-    const assistant = transcript[i + 1];
-    if (user?.role !== "user" || assistant?.role !== "assistant" ||
-        typeof user.content !== "string" || typeof assistant.content !== "string" ||
-        !user.content.trim() || !assistant.content.trim()) break;
+  let from = transcript.length;
+  while (from > 0 && messages.length + 2 <= MAX_MESSAGES) {
+    // She may have spoken again unasked after a reply (a reminder, a
+    // finished report). It belongs to the exchange it followed.
+    let first = from - 1;
+    while (first > 0 && transcript[first]?.role === "assistant" && transcript[first - 1]?.role === "assistant") first--;
+    const user = transcript[first - 1], replies = transcript.slice(first, from);
+    if (user?.role !== "user" || typeof user.content !== "string" || !user.content.trim() ||
+        !replies.every(reply => reply?.role === "assistant" && typeof reply.content === "string" && reply.content.trim())) break;
+    const assistant = {role:"assistant", content:replies.map(reply => reply.content).join("\n\n")};
     const userBytes = bytes(user.content);
     const assistantBytes = bytes(assistant.content);
     const pairTokens = estimateTokens(user.content) + estimateTokens(assistant.content);
     if (userBytes > MAX_MESSAGE_BYTES || assistantBytes > MAX_MESSAGE_BYTES ||
         total + userBytes + assistantBytes > MAX_REQUEST_BYTES ||
         tokens + pairTokens > budget) break;
-    messages.push(assistant, user);
+    messages.push(replies.length === 1 ? replies[0] : assistant, user);
     total += userBytes + assistantBytes;
     tokens += pairTokens;
+    from = first - 1;
   }
   const requestMessages = messages.reverse();
   return {
     messages: requestMessages,
-    omittedMessages: transcript.length - (requestMessages.length - 1),
+    omittedMessages: from,
     estimatedTokens: tokens,
   };
 }
@@ -425,6 +430,10 @@ export function streamEvent(message) {
     return Object.freeze({ kind: "delta", text: message.text });
   if (message.kind === "reasoning" || message.kind === "reset")
     return Object.freeze({ kind: message.kind });
+  // RELIABLE-1: two counts and which wait they measure, never any text.
+  if (message.kind === "progress" && ["reading", "reasoning"].includes(message.phase) &&
+      Number.isSafeInteger(message.done) && Number.isSafeInteger(message.total) && message.done >= 0 && message.total > 0)
+    return Object.freeze({ kind: "progress", phase: message.phase, done: message.done, total: message.total });
   return null;
 }
 
@@ -491,11 +500,12 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, continuity = null } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, continuity = null } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity);
   screenRequest(request);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
+  if (tools && views) request.views = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
   const channel = new globalThis.__TAURI__.core.Channel();
   channel.onmessage = message => {
@@ -539,12 +549,20 @@ export async function unshareFolders() { return sharedList(await nativeCall("uns
 export function researchFeed(source, topic) {
   return nativeCall("research_feed", { source, topic });
 }
+/** LONG-JOBS-1: the readable words of one page a job's own search returned. */
+export function readWebPage(url) {
+  return nativeCall("tool_read_page", { url });
+}
+/** LONG-JOBS-1: a system notice that a report is finished, under the owner's reminder-notice switch. */
+export function jobReadyNotice(topic) {
+  return nativeCall("job_ready_notice", { topic });
+}
 /** LIVE-NOW-1: one approved lookup and one short word; no URL ever crosses. */
 export function nowFeed(kind, query, latitude, longitude) {
   return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
 }
 export function agentInvoke(command, args) {
-  if (!["tool_list_folder", "tool_read_file", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
+  if (!["tool_list_folder", "tool_read_file", "tool_read_document", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
     return Promise.reject(new Error("Not an agent tool"));
   return nativeCall(command, args);
 }

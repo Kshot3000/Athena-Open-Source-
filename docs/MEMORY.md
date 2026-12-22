@@ -35,7 +35,9 @@ notes and `ui/earlier-chats.mjs` picks from the chats.
 ## The model file
 
 Two pinned files, 91 MB, listed with their source in
-`apps/athena-aegis/src-tauri/meaning/model.json`. Pass the folder as
+`apps/athena-aegis/src-tauri/meaning/model.json`. On a PC they are one of the
+downloads a new installation needs (`docs/DOWNLOADS.md`). To pack them into an
+installer or APK instead, pass the folder as
 `--meaning` to `prepare_windows.py`, `prepare_reference_pc.py` or
 `build_android.py`, or as `-MeaningPath` (or `ATHENA_MEANING_DIR`) to
 `scripts/run_pc_app.ps1`. The Android workflow downloads them itself.

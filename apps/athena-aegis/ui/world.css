@@ -55,6 +55,7 @@
 .w-url{user-select:all}
 .w-card>button:last-child{margin-top:12px;width:100%}
 /* The reticle rides the chosen place each frame. */
+.w-streams{position:absolute;inset:0;pointer-events:none}.w-streams[hidden]{display:none!important}
 .w-reticle{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .w-reticle i{position:absolute;left:-46px;top:-46px;width:92px;height:92px;border-radius:50%;border:1.5px solid var(--gold)}
 .w-reticle i:nth-child(1){border-color:#f0dcae transparent;border-width:2.5px;animation:w-turn 9s linear infinite}
