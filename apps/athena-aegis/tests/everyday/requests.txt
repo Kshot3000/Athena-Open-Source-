@@ -329,3 +329,7 @@ lesson | show my lessons
 chat | teach me a joke
 chat | teach me something new
 chat | how do I teach my dog to sit
+wiki | open Wikipedia
+wiki | download Wikipedia
+wiki | look up black holes on Wikipedia
+chat | who founded Wikipedia

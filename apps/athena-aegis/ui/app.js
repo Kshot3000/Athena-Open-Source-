@@ -90,6 +90,8 @@ import { parseWaterRequest } from "./water-source.mjs";
 import { createWaterView } from "./water-view.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
 import { createPhysics } from "./physics-view.mjs";
+import { parseWikiRequest } from "./wiki-source.mjs";
+import { createWiki } from "./wiki-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
 import { createRoom } from "./room-view.mjs";
 import { olympusState } from "./olympus-state.mjs";
@@ -3140,6 +3142,21 @@ function handleMeetingRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   if(request.ask)void got.then(words=>{message.content=words??"I was stopped before I could answer.";message.ts=new Date();persistConversations();renderAll();});
 }
+// OFFLINE-1: Wikipedia on this device. It downloads only from its own button.
+const wiki=createWiki($("wiki"),{
+  native:nativeAvailable,invoke:(command,args)=>globalThis.__TAURI__.core.invoke(command,args),channel:()=>new globalThis.__TAURI__.core.Channel(),
+  packs:createPacks(),random:Math.random,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  ask(title){el.prompt.value=`About ${title}: `;el.prompt.focus();},
+});
+$("nav-wiki").addEventListener("click",()=>{closeMenu();void wiki.open();});
+async function handleWikiRequest(request,content,t,options={}){
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
+  t.messages.push({role:"assistant",content:await wiki.open(request),mode:"athena",ts:new Date(),source:"wiki"});
+  persistConversations();renderAll();scrollToLatest();
+}
 // TEACHER-1: "teach me about black holes" becomes a lesson she remembers. It
 // is written between chats, like a long job, so she can always be interrupted.
 const lessons=createLessons($("lessons"),{
@@ -3481,6 +3498,8 @@ async function sendMessage(options={}){
   if(bodyRequest){const bt=current();if(bt){handleBodyRequest(bodyRequest,content,bt,options);return;}}
   const waterRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWaterRequest(asked):null;
   if(waterRequest){const lt=current();if(lt){handleWaterRequest(waterRequest,content,lt,options);return;}}
+  const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
+  if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
   if(physicsRequest){const ft=current();if(ft){handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
   const roomRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomRequest(asked):null;
@@ -4305,6 +4324,7 @@ async function autoLoadModel(){
 }
 void autoLoadModel();
 void refreshShared();
+if(!childHere)void wiki.refresh();
 jobRunner.wake();
 $("share-folder").addEventListener("click",async()=>{
   if(state.busy)return;
@@ -4331,6 +4351,7 @@ if(packApi.available){
   const packChanged=pack=>{
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
+    if(pack.kind==="encyclopedia")void wiki.refresh();
     // PHOTO-SEE-1: the model takes its photo file when it starts.
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision
       &&(!state.registry||pack.model===activeModelIdFor(state.registry,state.model.model)))void restartForPhotos();
