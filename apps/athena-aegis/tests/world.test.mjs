@@ -24,6 +24,11 @@ test("asking about the world opens the briefing, the owner's own wording include
   assert.deepEqual(parseWorldRequest("open world view"), { action: "open" });
 });
 
+test("from the chat, only what belongs on a globe opens World", () => {
+  for (const ask of ["follow the space station", "where is the ISS?", "any earthquakes near Tokyo today?", "fly to Japan", "fly me to Tokyo"]) assert.equal(parseWorldRequest(ask)?.action, "command", ask);
+  for (const ask of ["follow this", "follow the instructions", "track this", "where is my file", "take me to settings", "fly me to the moon", "cockpit view", "night vision", "any earthquakes near me?", "tell me about Paris", "where is Paris"]) assert.equal(parseWorldRequest(ask), null, ask);
+});
+
 test("ordinary chat stays chat", () => {
   for (const ask of ["", "what's going on with my code?", "what is going on in my head", "hello world", "write a hello world program", "who won the world cup",
     "what's the best book in the world", "show me my files", "what's happening in the meeting", "tell me about the world wars", "open the door"])
@@ -44,6 +49,20 @@ test("the World command line", () => {
   assert.deepEqual(parseWorldCommand("35.6, -139.7"), { action: "place", lat: 35.6, lon: -139.7 });
   assert.deepEqual(parseWorldCommand("fly to America"), { action: "fly", country: "United States of America" });
   assert.equal(parseWorldCommand("tell me about this").action, "ask");
+  const ride = (target, mode) => ({ action: "ride", target, mode });
+  assert.deepEqual(parseWorldCommand("follow the space station"), ride("iss", "follow"));
+  assert.deepEqual(parseWorldCommand("Where is the ISS?"), ride("iss", "follow"));
+  assert.deepEqual(parseWorldCommand("ride along with a plane"), ride("aircraft", "cockpit"));
+  assert.deepEqual(parseWorldCommand("follow this plane"), ride("chosen", "follow"));
+  assert.deepEqual(parseWorldCommand("cockpit view"), ride("chosen", "cockpit"));
+  assert.deepEqual(parseWorldCommand("stop following"), ride(null, null));
+  assert.deepEqual(parseWorldCommand("where is Paris"), { action: "find", name: "Paris" });
+  assert.deepEqual(parseWorldCommand("show the space station"), { action: "layer", layer: "stations", on: true });
+  for (const [ask, look] of [["night vision", "night"], ["switch to thermal view", "thermal"], ["night vision off", "natural"], ["turn off night vision", "natural"], ["normal view", "natural"]]) assert.deepEqual(parseWorldCommand(ask), { action: "look", look }, ask);
+  assert.deepEqual(parseWorldCommand("Any earthquakes near Tokyo today?"), { action: "quakes", name: "Tokyo", hours: 24 });
+  assert.deepEqual(parseWorldCommand("were there any quakes in Chile this week"), { action: "quakes", name: "Chile", hours: 168 });
+  assert.deepEqual(parseWorldCommand("brief me on Japan"), { action: "brief", country: "Japan" });
+  assert.deepEqual(parseWorldCommand("brief me on Los Angeles"), { action: "find", name: "Los Angeles" });
   assert.deepEqual(parseWorldCommand("why are there so many quakes there?"), { action: "ask", text: "why are there so many quakes there" });
 });
 

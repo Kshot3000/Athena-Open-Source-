@@ -5,11 +5,33 @@ import { json2satrec } from "./vendor/satellite/io.js";
 import { gstime, propagate } from "./vendor/satellite/propagation.js";
 import { eciToEcf } from "./vendor/satellite/transforms.js";
 import { LAYER } from "./world-feeds.mjs";
+import { ahead } from "./world-place.mjs";
 
 const ASSETS = new URL("./vendor/cesium/", import.meta.url).href;
 const FAR = 21_000_000;
 // The bundled map blurs below this; the satellite pictures hold up far lower.
 const FLOOR = 250_000, PICTURE_FLOOR = 15_000;
+
+/** 1 is night vision, 2 a thermal palette. Both recolour the picture's own
+ *  brightness; neither adds a measurement. */
+const LOOK = `uniform sampler2D colorTexture; uniform float look; in vec2 v_textureCoordinates;
+float grain(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec4 seen = texture(colorTexture, v_textureCoordinates);
+  float light = dot(seen.rgb, vec3(0.299, 0.587, 0.114));
+  vec2 off = v_textureCoordinates - 0.5;
+  if (look < 1.5) {
+    float bright = pow(light, 0.62) * 1.25 + (grain(gl_FragCoord.xy + fract(czm_frameNumber * 0.137) * 91.0) - 0.5) * 0.09;
+    bright *= 0.93 + 0.07 * sin(gl_FragCoord.y * 1.6);
+    out_FragColor = vec4(vec3(0.16, 1.0, 0.34) * bright * (1.0 - dot(off, off) * 1.1) + vec3(0.0, 0.035, 0.012), 1.0);
+  } else {
+    float t = clamp(pow(light, 0.7) * 1.15, 0.0, 1.0);
+    vec3 heat = mix(vec3(0.02, 0.01, 0.10), vec3(0.42, 0.04, 0.52), smoothstep(0.0, 0.3, t));
+    heat = mix(heat, vec3(0.93, 0.28, 0.16), smoothstep(0.25, 0.55, t));
+    heat = mix(heat, vec3(1.0, 0.80, 0.22), smoothstep(0.5, 0.8, t));
+    out_FragColor = vec4(mix(heat, vec3(1.0, 1.0, 0.92), smoothstep(0.8, 1.0, t)), 1.0);
+  }
+}`;
 
 /** A soft light with a bright heart, drawn once per colour. */
 function glow(color, ring) {
@@ -81,7 +103,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     for (const line of [...drawn, ...marks.get("shade") ?? []]) line.show = show;
   });
 
-  const marks = new Map(), sprites = new Map(), entities = new Map();
+  const marks = new Map(), sprites = new Map(), entities = new Map(), signs = new Map();
   const sprite = (layer, kind) => {
     const key = `${layer}:${kind}`;
     if (!sprites.has(key)) sprites.set(key, kind === "arrow" ? arrow(LAYER[layer].color) : glow(LAYER[layer].color, kind === "ring"));
@@ -92,7 +114,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
 
   function setEntities(layer, items) {
     drop(layer);
-    for (const [id, e] of entities) if (e.layer === layer) entities.delete(id);
+    for (const [id, e] of entities) if (e.layer === layer) { entities.delete(id); signs.delete(id); }
     const placed = items.filter(e => e.lat !== null);
     if (!placed.length) { draw(); return; }
     const plane = layer === "aircraft" || layer === "military";
@@ -100,11 +122,11 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     for (const e of placed) {
       entities.set(e.id, e);
       const kind = plane ? "arrow" : e.weight >= 0.7 ? "ring" : "glow";
-      group.add({
+      signs.set(e.id, group.add({
         id: e.id, position: at(e.lat, e.lon, plane ? e.alt + 3000 : 4000), image: sprite(layer, kind), imageId: `${layer}:${kind}`,
         scale: plane ? 0.5 : 0.28 + e.weight * 0.75, rotation: plane && e.heading !== null ? -C.Math.toRadians(e.heading) : 0, alignedAxis: plane ? C.Cartesian3.UNIT_Z : C.Cartesian3.ZERO,
         scaleByDistance: new C.NearFarScalar(1e6, 1.25, 4e7, 0.7),
-      });
+      }));
     }
     marks.set(layer, group); draw();
   }
@@ -146,7 +168,9 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
 
   /** Real satellite pictures under a low camera. `fetchTile` answers with JPEG
    *  bytes from the native side; this page has no network of its own. */
+  let source = [null, null], wide = false;
   function setImagery(fetchTile, report) {
+    source = [fetchTile, report];
     if (pictures) { widget.imageryLayers.remove(pictures, true); pictures = null; }
     scene.screenSpaceCameraController.minimumZoomDistance = fetchTile ? PICTURE_FLOOR : FLOOR;
     if (fetchTile) {
@@ -166,7 +190,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
           }).catch(error => { rest = performance.now() + 15_000; report(String(error?.message ?? error)); throw error; }).finally(() => { active--; draw(); });
         },
       };
-      pictures = new C.ImageryLayer(provider, { minimumTerrainLevel: 5, brightness: 0.95, contrast: 1.08, saturation: 0.95 });
+      pictures = new C.ImageryLayer(provider, { minimumTerrainLevel: wide ? 0 : 5, brightness: 0.95, contrast: 1.08, saturation: 0.95 });
       pictures.pictures = true;
       widget.imageryLayers.add(pictures);
     }
@@ -231,7 +255,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       for (let n = Math.min(count, shell.sats.length); n > 0; n--) {
         const sat = shell.sats[shell.next = (shell.next + 1) % shell.sats.length], p = place(sat, clockMs, scratch);
         sat.point.show = !!p;
-        if (p) { sat.point.position = p; if (sat.label) sat.label.position = p; }
+        if (p) { sat.point.position = p; if (sat.label) { sat.label.position = p; sat.label.show = true; } }
       }
     }
   }
@@ -258,6 +282,93 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     return { name: sat.omm.OBJECT_NAME, epoch: Date.parse(`${sat.omm.EPOCH}Z`), lat: C.Math.toDegrees(g.latitude), lon: C.Math.toDegrees(g.longitude), alt: g.height };
   }
 
+  // ── Riding along ─────────────────────────────────────────────────
+  /** Where a satellite or aircraft is at this moment, and which way it goes. */
+  function whereabouts(id, last = null) {
+    const sat = [...shells.values()].flatMap(s => s.sats).find(s => s.id === id);
+    let p, next, speed, time = null;
+    if (sat) {
+      p = place(sat, clockMs); next = place(sat, clockMs + 1000);
+      const v = propagate(sat.rec, new Date(clockMs))?.velocity;
+      if (!p || !next || !v) return null;
+      speed = Math.hypot(v.x, v.y, v.z) * 1000;
+    } else {
+      const e = entities.get(id) ?? last;
+      if (!e || !Number.isFinite(e.heading) || !Number.isFinite(e.speed)) return null;
+      const here = ahead(e, clockMs), on = ahead({ ...e, ...here, speed: Math.max(e.speed, 50), time: 0 }, 1000);
+      p = at(here.lat, here.lon, e.alt); next = at(on.lat, on.lon, e.alt); ({ speed, time } = e); last = e;
+    }
+    const g = C.Cartographic.fromCartesian(p);
+    return { p, next, speed, time, entity: last, lat: C.Math.toDegrees(g.latitude), lon: C.Math.toDegrees(g.longitude), alt: g.height };
+  }
+  let riding = null;
+  const V = C.Cartesian3, mix = (a, b, t) => V.lerp(a, b, t, new V()), unit = v => V.normalize(v, new V());
+  function ride(id, mode) {
+    if (riding) {
+      const sign = signs.get(riding.id); if (sign) sign.show = true;
+      riding = null; scene.screenSpaceCameraController.enableInputs = true;
+    }
+    // From orbit the eye reaches a whole continent, so the pictures cover all
+    // of it instead of ending in steps halfway to the horizon.
+    const all = !!mode && !entities.has(id);
+    if (all !== wide) { wide = all; setImagery(...source); }
+    if (!mode) return;
+    camera.cancelFlight();
+    riding = { id, mode, from: { p: V.clone(camera.positionWC), d: V.clone(camera.directionWC), u: V.clone(camera.upWC) }, began: 0, seen: null, entity: null };
+    // The camera belongs to the ride until the owner ends it.
+    scene.screenSpaceCameraController.enableInputs = false; held = true;
+  }
+  /** Look straight down again from where the ride ended. */
+  function level() {
+    const g = camera.positionCartographic;
+    camera.setView({ destination: at(C.Math.toDegrees(g.latitude), C.Math.toDegrees(g.longitude), Math.max(g.height, pictures ? 200_000 : 1_500_000)) }); draw();
+  }
+  function stepRide(now) {
+    const w = whereabouts(riding.id, riding.entity);
+    if (!w) return;
+    riding.began ||= now;
+    // A new report rarely agrees with the estimate; ease over the difference.
+    if (w.entity !== riding.entity) { riding.gap = riding.seen && V.distance(riding.seen, w.p) < 20_000 ? V.subtract(riding.seen, w.p, new V()) : new V(); riding.gapAt = now; }
+    riding.entity = w.entity;
+    const p = riding.gap ? V.add(w.p, V.multiplyByScalar(riding.gap, Math.exp((riding.gapAt - now) / 1200), new V()), new V()) : w.p;
+    riding.seen = p;
+    const up = unit(p), along = V.subtract(w.next, w.p, new V());
+    V.subtract(along, V.multiplyByScalar(up, V.dot(along, up), new V()), along); V.normalize(along, along);
+    const add = (base, a, x, b, y) => V.add(base, V.add(V.multiplyByScalar(a, x, new V()), V.multiplyByScalar(b, y, new V()), new V()), new V());
+    let eye, gaze;
+    if (riding.mode === "cockpit") {
+      // Aim a little under the horizon, which sinks as height grows.
+      const dip = Math.acos(6_371_000 / (6_371_000 + Math.max(300, w.alt))) + 0.07;
+      eye = add(p, up, Math.max(40, 300 - w.alt), along, 60); gaze = add(new V(), along, Math.cos(dip), up, -Math.sin(dip));
+    } else {
+      const back = w.entity ? 9000 : 900_000;
+      eye = add(p, along, -back, up, back * 0.55); gaze = unit(V.subtract(p, eye, new V()));
+    }
+    const t = motion() ? Math.min(1, (now - riding.began) / 2600) : 1, ease = t * t * (3 - 2 * t), { from } = riding;
+    if (t < 1) {
+      // Swing round the Earth, never through it.
+      const reach = V.magnitude(from.p) + (V.magnitude(eye) - V.magnitude(from.p)) * ease;
+      eye = V.multiplyByScalar(unit(mix(unit(from.p), unit(eye), ease)), reach, new V()); gaze = unit(mix(from.d, gaze, ease));
+    }
+    const top = t < 1 ? mix(from.u, up, ease) : up;
+    V.subtract(top, V.multiplyByScalar(gaze, V.dot(top, gaze), new V()), top); V.normalize(top, top);
+    camera.setView({ destination: eye, orientation: { direction: gaze, up: top } });
+    const sign = signs.get(riding.id);
+    if (sign) { sign.position = p; sign.show = riding.mode !== "cockpit"; }
+    const sat = [...shells.values()].flatMap(s => s.sats).find(s => s.id === riding.id);
+    if (sat) { sat.point.position = p; sat.point.show = riding.mode !== "cockpit"; if (sat.label) { sat.label.position = p; sat.label.show = sat.point.show; } }
+    draw();
+  }
+
+  let lens = null, lensLook = 0;
+  /** "natural", "night" or "thermal". */
+  function setLook(look) {
+    lensLook = { night: 1, thermal: 2 }[look] ?? 0;
+    if (lensLook) lens ??= scene.postProcessStages.add(new C.PostProcessStage({ fragmentShader: LOOK, uniforms: { look: () => lensLook } }));
+    if (lens) lens.enabled = !!lensLook;
+    draw();
+  }
+
   const handler = new C.ScreenSpaceEventHandler(scene.canvas);
   handler.setInputAction(({ position }) => {
     const hit = scene.pick(position, 12, 12);
@@ -275,6 +386,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     if (!running) return;
     const elapsed = Math.min(100, now - (previous || now)); previous = now;
     if (shells.size) { stepShells(); draw(); }
+    if (riding) stepRide(now);
     // The idle world turns slowly. A touch, a flight or a chosen place stops it.
     if (motion() && !flying && !held && now - touched > 8000) { camera.rotate(C.Cartesian3.UNIT_Z, -elapsed * 0.00002); draw(); }
     onFrame?.(now);
@@ -285,7 +397,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   const overlay = new C.Cartesian2(), normal = new C.Cartesian3(), toCamera = new C.Cartesian3();
 
   return {
-    setEntities, setGps, setAurora, setSatellites, setImagery, shade, showOrbit, satellite,
+    setEntities, setGps, setAurora, setSatellites, setImagery, setLook, shade, showOrbit, satellite, ride, level, whereabouts,
     entity: id => entities.get(id) ?? null,
     /** Move the sun, the shadow line and every satellite to this moment. */
     setTime(ms, jump = false) {
@@ -311,8 +423,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       return { lat: C.Math.toDegrees(g.latitude), lon: C.Math.toDegrees(g.longitude), height: g.height };
     },
     /** Where a place is on screen, or null when it is behind the Earth. */
-    screen(lat, lon) {
-      const p = at(lat, lon, 4000);
+    screen(lat, lon, alt = 4000) {
+      const p = at(lat, lon, alt);
       C.Cartesian3.normalize(p, normal); C.Cartesian3.subtract(camera.positionWC, p, toCamera);
       if (C.Cartesian3.dot(normal, toCamera) <= 0) return null;
       const w = C.SceneTransforms.worldToWindowCoordinates(scene, p, overlay);

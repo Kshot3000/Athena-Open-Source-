@@ -1750,13 +1750,13 @@ function startTaughtTask(task){
 function handleWorldRequest(request,content,t,draft=""){
   state.aegisBlock=0;stopSpeech();
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
-  const message={role:"assistant",content:request.action==="open"?"World view is open.":"I'm opening World view to check the live sources.",mode:"athena",ts:new Date(),source:"world"};
+  const message={role:"assistant",content:request.action==="open"?"World view is open.":request.action==="command"?"I'm showing you in World view.":"I'm opening World view to check the live sources.",mode:"athena",ts:new Date(),source:"world"};
   t.messages.push(message);
-  worldReply=request.action==="open"?null:{thread:t,message};
+  worldReply=request.action!=="brief"?null:{thread:t,message};
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=draft;t.draft=draft;
   persistConversations();renderAll();scrollToLatest();
-  void (request.action==="open"?world.open():world.brief(request.country));
+  void (request.action==="open"?world.open():request.action==="command"?world.show(request.text):world.brief(request.country));
 }
 // Her first unprompted act: when a reminder comes due she speaks up in
 // the open conversation. Only while the app is open; one that fell due

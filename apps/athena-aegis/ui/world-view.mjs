@@ -6,8 +6,8 @@
 // screened by Aegis before it reaches the globe, the list, her voice or the
 // model, and what was withheld is counted on screen.
 import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
-import { countryCentres, outlines, spokenCountry } from "./world-places.mjs";
-import { countryShapes, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, townOf, whereIs } from "./world-place.mjs";
+import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
+import { countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
 import { briefingMessage, briefingScript, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
 export const CONSENT_KEY = "athena.world.sources.v2";
@@ -27,7 +27,7 @@ export function createWorld(dialog, deps) {
   const $ = name => dialog.querySelector(`[data-w=${name}]`);
   const layers = new Map(LAYERS.map(l => [l.id, { on: false, state: "off", items: [], raw: null, note: "", at: 0, stale: [], failed: [], withheld: 0, timer: 0, run: 0 }]));
   const feeds = new Map();
-  let globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0;
+  let globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0;
 
   const motion = () => deps.motion();
   const consented = () => {
@@ -58,13 +58,14 @@ export function createWorld(dialog, deps) {
     })();
   }
   function follow(time) {
-    const mark = $("reticle"), spot = chosen && globe && position(chosen);
-    const p = spot && globe.screen(spot.lat, spot.lon);
+    const mark = $("reticle"), spot = chosen && globe && riding?.mode !== "cockpit" && (riding ? globe.whereabouts(riding.id) : position(chosen));
+    const p = spot && globe.screen(spot.lat, spot.lon, riding || ORBITS.has(chosen.layer) ? spot.alt : undefined);
     mark.hidden = !p;
     if (p) mark.style.transform = `translate(${p.x}px,${p.y}px)`;
     const level = brief ? deps.voice.level() : 0;
     $("athena").style.setProperty("--voice", Math.min(1, level * 5).toFixed(3));
-    if (playing) advance(time); else if (at === null && time - lastPaint > 1000) { lastPaint = time; globe.setTime(Date.now()); }
+    if (playing) advance(time); else if (at === null && time - lastPaint > (riding ? 0 : 1000)) { lastPaint = time; globe.setTime(Date.now()); }
+    if (riding && time - riding.told > 1000) { riding.told = time; renderRide(); }
   }
   const position = e => (ORBITS.has(e.layer) ? globe?.satellite(e.id) : e.lat === null ? null : e);
 
@@ -177,7 +178,7 @@ export function createWorld(dialog, deps) {
   }
   const find = id => LAYERS.flatMap(l => layers.get(l.id).items).find(e => e.id === id) ?? null;
   function choose(id, { fly = true } = {}) {
-    placing++;
+    placing++; endRide();
     let e = id && find(id);
     if (id && !e && globe) {
       const s = globe.satellite(id), layer = id.split(":")[0];
@@ -191,7 +192,7 @@ export function createWorld(dialog, deps) {
     dialog.dataset.place = "false"; $("card-more").replaceChildren();
     globe?.shade(chosen?.layer === "news" ? shapes.get(chosen.country) : null);
     if (!chosen) { if (!brief) globe?.release(); return; }
-    renderCard(chosen);
+    renderCard(chosen); renderRides();
     if (fly && chosen.lat !== null) void globe?.flyTo(position(chosen) ?? chosen);
   }
   function renderCard(c) {
@@ -203,6 +204,80 @@ export function createWorld(dialog, deps) {
     $("card-facts").replaceChildren(...c.facts.map(f => { const li = document.createElement("li"); li.textContent = f; return li; }));
     $("card-source").textContent = [c.source, c.time === null ? "" : ago(c.time, now())].filter(Boolean).join(", ") + (c.layer === "news" && c.country ? `. Placed at the centre of ${spokenCountry(c.country)}.` : "");
     $("card-url").textContent = c.url; $("card-url").hidden = !c.url;
+  }
+
+  // ── Following something that moves ───────────────────────────────
+  const MOVING = new Set([...ORBITS, "aircraft", "military"]);
+  function endRide() {
+    if (!riding) return;
+    riding = null; dialog.dataset.ride = ""; globe?.ride(null, null); globe?.level();
+  }
+  function renderRides() {
+    if (!globe || !chosen || !MOVING.has(chosen.layer) || !globe.whereabouts(chosen.id)) return;
+    const box = document.createElement("div"); box.className = "w-rides";
+    for (const [mode, label] of [["follow", "Follow"], ["cockpit", ORBITS.has(chosen.layer) ? "On board" : "Cockpit"], ...(riding ? [["", "Stop"]] : [])]) {
+      const b = document.createElement("button"); b.type = "button"; b.dataset.ride = mode; b.textContent = label;
+      if (mode) b.setAttribute("aria-pressed", String(riding?.mode === mode));
+      box.append(b);
+    }
+    const focus = document.activeElement?.dataset?.ride;
+    $("card-more").replaceChildren(box);
+    if (focus !== undefined) ([...box.children].find(b => b.dataset.ride === focus) ?? box.firstChild).focus({ preventScroll: true });
+  }
+  const whole = n => Math.round(n).toLocaleString("en-US");
+  const beneath = w => { const { country, sea } = whereIs(shapes, w); return country ? `over ${spokenCountry(country)}` : `over open water, nearest ${spokenCountry(sea.country)}`; };
+  function renderRide() {
+    const w = globe.whereabouts(riding.id, riding.entity);
+    if (!w || (w.time !== null && Date.now() - w.time > 120_000)) {
+      const name = chosen?.title; choose(null); caption(`I lost the signal from ${name}.`); return;
+    }
+    riding.entity = w.entity;
+    const over = beneath(w), craft = w.time !== null;
+    Object.assign(chosen, { lat: w.lat, lon: w.lon, facts: [`${over[0].toUpperCase()}${over.slice(1)}`, craft ? `${whole(w.alt / 0.3048)} ft` : `${whole(w.alt / 1000)} km up`, `${whole(w.speed * 3.6)} km/h (${whole(w.speed * 2.23694)} mph)`,
+      ...(craft ? [`Last report ${Math.max(0, Math.round((Date.now() - w.time) / 1000))} seconds ago, position carried forward since`] : ["Position computed from its orbit"])] });
+    renderCard(chosen);
+  }
+  async function ride(id, mode) {
+    await ready();
+    if (!globe || !dialog.open) return;
+    stopBriefing();
+    // Changing the view of the same craft moves straight from one to the other.
+    if (riding?.id !== id) choose(id, { fly: false });
+    const run = placing, w = chosen && globe.whereabouts(id);
+    if (!w) { caption("It is not reporting where it is heading, so I can't follow it."); return; }
+    const here = globe.centre();
+    if (distanceKm(here, w) > 4000) { await globe.flyTo({ lat: w.lat, lon: w.lon, height: 5_000_000 }); if (run !== placing || !dialog.open) return; }
+    riding = { id, mode, told: 0, entity: w.entity }; chosen = { ...chosen }; dialog.dataset.ride = mode;
+    globe.ride(id, mode); renderRides(); renderRide();
+    if (!riding) return;
+    const name = id === "stations:25544" ? "the International Space Station" : id === "stations:48274" ? "the Tiangong space station" : chosen.title;
+    const height = w.time === null ? `${whole(w.alt / 1000)} kilometres up` : `at ${whole(w.alt / 0.3048)} feet`;
+    const words = `${mode === "cockpit" ? "This is the view from" : "I'm following"} ${name}, ${height} ${beneath(w)}, moving at ${whole(w.speed * 3.6)} kilometres an hour.`;
+    const talk = brief = Date.now() + Math.random();
+    turn(); caption(words, chosen.title); await tell(words, talk);
+    if (talk === brief) { brief = 0; turn(); }
+  }
+  /** Turn "the space station" or "a plane" into something on the globe. */
+  async function rideTo({ target, mode }) {
+    if (!target) { choose(null); caption(""); return; }
+    if (target === "chosen") { if (chosen && MOVING.has(chosen.layer)) return ride(chosen.id, mode); target = "aircraft"; }
+    const layer = target === "aircraft" ? "aircraft" : "stations";
+    if (at !== null) setTime(null);
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't look up what is flying."); return; }
+    if (!consented()) { await consent(() => rideTo({ target, mode })); return; }
+    caption(layer === "stations" ? "Finding the space station…" : "Looking for an aircraft…");
+    const run = ++placing;
+    // Aircraft are read for the middle of the view, so ask again each time.
+    if (layer === "aircraft" && layers.get(layer).on) await load(layer); else if (layers.get(layer).state !== "ready") await set(layer, true);
+    if (run !== placing || !dialog.open) return;
+    if (layer === "stations") {
+      const id = target === "iss" ? "stations:25544" : "stations:48274";
+      if (globe?.satellite(id)) return ride(id, mode);
+      caption("I could not read the space station's orbit just now."); return;
+    }
+    const here = globe?.centre(), near = here && layers.get(layer).items.filter(e => e.alt > 3000 && Number.isFinite(e.heading) && Number.isFinite(e.speed)).sort((a, b) => distanceKm(here, a) - distanceKm(here, b))[0];
+    if (near) return ride(near.id, mode);
+    caption(layers.get(layer).state === "error" ? "I could not reach adsb.lol just now." : "No aircraft is reporting near the middle of the view. Move the globe somewhere busier and ask again.");
   }
 
   // ── A place the owner picked ─────────────────────────────────────
@@ -291,6 +366,7 @@ export function createWorld(dialog, deps) {
 
   // ── Timeline ─────────────────────────────────────────────────────
   function setTime(value, jump = true) {
+    if (riding && value !== null && !ORBITS.has(chosen?.layer)) choose(null);
     at = value === null || value >= Date.now() - 60_000 ? null : value;
     if (at === null) playing = 0;
     globe?.setTime(now(), jump);
@@ -406,7 +482,10 @@ export function createWorld(dialog, deps) {
     if (!plan) return;
     if (plan.action !== "stop" && plan.action !== "layer") stopBriefing();
     if (plan.action === "brief") return startBriefing(plan.country);
-    if (plan.action === "stop") { stopBriefing(); caption(""); return; }
+    if (plan.action === "stop") { stopBriefing(); if (riding) choose(null); caption(""); return; }
+    if (plan.action === "look") { await ready(); return setLook(plan.look); }
+    if (plan.action === "ride") return rideTo(plan);
+    if (plan.action === "quakes") return tremors(plan);
     if (plan.action === "live") return setTime(null);
     if (plan.action === "home") { choose(null); globe?.home(globe.centre().lon); return; }
     if (plan.action === "layer") { status(`${LAYER[plan.layer].label} ${plan.on ? "on" : "off"}`); return set(plan.layer, plan.on); }
@@ -436,6 +515,34 @@ export function createWorld(dialog, deps) {
     if (!found) { caption(found === null ? `I could not find a place called ${name}.` : "I could not reach the place search just now."); return; }
     await place(found, { town: found.title, population: found.population });
   }
+  /** "Any earthquakes near Tokyo today?" */
+  async function tremors({ name, hours }) {
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't check for earthquakes."); return; }
+    if (!consented()) { await consent(() => tremors({ name, hours })); return; }
+    if (at !== null) setTime(null);
+    choose(null); caption(`Checking for earthquakes near ${name}…`);
+    const run = ++placing, country = countryNamed(name), city = !countryCalled(name);
+    const [found] = await Promise.all([city ? look("find", { name }).catch(() => undefined) : null, ready(), layers.get("quakes").on && layers.get("quakes").state === "ready" ? null : set("quakes", true)]);
+    if (run !== placing || !dialog.open) return;
+    if (city && !found) { caption(found === null ? `I could not find a place called ${name}.` : "I could not reach the place search just now."); return; }
+    if (layers.get("quakes").state !== "ready") { caption("I could not reach USGS just now."); return; }
+    const inside = city ? null : country, point = city ? found : centres.get(country);
+    const list = quakesNear(layers.get("quakes").items, { point, shapes, whole: inside }, hours, now());
+    const words = quakeScript({ title: found?.title, whole: inside, hours, found: list }, now()), title = found?.title ?? spokenCountry(country).replace(/^the /, "");
+    if (list.length) {
+      choose(list[0].entity.id, { fly: false });
+      renderMore({ about: null, nearby: [], news: [], events: list.slice(1, 6) });
+    }
+    if (inside) globe?.shade(shapes.get(inside));
+    void globe?.flyTo({ ...point, height: inside ? heightFor(point) : 2_600_000 });
+    const talk = brief = Date.now() + Math.random();
+    turn(); caption(words, title); await tell(words, talk);
+    if (talk === brief) { brief = 0; turn(); }
+  }
+  function setLook(look) {
+    $("look").value = look; globe?.setLook(look);
+    status(look === "thermal" ? "Thermal colours show how bright the picture is, not heat." : "");
+  }
   async function question(text, items) {
     if (!deps.canAsk()) { caption("I can answer that once my model has finished loading. The briefing and the globe work without it."); return; }
     caption("Thinking…");
@@ -461,7 +568,8 @@ export function createWorld(dialog, deps) {
   $("live").addEventListener("click", () => void goLive());
   $("brief").addEventListener("click", () => (dialog.dataset.briefing === "true" ? stopBriefing() : void startBriefing()));
   $("list").addEventListener("click", event => { const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); choose(row.dataset.id); } });
-  $("card-more").addEventListener("click", event => { const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); caption(""); choose(row.dataset.id); } });
+  $("look").addEventListener("change", event => setLook(event.target.value));
+  $("card-more").addEventListener("click", event => { const way = event.target.closest("[data-ride]"); if (way) { if (way.dataset.ride) void ride(chosen.id, way.dataset.ride); else { stopBriefing(); choose(null); caption(""); } return; } const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); caption(""); choose(row.dataset.id); } });
   $("back").addEventListener("click", () => go(steer.at - 1));
   $("next").addEventListener("click", () => go(steer.at + 1));
   $("hold").addEventListener("click", hold);
@@ -483,7 +591,7 @@ export function createWorld(dialog, deps) {
   $("close").addEventListener("click", () => dialog.close());
   for (const name of ["layers", "events"]) $(`${name}-tab`).addEventListener("click", () => { dialog.dataset.panel = dialog.dataset.panel === name ? "" : name; renderTabs(); });
   const renderTabs = () => { for (const name of ["layers", "events"]) $(`${name}-tab`).setAttribute("aria-expanded", String(dialog.dataset.panel === name)); };
-  dialog.addEventListener("close", () => { placing++; stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
+  dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
   document.addEventListener("visibilitychange", () => { if (!dialog.open) return; if (document.hidden) globe?.stop(); else globe?.start(); });
   function renderVoice() {
     const able = deps.voice.available();
@@ -502,6 +610,7 @@ export function createWorld(dialog, deps) {
   return {
     open: async () => { await open(); if (consented()) void goLive(); },
     brief: async country => { await open(); await startBriefing(country); },
+    show: async text => { await open(); if (dialog.open) await command(text); },
     /** Words the owner spoke while World is open; already screened. */
     hear: text => void command(text),
     get isOpen() { return dialog.open; },

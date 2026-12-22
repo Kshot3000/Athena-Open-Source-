@@ -18,6 +18,16 @@ export function distanceKm(a, b) {
   return 12_742 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** Where something moving at `speed` m/s on `heading` is by now. Carried
+ *  forward two minutes at most; after that its last report is too old. */
+export function ahead({ lat, lon, heading, speed, time }, now) {
+  if (!finite(heading) || !finite(speed) || !finite(time)) return { lat, lon };
+  const angle = speed * Math.max(0, Math.min(120, (now - time) / 1000)) / 6_371_000, way = heading * rad, y = lat * rad;
+  const to = Math.asin(Math.sin(y) * Math.cos(angle) + Math.cos(y) * Math.sin(angle) * Math.cos(way));
+  const east = lon + Math.atan2(Math.sin(way) * Math.sin(angle) * Math.cos(y), Math.cos(angle) - Math.sin(y) * Math.sin(to)) / rad;
+  return { lat: to / rad, lon: ((east + 540) % 360) - 180 };
+}
+
 /** Map of country -> polygons, each a list of rings in one unbroken piece. */
 export function countryShapes(topology) {
   const arcs = decodeArcs(topology), shapes = new Map();
@@ -129,6 +139,20 @@ export function eventsNear(entities, point, now = Date.now(), km = 800, limit = 
 export function eventsIn(entities, shapes, country, now = Date.now(), limit = 4) {
   return entities.filter(e => ["quakes", "events", "disasters"].includes(e.layer) && e.lat !== null && e.time !== null && now - e.time < 7 * DAY)
     .sort((a, b) => b.weight - a.weight || b.time - a.time).filter(e => countryAt(shapes, e.lat, e.lon) === country).slice(0, limit).map(entity => ({ entity, km: null }));
+}
+/** What Athena says about earthquakes near a place. `found` is strongest first. */
+export function quakeScript({ title, whole, hours, found }, now = Date.now()) {
+  const where = whole ? `in ${spokenCountry(whole)}` : `within ${QUAKE_KM} kilometres of ${title}`, when = hours <= 24 ? "in the last 24 hours" : "in the past seven days";
+  if (!found.length) return `USGS lists no earthquakes of magnitude 2.5 or more ${where} ${when}. Outside the United States it often leaves out quakes below about 4.5.`;
+  const { entity: e } = found[0], one = found.length === 1;
+  return `USGS lists ${one ? "one earthquake" : `${found.length} earthquakes`} ${where} ${when}. ${one ? "It" : "The strongest"} was magnitude ${e.mag.toFixed(1)}, ${ago(e.time, now)}, ${spokenPlace(e.place)}.`;
+}
+export const QUAKE_KM = 500;
+/** Earthquakes near a point, or inside a country, strongest first. */
+export function quakesNear(entities, { point, shapes, whole }, hours, now = Date.now()) {
+  return entities.filter(e => e.layer === "quakes" && e.time !== null && now - e.time <= hours * 3_600_000)
+    .map(entity => ({ entity, km: whole ? null : distanceKm(point, entity) }))
+    .filter(({ entity: e, km }) => (whole ? countryAt(shapes, e.lat, e.lon) === whole : km <= QUAKE_KM)).sort((a, b) => b.entity.mag - a.entity.mag);
 }
 export const newsFrom = (entities, country, limit = 3) => (country ? entities.filter(e => e.layer === "news" && e.country === country).sort((a, b) => b.time - a.time).slice(0, limit) : []);
 
