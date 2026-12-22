@@ -1,6 +1,6 @@
 // OLYMPUS-APP-1: the constellation, Athena's only screen (owner, 2026-12-22:
 // "This should be her only viewing mode"). The owner's real entities float as
-// glass orbs around the core; the stationary list below holds the same
+// glass orbs around Athena and her core; the Find panel lists the same
 // entities and the two always show the same selection (PR #59 behaviour).
 //
 // This file only draws and routes clicks. What exists and what may open is
@@ -10,15 +10,21 @@ import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateO
   olympusCounts, olympusEntities, frontYaw, olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
 import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
+import { STATUE, createStatue, statuePlace, statuePose } from "./statue.mjs";
+import { createTrails } from "./light-trails.mjs";
+import { createDetail, createPace } from "./pace.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
+import { isDocumentPath } from "./document-text.mjs";
 
 const SPIN = .00009;          // radians per millisecond
 const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
 const BLOOM = 1500;           // milliseconds for orbs to open out from the core
+const GATHER = 3600;          // milliseconds for her stars to come together and form her
 const GLIDE = 420;            // milliseconds the camera takes to turn
 const SETTLE = 260;           // milliseconds for the core to ease into a new state
 const FOLDER_FILES = 400;     // files taken from one chosen folder
 const MIN_FIELD = 240;        // the orbits never squeeze below this height
+const NAMES = Object.freeze({ wide: 6, narrow: 3 });   // names shown at rest; pointing shows any
 const HOME = Object.freeze({ yaw: 0, pitch: .5 });
 
 function make(tag, className, text) {
@@ -46,23 +52,30 @@ export function createOlympus(root, host) {
   let ticket = 0, statusTimer = 0;
   const orbs = new Map(), rows = new Map(), filters = new Map();
   let orbits = [], seats = new Map(), links = [], time = 0, seconds = 0, aimed = null;
-  const sky = createSky($("sky")), core = createCore($("core").querySelector("canvas"));
+  const sky = createSky($("sky"), $("near")), core = createCore($("core").querySelector("canvas"));
   $("core").dataset.still = String(!core);
   // The core: the state decided in olympus-state.mjs, eased on screen.
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
-  let sound = 0, pulse = 0, heat = 0, working = null;
+  let sound = 0, pulse = 0, heat = 0, working = [];
+  // Light to whatever she is really using (light-trails.mjs).
+  const trails = createTrails();
   // The conversation panel over the stage: open, tucked away or tall.
   const talk = $("talk"), talkOpen = $("talk-open"), talkSize = $("talk-size");
   let talking = "", talkShown = false, noticed = false;
-  // On a wide screen the console floats over the foot of the stage, so the
-  // orbits glide up to stay clear of it. On a phone it covers the page.
-  const consoleBox = talk.parentElement;
-  const dockSize = () => narrow.matches ? talk.offsetHeight : consoleBox.offsetHeight;
-  let dock = 0, bloom = 0, members = "";
+  const brand = root.querySelector(".oly-brand"), consoleBox = talk.parentElement, side = root.querySelector(".oly-side"), panel = $("panel"), find = $("find");
+  // The part of the stage Athena and the orbits have to themselves. It glides
+  // when the conversation, the Find panel or a card takes some of the room.
+  let field = null, bloom = 0, members = "";
+  const portrait = root.querySelector(".oly-portrait"), painting = portrait.querySelector("img"), marble = $("statue");
+  let statue = null, statueAt = -Infinity, form = 0;
+  // Some of her own stars go to what she is using: where, and how many so far.
+  const errand = { id: "", share: 0 };
+  const pace = createPace(), detail = createDetail();
+  marble.hidden = true;
   // The camera glides to one orb and keeps it in front: the tool she is
   // using, or the item picked from the list. Turning the stage lets go.
   let chase = null;
-  const pointer = { x: 0, y: 0 }, sway = { x: 0, y: 0 };
+  const pointer = { x: 0, y: 0 }, sway = { x: 0, y: 0 };   // -1 to 1 across the window
 
   for (const id of ["all", ...OLYMPUS_TYPE_IDS]) {
     const button = action("", () => { type = id; ticket++; render(); }, "oly-filter");
@@ -78,9 +91,16 @@ export function createOlympus(root, host) {
   // ── Data ────────────────────────────────────────────────────
   function refresh() {
     const sources = host.sources();
-    live = olympusEntities({ ...sources, files: picked });
-    const next = JSON.stringify([live.entities.map(({ id, name, detail }) => [id, name, detail]), live.withheld, live.disabled]);
-    if (next !== key) { key = next; render(); }
+    const found = olympusEntities({ ...sources, files: picked });
+    const next = JSON.stringify([found.entities.map(({ id, name, detail }) => [id, name, detail]), found.withheld, found.disabled]);
+    if (next === key) return;
+    // Something she has just written down gets a pulse of light from her.
+    const known = key && new Set(live.entities.map(entity => entity.id));
+    live = found; key = next;
+    render();
+    if (!known) return;
+    const made = live.entities.filter(entity => entity.type === "memory" && !known.has(entity.id));
+    if (made.length < 3) for (const { id } of made) trails.give(id, performance.now());
   }
 
   function render() {
@@ -202,7 +222,9 @@ export function createOlympus(root, host) {
     mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
     const request = mood.actions.includes("allow") ? signals.approval : null;
     root.dataset.asks = String(Boolean(request));
-    working = orbs.has(`tool:${signals.tool}`) ? `tool:${signals.tool}` : null;
+    working = signals.working.filter(id => orbs.has(id));
+    trails.work(working, performance.now(), signals.worked);
+    for (const [id, orb] of orbs) orb.dataset.working = String(working.includes(id));
     const next = JSON.stringify([mood, request?.preview]);
     if (next === moodKey) return;
     moodKey = next;
@@ -246,11 +268,17 @@ export function createOlympus(root, host) {
     const notice = narrow.matches && root.dataset.asks !== "true" && !($("aegis").hidden && $("fault").hidden);
     if (notice && !noticed) talkShown = false;
     noticed = notice;
+    const from = consoleBox.getBoundingClientRect(), wasOpen = !talk.hidden;
     talk.hidden = !filled || !talkShown;
     talkOpen.hidden = !filled || talkShown;
     root.dataset.talk = talk.hidden ? "closed" : talkSize.getAttribute("aria-pressed") === "true" ? "tall" : "open";
     root.dataset.fresh = String(!filled);
     $("talk-title").textContent = title || "Conversation";
+    // The Ask bar slides over to the conversation and back, never jumps.
+    if (wasOpen === talk.hidden && !narrow.matches && running()) {
+      const to = consoleBox.getBoundingClientRect(), shift = from.x + from.width / 2 - to.x - to.width / 2;
+      if (shift) consoleBox.animate([{ transform: `translateX(${shift}px)` }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
   }
 
   // ── Selection and opening ───────────────────────────────────
@@ -279,7 +307,7 @@ export function createOlympus(root, host) {
 
   function showCard(entity, message, ...extra) {
     const head = make("div", "oly-card-head"), dismiss = action("×", () => {
-      const focus = rows.get(entity.id);
+      const focus = (panel.hidden ? orbs : rows).get(entity.id);
       clearSelection(); syncSelection(); draw();
       focus?.focus();
     }, "oly-close-card");
@@ -319,6 +347,11 @@ export function createOlympus(root, host) {
 
   async function readFile(entity, turn) {
     const { file } = entity.ref;
+    const ask = () => action("Ask about this", () => void host.attachDocument(file));
+    if (isDocumentPath(file.name)) {
+      showCard(entity, "Attach it to your conversation and ask anything about it. It stays on this device.", ask());
+      return;
+    }
     try {
       if (file.size > fileBudget) throw new Error("Athena can open UTF-8 text files up to 512 KB. This one is larger.");
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -332,7 +365,7 @@ export function createOlympus(root, host) {
         tools.append(action("Add to draft", () => {
           try { host.setDraft(addToDraft(host.getDraft(), passage.excerpt)); say("Added to your draft."); }
           catch (error) { say(error.message); }
-        }));
+        }), ask());
         if (passage.last < passage.total) tools.append(action("Next lines", () => {
           try { show(passage.last + 1); } catch (error) { say(error.message); }
         }));
@@ -348,81 +381,147 @@ export function createOlympus(root, host) {
   }
 
   // ── Drawing ─────────────────────────────────────────────────
-  // Nearest names win. A name waits its turn when it would cover another
-  // name, hide behind a nearer orb or run off the stage.
-  function placeNames(spots, width, height) {
-    const heart = Math.min(width, height) * .13;
-    const taken = [{ x: width / 2, top: height / 2 - 10, half: heart, tall: heart + 10 }];
+  /** The free part of the stage right now, in stage pixels. */
+  function openField() {
+    const width = stage.clientWidth, height = stage.clientHeight, shown = node => node.getClientRects().length > 0;
+    const consoleTop = consoleBox.offsetTop, talkUp = !talk.hidden;
+    if (narrow.matches) {
+      const top = brand.offsetTop + brand.offsetHeight;
+      return { x: 0, y: top, width, height: Math.max(MIN_FIELD, consoleTop - top) };
+    }
+    const left = Math.max(0, ...[panel, talkUp && consoleBox].filter(box => box && shown(box)).map(box => box.offsetLeft + box.offsetWidth));
+    const right = [...side.children].some(shown) ? side.offsetLeft : width;
+    return { x: left, y: 0, width: Math.max(MIN_FIELD, right - left), height: Math.max(MIN_FIELD, talkUp ? height : consoleTop) };
+  }
+
+  // Nearest names win, and only a few at a time, so the screen stays calm. A
+  // name waits when it would cover another name, Athena's face or the core,
+  // hide behind a nearer orb or run off the field.
+  function placeNames(spots, taken) {
+    let left = narrow.matches ? NAMES.narrow : NAMES.wide;
     for (const { orb, x, y, depth, half, size } of spots.sort((a, b) => b.depth - a.depth)) {
-      const top = y + (orb.dataset.low === "true" ? -24 - 34 * size : 34);
-      const clear = depth > .45 && x > half && x < width - half &&
+      const top = y + (orb.dataset.low === "true" ? -26 - 34 * size : 36);
+      const clear = left > 0 && depth > .55 && x > field.x + half && x < field.x + field.width - half &&
         taken.every(box => Math.abs(box.x - x) > box.half + half || Math.abs(box.top - top) > box.tall);
       orb.dataset.named = String(clear);
       taken.push({ x, top: y - 10, half: 26 * size, tall: 36 * size });
-      if (clear) taken.push({ x, top, half, tall: 20 });
+      if (clear) { left--; taken.push({ x, top, half, tall: 22 }); }
     }
   }
 
   function draw() {
-    const width = stage.clientWidth, height = Math.max(MIN_FIELD, stage.clientHeight - dock);
-    if (!width || !height) return;
-    const opened = 1 - (1 - (frame || running() ? bloom : 1)) ** 3;
-    // Orbs shrink with the field, so a long conversation never crowds them.
-    const fit = Math.max(.62, Math.min(1, Math.min(width, height) / 400));
-    // A tall phone stage gets steeper orbits so they use its height.
+    if (!stage.clientWidth || !stage.clientHeight) return;
+    // Held still, everything is drawn where it ends up. (`frame` is empty while
+    // a step is drawing, so it cannot answer this.)
+    const moving = running();
+    if (!field || !moving) field = openField();
+    const { x: left, y: above, width, height } = field;
+    const opened = 1 - (1 - (moving ? bloom : 1)) ** 3;
+    const zoomed = Number(zoom.value) / 100;
+    // Orbs shrink with the field, so a small one never crowds them.
+    const fit = Math.max(.62, Math.min(1, Math.min(width, height) / 600));
+    // A tall narrow field gets steeper orbits so they use its height.
     const tall = height > width * 1.05;
+    // The orbits circle the core she holds, a little below the middle.
+    const middle = { x: left + width / 2, y: above + height * (tall ? .57 : .61) };
+    const reach = tall ? width * .47 : Math.min(width * .42, height * .62);
     // A low, wide field spreads the orbits sideways to keep orbs apart.
-    const stretch = tall ? 1 : Math.max(1, Math.min(1.75, width * .4 / (height * .56)));
-    const camera = { yaw: view.yaw + sway.x, pitch: view.pitch + sway.y, time, stretch, roll: tall ? .8 : 0,
-      radius: opened * (tall ? width * .47 : Math.min(width * .4, height * .56)) * Number(zoom.value) / 100 };
+    const stretch = tall ? 1 : Math.max(1, Math.min(1.7, width * .42 / reach));
+    const camera = { yaw: view.yaw - sway.x * .06, pitch: view.pitch + sway.y * .025, time, stretch, roll: tall ? .8 : 0,
+      radius: opened * reach * zoomed };
     const places = new Map(), names = [];
     for (const [id, orb] of orbs) {
       const seat = seats.get(id), place = projectOrbit(orbits[seat.orbit], seat.phase, camera);
-      const x = Math.max(30, Math.min(width - 30, width / 2 + place.x));
-      const y = Math.max(30, Math.min(height - 38, height / 2 + place.y));
-      places.set(id, { x, y });
+      const x = Math.max(left + 30, Math.min(left + width - 30, middle.x + place.x));
+      const y = Math.max(above + 30, Math.min(above + height - 38, middle.y + place.y));
+      places.set(id, { x, y, behind: place.depth < .5 });
       orb.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
-      // The core sits at layer 50: orbs pass behind it and in front of it.
+      // Athena stands at layer 49 and the core at 50: orbs pass behind and in front.
       orb.style.zIndex = String(Math.round(place.depth * 100));
       orb.style.setProperty("--size", (place.scale * fit).toFixed(3));
       orb.style.setProperty("--near", place.depth.toFixed(3));
       orb.style.opacity = opened < 1 ? opened.toFixed(2) : "";
       orb.dataset.far = String(place.depth < .3);
       // Names flip above the orb near the bottom edge so they stay readable.
-      orb.dataset.low = String(y > height - 80);
-      names.push({ orb, x, y, depth: place.depth, size: fit, half: Math.min(95, orb.textContent.length * 3.6 + 6) });
+      orb.dataset.low = String(y > above + height - 80);
+      names.push({ orb, x, y, depth: place.depth, size: fit, half: Math.min(110, orb.textContent.length * 4.2 + 6) });
     }
-    placeNames(names, width, height);
+    const heart = Math.min(width, height) * .12, stand = statuePlace({ x: left, y: above, width, height, zoom: zoomed });
+    placeNames(names, [{ x: middle.x, top: middle.y - 10, half: heart, tall: heart + 10 },
+      { x: middle.x, top: stand.top + stand.tall * .11, half: stand.tall * .06, tall: stand.tall * .1 }]);
     // While a tool runs, the core reaches for that tool's own orb.
-    const focus = aimed ?? working ?? selected, spot = places.get(focus);
-    // The sky covers the whole window on a desktop and only the stage on a phone.
-    const { offsetLeft, offsetTop } = stage, wide = !narrow.matches;
-    const dx = wide ? offsetLeft : 0, dy = wide ? offsetTop : 0;
-    const shift = ({ x, y }) => ({ x: x + dx, y: y + dy });
-    $("sky").style.translate = `${-dx}px ${-dy}px`;
+    const focus = aimed ?? working[0] ?? selected;
+    let light;
+    if (moving) {
+      const seen = trails.look(performance.now());
+      light = seen.trails;
+      // An answer that reaches her lifts her light.
+      if (seen.arrived) pulse = 1;
+    } else light = trails.still();
+    if (focus && !light.some(trail => trail.id === focus)) light = [...light, { id: focus, light: .6 }];
     sky.draw({
-      width: wide ? root.clientWidth : width, height: wide ? root.clientHeight : stage.clientHeight,
-      x: width / 2 + dx, y: height / 2 + dy, camera, seconds, orbits, litOrbit: seats.get(focus)?.orbit,
-      links: links.map(([from, to]) => ({ a: shift(places.get(from)), b: shift(places.get(to)), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
-      beam: spot && { ...shift(spot), color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color,
-        flow: focus === working ? seconds : null },
+      width: stage.clientWidth, height: stage.clientHeight, x: middle.x, y: middle.y, camera, seconds, orbits, sharpness: detail.sharpness,
+      litOrbit: seats.get(focus)?.orbit,
+      links: links.map(([from, to]) => ({ a: places.get(from), b: places.get(to), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
+      beams: light.filter(({ id }) => places.has(id)).map(trail => ({ ...trail, ...places.get(trail.id), color: OLYMPUS_TYPES[orbs.get(trail.id).dataset.type].color })),
     });
-    const size = Math.min(width, height) * (tall ? .7 : .6);
+    const size = Math.min(width, height) * (tall ? .5 : .42);
     $("core").style.width = $("core").style.height = size.toFixed(0) + "px";
-    $("core").style.top = height / 2 + "px";
+    $("core").style.left = middle.x + "px";
+    $("core").style.top = middle.y + "px";
     const level = look.level + sound * look.voice + pulse * .4;
     root.style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
-    core?.draw({ ...look, size, seconds, heat, sound, level });
+    core?.draw({ ...look, size, sharpness: detail.sharpness, seconds, heat, sound, level });
+    if (working[0]) errand.id = working[0];
+    if (!moving) errand.share = working[0] ? 1 : 0;
+    const goal = errand.share > .01 ? places.get(errand.id) : null;
+    drawAthena(stand, middle, level, goal && { ...goal, share: errand.share });
   }
+
+  function drawAthena({ tall, middle, fade }, star, level, goal) {
+    const height = stage.clientHeight, whole = running() ? form : 1;
+    // Her canvas is only as wide as she is, until her stars cross the screen.
+    const roaming = goal || whole < 1, width = roaming ? stage.clientWidth : Math.min(stage.clientWidth, Math.ceil(tall * .92 / 64) * 64);
+    const left = roaming ? 0 : middle.x - width / 2;
+    if (!statue || statue.lost) {
+      // The painting itself, in the same place.
+      if (!marble.hidden) { marble.hidden = true; painting.hidden = false; }
+      painting.style.cssText = `width:${tall * STATUE.aspect}px;left:${middle.x}px;top:${middle.y}px;--fade:${fade[0] * 100}%;--gone:${fade[1] * 100}%`;
+      return;
+    }
+    const now = performance.now();
+    statue.hear(sound, Math.max(0, now - statueAt) / 1000);
+    statueAt = now;
+    marble.style.cssText = `width:${width}px;height:${height}px;left:${left}px`;
+    const inside = ({ x, y }) => ({ x: x - left, y });
+    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, form: whole, errand: goal && { ...goal, ...inside(goal) }, sharpness: Math.max(.7, detail.sharpness),
+      pose: statuePose({ seconds, turn: sway.x * .2 + Math.sin(view.yaw) * .22, lift: sway.y * .05 + (view.pitch - HOME.pitch) * .12 }),
+      // The key light drifts, and follows the pointer.
+      light: { x: -.62 + .3 * Math.sin(seconds * .21) + sway.x * .9, y: .55 - sway.y * .5 } });
+  }
+
+  // Nothing stands in for her while her stars load: they are what forms her.
+  // The painting takes her place only where the device cannot draw them.
+  painting.hidden = true;
+  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6 } : {}).then(made => {
+    statue = made;
+    marble.hidden = !made;
+    painting.hidden = Boolean(made);
+    draw();
+  });
 
   const running = () => !paused && !reduced.matches && !document.hidden &&
     document.documentElement.dataset.motion === "running";
-  const resting = () => drag || stage.matches(":hover") || stage.querySelector(":focus-visible");
+  const resting = () => drag || stage.matches(":hover, [data-hand]") || stage.querySelector(":focus-visible");
 
   function step(now) {
     frame = 0;
     if (!running()) return;
-    const elapsed = Math.min(50, now - last);
+    const { fps, busy } = host.pace();
+    if (!pace.due(now, fps, busy)) { frame = requestAnimationFrame(step); return; }
+    if (pace.strained) root.dataset.strained = "true";
+    if (!(busy && pace.strained)) detail.frame(now - last, fps);
+    const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
     // A full-screen view needs the graphics chip; the orbits wait under it.
     if (document.querySelector("#world[open],#pulse[open],#sky[open],#now[open]")) { frame = requestAnimationFrame(step); return; }
@@ -431,12 +530,15 @@ export function createOlympus(root, host) {
     const heard = look.voice ? host.soundLevel() : 0;
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
     pulse *= Math.exp(-elapsed / 320);
-    dock += (dockSize() - dock) * (1 - Math.exp(-elapsed / SETTLE));
+    const room = openField();
+    for (const edge in room) field[edge] += (room[edge] - field[edge]) * (1 - Math.exp(-elapsed / SETTLE));
     bloom = Math.min(1, bloom + elapsed / BLOOM);
+    if (statue) form = Math.min(1, form + passed / GATHER);   // a slow PC forms her just as soon
+    errand.share += ((working[0] ? 1 : 0) - errand.share) * (1 - Math.exp(-elapsed / GLIDE));
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!resting()) time += elapsed * SPIN;
-    const seat = seats.get(working ?? (chase === selected ? chase : null));
+    const seat = seats.get(working[0] ?? (chase === selected ? chase : null));
     if (seat && !drag) {
       const turn = frontYaw(orbits[seat.orbit], seat.phase, time) - view.yaw;
       view.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-elapsed / GLIDE));
@@ -459,6 +561,11 @@ export function createOlympus(root, host) {
     if (!on && before !== mood.state + working) { look = CORE_LOOKS[mood.state]; sound = pulse = 0; draw(); }
   }
 
+  /** How far her wait has come, 0 to 1, or null when nothing reports it. */
+  function progress(share) {
+    $("core").style.setProperty("--share", share ?? 0);
+    $("core").dataset.share = String(share !== null);
+  }
   /** One piece of her answer arrived. */
   function beat() { if (frame) pulse = Math.min(1, pulse + .3); }
 
@@ -485,8 +592,8 @@ export function createOlympus(root, host) {
   });
   root.addEventListener("pointermove", event => {
     if (event.pointerType !== "mouse") return;
-    pointer.x = (event.clientX / innerWidth - .5) * -.12;
-    pointer.y = (event.clientY / innerHeight - .5) * .05;
+    pointer.x = event.clientX / innerWidth * 2 - 1;
+    pointer.y = event.clientY / innerHeight * 2 - 1;
   });
   stage.addEventListener("wheel", event => {
     event.preventDefault();
@@ -519,9 +626,21 @@ export function createOlympus(root, host) {
 
   /** Escape: put away one thing, nearest first. */
   function dismiss() {
-    if (selected) { const row = rows.get(selected); clearSelection(); syncSelection(); draw(); row?.focus({ preventScroll: true }); }
+    if (selected) { const from = panel.hidden ? orbs : rows, back = from.get(selected); clearSelection(); syncSelection(); draw(); back?.focus({ preventScroll: true }); }
+    else if (!panel.hidden) openFind(false);
     else if (!talk.hidden) showTalk(false);
   }
+
+  // ── Find: everything, as a list ─────────────────────────────
+  function openFind(open) {
+    panel.hidden = !open;
+    root.dataset.find = String(open);
+    find.setAttribute("aria-expanded", String(open));
+    (open ? search : find).focus({ preventScroll: true });
+    draw();
+  }
+  find.addEventListener("click", () => openFind(panel.hidden));
+  $("panel-close").addEventListener("click", () => openFind(false));
 
   const choose = kind => $(kind + "-input").click();
 
@@ -575,12 +694,14 @@ export function createOlympus(root, host) {
   reduced.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
-  const fit = new ResizeObserver(() => { if (!frame) dock = dockSize(); draw(); });
-  fit.observe(stage);
-  fit.observe(consoleBox);
+  const fit = new ResizeObserver(() => {
+    root.style.setProperty("--foot", consoleBox.offsetHeight + "px");
+    root.style.setProperty("--brand", brand.offsetTop + brand.offsetHeight + "px");
+    draw();
+  });
+  for (const box of [stage, consoleBox, side, panel, brand]) fit.observe(box);
 
-  dock = dockSize();
   refresh();
   sync();
-  return { refresh, sync, beat, showTalk, dismiss, choose };
+  return { refresh, sync, beat, progress, showTalk, dismiss, choose };
 }

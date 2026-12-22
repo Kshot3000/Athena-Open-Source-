@@ -1,0 +1,551 @@
+//! PACKS-1: Athena's large files, downloaded once and kept.
+//!
+//! The installer carries the app and the llama.cpp runtime. Her brain,
+//! voice and hearing are gigabytes, so they are separate packs in the
+//! app's local data folder: an app update never downloads them again.
+//!
+//! What may be downloaded is compiled in (../packs.json): the address,
+//! the size and the SHA-256 of every file. The renderer names a pack by
+//! id and can supply nothing else. A file is written beside its final
+//! name as `<name>.part`, resumes after a pause, a dropped connection or
+//! a restart, and only gets its real name once its size and hash match.
+use serde::{Deserialize, Serialize};
+use std::{
+    fs::{File, OpenOptions},
+    io::Write,
+    path::{Path, PathBuf},
+    sync::{Mutex, OnceLock},
+    time::{Duration, Instant},
+};
+use tauri::{ipc::Channel, AppHandle, Manager, State};
+use tokio_util::sync::CancellationToken;
+
+#[derive(Deserialize)]
+pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha256: String }
+
+#[derive(Deserialize)]
+pub struct Pack {
+    pub id: String,
+    /// "model", "voice", "hearing", "meaning" or "vision".
+    pub kind: String,
+    pub title: String,
+    /// The PC model this pack is, or belongs to (a vision file fits one model).
+    #[serde(default)]
+    pub model: Option<String>,
+    /// Part of what a new installation needs.
+    pub starter: bool,
+    pub folder: String,
+    pub license: String,
+    pub files: Vec<PackFile>,
+}
+
+impl Pack {
+    pub fn bytes(&self) -> u64 { self.files.iter().map(|f| f.bytes).sum() }
+}
+
+#[derive(Deserialize)]
+struct Manifest { packs: Vec<Pack> }
+
+pub fn packs() -> &'static [Pack] {
+    static PACKS: OnceLock<Vec<Pack>> = OnceLock::new();
+    PACKS.get_or_init(|| serde_json::from_str::<Manifest>(include_str!("../packs.json"))
+        .expect("packs.json is checked by tests").packs)
+}
+
+fn find(id: &str) -> Result<&'static Pack, String> {
+    packs().iter().find(|p| p.id == id).ok_or_else(|| "Athena has no download with that name.".into())
+}
+
+/// Where packs are kept. Roaming profiles must not carry gigabytes, so
+/// this is the local data folder, not the settings folder.
+pub fn root(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().app_local_data_dir().map_err(|_| "Athena's data folder is unavailable.".into())
+}
+
+fn finished(root: &Path, pack: &Pack, file: &PackFile) -> bool {
+    std::fs::metadata(root.join(&pack.folder).join(&file.name)).is_ok_and(|m| m.is_file() && m.len() == file.bytes)
+}
+
+fn part_path(folder: &Path, file: &PackFile) -> PathBuf { folder.join(format!("{}.part", file.name)) }
+
+fn bytes_done(root: &Path, pack: &Pack) -> u64 {
+    let folder = root.join(&pack.folder);
+    pack.files.iter().map(|f| if finished(root, pack, f) { f.bytes } else {
+        std::fs::metadata(part_path(&folder, f)).map_or(0, |m| m.len().min(f.bytes))
+    }).sum()
+}
+
+fn ready(root: &Path, pack: &Pack) -> bool { pack.files.iter().all(|f| finished(root, pack, f)) }
+
+/// The folder of a finished pack, or None.
+pub fn folder(app: &AppHandle, id: &str) -> Option<PathBuf> {
+    let (root, pack) = (root(app).ok()?, find(id).ok()?);
+    ready(&root, pack).then(|| root.join(&pack.folder))
+}
+
+/// The first file of a finished pack: the one to open. A model split over
+/// several files is opened by its first one.
+pub fn main_file(app: &AppHandle, id: &str) -> Option<PathBuf> {
+    Some(folder(app, id)?.join(&find(id).ok()?.files.first()?.name))
+}
+
+/// The finished download of a PC model inside the models folder, or None.
+pub fn model_in(models_dir: &Path, model: &str) -> Option<PathBuf> {
+    let pack = packs().iter().find(|p| p.kind == "model" && p.model.as_deref() == Some(model))?;
+    let done = |f: &PackFile| std::fs::metadata(models_dir.join(&f.name)).is_ok_and(|m| m.len() == f.bytes);
+    pack.files.iter().all(done).then(|| models_dir.join(&pack.files[0].name))
+}
+
+/// The finished vision file for this model with its pinned hash, or None.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+pub fn vision_file(app: &AppHandle, model: &str) -> Option<(PathBuf, &'static str)> {
+    let pack = packs().iter().find(|p| p.kind == "vision" && p.model.as_deref() == Some(model))?;
+    Some((main_file(app, &pack.id)?, pack.files[0].sha256.as_str()))
+}
+
+#[derive(Deserialize)]
+struct RuntimeFile { name: String, bytes: u64, sha256: String }
+#[derive(Deserialize)]
+struct RuntimeSource { files: Vec<RuntimeFile> }
+#[derive(Deserialize)]
+struct Runtime { sources: Vec<RuntimeSource> }
+
+/// INSTALL-1: the small installer's llama.cpp build is pinned file by file
+/// in runtime.json, libraries included. None when `exe` is another build,
+/// whose own approved hash is then checked by the caller.
+pub fn verify_runtime(exe: &Path) -> Option<Result<(), String>> {
+    let runtime: Runtime = serde_json::from_str(include_str!("../runtime.json")).ok()?;
+    let files: Vec<_> = runtime.sources.into_iter().flat_map(|s| s.files).collect();
+    let server = files.iter().find(|f| f.name == "llama-server.exe")?;
+    if std::fs::metadata(exe).ok()?.len() != server.bytes || super::verify_file(exe, &server.sha256).is_err() { return None; }
+    let folder = exe.parent()?;
+    Some(files.iter().try_for_each(|f| super::verify_file(&folder.join(&f.name), &f.sha256)
+        .map_err(|_| "Part of Athena's engine is missing or damaged. Install Athena again; your chats and downloads stay.".to_string())))
+}
+
+#[derive(Serialize)]
+pub struct PackView {
+    pub id: &'static str,
+    pub kind: &'static str,
+    pub title: &'static str,
+    pub model: Option<&'static str>,
+    pub starter: bool,
+    pub license: &'static str,
+    /// "installed" (came with the app), "ready", "partial" or "missing".
+    pub state: &'static str,
+    pub bytes_done: u64,
+    pub bytes_total: u64,
+    /// This pack is downloading right now.
+    pub active: bool,
+}
+
+fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, String> {
+    let root = root(app)?;
+    let total = pack.bytes();
+    let done = bytes_done(&root, pack);
+    let state = if comes_with_app(app, pack) { "installed" }
+        else if ready(&root, pack) { "ready" }
+        else if done > 0 { "partial" } else { "missing" };
+    Ok(PackView {
+        id: &pack.id, kind: &pack.kind, title: &pack.title, model: pack.model.as_deref(),
+        starter: pack.starter, license: &pack.license, state,
+        bytes_done: if state == "installed" { total } else { done }, bytes_total: total, active,
+    })
+}
+
+/// A full installer or an APK already carries this pack.
+fn comes_with_app(app: &AppHandle, pack: &Pack) -> bool {
+    if cfg!(target_os = "android") { return pack.starter; }
+    let Ok(resources) = app.path().resource_dir() else { return false };
+    match pack.kind.as_str() {
+        "model" => pack.starter && resources.join("models/athena.gguf").is_file(),
+        "voice" | "hearing" | "meaning" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
+        _ => false,
+    }
+}
+
+#[derive(Clone, Serialize)]
+pub struct PackProgress { pub id: &'static str, pub phase: &'static str, pub bytes_done: u64, pub bytes_total: u64 }
+
+/// The one download that may run at a time, and the way to pause it.
+#[derive(Default)]
+pub struct Downloads(Mutex<Option<(String, CancellationToken)>>);
+
+impl Downloads {
+    fn active(&self) -> Option<String> { self.0.lock().ok()?.as_ref().map(|(id, _)| id.clone()) }
+}
+
+/// Frees the slot however the download ends, a dropped future included.
+struct Slot<'a>(&'a Downloads);
+impl Drop for Slot<'_> { fn drop(&mut self) { if let Ok(mut slot) = self.0.0.lock() { *slot = None; } } }
+
+#[derive(Debug, PartialEq)]
+enum Stop {
+    Paused,
+    /// The connection failed; what arrived is kept and can resume.
+    Network(String),
+    Failed(String),
+}
+
+fn allowed_host(host: &str) -> bool {
+    ["huggingface.co", "hf.co"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
+}
+
+fn client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        .https_only(true)
+        .user_agent("Athena-Aegis")
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() > 5 { return attempt.error("too many redirects"); }
+            if attempt.url().host_str().is_some_and(allowed_host) { attempt.follow() }
+            else { attempt.error("redirected to an address Athena does not use") }
+        }))
+        .connect_timeout(Duration::from_secs(20))
+        .read_timeout(Duration::from_secs(60))
+        .build().map_err(|_| "The downloader could not start.".into())
+}
+
+/// Bring one file down, resuming what is there. The result has the right
+/// size and hash, or it is an error and the final name does not exist.
+async fn fetch(client: &reqwest::Client, folder: &Path, file: &PackFile, cancel: &CancellationToken,
+    mut progress: impl FnMut(&'static str, u64)) -> Result<(), Stop> {
+    let part = part_path(folder, file);
+    let disk = |_| Stop::Failed("Athena could not write to this drive. Check that it has free space.".into());
+    let mut have = std::fs::metadata(&part).map_or(0, |m| m.len());
+    if have > file.bytes { std::fs::remove_file(&part).map_err(disk)?; have = 0; }
+    if have < file.bytes {
+        let address = reqwest::Url::parse(&file.url).map_err(|_| Stop::Failed("The download list is damaged.".into()))?;
+        crate::went_online::leaving(&address).map_err(Stop::Failed)?;
+        let mut request = client.get(address);
+        if have > 0 { request = request.header("Range", format!("bytes={have}-")); }
+        let sent = tokio::select! {
+            _ = cancel.cancelled() => return Err(Stop::Paused),
+            sent = request.send() => sent,
+        };
+        let mut response = sent.map_err(|_| Stop::Network("The download server could not be reached.".into()))?;
+        let status = response.status();
+        if status.is_server_error() || status.as_u16() == 429 {
+            return Err(Stop::Network("The download server is busy.".into()));
+        }
+        if !status.is_success() {
+            return Err(Stop::Failed(format!("The download server refused the file ({}).", status.as_u16())));
+        }
+        // A server that ignores the range sends the whole file again.
+        if have > 0 && status.as_u16() != 206 { have = 0; }
+        let mut out = OpenOptions::new().create(true).write(true).append(have > 0).truncate(have == 0)
+            .open(&part).map_err(disk)?;
+        loop {
+            let chunk = tokio::select! {
+                _ = cancel.cancelled() => return Err(Stop::Paused),
+                chunk = response.chunk() => chunk,
+            };
+            match chunk {
+                Ok(Some(bytes)) => {
+                    have += bytes.len() as u64;
+                    if have > file.bytes {
+                        drop(out);
+                        let _ = std::fs::remove_file(&part);
+                        return Err(Stop::Failed("The downloaded file is not the one Athena expects, so it was thrown away.".into()));
+                    }
+                    out.write_all(&bytes).map_err(disk)?;
+                    progress("downloading", have);
+                }
+                Ok(None) => break,
+                Err(_) => return Err(Stop::Network("The connection dropped.".into())),
+            }
+        }
+        out.sync_all().map_err(disk)?;
+        if have < file.bytes { return Err(Stop::Network("The connection dropped.".into())); }
+    }
+    progress("checking", file.bytes);
+    let (path, expected) = (part.clone(), file.sha256.clone());
+    let good = tauri::async_runtime::spawn_blocking(move || super::verify_file(&path, &expected).is_ok())
+        .await.map_err(|_| Stop::Failed("The check was interrupted.".into()))?;
+    if !good {
+        let _ = std::fs::remove_file(&part);
+        return Err(Stop::Failed("The downloaded file is not the one Athena expects, so it was thrown away.".into()));
+    }
+    std::fs::rename(&part, folder.join(&file.name)).map_err(disk)
+}
+
+/// Room for what is still to come, and some for the PC to breathe.
+fn check_space(folder: &Path, needed: u64) -> Result<(), String> {
+    const SPARE: u64 = 1024 * 1024 * 1024;
+    let Ok(free) = fs4::available_space(folder) else { return Ok(()) };
+    if free >= needed + SPARE { return Ok(()); }
+    let gb = |bytes: u64| bytes as f64 / 1e9;
+    Err(format!("This drive has {:.1} GB free and Athena needs {:.1} GB. Free some space and start again.",
+        gb(free), gb(needed + SPARE)))
+}
+
+const RETRIES: u32 = 6;
+
+async fn download(client: &reqwest::Client, root: &Path, pack: &'static Pack, cancel: &CancellationToken,
+    mut report: impl FnMut(PackProgress)) -> Result<(), Stop> {
+    let folder = root.join(&pack.folder);
+    std::fs::create_dir_all(&folder).map_err(|_| Stop::Failed("Athena's data folder could not be made.".into()))?;
+    let total = pack.bytes();
+    check_space(&folder, total - bytes_done(root, pack).min(total)).map_err(Stop::Failed)?;
+    let mut last = Instant::now() - Duration::from_secs(1);
+    let mut last_phase = "";
+    for file in pack.files.iter().filter(|f| !finished(root, pack, f)) {
+        let others = bytes_done(root, pack) - std::fs::metadata(part_path(&folder, file)).map_or(0, |m| m.len().min(file.bytes));
+        let mut failures = 0;
+        let mut reached = 0;
+        loop {
+            let mut newest = reached;
+            let result = fetch(client, &folder, file, cancel, |phase, done| {
+                newest = done;
+                // Four reports a second is plenty for a progress bar.
+                if phase != last_phase || last.elapsed() >= Duration::from_millis(250) {
+                    (last, last_phase) = (Instant::now(), phase);
+                    report(PackProgress { id: &pack.id, phase, bytes_done: others + done, bytes_total: total });
+                }
+            }).await;
+            match result {
+                Ok(()) => break,
+                Err(Stop::Network(why)) => {
+                    // Progress earns a fresh set of tries on a bad line.
+                    if newest > reached { failures = 0; reached = newest; }
+                    failures += 1;
+                    if failures > RETRIES { return Err(Stop::Network(why)); }
+                    report(PackProgress { id: &pack.id, phase: "waiting", bytes_done: bytes_done(root, pack), bytes_total: total });
+                    last_phase = "waiting";
+                    tokio::select! {
+                        _ = cancel.cancelled() => return Err(Stop::Paused),
+                        _ = tokio::time::sleep(RETRY_STEP * failures) => {}
+                    }
+                }
+                Err(stop) => return Err(stop),
+            }
+        }
+    }
+    Ok(())
+}
+#[cfg(not(test))]
+const RETRY_STEP: Duration = Duration::from_secs(3);
+#[cfg(test)]
+const RETRY_STEP: Duration = Duration::from_millis(5);
+
+#[tauri::command]
+pub fn pack_list(app: AppHandle, downloads: State<'_, Downloads>) -> Result<Vec<PackView>, String> {
+    let active = downloads.active();
+    packs().iter().map(|p| view(&app, p, active.as_deref() == Some(p.id.as_str()))).collect()
+}
+
+/// Download or resume one pack. Resolves when it is ready, or when it was
+/// paused (state "partial"); a failure says what the owner can do.
+#[tauri::command]
+pub async fn pack_download(app: AppHandle, downloads: State<'_, Downloads>, id: String,
+    on_progress: Channel<PackProgress>) -> Result<PackView, String> {
+    let pack = find(&id)?;
+    if comes_with_app(&app, pack) { return view(&app, pack, false); }
+    let cancel = CancellationToken::new();
+    {
+        let mut slot = downloads.0.lock().map_err(|_| "The downloader stopped working. Restart Athena.")?;
+        if let Some((busy, _)) = slot.as_ref() {
+            return Err(if *busy == id { "That is already downloading." } else { "Another download is running. Let it finish or pause it first." }.into());
+        }
+        *slot = Some((id, cancel.clone()));
+    }
+    let _slot = Slot(&downloads);
+    let root = root(&app)?;
+    let result = download(&client()?, &root, pack, &cancel, |p| { let _ = on_progress.send(p); }).await;
+    match result {
+        Ok(()) | Err(Stop::Paused) => view(&app, pack, false),
+        Err(Stop::Network(why)) => Err(format!("{why} What arrived is kept; start again to carry on.")),
+        Err(Stop::Failed(why)) => Err(why),
+    }
+}
+
+#[tauri::command]
+pub fn pack_pause(downloads: State<'_, Downloads>) {
+    if let Ok(slot) = downloads.0.lock() { if let Some((_, cancel)) = slot.as_ref() { cancel.cancel(); } }
+}
+
+/// Delete a downloaded pack, finished or not, to free its space.
+#[tauri::command]
+pub fn pack_remove(app: AppHandle, downloads: State<'_, Downloads>, id: String) -> Result<PackView, String> {
+    let pack = find(&id)?;
+    if downloads.active().as_deref() == Some(pack.id.as_str()) { return Err("Pause the download first.".into()); }
+    remove(&root(&app)?, pack)?;
+    view(&app, pack, false)
+}
+
+fn remove(root: &Path, pack: &Pack) -> Result<(), String> {
+    let folder = root.join(&pack.folder);
+    for file in &pack.files {
+        for path in [folder.join(&file.name), part_path(&folder, file)] {
+            if path.exists() {
+                std::fs::remove_file(&path).map_err(|_| "That file is in use. Stop Athena's model and try again.".to_string())?;
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sha2::{Digest, Sha256};
+    use std::{io::{BufRead, BufReader}, net::TcpListener, sync::{Arc, atomic::{AtomicUsize, Ordering}}};
+
+    struct Dir(PathBuf);
+    impl Dir { fn new() -> Self { let d = std::env::temp_dir().join(format!("athena-packs-{}", uuid::Uuid::new_v4())); std::fs::create_dir_all(&d).unwrap(); Dir(d) } }
+    impl Drop for Dir { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+
+    /// A small file server. `cut` drops the connection after that many
+    /// bytes of each answer; `ranges` false ignores Range like a plain host.
+    fn serve(body: Vec<u8>, cut: usize, ranges: bool) -> (String, Arc<AtomicUsize>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/file", listener.local_addr().unwrap());
+        let hits = Arc::new(AtomicUsize::new(0));
+        let seen = hits.clone();
+        std::thread::spawn(move || for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            seen.fetch_add(1, Ordering::SeqCst);
+            let mut from = 0;
+            for line in BufReader::new(stream.try_clone().unwrap()).lines() {
+                let line = line.unwrap().to_lowercase();
+                if let Some(r) = line.strip_prefix("range: bytes=") { if ranges { from = r.trim_end_matches('-').parse().unwrap(); } }
+                if line.is_empty() { break; }
+            }
+            let status = if from > 0 { "206 Partial Content" } else { "200 OK" };
+            let rest = &body[from..];
+            let _ = write!(stream, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", rest.len());
+            let _ = stream.write_all(&rest[..rest.len().min(cut)]);
+        });
+        (url, hits)
+    }
+
+    fn pack(url: &str, body: &[u8], sha: Option<&str>) -> &'static Pack {
+        Box::leak(Box::new(Pack { id: "test".into(), kind: "model".into(), title: "t".into(), model: None, starter: false,
+            folder: "models".into(), license: "MIT".into(),
+            files: vec![PackFile { name: "a.gguf".into(), url: url.into(), bytes: body.len() as u64,
+                sha256: sha.map(str::to_string).unwrap_or_else(|| format!("{:x}", Sha256::digest(body))) }] }))
+    }
+
+    fn body() -> Vec<u8> { (0..300_000u32).map(|i| (i * 7 % 251) as u8).collect() }
+
+    #[tokio::test]
+    async fn a_file_survives_dropped_connections_and_is_checked() {
+        let (dir, body) = (Dir::new(), body());
+        let (url, hits) = serve(body.clone(), 70_000, true);
+        let p = pack(&url, &body, None);
+        let mut seen = Vec::new();
+        download(&reqwest::Client::new(), &dir.0, p, &CancellationToken::new(), |r| seen.push((r.phase, r.bytes_done, r.bytes_total))).await.unwrap();
+        assert!(hits.load(Ordering::SeqCst) >= 5, "each drop resumed");
+        assert_eq!(std::fs::read(dir.0.join("models/a.gguf")).unwrap(), body);
+        assert!(!dir.0.join("models/a.gguf.part").exists());
+        assert!(ready(&dir.0, p));
+        assert!(seen.iter().any(|s| s.0 == "checking") && seen.iter().all(|s| s.1 <= s.2));
+        remove(&dir.0, p).unwrap();
+        assert_eq!(bytes_done(&dir.0, p), 0);
+    }
+
+    #[tokio::test]
+    async fn a_host_without_ranges_starts_the_file_again() {
+        let (dir, body) = (Dir::new(), body());
+        let (url, _) = serve(body.clone(), usize::MAX, false);
+        let p = pack(&url, &body, None);
+        std::fs::create_dir_all(dir.0.join("models")).unwrap();
+        std::fs::write(dir.0.join("models/a.gguf.part"), b"old half").unwrap();
+        download(&reqwest::Client::new(), &dir.0, p, &CancellationToken::new(), |_| {}).await.unwrap();
+        assert_eq!(std::fs::read(dir.0.join("models/a.gguf")).unwrap(), body);
+    }
+
+    #[tokio::test]
+    async fn a_wrong_or_oversized_file_never_gets_its_name() {
+        let body = body();
+        let (url, _) = serve(body.clone(), usize::MAX, true);
+        for p in [pack(&url, &body, Some(&"0".repeat(64))), pack(&url, &body[..1000], None)] {
+            let dir = Dir::new();
+            let end = download(&reqwest::Client::new(), &dir.0, p, &CancellationToken::new(), |_| {}).await;
+            assert!(matches!(end, Err(Stop::Failed(ref why)) if why.contains("thrown away")), "{end:?}");
+            assert_eq!(bytes_done(&dir.0, p), 0);
+        }
+    }
+
+    #[tokio::test]
+    async fn pausing_keeps_what_arrived() {
+        let (dir, body) = (Dir::new(), body());
+        let (url, _) = serve(body.clone(), 100_000, true);
+        let p = pack(&url, &body, None);
+        let cancel = CancellationToken::new();
+        let end = download(&reqwest::Client::new(), &dir.0, p, &cancel, |r| if r.phase == "waiting" { cancel.cancel() }).await;
+        assert_eq!(end, Err(Stop::Paused));
+        let kept = bytes_done(&dir.0, p);
+        assert!(kept > 0 && kept < body.len() as u64 && !ready(&dir.0, p), "{kept}");
+        download(&reqwest::Client::new(), &dir.0, p, &CancellationToken::new(), |_| {}).await.unwrap();
+        assert!(ready(&dir.0, p));
+    }
+
+    #[tokio::test]
+    async fn a_dead_server_gives_up_and_says_so() {
+        let dir = Dir::new();
+        let p = pack("http://127.0.0.1:1/x", b"abc", None);
+        assert!(matches!(download(&reqwest::Client::new(), &dir.0, p, &CancellationToken::new(), |_| {}).await, Err(Stop::Network(_))));
+    }
+
+    #[test]
+    fn the_shipped_list_is_pinned_and_safe() {
+        let mut ids = std::collections::HashSet::new();
+        for p in packs() {
+            assert!(ids.insert(&p.id), "{} twice", p.id);
+            assert!(["models", "voice/kokoro", "voice/hearing", "meaning"].contains(&p.folder.as_str()));
+            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()));
+            for f in &p.files {
+                let url = reqwest::Url::parse(&f.url).unwrap();
+                assert!(url.scheme() == "https" && url.host_str() == Some("huggingface.co"));
+                // A branch name could change under us; a commit cannot.
+                let revision = url.path_segments().unwrap().nth(3).unwrap().to_string();
+                assert!(revision.len() == 40 && revision.chars().all(|c| c.is_ascii_hexdigit()), "{}", f.url);
+                assert!(f.sha256.len() == 64 && f.bytes > 0);
+                assert!(!f.name.contains(['/', '\\', ':']) && !f.name.contains(".."));
+            }
+        }
+        // The same files the rest of the app pins.
+        let get = |id: &str| find(id).unwrap();
+        assert_eq!(get("qwen3.5-4b").files[0].sha256, crate::artifact_hash_from(include_str!("../../release/model-manifest.json"), "windows", "model_sha256").unwrap());
+        assert_eq!(get("voice-kokoro").files.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), crate::speech_out::VOICE_FILES);
+        for (a, b) in get("hearing-whisper").files.iter().zip(crate::speech_in::files()) {
+            assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
+        }
+        for (a, b) in get("meaning-minilm").files.iter().zip(crate::meaning::files()) {
+            assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
+        }
+        for m in &crate::pc_models::PC_MODELS { assert!(packs().iter().any(|p| p.kind == "model" && p.model.as_deref() == Some(m.id)), "{}", m.id); }
+        // A vision file comes from the same commit as the model it fits.
+        let commit = |id: &str| get(id).files[0].url.split('/').nth(6).unwrap().to_string();
+        assert_eq!(commit("vision-qwen3.5-4b"), commit("qwen3.5-4b"));
+        assert!(allowed_host("us.aws.cdn.hf.co") && !allowed_host("evilhf.co") && !allowed_host("huggingface.co.example"));
+    }
+
+    #[test]
+    fn the_small_installers_engine_is_checked_file_by_file() {
+        let dir = Dir::new();
+        let exe = dir.0.join("llama-server.exe");
+        assert!(verify_runtime(&exe).is_none());
+        std::fs::write(&exe, b"another approved build").unwrap();
+        assert!(verify_runtime(&exe).is_none(), "left to its own approved hash");
+        // The real files, when a build has staged them.
+        let staged = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/runtime/llama-server.exe");
+        let Some(first) = verify_runtime(&staged) else { return };
+        first.unwrap();
+        for f in std::fs::read_dir(staged.parent().unwrap()).unwrap().flatten() { std::fs::copy(f.path(), dir.0.join(f.file_name())).unwrap(); }
+        assert_eq!(verify_runtime(&exe), Some(Ok(())));
+        std::fs::write(dir.0.join("ggml-base.dll"), b"tampered").unwrap();
+        assert!(verify_runtime(&exe).unwrap().unwrap_err().contains("Install Athena again"));
+    }
+
+    /// The real addresses, only when asked for: ATHENA_PACKS_LIVE=1.
+    #[tokio::test]
+    async fn the_real_source_serves_the_pinned_bytes() {
+        if std::env::var_os("ATHENA_PACKS_LIVE").is_none() { return; }
+        let dir = Dir::new();
+        let voice = find("voice-kokoro").unwrap();
+        for f in voice.files.iter().filter(|f| f.bytes < 10_000_000) {
+            fetch(&client().unwrap(), &dir.0, f, &CancellationToken::new(), |_, _| {}).await.unwrap();
+        }
+    }
+}

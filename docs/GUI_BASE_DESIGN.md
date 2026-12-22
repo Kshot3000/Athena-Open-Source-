@@ -5,27 +5,52 @@
 builds on it as the baseline. The baseline picture is
 [`desktop-constellation.jpg`](../council/reviews/athena-hears-1/desktop-constellation.jpg);
 the current screens are in
-[`council/reviews/athena-one-view-1/`](../council/reviews/athena-one-view-1/).
+[`council/reviews/athena-starlight-1/`](../council/reviews/athena-starlight-1/).
 
-How it is put together:
+How it is put together (reworked 2026-12-22, ATHENA-PRESENCE-3D-1, at the
+owner's request to make it the most impressive screen there is):
 
 - The app opens straight into it. It is the page itself, so there is no home
-  to go back to and no close button.
-- Left: search, filters by kind, and a list that mirrors every orb.
-- Center: the living core, with the owner's real files, folders, sessions,
-  tools, apps, memories and photos on their orbits. No Greek-key rings.
-- Right: Athena, close-up and alive, with her true state. Approvals, refusals
-  and faults appear on a card under her.
+  to go back to and no close button. The stage is the whole window.
+- Center: **Athena, made of living starlight** (ATHENA-STARLIGHT-1, 2026-12-22),
+  floating in three dimensions among the orbits with the living core before
+  her. Tens of thousands of stars hold her shape. Her face, crown and owl stay
+  marble and gold; the rest of her is dark glass with the stars in it. Orbs
+  and orbit lines pass behind and in front of her. No blinking, no gestures,
+  no Greek-key rings. `ui/statue.mjs` gathers her stars from her own painting
+  and a relief sculpted from it (`release/derive_athena_relief.py`); the
+  painting itself is unchanged and stands in when WebGL 2 is missing.
+- When the app opens, the stars of the sky stream together and form her. With
+  motion off she is simply there.
+- Her stars move with real sound: her voice travels out from her heart, the
+  owner's travels in. Silence sends nothing.
+- While a tool runs, some of her own stars fly to its orb and back.
+- While she works, light runs from the core to every orb the running tool call
+  really touches (`ui/light-trails.mjs`) and comes back with the answer. A
+  failed step sends nothing back. A new memory gets one pulse of light.
+- Top left: her name, her true state and her greeting. Top right: **Find** and
+  the menu. Nothing else is on screen until it is needed.
+- **Find** opens everything as a list with search, filters and view controls.
 - Foot: one Ask bar with a "+" menu (photos, text, skills, folders) and Talk.
-  The conversation opens as a panel over the foot of the stage, and the
-  orbits move up to make room. On a phone the panel is a sheet.
-- The menu button at the top right holds conversations, settings and system
-  screens. Every screen opens over the Constellation and closes back to it.
+  Once there is a conversation it stands beside her, and she and the orbits
+  glide over to make room. On a phone it is a sheet.
+- Approvals, refusals, faults and opened items appear on a card at the right.
+- The menu button holds conversations, settings and system screens. Every
+  screen opens over the Constellation and closes back to it.
+- `ui/pace.mjs` keeps it smooth: a slow PC gets fewer pixels, never less
+  motion, and draws less often while she answers. Phones get a lighter mesh, fewer stars and paced frames.
 
 **New features open from here.** Add an entry to `READY_TOOLS` in
 `ui/tool-library.mjs` and it becomes an orb; give it a mark in
 `ui/assets/olympus/app-<name>.svg` and a line in `MARKS` in
 `ui/olympus-entities.mjs`. Do not add a second home.
+
+**Athena can open a view herself** (SHOW-VIEW-1). The local model has one tool
+for it, `show_view`, so a question that names no view still brings up the right
+one. To let her open a new view, add it to `VIEWS` and `openView` in
+`ui/view-tool.mjs`, and to `VIEW_NAMES` and the `show_view` description in
+`src-tauri/src/agent_tools.rs`. A subject the view does not hold must fail
+before anything opens, and one that leaves the device must ask first.
 
 Words stay truthful: no invented entities, model states or telemetry.
 Listening shows only while the microphone is capturing, and the Aegis shield

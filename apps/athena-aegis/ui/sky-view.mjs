@@ -236,5 +236,5 @@ export function createSky(root, host) {
     if (by && !/^(?:INPUT|TEXTAREA)$/.test(e.target.tagName)) { scene?.turnBy(by); e.preventDefault(); }
   });
   root.addEventListener("close", () => { endTour(); playing = 0; clearInterval(timer); clearTimeout(settle); scene?.stop(); });
-  return Object.freeze({ open, close, get isOpen() { return root.open; }, get sky() { return sky; }, get place() { return place; }, get scene() { return scene; } });
+  return Object.freeze({ open, close, forgetPlace() { place = null; }, get isOpen() { return root.open; }, get sky() { return sky; }, get place() { return place; }, get scene() { return scene; } });
 }

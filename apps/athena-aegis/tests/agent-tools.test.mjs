@@ -7,8 +7,8 @@ import { validateRequest, chatWithQwenStream, agentInvoke } from "../ui/model-br
 
 const call = (name, args, id = "c1") => ({ id, name, arguments: JSON.stringify(args) });
 
-test("only the eight chat tools exist (never a shell), and model input is validated", () => {
-  assert.deepEqual(AGENT_TOOL_NAMES, ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe"]);
+test("only the twelve chat tools exist (never a shell), and model input is validated", () => {
+  assert.deepEqual(AGENT_TOOL_NAMES, ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe", "find_files", "tidy_folder", "open_on_pc", "show_view"]);
   for (const bad of [null, {}, call("shell", { command: "dir" }), call("constructor", {}), call("__proto__", {}),
     { id: "c1", name: "read_file", arguments: "{not json" }, { id: "c1", name: "read_file", arguments: "[]" },
     call("read_file", { path: 7 }), call("search_files", { path: "." }), { name: "read_file", arguments: "{}" }])
@@ -83,7 +83,7 @@ test("native side: fixed schemas, re-validated scope, folder picked natively", (
   const lib = readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8");
   const tools = readFileSync(new URL("../src-tauri/src/agent_tools.rs", import.meta.url), "utf8");
   assert.match(lib, /body\["tools"\] = agent_tools::tool_schemas\(tools\);/);
-  assert.match(lib, /agent_tools::ToolSet \{ read: !shared\.is_empty\(\), write: !write_shared\.is_empty\(\), web: request\.web_tools \}/);
+  assert.match(lib, /agent_tools::ToolSet \{ read: !shared\.is_empty\(\), write: !write_shared\.is_empty\(\), web: request\.web_tools, view: request\.views,\s+tidy: request\.tidy_tools, open: request\.open_tools \}/);
   assert.match(lib, /blocking_pick_folder\(\)/);
   assert.match(lib, /generate_handler!\[[\s\S]*share_folder[\s\S]*tool_read_file/);
   assert.match(tools, /real\.starts_with\(root\)/);

@@ -17,6 +17,7 @@ from zipfile import ZIP_STORED, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from hearing_files import HEARING_FILES, check_hearing_dir  # noqa: E402
+from meaning_files import MEANING_FILES, check_meaning_dir  # noqa: E402
 
 APP = Path(__file__).resolve().parents[1]
 PROJECT = APP / "src-tauri/gen/android"
@@ -86,6 +87,7 @@ RUNNER = "lib/arm64-v8a/libathena_runner.so"
 RUNNER_FAST = "lib/arm64-v8a/libathena_runner_fast.so"
 VOICE_PREFIX = "assets/athena-voice/"
 HEARING_ASSETS = "assets/athena-hearing/"
+MEANING_ASSETS = "assets/athena-meaning/"
 # PHONE-VOICE-BUNDLE-1: the five Kokoro files (sherpa-onnx
 # kokoro-multi-lang-v1_0), pinned by size and SHA-256. The same pins
 # live in src-tauri/src/android_bundle.rs (VOICE_FILES), which
@@ -318,7 +320,7 @@ def stage(runtime, runtime_fast=None, variant="standard"):
     activity, = src.glob("java/**/MainActivity.kt")
     if "package com.kshot.athenaaegissystems" not in activity.read_text():
         raise ValueError("Unexpected generated Android application identity")
-    # Both variants support optional mic motion. A reused or manually
+    # Both variants support optional mic motion and hand control. A reused or manually
     # modified project may already declare RECORD_AUDIO without declaring
     # microphone hardware optional, or declare the feature required
     # (explicitly, or by Android's required=true default when absent).
@@ -336,31 +338,41 @@ def stage(runtime, runtime_fast=None, variant="standard"):
     if 'xmlns:android="http://schemas.android.com/apk/res/android"' not in masked(xml):
         raise ValueError("Android manifest lacks the android namespace")
     additions = []
-    elements = [m.group(0) for m in re.finditer(
-        r'<uses-permission\b[^>]*android:name\s*=\s*(["\'])'
-        r'android\.permission\.RECORD_AUDIO\1[^>]*>', masked(xml))]
-    if len(elements) > 1 or any("tools:node" in e or "android:maxSdkVersion" in e
-                                for e in elements):
-        raise ValueError("Existing RECORD_AUDIO declaration is not a plain "
-                         "effective permission; fix the manifest by hand")
-    if not elements:
-        additions.append('<uses-permission android:name="android.permission.RECORD_AUDIO" />')
-    feature = re.search(r'<uses-feature\b[^>]*android:name\s*=\s*(["\'])'
-                        r'android\.hardware\.microphone\1[^>]*>', masked(xml))
-    if not feature:
-        additions.append('<uses-feature android:name="android.hardware.microphone" android:required="false" />')
-    elif "tools:node" in feature.group(0):
-        raise ValueError("Existing microphone feature is not a plain "
-                         "declaration; fix the manifest by hand")
-    else:
-        element = feature.group(0)
-        if re.search(r'android:required\s*=\s*(["\'])[^"\']*\1', element):
-            fixed = re.sub(r'android:required\s*=\s*(["\'])[^"\']*\1',
-                           'android:required="false"', element, count=1)
+    # The microphone is for Talk and mic motion, the camera for hand control.
+    # Both are optional: a phone without one still installs the app.
+    for permission, hardware in (("RECORD_AUDIO", "microphone"), ("CAMERA", "camera")):
+        elements = [m.group(0) for m in re.finditer(
+            r'<uses-permission\b[^>]*android:name\s*=\s*(["\'])'
+            rf'android\.permission\.{permission}\1[^>]*>', masked(xml))]
+        if len(elements) > 1 or any("tools:node" in e or "android:maxSdkVersion" in e
+                                    for e in elements):
+            raise ValueError(f"Existing {permission} declaration is not a plain "
+                             "effective permission; fix the manifest by hand")
+        if not elements:
+            additions.append(f'<uses-permission android:name="android.permission.{permission}" />')
+        feature = re.search(r'<uses-feature\b[^>]*android:name\s*=\s*(["\'])'
+                            rf'android\.hardware\.{hardware}\1[^>]*>', masked(xml))
+        if not feature:
+            additions.append(f'<uses-feature android:name="android.hardware.{hardware}" android:required="false" />')
+        elif "tools:node" in feature.group(0):
+            raise ValueError(f"Existing {hardware} feature is not a plain "
+                             "declaration; fix the manifest by hand")
         else:
-            fixed = re.sub(r'\s*(/?)>$', r' android:required="false" \1>',
-                           element)
-        xml = xml[:feature.start()] + fixed + xml[feature.end():]
+            element = feature.group(0)
+            if re.search(r'android:required\s*=\s*(["\'])[^"\']*\1', element):
+                fixed = re.sub(r'android:required\s*=\s*(["\'])[^"\']*\1',
+                               'android:required="false"', element, count=1)
+            else:
+                fixed = re.sub(r'\s*(/?)>$', r' android:required="false" \1>',
+                               element)
+            xml = xml[:feature.start()] + fixed + xml[feature.end():]
+    # MEMORY-SHARE-1: "no cloud" has to hold for Android's own backup too,
+    # which would copy the owner's notes and this phone's sharing key to
+    # their Google account. An existing answer is replaced, not doubled.
+    opening = re.search(r"<application(?=[\s/>])[^>]*>", masked(xml))
+    element = re.sub(r'\s+android:allowBackup\s*=\s*(["\'])[^"\']*\1', "", xml[opening.start():opening.end()])
+    element = element.replace("<application", '<application android:allowBackup="false"', 1)
+    xml = xml[:opening.start()] + element + xml[opening.end():]
     if additions:
         # Re-find: normalizing an existing feature may have shifted it.
         at = re.search(r"<application(?=[\s/>])", masked(xml)).start()
@@ -418,6 +430,8 @@ def pack(args):
     voice_files = check_voice_dir(args.voice)
     hearing = getattr(args, "hearing", None)
     hearing_files = check_hearing_dir(hearing) if hearing else {}
+    meaning = getattr(args, "meaning", None)
+    meaning_files = check_meaning_dir(meaning) if meaning else {}
     if args.out.exists():
         raise ValueError("Choose a new output filename")
     args.out.parent.mkdir(parents=True,exist_ok=True)
@@ -485,6 +499,8 @@ def pack(args):
                 out.write(path, VOICE_PREFIX+name, compress_type=ZIP_STORED)
             for name, path in hearing_files.items():
                 out.write(path, HEARING_ASSETS+name, compress_type=ZIP_STORED)
+            for name, path in meaning_files.items():
+                out.write(path, MEANING_ASSETS+name, compress_type=ZIP_STORED)
             out.writestr(PREFIX+"phone-variant",variant+"\n",compress_type=ZIP_STORED)
             if hexagon_list:
                 out.writestr(PREFIX+"hexagon.sha256",hexagon_list,compress_type=ZIP_STORED)
@@ -530,6 +546,10 @@ def pack(args):
                 with final.open(HEARING_ASSETS+name) as part:
                     if sha(part) != HEARING_FILES[name][1]:
                         raise ValueError(f"Signed APK did not preserve the speech recognition file: {name}")
+            for name in meaning_files:
+                with final.open(MEANING_ASSETS+name) as part:
+                    if sha(part) != MEANING_FILES[name][1]:
+                        raise ValueError(f"Signed APK did not preserve the recall by meaning file: {name}")
             if check_voice_libs(final, "Signed APK") != voice_libs:
                 raise ValueError("Signed APK did not preserve the Kokoro native libraries")
             if UNUSED_SHERPA_JNI in final.namelist():
@@ -538,6 +558,7 @@ def pack(args):
             receipt={"apk_sha256":sha(f),"variant":variant,"model_sha256":pin["sha"],"runtime_sha256":runtime_hash,"runtime_fast_sha256":runtime_fast_hash,
                      "voice_sha256":{n: d for n, (_, d) in VOICE_FILES.items()},
                      "hearing_sha256":{n: HEARING_FILES[n][1] for n in hearing_files},
+                     "meaning_sha256":{n: MEANING_FILES[n][1] for n in meaning_files},
                      "voice_native_lib_sha256":voice_libs}
         signed.replace(args.out)
         print(json.dumps(receipt))
@@ -559,6 +580,8 @@ def main(argv=None):
                              help="Directory holding the five pinned Kokoro voice files; required for both variants")
         command.add_argument("--hearing",type=Path,
                              help="Directory holding the pinned speech recognition files (src-tauri/voice/hearing.json); optional")
+        command.add_argument("--meaning",type=Path,
+                             help="Directory holding the pinned recall by meaning files (src-tauri/meaning/model.json); optional")
         command.add_argument("--runtime-fast",type=Path,required=False,default=None)
         command.add_argument("--variant",choices=sorted(VARIANTS),default="standard")
         command.add_argument("--alias",required=True)
@@ -572,6 +595,8 @@ def main(argv=None):
             check_voice_dir(args.voice)
             if args.hearing:
                 check_hearing_dir(args.hearing)
+            if args.meaning:
+                check_meaning_dir(args.meaning)
             cli = APP/"node_modules/.bin"/("tauri.cmd" if os.name=="nt" else "tauri")
             if not PROJECT.exists():
                 subprocess.run([str(cli),"android","init","--ci"],cwd=APP,check=True)

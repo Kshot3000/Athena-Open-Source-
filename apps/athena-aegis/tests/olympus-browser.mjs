@@ -56,7 +56,7 @@ export async function launch({ init, ...options }) {
 // set ATHENA_MIC_WAV to a recording for Chromium's microphone and ATHENA_HEAR
 // to a program that reads 16 kHz PCM on stdin and prints the words.
 function hear(base64) {
-  if (!process.env.ATHENA_HEAR) return "What is on my list today?";
+  if (!process.env.ATHENA_HEAR) return "What should I do first today?";
   return execFileSync(process.env.ATHENA_HEAR, { input: Buffer.from(base64, "base64"), shell: true }).toString().trim();
 }
 const text = name => ({ name, mimeType: "text/plain", buffer: Buffer.from("First line\nSecond line\n".repeat(60)) });
@@ -71,16 +71,24 @@ async function constellation(label, options, phone) {
   await settled(page);
   assert.equal(await page.isVisible("#olympus"), true, "the app opens straight into the constellation");
   assert.equal(await page.locator("dialog[open]").count(), 0);
+  assert.equal(await page.isVisible("#oly-panel"), false, "the list is put away until he asks for it");
+  await page.waitForFunction(() => !document.querySelector("#oly-statue").hidden);
+  // The stars of the whole sky form her, and then she keeps to her own place.
+  await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth < Math.max(500, innerWidth * .8));
   await shot("fresh-install");
+  await page.click("#oly-find");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "oly-search");
   await page.click('.oly-filter[data-type="file"]');
   assert.match(await page.textContent("#oly-empty"), /No files yet/);
   assert.equal(await page.locator(".oly-orb").count(), 0, "an empty kind draws no orbs");
   await shot("empty-files");
   await page.click('.oly-filter[data-type="all"]');
+  await page.keyboard.press("Escape");
+  assert.deepEqual(await page.evaluate(() => [document.querySelector("#oly-panel").hidden, document.activeElement.id]), [true, "oly-find"]);
 
   // Every screen opens over the constellation and closes back to it.
   for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], ["#nav-tools", "#tool-library-dialog", "#tool-library-close"],
-    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-now", "#now", "[data-now=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
+    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-jobs", "#jobs", "[data-jobs=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-now", "#now", "[data-now=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
     await page.click("#mobile-menu");
     await page.click(target);
     await page.waitForSelector(dialog + "[open]");
@@ -120,6 +128,9 @@ async function constellation(label, options, phone) {
   await page.setInputFiles("#oly-photo-input", { name: "Harbour.png", mimeType: "image/png", buffer: PNG });
   await page.waitForTimeout(500);
   await shot("everything");
+  await page.click("#oly-find");
+  await page.waitForTimeout(900);
+  await shot("find");
 
   // Orb and list always agree, whichever one is used.
   const id = "file:Launch plan.md";
@@ -145,6 +156,7 @@ async function constellation(label, options, phone) {
   await page.click("#photo-close");
   assert.ok(await page.isVisible("#olympus"), "closing the photo returns to the constellation");
   await page.click('.oly-row[data-type="session"]');
+  await page.click("#oly-panel-close");
   assert.ok(await page.isVisible("#oly-talk"), "a session orb opens its conversation here");
   assert.ok((await page.textContent("#messages")).includes("short updates"), "and it is the real chat");
   await page.click("#oly-talk-size");
@@ -207,6 +219,8 @@ function scriptedNative() {
     async qwen_chat_stream({ onEvent }) {
       const reply = rig.replies.shift();
       if (reply.error) throw new Error(reply.error);
+      onEvent.onmessage({ kind: "progress", phase: "reading", done: 50, total: 100 });
+      window.__ring = [document.querySelector("#oly-core").dataset.share, document.querySelector("#oly-core").style.getPropertyValue("--share"), document.querySelector("#chat-progress-label").textContent];
       onEvent.onmessage({ kind: "reasoning" });
       await hold("reply");
       for (const text of reply.content.match(/\S+\s*/g) ?? []) onEvent.onmessage({ kind: "delta", text });
@@ -239,6 +253,11 @@ async function coreStates(label, options, phone) {
   await say("Ask the National Weather Service about Chicago and tell me how to dress.");
   await reaches("thinking");
   assert.equal(await page.isVisible("#cancel-chat"), true);
+  assert.deepEqual(await page.evaluate(() => window.__ring), ["true", "0.5", "Reading everything so far, 50%"]);
+  // No control in the Find panel is cut off.
+  await page.click("#oly-find");
+  assert.equal(await page.evaluate(() => { const box = document.querySelector("#oly-panel"); return box.scrollHeight - box.clientHeight; }), 0);
+  await page.click("#oly-panel-close");
   await shot("thinking");
   await page.evaluate(() => rig.release("reply"));
   await reaches("aegis");
@@ -251,8 +270,13 @@ async function coreStates(label, options, phone) {
   await allow.click();
   await reaches("thinking");
   assert.match(await page.textContent("#oly-calm"), /Chicago/, "the running step is named");
+  const lit = () => page.$$eval(".oly-orb[data-working=true]", orbs => orbs.map(orb => orb.dataset.entity));
+  assert.deepEqual(await lit(), ["tool:get_weather"], "her light is on the tool she is using, and only there");
+  await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth === innerWidth);   // her stars are on their way
+  await page.waitForTimeout(900);
   await shot("tool-running");
   await page.evaluate(() => rig.release("weather"));
+  await page.waitForFunction(() => !document.querySelector(".oly-orb[data-working=true]"));
   await page.evaluate(() => rig.release("reply"));
   await page.waitForFunction(() => document.querySelector("#messages").textContent.includes("Dress warmly"));
   await page.evaluate(() => rig.release("finish"));

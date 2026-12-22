@@ -1,0 +1,12 @@
+{
+ "package": "@mediapipe/tasks-vision@0.10.35",
+ "model": "hand_landmarker float16 v1",
+ "files": {
+  "vision_bundle.mjs": "55d7ab624fbb70dcc5adc4ae6d7ea9cfcb569139d3dbfbf2b1deafcb966bc0fe",
+  "vision_wasm_module_internal.js": "1f1d6215324a1fe62f6742d49a3db911170987ca18ad8c1b75f1a1c82acf2b44",
+  "vision_wasm_module_internal.wasm": "617b8e0248dbd27e9d7ece4218004eae4cefb499196d1bb4fa0e3fef21708756",
+  "hand_landmarker.task": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+  "LICENSE": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8",
+  "THIRD_PARTY.txt": "577b4d97ec31fc0d8457b33fc673371e75bede75584c21080f3875c829a1c3ba"
+ }
+}

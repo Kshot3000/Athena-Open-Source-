@@ -153,7 +153,7 @@ fn read_kept(path: &Path) -> Option<(String, SystemTime)> {
 }
 
 /// Replace the kept copy whole: a crash mid-write leaves the older one.
-fn keep(path: &Path, text: &str) -> std::io::Result<()> {
+fn keep(path: &Path, text: impl AsRef<[u8]>) -> std::io::Result<()> {
     if let Some(dir) = path.parent() { std::fs::create_dir_all(dir)?; }
     let part = path.with_extension("part");
     std::fs::write(&part, text)?;
@@ -192,7 +192,14 @@ async fn client_for(target: String) -> Result<(reqwest::Client, reqwest::Url, St
 }
 
 async fn body(client: &reqwest::Client, url: reqwest::Url, host: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
-    let mut response = client.get(url).send().await
+    bounded(client.get(url), host, max_bytes).await
+}
+
+async fn bounded(request: reqwest::RequestBuilder, host: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
+    let (client, request) = request.build_split();
+    let request = request.map_err(|_| "Athena could not start the feed.".to_string())?;
+    crate::went_online::leaving(request.url())?;
+    let mut response = client.execute(request).await
         .map_err(|_| format!("{host} did not answer."))?;
     let status = response.status().as_u16();
     if fetch_status_error(status).is_some() {
@@ -242,6 +249,90 @@ pub async fn tile(z: u32, x: u32, y: u32) -> Result<Vec<u8>, String> {
     let bytes = body(&client, url, "tiles.maps.eox.at", MB).await?;
     if !bytes.starts_with(&[0xff, 0xd8, 0xff]) { return Err("tiles.maps.eox.at did not send a picture.".into()); }
     Ok(bytes)
+}
+
+// ── ATHENA-WIND-1: NOAA's GFS forecast, public domain, no key ──────────
+//
+// A forecast file is 45 MB. Its index says where each field lies, so only
+// the two wind fields of one level are asked for, about 160 KB.
+const GFS: &str = "https://noaa-gfs-bdp-pds.s3.amazonaws.com";
+const GFS_HOST: &str = "noaa-gfs-bdp-pds.s3.amazonaws.com";
+const WIND_MAX: u64 = MB as u64;
+const WIND_FRESH_SECS: u64 = 3600;
+const HOUR: u64 = 3600;
+
+/// The index names of a level's fields, and the name of its kept copy.
+fn wind_level(level: &str) -> Result<(&'static str, &'static str), String> {
+    match level {
+        "wind" => Ok(("10 m above ground", "wind.grib2")),
+        "jet" => Ok(("250 mb", "jet.grib2")),
+        _ => Err("Aegis refused this feed: it is not one of the World view's sources.".into()),
+    }
+}
+
+/// The newest run that can be out by now, then two older ones, each with
+/// the forecast step closest to this moment. Runs start every six hours
+/// and are published about four hours later.
+fn gfs_files(now_secs: u64) -> Vec<String> {
+    (0..3).map(|back| {
+        let run = (now_secs - 3 * HOUR) / (6 * HOUR) * (6 * HOUR) - back * 6 * HOUR;
+        let step = (now_secs - run + 90 * 60) / (3 * HOUR) * 3;
+        let day = crate::research_feed::iso((run / 86_400) as i64).replace('-', "");
+        let hour = run % 86_400 / HOUR;
+        format!("{GFS}/gfs.{day}/{hour:02}/atmos/gfs.t{hour:02}z.pgrb2.1p00.f{step:03}")
+    }).collect()
+}
+
+/// First and last byte of the eastward and northward wind, which GFS writes
+/// one after the other.
+fn wind_range(index: &str, level: &str) -> Result<(u64, u64), String> {
+    let changed = || "NOAA changed its forecast index, so it cannot be read.".to_string();
+    let lines: Vec<(u64, &str, &str)> = index.lines().filter_map(|line| {
+        let mut parts = line.split(':');
+        let offset = parts.nth(1)?.parse().ok()?;
+        Some((offset, parts.nth(1)?, parts.next()?))
+    }).collect();
+    let at = lines.windows(3).position(|w| w[0].1 == "UGRD" && w[1].1 == "VGRD" && w[0].2 == level && w[1].2 == level).ok_or_else(changed)?;
+    let (first, end) = (lines[at].0, lines[at + 2].0);
+    if end <= first || end - first > WIND_MAX { return Err(changed()); }
+    Ok((first, end - 1))
+}
+
+async fn download_wind(level: &str) -> Result<Vec<u8>, String> {
+    let (client, _, _) = client_for(format!("{GFS}/")).await?;
+    let mut last = String::new();
+    for file in gfs_files(unix_ms(SystemTime::now()) / 1000) {
+        let parse = |s: &str| reqwest::Url::parse(s).map_err(|_| "Athena could not ask for the forecast.".to_string());
+        // A run that is not out yet has no index; the one before it has.
+        let index = match body(&client, parse(&format!("{file}.idx"))?, GFS_HOST, MB).await {
+            Ok(index) => String::from_utf8(index).map_err(|_| "NOAA's forecast index is not text.".to_string())?,
+            Err(error) => { last = error; continue; }
+        };
+        let (first, end) = wind_range(&index, level)?;
+        let bytes = bounded(client.get(parse(&file)?).header("Range", format!("bytes={first}-{end}")), GFS_HOST, WIND_MAX as usize).await?;
+        if bytes.len() as u64 != end - first + 1 || !bytes.starts_with(b"GRIB") || !bytes.ends_with(b"7777") {
+            return Err("NOAA sent something that is not the wind forecast.".into());
+        }
+        return Ok(bytes);
+    }
+    Err(last)
+}
+
+/// Two GRIB2 messages, east then north. They carry their own valid time, so
+/// an older kept copy says how old it is.
+pub async fn wind(level: &str, cache_dir: PathBuf) -> Result<Vec<u8>, String> {
+    let (field, name) = wind_level(level)?;
+    let path = cache_dir.join(name);
+    let kept = std::fs::metadata(&path).and_then(|m| m.modified()).ok().zip(std::fs::read(&path).ok());
+    if let Some((written, bytes)) = &kept {
+        if is_fresh(*written, SystemTime::now(), WIND_FRESH_SECS) { return Ok(bytes.clone()); }
+    }
+    let answer = if may_ask(name) { download_wind(field).await } else { Err("This feed was asked a moment ago.".into()) };
+    match (answer, kept) {
+        (Ok(bytes), _) => { let _ = keep(&path, &bytes); Ok(bytes) }
+        (Err(_), Some((_, bytes))) => Ok(bytes),
+        (Err(note), None) => Err(note),
+    }
 }
 
 pub async fn read(id: &str, latitude: Option<f64>, longitude: Option<f64>, name: Option<&str>, cache_dir: PathBuf) -> Result<FeedOutput, String> {
@@ -345,6 +436,28 @@ mod tests {
             assert!(!url.query_pairs().any(|(k, _)| k == "host"));
             for bad in [None, Some(""), Some("  "), Some("a|b"), Some("a\nb")] { assert!(ask(id, bad).is_err()); }
             assert!(ask(id, Some(&"x".repeat(81))).is_err());
+        }
+    }
+
+    #[test]
+    fn the_forecast_is_the_newest_run_at_the_nearest_step() {
+        // 2026-12-22 19:00 UTC: the 12z run, six hours in.
+        let files = gfs_files(1_797_966_000);
+        assert_eq!(files[0], "https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.20261222/12/atmos/gfs.t12z.pgrb2.1p00.f006");
+        assert!(files[1].ends_with("gfs.20261222/06/atmos/gfs.t06z.pgrb2.1p00.f012"));
+        assert!(files[2].ends_with("gfs.20261222/00/atmos/gfs.t00z.pgrb2.1p00.f018"));
+        // 01:00 UTC on New Year's Day still reads the old year's runs.
+        assert!(gfs_files(1_798_765_200)[0].contains("/gfs.20261231/18/"));
+        assert!(wind_level("https://example.com").is_err());
+    }
+
+    #[test]
+    fn the_index_gives_one_bounded_piece_of_the_file() {
+        let index = "1:0:d=2026122212:UGRD:250 mb:6 hour fcst:\n2:100:d=2026122212:VGRD:250 mb:6 hour fcst:\n3:250:d=2026122212:ABSV:250 mb:6 hour fcst:\n4:300:d=2026122212:UGRD:10 m above ground:6 hour fcst:\n5:400:d=2026122212:VGRD:10 m above ground:6 hour fcst:\n6:520:d=2026122212:ICEG:surface:6 hour fcst:\n";
+        assert_eq!(wind_range(index, "250 mb"), Ok((0, 249)));
+        assert_eq!(wind_range(index, "10 m above ground"), Ok((300, 519)));
+        for broken in ["", "<html>", &index.replace(":250:", ":0:"), &index.replace(":250:", ":99999999:"), &index.replace("VGRD:250", "TMP:250")] {
+            assert!(wind_range(broken, "250 mb").is_err());
         }
     }
 

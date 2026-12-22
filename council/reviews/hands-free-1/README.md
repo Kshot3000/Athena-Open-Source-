@@ -23,7 +23,7 @@ The false alarm and noise figures were measured before those last two changes, w
 `tests/hands-free-browser.mjs` drives the real app page with the real wake word, Whisper and Kokoro models (`eval/speech_server.py`). The language model's replies and the microphone are scripted. It covers waking in one breath, other talk in the room, talking over her, stopping her while she thinks, refusing approval by voice, and switching it off.
 
 - Her voice dropped about half a second after the owner began to speak over her, and stopped after 2.2 to 3.3 seconds, near the end of the sentence. She takes that long to be sure the words are not her own. The machine had four shared cores and no graphics card.
-- With her own voice fed back into the microphone at a fifth of its level and no echo removal, 9 seconds of it did not stop her. Her name did, though in 2 of the last 5 runs it had to be said again. A real device removes most of that echo.
+- With her own voice fed back into the microphone at a fifth of its level and no echo removal, 9 seconds of it did not stop her. Her name did, though it sometimes had to be said again. A real device removes most of that echo.
 
 The Rust spotter heard her name in her own Kokoro voice and ignored another sentence (`wake_word.rs`).
 

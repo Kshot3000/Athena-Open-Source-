@@ -3,6 +3,47 @@
 **Status:** update-capable application code is under development. No approved model
 bundle, Windows updater feed, signed installer, or Android APK has been published.
 
+## The one-click installer (INSTALL-1)
+
+About 35 MB: the app and the llama.cpp engine. It installs for the current
+user, so there is no administrator prompt. Her brain, voice and hearing come
+afterwards through the app's own checked downloads
+([docs/DOWNLOADS.md](../../../docs/DOWNLOADS.md)), so an update is the same
+small file.
+
+On a Windows PC with the Rust MSVC toolchain, Node and Python 3.11+, in
+`apps/athena-aegis` after `npm install`:
+
+```powershell
+python release/build_easy_installer.py                                  # does not update itself
+python release/build_easy_installer.py --public-key C:\secure\athena-update.key.pub
+```
+
+It writes `release/staged/easy/Athena-<version>-windows-x64-setup.exe` with its
+SHA-256, and publishes nothing.
+
+**What only the owner can do**
+
+1. *Update key, free.* `npx tauri signer generate -w <folder outside the
+   repository>/athena-update.key`. The `.pub` file goes into the build. The
+   other one signs every update: keep a backup, because without it installed
+   copies can never be updated again. Set `TAURI_SIGNING_PRIVATE_KEY` for the
+   build. Do this before the first public installer, since a copy built without
+   the key cannot start updating itself later.
+2. *Publisher certificate, usually paid.* Without one Windows SmartScreen warns
+   on the first install. Updates still work: they rely on the key above.
+3. *Publishing.* Make the feed with `make_update_manifest.py` and attach the
+   installer and `latest.json` to the GitHub release. The app reads
+   `releases/latest/download/latest.json`, so **whichever release GitHub marks
+   as latest must carry that file**, an Android-only one included.
+
+**Proof so far.** Cross-built on Linux for the GNU target without the speech
+engine, signed with a throwaway key. `tests/easy_installer_smoke.sh` installs
+it in Wine, checks every engine file, updates over a damaged copy, and
+uninstalls; the owner's downloads stay. Not proven: the real MSVC build with
+her voice, the app's window and engine from this installer, and a real update
+on Windows.
+
 ## Standard PC distribution
 
 Supply one signed Windows x64 MSIX per version through the customer installation
@@ -68,8 +109,10 @@ for PE executables and the separate MSIX package format. [SignTool limits](https
    to the signed package. Use the official HTTPS feed only.
 4. The renderer sees narrow commands: status, check, install. It cannot provide
    an arbitrary URL, local executable, shell command or signing identity.
-5. Never automatically install without user consent. This preview's chats are
-   memory-only, so installer restart loses the in-session history.
+5. Automatic updates follow the owner's switch in the Updates screen (on until
+   they turn it off; owner's decision, 2026-12-22). A found update downloads
+   quietly and installs when Athena closes, never while she is in use and never
+   while Windows is shutting down.
 6. Release operations remain human-reviewed. Keep all private signing keys,
    developer credentials, certificate private keys, APK keystores and model
    weights **outside Git** and make encrypted, access-controlled backups.
@@ -112,11 +155,11 @@ Tauri updater signing key.
    an operator-approved hash, verify the `.sig` is the genuine Tauri signing
    output with a version-bound trusted comment, and generate the feed:
    ```powershell
-   python release/make_update_manifest.py --installer "<signed-updater-archive-or-exe>" --signature "<matching .sig>" --url "https://athenaaegissystems.com/downloads/windows/stable/<versioned-name>.exe" --version "X.Y.Z" --approved-sha256 <sha256> --notes "Reviewed release notes" --output latest.json
+   python release/make_update_manifest.py --installer "<signed-updater-archive-or-exe>" --signature "<matching .sig>" --url "https://github.com/Kshot3000/Athena-Open-Source-/releases/download/v<version>/<versioned-name>.exe" --version "X.Y.Z" --approved-sha256 <sha256> --notes "Reviewed release notes" --output latest.json
    ```
 7. Publish the **immutable** signed artifact at the listed official URL.
    Atomically publish `latest.json` to
-   `https://athenaaegissystems.com/updates/windows/stable/latest.json`.
+   `https://github.com/Kshot3000/Athena-Open-Source-/releases/latest/download/latest.json`.
    Never publish a feed pointing to an absent or unverified package.
 8. Test update from an older signed version on a clean Windows machine. Verify
    the new binary's signature, model SHA256, version readout, Qwen startup,
@@ -129,8 +172,7 @@ Tauri updater signing key.
 
 ### Critical restrictions
 
-- The public release feed is not in the private `Athena` repo. Website DNS and
-  public releases are maintained separately; no live download is claimed here.
+- No release carries a feed yet; no live download is claimed here.
 - A huge bundled model can make full-installer updates costly. Initial release
   prioritizes correctness and verified model packaging. Later model packs may
   use separate signed content-addressed manifests and resumable downloads,

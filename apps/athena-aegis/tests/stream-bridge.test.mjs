@@ -19,6 +19,9 @@ test("stream events are shaped strictly", () => {
   assert.deepEqual(streamEvent({ kind: "delta", text: "Hi " }), { kind: "delta", text: "Hi " });
   assert.deepEqual(streamEvent({ kind: "reset" }), { kind: "reset" });
   assert.deepEqual(streamEvent({ kind: "reasoning" }), { kind: "reasoning" });
+  const progress = { kind: "progress", phase: "reading", done: 538, total: 1050 };
+  assert.deepEqual(streamEvent({ ...progress, text: "never carried" }), progress);
+  for (const bad of [{ phase: "secret" }, { done: "5" }, { total: 0 }]) assert.equal(streamEvent({ ...progress, ...bad }), null);
   for (const bad of [null, "x", { kind: "delta" }, { kind: "delta", text: "" }, { kind: "html", text: "<b>" }])
     assert.equal(streamEvent(bad), null);
 });
@@ -139,7 +142,7 @@ test("native side: the stream command is registered and gated", () => {
 
 test("the app streams through the bridge and auto-loads the bundled model once", () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  assert.match(app, /chatWithQwenStream\(mode,work,state\.reasoning\.level,event=>onStreamEvent\(t,id,event\),\{tools:offer,webTools,continuity\}\)/);
+  assert.match(app, /chatWithQwenStream\(mode,work,state\.reasoning\.level,event=>onStreamEvent\(t,id,event\),\{tools:offer,webTools,views,openTools,continuity\}\)/);
   assert.match(app, /state\.model\.state==="not_installed"&&state\.model\.runtime_source!=="local_server"/);
   assert.equal((app.match(/void autoLoadModel\(\);/g) || []).length, 1);
 });

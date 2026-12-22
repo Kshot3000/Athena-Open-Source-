@@ -1,0 +1,138 @@
+// ATHENA-PRESENCE-3D-1: Athena in three dimensions, and the calmer screen.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
+import { SHARPNESS, SLOW_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+
+test("she floats and turns slowly, inside the angles her relief holds", () => {
+  const seen = [];
+  for (let seconds = 0; seconds < 120; seconds += .5) for (const turn of [-9, 0, 9]) for (const lift of [-9, 0, 9]) {
+    const pose = statuePose({ seconds, turn, lift });
+    assert.ok(Math.abs(pose.yaw) <= STATUE.yaw && Math.abs(pose.pitch) <= STATUE.pitch);
+    if (!turn && !lift) seen.push(pose);
+  }
+  const range = key => Math.max(...seen.map(pose => pose[key])) - Math.min(...seen.map(pose => pose[key]));
+  assert.ok(range("yaw") > .2 && range("bob") > .01, "left alone she still visibly moves");
+  assert.deepEqual(statuePose({ seconds: 4 }), statuePose({ seconds: 4 }), "the same moment is the same pose");
+});
+
+test("her light is a record of real sound and reaches further with time", () => {
+  const echo = createEcho(), slot = ECHO.seconds / ECHO.slots;
+  echo.hear(1, slot);
+  for (let i = 0; i < 9; i++) echo.hear(0, slot);
+  assert.equal(echo.levels.indexOf(255), 9, "one loud moment has moved nine steps");
+  assert.equal(echo.levels.filter(level => level > 0).length, 1);
+  for (const bad of [NaN, undefined, -3]) echo.hear(bad, slot);
+  assert.equal(echo.levels[0], 0);
+  echo.hear(9, slot);
+  assert.equal(echo.levels[0], 255);
+});
+
+test("the mesh follows her depth and leaves out the empty cells", () => {
+  const columns = 12, rows = 12, depth = new Uint8Array(columns * rows * 4).fill(51), alpha = new Uint8Array(columns * rows * 4);
+  alpha[(5 * columns + 5) * 4 + 3] = 255;
+  const { spots, cells } = reliefMesh(depth, alpha, columns, rows);
+  assert.equal(spots.length, columns * rows * 3);
+  assert.ok(Math.abs(spots[2] - .2) < 1e-6);
+  assert.ok(cells.length > 0 && cells.length < (columns - 1) * (rows - 1) * 6 / 2);
+  assert.ok(Math.max(...cells) < columns * rows);
+  assert.ok(160 * 240 <= 65536, "the finest mesh fits 16-bit indices");
+});
+
+test("her stars stand where the painting is, thickest along its threads", () => {
+  const width = 40, height = 60, pixels = () => new Uint8Array(width * height * 4);
+  const skin = pixels(), form = pixels().fill(128), relief = pixels().fill(128);
+  // She fills the left half, and a bright thread runs down columns 10 to 14.
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = (y * width + x) * 4;
+    skin.set([60, 120, 180, x < width / 2 ? 255 : 0], i);
+    form[i + 2] = x >= 10 && x < 15 ? 255 : 0;
+  }
+  const stars = gatherStars({ skin, form, relief, width, height }, 3000);
+  const across = Array.from({ length: 3000 }, (_, i) => stars.home[i * 4] * width);
+  assert.ok(across.every(x => x < width / 2), "no star is outside her");
+  const thread = across.filter(x => x >= 10 && x < 15).length;
+  assert.ok(thread > 3000 * .55, `${thread} of 3000 are on the thread`);
+  assert.ok(stars.home.every(Number.isFinite) && stars.hue.every(shade => shade >= 0 && shade <= 1));
+  assert.deepEqual(gatherStars({ skin, form, relief, width, height }, 3000), stars, "she is the same every time");
+});
+
+test("she keeps her crown in view in any field, and her feet when there is room", () => {
+  for (const [width, height] of [[1440, 700], [820, 810], [390, 560], [390, 240], [500, 800], [2560, 1300]]) {
+    const { tall, middle, top, fade } = statuePlace({ x: 40, y: 20, width, height });
+    assert.ok(top >= 20 && top + tall * .15 < 20 + height, `her face is in view at ${width} x ${height}`);
+    assert.equal(middle.x, 40 + width / 2);
+    assert.ok(fade[0] < fade[1]);
+    assert.ok(tall * STATUE.aspect * .5 < width, `her shoulders fit ${width} x ${height}`);
+  }
+  assert.ok(statuePlace({ x: 0, y: 0, width: 1440, height: 800, zoom: .6 }).fade[0] > 1, "zoomed out, she is whole");
+});
+
+test("a slow PC gets fewer pixels, never less motion", () => {
+  const pace = createDetail(), run = (elapsed, ms) => { for (let t = 0; t < ms; t += elapsed) pace.frame(elapsed); };
+  run(16.7, 5000);
+  assert.equal(pace.sharpness, 1);
+  for (let i = 0; i < 5; i++) { run(16.7, 3000); pace.frame(900); }
+  assert.equal(pace.sharpness, 1, "a single long pause is not a slow chip");
+  for (let i = 0; i < 600; i++) pace.frame(33.4, 30);
+  assert.equal(pace.sharpness, 1, "a paced frame is not a late one");
+  run(40, 1500);
+  assert.equal(pace.sharpness, SHARPNESS[1]);
+  run(40, 20000);
+  assert.equal(pace.sharpness, SHARPNESS.at(-1), "and it stops at the last step");
+  run(16.7, 10000);
+  assert.equal(pace.sharpness, SHARPNESS.at(-1), "it does not flicker straight back");
+  run(16.7, 700000);
+  assert.ok(pace.sharpness > SHARPNESS.at(-1), "a long smooth spell earns a step back");
+});
+
+// PHONE-SPEED-1: the phone runs Qwen on its CPU; her frames are paced
+// so the render loop does not take the model's thermal budget.
+test("the phone paces her frames, lower still while Qwen answers", () => {
+  assert.equal(heroFrameRate({ platform: "android", busy: false }), 30);
+  assert.equal(heroFrameRate({ platform: "android", busy: true }), 15);
+  assert.equal(heroFrameRate({ platform: "windows", busy: true }), 30);
+  assert.equal(heroFrameRate({ platform: "windows", busy: false }), 0, "the idle PC stays uncapped");
+  assert.equal(frameDue(1000, -Infinity, 30), true, "the first frame waits");
+  assert.equal(frameDue(1016.7, 1000, 30), false, "a 60 Hz tick under a 30 fps cap drew");
+  assert.equal(frameDue(1033, 1000, 30), true, "rAF jitter skipped a due 30 fps frame");
+  assert.equal(frameDue(1001, 1000, 0), true);
+});
+
+test("the painting stays as she was painted, and stands in without WebGL", () => {
+  const statue = read("../ui/statue.mjs"), view = read("../ui/olympus.mjs"), page = read("../ui/index.html");
+  assert.match(page, /<img id="hero-portrait" src="\.\/assets\/goddess\/athena-launch\.webp/);
+  assert.match(statue, /if \(!gl\) return null;/);
+  assert.match(view, /if \(!statue \|\| statue\.lost\)/);
+  // Owner, 2026-12-08: she is a statue. Nothing here blinks or gestures.
+  assert.doesNotMatch(statue, /uniform[^;]*\b(blink|mouth|jaw|nod|gaze)\b/);
+  assert.doesNotMatch(statue, /https?:\/\/|fetch\(|innerHTML/);
+});
+
+test("the list is put away until it is asked for", () => {
+  const page = read("../ui/index.html");
+  assert.match(page, /<section id="oly-panel"[^>]* hidden>/);
+  assert.match(page, /id="oly-find"[^>]*aria-expanded="false" aria-controls="oly-panel"/);
+});
+
+// RELIABLE-1: full-rate drawing on a PC without a graphics chip starved Qwen.
+test("drawing slows down only while she answers on a machine that can't keep up", () => {
+  const run = (pace, from, count, gap, busy) => { let drawn = 0; for (let i = 1; i <= count; i++) drawn += pace.due(from + i * gap, busy ? 30 : 0, busy); return drawn; };
+  const fast = createPace();
+  run(fast, 0, 600, 1000 / 60, true);
+  assert.equal(fast.strained, false, "a machine that keeps up is never slowed");
+  const slow = createPace();
+  run(slow, 0, 40, 90, false);
+  assert.equal(slow.strained, false, "an idle machine is not judged");
+  run(slow, 4000, 20, 90, true);
+  assert.equal(slow.strained, true);
+  const drawn = run(slow, 10000, 120, 1000 / 60, true);
+  assert.ok(drawn <= 2 * SLOW_FPS + 1 && drawn >= SLOW_FPS, `${drawn} frames in two seconds`);
+  assert.equal(run(slow, 20000, 60, 1000 / 60, false), 60, "full motion returns when she is done");
+  const paused = createPace();
+  run(paused, 0, 20, 5000, true);
+  assert.equal(paused.strained, false, "a hidden window is not a slow machine");
+});
