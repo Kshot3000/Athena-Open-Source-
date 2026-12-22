@@ -33,6 +33,7 @@ export function siteAddress(text) {
 
 // ── What the owner asks for ───────────────────────────────────
 const LEAD = "(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?";
+const KNOWN = "amazon|ebay|walmart|etsy|best buy|costco|ikea|home depot|airbnb|expedia|kayak";
 /** {task, sites} when a message asks her to use a website, or null. */
 export function parseSiteRequest(content) {
   const whole = String(content ?? "").trim();
@@ -41,6 +42,9 @@ export function parseSiteRequest(content) {
   if (new RegExp(`^${LEAD}(?:show|open)(?: me)? (?:the |your |my )?(?:website|web|site) (?:tasks|window|jobs)$`, "i").test(bare)) return { action: "open" };
   const command = /^\/site(?: (.+))?$/i.exec(bare);
   const sites = [...bare.matchAll(new RegExp(`(?<![@\\w.-])${DOMAIN}(?![\\w-])`, "gi"))].map(([found]) => siteAddress(found)).filter(Boolean);
+  // The best-known shops and sites are said without their ending.
+  const named = sites.length ? null : new RegExp(`^${LEAD}(?:(?:go to|visit|open|search|check|use|look on) (${KNOWN})(?: and|,| for| to) .+|(?:book|order|buy|find|look for|search for|compare|get)(?: me)? .+ (?:on|at|from) (${KNOWN}))$`, "i").exec(bare);
+  if (named) sites.push(siteAddress(`${(named[1] ?? named[2]).toLowerCase().replace(/ /g, "")}.com`));
   const unique = sites.filter((site, i) => sites.findIndex(each => siteOf(each) === siteOf(site)) === i).slice(0, SITE_LIMITS.sites);
   if (command) return { action: "start", task: command[1] ?? "", sites: unique };
   const verb = "(?:book|reserve|order|buy|purchase|fill (?:in|out)|sign (?:me )?up|register|apply|return|cancel|renew|compare|find|look up|search|check|add|get|see|use|go to|open|visit|log ?in|schedule|rent|download|track|post|submit)";

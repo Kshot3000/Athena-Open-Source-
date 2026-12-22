@@ -50,7 +50,7 @@ export function createPrivacy(root, host) {
     ui.empty.hidden = !empty.length; ui.empty.textContent = `Nothing kept: ${empty.join(", ")}.`;
     ui.everything.replaceChildren(danger("everything", "Delete everything she remembers", "all of the above and the list of what went online", async () => {
       const problem = await host.forgetEverything(); if (problem) say(problem, "error"); draw();
-    }));
+    }), make("small", "", "Your settings stay, and so do your links to other tools and your home. Take those away under Connections and Home."));
   }
   function drawOnline() {
     const lines = []; let last = "";
