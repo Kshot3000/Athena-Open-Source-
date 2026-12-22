@@ -466,6 +466,33 @@ verified live to resolve on 2026-12-21), and engagement
 is honestly 0, because the response returns no engagement
 metric. The response's authors, image_url and featured
 fields are deliberately never read, stored or briefed.
+The twenty-third live collector also exists
+(RESEARCH-COLLECT-NASAIMAGES-1, `python -m athena
+research-collect nasaimages <query>`): NASA Images library
+items via the keyless NASA Images API, one request per
+collect; the window rides in the request only as
+year_start / year_end at year granularity and is
+re-checked client-side against the exact window on each
+item's date_created (verified live on 2026-12-21: HTTP 200
+keyless, and the year filters honoured server-side only at
+year granularity); the default ordering is relevance, not
+date, so in-window items are sorted newest-first
+client-side and capped at the limit, and no second page
+is fetched to hide that a narrow window over one
+relevance page can honestly yield few items; an item
+whose date is missing or not a full date, or with no data
+record at all, is skipped, because it cannot be windowed
+honestly; the item title is the item's title, the item
+text is its description (honestly empty when an item
+carries none), the item URL is the human detail page
+https://images.nasa.gov/details/<nasa_id> with the
+nasa_id URL-quoted (an item with no nasa_id is skipped,
+because it has no honest link; a detail page was verified
+live to resolve on 2026-12-21), and engagement is
+honestly 0, because the response returns no engagement
+metric. The response's links image renditions,
+description_508, and photographer / location fields are
+deliberately never read, stored or briefed.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
