@@ -5,7 +5,7 @@ import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { researchFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
-import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, stopClip } from "./voice.mjs";
+import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { PERMISSIONS, TOOLS, TOOL_IDS, loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
@@ -159,9 +159,10 @@ const world = createWorld($("world"), {
     const watch = setInterval(() => { if (state.approval && world.isOpen) world.close(); }, 300);
     const draft = el.prompt.value;
     el.prompt.value = text;
-    try { await sendMessage({ keepDraft: draft }); } finally { clearInterval(watch); }
+    worldAsking = true;
+    try { await sendMessage({ keepDraft: draft }); } finally { worldAsking = false; clearInterval(watch); }
     const last = thread.messages.at(-1);
-    return thread.messages.length > before && last?.role === "assistant" ? speechText(last.content) : null;
+    return thread.messages.length > before && last?.role === "assistant" ? speechText(last.content).text : null;
   },
   record: text => {
     // A briefing fills the reply that announced it. One started from the
@@ -179,7 +180,7 @@ const world = createWorld($("world"), {
     persistConversations(); renderAll(); scrollToLatest();
   },
 });
-let worldReply = null;
+let worldReply = null, worldAsking = false;
 $("nav-world").addEventListener("click", () => { closeMenu(); void world.open(); });
 const hero = $("hero");
 let heroVisible = false;
@@ -2165,7 +2166,7 @@ async function sendMessage(options={}){
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
       state.progress.draft="";
       const asked=step===0?content:"";
-      const decision=planAgentToolCall(answer.tool_call,state.toolPermissions,asked);
+      const decision=planAgentToolCall(answer.tool_call,state.toolPermissions,asked,{globe:world.allowed(),owner:content});
       const entry={label:decision.label||"An unreadable tool request",state:"running"};
       steps.push(entry);state.progress.steps=steps;
       let outcome;
@@ -2174,6 +2175,8 @@ async function sendMessage(options={}){
         let approved=false;
         if(decision.decision==="ask"){
           entry.state="ask";setActivity("Waiting for your approval");
+          // The approval is in the chat, so an open globe steps aside for it.
+          if(world.isOpen)world.close();
           approved=await askApproval(entry,decision.preview);
           if(id!==state.requestSeq)return;
           if(state.agentCancelled)throw new Error("Generation cancelled");
@@ -2184,7 +2187,7 @@ async function sendMessage(options={}){
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
           state.activeTool=answer.tool_call.name;syncOlympus();
-          outcome=await runAgentTool(agentInvoke,decision,approved,state.toolPermissions,asked);
+          outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentInvoke,decision,approved,state.toolPermissions,asked);
           state.activeTool="";
           if(id!==state.requestSeq)return;
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
@@ -2214,7 +2217,11 @@ async function sendMessage(options={}){
     // It starts after the timings notice so a Kokoro silence reason
     // is the notice left standing, never overwritten by it.
     // Someone who spoke to her is answered out loud.
-    if(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable()){
+    // ATHENA-WORLD-4: an answer about what is on the globe is said there.
+    // World says its own questions' answers itself.
+    if(world.isOpen&&!worldAsking&&calls.some(call=>call.name==="show_on_globe"&&call.state==="done")){
+      void world.say(speechText(reply.content).text);
+    }else if(!worldAsking&&(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable())){
       // APP-FACE-2 slice 2: auto-speak streams through the same
       // speech-stream plan as Listen (startSpeechStream above).
       startSpeechStream(reply);

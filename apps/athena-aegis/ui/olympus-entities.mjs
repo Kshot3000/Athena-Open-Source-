@@ -39,7 +39,7 @@ const MARKS = Object.freeze({
   "nav-folders": "folders", "document-open": "document", "nav-skills": "skills", "nav-memory": "memory",
   "nav-pulse": "pulse", "nav-world": "world", "nav-sky": "sky", "nav-molecules": "molecules", "nav-music": "music", "nav-graphs": "graphs", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",
   "reasoning-select": "reasoning", "nav-diagnostics": "readiness", "nav-updates": "updates",
-  get_weather: "weather", web_fetch: "web", list_folder: "list", read_file: "read", search_files: "search",
+  get_weather: "weather", web_fetch: "web", show_on_globe: "world", list_folder: "list", read_file: "read", search_files: "search",
   watch_recording: "recording", write_file: "write",
 });
 /** The entity's own mark, or "" for its kind's. */
