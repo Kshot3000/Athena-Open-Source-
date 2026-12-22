@@ -105,7 +105,7 @@ export function normaliseNote(note) {
 
 // MEMORY-SHARE-1: the random part keeps ids apart on two of the owner's
 // devices, so a note made on each at the same moment stays two notes.
-const newId = now => `m${now.toString(36)}-${[...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("")}`;
+export const newId = now => `m${now.toString(36)}-${[...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("")}`;
 
 /** Decide a remember request. Returns {ok, notes, reply, reason}. */
 export function planRemember(notes, rawNote, { findings = [], now = Date.now() } = {}) {

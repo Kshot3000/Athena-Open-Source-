@@ -48,7 +48,7 @@ export function drawPeople(box, state, enter, { more = () => [] } = {}) {
     const words = make("span", "who-name"); words.append(make("strong", "", person.name), make("small", "", [person.child ? "Child" : "", here ? "Using Athena now" : ""].filter(Boolean).join(" · ")));
     row.append(face, words);
     if (!here) {
-      const go = make("button", "", "Switch"); go.type = "button"; go.setAttribute("aria-label", `Switch to ${person.name}`);
+      const word = state.locked ? "Open" : "Switch", go = make("button", "", word); go.type = "button"; go.setAttribute("aria-label", state.locked ? `Open as ${person.name}` : `Switch to ${person.name}`);
       const trouble = make("p", "who-trouble"); trouble.setAttribute("role", "alert");
       const attempt = async (pin, field) => {
         go.disabled = true; trouble.textContent = "";
