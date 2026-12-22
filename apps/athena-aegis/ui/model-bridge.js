@@ -160,11 +160,11 @@ export const RUNTIME_CONTEXT_TOKENS = 4096;
 // history instead. The source-parity test fails on any base or phone
 // prompt that outgrows this reserve, so prompt growth still forces an
 // explicit budget review.
-// RELIABLE-1 review: 416 -> 608. The lines that keep a 4B model short,
+// RELIABLE-1 review: 416 -> 640. The lines that keep a 4B model short,
 // complete on a how-to and honest about what it has saved bring the base
-// prompt to 563 (about 593 on a phone). History gives up 192 est tokens at
+// prompt to about 590 (about 620 on a phone). History gives up 224 est tokens at
 // the 4,096 base, and shorter answers fill it more slowly.
-export const SYSTEM_PROMPT_RESERVE_TOKENS = 608;
+export const SYSTEM_PROMPT_RESERVE_TOKENS = 640;
 // ATHENA-ALIVE-1: room for the continuity block persona.rs appends to
 // the system prompt (owner memory notes, at most 900 bytes, plus the
 // local-time line and the framing sentence).
