@@ -200,7 +200,7 @@ function scrollToLatest(){
 
 function renderThreads(){
   el.threads.replaceChildren();
-  el.historyCount.textContent=state.threads.length + (state.threads.length===1?" CHAT":" CHATS");
+  el.historyCount.textContent=state.threads.length + (state.threads.length===1?" chat":" chats");
   for(const t of state.threads){
     const button=document.createElement("button");
     button.type="button";
@@ -1399,7 +1399,7 @@ function renderMemory(){
   }
   $("reminder-empty").hidden=state.reminders.length>0;
   $("memory-forget-all").disabled=state.memory.length===0;
-  $("history-heading").textContent=state.keepConversations?"CHATS":"THIS SESSION";
+  $("history-heading").textContent=state.keepConversations?"Conversations":"This session";
   el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
   $("storage-disclosure").textContent=state.keepConversations
     ?"Chat history is saved on this device. Drafts stay in this session."
@@ -2049,7 +2049,7 @@ function syncMotion(focused=document.hasFocus()){
 }
 $("drawer-motion").addEventListener("click",event=>{
   motionHeld=!motionHeld;
-  event.currentTarget.textContent=motionHeld?"Resume motion":"Pause motion";
+  event.currentTarget.querySelector(".sidebar-link-label").textContent=motionHeld?"Resume motion":"Pause motion";
   event.currentTarget.setAttribute("aria-pressed",String(motionHeld));
   syncMotion();
 });

@@ -126,33 +126,37 @@
     <button id="info-button" type="button" class="oly-button" title="About this model">About</button>
     <button id="menu-close" type="button" class="oly-round" aria-label="Close menu">×</button>
   </header>
+  <div class="sidebar-group history-group">
+    <div class="history-heading"><p class="sidebar-label" id="history-heading">Conversations</p><span class="history-tools"><span id="history-count">1 chat</span><button id="new-chat" type="button" class="new-chat-mini" aria-label="New conversation" title="New conversation (Ctrl N)">+ New</button></span></div>
+    <nav id="threads" aria-label="Temporary conversations" class="threads"></nav>
+  </div>
   <div class="sidebar-group">
-    <p class="sidebar-label">YOUR WORKSPACE</p>
+    <p class="sidebar-label">Your workspace</p>
     <nav class="sidebar-links" aria-label="Workspace views">
-      <button type="button" id="nav-files" class="sidebar-link"><span aria-hidden="true">▤</span> Files</button>
-      <button type="button" id="nav-photos" class="sidebar-link" aria-haspopup="dialog" aria-controls="photo-dialog"><span aria-hidden="true">▧</span> Photos</button>
-      <button type="button" id="nav-folders" class="sidebar-link"><span aria-hidden="true">▱</span> Folders</button>
-      <button type="button" id="nav-model" class="sidebar-link"><span aria-hidden="true">⬡</span> Models</button>
-      <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span aria-hidden="true">✦</span> Skills</button>
-      <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span aria-hidden="true">✧</span> Tools</button>
+      <button type="button" id="nav-files" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span> Files</button>
+      <button type="button" id="nav-photos" class="sidebar-link" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span> Photos</button>
+      <button type="button" id="nav-folders" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span> Folders</button>
+      <button type="button" id="nav-model" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-models.svg)" aria-hidden="true"></span> Models</button>
+      <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span> Skills</button>
+      <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
     </nav>
   </div>
   <div class="sidebar-group">
-    <p class="sidebar-label">SYSTEM</p>
+    <p class="sidebar-label">System</p>
     <nav class="sidebar-links" aria-label="System views">
-      <button type="button" id="find-conversations" class="sidebar-link" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+F Meta+F"><span aria-hidden="true">⌕</span> <span class="sidebar-link-label">Find conversations</span> <small class="shortcut" aria-hidden="true">Ctrl F</small></button>
-      <button type="button" id="nav-updates" class="sidebar-link"><span aria-hidden="true">↻</span> <span class="sidebar-link-label">Updates &amp; versions</span> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></button>
-      <button type="button" id="nav-diagnostics" class="sidebar-link"><span aria-hidden="true">◈</span> System readiness</button>
-      <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span aria-hidden="true">⚿</span> License</button>
-      <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span aria-hidden="true">❦</span> Memory <small id="memory-count">0</small></button>
-      <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false">Pause motion</button>
-      <button type="button" id="nav-voice" class="sidebar-link"><span aria-hidden="true">♪</span> Voice <small id="voice-state">Off</small></button>
-      <button type="button" id="mic-motion" class="sidebar-link" aria-pressed="false" aria-describedby="mic-explain">Mic motion</button>
+      <button type="button" id="find-conversations" class="sidebar-link" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+F Meta+F"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Find conversations</span> <small class="shortcut" aria-hidden="true">Ctrl F</small></button>
+      <button type="button" id="nav-updates" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-updates.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Updates &amp; versions</span> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></button>
+      <button type="button" id="nav-diagnostics" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-readiness.svg)" aria-hidden="true"></span> System readiness</button>
+      <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span> License</button>
+      <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
+      <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
+      <button type="button" id="nav-voice" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span> Voice <small id="voice-state">Off</small></button>
+      <button type="button" id="mic-motion" class="sidebar-link" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mic motion</span></button>
       <span id="mic-explain" class="sr-only">React to sound locally for one minute. No recording or transcription.</span>
     </nav>
   </div>
   <div class="sidebar-group">
-    <p class="sidebar-label">PREFERENCES</p>
+    <p class="sidebar-label">Preferences</p>
     <div class="reasoning-row voice-row">
       <label for="voice-select"><span aria-hidden="true">♪</span> Speaking voice</label>
       <select id="voice-select" aria-describedby="voice-hint"></select>
@@ -170,19 +174,15 @@
       <small id="reasoning-hint">How long Qwen thinks before answering. Chat only — routing and checks are unchanged.</small>
     </div>
     <div class="tool-settings">
-      <p class="sidebar-label">TOOL PERMISSIONS</p>
+      <p class="sidebar-label">Tool permissions</p>
       <div id="tool-permissions"></div>
       <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, fetch a web page and get US weather. Set Fetch a web page to Allow for automatic public searches. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather and file writes still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
     </div>
     <div class="tool-settings model-settings">
-      <p class="sidebar-label">MODELS</p>
+      <p class="sidebar-label">Models</p>
       <div id="model-catalog"></div>
       <small id="model-catalog-hint">Installed and registered models appear here. Available actions depend on your device and runtime; disabled actions explain their limitations. Default model promotion remains evaluation-gated.</small>
     </div>
-  </div>
-  <div class="sidebar-group history-group">
-    <div class="history-heading"><p class="sidebar-label" id="history-heading">THIS SESSION</p><span class="history-tools"><span id="history-count">1 CHAT</span><button id="new-chat" type="button" class="new-chat-mini" aria-label="New conversation" title="New conversation (Ctrl N)">+ New</button></span></div>
-    <nav id="threads" aria-label="Temporary conversations" class="threads"></nav>
   </div>
   <div class="sidebar-bottom">
     <p class="side-disclosure" id="license-row">Checking this device for a license…</p>

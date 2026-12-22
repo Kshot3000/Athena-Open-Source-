@@ -7,13 +7,14 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen,
-  olympusCounts, olympusEntities, olympusLinks, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
+  olympusCounts, olympusEntities, olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
 import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 
 const SPIN = .00009;          // radians per millisecond
 const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
+const BLOOM = 1500;           // milliseconds for orbs to open out from the core
 const SETTLE = 260;           // milliseconds for the core to ease into a new state
 const FOLDER_FILES = 400;     // files taken from one chosen folder
 const MIN_FIELD = 240;        // the orbits never squeeze below this height
@@ -55,8 +56,8 @@ export function createOlympus(root, host) {
   // On a wide screen the console floats over the foot of the stage, so the
   // orbits glide up to stay clear of it. On a phone it covers the page.
   const consoleBox = talk.parentElement;
-  const dockSize = () => narrow.matches ? 0 : consoleBox.offsetHeight;
-  let dock = 0;
+  const dockSize = () => narrow.matches ? talk.offsetHeight : consoleBox.offsetHeight;
+  let dock = 0, bloom = 0, members = "";
 
   for (const id of ["all", ...OLYMPUS_TYPE_IDS]) {
     const button = action("", () => { type = id; ticket++; render(); }, "oly-filter");
@@ -105,6 +106,10 @@ export function createOlympus(root, host) {
   }
 
   function build(drawn) {
+    // A different set of orbs opens out from the core; one more or less does not.
+    const ids = drawn.map(entity => entity.id), known = new Set(members.split("\n"));
+    if (ids.filter(id => !known.has(id)).length > ids.length / 2 || known.size > ids.length * 2) bloom = Math.min(bloom, members ? .35 : 0);
+    members = ids.join("\n");
     orbs.clear(); rows.clear();
     nodes.replaceChildren(...drawn.map(entity => {
       const orb = action("", () => { if (!turned) activate(entity.id, orb); }, "oly-orb");
@@ -138,6 +143,8 @@ export function createOlympus(root, host) {
     node.dataset.entity = entity.id;
     node.dataset.type = entity.type;
     node.style.setProperty("--c", OLYMPUS_TYPES[entity.type].color);
+    const mark = olympusMark(entity);
+    if (mark) node.style.setProperty("--icon", `url("./assets/olympus/app-${mark}.svg")`);
     node.setAttribute("aria-label", `Open ${OLYMPUS_TYPES[entity.type].label.toLowerCase()}: ${entity.name}. ${entity.detail}`);
     node.setAttribute("aria-pressed", "false");
   }
@@ -331,14 +338,15 @@ export function createOlympus(root, host) {
   // ── Drawing ─────────────────────────────────────────────────
   // Nearest names win. A name waits its turn when it would cover another
   // name, hide behind a nearer orb or run off the stage.
-  function placeNames(spots, width) {
-    const taken = [];
-    for (const { orb, x, y, depth, half } of spots.sort((a, b) => b.depth - a.depth)) {
-      const top = y + (orb.dataset.low === "true" ? -58 : 34);
+  function placeNames(spots, width, height) {
+    const heart = Math.min(width, height) * .13;
+    const taken = [{ x: width / 2, top: height / 2 - 10, half: heart, tall: heart + 10 }];
+    for (const { orb, x, y, depth, half, size } of spots.sort((a, b) => b.depth - a.depth)) {
+      const top = y + (orb.dataset.low === "true" ? -24 - 34 * size : 34);
       const clear = depth > .45 && x > half && x < width - half &&
         taken.every(box => Math.abs(box.x - x) > box.half + half || Math.abs(box.top - top) > box.tall);
       orb.dataset.named = String(clear);
-      taken.push({ x, top: y - 10, half: 26, tall: 36 });
+      taken.push({ x, top: y - 10, half: 26 * size, tall: 36 * size });
       if (clear) taken.push({ x, top, half, tall: 20 });
     }
   }
@@ -346,10 +354,15 @@ export function createOlympus(root, host) {
   function draw() {
     const width = stage.clientWidth, height = Math.max(MIN_FIELD, stage.clientHeight - dock);
     if (!width || !height) return;
+    const opened = 1 - (1 - (frame || running() ? bloom : 1)) ** 3;
+    // Orbs shrink with the field, so a long conversation never crowds them.
+    const fit = Math.max(.62, Math.min(1, Math.min(width, height) / 400));
     // A tall phone stage gets steeper orbits so they use its height.
     const tall = height > width * 1.05;
-    const camera = { ...view, time, roll: tall ? .8 : 0,
-      radius: (tall ? width * .47 : Math.min(width * .4, height * .56)) * Number(zoom.value) / 100 };
+    // A low, wide field spreads the orbits sideways to keep orbs apart.
+    const stretch = tall ? 1 : Math.max(1, Math.min(1.75, width * .4 / (height * .56)));
+    const camera = { ...view, time, stretch, roll: tall ? .8 : 0,
+      radius: opened * (tall ? width * .47 : Math.min(width * .4, height * .56)) * Number(zoom.value) / 100 };
     const places = new Map(), names = [];
     for (const [id, orb] of orbs) {
       const seat = seats.get(id), place = projectOrbit(orbits[seat.orbit], seat.phase, camera);
@@ -359,14 +372,15 @@ export function createOlympus(root, host) {
       orb.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
       // The core sits at layer 50: orbs pass behind it and in front of it.
       orb.style.zIndex = String(Math.round(place.depth * 100));
-      orb.style.setProperty("--size", place.scale.toFixed(3));
+      orb.style.setProperty("--size", (place.scale * fit).toFixed(3));
       orb.style.setProperty("--near", place.depth.toFixed(3));
+      orb.style.opacity = opened < 1 ? opened.toFixed(2) : "";
       orb.dataset.far = String(place.depth < .3);
       // Names flip above the orb near the bottom edge so they stay readable.
       orb.dataset.low = String(y > height - 80);
-      names.push({ orb, x, y, depth: place.depth, half: Math.min(95, orb.textContent.length * 3.6 + 6) });
+      names.push({ orb, x, y, depth: place.depth, size: fit, half: Math.min(95, orb.textContent.length * 3.6 + 6) });
     }
-    placeNames(names, width);
+    placeNames(names, width, height);
     // While a tool runs, the core reaches for that tool's own orb.
     const focus = aimed ?? working ?? selected, spot = places.get(focus);
     // The sky covers the whole window on a desktop and only the stage on a phone.
@@ -375,7 +389,7 @@ export function createOlympus(root, host) {
     const shift = ({ x, y }) => ({ x: x + dx, y: y + dy });
     $("sky").style.translate = `${-dx}px ${-dy}px`;
     sky.draw({
-      width: wide ? root.clientWidth : width, height: wide ? root.clientHeight : height,
+      width: wide ? root.clientWidth : width, height: wide ? root.clientHeight : stage.clientHeight,
       x: width / 2 + dx, y: height / 2 + dy, camera, orbits, litOrbit: seats.get(focus)?.orbit,
       links: links.map(([from, to]) => ({ a: shift(places.get(from)), b: shift(places.get(to)), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
       beam: spot && { ...shift(spot), color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color,
@@ -404,6 +418,7 @@ export function createOlympus(root, host) {
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
     pulse *= Math.exp(-elapsed / 320);
     dock += (dockSize() - dock) * (1 - Math.exp(-elapsed / SETTLE));
+    bloom = Math.min(1, bloom + elapsed / BLOOM);
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!resting()) time += elapsed * SPIN;
