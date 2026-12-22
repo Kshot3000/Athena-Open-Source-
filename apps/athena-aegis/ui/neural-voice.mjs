@@ -77,6 +77,7 @@ export function mouthOpenness(rms) {
 // but one chunk of lookahead starved playback whenever a short
 // chunk finished playing before the next synthesis did.
 export const NEURAL_BUFFER_AHEAD = 2;
+const SOFT = .18;
 
 /**
  * A player bound to the native invoke and an AudioContext factory.
@@ -103,7 +104,7 @@ export const NEURAL_BUFFER_AHEAD = 2;
 export function createNeuralPlayer({ invoke, makeContext = () => new AudioContext() } = {}) {
   if (typeof invoke !== "function") throw new TypeError("neural voice needs the native invoke");
   let context = null;
-  let analyser = null, measure = null;
+  let analyser = null, measure = null, volume = null, soft = false;
   let source = null;
   let finish = null;
   let generation = 0;
@@ -121,7 +122,9 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
       measure = null;
       context = makeContext();
       analyser = context.createAnalyser?.() ?? null;
-      if (analyser) { measure = meter(analyser); analyser.connect(context.destination); }
+      volume = context.createGain?.() ?? null;
+      if (volume) { volume.gain.value = soft ? SOFT : 1; volume.connect(context.destination); }
+      if (analyser) { measure = meter(analyser); analyser.connect(volume ?? context.destination); }
     }
     return context;
   };
@@ -247,7 +250,7 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
       return new Promise((resolve, reject) => {
         const node = audioCtx.createBufferSource();
         node.buffer = result.buffer;
-        node.connect(analyser ?? audioCtx.destination);
+        node.connect(analyser ?? volume ?? audioCtx.destination);
         // A suspended audio clock can leave onended pending indefinitely.
         // Detach before stopping so a late event cannot affect a replay.
         const complete = (played, error) => {
@@ -271,7 +274,13 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
         try { node.start(); } catch (error) { complete(false, error); }
       });
     },
+    /** Lower her voice while someone may be speaking to her. */
+    soften(on) {
+      soft = on === true;
+      if (volume && context) volume.gain.setTargetAtTime(soft ? SOFT : 1, context.currentTime, .03);
+    },
     stop() {
+      this.soften(false);
       generation++;
       discardPlan();
       silence();

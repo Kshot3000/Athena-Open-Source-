@@ -159,8 +159,9 @@ the app to end it. It also ends after 45 seconds of quiet.
   runs Kokoro. It led the noise tests in
   `council/reviews/athena-hears-1/`. This replaces the "no engine" status
   recorded above for 2026-12-11.
-- **Privacy:** the microphone is closed while she works out the words, thinks
-  and speaks. The recording stays in memory and is dropped after one
+- **Privacy:** the microphone is closed while she works out the words and
+  thinks. While she speaks it is open, so you can talk over her (see below).
+  The recording stays in memory and is dropped after one
   recognition. It is never written to disk or sent anywhere.
 - **Files:** three pinned files, 160 MB, listed in
   `apps/athena-aegis/src-tauri/voice/hearing.json`. Download and extract the
@@ -174,6 +175,32 @@ the app to end it. It also ends after 45 seconds of quiet.
 The Android workflow downloads and packs these files itself (ATHENA-HEARS-2).
 
 English only for now. Not yet proven on a real Windows PC or phone.
+
+## Hands-free (2026-12-22, HANDS-FREE-1)
+
+**Say "Athena".** Switch it on once in the menu. Then "Athena, what's the
+weather?" works in one breath, or say only her name and wait for two soft
+notes. After her answer the microphone stays open for your next words, and
+after 9 quiet seconds she goes back to waiting for her name. "Stop" or "never
+mind" ends it. It is off until you switch it on, and the screen says so for as
+long as the microphone is open.
+
+**Talk over her.** In a spoken conversation, start speaking and she lowers her
+voice. Once she knows the words are yours and not her own coming back, she
+stops and listens. "Mm-hmm" does not stop her. If you typed your question, only
+her name does.
+
+- **Two steps:** a 5 MB spotter hears only her name. Whisper writes down
+  speech only after that, or in a conversation. Other talk in the room is
+  dropped from memory.
+- **Aegis:** spoken words are checked like typed ones. A voice can say stop,
+  but can never approve a request.
+- **Files:** `apps/athena-aegis/src-tauri/voice/wake/` is built into the app.
+  It needs the speech recognition files above to be useful, so without them the
+  switch is hidden.
+- **Phones:** she hears her name only while the app is on the screen.
+
+Measurements and limits: `council/reviews/hands-free-1/`.
 
 ## Implementation status (2026-12-12, KOKORO-BOTH-APPS-1)
 
