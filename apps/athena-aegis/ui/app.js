@@ -5,7 +5,8 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { mountFirstRun } from "./first-run.mjs";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, checkPc, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -944,7 +945,9 @@ function renderPersona(){
   syncHeroMotion();
   renderComposer();
 }
+let firstRun=null;
 function renderStatus(){
+  firstRun?.woke();
   renderGreeting();
   const m=state.model,ready=m.state==="ready",starting=state.startingModel||m.state==="starting",preview=m.state==="preview";
   const server=m.runtime_source==="local_server";
@@ -1535,7 +1538,7 @@ async function loadRegistry(){
 function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current());
   const plan=greetingPlan({now:new Date(),lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
-    memoryCount:state.memory.length,modelState:state.startingModel?"starting":state.model.state,
+    memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?"missing":state.model.state,
     ownerName:ownerNameFromNotes(state.memory)});
   $("athena-greeting-line").textContent=plan.line;
   const now=new Date();
@@ -2504,6 +2507,7 @@ async function sendMessage(options={}){
       info("Queued until Qwen is ready. Edit the draft or choose Cancel to stop it.");
       return;
     }
+    if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){void firstRun.open();return;}
     info("Load the included Qwen model first. No cloud fallback is available.");return;
   }
   const t=current();if(!t)return;
@@ -2945,7 +2949,7 @@ const olympus=createOlympus($("olympus"),{
     approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
     voiceIn:talking()?state.voiceIn:"off",
     step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
-    model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+    model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready"},loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
@@ -2953,7 +2957,7 @@ const olympus=createOlympus($("olympus"),{
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
-  retryModel:()=>void startModel(),
+  retryModel:()=>void(firstRun?.needed()?firstRun.open():startModel()),
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
   // The open conversation, for its panel: which one, how long, and whether
   // an answer is being written.
@@ -3143,6 +3147,8 @@ async function autoLoadModel(){
   await refreshStatus(true);
   if(nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server")
     await startModel();
+  // Only a PC without her brain sees the set-up window by itself.
+  if(state.model.state!=="ready"&&state.model.state!=="starting"&&state.model.runtime_source!=="local_server"){await firstRun?.offer();renderStatus();}
 }
 void autoLoadModel();
 void refreshShared();
@@ -3169,11 +3175,16 @@ void loadRegistry();
 // PACKS-1: the small installer downloads her brain, voice and hearing once.
 const packApi=createPacks();
 if(packApi.available&&platform==="windows"){
-  const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
+  const packChanged=pack=>{
     if(pack.kind==="voice"||pack.kind==="hearing")readVoiceParts();
     // PHOTO-SEE-1: the model takes its photo file when it starts.
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision)void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
-  }});
+  };
+  const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{packChanged(pack);void firstRun.refresh();}});
+  // FIRST-RUN-1: the window that takes a new PC to a first answer.
+  firstRun=mountFirstRun($("first-run"),{api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
+    awake:()=>state.model.state==="ready",draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
+  $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
   void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
 }

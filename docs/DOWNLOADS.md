@@ -31,6 +31,24 @@ The first three are what a new installation needs. The folder on Windows is
 A full offline installer or an APK that already carries a pack shows it as
 "Came with Athena", and the app uses that copy.
 
+## The first five minutes (FIRST-RUN-1)
+
+While her brain is missing, a window opens by itself. It is also under
+Downloads in the menu.
+
+1. It looks at the PC: total memory, free space, and the graphics cards the
+   shipped runtime lists (`llama-server --list-devices`). `pc_check` in
+   `src-tauri/src/pc_check.rs` reads these. They are not kept or sent.
+2. It says what suits the PC. Everyone starts with Qwen3.5 4B. Qwen3.8 27B is
+   offered with 24 GB of video memory, Qwen4 35B-A3B with 12 GB of video
+   memory and 64 GB of memory. These rules come from file sizes, not from
+   speed tests.
+3. One button downloads her brain, voice and hearing. Extras, such as seeing
+   photos, are ticked by the owner. She wakes once her brain has arrived.
+
+`ui/first-run.mjs` is the window, `node tests/first-run-browser.mjs` its proof
+with a stand-in. Not yet proven: the check and a full set-up on Windows.
+
 ## For other parts of the app
 
 - Screen: `createPacks()` in `ui/packs.mjs` lists, downloads, pauses and

@@ -62,6 +62,7 @@ export function olympusState(s = {}) {
   const model = s.model ?? {}, description = words(model.description);
   if (s.loading || model.state === "starting") return result("standby", "Waking up", "Her model is loading on this device.");
   // The failed request is the newest news, unless the model itself is down.
+  if (model.missing) return result("error", "Not set up yet", "Her brain is not on this PC yet. It is downloaded once.", ["set-up"]);
   if (model.state === "error") return result("error", "Her model stopped", description || "The app gave no reason.", ["retry-model", "diagnostics"]);
   if (words(s.turnError)) return result("error", "That didn't finish", words(s.turnError), ["edit-again", "dismiss-error"]);
   if (words(s.hearingError)) return result("error", "She can't hear you", words(s.hearingError), ["dismiss-error"]);

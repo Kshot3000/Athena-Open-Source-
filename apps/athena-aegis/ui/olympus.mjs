@@ -200,6 +200,7 @@ export function createOlympus(root, host) {
   const ACTIONS = {
     "dismiss-aegis": ["Dismiss", () => { ownRefusal = ""; host.dismissRefusal(); sync(); $("title").focus({ preventScroll: true }); }],
     "retry-model": ["Load her model", () => host.retryModel()],
+    "set-up": ["Set up Athena", () => host.retryModel()],
     diagnostics: ["Open diagnostics", host.openDiagnostics],
     "edit-again": ["Edit and ask again", () => { host.dismissError(); host.focusAsk(); }],
     "dismiss-error": ["Dismiss", () => host.dismissError()],

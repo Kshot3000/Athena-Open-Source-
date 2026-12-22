@@ -109,6 +109,9 @@ export function validatePcModels(result) {
     && (row.file === undefined || typeof row.file === "string"));
 }
 
+/** FIRST-RUN-1: this PC's memory, free space and usable graphics cards. */
+export async function checkPc() { return nativeAvailable() ? nativeCall("pc_check") : null; }
+
 export async function listPcModels() {
   if (!nativeAvailable()) return [];
   return validatePcModels(await nativeCall("pc_model_list"));

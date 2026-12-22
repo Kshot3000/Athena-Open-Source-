@@ -45,6 +45,7 @@ mod note_screen;
 mod persona;
 mod context_plan;
 mod recap;
+mod pc_check;
 mod pc_files;
 mod pc_models;
 mod pc_open;
@@ -305,6 +306,19 @@ fn files(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
         packs::main_file(app, pc_models::PC_MODELS[0].id).ok_or("Athena's brain is not on this PC yet. Download it first.")?
     };
     Ok((model, root.join("runtime/llama-server.exe")))
+}
+
+/// FIRST-RUN-1: memory, free space and usable graphics cards, on request.
+#[tauri::command]
+async fn pc_check(app: AppHandle) -> Result<pc_check::PcFacts, String> {
+    #[cfg(target_os = "android")]
+    { let _ = app; Err("The PC check is part of the Windows app.".into()) }
+    #[cfg(not(target_os = "android"))]
+    tauri::async_runtime::spawn_blocking(move || {
+        let runtime = app.path().resource_dir().ok().map(|dir| dir.join("runtime/llama-server.exe"))
+            .filter(|path| expected_artifact_hash("runtime_sha256").and_then(|hash| verify_file(path, &hash)).is_ok());
+        Ok(pc_check::collect(&packs::root(&app)?, runtime.as_deref()))
+    }).await.map_err(|_| "The PC check was interrupted".to_string())?
 }
 
 #[tauri::command]
@@ -2351,7 +2365,7 @@ pub fn run() {
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
-            packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
+            pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
