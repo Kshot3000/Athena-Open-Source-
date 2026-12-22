@@ -193,26 +193,31 @@ export function prepareRecentMessages(transcript, content, { reserveTokens = 0, 
   const messages = [{role:"user", content}];
   let total = bytes(content);
   let tokens = estimateTokens(content);
-  for (let i = transcript.length - 2; i >= 0 && messages.length + 2 <= MAX_MESSAGES; i -= 2) {
-    const user = transcript[i];
-    const assistant = transcript[i + 1];
-    if (user?.role !== "user" || assistant?.role !== "assistant" ||
-        typeof user.content !== "string" || typeof assistant.content !== "string" ||
-        !user.content.trim() || !assistant.content.trim()) break;
+  let from = transcript.length;
+  while (from > 0 && messages.length + 2 <= MAX_MESSAGES) {
+    // She may have spoken again unasked after a reply (a reminder, a
+    // finished report). It belongs to the exchange it followed.
+    let first = from - 1;
+    while (first > 0 && transcript[first]?.role === "assistant" && transcript[first - 1]?.role === "assistant") first--;
+    const user = transcript[first - 1], replies = transcript.slice(first, from);
+    if (user?.role !== "user" || typeof user.content !== "string" || !user.content.trim() ||
+        !replies.every(reply => reply?.role === "assistant" && typeof reply.content === "string" && reply.content.trim())) break;
+    const assistant = {role:"assistant", content:replies.map(reply => reply.content).join("\n\n")};
     const userBytes = bytes(user.content);
     const assistantBytes = bytes(assistant.content);
     const pairTokens = estimateTokens(user.content) + estimateTokens(assistant.content);
     if (userBytes > MAX_MESSAGE_BYTES || assistantBytes > MAX_MESSAGE_BYTES ||
         total + userBytes + assistantBytes > MAX_REQUEST_BYTES ||
         tokens + pairTokens > budget) break;
-    messages.push(assistant, user);
+    messages.push(replies.length === 1 ? replies[0] : assistant, user);
     total += userBytes + assistantBytes;
     tokens += pairTokens;
+    from = first - 1;
   }
   const requestMessages = messages.reverse();
   return {
     messages: requestMessages,
-    omittedMessages: transcript.length - (requestMessages.length - 1),
+    omittedMessages: from,
     estimatedTokens: tokens,
   };
 }
@@ -261,6 +266,8 @@ function validateContinuity(continuity) {
   return out;
 }
 
+const MAX_PHOTO_CHARS = 4 * 1024 * 1024;
+
 export function validateRequest(mode, messages, reasoning = "default", continuity = null) {
   if (!MODES.includes(mode)) throw new Error("Select Athena or Aegis");
   // APP-REASONING-1: the user's reasoning level rides the request to
@@ -275,7 +282,7 @@ export function validateRequest(mode, messages, reasoning = "default", continuit
     throw new Error("Local Qwen accepts between 1 and 32 messages");
   }
   let total = 0;
-  let openCall = null;
+  let openCall = null, photos = 0;
   const shaped = [];
   for (const message of messages) {
     if (message?.role === "assistant" && message.tool_call && !message.tool_call_id) {
@@ -301,7 +308,16 @@ export function validateRequest(mode, messages, reasoning = "default", continuit
         || message.content.trim().length === 0) {
       throw new Error("Message is empty or not supported");
     }
-    shaped.push({ role: message.role, content: message.content });
+    const turn = { role: message.role, content: message.content };
+    // PHOTO-SEE-1: one picture, on an owner turn. The native side
+    // (src-tauri/src/vision.rs) checks it again.
+    if (message.image !== undefined) {
+      if (message.role !== "user" || ++photos > 1 || typeof message.image !== "string"
+          || !/^(?:\/9j\/|iVBORw0KGgo)/.test(message.image) || message.image.length > MAX_PHOTO_CHARS)
+        throw new Error("Athena can look at one JPEG or PNG photo at a time");
+      turn.image = message.image;
+    }
+    shaped.push(turn);
     const size = bytes(message.content);
     if (size > MAX_MESSAGE_BYTES) throw new Error("A message exceeds 12,000 UTF-8 bytes. Shorten it and try again.");
     total += size;
@@ -484,12 +500,15 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, continuity = null } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity);
   screenRequest(request);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
   if (tools && views) request.views = true;
+  if (tools && openTools) request.open_tools = true;
+  // QUICK-REPLY-1: the native side re-checks the shape of a quick ask.
+  if (quick) request.quick = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
   const channel = new globalThis.__TAURI__.core.Channel();
   channel.onmessage = message => {
@@ -507,6 +526,21 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
     }
     throw error;
   }
+}
+
+// QUICK-REPLY-1: once the brain is ready, start (or stop) the small model
+// for quick replies and have both read their instructions ahead of time.
+// Returns who gives quick replies, or "off" when the app cannot say.
+export async function prepareQwen(mode, reasoning, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
+  if (!nativeAvailable()) return "off";
+  const request = validateRequest(mode, [{ role: "user", content: "Hello." }], reasoning, continuity);
+  if (tools) request.tools = true;
+  if (tools && webTools) request.web_tools = true;
+  if (tools && views) request.views = true;
+  if (tools && openTools) request.open_tools = true;
+  if (quick) request.quick = true;
+  const report = await nativeCall("qwen_prepare", { request });
+  return ["same", "beside", "no_room", "unavailable"].includes(report?.quick) ? report.quick : "off";
 }
 
 // APP-AGENT-1/TOOLS-11: folders the owner shares with Athena (native
@@ -528,17 +562,33 @@ export async function writableFolders() {
   try { return sharedList(await nativeCall("writable_folders")); } catch { return []; }
 }
 export async function shareFolderForWriting() { return sharedList(await nativeCall("share_folder_for_writing")); }
+/** PC-WORK-1: folders she may find, tidy and open files in. The native
+ *  dialog asks; `pick` chooses one folder instead of the usual ones. */
+export async function pcFolders() {
+  if (!nativeAvailable()) return [];
+  try { return sharedList(await nativeCall("pc_folders")); } catch { return []; }
+}
+export async function allowPcFolders(pick = false) { return sharedList(await nativeCall("pc_allow", { pick })); }
 export async function unshareFolders() { return sharedList(await nativeCall("unshare_folders")); }
 /** LAST30-APP-1: one approved source, one topic; no URL ever crosses. */
 export function researchFeed(source, topic) {
   return nativeCall("research_feed", { source, topic });
+}
+/** LONG-JOBS-1: the readable words of one page a job's own search returned. */
+export function readWebPage(url) {
+  return nativeCall("tool_read_page", { url });
+}
+/** LONG-JOBS-1: a system notice that a report is finished, under the owner's reminder-notice switch. */
+export function jobReadyNotice(topic) {
+  return nativeCall("job_ready_notice", { topic });
 }
 /** LIVE-NOW-1: one approved lookup and one short word; no URL ever crosses. */
 export function nowFeed(kind, query, latitude, longitude) {
   return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
 }
 export function agentInvoke(command, args) {
-  if (!["tool_list_folder", "tool_read_file", "tool_read_document", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
+  if (!["tool_list_folder", "tool_read_file", "tool_read_document", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather",
+    "tool_find_files", "pc_plan_tidy", "pc_plan_undo", "pc_plan_open", "pc_move", "pc_open"].includes(command))
     return Promise.reject(new Error("Not an agent tool"));
   return nativeCall(command, args);
 }

@@ -71,16 +71,22 @@ async function constellation(label, options, phone) {
   await settled(page);
   assert.equal(await page.isVisible("#olympus"), true, "the app opens straight into the constellation");
   assert.equal(await page.locator("dialog[open]").count(), 0);
+  assert.equal(await page.isVisible("#oly-panel"), false, "the list is put away until he asks for it");
+  await page.waitForFunction(() => !document.querySelector("#oly-statue").hidden);
   await shot("fresh-install");
+  await page.click("#oly-find");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "oly-search");
   await page.click('.oly-filter[data-type="file"]');
   assert.match(await page.textContent("#oly-empty"), /No files yet/);
   assert.equal(await page.locator(".oly-orb").count(), 0, "an empty kind draws no orbs");
   await shot("empty-files");
   await page.click('.oly-filter[data-type="all"]');
+  await page.keyboard.press("Escape");
+  assert.deepEqual(await page.evaluate(() => [document.querySelector("#oly-panel").hidden, document.activeElement.id]), [true, "oly-find"]);
 
   // Every screen opens over the constellation and closes back to it.
   for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], ["#nav-tools", "#tool-library-dialog", "#tool-library-close"],
-    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-now", "#now", "[data-now=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
+    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-jobs", "#jobs", "[data-jobs=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-now", "#now", "[data-now=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
     await page.click("#mobile-menu");
     await page.click(target);
     await page.waitForSelector(dialog + "[open]");
@@ -120,6 +126,9 @@ async function constellation(label, options, phone) {
   await page.setInputFiles("#oly-photo-input", { name: "Harbour.png", mimeType: "image/png", buffer: PNG });
   await page.waitForTimeout(500);
   await shot("everything");
+  await page.click("#oly-find");
+  await page.waitForTimeout(900);
+  await shot("find");
 
   // Orb and list always agree, whichever one is used.
   const id = "file:Launch plan.md";
@@ -145,6 +154,7 @@ async function constellation(label, options, phone) {
   await page.click("#photo-close");
   assert.ok(await page.isVisible("#olympus"), "closing the photo returns to the constellation");
   await page.click('.oly-row[data-type="session"]');
+  await page.click("#oly-panel-close");
   assert.ok(await page.isVisible("#oly-talk"), "a session orb opens its conversation here");
   assert.ok((await page.textContent("#messages")).includes("short updates"), "and it is the real chat");
   await page.click("#oly-talk-size");
@@ -242,8 +252,10 @@ async function coreStates(label, options, phone) {
   await reaches("thinking");
   assert.equal(await page.isVisible("#cancel-chat"), true);
   assert.deepEqual(await page.evaluate(() => window.__ring), ["true", "0.5", "Reading everything so far, 50%"]);
-  // In a normal window no control under the filters is cut off.
-  if (await page.evaluate(() => innerWidth > 820)) assert.equal(await page.evaluate(() => { const box = document.querySelector(".oly-controls"); return box.scrollHeight - box.clientHeight; }), 0);
+  // No control in the Find panel is cut off.
+  await page.click("#oly-find");
+  assert.equal(await page.evaluate(() => { const box = document.querySelector("#oly-panel"); return box.scrollHeight - box.clientHeight; }), 0);
+  await page.click("#oly-panel-close");
   await shot("thinking");
   await page.evaluate(() => rig.release("reply"));
   await reaches("aegis");

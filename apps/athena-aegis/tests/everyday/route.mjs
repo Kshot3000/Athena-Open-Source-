@@ -12,8 +12,13 @@ const parsers = await Promise.all(order.map(async name =>
 const { plainView } = await import("../../ui/everyday-asks.mjs");
 /** The app's own route, such as "world" or "reminder", or null for the model. */
 export function routeOf(ask, now = new Date()) {
-  for (const [name, parse] of parsers)
-    if (name === "reminder" ? parse(ask, now) : name === "task" ? parse(ask, []) : ["memory", "quick"].includes(name) ? parse(ask, now) : parse(plainView(ask))) return name;
+  const plain = plainView(ask);
+  for (const [name, parse] of parsers) {
+    const hit = name === "task" ? parse(ask, []) : ["reminder", "memory", "quick"].includes(name) ? parse(ask, now) : ["job", "pc"].includes(name) ? parse(ask) : parse(plain);
+    // Last 30 days keeps its own requests, and "open the window" goes on to
+    // the model when nothing on the PC has that name.
+    if (hit && !(name === "job" && parsers.some(([other, pulse]) => other === "pulse" && pulse(ask))) && !(name === "pc" && hit.action === "open" && !hit.sure)) return name;
+  }
   return null;
 }
 export const routes = parsers.map(([name]) => name);

@@ -318,7 +318,7 @@ def stage(runtime, runtime_fast=None, variant="standard"):
     activity, = src.glob("java/**/MainActivity.kt")
     if "package com.kshot.athenaaegissystems" not in activity.read_text():
         raise ValueError("Unexpected generated Android application identity")
-    # Both variants support optional mic motion. A reused or manually
+    # Both variants support optional mic motion and hand control. A reused or manually
     # modified project may already declare RECORD_AUDIO without declaring
     # microphone hardware optional, or declare the feature required
     # (explicitly, or by Android's required=true default when absent).
@@ -336,31 +336,34 @@ def stage(runtime, runtime_fast=None, variant="standard"):
     if 'xmlns:android="http://schemas.android.com/apk/res/android"' not in masked(xml):
         raise ValueError("Android manifest lacks the android namespace")
     additions = []
-    elements = [m.group(0) for m in re.finditer(
-        r'<uses-permission\b[^>]*android:name\s*=\s*(["\'])'
-        r'android\.permission\.RECORD_AUDIO\1[^>]*>', masked(xml))]
-    if len(elements) > 1 or any("tools:node" in e or "android:maxSdkVersion" in e
-                                for e in elements):
-        raise ValueError("Existing RECORD_AUDIO declaration is not a plain "
-                         "effective permission; fix the manifest by hand")
-    if not elements:
-        additions.append('<uses-permission android:name="android.permission.RECORD_AUDIO" />')
-    feature = re.search(r'<uses-feature\b[^>]*android:name\s*=\s*(["\'])'
-                        r'android\.hardware\.microphone\1[^>]*>', masked(xml))
-    if not feature:
-        additions.append('<uses-feature android:name="android.hardware.microphone" android:required="false" />')
-    elif "tools:node" in feature.group(0):
-        raise ValueError("Existing microphone feature is not a plain "
-                         "declaration; fix the manifest by hand")
-    else:
-        element = feature.group(0)
-        if re.search(r'android:required\s*=\s*(["\'])[^"\']*\1', element):
-            fixed = re.sub(r'android:required\s*=\s*(["\'])[^"\']*\1',
-                           'android:required="false"', element, count=1)
+    # The microphone is for Talk and mic motion, the camera for hand control.
+    # Both are optional: a phone without one still installs the app.
+    for permission, hardware in (("RECORD_AUDIO", "microphone"), ("CAMERA", "camera")):
+        elements = [m.group(0) for m in re.finditer(
+            r'<uses-permission\b[^>]*android:name\s*=\s*(["\'])'
+            rf'android\.permission\.{permission}\1[^>]*>', masked(xml))]
+        if len(elements) > 1 or any("tools:node" in e or "android:maxSdkVersion" in e
+                                    for e in elements):
+            raise ValueError(f"Existing {permission} declaration is not a plain "
+                             "effective permission; fix the manifest by hand")
+        if not elements:
+            additions.append(f'<uses-permission android:name="android.permission.{permission}" />')
+        feature = re.search(r'<uses-feature\b[^>]*android:name\s*=\s*(["\'])'
+                            rf'android\.hardware\.{hardware}\1[^>]*>', masked(xml))
+        if not feature:
+            additions.append(f'<uses-feature android:name="android.hardware.{hardware}" android:required="false" />')
+        elif "tools:node" in feature.group(0):
+            raise ValueError(f"Existing {hardware} feature is not a plain "
+                             "declaration; fix the manifest by hand")
         else:
-            fixed = re.sub(r'\s*(/?)>$', r' android:required="false" \1>',
-                           element)
-        xml = xml[:feature.start()] + fixed + xml[feature.end():]
+            element = feature.group(0)
+            if re.search(r'android:required\s*=\s*(["\'])[^"\']*\1', element):
+                fixed = re.sub(r'android:required\s*=\s*(["\'])[^"\']*\1',
+                               'android:required="false"', element, count=1)
+            else:
+                fixed = re.sub(r'\s*(/?)>$', r' android:required="false" \1>',
+                               element)
+            xml = xml[:feature.start()] + fixed + xml[feature.end():]
     if additions:
         # Re-find: normalizing an existing feature may have shifted it.
         at = re.search(r"<application(?=[\s/>])", masked(xml)).start()
