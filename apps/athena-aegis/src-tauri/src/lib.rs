@@ -49,6 +49,8 @@ mod recap;
 mod pc_files;
 mod pc_models;
 mod made_file;
+mod pictures;
+mod screen_look;
 mod pc_open;
 mod packs;
 mod went_online;
@@ -59,6 +61,7 @@ mod workshop;
 mod mcp;
 mod mcp_sign_in;
 mod speech_in;
+mod wake_word;
 mod speech_out;
 mod reminder_notice;
 #[cfg(desktop)]
@@ -2601,8 +2604,24 @@ async fn pc_choose_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc
     }
 }
 
+/// ACCESS-1: the webview's own zoom. Every screen lays itself out again, as
+/// in a smaller window. Android has no such zoom and follows its own setting.
+#[tauri::command]
+fn set_text_size(window: tauri::WebviewWindow, percent: u32) -> Result<(), String> {
+    window.set_zoom(f64::from(percent.clamp(100, 200)) / 100.0).map_err(|_| "This device would not change the text size.".into())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
+    // BUNDLE-1: the full download's installer asks for its files to be put
+    // in place. No window opens and nothing else starts.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    {
+        let args: Vec<String> = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned()).collect();
+        let root = || std::env::var_os(if cfg!(windows) { "LOCALAPPDATA" } else { "XDG_DATA_HOME" }).map(|dir| PathBuf::from(dir).join(&context.config().identifier));
+        if let Some(code) = packs::add_files_step(&args, root) { std::process::exit(code); }
+    }
     let builder = tauri::Builder::default();
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let builder = builder.plugin(tauri_plugin_dialog::init());
@@ -2648,13 +2667,16 @@ pub fn run() {
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
+            set_text_size,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
+            made_file::save_made_file, screen_look::look_at_screen,
+            pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
+            wake_word::athena_wake_start, wake_word::athena_wake_hear,
             meaning::athena_meaning_status, meaning::athena_meaning,
-            made_file::save_made_file,
             mcp::connection_list, mcp::connection_add, mcp::connection_remove, mcp::connection_tools, mcp::connection_call,
             mcp::connection_sign_in, mcp::connection_sign_out, mcp::connection_stop,
             reminder_notice::schedule_reminder_notices,
@@ -2693,7 +2715,7 @@ pub fn run() {
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::discard_app_update,
         ])
-        .build(tauri::generate_context!())
+        .build(context)
         .expect("Athena Aegis app startup failed")
         .run(|app, event| {
             // INSTALL-1: a downloaded update goes in as Athena closes.

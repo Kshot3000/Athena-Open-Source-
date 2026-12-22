@@ -448,6 +448,37 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 - Use: the 16 pictures in `apps/athena-aegis/ui/vendor/planets` cover the planets, moons and rings in the Solar system view.
 - License: package MIT, Copyright (c) 2026 John Morris. Pictures by their makers: Solar System Scope, Shady Tex and Nestaeric under CC BY 4.0; the rest from NASA and its partners, public domain. The full list, with links and what was changed, is in `apps/athena-aegis/ui/vendor/planets/LICENSE`, and the view names the maker of each picture.
 
+## Spark
+
+- Project: Spark 2.4.0 — https://github.com/sparkjsdev/spark
+- License: MIT, Copyright (c) 2025 World Labs Technologies, Inc.
+- Use: draws 3D Gaussian splats in the Real places view. Built with three.js
+  r188 (MIT) into `apps/athena-aegis/ui/vendor/spark` by
+  `apps/athena-aegis/scripts/build-spark.mjs`; full texts are in the LICENSE there.
+
+## Captured places
+
+- Project: three scenes from https://huggingface.co/datasets/loopce/gaussiansplats
+- License: CC BY 4.0, by loopce
+- Use: the places in the Real places view, in `apps/athena-aegis/ui/vendor/places`.
+  The LICENSE there says which scenes and what was changed.
+
+## BodyParts3D and Human Atlas (the human body)
+
+- Project: BodyParts3D 4.0, © The Database Center for Life Science, as prepared
+  by Human Atlas and packed as @dagno/anatomy-model 0.1.2, from npm
+- License: CC BY 4.0
+- Use: the shapes in the Human body view, in `apps/athena-aegis/ui/vendor/body`,
+  made by `apps/athena-aegis/scripts/build-body.mjs`. The LICENSE there says
+  what was changed, and the view shows the credit.
+
+## WebGL Fluid Simulation
+
+- Project: https://github.com/PavelDoGreat/WebGL-Fluid-Simulation, by way of npm webgl-fluid 0.4.0
+- License: MIT, Copyright (c) 2017 Pavel Dobryakov, Copyright (c) 2020-present Cloyd Lau
+- Use: `apps/athena-aegis/ui/water-sim.mjs`, the water in the Living water view, is
+  a port of its steps. The full text is in `apps/athena-aegis/ui/vendor/fluid/LICENSE`.
+
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)
@@ -457,6 +488,26 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   sherpa-onnx project. The files are not in this repository. A package that
   includes them must also include the MIT license text and OpenAI's
   copyright notice.
+
+## stable-diffusion.cpp, FLUX.2 klein 4B and Qwen3 4B (pictures)
+
+- Projects: https://github.com/leejet/stable-diffusion.cpp (release
+  master-920-2f88688), https://huggingface.co/black-forest-labs/FLUX.2-klein-4B,
+  https://huggingface.co/Qwen/Qwen3-4B
+- Licenses: MIT (program), Apache-2.0 (both models)
+- Use: painting pictures on the PC. None of these files are in this repository
+  or in the installer. The owner downloads them from the addresses pinned in
+  `apps/athena-aegis/src-tauri/packs.json`; the program's archive carries its
+  own license texts.
+## Wake word model (HANDS-FREE-1)
+
+- Project: sherpa-onnx keyword spotting models, by the k2-fsa / Next-gen Kaldi
+  authors (https://github.com/k2-fsa/sherpa-onnx, release `kws-models`)
+- License: Apache-2.0, the license of the project that publishes them. The
+  archive itself carries no separate license file.
+- Use: the unmodified int8 encoder and joiner, decoder and token list of
+  `sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20` (chunk 16), renamed, in
+  `apps/athena-aegis/src-tauri/voice/wake/`. The two word lists there are ours.
 
 ## all-MiniLM-L6-v2 and candle (recall by meaning, ATHENA-MEANING-1)
 

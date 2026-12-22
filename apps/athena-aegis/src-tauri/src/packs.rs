@@ -12,13 +12,14 @@
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{File, OpenOptions},
-    io::Write,
+    io::{Read, Write},
     path::{Path, PathBuf},
     sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
 use tauri::{ipc::Channel, AppHandle, Manager, State};
 use tokio_util::sync::CancellationToken;
+use sha2::{Digest, Sha256};
 
 #[derive(Deserialize)]
 pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha256: String }
@@ -26,7 +27,7 @@ pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha
 #[derive(Deserialize)]
 pub struct Pack {
     pub id: String,
-    /// "model", "voice", "hearing", "meaning" or "vision".
+    /// "model", "voice", "hearing", "meaning", "vision" or "pictures".
     pub kind: String,
     pub title: String,
     /// The PC model this pack is, or belongs to (a vision file fits one model).
@@ -155,7 +156,8 @@ fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, 
 
 /// A full installer or an APK already carries this pack.
 fn comes_with_app(app: &AppHandle, pack: &Pack) -> bool {
-    if cfg!(target_os = "android") { return pack.starter; }
+    // The phone app cannot see photos yet, so its package has no eyes.
+    if cfg!(target_os = "android") { return pack.starter && pack.kind != "vision"; }
     let Ok(resources) = app.path().resource_dir() else { return false };
     match pack.kind.as_str() {
         "model" => pack.starter && resources.join("models/athena.gguf").is_file(),
@@ -188,6 +190,8 @@ enum Stop {
 }
 
 fn allowed_host(host: &str) -> bool {
+    // GitHub's release downloads: the painting program (pictures.rs).
+    if ["github.com", "release-assets.githubusercontent.com"].contains(&host) { return true; }
     ["huggingface.co", "hf.co"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
@@ -372,6 +376,56 @@ pub fn pack_remove(app: AppHandle, downloads: State<'_, Downloads>, id: String) 
     view(&app, pack, false)
 }
 
+/// BUNDLE-1: what the full Windows download does after installing the app.
+/// `--add-files <folder> <pack>` brings one pack over from the folder beside
+/// the installer, checked like a download, and opens no window. Returns the
+/// exit code, or None when Athena was started normally.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+pub fn add_files_step(args: &[String], root: impl FnOnce() -> Option<PathBuf>) -> Option<i32> {
+    let [step, source, id] = args else { return None };
+    if step != "--add-files" { return None; }
+    let done = find(id).and_then(|pack| {
+        let root = root().ok_or("Athena's data folder is unavailable.")?;
+        add_from(Path::new(source), &root, pack)
+    });
+    Some(match done { Ok(()) => 0, Err(why) => { eprintln!("{why}"); 1 } })
+}
+
+fn add_from(source: &Path, root: &Path, pack: &Pack) -> Result<(), String> {
+    let folder = root.join(&pack.folder);
+    std::fs::create_dir_all(&folder).map_err(|_| "Athena's data folder could not be made.")?;
+    let missing: Vec<_> = pack.files.iter().filter(|f| !finished(root, pack, f)).collect();
+    // An unfinished download is replaced, so its space comes back first.
+    for file in &missing { let _ = std::fs::remove_file(part_path(&folder, file)); }
+    check_space(&folder, missing.iter().map(|f| f.bytes).sum())?;
+    for file in missing {
+        let part = part_path(&folder, file);
+        let copied = copy_checked(&source.join(&pack.folder).join(&file.name), &part, file)
+            .and_then(|()| std::fs::rename(&part, folder.join(&file.name)).map_err(|_| "Athena could not write to this drive.".into()));
+        if copied.is_err() { let _ = std::fs::remove_file(&part); }
+        copied?;
+    }
+    Ok(())
+}
+
+fn copy_checked(from: &Path, to: &Path, file: &PackFile) -> Result<(), String> {
+    let mut source = File::open(from).map_err(|_| format!("{} is not in this download.", file.name))?;
+    let mut out = File::create(to).map_err(|_| "Athena could not write to this drive.")?;
+    let (mut hash, mut bytes, mut chunk) = (Sha256::new(), 0u64, vec![0u8; 1 << 20]);
+    loop {
+        let n = source.read(&mut chunk).map_err(|_| format!("{} could not be read. The download may be damaged.", file.name))?;
+        if n == 0 { break; }
+        hash.update(&chunk[..n]);
+        out.write_all(&chunk[..n]).map_err(|_| "Athena could not write to this drive.")?;
+        bytes += n as u64;
+    }
+    out.sync_all().map_err(|_| "Athena could not write to this drive.")?;
+    if bytes != file.bytes || format!("{:x}", hash.finalize()) != file.sha256 {
+        return Err(format!("{} is damaged in this download.", file.name));
+    }
+    Ok(())
+}
+
 fn remove(root: &Path, pack: &Pack) -> Result<(), String> {
     let folder = root.join(&pack.folder);
     for file in &pack.files {
@@ -426,6 +480,29 @@ mod tests {
     }
 
     fn body() -> Vec<u8> { (0..300_000u32).map(|i| (i * 7 % 251) as u8).collect() }
+
+    #[test]
+    fn the_full_download_brings_files_over_checked() {
+        let (disc, home, body) = (Dir::new(), Dir::new(), body());
+        let p = pack("https://unused.example/a.gguf", &body, None);
+        std::fs::create_dir_all(disc.0.join("models")).unwrap();
+        let there = home.0.join("models/a.gguf");
+        assert!(add_from(&disc.0, &home.0, p).unwrap_err().contains("not in this download"));
+        std::fs::write(disc.0.join("models/a.gguf"), &body[1..]).unwrap();
+        assert!(add_from(&disc.0, &home.0, p).unwrap_err().contains("damaged"));
+        assert!(!there.exists() && !home.0.join("models/a.gguf.part").exists());
+        std::fs::write(home.0.join("models/a.gguf.part"), b"half a download").unwrap();
+        std::fs::write(disc.0.join("models/a.gguf"), &body).unwrap();
+        add_from(&disc.0, &home.0, p).unwrap();
+        assert_eq!(std::fs::read(&there).unwrap(), body);
+        // Already there: the disc is not needed again.
+        std::fs::remove_file(disc.0.join("models/a.gguf")).unwrap();
+        add_from(&disc.0, &home.0, p).unwrap();
+        let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(add_files_step(&args(&[]), || None), None);
+        assert_eq!(add_files_step(&args(&["--other", "x", "y"]), || None), None);
+        assert_eq!(add_files_step(&args(&["--add-files", "x", "no-such-pack"]), || None), Some(1));
+    }
 
     #[tokio::test]
     async fn a_file_survives_dropped_connections_and_is_checked() {
@@ -492,16 +569,21 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "meaning"].contains(&p.folder.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "meaning", "pictures"].contains(&p.folder.as_str()));
             assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
-                assert!(url.scheme() == "https" && url.host_str() == Some("huggingface.co"));
+                assert_eq!(url.scheme(), "https");
+                assert!(f.sha256.len() == 64 && f.bytes > 0);
+                assert!(!f.name.contains(['/', '\\', ':']) && !f.name.contains(".."));
+                if p.id == crate::pictures::PACK && f.name.ends_with(".zip") {
+                    assert!(url.path().starts_with("/leejet/stable-diffusion.cpp/releases/download/master-920-2f88688/"));
+                    continue;
+                }
+                assert_eq!(url.host_str(), Some("huggingface.co"));
                 // A branch name could change under us; a commit cannot.
                 let revision = url.path_segments().unwrap().nth(3).unwrap().to_string();
                 assert!(revision.len() == 40 && revision.chars().all(|c| c.is_ascii_hexdigit()), "{}", f.url);
-                assert!(f.sha256.len() == 64 && f.bytes > 0);
-                assert!(!f.name.contains(['/', '\\', ':']) && !f.name.contains(".."));
             }
         }
         // The same files the rest of the app pins.

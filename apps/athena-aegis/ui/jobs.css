@@ -1,6 +1,6 @@
 /* LONG-JOBS-1. Panels, bar and buttons are pulse.css. */
 .jobs {background:radial-gradient(ellipse 70% 60% at 62% 30%,#0e2f49,#071a2c 55%,#040a14)}
-.jobs[open] {display:grid;grid-template-columns:330px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px 26px;padding:max(14px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom))}
+.jobs:is([open],.leaving) {display:grid;grid-template-columns:330px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px 26px;padding:max(14px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom))}
 .jobs .pulse-bar {position:static;grid-column:1/-1}
 .jobs .pulse-panel {position:static;width:auto;max-height:none}
 .jobs-side {display:flex;flex-direction:column;min-height:0}

@@ -33,7 +33,7 @@ export const SETTINGS = Object.freeze([
   "athena.earlierChats.v1",
   // What each tool of a connection may do without asking.
   "athena.connections.v1",
-  "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.reasoning.settings.v1",
+  "athena.access.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.wake-word.v1", "athena.reasoning.settings.v1",
   "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v3",
   "athena.music.scene.v1", "athena.obelisk-launcher.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
 ]);

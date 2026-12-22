@@ -29,7 +29,7 @@ export async function realAnswer(messages, max = 768) {
 export async function launch(folder, { native = () => { throw new Error("Not in this stand-in"); }, answer = () => "Understood.", args = [] } = {}) {
   const out = resolve(folder); mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ args });
-  const open = async (options = DESKTOP, { init, storage = {}, permissions = [] } = {}) => {
+  const open = async (options = DESKTOP, { init, storage = {}, permissions = [], status = {} } = {}) => {
     const context = await browser.newContext({ acceptDownloads: true, permissions, ...options });
     await context.route("**/*", async route => {
       const path = decodeURIComponent(new URL(route.request().url()).pathname);
@@ -47,16 +47,16 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
         return { ok: await native(command, args) ?? null };
       } catch (error) { return { error: String(error?.message ?? error) }; }
     });
-    await page.addInitScript(storage => {
+    await page.addInitScript(([storage, extra]) => {
       for (const [key, value] of Object.entries(storage)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
-      const status = { platform: /Android/.test(navigator.userAgent) ? "android" : "windows", model: "Qwen3.5-4B", state: "ready", local_only: true, context_tokens: 8192 };
-      globalThis.__TAURI__ = { core: { invoke: async (command, args) => {
+      const status = { platform: /Android/.test(navigator.userAgent) ? "android" : "windows", model: "Qwen3.5-4B", state: "ready", local_only: true, context_tokens: 8192, ...extra };
+      globalThis.__TAURI__ = { core: { Channel: class {}, invoke: async (command, args) => {
         if (command === "qwen_status" || command === "start_qwen") return status;
         const got = await globalThis.athenaNative(command, JSON.parse(JSON.stringify(args ?? {})));
         if (got.error) throw got.error;
         return got.ok;
       } } };
-    }, storage);
+    }, [storage, status]);
     if (init) await page.addInitScript(init);
     await page.goto("http://localhost/"); await page.waitForTimeout(1200);
     return { context, page, errors, calls, shot: name => page.screenshot({ path: join(out, `${name}.png`) }),

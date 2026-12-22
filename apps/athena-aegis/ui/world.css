@@ -90,7 +90,7 @@
 .w-time input{flex:1;min-width:80px;height:44px;accent-color:var(--gold);background:none}
 .w-time output{min-width:148px;font-variant-numeric:tabular-nums;color:#f3e3bd}
 .w-status{color:var(--muted);max-width:260px}.w-status:empty{display:none}
-.w-credits{font-size:11px;line-height:1.35;color:var(--muted);flex:1 0 100%}
+.w-credits{font-size:12px;line-height:1.35;color:var(--muted);flex:1 0 100%}
 .w-tabs{display:none}
 html[data-motion=paused] .w-reticle i{animation-play-state:paused}
 html[data-motion=paused] .w-reticle i:nth-child(3){display:none}

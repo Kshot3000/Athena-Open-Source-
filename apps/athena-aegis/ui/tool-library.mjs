@@ -36,6 +36,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-world"
   },
   {
+    "name": "Accessibility",
+    "description": "Bigger text, captions for her voice, high contrast and keyboard shortcuts",
+    "target": "nav-access"
+  },
+  {
     "name": "Privacy",
     "description": "See what she remembers and what went online, delete it, or keep her offline",
     "target": "nav-privacy"
@@ -120,6 +125,21 @@ export const READY_TOOLS = Object.freeze([
     "name": "Solar system",
     "description": "Fly to the planets and moons where they are right now",
     "target": "nav-solar"
+  },
+  {
+    "name": "Living water",
+    "description": "Stir liquid light, or slow down and breathe with Athena",
+    "target": "nav-water"
+  },
+  {
+    "name": "Human body",
+    "description": "See bones, muscles and organs, and tap any piece for its name",
+    "target": "nav-body"
+  },
+  {
+    "name": "Real places",
+    "description": "Walk round places captured in 3D, or open your own scan",
+    "target": "nav-places"
   },
   {
     "name": "Document excerpts",

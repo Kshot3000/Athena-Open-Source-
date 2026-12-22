@@ -1,0 +1,36 @@
+/* PLACES-1. Panels and bar are pulse.css; facts are sky.css. */
+.places {background:#050b14}
+.places h2 {text-shadow:0 1px 8px #020812}
+.places h2:focus {outline:none}
+.places .pulse-bar {justify-content:space-between}
+.places [data-places=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.places [data-places=canvas]:active {cursor:grabbing}
+.places[data-scene=off] :is([data-places=canvas],.places-pad) {display:none}
+.places .pulse-panel {background:linear-gradient(160deg,#142b40e0,#071321ee)}
+.places .pulse-side {overflow:auto}
+.places .pulse-list {flex:none;overflow:visible}
+.places-own {padding:12px 18px 18px;border-top:1px solid #62e5ff1f}
+.places-own p {margin:10px 0 0;font-size:12px;line-height:1.5;color:#a9c0cf}
+.places-own button {width:100%}
+.places[data-busy] .pulse-head p::after {content:"";display:inline-block;width:9px;height:9px;margin-left:8px;border-radius:50%;background:var(--energy);animation:pulse-wait 1.1s ease-in-out infinite;animation-play-state:var(--motion-play)}
+.places-pad {position:absolute;right:18px;bottom:max(14px,env(safe-area-inset-bottom));z-index:2;display:grid;grid-template-columns:repeat(3,48px);gap:6px}
+.places .places-pad button {padding:0;min-height:48px;font-size:18px;touch-action:none;user-select:none;-webkit-user-select:none}
+.places-pad button:first-child {grid-column:2}
+.places-pad button:nth-child(2) {grid-column:1}
+.places-pad button:active {border-color:var(--energy);background:#62e5ff40}
+.places .pulse-foot {display:flex;justify-content:center;right:200px;left:200px}
+.places .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#173a4e}
+.places .pulse-info {max-height:calc(100dvh - 250px)}
+.places [data-places=browse] {display:none}
+@media (max-width:760px) {
+ .places [data-places=browse] {display:block}
+ .places [data-places=canvas] {top:64px;height:calc(58dvh - 64px);bottom:auto}
+ .places .pulse-side,.places[data-browse] .pulse-info {display:none}
+ .places[data-browse] .pulse-side {display:flex;overflow:auto}
+ .places :is(.pulse-info,.pulse-side) {top:58dvh;bottom:calc(76px + env(safe-area-inset-bottom));max-height:none}
+ .places .pulse-foot {left:12px;right:12px}
+ .places .pulse-tools {flex:1;gap:6px}
+ .places .pulse-tools button {padding:6px 4px;font-size:13px}
+ .places-pad {bottom:calc(42dvh + 10px);right:12px;opacity:.86}
+ .places .pulse-caption {bottom:auto;top:max(70px,calc(env(safe-area-inset-top) + 60px))}
+}

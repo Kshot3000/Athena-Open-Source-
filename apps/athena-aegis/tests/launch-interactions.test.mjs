@@ -138,7 +138,7 @@ test("a stale synthesis result cannot fail or advance a replay of the same answe
   for(const result of [true,false,Error("stopped")]){
     const state={speechPlan:{chunks:[]},speechMessage:{},speechStream:"speaking",speechIndex:0};
     let finish,failures=0,starts=0;
-    const speak=bind({state,trackVoiceLevel(){},nextSpeechChunk:()=>({index:0}),voiceEngineFor:()=>"neural",
+    const speak=bind({state,trackVoiceLevel(){},access:{caption(){}},nextSpeechChunk:()=>({index:0}),voiceEngineFor:()=>"neural",
       player:()=>({speakChunk(){starts++;return new Promise((resolve,reject)=>{finish=()=>result instanceof Error?reject(result):resolve(result);});}}),
       failSpeechStream(){failures++;},voiceSilenceReason:()=>"silent"},
       section("function speakNextChunk(","function startSpeechStream(")+"return speakNextChunk");

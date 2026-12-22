@@ -52,16 +52,20 @@ export function lineChart(values, { name, label, format, read = true, rest: home
   return box;
 }
 
-/** The sky behind the forecast. Returns a painter: paint(ms) draws a frame. */
-export function weatherSky(canvas, icon, day) {
+/**
+ * The sky behind the forecast. Returns a painter: paint(ms) draws a frame.
+ * `spread` and `size` suit the weather to a sky larger than a card, and
+ * `sharpness` draws it with fewer pixels.
+ */
+export function weatherSky(canvas, icon, day, { spread = 1, size = 1, sharpness = 1 } = {}) {
   const pen = canvas.getContext("2d");
   if (!pen) return () => {};
   const wet = ["rain", "storm", "sleet"].includes(icon), snow = icon === "snow", cloudy = ["cloud", "partly", "fog"].includes(icon) || wet || snow, stars = !day && ["clear", "partly"].includes(icon);
   // A fixed spread, so a still frame looks the same every time.
   const seed = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
-  const bits = Array.from({ length: wet ? 90 : snow ? 80 : stars ? 70 : 0 }, (_, i) => ({ x: seed(i + 1), y: seed(i + 101), z: 0.4 + seed(i + 201) * 0.6 }));
+  const bits = Array.from({ length: (wet ? 90 : snow ? 80 : stars ? 70 : 0) * spread }, (_, i) => ({ x: seed(i + 1), y: seed(i + 101), z: 0.4 + seed(i + 201) * 0.6 }));
   return ms => {
-    const scale = Math.min(2, globalThis.devicePixelRatio || 1), w = canvas.clientWidth, h = canvas.clientHeight, t = ms / 1000;
+    const scale = Math.min(2, globalThis.devicePixelRatio || 1) * sharpness, w = canvas.clientWidth, h = canvas.clientHeight, t = ms / 1000;
     if (!w || !h) return;
     if (canvas.width !== Math.round(w * scale) || canvas.height !== Math.round(h * scale)) { canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale); }
     pen.setTransform(scale, 0, 0, scale, 0, 0); pen.clearRect(0, 0, w, h);
@@ -70,9 +74,9 @@ export function weatherSky(canvas, icon, day) {
     if (cloudy) for (let i = 0; i < 6; i++) { const r = 90 + seed(i + 7) * 120, x = ((seed(i + 31) + t * (0.004 + seed(i + 3) * 0.005)) % 1.4 - 0.2) * w; glow(x, h * (0.02 + seed(i + 51) * 0.3), r, icon === "fog" ? "#b9ccd93d" : "#86a9c42e"); }
     if (wet) {
       pen.lineWidth = 1.2; pen.lineCap = "round";
-      for (const b of bits) { const y = ((b.y + t * (0.9 + b.z * 0.9)) % 1.1) * h, x = b.x * w - y * 0.12, len = 9 + b.z * 10; pen.strokeStyle = `rgba(150,220,255,${0.12 + b.z * 0.26})`; pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x - len * 0.14, y + len); pen.stroke(); }
+      for (const b of bits) { const y = ((b.y + t * (0.9 + b.z * 0.9)) % 1.1) * h, x = b.x * w - y * 0.12, len = (9 + b.z * 10) * size; pen.strokeStyle = `rgba(150,220,255,${0.12 + b.z * 0.26})`; pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x - len * 0.14, y + len); pen.stroke(); }
     }
-    if (snow) for (const b of bits) { const y = ((b.y + t * (0.05 + b.z * 0.07)) % 1.05) * h, x = b.x * w + Math.sin(t * 0.7 + b.y * 9) * 9; pen.fillStyle = `rgba(235,246,255,${0.12 + b.z * 0.3})`; pen.beginPath(); pen.arc(x, y, 0.7 + b.z * 1.3, 0, 7); pen.fill(); }
+    if (snow) for (const b of bits) { const y = ((b.y + t * (0.05 + b.z * 0.07)) % 1.05) * h, x = b.x * w + Math.sin(t * 0.7 + b.y * 9) * 9; pen.fillStyle = `rgba(235,246,255,${0.12 + b.z * 0.3})`; pen.beginPath(); pen.arc(x, y, (0.7 + b.z * 1.3) * size, 0, 7); pen.fill(); }
     if (stars) for (const b of bits) { pen.fillStyle = `rgba(225,240,255,${(0.25 + b.z * 0.6) * (0.75 + Math.sin(t * (0.6 + b.z) + b.x * 40) * 0.25)})`; pen.beginPath(); pen.arc(b.x * w, b.y * h * 0.8, 0.5 + b.z * 0.9, 0, 7); pen.fill(); }
     // A slow brightening, never a flash.
     if (icon === "storm") glow(w * 0.6, 0, w * 0.6, `rgba(170,205,255,${(Math.max(0, Math.sin(t * 0.55)) ** 12 * 0.28).toFixed(3)})`);

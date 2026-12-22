@@ -107,7 +107,7 @@ test("an opened view is not a task she can learn", () => {
 
 test("the native list and the app list are one list, and a phone offers it when it fits", () => {
   const rust = readFileSync(new URL("../src-tauri/src/agent_tools.rs", import.meta.url), "utf8");
-  assert.deepEqual(JSON.parse(rust.match(/VIEW_NAMES: \[&str; \d\] = (\[[^\]]+\])/)[1]), Object.keys(VIEWS));
+  assert.deepEqual(JSON.parse(rust.match(/VIEW_NAMES: \[&str; \d+\] = (\[[^\]]+\])/)[1]), Object.keys(VIEWS));
   assert.equal(phoneToolIntent("show me what a parabola looks like"), true);
   assert.equal(phoneToolIntent("tell me a story about a fox"), false);
 });

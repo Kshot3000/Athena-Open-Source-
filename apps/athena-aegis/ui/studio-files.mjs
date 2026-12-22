@@ -3,22 +3,32 @@
  * The writers (ui/vendor/studio) load only when a file is wanted. Everything
  * happens here on the device, and the result is bytes for the save window.
  */
+import { pngUrl } from "./picture-source.mjs";
 import { FONTS, PAGE, pieceSlide, titleSlide } from "./studio-layout.mjs";
 import { sheetCells, workMarkdown } from "./studio-source.mjs";
 
 export const ready = work => work.pieces.filter(piece => piece.state === "done");
 
-export async function makePptx(work) {
+/** `picture(id)` gives the bytes of a picture that sits on a slide. */
+export async function makePptx(work, picture) {
   const { default: Pptx } = await import("./vendor/studio/pptx.min.js");
   const deck = new Pptx(), done = ready(work), clean = { ...work, pieces: done };
   deck.defineLayout({ name: "WIDE", width: PAGE.w, height: PAGE.h }); deck.layout = "WIDE";
   deck.title = work.title; deck.author = "Athena"; deck.company = ""; deck.subject = "";
   deck.theme = { headFontFace: FONTS.head, bodyFontFace: FONTS.body };
+  const pictures = new Map();
+  for (const { picture: id } of done) if (id && picture && !pictures.has(id)) { const bytes = await picture(id).catch(() => null); if (bytes) pictures.set(id, bytes); }
   const draw = ({ bg, boxes }, notes) => {
     const slide = deck.addSlide(); slide.background = { color: bg };
     for (const b of boxes) {
       const place = { x: b.x, y: b.y, w: b.w, h: b.h };
-      if (b.t === "text") { if (b.text) slide.addText(b.text, { ...place, fontFace: FONTS[b.font], fontSize: b.size, color: b.color, bold: !!b.bold, align: b.align, valign: b.valign, margin: 0, fit: "shrink", lineSpacingMultiple: b.font === "head" ? .95 : 1 }); }
+      if (b.t === "image") {
+        const bytes = pictures.get(b.id); if (!bytes) continue;
+        const view = new DataView(bytes.buffer, bytes.byteOffset), shape = view.getUint32(16) / view.getUint32(20), box = b.w / b.h;
+        // Cropped to cover, like the preview: the full picture's size, then the part that shows.
+        const w = shape > box ? b.h * shape : b.w, h = shape > box ? b.h : b.w / shape;
+        slide.addImage({ data: pngUrl(bytes), x: b.x, y: b.y, w, h, altText: "Picture painted by Athena", sizing: { type: "crop", x: (w - b.w) / 2, y: (h - b.h) / 2, w: b.w, h: b.h } });
+      } else if (b.t === "text") { if (b.text) slide.addText(b.text, { ...place, fontFace: FONTS[b.font], fontSize: b.size, color: b.color, bold: !!b.bold, align: b.align, valign: b.valign, margin: 0, fit: "shrink", lineSpacingMultiple: b.font === "head" ? .95 : 1 }); }
       else slide.addShape(b.t === "oval" ? "ellipse" : b.radius ? "roundRect" : "rect", { ...place, ...(b.radius ? { rectRadius: b.radius } : {}),
         fill: b.fill ? { color: b.fill } : { type: "none" }, line: b.line ? { color: b.line, width: b.width, transparency: b.alpha ?? 0 } : { type: "none" } });
     }
@@ -75,4 +85,4 @@ export async function makeXlsx(work) {
   { columns: widths, stickyRowsCount: 1, sheet: (work.title || "Sheet").replace(/[[\]:*?/\\']/g, " ").trim().slice(0, 31) || "Sheet" }, { fontFamily: FONTS.body, fontSize: 11 });
   return new Uint8Array(await (await file.toBlob()).arrayBuffer());
 }
-export const makeFile = (work, ext) => ext === "md" ? Promise.resolve(new TextEncoder().encode(workMarkdown(work))) : { slides: makePptx, document: makeDocx, sheet: makeXlsx }[work.kind](work);
+export const makeFile = (work, ext, picture) => work.kind === "picture" ? picture(work.pieces.at(-1).id) : ext === "md" ? Promise.resolve(new TextEncoder().encode(workMarkdown(work))) : { slides: makePptx, document: makeDocx, sheet: makeXlsx }[work.kind](work, picture);
