@@ -89,6 +89,15 @@ the chat with its sources.
   goes low: Sentinel-2 cloudless 2016 by EOX, the one year under CC BY 4.0.
   They are not live, and the layer says so. The native side fetches each
   tile by number, so the page still has no network of its own.
+- **Follow and ride.** "Follow the space station", "follow a plane" or the
+  buttons on a card put the camera behind a satellite or aircraft, or on
+  board it. Satellites are computed from their orbits. An aircraft is
+  carried forward from its last report along its heading, the card says so,
+  and after two minutes without a report the ride ends.
+- **Night vision and thermal looks** recolour the picture's brightness. They
+  measure nothing, and the thermal one says so.
+- **"Any earthquakes near Tokyo today?"** counts the USGS list within 500 km,
+  or inside a country's borders.
 - **The owner steers the briefing** with Back, Pause and Next.
 - **Honest placement.** A headline is placed at the centre of the first
   country it names, and the card says so. One that names no country is
