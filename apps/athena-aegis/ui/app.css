@@ -800,6 +800,20 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 /* Keep note text readable independently of the decorative theme. */
 .memory-dialog .memory-list li{font-size:14px}
 .memory-dialog>p,.memory-dialog .memory-keep{font-size:14px;line-height:1.55}
+/* MEMORY-SHARE-1: connecting the owner's devices */
+.memory-share{margin-top:4px}
+.memory-share .memory-hint{font-size:13px;line-height:1.55}
+.memory-share .memory-list small{display:block;color:#9fb4c9;font-size:12px}
+.share-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.memory-share button.runtime-action{margin:0;min-height:44px}
+.share-code,.share-join{margin-top:12px;padding:14px;border:1px solid #eec96f55;border-radius:10px;background:#0b1626;font-size:14px;color:#dfe6ef}
+.share-code p{margin:0}
+.share-code-value{display:block;margin:12px 0;font:600 clamp(21px,6.4vw,32px)/1.2 ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#eec96f;white-space:nowrap;user-select:all}
+.share-code button.runtime-action{margin-top:12px}
+.share-join:not([hidden]){display:grid;gap:8px}
+.share-join input{min-width:0;min-height:44px;padding:8px 12px;border:1px solid #eec96f55;border-radius:8px;background:#060d18;color:#f3f6fa;font-family:inherit;font-size:16px}
+.share-join small{color:#9fb4c9}
+#share-code-input{font-family:ui-monospace,Consolas,monospace;letter-spacing:.06em;text-transform:uppercase}
 .memory-dialog .memory-subhead{font-size:12px}
 .memory-dialog .dialog-head h2{min-width:0;overflow-wrap:anywhere}
 .memory-dialog .memory-list button{font-size:13px}
