@@ -52,14 +52,39 @@ export function parseArgs(argv) {
   return args;
 }
 
+// Split a PATH value on both platform separators, preserving Windows
+// drive-letter colons. Splitting on /[:;]/ alone shattered "C:\Tools"
+// into "C" and "\Tools", so a PATH lookup could never succeed on a real
+// Windows machine; path.delimiter alone cannot be used either, because
+// this must also be exercised by POSIX CI with a Windows-shaped PATH.
+// A colon is a separator unless it is a drive-letter colon: a single
+// letter at the start of an entry, followed by "\" or "/".
+export function splitPathList(value) {
+  const parts = [];
+  for (const semi of String(value || "").split(";")) {
+    let entryStart = 0;
+    for (let i = 0; i < semi.length; i++) {
+      if (semi[i] !== ":") continue;
+      const isDrive = i - 1 === entryStart && /^[A-Za-z]$/.test(semi[i - 1]) && /^[\\/]$/.test(semi[i + 1] || "");
+      if (!isDrive) {
+        parts.push(semi.slice(entryStart, i));
+        entryStart = i + 1;
+      }
+    }
+    parts.push(semi.slice(entryStart));
+  }
+  return parts.filter(Boolean);
+}
+
 // Explicit --browser / CHROMIUM_PATH / CHROME_PATH wins and is never
 // silently replaced; otherwise PATH, then a Puppeteer browser cache.
 export function resolveBrowser({ explicit, env = process.env, home = homedir(), exists = existsSync, list = readdirSync } = {}) {
   const named = explicit || env.CHROMIUM_PATH || env.CHROME_PATH;
   if (named) return exists(named) ? { path: named, source: "explicit" } : { path: null, reason: `browser-missing: ${named}` };
   for (const name of ["chrome-headless-shell", "chromium", "chromium-browser", "google-chrome", "google-chrome-stable", "chrome"]) {
-    // PATH is ":"-separated on POSIX and ";"-separated on Windows.
-    for (const dir of (env.PATH || "").split(/[:;]/).filter(Boolean)) {
+    // PATH is ";"-separated on Windows and ":"-separated on POSIX;
+    // splitPathList handles both and preserves drive-letter colons.
+    for (const dir of splitPathList(env.PATH)) {
       if (exists(join(dir, name))) return { path: join(dir, name), source: "PATH" };
     }
   }
