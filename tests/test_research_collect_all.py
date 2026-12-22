@@ -320,6 +320,14 @@ GHA = json.dumps([
      "description": "The athena package fixture.",
      "published_at": "2026-12-20T10:00:00Z", "withdrawn_at": None,
      "credits": [{"user": {"login": "Never Read"}}]}])
+UG = json.dumps({"type": "FeatureCollection", "features": [
+    {"type": "Feature", "id": "nc75482011",
+     "properties": {"type": "earthquake", "status": "reviewed",
+                    "title": "M 3.4 - Athena quake fixture",
+                    "time": 1797760800000, "mag": 3.4, "sig": 173,
+                    "place": "Never Read, CA",
+                    "url": "https://example.invalid/never-used"},
+     "geometry": {"type": "Point", "coordinates": [-124.0, 40.0]}}]})
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "arxiv": AX, "crossref": CR, "europepmc": EP,
             "stackoverflow": SO, "plos": PL, "hal": HA,
@@ -330,7 +338,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
             "dataverse": DV, "edgar": ED, "govuk": GOV,
-            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM, "metacpan": MC, "openlibrary": OL, "gbif": GB, "ghsa": GHA}
+            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM, "metacpan": MC, "openlibrary": OL, "gbif": GB, "ghsa": GHA, "usgs": UG}
 
 
 def good_fetchers(calls):
@@ -367,10 +375,10 @@ class TestCollectAll(unittest.TestCase):
              "Open Library",
              "OpenAIRE", "OpenAlex", "PLOS", "PeerTube", "Polymarket", "SEC EDGAR",
              "Spaceflight News",
-             "Stack Overflow", "TVMaze", "Wikipedia", "WordPress Plugins",
+             "Stack Overflow", "TVMaze", "USGS Earthquakes", "Wikipedia", "WordPress Plugins",
              "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 46)
+        self.assertEqual(len(items), 47)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -382,7 +390,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 45)
+        self.assertEqual(len(items), 46)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -391,7 +399,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 45)
+        self.assertEqual(len(items), 46)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
