@@ -1,0 +1,111 @@
+/**
+ * ADDON-1: the "Add-ons" view. The list to pick from, what one may do before
+ * it is added, and the running add-on itself. Layout is jobs.css.
+ */
+import { abilityWords, addonAddress, newer, wantsMore } from "./addons.mjs";
+import { createSandbox } from "./workshop-sandbox.mjs";
+
+export function createAddonsView(root, host) {
+  const $ = name => root.querySelector(`[data-addons="${name}"]`);
+  const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
+  const ui = Object.fromEntries(["form", "topic", "file", "status", "list", "body", "close"].map(name => [name, $(name)]));
+  let selected = null, offer = null, box = null, session = null, drawn = "";
+  const all = () => host.addons(), say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
+  const wrong = error => say(String(error?.message ?? error).replace(/^Error: /, ""), "error");
+  const endRun = () => { session?.close(); box?.close(); session = box = null; };
+
+  function renderList() {
+    root.dataset.empty = String(!all().installed.length);
+    ui.list.replaceChildren(...all().installed.map(addon => {
+      const row = make("li"), pick = button("", () => select(addon.id), "jobs-pick"), words = make("span");
+      pick.dataset.state = "done"; pick.style.setProperty("--done", 1); pick.setAttribute("aria-pressed", String(addon.id === selected));
+      words.append(make("strong", "", addon.name), make("small", "", all().updateFor(addon) ? "Update available" : addon.kind === "skill" ? "Skill" : "Screen"));
+      pick.append(make("i", "jobs-dial"), words); row.append(pick); return row;
+    }));
+  }
+  function abilities(addon) { const list = make("ul", "addon-can"); list.append(...abilityWords(addon).map(line => make("li", "", line))); return list; }
+
+  function renderOffer() {
+    const { addon, from, file } = offer, old = all().find(addon.id), box = make("section", "jobs-sheet"), actions = make("div", "pulse-actions"), problem = make("p", "jobs-problem"); problem.setAttribute("role", "alert");
+    box.append(make("h3", "", old ? `Update ${addon.name}?` : `Add ${addon.name}?`), make("p", "jobs-lead", addon.about), make("p", "links-place", `${addon.kind === "skill" ? "Skill" : "Screen"} by ${addon.author}. Version ${addon.version}${old ? `, you have ${old.version}` : ""}. License ${addon.license}. From ${from}`));
+    if (old && !newer(addon.version, old.version) && old.file !== file) box.append(make("p", "jobs-flag", "This is not newer than the one you have."));
+    if (old && wantsMore(old, addon)) box.append(make("p", "jobs-flag", "It wants to do more than the one you have."));
+    if (from !== "Athena's list") box.append(make("p", "jobs-flag", "Nobody has reviewed this one for Athena's list. The closed box holds either way."));
+    box.append(make("h4", "links-heading", "What it can do"), abilities(addon));
+    if (addon.kind === "skill") box.append(make("h4", "links-heading", "Its instructions"), make("pre", "links-command", addon.source));
+    actions.append(button(old ? "Update it" : "Add it", () => { try { const made = all().add(offer); offer = null; say(`${made.name} is ${old ? "updated" : "added"}.`); select(made.id); } catch (error) { problem.textContent = error.message; } }, "jobs-main"), button("Not now", () => { offer = null; select(old?.id ?? null); }));
+    box.append(problem, actions); return box;
+  }
+  function renderOne(addon) {
+    const view = addon.kind === "view", sheet = make("section", "jobs-sheet shop-sheet"), actions = make("div", "pulse-actions"), update = all().updateFor(addon);
+    sheet.append(make("h3", "", addon.name), make("p", "jobs-lead", addon.about));
+    if (view) sheet.append(make("div", "shop-stage addon-stage"));
+    else {
+      const form = make("form", "addon-use"), text = make("textarea"), use = make("button", "jobs-main", "Use it in the chat"); text.rows = 5; text.maxLength = 6000; text.placeholder = "Paste or type what it should work on"; text.setAttribute("aria-label", text.placeholder); use.type = "submit";
+      form.append(text, use); form.addEventListener("submit", event => { event.preventDefault(); const refused = host.useSkill(addon, text.value.trim()); if (refused) say(refused, "error"); else close(); });
+      sheet.append(form, make("p", "pulse-note", `Or say “use ${addon.name} on” and the text.`));
+    }
+    if (update) actions.append(button(`Update to ${update.version}`, () => propose(() => all().fromList(update)), "jobs-main"));
+    if (view) actions.append(button("Start over", () => run(addon)));
+    const remove = button("Remove", () => { if (!remove.dataset.sure) { remove.dataset.sure = "yes"; remove.textContent = view ? "Remove it and what it saved?" : "Remove it?"; return; } endRun(); try { all().remove(addon.id); say(`${addon.name} is removed.`); select(null); } catch (error) { wrong(error); } });
+    actions.append(remove);
+    sheet.append(actions, make("h4", "links-heading", "What it can do"), abilities(addon), make("p", "links-place", `By ${addon.author}. Version ${addon.version}. License ${addon.license}. From ${addon.from}`));
+    return sheet;
+  }
+  function run(addon) {
+    endRun(); const stage = ui.body.querySelector(".addon-stage"); if (!stage) return;
+    const mine = session = all().session(addon);
+    const own = box = createSandbox(stage, { address: host.address, on: async event => {
+      if (event.is === "data") all().keepData(addon.id, event.data);
+      else if (event.is === "wish") { const answer = await mine.wish(event.kind, event.value); if (answer && box === own) own.answer(event, answer); }
+      else if (event.is === "file") { const save = button(`Save ${event.file.name}`, async () => { save.remove(); try { const saved = await host.save(event.file.name, event.file.bytes); if (saved) say(`Saved ${saved}.`); } catch (error) { wrong(error); } }, "shop-offer"); ui.body.querySelector(".shop-offer")?.remove(); stage.after(save); }
+      else if (event.is === "error") say(`${addon.name} had a problem: ${event.text}`, "error");
+    } });
+    own.frame.title = addon.name;
+    own.show(addon.source, addon.data, { ask: addon.uses.mind, get: addon.uses.web.length > 0 });
+  }
+  function renderStore() {
+    const box = make("section", "jobs-sheet"), grid = make("div", "links-starters"), actions = make("div", "pulse-actions");
+    box.append(make("h3", "", "Add-ons people have made"), make("p", "jobs-lead", "New screens and skills for Athena, free. You see what each one can do before you add it, and it runs in a closed box."));
+    for (const entry of all().catalog) {
+      const have = all().find(entry.id), pick = button("", () => have && !all().updateFor(have) ? select(entry.id) : propose(() => all().fromList(entry)), "links-starter");
+      pick.append(make("strong", "", entry.name), make("span", "", entry.about), make("em", "", have ? all().updateFor(have) ? `Update to ${entry.version}` : "Added" : `${entry.kind === "skill" ? "Skill" : "Screen"} by ${entry.author}`)); grid.append(pick);
+    }
+    const look = button(all().online ? "Look again" : "Look for new ones online", async () => { look.disabled = true; say("Reading the public list"); try { await all().browse(true); say("This is the newest list."); drawn = ""; render(); } catch (error) { wrong(error); look.disabled = false; } });
+    actions.append(look, button("Add a file", () => ui.file.click()));
+    box.append(grid, actions, make("p", "pulse-note", "Looking online reads the list from the project's page on GitHub. To make your own, build an app in the Workshop and press “Share as an add-on”."));
+    return box;
+  }
+  async function propose(find) {
+    say("");
+    try { const found = await find(); offer = found; drawn = ""; root.dataset.picked = "true"; render(); ui.body.scrollTop = 0; ui.body.focus({ preventScroll: true }); } catch (error) { wrong(error); }
+  }
+  function render() {
+    if (!root.open) return;
+    renderList();
+    const addon = all().find(selected), key = JSON.stringify(offer ? ["offer", offer.addon.id, offer.addon.version] : addon ? [addon.id, addon.version, all().updateFor(addon)?.version] : ["store", all().online, all().catalog.length, all().installed.map(each => each.id + each.version)]);
+    if (key === drawn) return;
+    drawn = key; endRun();
+    ui.body.replaceChildren(offer ? renderOffer() : addon ? renderOne(addon) : renderStore());
+    if (addon && !offer && addon.kind === "view") run(addon);
+  }
+  function select(id) { offer = null; selected = id; drawn = ""; root.dataset.picked = String(!!id); ui.body.scrollTop = 0; render(); }
+  function open(id) {
+    if (!root.open) root.showModal();
+    say(""); select(id ?? null);
+    if (!all().catalog.length) all().browse().catch(wrong);
+    if (selected) ui.body.focus({ preventScroll: true }); else ui.topic.focus();
+  }
+  const close = () => { if (root.open) root.close(); };
+  root.addEventListener("close", () => { endRun(); drawn = ""; });
+  ui.form.addEventListener("submit", event => {
+    event.preventDefault(); const typed = ui.topic.value.trim(); if (!typed) return;
+    if (!addonAddress(typed)) return say("Paste the https address of an add-on file. It ends in .html or .md.", "error");
+    ui.topic.value = ""; void propose(() => all().fromAddress(typed));
+  });
+  ui.file.addEventListener("change", () => { const file = ui.file.files[0]; ui.file.value = ""; if (file) void propose(async () => { if (file.size > 200_000) throw new Error("That file is over 200 KB, the most an add-on can be."); const text = await file.text(); return { addon: all().check(text), file: text, from: "a file on this device" }; }); });
+  ui.close.addEventListener("click", close);
+  $("back").addEventListener("click", () => select(null)); $("new").addEventListener("click", () => select(null));
+  return Object.freeze({ open, close, render, get isOpen() { return root.open; } });
+}

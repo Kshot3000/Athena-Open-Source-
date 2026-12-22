@@ -377,6 +377,9 @@ export function renderMarkdown(doc, source, options = {}) {
           copy.setAttribute("aria-label", `Copy ${block.lang || "code"} block`);
           copy.addEventListener("click", () => options.onCopy(block.text, copy));
           bar.append(copy);
+          // WORKSHOP-1: `options.onRun(text, lang)` returns a runner or null.
+          const start = options.onRun?.(block.text, block.lang);
+          if (start) { const run = doc.createElement("button"); run.type = "button"; run.className = "md-code-copy"; run.textContent = "Run"; run.setAttribute("aria-label", "Run this in the Workshop"); run.addEventListener("click", start); bar.append(run); }
         }
         const pre = doc.createElement("pre"); const code = doc.createElement("code");
         code.textContent = block.text; pre.append(code);
