@@ -80,7 +80,7 @@ async function constellation(label, options, phone) {
 
   // Every screen opens over the constellation and closes back to it.
   for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], ["#nav-tools", "#tool-library-dialog", "#tool-library-close"],
-    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
+    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
     await page.click("#mobile-menu");
     await page.click(target);
     await page.waitForSelector(dialog + "[open]");
@@ -89,7 +89,8 @@ async function constellation(label, options, phone) {
     assert.equal(await page.isVisible("#olympus"), true);
   }
   // Asking for a view opens it, and closing it returns here.
-  for (const [words, dialog, close] of [["What's going on in the world?", "#world", "[data-w=close]"], ["last 30 days of solar power", "#pulse", "[data-pulse=close]"]]) {
+  for (const [words, dialog, close] of [["What's going on in the world?", "#world", "[data-w=close]"], ["last 30 days of solar power", "#pulse", "[data-pulse=close]"],
+    ["What's in the sky tonight?", "#sky", "[data-sky=close]"]]) {
     await page.fill("#prompt", words);
     await page.press("#prompt", "Enter");
     await page.waitForSelector(dialog + "[open]");
