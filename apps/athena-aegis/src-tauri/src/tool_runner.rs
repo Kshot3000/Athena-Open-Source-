@@ -325,7 +325,7 @@ pub fn fetch_status_error(status: u16) -> Option<String> {
 
 /// Fetch one planned URL, pinned to its checked address. Returns the
 /// full capped body and its byte count; callers decide what is shown.
-async fn fetch_text(url: &reqwest::Url, host: &str, addr: SocketAddr, user_agent: &str) -> Result<(String, usize), String> {
+pub(crate) async fn fetch_text(url: &reqwest::Url, host: &str, addr: SocketAddr, user_agent: &str, max: usize) -> Result<(String, usize), String> {
     let client = reqwest::Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
@@ -348,13 +348,13 @@ async fn fetch_text(url: &reqwest::Url, host: &str, addr: SocketAddr, user_agent
         || bare.ends_with("+json") || bare.ends_with("+xml")) {
         return Err("Aegis refused this fetch: only text, JSON or XML pages are read.".into());
     }
-    if response.content_length().is_some_and(|n| n > MAX_FETCH as u64) {
+    if response.content_length().is_some_and(|n| n > max as u64) {
         return Err("Aegis refused this fetch: the page is over the size cap.".into());
     }
     let mut body: Vec<u8> = Vec::new();
     while let Some(chunk) = response.chunk().await.map_err(|_| "The fetch failed mid-page.".to_string())? {
         body.extend_from_slice(&chunk);
-        if body.len() > MAX_FETCH {
+        if body.len() > max {
             return Err("Aegis refused this fetch: the page is over the size cap.".into());
         }
     }
@@ -392,7 +392,7 @@ fn withhold_fetch_output(out: RunnerOutput) -> Result<RunnerOutput, String> {
 
 pub async fn web_fetch(url: reqwest::Url, host: &str, addr: SocketAddr) -> Result<RunnerOutput, String> {
     screen_fetch_url(url.as_str())?;
-    let (text, bytes) = fetch_text(&url, host, addr, "Athena-Aegis/0.1").await?;
+    let (text, bytes) = fetch_text(&url, host, addr, "Athena-Aegis/0.1", MAX_FETCH).await?;
     let mut end = text.len().min(MAX_FETCH_RETURN);
     while !text.is_char_boundary(end) { end -= 1; }
     let shown = url.to_string();
@@ -430,7 +430,7 @@ async fn nws_json(raw: &str) -> Result<serde_json::Value, String> {
     if host != "api.weather.gov" {
         return Err("Aegis refused this weather request: it left api.weather.gov.".into());
     }
-    let (text, _) = fetch_text(&url, &host, addr, WEATHER_USER_AGENT).await?;
+    let (text, _) = fetch_text(&url, &host, addr, WEATHER_USER_AGENT, MAX_FETCH).await?;
     serde_json::from_str(&text).map_err(|_| "The National Weather Service sent unreadable data.".to_string())
 }
 

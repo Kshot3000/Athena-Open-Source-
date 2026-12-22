@@ -34,7 +34,9 @@ for (const [name, version] of Object.entries(versions)) {
   if (found !== version) throw new Error(`${name} is ${found}, expected ${version}`);
 }
 
-rmSync(out, { recursive: true, force: true });
+// Other views keep their own libraries in ui/vendor; only World's are replaced.
+const FOLDERS = ["cesium", "satellite", "world-atlas"];
+for (const folder of FOLDERS) rmSync(join(out, folder), { recursive: true, force: true });
 mkdirSync(join(out, "cesium"), { recursive: true });
 const build = join(from, "cesium", "Build", "Cesium");
 // Left out: widgets, map pins, lens flares, and the 3D-model, point-cloud and
@@ -74,12 +76,13 @@ const atlas = join(out, "world-atlas");
 mkdirSync(atlas);
 for (const name of ["countries-50m.json", "LICENSE"]) cpSync(join(from, "world-atlas", name), join(atlas, name));
 
+const own = FOLDERS.flatMap(folder => files(join(out, folder)));
 const manifest = {
   packages: versions,
   modified: ["cesium/index.js"],
-  files: Object.fromEntries(files(out).map(path => [relative(out, path).split("\\").join("/"),
+  files: Object.fromEntries(own.map(path => [relative(out, path).split("\\").join("/"),
     createHash("sha256").update(readFileSync(path)).digest("hex")]).sort((a, b) => (a[0] < b[0] ? -1 : 1))),
 };
-const total = files(out).reduce((sum, path) => sum + statSync(path).size, 0);
-writeFileSync(join(out, "manifest.json"), `${JSON.stringify(manifest, null, 1)}\n`);
+const total = own.reduce((sum, path) => sum + statSync(path).size, 0);
+writeFileSync(join(out, "world-manifest.json"), `${JSON.stringify(manifest, null, 1)}\n`);
 console.log(`Vendored ${Object.keys(manifest.files).length} files, ${(total / 1e6).toFixed(1)} MB.`);

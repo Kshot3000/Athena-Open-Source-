@@ -41,6 +41,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-all-objects"
   },
   {
+    "name": "Last 30 days",
+    "description": "Fly through what people posted about a topic this month",
+    "target": "nav-pulse"
+  },
+  {
     "name": "Document excerpts",
     "description": "Review text and add selected lines to a draft",
     "target": "document-open"

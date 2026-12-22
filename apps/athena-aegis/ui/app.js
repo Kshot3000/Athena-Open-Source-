@@ -3,7 +3,7 @@ import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos } from "./photo-view.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
-import { nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -39,6 +39,8 @@ import { AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planA
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
+import { parsePulseRequest } from "./pulse-rank.mjs";
+import { createPulse } from "./pulse-view.mjs";
 
 const $ = id => document.getElementById(id);
 const body = document.body;
@@ -502,6 +504,10 @@ function renderMessages(){
     if(m.source==="world"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="World · public sources";heading.append(tag);
+    }
+    if(m.source==="last30"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Last 30 days · public sources";heading.append(tag);
     }
     if(m.role!=="user"){
       // Only rendered (post-Aegis-gate) text is ever offered to the
@@ -1885,6 +1891,71 @@ function deliverDueReminders(){
   if(state.voice.autoSpeak&&first) startSpeechStream(first);
   renderAll();scrollToLatest();
 }
+// LAST30-APP-1: "what's been happening with X in the last 30 days"
+// opens the view and searches. The answer that stays in the chat is the
+// view's own count and headlines, not the model's.
+const pulse=createPulse($("pulse"),{
+  phone:platform==="android"||mobileLayout.matches,
+  native:nativeAvailable,
+  permission:()=>state.toolPermissions["web-fetch"],
+  feed:(source,topic)=>researchFeed(source,topic),
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,
+  voiceLevel:()=>state.speechStream==="speaking"&&neuralPlayer?mouthOpenness(neuralPlayer.sound().rms):0,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  // Resolves "done" when she finished, "stopped" when the owner stopped
+  // her, "silent" when Kokoro could not speak it.
+  speak:text=>{
+    if(state.busy&&platform==="android"||!voiceAvailable())return Promise.resolve("silent");
+    const m={role:"assistant",content:text,mode:"athena",ts:new Date()};
+    if(!startSpeechStream(m))return Promise.resolve("silent");
+    return new Promise(done=>{
+      const check=()=>{
+        if(state.speechMessage===m&&state.speechStream==="speaking"){setTimeout(check,80);return;}
+        done(state.speechStream==="done"?"done":state.speechStream==="error"?"silent":"stopped");
+      };
+      check();
+    });
+  },
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  modelReady:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend,
+  ask:async prompt=>{
+    if(state.busy||state.pendingSend||state.model.state!=="ready")return null;
+    const id=++state.requestSeq;
+    state.busy=true;pulseAsking=true;syncMotion();renderComposer();
+    try{
+      const answer=await chatWithQwenStream("athena",[{role:"user",content:prompt}],state.reasoning.level);
+      return id===state.requestSeq?answer.content:null;
+    }finally{
+      pulseAsking=false;state.busy=false;syncMotion();renderAll();
+      deliverDueReminders();
+    }
+  },
+  stopAsking:()=>{if(pulseAsking)void cancelQwen().catch(()=>{});},
+  copy:copyText,
+  draft:text=>{el.prompt.value=text;scheduleDraftSave();renderComposer();syncOlympus();
+    (olympus.isOpen?$("oly-input"):el.prompt).focus();},
+});
+let pulseAsking=false;
+$("nav-pulse").addEventListener("click",()=>{closeMenu();pulse.open();});
+function handlePulseRequest(topic,content,t,options={}){
+  const findings=screenInput(content);
+  if(findings.length)return false;
+  const now=new Date(),message={role:"assistant",content:"",mode:"athena",ts:now,source:"last30"};
+  const outcome=pulse.open(topic,{done:summary=>{
+    message.content=summary;message.ts=new Date();
+    persistConversations();renderAll();
+  }});
+  message.content=outcome==="searching"?`Looking up the last 30 days on ${topic}…`
+    :outcome==="asked"?`I opened Last 30 days for ${topic}. Press Search there to look it up on 8 public sites.`
+    :`I opened Last 30 days, but nothing was searched for ${topic}. The view says why.`;
+  if(!heroEntered){heroEntered=true;syncGoddessForm();}
+  t.messages.push({role:"user",content,mode:"athena",ts:now},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
+}
 // PHONE-SPEED-1: pace the living figure (goddess-living.mjs) so the
 // phone's CPU, GPU and thermal budget go to Qwen while she answers.
 function syncHeroPace(){
@@ -2017,6 +2088,8 @@ async function sendMessage(options={}){
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
+  const pulseTopic=!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
+  if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
   if(state.model.state!=="ready"){
     if(modelLoading()&&!Object.keys(options).length){
       state.pendingSend={thread:current(),draft};
