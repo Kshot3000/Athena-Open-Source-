@@ -181,3 +181,27 @@ test("the app answers reminders itself and delivers them only while open", () =>
   assert.match(html, /id="reminder-list"/);
   assert.match(html, /while the app is open/);
 });
+
+// RELIABLE-1: the model has no reminders, so a phrasing missed here is a
+// reminder she can only pretend to set.
+test("everyday ways to ask for a reminder, alarm or timer", () => {
+  const now = new Date(2026, 11, 22, 13, 5);
+  const set = ask => { const plan = planReminder([], parseReminderCommand(ask, now), { now }); return plan.ok ? `${plan.reminder.text} @ ${dueLabel(new Date(plan.reminder.due), now)}` : plan.reason; };
+  for (const [ask, want] of Object.entries({
+    "set a reminder for 3pm to check the oven": "check the oven @ today at 3:00 pm",
+    "Can you remind me to water the plants at 6pm?": "water the plants @ today at 6:00 pm",
+    "set an alarm for 7": "your alarm @ tomorrow at 7:00 am",
+    "set an alarm for tomorrow at 6:15": "your alarm @ tomorrow at 6:15 am",
+    "wake me up at 6:30": "wake up @ tomorrow at 6:30 am",
+    "set a timer for 10 minutes": "your timer @ today at 1:15 pm",
+    "start a 25 minute timer for the pasta": "your pasta timer @ today at 1:30 pm",
+    "don't let me forget to pay rent on Friday": "pay rent @ Friday 25 December at 9:00 am",
+    "I need to remember to buy milk tomorrow at 9": "buy milk @ tomorrow at 9:00 am",
+    "don't let me forget to pay rent": "no_time",
+    "set a timer for 30 seconds": "too_soon",
+    "remind me every day at 9 to take my pills": "repeats",
+    "remind me to take my daily vitamins at 8pm": "take my daily vitamins @ today at 8:00 pm",
+  })) assert.equal(set(ask), want, ask);
+  for (const ask of ["do I have any reminders today", "what's on my list today?", "any reminders?"]) assert.equal(parseReminderCommand(ask, now)?.action, "list", ask);
+  for (const ask of ["I need to remember to buy milk", "how do I set a timer", "what is an alarm clock", "wake me when it's over", "set the table for dinner"]) assert.equal(parseReminderCommand(ask, now), null, ask);
+});
