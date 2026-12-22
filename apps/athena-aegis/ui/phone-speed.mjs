@@ -33,6 +33,10 @@ const TOOL_INTENT = [
   /\b[\w.-]+\.(txt|md|csv|json|log|py|js|mjs|rs|toml|ya?ml)\b/i,
   // Writing a real file (not "write a poem").
   /\b(write|save|create|make)\b[^.]{0,60}\b(file|note|document)\b/i,
+  // Something better seen than told (SHOW-VIEW-1).
+  /\b(molecules?|molecular|constellations?|night sky|full moon|eclipse|meteor shower)\b/i,
+  /\b(plot|graph|curve|parabola|sine wave)\b/i,
+  /\bshow me\b/i,
   // Explicit.
   /\b(use|using|call)\b[^.]{0,30}\btools?\b/i,
   /\btool call\b/i,

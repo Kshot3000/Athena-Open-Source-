@@ -3,7 +3,8 @@ import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos } from "./photo-view.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
-import { researchFeed, nowFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { createPacks, mountPacks, packReady } from "./packs.mjs";
+import { researchFeed, nowFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -15,11 +16,12 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
-import { startLivingGoddess, heroFrameRate } from "./goddess-living.mjs";
+import { startLivingGoddess, heroFrameRate, SLOW_FPS } from "./goddess-living.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
+import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes } from "./athena-memory.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
@@ -33,7 +35,10 @@ import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
+import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
+import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
+import { openView } from "./view-tool.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
@@ -52,6 +57,8 @@ import { parseGraphRequest } from "./graph-source.mjs";
 import { createGraphs } from "./graph-view.mjs";
 import { parseChessRequest } from "./chess-source.mjs";
 import { createChess } from "./chess-view.mjs";
+import { parseSolarRequest } from "./solar-source.mjs";
+import { createSolarSystem } from "./solar-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 
@@ -438,6 +445,8 @@ function renderMessages(){
       const cards=m.recordings.map(recording=>({recording,...recordingCard(document,recording,m.content,m.recordings)}));
       linkTimes(document,text,cards);right.append(...cards.map(c=>c.card));
     }
+    // DOCS-READ-1: the passages she was given, under the answer.
+    for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
     if(m.role!=="user") right.append(messageActions(thread,m));
     else{
       if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
@@ -453,7 +462,7 @@ function renderMessages(){
   // ungated text is never rendered. The final screened answer
   // replaces the draft when chatWithQwenStream resolves.
   if(state.progress&&state.progress.threadId===thread.id){
-    const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase);
+    const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase,state.progress.step);
     const node=document.createElement("article");
     node.className="message message-"+state.progress.mode+" message-pending";
     const avatar=document.createElement("span");
@@ -510,11 +519,12 @@ function renderPanel(){
 }
 function tickProgress(){
   if(!state.progress)return;
-  const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase);
+  const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase,state.progress.step);
   const label=document.getElementById("chat-progress-label");
   const clock=document.getElementById("chat-progress-elapsed");
   if(label)label.textContent=p.label;
   if(clock)clock.textContent=p.elapsed;
+  olympus.progress(state.progress.draft?null:p.share);
 }
 function startProgress(thread,mode){
   stopProgress();
@@ -524,7 +534,7 @@ function startProgress(thread,mode){
 function stopProgress(){
   if(state.progressTimer)clearInterval(state.progressTimer);
   if(state.progressFrame)cancelAnimationFrame(state.progressFrame);
-  state.progressTimer=0;state.progressFrame=0;state.progress=null;
+  state.progressTimer=0;state.progressFrame=0;state.progress=null;olympus.progress(null);
 }
 // APP-STREAM-1: the streaming draft, formatted like a finished answer,
 // with a caret while text is still arriving.
@@ -538,6 +548,7 @@ function fillStreamingDraft(text){
 function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
   if(event.kind==="reasoning"){state.progress.reasoning=true;return;}
+  if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
   if(event.kind==="reset"){state.progress.draft="";}
   else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();}
   if(state.progressFrame)return;
@@ -806,6 +817,44 @@ function queuedDraftMatches(){
   return state.pendingSend && state.pendingSend.thread===current() &&
     state.pendingSend.draft===el.prompt.value && !state.editing;
 }
+// DOCS-READ-1: one document per conversation. It is held in memory with the
+// conversation and is never written to the kept ones.
+function renderAttached(){
+  const box=$("attached-document"),t=current(),doc=t?.document,reading=state.readingDocument;
+  $("attach-document").disabled=state.busy||!!reading;
+  box.hidden=!doc&&reading?.thread!==t;
+  const label=reading&&reading.thread===t?`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
+  const shown=label&&`${label}/${state.busy}`;
+  if((state.attachedShown??"")===shown)return;
+  state.attachedShown=shown;
+  box.replaceChildren();
+  if(!label)return;
+  const name=document.createElement("strong");name.textContent=label;box.append(name);
+  if(!doc||reading&&reading.thread===t)return;
+  const detail=document.createElement("span");detail.textContent=describeDocument(doc);
+  const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
+  remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
+  remove.addEventListener("click",()=>{delete t.document;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
+  box.append(detail,remove);
+}
+async function attachDocument(file){
+  if(!file)return;
+  if(answering()||state.readingDocument){info("Wait for the current step to finish, then add the document.");return;}
+  const t=current();if(!t)return;
+  const verdict=gateToolCall("file-read",{path:file.name},state.toolPermissions);
+  if(verdict.decision==="deny"){info("Aegis did not open this file. Its name looks like a credential, or file reading is off in Tool permissions.");return;}
+  const reading=state.readingDocument={thread:t,name:file.name,page:0,total:0};
+  renderComposer();
+  try{
+    if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
+    const doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();}});
+    t.document=doc;
+    info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
+  }catch(error){
+    info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
+  }finally{state.readingDocument=null;renderComposer();}
+  if(current()===t)el.prompt.focus();
+}
 function cancelQueuedAsk(){
   state.pendingSend=false;
   info("Queued message cancelled. Choose Ask when your draft is ready.");
@@ -828,6 +877,7 @@ function renderComposer(){
   el.prompt.disabled=state.busy;
   el.clear.disabled=state.busy||!el.prompt.value;
   $("document-open").disabled=state.busy;
+  renderAttached();
   $("skill-open").disabled=state.busy;
   $("voice-in").disabled=state.busy&&state.voiceIn==="off";
   el.find.disabled=state.busy||!!state.pendingSend;
@@ -1722,7 +1772,7 @@ function handleTaskCommand(command,content,t,options={}){
 }
 // Runs a taught task inside a turn. Returns the results for her answer, or
 // the words she ends on when the owner says no or a step goes differently.
-async function runTaughtTask(task,id,steps,recordings){
+async function runTaughtTask(task,id,steps,recordings,documents){
   const live=()=>{
     if(id!==state.requestSeq)return false;
     if(state.agentCancelled)throw new Error("Generation cancelled");
@@ -1746,7 +1796,7 @@ async function runTaughtTask(task,id,steps,recordings){
     const entry=steps[index];
     entry.state="running";setActivity(entry.label);renderMessages();
     state.activeTool=call.name;syncOlympus();
-    const outcome=await runAgentTool(agentInvoke,plan,true,state.toolPermissions);
+    const outcome=await runAgentTool(agentInvoke,plan,true,state.toolPermissions,"",task.ask);
     state.activeTool="";
     if(!live())return null;
     const stopped=stepStopped(outcome);
@@ -1754,6 +1804,7 @@ async function runTaughtTask(task,id,steps,recordings){
     entry.summary=stopped?outcome.text:outcome.summary;
     if(stopped)return {reply:stoppedReply(task,index,outcome.text)};
     if(outcome.recording)recordings.push(outcome.recording);
+    if(outcome.document)documents.push(outcome.document);
     exchanges.push({call,text:outcome.text});
   }
   renderMessages();scrollToLatest();
@@ -1979,6 +2030,11 @@ function handleGraphRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// SHOW-VIEW-1: a view the model chose. It runs here because the views do;
+// every other tool goes to the native side.
+const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
+  :openView(args,{sky,solar,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+    aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
 const chess=createChess($("chess"),{
@@ -1997,6 +2053,25 @@ function handleChessRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// SOLAR-1: "take me to Saturn" flies there, with every planet where it is
+// at this moment. Worked out on this device, without the model.
+const solar=createSolarSystem($("solar"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  draft:draftFromView,
+});
+$("nav-solar").addEventListener("click",()=>{closeMenu();solar.open();});
+function handleSolarRequest(request,content,t,options={}){
+  const now=new Date(),reply=solar.open(request,{tell:true});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"solar"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
 // DIAGRAM-1: a finished diagram in any answer is drawn where it stands.
 createDiagrams({
   document,getComputedStyle:node=>getComputedStyle(node),copy:copyText,draft:draftFromView,speak:speakInView,
@@ -2006,8 +2081,9 @@ createDiagrams({
 });
 // PHONE-SPEED-1: pace the living figure (goddess-living.mjs) so the
 // phone's CPU, GPU and thermal budget go to Qwen while she answers.
+let slowDrawing=false;
 function syncHeroPace(){
-  const fps=heroFrameRate({platform,busy:state.busy});
+  const fps=slowDrawing&&state.busy?SLOW_FPS:heroFrameRate({platform,busy:state.busy});
   if(fps){if(hero.dataset.fps!==String(fps))hero.dataset.fps=String(fps);}
   else if("fps" in hero.dataset)delete hero.dataset.fps;
 }
@@ -2135,6 +2211,9 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  // "Take me to Saturn" is a planet; the globe would look for a town.
+  const solarRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(content):null;
+  if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
@@ -2153,6 +2232,7 @@ async function sendMessage(options={}){
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
   const chessRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
+  if(state.readingDocument?.thread===current()){info("She is still reading the document. Ask again in a moment.");return;}
   if(state.model.state!=="ready"){
     if(modelLoading()&&!Object.keys(options).length){
       state.pendingSend={thread:current(),draft};
@@ -2181,7 +2261,16 @@ async function sendMessage(options={}){
   const question=task?task.ask:content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
   const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant")?.content});
-  const plan=prepareRecentMessages(baseMessages,question,{reserveTokens:(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0),contextTokens:state.model.context_tokens});
+  // DOCS-READ-1: the parts of an attached document that fit this question go
+  // to the model only. The owner's message stays as they wrote it.
+  const attached=!task&&t.document,documents=[];
+  let forModel=question;
+  if(attached){
+    const picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens),question),before:baseMessages.findLast(m=>m.role==="user")?.content});
+    documents.push(documentSource(attached,picked,question));
+    forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
+  }
+  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0),contextTokens:state.model.context_tokens});
   plan.messages=withDiagramHint(plan.messages,diagram);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
@@ -2210,15 +2299,17 @@ async function sendMessage(options={}){
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
     state.agentCancelled=false;state.turnError="";
-    const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny";
+    const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny",
+      // World answers its own questions on the globe, so nothing opens over it.
+      views=!worldAsking&&state.toolPermissions["show-view"]!=="deny";
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
-    const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools);
+    const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views);
     const exchanges=[],steps=[],recordings=[],calls=[];
-    let answer,ran=null;
+    let answer,ran=null,shown=null;
     if(task){
-      ran=await runTaughtTask(task,id,steps,recordings);
+      ran=await runTaughtTask(task,id,steps,recordings,documents);
       if(!ran)return;
       calls.push(...(ran.exchanges?task.steps.map(step=>({...step,state:"done"})):[]));
       if(ran.reply)answer={content:ran.reply};
@@ -2234,9 +2325,11 @@ async function sendMessage(options={}){
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
-      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,continuity});
+      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,views,continuity});
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
+      // A view covers the chat, so nothing may ask for approval behind it.
+      if(shown){answer={content:shown.answer};break;}
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
       state.progress.draft="";
       const asked=step===0?content:"";
@@ -2261,21 +2354,24 @@ async function sendMessage(options={}){
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
           state.activeTool=answer.tool_call.name;syncOlympus();
-          outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentInvoke,decision,approved,state.toolPermissions,asked);
+          outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentRun,decision,approved,state.toolPermissions,asked,content);
           state.activeTool="";
           if(id!==state.requestSeq)return;
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
           if(outcome.recording)recordings.push(outcome.recording);
+          if(outcome.document)documents.push(outcome.document);
+          shown=outcome.shown??null;
         }
       }
       renderMessages();scrollToLatest();
       if(!AGENT_TOOL_NAMES.includes(answer.tool_call.name))throw new Error(decision.reason);
       exchanges.push({call:answer.tool_call,text:outcome.text,state:entry.state});
       if(decision.ok)calls.push({name:decision.name,args:decision.args,state:entry.state});
+      if(shown?.late){answer={content:shown.answer};break;}
     }
     const stats=replyStats(answer.stats);
-    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(stats?{stats}:{}),
-      ...(task?{source:"task"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
+    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(stats?{stats}:{}),
+      ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     state.aegisBlock=0;
@@ -2284,16 +2380,19 @@ async function sendMessage(options={}){
     const followLatest=nearLatest();
     renderAll();
     if(followLatest) scrollToLatest();
-    const teachable=!task&&!state.tasks.length&&calls.filter(call=>call.state==="done").length>1&&"To have me do this again, say “learn that as” and a name.";
+    const teachable=!task&&!shown&&!state.tasks.length&&calls.filter(call=>call.state==="done").length>1&&"To have me do this again, say “learn that as” and a name.";
     info([notice,formatTurnTimings(answer.timings),saveNotice,teachable].filter(Boolean).join(" "));
     // Auto-speak is Athena-only: Aegis is never spoken unbidden
     // (docs/VOICE.md — Aegis speaks verdicts, and stays visual here).
     // It starts after the timings notice so a Kokoro silence reason
     // is the notice left standing, never overwritten by it.
     // Someone who spoke to her is answered out loud.
+    // A view she opened does its own talking; on a phone it stays quiet
+    // while she is still writing, so there she reads the answer.
+    if(shown&&(shown.late||platform!=="android")){/* The view speaks. */}
     // ATHENA-WORLD-4: an answer about what is on the globe is said there.
     // World says its own questions' answers itself.
-    if(world.isOpen&&!worldAsking&&calls.some(call=>call.name==="show_on_globe"&&call.state==="done")){
+    else if(world.isOpen&&!worldAsking&&calls.some(call=>call.name==="show_on_globe"&&call.state==="done")){
       void world.say(speechText(reply.content).text);
     }else if(!worldAsking&&(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable())){
       // APP-FACE-2 slice 2: auto-speak streams through the same
@@ -2301,6 +2400,8 @@ async function sendMessage(options={}){
       startSpeechStream(reply);
     }
     recapAfter=t;
+    // Its search asks the model too, so it starts once this turn is over.
+    if(shown?.late)setTimeout(()=>shown.late(reply,()=>{persistConversations();renderAll();}));
   }catch(error){
     if(id!==state.requestSeq)return;
     if(t.messages.at(-1)===userMessage)t.messages.pop();
@@ -2410,6 +2511,9 @@ el.searchQuery.addEventListener("keydown",event=>{
   }
 });
 $("open-photos").addEventListener("click",()=>$("nav-photos").click());
+$("attach-file").accept=DOCUMENT_ACCEPT;
+$("attach-document").addEventListener("click",()=>$("attach-file").click());
+$("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});
 $("nav-files").addEventListener("click",()=>{closeMenu();olympus.choose("file");});
 $("nav-folders").addEventListener("click",()=>{closeMenu();olympus.choose("folder");});
 $("read-aloud").addEventListener("click",()=>interruptSpeech("barge_in"));
@@ -2556,6 +2660,8 @@ const olympus=createOlympus($("olympus"),{
     step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
     model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
+  pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
+  strained:()=>{slowDrawing=true;syncHeroPace();},
   soundLevel:()=>ear.active?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
@@ -2582,7 +2688,7 @@ const olympus=createOlympus($("olympus"),{
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
   openApp:app=>openAppTarget(app.target),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
-  openPhoto:(file,approved)=>photos.open(file,approved),
+  openPhoto:(file,approved)=>photos.open(file,approved),attachDocument,
   openTool:tool=>tool.task?startTaughtTask(tool.task):answering()?"Stop the current answer before opening a tool.":showManual(tool)?"":"A tool is still running.",
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
@@ -2718,7 +2824,7 @@ $("reminder-notices").addEventListener("change",event=>{
   syncReminderNotices();renderNoticeHint();
 });
 // ATHENA-VOICE-1: ask the native core whether her own voice is installed.
-if(nativeAvailable()){
+function readVoiceParts(){
   globalThis.__TAURI__.core.invoke("athena_voice_status")
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
@@ -2730,7 +2836,9 @@ if(nativeAvailable()){
     })
     .catch(()=>{state.hearing={available:false,reason:"This app version does not include speech recognition."};})
     .finally(renderVoiceIn);
-}else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
+}
+if(nativeAvailable())readVoiceParts();
+else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
 void share.start();
 saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
@@ -2772,3 +2880,12 @@ $("share-folder-writing").addEventListener("click",async()=>{
   renderShared();
 });
 void loadRegistry();
+// PACKS-1: the small installer downloads her brain, voice and hearing once.
+const packApi=createPacks();
+if(packApi.available&&platform==="windows"){
+  const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
+    if(pack.kind==="voice"||pack.kind==="hearing")readVoiceParts();
+    if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
+  }});
+  void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
+}

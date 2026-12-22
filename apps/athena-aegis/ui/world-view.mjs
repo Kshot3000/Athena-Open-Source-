@@ -7,10 +7,11 @@
 // model, and what was withheld is counted on screen.
 import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
-import { countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
+import { coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
+import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
 import { briefingMessage, briefingScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
-export const CONSENT_KEY = "athena.world.sources.v2";
+export const CONSENT_KEY = "athena.world.sources.v3";
 const PARSE = { quakes: parseQuakes, events: parseEvents, disasters: parseDisasters, exploited: parseExploited };
 const NAMES = { "news-un": "UN News", "news-bbc": "BBC News", "news-aljazeera": "Al Jazeera", quakes: "USGS", events: "NASA EONET", disasters: "GDACS", stations: "CelesTrak",
   starlink: "CelesTrak", aurora: "NOAA", exploited: "CISA", military: "adsb.lol", aircraft: "adsb.lol" };
@@ -22,6 +23,7 @@ const ARTICLE = { Georgia: "Georgia (country)", Ireland: "Republic of Ireland", 
 // Snapshots of this moment. They have no past, so the timeline hides them.
 const LIVE_ONLY = new Set(["aircraft", "military", "gps", "aurora"]);
 const ORBITS = new Set(["stations", "starlink"]);
+const WINDS = new Set(["wind", "jet"]);
 
 export function createWorld(dialog, deps) {
   const $ = name => dialog.querySelector(`[data-w=${name}]`);
@@ -88,6 +90,20 @@ export function createWorld(dialog, deps) {
     await ready();
     // Pictures are fetched by the globe itself, tile by tile, as it needs them.
     if (id === "imagery") { layer.state = globe ? "ready" : "error"; layer.at = Date.now(); paint(id); renderLayers(); return; }
+    if (WINDS.has(id)) {
+      try {
+        const field = parseWind(await deps.invoke("world_wind", { level: id }), id);
+        if (run !== layer.run || !layer.on) return;
+        // NOAA replaces a forecast every six hours; a much older one is a kept copy.
+        const old = Date.now() - field.run > 18 * 3_600_000;
+        Object.assign(layer, { raw: field, at: Date.now(), state: "ready", failed: [], stale: old ? ["NOAA"] : [], note: old ? `Showing the forecast made ${ago(field.run)}.` : "" });
+      } catch (error) {
+        if (run !== layer.run || !layer.on) return;
+        Object.assign(layer, { state: layer.raw ? "ready" : "error", failed: ["NOAA"], note: String(error?.message ?? error) });
+      }
+      if (dialog.open) layer.timer = setTimeout(() => void load(id), (layer.raw ? LAYER[id].refresh : 120) * 1000);
+      paint(id); renderLayers(); return;
+    }
     const spec = LAYER[id], results = await Promise.allSettled(spec.feeds.map(async feed => ({ feed, answer: await read(feed) })));
     if (run !== layer.run || !layer.on) return;
     const items = [], failed = [], stale = [], notes = [];
@@ -121,6 +137,8 @@ export function createWorld(dialog, deps) {
     if (on && blocked()) { status("Web access is set to Deny in tool permissions, so live layers stay off."); renderLayers(); return Promise.resolve(); }
     if (on && !consented()) { renderLayers(); return consent(() => set(id, true)); }
     layer.on = on;
+    // One set of streams at a time: two levels at once could not be told apart.
+    if (on && WINDS.has(id)) for (const other of WINDS) if (other !== id && layers.get(other).on) void set(other, false);
     if (!on) {
       layer.run++; clearTimeout(layer.timer);
       Object.assign(layer, { state: "off", items: [], raw: null, at: 0, note: "", failed: [], stale: [], withheld: 0 });
@@ -137,10 +155,18 @@ export function createWorld(dialog, deps) {
     if (!globe) return;
     const layer = layers.get(id), hide = at !== null && LIVE_ONLY.has(id);
     if (ORBITS.has(id)) { if (layer.painted !== layer.raw) { layer.painted = layer.raw; layer.count = globe.setSatellites(id, layer.raw ?? []); } }
+    else if (WINDS.has(id)) {
+      // Turning one level off must not clear the other one's streams.
+      if (layer.on || ![...WINDS].some(other => layers.get(other).on)) {
+        const field = hide || !layer.on ? null : layer.raw;
+        if (field !== layer.drawn || !field) { layer.drawn = field; if (!globe.setWind(field)) layer.note = "This device could not draw the wind."; }
+      }
+    }
     else if (id === "imagery") globe.setImagery(layer.on ? tile : null, text => { if (layer.on && layer.note !== text) { layer.note = text; renderLayers(); } });
     else if (id === "aurora") globe.setAurora(hide ? null : layer.raw);
     else if (id === "gps") globe.setGps(showing(id));
     else globe.setEntities(id, showing(id));
+    if (id === "events") globe.setTracks(showing(id).filter(e => /storm/i.test(e.kind) && e.track.length));
   }
 
   // ── Panels ───────────────────────────────────────────────────────
@@ -148,7 +174,7 @@ export function createWorld(dialog, deps) {
     for (const spec of LAYERS) {
       const layer = layers.get(spec.id), row = $(`layer-${spec.id}`), box = row.querySelector("input"), count = row.querySelector("b"), note = row.querySelector("small");
       box.checked = layer.on;
-      const total = ORBITS.has(spec.id) ? layer.count ?? layer.raw?.length : ["aurora", "imagery"].includes(spec.id) ? null : showing(spec.id).length;
+      const total = ORBITS.has(spec.id) ? layer.count ?? layer.raw?.length : ["aurora", "imagery", ...WINDS].includes(spec.id) ? null : showing(spec.id).length;
       count.textContent = !layer.on ? "" : layer.state === "loading" ? "…" : layer.state === "error" && !layer.at ? "!" : at !== null && LIVE_ONLY.has(spec.id) ? "live only" : total === null ? "on" : (total ?? 0).toLocaleString("en-US");
       note.textContent = [spec.note, layer.on ? layer.note : `Source: ${spec.hosts}`, layer.withheld ? `Aegis withheld ${layer.withheld}.` : ""].filter(Boolean).join(" ");
       row.dataset.state = layer.state;
@@ -496,6 +522,7 @@ export function createWorld(dialog, deps) {
     if (plan.action === "look") { await ready(); return setLook(plan.look); }
     if (plan.action === "ride") return rideTo(plan);
     if (plan.action === "quakes") return tremors(plan);
+    if (plan.action === "wind" || plan.action === "layer" && plan.on && WINDS.has(plan.layer)) return blow(plan);
     if (plan.action === "live") return setTime(null);
     if (plan.action === "home") { choose(null); globe?.home(globe.centre().lon); return; }
     if (plan.action === "layer") { status(`${LAYER[plan.layer].label} ${plan.on ? "on" : "off"}`); return set(plan.layer, plan.on); }
@@ -586,6 +613,26 @@ export function createWorld(dialog, deps) {
     turn(); caption(text, chosen?.title ?? ""); await tell(text, talk);
     if (talk === brief) { brief = 0; turn(); }
     return true;
+  }
+  /** Turn the wind on, say what it shows and, when asked, go to its peak. */
+  async function blow({ layer: id, strongest }) {
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't read the wind."); return; }
+    if (!consented()) { await consent(() => blow({ layer: id, strongest })); return; }
+    if (at !== null) setTime(null);
+    choose(null); caption(id === "jet" ? "Reading the jet stream…" : "Reading the wind…");
+    const run = ++placing, layer = layers.get(id);
+    if (!layer.on || !layer.raw) await set(id, true);
+    if (run !== placing || !dialog.open) return;
+    if (!layer.raw) { caption("I could not reach NOAA's wind forecast just now."); return; }
+    const top = strongestWind(layer.raw), title = id === "jet" ? "Jet stream" : "Wind", words = windScript(layer.raw, top, beneath(top));
+    if (strongest) {
+      chosen = { id: "wind", layer: "place", title: `Strongest ${id === "jet" ? "jet stream wind" : "wind"}`, lat: top.lat, lon: top.lon, time: null, weight: 1, url: "", source: "NOAA GFS forecast",
+        facts: [`${whole(top.speed * 3.6)} km/h (${whole(top.speed * 2.23694)} mph) from the ${top.from}`, coordinates(top), `Forecast for ${new Intl.DateTimeFormat(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(layer.raw.time)}`] };
+      renderCard(chosen); void globe?.flyTo({ ...top, height: 5_000_000 });
+    } else if (globe && globe.centre().height < 6_000_000) globe.home(globe.centre().lon);
+    const talk = brief = Date.now() + Math.random();
+    turn(); caption(words, title); await tell(words, talk);
+    if (talk === brief) { brief = 0; turn(); }
   }
   function setLook(look) {
     $("look").value = look; globe?.setLook(look);

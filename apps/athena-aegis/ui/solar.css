@@ -1,0 +1,38 @@
+/* SOLAR-1. Panels and bar are pulse.css; lists and facts are sky.css. */
+.solar {background:radial-gradient(ellipse 70% 60% at 50% 50%,#081a2b,#040a14 70%)}
+.solar h2 {text-shadow:0 1px 8px #020812}
+.solar h2:focus {outline:none}
+.solar [data-solar=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.solar [data-solar=canvas]:active {cursor:grabbing}
+.solar[data-scene=off] :is([data-solar=canvas],.solar-labels) {display:none}
+.solar-labels {position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.solar-tag {position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;line-height:20px;color:#dce8f0;text-shadow:0 0 5px #020812,0 1px 3px #020812}
+.solar-tag[data-kind=star] {color:#ffe2a8}
+.solar-tag[data-kind=moon] {font-size:12px;color:#c3d5e0}
+.solar-tag[data-on] {color:#ffd98f;font-size:15px;font-weight:600}
+.solar .pulse-list {flex:none;overflow:visible;max-height:none}
+.solar .solar-row {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+.solar .solar-row[data-moon] {padding-left:46px}
+.solar .solar-row::before {left:9px;top:50%;width:10px;height:10px;transform:translateY(-50%);background:radial-gradient(circle at 34% 30%,#fff,var(--source) 55%)}
+.solar .solar-row[data-moon]::before {left:30px;width:7px;height:7px}
+.solar .solar-row small {margin:0}
+.solar .solar-when {flex-basis:100%;margin:0;text-align:center;font-size:15px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #020812}
+.solar .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:8px 20px}
+.solar .pulse-tools button {white-space:nowrap}
+.solar .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#62e5ff24}
+.solar .pulse-tools button:disabled {opacity:.5}
+.solar .pulse-caption {bottom:122px}
+.solar [data-solar=browse] {display:none}
+@media (max-width:1240px) {.solar .pulse-caption {bottom:172px}.solar :is(.pulse-side,.pulse-info) {max-height:calc(100dvh - 280px)}}
+@media (max-width:760px) {
+ .solar [data-solar=browse] {display:block}
+ .solar [data-solar=canvas],.solar-labels {top:116px;height:calc(54dvh - 116px);bottom:auto}
+ .solar .pulse-side,.solar[data-browse] .pulse-info {display:none}
+ .solar[data-browse] .pulse-side {display:flex}
+ .solar :is(.pulse-info,.pulse-side) {top:54dvh;bottom:calc(154px + env(safe-area-inset-bottom));max-height:none}
+ .solar .pulse-foot {gap:6px}
+ .solar :is(.pulse-info,.pulse-side) {bottom:calc(162px + env(safe-area-inset-bottom))}
+ .solar .pulse-tools {flex-basis:100%;gap:6px}
+ .solar .pulse-tools button {padding:6px 4px;font-size:13px;white-space:normal}
+ .solar .pulse-caption {bottom:calc(46dvh + 6px)}
+}

@@ -414,6 +414,10 @@ export function streamEvent(message) {
     return Object.freeze({ kind: "delta", text: message.text });
   if (message.kind === "reasoning" || message.kind === "reset")
     return Object.freeze({ kind: message.kind });
+  // RELIABLE-1: two counts and which wait they measure, never any text.
+  if (message.kind === "progress" && ["reading", "reasoning"].includes(message.phase) &&
+      Number.isSafeInteger(message.done) && Number.isSafeInteger(message.total) && message.done >= 0 && message.total > 0)
+    return Object.freeze({ kind: "progress", phase: message.phase, done: message.done, total: message.total });
   return null;
 }
 
@@ -480,11 +484,12 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, continuity = null } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, continuity = null } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity);
   screenRequest(request);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
+  if (tools && views) request.views = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
   const channel = new globalThis.__TAURI__.core.Channel();
   channel.onmessage = message => {
@@ -533,7 +538,7 @@ export function nowFeed(kind, query, latitude, longitude) {
   return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
 }
 export function agentInvoke(command, args) {
-  if (!["tool_list_folder", "tool_read_file", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
+  if (!["tool_list_folder", "tool_read_file", "tool_read_document", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
     return Promise.reject(new Error("Not an agent tool"));
   return nativeCall(command, args);
 }
