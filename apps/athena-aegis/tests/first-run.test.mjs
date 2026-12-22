@@ -24,7 +24,7 @@ test("the advice names only what fits", () => {
 
 test("the facts are shown as sold, and a failed check says so", () => {
   assert.deepEqual([15.8, 31.75, 7.9, 23.99, 16].map(g => memoryText(g * GIB)), ["16 GB", "32 GB", "8 GB", "24 GB", "16 GB"]);
-  assert.deepEqual(advise(pc(15.8), packs()).facts.map(f => f[1]), ["16 GB", "None she can use", "200.0 GB"]);
+  assert.deepEqual(advise(pc(15.8), packs()).facts.map(f => f[1]), ["16 GB", "None found", "200.0 GB"]);
   for (const bad of [null, "x", {}, { memory_bytes: -1, cards: "x", free_bytes: "9" }])
     assert.deepEqual(advise(readPc(bad), packs()).facts.map(f => f[1]), ["Could not check", "Could not check", "Could not check"]);
 });

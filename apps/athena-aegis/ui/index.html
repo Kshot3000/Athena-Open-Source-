@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="./physics.css">
 <link rel="stylesheet" href="./wiki.css">
 <link rel="stylesheet" href="./map.css">
+<link rel="stylesheet" href="./draw.css">
 <link rel="stylesheet" href="./room.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
@@ -201,6 +202,7 @@
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
       <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
       <button type="button" id="nav-wiki" class="sidebar-link" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span> Wikipedia</button>
+      <button type="button" id="nav-draw" class="sidebar-link" aria-haspopup="dialog" aria-controls="whiteboard"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-draw.svg)" aria-hidden="true"></span> Whiteboard</button>
       <button type="button" id="nav-map" class="sidebar-link" aria-haspopup="dialog" aria-controls="map"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span> Maps</button>
       <button type="button" id="nav-translate" class="sidebar-link" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span> Translator</button>
       <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
@@ -598,6 +600,35 @@
   <footer class="pulse-foot" data-studio="foot" hidden><div class="pulse-tools" data-studio="tools"></div></footer>
 </dialog>
 
+<dialog id="whiteboard" class="pulse drawing" aria-labelledby="draw-title">
+  <canvas data-draw="canvas" tabindex="0" role="application" aria-label="Whiteboard"></canvas>
+  <textarea class="drawing-words" data-draw="words" aria-label="Words on the board" rows="2" maxlength="600" hidden></textarea>
+  <header class="pulse-bar">
+    <h2 id="draw-title" tabindex="-1" autofocus>Whiteboard</h2>
+    <form class="pulse-form" data-draw="form">
+      <label class="sr-only" for="draw-field">What Athena should draw</label>
+      <input id="draw-field" data-draw="field" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Ask Athena to draw something">
+      <button type="submit" data-draw="go">Draw it</button>
+    </form>
+    <button type="button" class="pulse-close" data-draw="close" aria-label="Close the whiteboard">×</button>
+  </header>
+  <p class="drawing-status" data-draw="status" role="status"></p>
+  <div class="drawing-hint" data-draw="hint">
+    <p>Draw here, or ask her:</p>
+    <div data-draw="ideas"><button type="button">the water cycle</button><button type="button">how a bill becomes law</button><button type="button">a cat</button><button type="button">my morning routine</button></div>
+  </div>
+  <div class="pulse-panel drawing-tools" data-draw="tools" role="toolbar" aria-label="Tools"></div>
+  <footer class="drawing-foot">
+    <div class="pulse-panel drawing-inks"><div data-draw="inks" role="group" aria-label="Ink"></div><label><span class="sr-only">Pen size</span><input type="range" data-draw="size" min="2" max="16" value="5"></label></div>
+    <div class="pulse-panel drawing-acts" role="group" aria-label="Board">
+      <button type="button" data-draw="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></svg></button><button type="button" data-draw="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h4"/></svg></button>
+      <button type="button" data-draw="fit" aria-label="Show everything" title="Show everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      <button type="button" data-draw="look">What do you see?</button><button type="button" data-draw="save">Save picture</button><button type="button" data-draw="clear">Clear</button>
+    </div>
+  </footer>
+  <p class="drawing-credit">Her doodles: people of Quick, Draw! by Google, CC BY 4.0</p>
+</dialog>
+
 <dialog id="map" class="pulse streets" data-stage="get" aria-labelledby="map-title">
   <div class="streets-canvas" data-map="canvas"></div>
   <header class="pulse-bar">
@@ -982,7 +1013,7 @@
     <button type="button" data-backup="restore">Put it back</button>
   </section>
   <label class="backup-show"><input type="checkbox" data-backup="show">Show the passwords</label>
-  <p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices and website sign-ins. Set those up again on a new device.</p>
+  <p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.</p>
 </dialog>
 <dialog id="access" class="about-dialog access-dialog" aria-labelledby="access-title">
   <div class="dialog-head"><h2 id="access-title" tabindex="-1" autofocus>Accessibility</h2><button type="button" data-access="close" aria-label="Close accessibility">×</button></div>
@@ -1085,6 +1116,10 @@
   <p class="memory-hint">Say <strong>remind me to</strong> … with a time, such as “at 3pm”, “tomorrow” or “in 20 minutes”. Athena speaks up when one comes due.</p>
   <ul id="reminder-list" class="memory-list" aria-label="Reminders"></ul>
   <p id="reminder-empty">No reminders set.</p>
+  <h3 class="memory-subhead">Routines</h3>
+  <p class="memory-hint">What Athena does by herself. Say <strong>every weekday at 7:30 tell me the weather, my calendar and the news</strong>, or <strong>remind me every day at 8 to take my pills</strong>.</p>
+  <ul id="routine-list" class="memory-list" aria-label="Routines"></ul>
+  <p id="routine-empty">No routines set.</p>
   <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due and I am not in Athena</label>
   <p id="reminder-notices-hint" class="memory-hint">Off: reminders appear in the chat while Athena is open.</p>
   <label class="memory-keep"><input type="checkbox" id="keep-conversations"> Keep conversations on this device between launches</label>

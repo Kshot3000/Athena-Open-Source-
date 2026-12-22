@@ -17,7 +17,8 @@ Hearing and speaking use the translator's native half: see [TRANSLATOR.md](TRANS
 
 ## What stays in English
 
-- Long explanations, some ready-made answers, picture credits, and the add-on, connection and smart home screens beyond their main texts.
+- Some ready-made answers, a few credits, and add-ons made by other people. Ours are translated.
+- Example sentences for typed commands and code, because the commands themselves are English.
 - Typed commands such as "remember that" and "remind me to".
 - The screen that asks for a profile's PIN before the app opens.
 - Whatever you or she wrote. Names, chats, notes and files are never translated.
