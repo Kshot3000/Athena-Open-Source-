@@ -37,7 +37,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
       catch { await route.fulfill({ status: 404, body: "" }); }
     });
     const page = await context.newPage(), errors = [], calls = [];
-    page.setDefaultTimeout(llm ? 200_000 : 15_000);
+    page.setDefaultTimeout(llm ? 900_000 : 15_000);
     page.on("pageerror", error => errors.push(String(error)));
     page.on("console", line => { if (/Content Security Policy/.test(line.text())) errors.push(line.text()); });
     await page.exposeFunction("athenaNative", async (command, args) => {
