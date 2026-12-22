@@ -3182,7 +3182,7 @@ async function sendMessage(options={}){
   }
   const backupRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBackupRequest(content):null;
   if(backupRequest){const at=current();if(at)handleBackupRequest(backupRequest,content,at,options);return;}
-  if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&await packAsk(content,options))return;
+  if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parsePackRequest(content,knownPacks)){await packAsk(content,options);return;}
   const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(content):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
@@ -4051,11 +4051,10 @@ if(packApi.available){
   const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{packChanged(pack);void firstRun?.refresh();}});
   // FIRST-RUN-1: "Athena, download Glimmer", from the same pinned list.
   packAsk=async(content,options)=>{
-    if(!parsePackRequest(content,knownPacks))return false;
     const at=current();
     try{knownPacks=await packApi.list();}catch{/* the list from the start still names them */}
     const request=parsePackRequest(content,knownPacks);
-    if(!at||!request)return false;
+    if(!at||!request)return;
     const busy=knownPacks.some(pack=>pack.active);
     answerLocally(at,content,packReply(request,knownPacks,busy),"packs",options);
     if(request.action==="get"&&!busy)void (async()=>{
@@ -4066,7 +4065,6 @@ if(packApi.available){
       }
       info(`${request.pack.title} is here.`);
     })().catch(error=>info(String(error?.message??error)));
-    return true;
   };
   // FIRST-RUN-1: the window that takes a new PC to a first answer. Setting up is for grown-ups.
   if(platform==="windows"&&!childHere){
