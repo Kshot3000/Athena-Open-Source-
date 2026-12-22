@@ -4280,7 +4280,8 @@ if(packApi.available){
   // FIRST-RUN-1: the window that takes a new PC to a first answer. Setting up is for grown-ups.
   if(platform==="windows"&&!childHere){
     firstRun=mountFirstRun($("first-run"),{api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
-      awake:()=>state.model.state==="ready",draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
+      awake:()=>state.model.state==="ready",failed:()=>state.model.state==="error"&&!state.startingModel?state.model.description:"",wake:()=>void startModel(),
+      draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
     $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
   }else $("first-run-open").hidden=true;
   void packList.refresh().then(()=>{

@@ -18,9 +18,9 @@ const list = JSON.parse(await readFile(new URL("../src-tauri/packs.json", import
   .map(p => ({ id: p.id, kind: p.kind, title: p.title, model: p.model ?? null, starter: p.starter, license: p.license, state: "missing", bytes_done: 0, bytes_total: p.files.reduce((n, f) => n + f.bytes, 0), active: false }));
 
 function standIn({ list, facts, ready }) {
-  const rig = globalThis.rig = { calls: [], facts, model: ready ? "ready" : "not_installed", step: null, fail: "" };
+  const rig = globalThis.rig = { calls: [], facts, model: ready ? "ready" : "not_installed", why: "", step: null, fail: "" };
   if (ready) for (const p of list) if (p.starter) Object.assign(p, { state: "ready", bytes_done: p.bytes_total });
-  const status = () => ({ model: "Qwen3.5-4B", platform: "windows", state: rig.model, local_only: true, description: "Athena's brain is not on this PC yet. Download it first.", vision: false });
+  const status = () => ({ model: "Qwen3.5-4B", platform: "windows", state: rig.model, local_only: true, description: rig.why || "Athena's brain is not on this PC yet. Download it first.", vision: false });
   globalThis.__TAURI__ = { core: { Channel: class {}, invoke: async (command, args) => {
     rig.calls.push(args?.id ? `${command} ${args.id}` : command);
     const pack = list.find(p => p.id === args?.id);
@@ -121,6 +121,14 @@ async function run(label, options) {
   await part("asks").waitFor();
   await fits();
   await shot("done");
+  // Her brain stops: the window says so and wakes her, instead of waiting for ever.
+  await page.evaluate(() => { rig.model = "error"; rig.why = "Athena's brain stopped by itself. Start it again."; });
+  await page.waitForFunction(() => /did not wake up/.test(document.querySelector('[data-first="title"]').textContent), null, { timeout: 20000 });
+  assert.match(await part("intro").textContent(), /stopped by itself/);
+  await fits();
+  await shot("stopped");
+  await part("go").click();
+  await page.waitForFunction(() => /is awake/.test(document.querySelector('[data-first="title"]').textContent));
   await part("asks").getByRole("button").nth(1).click();
   assert.equal(await page.inputValue("#prompt"), "What's going on in the world?");
 
@@ -142,7 +150,14 @@ async function run(label, options) {
   const low = await open(options, { facts: small });
   await low.page.locator("#first-run").waitFor();
   await low.page.waitForFunction(() => /more free space/.test(document.querySelector('[data-first="trouble"]').textContent));
-  assert.equal(await low.page.locator('[data-first="go"]').isDisabled(), true);
+  const again = low.page.locator('[data-first="go"]');
+  assert.match(await again.textContent(), /check again/);
+  await again.click();
+  await low.page.waitForFunction(() => rig.calls.filter(c => c === "pc_check").length === 2);
+  assert.equal(await low.page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false);
+  await low.page.evaluate(() => { rig.facts = { ...rig.facts, free_bytes: 90e9 }; });
+  await again.click();
+  await low.page.waitForFunction(() => /^Download/.test(document.querySelector('[data-first="go"]').textContent));
   assert.equal(await low.page.locator("#first-run input").count(), 0);
   assert.match(await low.page.locator('[data-first="advice"]').textContent(), /on the processor/);
   await low.page.screenshot({ path: join(out, `${label}-small-pc.png`) });

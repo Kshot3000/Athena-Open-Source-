@@ -28,7 +28,7 @@ export function advise(pc, packs) {
   const video = pc?.card?.dedicated ? pc.card.bytes : 0, memory = pc?.memory ?? 0;
   const facts = [
     ["Memory", pc?.memory ? memoryText(pc.memory) : "Could not check"],
-    ["Graphics card", pc?.card ? `${pc.card.name}${pc.card.dedicated ? `, ${memoryText(pc.card.bytes)}` : ""}` : pc?.asked ? "None she can use" : "Could not check"],
+    ["Graphics card", pc?.card ? `${pc.card.name}${pc.card.dedicated ? `, ${memoryText(pc.card.bytes)}` : ""}` : pc?.asked ? "None found" : "Could not check"],
     ["Free space", pc && pc.free !== null ? sizeText(pc.free) : "Could not check"],
   ];
   let words;
@@ -61,10 +61,11 @@ export const spaceShort = (pc, bytes) => pc?.free != null && bytes > 0 && pc.fre
 export const FIRST_ASKS = ["What can you do?", "What's going on in the world?", "Help me write a short thank-you note"];
 
 /**
- * The window. `host.awake()` says whether her brain is loaded; `changed` runs
+ * The window. `awake()` says whether her brain is loaded, `failed()`
+ * why it could not, and `wake()` tries again; `changed` runs
  * for each finished pack, `ask` puts a first question in the message box.
  */
-export function mountFirstRun(dialog, { api, check, changed = () => {}, finished = () => {}, awake = () => false, draft = () => "", ask = () => {} }) {
+export function mountFirstRun(dialog, { api, check, changed = () => {}, finished = () => {}, awake = () => false, failed = () => "", wake = () => {}, draft = () => "", ask = () => {} }) {
   const $ = id => dialog.querySelector(`[data-first="${id}"]`);
   const make = (tag, text, className) => {
     const node = dialog.ownerDocument.createElement(tag);
@@ -72,19 +73,22 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     if (className) node.className = className;
     return node;
   };
-  let wasAwake = false, packs = [], pc = null, advice = advise(null, []), running = null, pausing = false, trouble = "", line = "", opened = false;
+  let shown = "", packs = [], pc = null, advice = advise(null, []), running = null, pausing = false, trouble = "", line = "", opened = false;
   const chosen = new Set();
 
+  const mood = () => `${awake()}${failed()}`;
   function draw() {
-    wasAwake = awake();
+    shown = mood();
+    const why = awake() ? "" : failed();
     const queue = setupOrder(packs, [...chosen]), left = bytesLeft(queue), short = running ? 0 : spaceShort(pc, left);
     // Everything she needs is here, whether it came with the app or not.
     const whole = packs.some(p => p.starter) && packs.every(p => !p.starter || packReady(p)) && !running;
     dialog.dataset.step = whole ? "done" : running ? "loading" : "start";
-    $("title").textContent = whole ? awake() ? "Athena is awake" : "Athena is waking up" : running ? "Getting Athena ready" : "Let's wake Athena";
+    $("title").textContent = whole ? awake() ? "Athena is awake" : why ? "Athena did not wake up" : "Athena is waking up" : running ? "Getting Athena ready" : "Let's wake Athena";
     // A question already typed is the first question.
-    const waiting = whole && !!draft();
+    const waiting = whole && !why && !!draft();
     $("intro").textContent = waiting ? "Your question is still in the message box. Close this and press Ask."
+      : whole && why ? why
       : whole ? awake() ? "Everything she needs is on this PC, and there is no account to make. Try one of these:"
         : "Everything she needs is on this PC. She is loading her brain, which can take a minute. Pick a first question while you wait:"
       : running && awake() ? "She is awake, so you can close this window and talk to her. The rest keeps arriving."
@@ -114,16 +118,18 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     $("packs").replaceChildren(...rows);
     $("progress").hidden = !running;
     $("line").textContent = line;
-    $("trouble").textContent = trouble || (short ? `This drive needs ${sizeText(short)} more free space${chosen.size ? ", or fewer extras" : ""}.` : "");
+    $("trouble").textContent = short ? `This drive needs ${sizeText(short)} more free space${chosen.size ? ", or fewer extras" : ""}.` : trouble;
     $("trouble").hidden = !$("trouble").textContent;
     const go = $("go"), begun = queue.some(p => p.done > 0);
-    go.hidden = !queue.length || !!running;
-    go.disabled = !queue.length || short > 0;
-    go.textContent = trouble ? "Try again" : begun ? `Carry on, ${sizeText(left)} left` : `Download ${sizeText(left)}${whole ? "" : " and wake her"}`;
+    const waking = whole && !!why && !queue.length;
+    go.hidden = !queue.length && !waking || !!running;
+    go.disabled = !waking && !queue.length;
+    go.dataset.short = short > 0;
+    go.textContent = waking ? "Wake her again" : short ? "I made room, check again" : trouble ? "Try again" : begun ? `Carry on, ${sizeText(left)} left` : `Download ${sizeText(left)}${whole ? "" : " and wake her"}`;
     $("pause").hidden = !running;
     $("pause").disabled = pausing;
     $("later").textContent = whole || running ? "Close" : "Not now";
-    $("asks").hidden = !whole || waiting;
+    $("asks").hidden = !whole || waiting || !!why;
   }
   async function refresh() {
     try { packs = await api.list(); } catch { packs = []; }
@@ -132,6 +138,8 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
   }
   async function run() {
     if (running || go().disabled) return;
+    if (!setupOrder(packs, [...chosen]).length) { wake(); return; }
+    if (go().dataset.short === "true") { trouble = ""; await look(); return; }
     trouble = "";
     pausing = false;
     const extras = [...chosen];
@@ -162,6 +170,8 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     pausing = false;
     line = "";
     draw();
+    // What is left of the drive has changed.
+    if (dialog.open) void look();
     finished();
   }
   const go = () => $("go");
@@ -169,13 +179,17 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
   async function open() {
     if (dialog.open) return;
     dialog.showModal();
-    if (!opened) {
-      opened = true;
-      $("advice").textContent = "Looking at this PC…";
-      try { pc = readPc(await check()); } catch { pc = null; }
-    }
-    if (!running) await refresh(); else draw();
+    if (!opened) $("advice").textContent = "Looking at this PC…";
+    opened = true;
+    await look();
   }
+  /** Again each time: the owner may have just freed some space. */
+  async function look() {
+    if (running) return draw();
+    try { pc = readPc(await check()); } catch { pc = null; }
+    if (!running) await refresh();
+  }
+  dialog.ownerDocument.defaultView.addEventListener("focus", () => { if (dialog.open && spaceShort(pc, bytesLeft(setupOrder(packs, [...chosen])))) void look(); });
   $("go").addEventListener("click", () => void run());
   $("pause").addEventListener("click", async () => {
     pausing = true;
@@ -194,7 +208,7 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     /** Open by itself on the first launch, and while she has no brain at all. */
     async offer({ first = false } = {}) { await list(); if (brainMissing(packs) || first && packs.length) await open(); },
     needed: () => brainMissing(packs),
-    /** Her brain may have just loaded. */
-    woke() { if (dialog.open && awake() !== wasAwake) draw(); },
+    /** Her brain may have just loaded, or stopped. */
+    woke() { if (dialog.open && mood() !== shown) draw(); },
   });
 }

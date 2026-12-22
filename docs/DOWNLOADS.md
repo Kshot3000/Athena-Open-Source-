@@ -66,8 +66,8 @@ After the small installer, a window opens on the first launch and gets the
 rest. When nothing is missing, it only checks the PC, says hello and offers three
 things to ask. It is also under Downloads in the menu.
 
-1. It looks at the PC: total memory, free space, and the graphics cards the
-   shipped runtime lists (`llama-server --list-devices`). `pc_check` in
+1. It looks at the PC: total memory, free space, and the graphics cards
+   Windows lists, with the memory each has to itself. `pc_check` in
    `src-tauri/src/pc_check.rs` reads these. They are not kept or sent.
 2. It says what suits the PC. Everyone starts with Qwen3.5 4B. Glimmer 30B is
    offered with 24 GB of video memory, Qwen4 35B-A3B with 12 GB of video
