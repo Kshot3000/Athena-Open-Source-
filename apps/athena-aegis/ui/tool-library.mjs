@@ -81,6 +81,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-meeting"
   },
   {
+    "name": "Translator",
+    "description": "Two people talk, and each hears the other in their own language",
+    "target": "nav-translate"
+  },
+  {
     "name": "Lessons",
     "description": "Learn a subject one step at a time, with questions that come back so it stays",
     "target": "nav-lessons"
