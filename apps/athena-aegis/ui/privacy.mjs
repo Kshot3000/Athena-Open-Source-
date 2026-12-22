@@ -17,7 +17,7 @@ export const KEPT = Object.freeze([
   { id: "tasks", label: "Tasks you taught her", keys: ["athena.tasks.v1"], one: "task", many: "tasks" },
   { id: "jobs", label: "Long jobs and their reports", keys: ["athena.jobs.v1"], one: "job", many: "jobs", open: "nav-jobs" },
   { id: "sites", label: "Websites you sent her to", keys: ["athena.sites.v1"], one: "task", many: "tasks", open: "nav-sites" },
-  { id: "workshop", label: "Apps and scripts she built", keys: ["athena.workshop.v1"], one: "one", many: "of them", open: "nav-workshop" },
+  { id: "workshop", label: "Apps and scripts she built", keys: ["athena.workshop.v1"], one: "app or script", many: "apps and scripts", open: "nav-workshop" },
   { id: "addons", label: "Add-ons and what they saved", keys: ["athena.addons.v1"], one: "add-on", many: "add-ons", open: "nav-addons" },
   { id: "studio", label: "Slides, documents and sheets she made", keys: ["athena.studio.works.v1"], one: "work", many: "works", open: "nav-studio" },
   { id: "board", label: "Your whiteboard", keys: ["athena.board.v1"], one: "drawing", many: "drawings", open: "nav-draw" },
