@@ -279,7 +279,7 @@ web | when does Costco close today
 # Long jobs and websites
 job | research e-bikes for steep hills and have it ready tonight
 job | put a team on the best heat pumps
-job | write me a report about solar panels
+studio/job | write me a report about solar panels
 site | compare prices for a cast iron pan on ironworks.com and panhouse.com
 site | book a table for two on opentable.com
 site | fill out the form at library.org
