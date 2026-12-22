@@ -7660,10 +7660,19 @@ def collect_lemmy(query: str, days: int = 30,
 # and Hex.pm.
 #
 # Verified live at build time (2026-12-22): the search
-# answered HTTP 200 keyless in about a second, the query was
-# honoured, the ``size`` page size was honoured exactly
-# (size=1 returned 1 hit, size=2 returned 2), and a
-# no-match query returned an empty ``hits`` list.
+# answered HTTP 200 keyless in about a second and the
+# ``size`` page size was honoured exactly (size=1 returned
+# 1 hit, size=2 returned 2). The query is NOT honoured
+# server-side: the endpoint fuzzy-matches tokens, so a
+# nonsense query returned 194 matches (including matches
+# on version numbers alone). RESEARCH-COLLECT-METACPAN-2
+# therefore re-checks the query client-side (below): an
+# item is briefed only when every query term appears in
+# the release name or abstract, so a nonsense query
+# briefs nothing. (The first version of this header
+# claimed a no-match query returned an empty ``hits``
+# list; that claim was not verified by its run and was
+# wrong — corrected here, issue #107.)
 #
 # The contract differences, stated plainly:
 #
@@ -7678,6 +7687,15 @@ def collect_lemmy(query: str, days: int = 30,
 #   newest-first client-side (the Lemmy / TVMaze /
 #   MusicBrainz precedent; the brief re-checks the window
 #   anyway),
+# - the search does not honour the query either (fuzzy
+#   token matching, verified live above), so
+#   ``collect_metacpan`` also re-checks the query
+#   client-side: every query term (alphanumeric tokens,
+#   case-insensitive) must appear among the name/abstract
+#   tokens of the release, or the item is not briefed.
+#   Server-side syntax cannot substitute: a quoted query
+#   is phrase-only and the AND form behaves phrase-like
+#   on this endpoint (both probed live, issue #107),
 # - the item title is the release ``name`` (distribution
 #   plus version, e.g. ``Mojo-0.991245``) with whitespace
 #   normalised. A release with no name is skipped. The
@@ -7818,14 +7836,18 @@ def collect_metacpan(query: str, days: int = 30,
                      limit: int = 50,
                      fetcher=None) -> list:
     """Collect MetaCPAN releases for ``query``: the API
-    returns its matches in its own (relevance) order,
-    ``collect_metacpan`` re-checks the exact ``days``
-    days up to ``reference`` (inclusive) on each release's
-    ``date`` timestamp, sorts newest-first client-side and
-    caps at ``limit``. ``fetcher`` is injectable for
-    tests; the default fetcher is the only code path in
-    this module that touches the network, and this
-    collector makes exactly one request per collect."""
+    returns its fuzzy matches in its own (relevance)
+    order, ``collect_metacpan`` re-checks the exact
+    ``days`` days up to ``reference`` (inclusive) on each
+    release's ``date`` timestamp and re-checks the query
+    itself — every query term must appear among the
+    release's name/abstract tokens, because the server's
+    fuzzy matching does not honour the query (issue
+    #107) — then sorts newest-first client-side and caps
+    at ``limit``. ``fetcher`` is injectable for tests;
+    the default fetcher is the only code path in this
+    module that touches the network, and this collector
+    makes exactly one request per collect."""
     if days <= 0:
         raise ValueError(f"research window must be positive: {days!r}")
     if limit <= 0 or limit > _MC_LIMIT_MAX:
@@ -7843,6 +7865,12 @@ def collect_metacpan(query: str, days: int = 30,
     start = reference - timedelta(days=days - 1)
     in_window = [item for item in parse_metacpan_items(text)
                  if start <= date.fromisoformat(item["date"]) <= reference]
+    terms = set(re.findall(r"[a-z0-9]+", query.lower()))
+    if terms:
+        in_window = [item for item in in_window
+                     if terms <= set(re.findall(
+                         r"[a-z0-9]+",
+                         (item["title"] + " " + item["text"]).lower()))]
     in_window.sort(key=lambda item: item["date"], reverse=True)
     return in_window[:limit]
 

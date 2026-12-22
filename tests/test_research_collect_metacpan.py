@@ -9,7 +9,11 @@ the release ``date`` timestamp's calendar date, text =
 the release ``abstract`` with whitespace normalised and
 honestly empty when a release carries none, engagement
 honestly 0 — the release search response carries no
-download count; URL = the canonical release page built
+download count; the server does not honour the query
+(fuzzy token matching — a nonsense query returns fuzzy
+junk), so collect re-checks every query term against the
+release name/abstract tokens client-side and a nonsense
+collect briefs nothing (issue #107); URL = the canonical release page built
 only from a validated author id and release name; rows
 with a missing or malformed timestamp, no name, or a bad
 author/name shape are skipped; author metadata,
@@ -64,6 +68,8 @@ RESPONSE = json.dumps({"took": 5, "hits": {"total": 9, "hits": [
     _hit("   ", "2026-12-20T10:00:00"),
     _hit("Athena-Tools-1.16", "2026-12-18T10:00:00",
          abstract=None),
+    _hit("Lingua-Numbers-0.44", "2026-12-19T10:00:00",
+         abstract="Number words in many languages."),
     "not a dict",
     {"_source": "not a dict"},
     {"no_source": {}},
@@ -99,7 +105,7 @@ class TestMetacpanSearchUrl(unittest.TestCase):
 class TestParseMetacpanItems(unittest.TestCase):
     def test_parses_shape_and_skips_unhonest_rows(self):
         items = parse_metacpan_items(RESPONSE)
-        self.assertEqual(len(items), 4)
+        self.assertEqual(len(items), 5)
         first = items[0]
         self.assertEqual(first["source"], "MetaCPAN")
         self.assertEqual(first["date"], "2026-12-20")
@@ -139,6 +145,26 @@ class TestCollectMetacpan(unittest.TestCase):
                                  limit=50, fetcher=fetch)
         self.assertEqual([i["date"] for i in items],
                          ["2026-12-20", "2026-12-18", "2026-11-22"])
+
+    def test_query_terms_rechecked_client_side(self):
+        # the server fuzzy-matches: the in-window Lingua
+        # row carries no query term and is never briefed
+        items = collect_metacpan("athena", days=30, reference=REF,
+                                 limit=50, fetcher=lambda url: RESPONSE)
+        self.assertFalse(any("Lingua" in i["title"] for i in items))
+        # a nonsense query briefs nothing, however fuzzy
+        # the server's response is
+        items = collect_metacpan("zzxqwv nonexistentthing",
+                                 days=30, reference=REF,
+                                 fetcher=lambda url: RESPONSE)
+        self.assertEqual(items, [])
+        # every term must appear: 'toolkit' is only in the
+        # abstracts of the Athena-Tools rows
+        items = collect_metacpan("athena toolkit", days=30,
+                                 reference=REF, limit=50,
+                                 fetcher=lambda url: RESPONSE)
+        self.assertEqual([i["date"] for i in items],
+                         ["2026-12-20", "2026-11-22"])
 
     def test_bad_arguments_rejected_before_fetch(self):
         def boom(url):
