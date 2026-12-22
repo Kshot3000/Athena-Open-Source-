@@ -69,6 +69,10 @@ class ReleaseStagingCliTests(unittest.TestCase):
         (app / "src-tauri/voice").mkdir(parents=True)
         shutil.copyfile(SCRIPT.parent.parent / "src-tauri/voice/hearing.json",
                         app / "src-tauri/voice/hearing.json")
+        shutil.copyfile(SCRIPT.parent / "meaning_files.py", app / "release" / "meaning_files.py")
+        (app / "src-tauri/meaning").mkdir()
+        shutil.copyfile(SCRIPT.parent.parent / "src-tauri/meaning/model.json",
+                        app / "src-tauri/meaning/model.json")
         (app / "release" / "model-manifest.json").write_text(
             manifest_text, encoding="utf-8")
         return app
@@ -103,8 +107,8 @@ class ReleaseStagingCliTests(unittest.TestCase):
         self.assertEqual(caught.exception.code, 2)
         self.assertIn("Refusing release staging:", err.getvalue())
         # A refused staging must not have copied anything.
-        self.assertEqual([path for path in (app / "src-tauri").rglob("*") if path.is_file()],
-                         [app / "src-tauri/voice/hearing.json"])
+        self.assertEqual({path for path in (app / "src-tauri").rglob("*") if path.is_file()},
+                         {app / "src-tauri/voice/hearing.json", app / "src-tauri/meaning/model.json"})
 
     def test_missing_keys_manifest_is_a_clean_refusal(self):
         with tempfile.TemporaryDirectory() as tmp:
