@@ -1,0 +1,31 @@
+/* DIAGRAM-1. The full view shares the bar, panels and buttons of pulse.css. */
+.md-diagram[data-diagram=drawn] {background:radial-gradient(ellipse 80% 90% at 50% 30%,#0d2a40,#050c18);border-color:#62e5ff3d}
+.dg-frame {padding:18px;cursor:zoom-in;text-align:center}
+.dg-frame svg {height:auto;max-height:min(62vh,540px);display:inline-block}
+.dg-tools {display:flex;gap:8px;justify-content:flex-end;padding:0 12px 12px}
+.dg-tools button,.dg-note button {min-height:36px;padding:4px 14px;border-radius:10px;border:1px solid #62e5ff45;background:#0e2438cc;color:#dce8f0;font-size:13px;font-weight:600;cursor:pointer}
+.dg-tools button:hover,.dg-note button:hover {border-color:#62e5ff}
+.dg-note {margin:0;padding:10px 14px;border-top:1px solid #91e7fc1f;font-size:13px;color:#ffd7a0}
+.mermaid .node rect,.mermaid .actor {rx:9px;ry:9px}
+.mermaid .section-root circle {fill:#0e2f48;stroke:#e2bf7c;stroke-width:2}
+.mermaid .section-root text {fill:#f7ead0;font-weight:600}
+.mermaid .node polygon {stroke:#e2bf7c}
+.mermaid :is(.node,.participant,.mindmap-node) {transition:opacity .25s}
+.mermaid[data-lit] [data-ast]:not([data-on]) {opacity:.22}
+.mermaid [data-on] :is(rect,polygon,circle,path) {filter:drop-shadow(0 0 7px #62e5ffb0)}
+.dg-in {animation:dg-in .5s ease-out both;animation-delay:calc(var(--i)*55ms);animation-play-state:var(--motion-play)}
+.dg-line {stroke-dasharray:1;animation:dg-line .8s ease-out both;animation-delay:calc(var(--i,4)*55ms + .1s);animation-play-state:var(--motion-play)}
+@keyframes dg-in {from {opacity:0}}
+@keyframes dg-line {from {stroke-dashoffset:1}to {stroke-dashoffset:0}}
+.diagram {background:radial-gradient(ellipse 70% 60% at 50% 42%,#0f3049,#050b14)}
+.dg-gap {flex:1}
+.diagram h2:focus {outline:none}
+.dg-stage {position:absolute;inset:72px 0 78px;overflow:hidden;touch-action:none;cursor:grab}
+.dg-stage:active {cursor:grabbing}
+.dg-stage svg {position:absolute;left:0;top:0;transform-origin:0 0;height:auto}
+.dg-stage :is([data-ast^="n:"],[data-ast^="p:"]) {cursor:pointer}
+.pulse .dg-foot {display:flex;justify-content:center}
+.dg-foot .pulse-tools {flex-wrap:wrap;justify-content:center}
+.pulse .dg-ask {border-color:#e2bf7c;color:#f7ead0;overflow-wrap:anywhere}
+@media (max-width:760px) {.dg-stage {bottom:132px}.dg-foot .pulse-tools button {flex:0 1 auto;padding:8px 12px}.diagram .pulse-caption {bottom:142px}}
+@media (prefers-reduced-motion:reduce) {.dg-in,.dg-line {animation:none}}
