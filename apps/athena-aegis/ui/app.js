@@ -3,6 +3,7 @@ import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos } from "./photo-view.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
+import { createPacks, mountPacks, packReady } from "./packs.mjs";
 import { researchFeed, nowFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
@@ -2780,7 +2781,7 @@ $("reminder-notices").addEventListener("change",event=>{
   syncReminderNotices();renderNoticeHint();
 });
 // ATHENA-VOICE-1: ask the native core whether her own voice is installed.
-if(nativeAvailable()){
+function readVoiceParts(){
   globalThis.__TAURI__.core.invoke("athena_voice_status")
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
@@ -2792,7 +2793,9 @@ if(nativeAvailable()){
     })
     .catch(()=>{state.hearing={available:false,reason:"This app version does not include speech recognition."};})
     .finally(renderVoiceIn);
-}else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
+}
+if(nativeAvailable())readVoiceParts();
+else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
 saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});
@@ -2833,3 +2836,12 @@ $("share-folder-writing").addEventListener("click",async()=>{
   renderShared();
 });
 void loadRegistry();
+// PACKS-1: the small installer downloads her brain, voice and hearing once.
+const packApi=createPacks();
+if(packApi.available&&platform==="windows"){
+  const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
+    if(pack.kind==="voice"||pack.kind==="hearing")readVoiceParts();
+    if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
+  }});
+  void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
+}
