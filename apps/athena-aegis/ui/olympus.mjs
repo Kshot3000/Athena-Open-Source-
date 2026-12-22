@@ -8,10 +8,13 @@
 import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen,
   olympusCounts, olympusEntities, olympusLinks, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
 import { createCore, createSky } from "./olympus-sky.mjs";
+import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
+import { renderMarkdown } from "./markdown.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 
 const SPIN = .00009;          // radians per millisecond
 const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
+const SETTLE = 260;           // milliseconds for the core to ease into a new state
 const HOME = Object.freeze({ yaw: 0, pitch: .5 });
 
 function make(tag, className, text) {
@@ -41,6 +44,10 @@ export function createOlympus(root, host) {
   let orbits = [], seats = new Map(), links = [], time = 0, seconds = 0, aimed = null;
   const sky = createSky($("sky")), core = createCore($("core").querySelector("canvas"));
   $("core").dataset.still = String(!core);
+  // The core: the state decided in olympus-state.mjs, eased on screen.
+  let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
+  let sound = 0, pulse = 0, heat = 0, working = null, asked = false, earlier = null, answerKey = "";
+  const ask = $("ask"), input = $("input"), send = $("send"), stop = $("stop"), answer = $("answer");
 
   for (const id of ["all", ...OLYMPUS_TYPE_IDS]) {
     const button = action("", () => { type = id; ticket++; render(); }, "oly-filter");
@@ -155,16 +162,77 @@ export function createOlympus(root, host) {
     if (message) statusTimer = setTimeout(() => { status.textContent = ""; }, 6000);
   }
 
-  // Aegis appears only here, when he has really refused something.
+  // Aegis appears only when he has really refused something here.
   function raiseBlock(reason) {
-    $("aegis-reason").textContent = reason;
-    $("aegis").hidden = false;
-    root.dataset.blocked = "true";
+    ownRefusal = reason;
     host.playVerdict();
+    sync();
   }
-  function clearBlock() {
-    $("aegis").hidden = true;
-    root.dataset.blocked = "false";
+
+  // ── What Athena is doing ────────────────────────────────────
+  const ACTIONS = {
+    "dismiss-aegis": ["Dismiss", () => { ownRefusal = ""; host.dismissRefusal(); sync(); $("title").focus({ preventScroll: true }); }],
+    "retry-model": ["Load her model", () => host.retryModel()],
+    diagnostics: ["Open diagnostics", () => { close({ restoreFocus: false }); host.openDiagnostics(); }],
+    "edit-again": ["Edit and ask again", () => { host.dismissError(); input.focus(); }],
+    "dismiss-error": ["Dismiss", () => host.dismissError()],
+  };
+
+  function renderMood(signals) {
+    mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
+    const request = mood.actions.includes("allow") ? signals.approval : null;
+    working = orbs.has(`tool:${signals.tool}`) ? `tool:${signals.tool}` : null;
+    const next = JSON.stringify([mood, request?.preview]);
+    if (next === moodKey) return;
+    moodKey = next;
+    root.dataset.state = mood.state;
+    const guarded = mood.state === "aegis", failed = mood.state === "error";
+    $("presence").textContent = guarded ? "Aegis is on guard" : mood.label;
+    const buttons = request
+      ? [action("Allow once", () => host.decide(request.request, true)), action("Don't allow", () => host.decide(request.request, false))]
+      : mood.actions.map(id => action(...ACTIONS[id]));
+    const box = guarded ? $("aegis") : failed ? $("fault") : $("calm");
+    for (const other of [$("aegis"), $("fault"), $("calm")]) other.hidden = other !== box || (!mood.detail && !buttons.length);
+    box.querySelector("h3")?.replaceChildren(mood.label);
+    box.querySelector("p").textContent = mood.detail;
+    const tools = box.querySelector(".oly-actions");
+    // Everything being approved is shown in full, exactly as the chat shows it.
+    const preview = request?.preview ? [make("strong", "", request.preview.title), make("pre", "", request.preview.body)] : [];
+    if (preview.length) preview[1].tabIndex = 0;
+    if (guarded) $("aegis-preview").replaceChildren(...preview);
+    tools.replaceChildren(...buttons);
+  }
+
+  // Notices live under the main composer, which this view covers. Repeat the
+  // one an action just caused, unless the core's state already explains it.
+  function act(run) {
+    const before = host.composer().notice;
+    run();
+    sync();
+    const { notice } = host.composer();
+    if (notice !== before && mood.state === "standby") say(notice);
+  }
+
+  function renderConsole() {
+    const now = host.composer();
+    if (input.value !== now.draft) input.value = now.draft;
+    input.disabled = now.locked;
+    send.disabled = !now.canAsk;
+    send.hidden = !!now.stop;
+    stop.hidden = !now.stop && !now.speaking;
+    if (!stop.hidden) send.hidden = true;
+    $("mic").hidden = !stop.hidden;
+    stop.textContent = now.stop || "Stop speaking";
+    // Only an answer to something asked from here, never an older one.
+    const reply = host.answer(), showing = asked && !!reply.text && (reply.live || reply.message !== earlier);
+    if (answer.hidden === showing) answer.hidden = !showing;
+    const next = JSON.stringify([showing, reply.text, reply.live, now.speaking]);
+    if (!showing || next === answerKey) return;
+    answerKey = next;
+    const page = $("answer-text"), pinned = page.scrollHeight - page.scrollTop - page.clientHeight < 40;
+    page.replaceChildren(renderMarkdown(document, reply.text));
+    if (reply.live && pinned) page.scrollTop = page.scrollHeight;
+    $("answer-listen").hidden = reply.live || now.speaking;
   }
 
   // ── Selection and opening ───────────────────────────────────
@@ -301,7 +369,8 @@ export function createOlympus(root, host) {
       names.push({ orb, x, y, depth: place.depth, half: Math.min(95, orb.textContent.length * 3.6 + 6) });
     }
     placeNames(names, width);
-    const focus = aimed ?? selected, spot = places.get(focus);
+    // While a tool runs, the core reaches for that tool's own orb.
+    const focus = aimed ?? working ?? selected, spot = places.get(focus);
     // The sky covers the whole window on a desktop and only the stage on a phone.
     const { offsetLeft, offsetTop } = stage, wide = !narrow.matches;
     const dx = wide ? offsetLeft : 0, dy = wide ? offsetTop : 0;
@@ -311,11 +380,14 @@ export function createOlympus(root, host) {
       width: wide ? root.clientWidth : width, height: wide ? root.clientHeight : height,
       x: width / 2 + dx, y: height / 2 + dy, camera, orbits, litOrbit: seats.get(focus)?.orbit,
       links: links.map(([from, to]) => ({ a: shift(places.get(from)), b: shift(places.get(to)), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
-      beam: spot && { ...shift(spot), color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color },
+      beam: spot && { ...shift(spot), color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color,
+        flow: focus === working ? seconds : null },
     });
     const size = Math.min(width, height) * (tall ? .7 : .6);
     $("core").style.width = $("core").style.height = size.toFixed(0) + "px";
-    core?.draw({ size, seconds });
+    const level = look.level + sound * look.voice + pulse * .4;
+    root.style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
+    core?.draw({ ...look, size, seconds, heat, sound, level });
   }
 
   const running = () => root.open && !paused && !reduced.matches && !document.hidden &&
@@ -327,21 +399,36 @@ export function createOlympus(root, host) {
     if (!running()) return;
     const elapsed = Math.min(50, now - last);
     last = now;
-    seconds += elapsed / 1000;
+    look = blendLook(look, CORE_LOOKS[mood.state], 1 - Math.exp(-elapsed / SETTLE));
+    // A sound is met quickly and let go slowly, like a real meter.
+    const heard = look.voice ? host.soundLevel() : 0;
+    sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
+    pulse *= Math.exp(-elapsed / 320);
+    heat += elapsed / 1000 * look.churn;
+    seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!resting()) time += elapsed * SPIN;
     draw();
     frame = requestAnimationFrame(step);
   }
 
   function sync() {
+    if (!root.open) {
+      if (frame) { cancelAnimationFrame(frame); frame = 0; }
+      return;
+    }
+    const before = mood.state + working;
+    renderMood(host.signals());
+    renderConsole();
     const on = running();
     root.dataset.live = String(on);
     if (on && !frame) { last = performance.now(); frame = requestAnimationFrame(step); }
     if (!on && frame) { cancelAnimationFrame(frame); frame = 0; }
-    const { label, activity } = host.presence();
-    root.dataset.presence = activity;
-    if ($("presence").textContent !== label) $("presence").textContent = label;
+    // Held still, the core changes state at once instead of easing.
+    if (!on && before !== mood.state + working) { look = CORE_LOOKS[mood.state]; sound = pulse = 0; draw(); }
   }
+
+  /** One piece of her answer arrived. */
+  function beat() { if (frame) pulse = Math.min(1, pulse + .3); }
 
   stage.addEventListener("pointerdown", event => {
     if (event.button) return;
@@ -402,8 +489,11 @@ export function createOlympus(root, host) {
       history.pushState({ ...history.state, athenaOlympus: true }, "");
       androidHistory = true;
     }
-    key = built = "";
+    key = built = moodKey = answerKey = "";
+    asked = false;
     refresh();
+    look = CORE_LOOKS[mood.state];
+    draw();
     root.scrollTop = 0;
     $("title").focus({ preventScroll: true });
   }
@@ -444,7 +534,23 @@ export function createOlympus(root, host) {
     pause.textContent = paused ? "Resume orbit" : "Pause orbit";
     sync();
   });
-  $("aegis-dismiss").addEventListener("click", () => { clearBlock(); $("title").focus({ preventScroll: true }); });
+  ask.addEventListener("submit", event => {
+    event.preventDefault();
+    if (send.disabled || send.hidden) return;
+    asked = true;
+    earlier = host.answer().message;
+    act(host.ask);
+  });
+  input.addEventListener("input", () => host.setDraft(input.value));
+  input.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
+    event.preventDefault();
+    ask.requestSubmit();
+  });
+  stop.addEventListener("click", () => host.stop());
+  $("mic").addEventListener("click", () => act(host.toggleMic));
+  $("answer-close").addEventListener("click", () => { asked = false; answer.hidden = true; input.focus(); });
+  $("answer-listen").addEventListener("click", () => host.listen(host.answer().message));
   $("reset").addEventListener("click", () => { view = { ...HOME }; zoom.value = "100"; draw(); });
   root.addEventListener("cancel", event => { event.preventDefault(); close(); });
   window.addEventListener("popstate", () => {
@@ -457,5 +563,11 @@ export function createOlympus(root, host) {
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
   new ResizeObserver(draw).observe(stage);
 
-  return { open, close, refresh, sync, get isOpen() { return root.open; } };
+  function micLabel(label, on) {
+    if ($("mic").textContent === label) return;
+    $("mic").textContent = label;
+    $("mic").setAttribute("aria-pressed", String(on));
+  }
+
+  return { open, close, refresh, sync, beat, micLabel, get isOpen() { return root.open; } };
 }
