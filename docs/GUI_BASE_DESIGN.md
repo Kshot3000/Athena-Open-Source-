@@ -40,6 +40,13 @@ owner's request to make it the most impressive screen there is):
   and it is lit by the core. Without WebGL 2 the glass orbs stand in.
 - **Orbits are streams of light** (`drawOrbit` in `ui/olympus-sky.mjs`). Every
   orb leaves a glowing wake along its own ring.
+- **Smooth, and light on graphics memory** (SMOOTH-1). She takes roughly 60 MB
+  of graphics memory on a full HD PC screen (estimated from what is allocated,
+  not measured on a card). An open 3D view adds roughly 30 to 220 MB. Twenty
+  seconds after a view closes it gives that back (`restWhenClosed` in
+  `ui/rest.mjs`; every new 3D view must call it, `tests/rest.test.mjs` checks).
+  Under a full-screen view she is not drawn; behind an open panel she is drawn
+  30 times a second.
 - When the app opens, the stars of the sky stream together and form her. With
   motion off she is simply there.
 - Her stars move with real sound: her voice travels out from her heart, the

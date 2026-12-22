@@ -606,7 +606,9 @@ export function createOlympus(root, host) {
   function step(now) {
     frame = 0;
     if (!running()) return;
-    const { fps, busy } = host.pace();
+    const { fps: usual, busy } = host.pace();
+    // Behind an open panel half the frames look the same and leave the chip free.
+    const fps = usual || !document.querySelector("dialog[open]") ? usual : 30;
     if (!pace.due(now, fps, busy)) { frame = requestAnimationFrame(step); return; }
     if (pace.strained) root.dataset.strained = "true";
     if (!(busy && pace.strained)) detail.frame(now - last, fps);
