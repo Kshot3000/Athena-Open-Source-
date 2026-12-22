@@ -9,7 +9,7 @@ import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseA
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
 import { coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
-import { briefingMessage, briefingScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
+import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
 export const CONSENT_KEY = "athena.world.sources.v3";
 const PARSE = { quakes: parseQuakes, events: parseEvents, disasters: parseDisasters, exploited: parseExploited };
@@ -522,6 +522,7 @@ export function createWorld(dialog, deps) {
     if (plan.action === "look") { await ready(); return setLook(plan.look); }
     if (plan.action === "ride") return rideTo(plan);
     if (plan.action === "quakes") return tremors(plan);
+    if (plan.action === "recent") return recent(plan);
     if (plan.action === "wind" || plan.action === "layer" && plan.on && WINDS.has(plan.layer)) return blow(plan);
     if (plan.action === "live") return setTime(null);
     if (plan.action === "home") { choose(null); globe?.home(globe.centre().lon); return; }
@@ -551,6 +552,23 @@ export function createWorld(dialog, deps) {
     if (run !== placing || !dialog.open) return;
     if (!found) { caption(found === null ? `I could not find a place called ${name}.` : "I could not reach the place search just now."); return; }
     await place(found, { town: found.title, population: found.population });
+  }
+  /** "Are there any wildfires right now?" */
+  async function recent(plan) {
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't check the live sources."); return; }
+    if (!consented()) { await consent(() => recent(plan)); return; }
+    if (at !== null) setTime(null);
+    choose(null); caption("Checking the live sources…");
+    const run = ++placing, wanted = recentLayers(plan.kind).map(id => layers.get(id));
+    await Promise.all([ready(), ...recentLayers(plan.kind).map(id => (layers.get(id).on && layers.get(id).state === "ready" ? null : set(id, true)))]);
+    if (run !== placing || !dialog.open) return;
+    const read = wanted.filter(layer => layer.state === "ready");
+    if (!read.length) { caption("I could not reach the sources for that just now."); return; }
+    const { list, text } = recentScript(plan, read.flatMap(layer => layer.items), now());
+    if (list.length) { choose(list[0].id, { fly: false }); void globe?.flyTo({ lat: list[0].lat, lon: list[0].lon, height: 9_000_000 }); }
+    const talk = brief = Date.now() + Math.random();
+    turn(); caption(text, list[0]?.title ?? ""); await tell(text, talk);
+    if (talk === brief) { brief = 0; turn(); }
   }
   /** "Any earthquakes near Tokyo today?" */
   async function tremors({ name, hours }) {

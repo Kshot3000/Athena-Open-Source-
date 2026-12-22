@@ -50,6 +50,6 @@ test("every example draws and starts in a sensible window", () => {
 test("the view is wired in", () => {
   const read = path => readFileSync(new URL(path, import.meta.url), "utf8"), html = read("../ui/index.html"), view = read("../ui/graph-view.mjs");
   for (const name of view.match(/Object\.fromEntries\(\[([^\]]+)\]/)[1].match(/[a-z]+/g)) assert.ok(html.includes(`data-graph="${name}"`), name);
-  assert.ok(html.includes('id="nav-graphs"')); assert.ok(read("../ui/tool-library.mjs").includes('"nav-graphs"')); assert.ok(read("../ui/olympus-entities.mjs").includes('"nav-graphs": "graphs"')); assert.ok(read("../ui/app.js").includes("parseGraphRequest(content)"));
+  assert.ok(html.includes('id="nav-graphs"')); assert.ok(read("../ui/tool-library.mjs").includes('"nav-graphs"')); assert.ok(read("../ui/olympus-entities.mjs").includes('"nav-graphs": "graphs"')); assert.ok(read("../ui/app.js").includes("parseGraphRequest(asked)"));
   assert.match(read("../ui/conversation-store.mjs"), /"graph"/);
 });
