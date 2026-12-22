@@ -363,10 +363,11 @@ fn files(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
 /// FIRST-RUN-1: memory, free space and usable graphics cards, on request.
 #[tauri::command]
 async fn pc_check(app: AppHandle) -> Result<pc_check::PcFacts, String> {
-    #[cfg(target_os = "android")]
-    { let _ = app; Err("The PC check is part of the Windows app.".into()) }
-    #[cfg(not(target_os = "android"))]
     tauri::async_runtime::spawn_blocking(move || {
+        // A phone has no runtime that lists graphics cards.
+        #[cfg(target_os = "android")]
+        let runtime: Option<std::path::PathBuf> = None;
+        #[cfg(not(target_os = "android"))]
         let runtime = app.path().resource_dir().ok().map(|dir| dir.join("runtime/llama-server.exe"))
             .filter(|path| expected_artifact_hash("runtime_sha256").and_then(|hash| verify_file(path, &hash)).is_ok());
         Ok(pc_check::collect(&packs::root(&app)?, runtime.as_deref()))
