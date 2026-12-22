@@ -53,7 +53,10 @@ weak PC = **Qwen3.5-4B**, Android = **Qwen3.5-4B** on Hexagon
   billing code in this repo, ever.
 - **No personal information.** No emails, phone numbers, locations,
   secrets, or API keys in code, docs, issues, or commits — scan
-  before every push. Commits use the GitHub noreply address.
+  before every push. Commits use exactly this GitHub noreply
+  address — never a guessed one:
+  `318831680+Kshot3000@users.noreply.github.com` (verify
+  `git config user.email` before committing).
 - **Design is Sol's seat.** Muse and the other seats implement and
   wire her designs; no self-directed visual passes.
 - **Voice is Kokoro-only**, in both apps; never system TTS. Only
