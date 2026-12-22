@@ -34,7 +34,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
       if (command === "pack_pause") { pause?.(); return null; }
       if (command === "pack_remove") { Object.assign(pack, { state: "missing", bytes_done: 0 }); return { ...pack }; }
       if (command === "pack_download") {
-        if (pack.id === "hearing-whisper") throw "This drive has 0.4 GB free and Athena needs 1.2 GB. Free some space and start again.";
+        if (pack.id === "hearing-whisper") throw "This device has 0.4 GB free and Athena needs 1.2 GB. Free some space and start again.";
         const say = (phase, part) => args.onProgress.onmessage({ id: pack.id, phase, bytes_done: Math.ceil(pack.bytes_total * part), bytes_total: pack.bytes_total });
         say("downloading", .4);
         if (pack.id === "qwen3.5-4b" && pack.state === "missing") {

@@ -3830,8 +3830,8 @@ $("share-folder-writing").addEventListener("click",async()=>{
 void loadRegistry();
 // PACKS-1: the small installer downloads her brain, voice and hearing once.
 const packApi=createPacks();
-if(packApi.available&&platform==="windows"){
-  const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
+if(packApi.available){
+  const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     // PHOTO-SEE-1: the model takes its photo file when it starts.
