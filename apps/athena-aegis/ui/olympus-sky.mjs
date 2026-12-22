@@ -4,6 +4,7 @@
 // the whole window. Drawing only: this module knows
 // nothing about entities, the model or Aegis.
 
+import { burning, kindle } from "./kindle.mjs";
 import { OLYMPUS_TYPES, projectOrbit } from "./olympus-entities.mjs";
 
 const ENERGY = "#62e5ff", MARBLE = "#dce8f0", OLYMPIAN = "#c5a66b";
@@ -255,35 +256,33 @@ void main(){
 export function createCore(canvas) {
   const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "low-power" });
   if (!gl) return null;
-  const program = gl.createProgram();
-  for (const [kind, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-    const shader = gl.createShader(kind);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
-  }
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const corner = gl.getAttribLocation(program, "p");
-  gl.enableVertexAttribArray(corner);
-  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
-  const at = name => gl.getUniformLocation(program, name);
-  const scalars = ["sound", "ward", "ripple", "swirl", "fault", "heat"].map(name => [name, at(name)]);
-  const time = at("time"), energy = at("energy"), tint = at("tint");
-  let lost = false;
+  const program = kindle(gl, VERTEX, FRAGMENT);
+  let lost = false, tell = null;
   canvas.addEventListener("webglcontextlost", () => { lost = true; canvas.hidden = true; });
+  const ready = burning(gl, [program]).then(() => {
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const corner = gl.getAttribLocation(program, "p");
+    gl.enableVertexAttribArray(corner);
+    gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+    const at = name => gl.getUniformLocation(program, name);
+    tell = { scalars: ["sound", "ward", "ripple", "swirl", "fault", "heat"].map(name => [name, at(name)]), time: at("time"), energy: at("energy"), tint: at("tint") };
+  }).catch(() => { lost = true; canvas.hidden = true; });
   return {
+    canvas,
+    /** Settles once it can be drawn, or cannot. */
+    ready,
+    get lost() { return lost; },
     draw({ size, seconds, level, color, sharpness = 1, ...values }) {
-      if (lost) return;
+      if (lost || !tell) return;
       const pixels = Math.min(640, Math.round(size * Math.min(2, globalThis.devicePixelRatio || 1) * sharpness));
-      if (canvas.width !== pixels) { canvas.width = canvas.height = pixels; gl.viewport(0, 0, pixels, pixels); }
-      gl.uniform1f(time, seconds);
-      gl.uniform1f(energy, level);
-      for (const [name, slot] of scalars) gl.uniform1f(slot, values[name]);
-      gl.uniform3fv(tint, color);
+      if (canvas.width !== pixels) canvas.width = canvas.height = pixels;
+      gl.viewport(0, 0, pixels, pixels);
+      gl.uniform1f(tell.time, seconds);
+      gl.uniform1f(tell.energy, level);
+      for (const [name, slot] of tell.scalars) gl.uniform1f(slot, values[name]);
+      gl.uniform3fv(tell.tint, color);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
   };

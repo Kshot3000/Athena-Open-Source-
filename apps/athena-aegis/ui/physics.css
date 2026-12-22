@@ -20,7 +20,7 @@
 .physics .pulse-labels [data-done] i {color:#ffe2a8}
 @media (max-width:760px) {
  .physics .pulse-foot {gap:6px 10px}
- .physics .pulse-tools {gap:6px}
+ .physics .pulse-tools {gap:6px;flex-wrap:wrap;justify-content:center}
  .physics .pulse-tools button {padding:6px 9px;font-size:13px}
  .physics .pulse-labels b {font-size:14px}
 }

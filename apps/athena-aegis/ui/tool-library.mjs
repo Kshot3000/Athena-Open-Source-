@@ -51,6 +51,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-access"
   },
   {
+    "name": "Language",
+    "description": "Choose the language of her menus and her answers",
+    "target": "nav-language"
+  },
+  {
     "name": "Profiles",
     "description": "Give each person their own notes and chats, or a child a safe profile",
     "target": "nav-profiles"
@@ -104,6 +109,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Calendar",
     "description": "See your week, add to it, and link the calendar you already use",
     "target": "nav-calendar"
+  },
+  {
+    "name": "Email",
+    "description": "Read, sum up and answer your email. Nothing is sent until you press Send",
+    "target": "nav-mail"
   },
   {
     "name": "Translator",
@@ -175,6 +185,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Wikipedia",
     "description": "Look things up in 241,787 articles with no internet",
     "target": "nav-wiki"
+  },
+  {
+    "name": "Maps",
+    "description": "Street maps of the places you choose, with no internet",
+    "target": "nav-map"
   },
   {
     "name": "Physics playground",

@@ -7,6 +7,7 @@
  * restricted to the edition's approved local Qwen runtime.
  */
 
+import { replyLanguage } from "./language.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { executeModelAction } from "./model-manage.mjs";
 import { isReasoningLevel, MAX_OUTPUT_TOKENS } from "./reasoning.mjs";
@@ -520,9 +521,12 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false, said = "" } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity, long ? MAX_LONG_BYTES : undefined);
   screenRequest(request);
+  // LANG-1: `said` is what the owner wrote. Prompts the app makes leave it out.
+  const language = replyLanguage(said);
+  if (language) request.language = language;
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
   if (tools && views) request.views = true;
@@ -616,6 +620,9 @@ export const homeCall = (command, args = {}) => ["status", "link", "unlink", "th
 /** CALENDAR-1: the linked calendars (src-tauri/src/calendar.rs). */
 export const calendarCall = (command, args = {}) => ["links", "link", "unlink", "events", "save", "remove"].includes(command)
   ? nativeCall(`calendar_${command}`, args) : Promise.reject(new Error("Unknown calendar command."));
+/** MAIL-1: the owner's email (src-tauri/src/mail.rs). */
+export const mailCall = (command, args = {}) => ["accounts", "link", "unlink", "list", "read", "mark", "send"].includes(command)
+  ? nativeCall(`mail_${command}`, args) : Promise.reject(new Error("Unknown mail command."));
 /** CONNECT-1: one command of the connections (src-tauri/src/mcp.rs). */
 export const connectionCall = (command, args = {}) => ["list", "add", "remove", "tools", "call", "sign_in", "sign_out", "stop"].includes(command)
   ? nativeCall(`connection_${command}`, args) : Promise.reject(new Error("Unknown connection command."));

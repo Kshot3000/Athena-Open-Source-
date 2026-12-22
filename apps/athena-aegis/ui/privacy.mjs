@@ -37,7 +37,7 @@ export const SETTINGS = Object.freeze([
   // Whether she may recall from chats, and the numbers of chats she may not
   // bring up again. Never any words from them.
   "athena.earlierChats.v1",
-  "athena.access.v1", "athena.backup.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.wake-word.v1", "athena.translator.pair.v1", "athena.calendar.settings.v1", "athena.reasoning.settings.v1",
+  "athena.access.v1", "athena.language.v1", "athena.backup.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.wake-word.v1", "athena.translator.pair.v1", "athena.calendar.settings.v1", "athena.reasoning.settings.v1",
   "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v3",
   "athena.music.scene.v1", "athena.obelisk-launcher.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
 ]);
@@ -74,7 +74,7 @@ const SITES = Object.freeze({ __proto__: null,
   "huggingface.co": ["Hugging Face", "Download of her brain, voice, hearing or eyes"], "github.com": ["GitHub", "Check for a newer Athena"],
   "api.weather.gov": ["US National Weather Service", "Weather"], "api.open-meteo.com": ["Open-Meteo", "Weather"], "geocoding-api.open-meteo.com": ["Open-Meteo", "Finding a place"],
   "site.api.espn.com": ["ESPN", "Scores"], "query1.finance.yahoo.com": ["Yahoo Finance", "Stock prices"], "api.coingecko.com": ["CoinGecko", "Crypto prices"], "api.coinbase.com": ["Coinbase", "Crypto prices"],
-  "tiles.maps.eox.at": ["EOX maps", "Satellite pictures"], "noaa-gfs-bdp-pds.s3.amazonaws.com": ["NOAA", "Wind on the globe"], "services.swpc.noaa.gov": ["NOAA", "Space weather"],
+  "s3.us-west-2.amazonaws.com": ["Protomaps", "Download of a map"], "tiles.maps.eox.at": ["EOX maps", "Satellite pictures"], "noaa-gfs-bdp-pds.s3.amazonaws.com": ["NOAA", "Wind on the globe"], "services.swpc.noaa.gov": ["NOAA", "Space weather"],
   "earthquake.usgs.gov": ["US Geological Survey", "Earthquakes"], "eonet.gsfc.nasa.gov": ["NASA", "Natural events"], "www.gdacs.org": ["GDACS", "Disaster alerts"],
   "api.adsb.lol": ["adsb.lol", "Aircraft"], "celestrak.org": ["CelesTrak", "Satellites"], "www.cisa.gov": ["CISA", "Security alerts"],
   "news.un.org": ["UN News", "World news"], "feeds.bbci.co.uk": ["BBC News", "World news"], "www.aljazeera.com": ["Al Jazeera", "World news"], "en.wikipedia.org": ["Wikipedia", "Reading about a subject"],
@@ -85,7 +85,7 @@ const WORDS = ["q", "query", "name", "search", "term", "titles", "srsearch", "gs
 
 /** One line of the list: who, why, and any words of the owner's that went along. */
 export function describeVisit({ host, address, first, last, times }) {
-  const [site, why] = SITES[host] ?? (/(?:^|[.-])caldav\.|^calendar\.google\.com$|^outlook\.(?:live|office365|office)\.com$/.test(host) ? [host, "Your linked calendar"] : null) ?? [host.replace(/^www\./, ""), "A page she opened"];
+  const [site, why] = SITES[host] ?? (/(?:^|[.-])caldav\.|^calendar\.google\.com$|^outlook\.(?:live|office365|office)\.com$/.test(host) ? [host, "Your linked calendar"] : /^(?:imap|smtp|mail)\./.test(host) ? [host, "Your linked email"] : null) ?? [host.replace(/^www\./, ""), "A page she opened"];
   let words = "";
   try { const asked = new URL(address).searchParams; words = WORDS.map(key => asked.get(key)).find(Boolean) ?? ""; } catch { /* The address still shows. */ }
   return { site, why, words: words.trim().slice(0, 200), address, first, last, times };

@@ -505,6 +505,24 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 - Use: building and searching the index of that Wikipedia, and reading its file,
   in `apps/athena-aegis/src-tauri/src/encyclopedia.rs`.
 
+## MapLibre GL JS, Protomaps Basemaps and Noto Sans glyphs (Maps view)
+
+- Projects: https://github.com/maplibre/maplibre-gl-js (6.23.1, BSD-3-Clause),
+  https://github.com/protomaps/basemaps (5.7.2, BSD-3-Clause) and
+  https://github.com/protomaps/basemaps-assets: Noto Sans glyphs (SIL Open Font
+  License 1.1) and icons derived from Mapzen's tangrams/icons (MIT)
+- Use: unchanged files in `apps/athena-aegis/ui/vendor/streets/` draw the Maps view
+  (only the source-map comments were removed). The licenses are beside them.
+
+## OpenStreetMap (street maps on the device)
+
+- Data: (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright,
+  Open Database License 1.0, as built by Protomaps
+  (https://docs.protomaps.com/basemaps/downloads), which also uses Natural Earth
+  (public domain) and land cover derived from ESA WorldCover (CC BY 4.0)
+- Use: not included. The owner's own press downloads an area. The view shows the
+  credit whenever a map is on the screen.
+
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)
@@ -626,3 +644,11 @@ the licenses recorded in `athena/models.json`.
 - Licence: Mozilla Public License 2.0, in `apps/athena-aegis/ui/vendor/ical/LICENSE`
 - Use: reading and writing calendar files, repeats and time zones. The
   distributed `dist/ical.min.js`, unchanged. Its source is at the address above.
+
+## async-imap, lettre and mail-parser (email, MAIL-1)
+
+- Sources: https://github.com/async-email/async-imap (MIT or Apache-2.0),
+  https://github.com/lettre/lettre (MIT),
+  https://github.com/stalwartlabs/mail-parser (Apache-2.0 or MIT)
+- Use: Rust libraries compiled into the app for reading mail, sending it, and
+  taking a letter apart.

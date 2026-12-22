@@ -99,3 +99,4 @@
 }
 :root[data-reduced-motion] .cal-week {transition:none}
 @media (prefers-reduced-motion:reduce) {.cal-week {transition:none}}
+.cal-event>* {flex:none}
