@@ -4,16 +4,17 @@
  * runner says is true and nothing else.
  */
 import { JOB_LIMITS, jobProgress, jobStatus, reportDocument, reportFileName, reportMarkdown } from "./jobs.mjs";
+import { CHECKER, helperName } from "./job-team.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 
-const PART_WORDS = { waiting: "Waiting", searching: "Searching", reading: "Reading", writing: "Writing", done: "Done", failed: "Not answered" };
+const PART_WORDS = { waiting: "Waiting", searching: "Searching", reading: "Reading", ready: "Waiting to write", writing: "Writing", checking: `${CHECKER} is checking`, fixing: "Rewriting", done: "Done", failed: "Not answered" };
 
 export function createJobsView(root, host) {
   const $ = name => root.querySelector(`[data-jobs="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["form", "topic", "go", "status", "list", "body", "close"].map(name => [name, $(name)]));
-  let selected = null, drawn = "", rows = [], confirming = "";
+  let selected = null, drawn = "", rows = [], confirming = "", check = true;
   const runner = () => host.runner();
   const job = () => runner().jobs.find(each => each.id === selected);
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
@@ -59,7 +60,7 @@ export function createJobsView(root, host) {
           input.value = row[key]; input.maxLength = max; input.spellcheck = false; input.autocomplete = "off";
           if (key === "search") input.placeholder = "None: she uses what she already knows";
           input.addEventListener("input", () => { row[key] = input.value; problem.textContent = ""; });
-          field.append(make("span", "", label), input); fields.append(field);
+          field.append(make("span", "", key === "question" ? helperName(i) : label), input); if (key === "question") input.setAttribute("aria-label", `Question for ${helperName(i)}`); fields.append(field);
         }
         const drop = button("×", () => { rows.splice(i, 1); draw(Math.min(i, rows.length - 1)); }, "jobs-drop");
         drop.setAttribute("aria-label", `Remove question ${i + 1}`);
@@ -70,11 +71,15 @@ export function createJobsView(root, host) {
       if (focusAt >= 0) list.children[focusAt]?.querySelector("input").focus();
     };
     const add = button("Add a question", () => { rows.push({ question: "", search: "" }); draw(rows.length - 1); });
-    const start = web => { const refused = runner().approve(each.id, rows, { web }); if (refused) problem.textContent = refused; else { rows = []; render(); ui.body.focus(); } };
+    const start = web => { const refused = runner().approve(each.id, rows, { web, check }); if (refused) problem.textContent = refused; else { rows = []; render(); ui.body.focus(); } };
+    const second = make("label", "jobs-check"), tick = make("input");
+    tick.type = "checkbox"; tick.checked = check;
+    tick.addEventListener("change", () => { check = tick.checked; });
+    second.append(tick, make("span", "", `${CHECKER} checks every answer against the pages it came from. It takes longer and catches more mistakes.`));
     const actions = make("div", "pulse-actions");
     actions.append(button("Start", () => start(true), "jobs-main"), button("Start without the web", () => start(false)), add, button("Discard", () => { runner().remove(each.id); select(null); }));
-    box.append(make("h3", "", each.topic), make("p", "jobs-lead", "This is her plan. Change anything you like, then start it."), list, problem, actions,
-      make("p", "pulse-note", `Starting sends exactly these searches to DuckDuckGo, or to Wikipedia if it does not answer. She then opens up to ${JOB_LIMITS.pagesPerPart + 1} of the pages each search returns. Nothing else about you is sent.`));
+    box.append(make("h3", "", each.topic), make("p", "jobs-lead", "One helper for each question. Change anything you like, then send them out."), list, second, problem, actions,
+      make("p", "pulse-note", `Starting sends exactly these searches to DuckDuckGo, or to Wikipedia if it does not answer. Each helper then opens up to ${JOB_LIMITS.pagesPerPart + 1} of the pages their search returned. Nothing else about you is sent.`));
     draw(-1);
     return box;
   }
@@ -86,15 +91,18 @@ export function createJobsView(root, host) {
     box.append(line);
     if (!done && each.parts.length) { const bar = make("div", "jobs-bar"); bar.style.setProperty("--done", jobProgress(each).toFixed(3)); box.append(bar); }
     if (each.state === "running" || each.state === "planning") box.append(make("p", "pulse-note", each.state === "planning" ? "Nothing is sent anywhere until you approve the plan."
-      : "Keep chatting if you like. She stops for you and then picks this up again. She works while the app is open, and goes on where she left off next time."));
+      : "The helpers read side by side and take turns to write, because they share her one model. Keep chatting if you like: they stop for you and pick this up again. They work while the app is open, and go on from the last finished answer next time."));
     if (each.summary) { const short = make("div", "jobs-short"); short.append(make("h4", "", "The short answer"), written(each.summary)); box.append(short); }
     const parts = make("ol", "jobs-parts");
     for (const part of each.parts) {
       const item = make("li"); item.dataset.state = part.state;
-      const head = make("h4", "", part.question); head.append(make("small", "", PART_WORDS[part.state]));
-      item.append(head);
+      const head = make("h4", "", part.question), helper = make("p", "jobs-helper");
+      helper.append(make("strong", "", helperName(each.parts.indexOf(part))), make("small", "", part.state === "reading" && part.at ? `Reading ${part.at}` : PART_WORDS[part.state]));
+      item.append(helper, head);
       if (part.text) item.append(written(part.text));
       if (part.unmatched.length) item.append(make("p", "jobs-flag", `Not found in the pages she read: ${part.unmatched.join(", ")}. Check ${part.unmatched.length === 1 ? "this figure" : "these figures"}.`));
+      if (part.doubts.length) item.append(make("p", "jobs-flag", `${CHECKER} found no support in the sources for: ${part.doubts.map(words => `“${words.replace(/\s*\[[\d,\s]+\]/g, "")}”`).join(" ")}`));
+      else if (part.sent.length) item.append(make("p", "pulse-note", `${CHECKER} sent this back once. ${part.sent.length === 1 ? "One statement" : `${part.sent.length} statements`} had no support in the sources and ${part.sent.length === 1 ? "was" : "were"} corrected or taken out.`));
       if (part.note) item.append(make("p", "pulse-note", part.note));
       parts.append(item);
     }
@@ -123,7 +131,7 @@ export function createJobsView(root, host) {
         confirming = ""; runner().remove(each.id); select(null); say("Deleted.");
       }));
     }
-    (each.summary || done ? box.children[1] : box.lastChild).after(actions);
+    (box.querySelector(":scope > .pulse-note") ?? line).after(actions);
     return box;
   }
 
@@ -142,7 +150,7 @@ export function createJobsView(root, host) {
   }
   function empty() {
     const box = make("section", "jobs-sheet jobs-empty");
-    box.append(make("h3", "", "Give her something big"), make("p", "jobs-lead", "Name a topic. She plans the questions, you approve the searches, and she reads and writes until the report is done."));
+    box.append(make("h3", "", "Give her something big"), make("p", "jobs-lead", "Name a topic. She splits it between helpers, you approve the searches, and they read, write and check each other until the report is done."));
     const ideas = make("div", "pulse-actions");
     for (const idea of ["The best e-bikes for steep hills", "What a heat pump really costs to run", "Five days in Lisbon with kids"]) ideas.append(button(idea, () => { ui.topic.value = idea; ui.topic.focus(); }));
     box.append(ideas);

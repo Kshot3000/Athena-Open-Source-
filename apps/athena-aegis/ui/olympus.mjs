@@ -333,6 +333,7 @@ export function createOlympus(root, host) {
     }
     const { ref } = entity;
     if (ref.kind === "file") { await readFile(entity, turn); return; }
+    if (ref.kind === "helper") { clearSelection(); syncSelection(); draw(); host.openJob(ref.job); return; }
     if (ref.kind === "session" || ref.kind === "app") {
       const refusal = host.blocked(ref);
       if (refusal) { showCard(entity, refusal); return; }

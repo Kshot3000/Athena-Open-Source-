@@ -46,6 +46,8 @@ function scriptedNative() {
         await new Promise((done, fail) => { rig.stop = fail; if (rig.hold?.(text)) rig.go = done; else setTimeout(done, 60); });
         if (text.startsWith("I want a report")) return { content: "How far do they go on real hills? | e-bike hill range test\nWhat do good ones cost? | e-bike hill climbing price\nWhat wears out or fails first? | e-bike hills problems owners\nAre they legal on bike paths? | e-bike path rules" };
         if (text.startsWith("These are the findings")) return { content: "For steep hills, buy a mid-drive bike: they went 38 to 52 miles on a hard loop where hub motors stopped at 27 [1, 2]. Expect to pay from $1,899 [3], and budget for brake pads about every 700 miles [2]. Still open: how they hold up after a second winter." };
+        if (text.startsWith("You check")) return { content: text.includes("What wears") && !text.includes("about 700 miles [2], and one") ? "all supported" : text.includes("What wears") ? "On long descents pads lasted about 700 miles [2], and one tester measured 41 Nm less torque once the motor was hot [1]." : "all supported" };
+        if (text.startsWith("This is one part") && text.includes("A checker found")) return { content: "Riders mostly report worn brake pads. On long descents pads lasted about 700 miles [2], and one tester measured 41 Nm less torque [1]." };
         if (text.startsWith("This is one part")) return { content: notes[["How far", "What do good", "What wears"].findIndex(q => text.includes(`Question: ${q}`))] };
         return { content: "Tomorrow looks clear, so yes." };
       } finally { rig.busy = false; }
@@ -93,6 +95,13 @@ async function run(label, options) {
   await press("Start");
   await page.waitForFunction(() => rig.asked.at(-1).includes("Question: What do good"));
   await shot("working");
+  assert.match(await page.textContent(".jobs-parts"), /ClioDone.*UraniaWriting.*ThaliaWaiting to write/s);
+  await press("Close long jobs");
+  assert.deepEqual(await page.locator('.oly-orb[data-type="helper"] .oly-name').allTextContents(), ["Clio", "Urania", "Thalia", "Themis"]);
+  assert.match(await page.textContent("#oly-presence"), /team is working/);
+  await shot("team");
+  await page.locator('.oly-orb[data-type="helper"]').nth(1).dispatchEvent("click");
+  await page.waitForSelector("#jobs[open]");
   await press("Close long jobs");
   await page.evaluate(() => { rig.hold = null; });
   await say("Should I ride to work tomorrow?");
@@ -104,6 +113,7 @@ async function run(label, options) {
   assert.deepEqual(await page.evaluate(() => rig.web.filter(url => url.includes("duckduckgo")).map(url => new URL(url).searchParams.get("q"))),
     ["e-bike hill range test", "e-bike hill climbing price", "e-bike hills problems owners"], "exactly the approved searches, once each");
   assert.equal(await page.evaluate(() => rig.web.filter(url => !/duckduckgo|cycletest|rideforum|prices/.test(url)).length), 0);
+  assert.equal(await page.locator('.oly-orb[data-type="helper"]').count(), 0, "the team goes home");
   await shot("told");
   await page.getByRole("button", { name: "Open the report" }).last().click();
   await page.waitForSelector("#jobs[open] .jobs-short");
@@ -114,6 +124,7 @@ async function run(label, options) {
   await page.waitForSelector(".jobs-short");
   const report = await page.textContent(".jobs-body");
   assert.match(report, /mid-drive bike/); assert.match(report, /Not found in the pages she read: 41/); assert.match(report, /prices\.example, search preview only/);
+  assert.match(report, /Themis sent this back once/);
   await shot("report");
   await page.locator(".jobs-short .pulse-cite").first().click();
   assert.equal(await page.evaluate(() => document.activeElement.dataset.source), "1");
