@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="./molecule.css">
 <link rel="stylesheet" href="./music.css">
 <link rel="stylesheet" href="./graph.css">
+<link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./olympus.css">
 </head>
@@ -152,6 +153,7 @@
       <button type="button" id="nav-molecules" class="sidebar-link" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span> Molecules</button>
       <button type="button" id="nav-music" class="sidebar-link" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> Music</button>
       <button type="button" id="nav-graphs" class="sidebar-link" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span> Graphs</button>
+      <button type="button" id="nav-chess" class="sidebar-link" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span> Chess</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -415,6 +417,32 @@
   <footer class="pulse-foot">
     <div class="pulse-tools" role="group" aria-label="How much is shown"><button type="button" data-graph="wider">Wider</button><button type="button" data-graph="closer">Closer</button><button type="button" data-graph="reset">Reset</button></div>
     <div class="pulse-tools"><button type="button" data-graph="browse" aria-pressed="false">Examples</button><button type="button" data-graph="tour">Talk me through it</button></div>
+  </footer>
+</dialog>
+
+<dialog id="chess" class="pulse chess" aria-labelledby="chess-title">
+  <canvas data-chess="canvas" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="chess-title" tabindex="-1" autofocus>Chess</h2>
+    <form class="pulse-form" data-chess="form">
+      <label class="sr-only" for="chess-say">Type a move</label>
+      <input id="chess-say" data-chess="say" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Tap a piece, or type: knight to f3">
+      <button type="submit">Move</button>
+    </form>
+    <button type="button" class="pulse-close" data-chess="close" aria-label="Close chess">×</button>
+  </header>
+  <section class="pulse-panel pulse-info" aria-label="The game">
+    <h3 data-chess="status" role="status"></h3>
+    <div class="chess-words"><img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320"><p data-chess="words" aria-live="polite"></p></div>
+    <ul class="chess-facts" data-chess="facts"></ul>
+    <ol class="chess-moves" data-chess="moves" aria-label="Moves so far" tabindex="0"></ol>
+    <div class="chess-set"><label>Strength<select data-chess="strength"></select></label><div class="chess-pick"><span>You play</span><div class="chess-side" data-chess="side" role="group" aria-label="Your colour. Changing it starts a new game."></div></div></div>
+    <p class="pulse-note">Her moves come from a chess engine on this device, not from the language model.</p>
+    <div class="pulse-actions"><button type="button" data-chess="ask">Talk about this game</button></div>
+  </section>
+  <div class="pulse-panel chess-promote" data-chess="promote" role="group" aria-label="Choose a piece" hidden></div>
+  <footer class="pulse-foot">
+    <div class="pulse-tools"><button type="button" data-chess="hint">Hint</button><button type="button" data-chess="back">Take back</button><button type="button" data-chess="fresh">New game</button><button type="button" data-chess="above" aria-pressed="false">From above</button></div>
   </footer>
 </dialog>
 
