@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { OLYMPUS_CONTRACT, OLYMPUS_TYPE_IDS, filterOlympus, frontYaw, gateOlympusOpen, olympusCounts, olympusEntities,
-  olympusLinks, olympusOrbits, projectOrbit } from "../ui/olympus-entities.mjs";
+  olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "../ui/olympus-entities.mjs";
 import { permissionIdFor } from "../ui/agent-tools.mjs";
 import { availableTools } from "../ui/tool-library.mjs";
 
@@ -117,4 +117,13 @@ test("the view ships without samples, and its art is local and script-free", () 
   const page = read("../ui/index.html");
   assert.match(page, /<main id="olympus" class="olympus"/);
   assert.doesNotMatch(page, /id="(oly-close|nav-constellation|obelisk|open-obelisk)"/);
+});
+
+test("a team at work comes first, opens its job, and Themis has her own mark", () => {
+  const helpers = [{ key: "j/0", name: "Clio", detail: "Reading a.example: How far?", job: "j" }, { key: "j/check", name: "Themis", detail: "Checks", job: "j", checks: true }];
+  const { entities } = olympusEntities({ helpers, notes: [{ text: "Prefers tea" }] });
+  assert.deepEqual(entities.map(entity => entity.id), ["helper:j/0", "helper:j/check", "memory:note/Prefers tea"]);
+  assert.equal(gate(entities[0], entities).decision, "allow");
+  assert.equal(gate(entities[0], []).decision, "deny");
+  assert.deepEqual(entities.slice(0, 2).map(olympusMark), ["", "checker"]);
 });

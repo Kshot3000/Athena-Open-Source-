@@ -37,7 +37,7 @@ export function teamOf(job) {
   }));
   if (job.check && job.web) {
     const at = job.parts.findIndex(part => part.state === "checking");
-    team.push({ key: `${job.id}/check`, name: CHECKER, job: job.id, active: at >= 0, detail: at >= 0 ? `Checking ${helperName(at)}'s answer against its sources` : "Checks every answer against its sources" });
+    team.push({ key: `${job.id}/check`, name: CHECKER, job: job.id, checks: true, active: at >= 0, detail: at >= 0 ? `Checking ${helperName(at)}'s answer against its sources` : "Checks every answer against its sources" });
   }
   return team;
 }

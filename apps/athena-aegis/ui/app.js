@@ -61,6 +61,7 @@ import { createSolarSystem } from "./solar-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
+import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
 
@@ -1943,7 +1944,7 @@ const jobRunner=createJobRunner({
   // Bytes of reading she has room for beside the question and her prompt.
   room:()=>Math.min(9000,Math.max(3000,(historyTokenBudget(state.model.context_tokens)-250)*3)),
   save:jobs=>{if(!saveJobs(jobs))info("This device would not save the long job. It lasts until the app closes.");},
-  changed:()=>jobsView.render(),
+  changed:()=>{jobsView.render();olympus.refresh();olympus.sync();},
   finished:async job=>{
     // Never into the middle of an answer or an edit.
     while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
@@ -1986,7 +1987,7 @@ function handleJobRequest(request,content,t,options={}){
     else{
       const made=jobsView.begin(topic);
       if(made.ok)jobsView.open(made.job.id);
-      reply=made.ok?`I'm drawing up a plan for ${topic}. Check it in Long jobs and press Start. I send nothing until you do.`:made.reason;
+      reply=made.ok?`I'm drawing up a plan for ${topic}, with a helper for each question. Check it in Long jobs and press Start. Nothing is sent until you do.`:made.reason;
     }
   }
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
@@ -2731,7 +2732,7 @@ const olympus=createOlympus($("olympus"),{
     approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
     voiceIn:talking()?state.voiceIn:"off",
     step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
-    model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+    model:state.model,loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
@@ -2747,7 +2748,7 @@ const olympus=createOlympus($("olympus"),{
   permissions:()=>state.toolPermissions,
   playVerdict:()=>{if(state.voice.autoSpeak)playClip("aegisBlocked");},
   sources:()=>({
-    folders:state.shared,threads:state.threads,permissions:state.toolPermissions,
+    folders:state.shared,threads:state.threads,permissions:state.toolPermissions,helpers:teamOf(jobRunner.working),
     tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
     apps:READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden),
     notes:state.memory,
@@ -2759,7 +2760,7 @@ const olympus=createOlympus($("olympus"),{
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
-  openApp:app=>openAppTarget(app.target),
+  openApp:app=>openAppTarget(app.target),openJob:id=>jobsView.open(id),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
   openPhoto:(file,approved)=>photos.open(file,approved),attachDocument,
   openTool:tool=>tool.task?startTaughtTask(tool.task):answering()?"Stop the current answer before opening a tool.":showManual(tool)?"":"A tool is still running.",

@@ -31,12 +31,14 @@
 .jobs-words>* {margin:0 0 10px}
 .jobs-words>:last-child {margin-bottom:0}
 .jobs-parts {list-style:none;margin:30px 0 0;padding:0;display:grid;gap:30px}
-.jobs-parts h4 small {margin-left:12px;font-size:12px;font-weight:600;color:#8fabbd;white-space:nowrap}
-.jobs-parts li:is([data-state=searching],[data-state=reading],[data-state=writing]) h4 small {color:var(--energy)}
-.jobs-parts li:is([data-state=searching],[data-state=reading],[data-state=writing]) h4 small::before {content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--energy);animation:pulse-wait 1.1s ease-in-out infinite;animation-play-state:var(--motion-play)}
+.jobs-helper {display:flex;align-items:baseline;gap:10px;margin:0 0 4px;font-size:13px;color:#8fabbd}
+.jobs-helper strong {color:#f7dda4;font:500 15px/1.3 "Cinzel",Georgia,serif}
+.jobs-helper small {font-size:13px;overflow-wrap:anywhere}
+.jobs-parts li:is([data-state=searching],[data-state=reading],[data-state=writing],[data-state=checking],[data-state=fixing]) .jobs-helper small {color:var(--energy)}
+.jobs-parts li:is([data-state=searching],[data-state=reading],[data-state=writing],[data-state=checking],[data-state=fixing]) .jobs-helper small::before {content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--energy);animation:pulse-wait 1.1s ease-in-out infinite;animation-play-state:var(--motion-play)}
 .jobs-parts li[data-state=waiting] h4 {color:#a9c0cf;font-weight:500}
-.jobs-parts li[data-state=done] h4 small {display:none}
-.jobs-parts li[data-state=failed] h4 small,.jobs-flag {color:#ffd7a0}
+.jobs-parts li[data-state=done] .jobs-helper small {display:none}
+.jobs-parts li[data-state=failed] .jobs-helper small,.jobs-flag {color:#ffd7a0}
 .jobs-flag {margin:10px 0 0;font-size:14px;line-height:1.5}
 .jobs-parts+h4 {margin-top:36px}
 .jobs-sources {margin:12px 0 0;padding:0 0 0 30px;display:grid;gap:4px;font-size:14px}
@@ -55,6 +57,9 @@
 .jobs-plan input::placeholder {color:#8fa3b1}
 .jobs-plan input:focus-visible {outline:2px solid var(--energy);outline-offset:1px}
 .jobs .jobs-drop {padding:0;font-size:20px;font-weight:400;background:none;border-color:transparent}
+.jobs-check {display:flex;align-items:center;gap:12px;min-height:44px;margin-top:16px;font-size:15px;line-height:1.45;color:#c3d5e0;cursor:pointer}
+.jobs-check input {flex:none;width:22px;height:22px;accent-color:var(--energy)}
+.jobs .jobs-question span {color:#f7dda4}
 .jobs-problem {margin:12px 0 0;color:#ffd7a0;font-size:14px}
 .jobs-problem:empty {display:none}
 .jobs-empty {padding-top:12vh}
