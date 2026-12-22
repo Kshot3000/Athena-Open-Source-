@@ -149,6 +149,16 @@ calendar | cancel my dentist appointment
 calendar | open my calendar
 chat | what do I have to do to renew a passport
 chat | who invented the calendar
+mail | any new emails?
+mail | check my email
+mail | what does the email from Sam say?
+mail | summarize my unread emails
+mail | write an email to my landlord about the broken heater
+mail | reply to the email from Sam and say yes
+mail | search my email for flight tickets
+mail | did Sam email me back?
+chat | how do I write a good email
+chat | who invented email
 reminder | remind me to call mom at 5
 reminder | Remind me to take out the trash tonight
 reminder | set a reminder for 3pm to check the oven
@@ -198,7 +208,7 @@ chat | thank you
 quick | tell me a joke
 chat | I'm feeling down today
 chat | write a birthday message for my dad
-chat | write an email to my boss asking for Friday off
+chat/mail | write an email to my boss asking for Friday off
 chat | what's a good name for a black cat
 chat | give me three dinner ideas with chicken
 chat | how do I boil an egg
