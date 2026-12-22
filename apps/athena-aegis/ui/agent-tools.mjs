@@ -75,9 +75,9 @@ const TOOLS = Object.freeze({
   write_file: Object.freeze({ toolId: "file-write", command: "tool_file_write", args: Object.freeze(["path", "content"]), required: Object.freeze(["path", "content"]) }),
   web_fetch: Object.freeze({ toolId: "web-fetch", command: "tool_web_fetch", args: Object.freeze(["url"]), required: Object.freeze(["url"]) }),
   get_weather: Object.freeze({ toolId: "weather", command: "tool_get_weather", args: Object.freeze(["place", "latitude", "longitude"]), required: Object.freeze(["place", "latitude", "longitude"]) }),
+  show_on_globe: Object.freeze({ toolId: "web-fetch", command: "world_show", args: Object.freeze(["what"]), required: Object.freeze(["what"]) }),
   // Runs in the app, not natively: runAgentTool hands it to the caller's showView.
   show_view: Object.freeze({ toolId: "show-view", command: "show_view", args: Object.freeze(["view", "subject"]), required: Object.freeze(["view"]) }),
-  show_on_globe: Object.freeze({ toolId: "web-fetch", command: "world_show", args: Object.freeze(["what"]), required: Object.freeze(["what"]) }),
 });
 export const AGENT_TOOL_NAMES = Object.freeze(Object.keys(TOOLS));
 /** The permission id that governs a runner, or undefined for an unknown one. */
