@@ -39,6 +39,7 @@ mod agent_tools;
 mod tool_runner;
 mod world_feeds;
 mod research_feed;
+mod now_feeds;
 mod note_screen;
 mod persona;
 mod context_plan;
@@ -1853,6 +1854,13 @@ async fn research_feed(source: String, topic: String) -> Result<research_feed::F
     research_feed::collect(&source, &topic).await
 }
 
+/// LIVE-NOW-1: one approved lookup; never a renderer-chosen URL
+/// (now_feeds.rs builds every request).
+#[tauri::command]
+async fn now_feed(kind: String, query: String, latitude: Option<f64>, longitude: Option<f64>) -> Result<world_feeds::FeedOutput, String> {
+    now_feeds::read(&kind, &query, latitude, longitude).await
+}
+
 #[tauri::command]
 fn tool_shell(command: String) -> Result<tool_runner::RunnerOutput, String> {
     tool_runner::shell(&command)
@@ -2028,7 +2036,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_search_files, tool_read_recording,
-            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, tool_shell, research_feed, stop_qwen, local_diagnostics,
+            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, tool_shell, research_feed, now_feed, stop_qwen, local_diagnostics,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,

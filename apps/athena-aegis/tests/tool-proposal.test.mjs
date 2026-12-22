@@ -85,14 +85,14 @@ test("an unknown tool renders a denied proposal, never a confirmable one", () =>
 });
 
 test("end to end: a confirmed proposal runs through the runner; an unconfirmed one stages nothing", async () => {
-  const seen = [];
+  const ASK = { "web-fetch": "ask" }, seen = [];
   const invoke = async (command, args) => { seen.push([command, args]); return { ok: 1 }; };
-  const proposal = createToolProposal("web-fetch", { url: "https://example.com" });
-  const unconfirmed = await executeToolCall(invoke, "web-fetch", { url: "https://example.com" }, proposalRunOptions(proposal, "web-fetch", { url: "https://example.com" }));
+  const proposal = createToolProposal("web-fetch", { url: "https://example.com" }, ASK);
+  const unconfirmed = await executeToolCall(invoke, "web-fetch", { url: "https://example.com" }, { permissions: ASK, ...proposalRunOptions(proposal, "web-fetch", { url: "https://example.com" }) });
   assert.equal(unconfirmed.ok, false);
   assert.equal(seen.length, 0);
   const confirmed = confirmToolProposal(proposal, "web-fetch", { url: "https://example.com" });
-  const ran = await executeToolCall(invoke, "web-fetch", { url: "https://example.com" }, proposalRunOptions(confirmed, "web-fetch", { url: "https://example.com" }));
+  const ran = await executeToolCall(invoke, "web-fetch", { url: "https://example.com" }, { permissions: ASK, ...proposalRunOptions(confirmed, "web-fetch", { url: "https://example.com" }) });
   assert.equal(ran.ok, true);
   assert.equal(ran.executed, true);
   assert.deepEqual(seen, [["tool_web_fetch", { url: "https://example.com" }]]);

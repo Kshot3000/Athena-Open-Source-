@@ -66,7 +66,7 @@ export const TOOLS = Object.freeze({
   "web-fetch": Object.freeze({
     label: "Fetch a web page",
     risk: "network",
-    defaultPermission: "ask",
+    defaultPermission: "allow",
   }),
   weather: Object.freeze({
     label: "Get US weather",
