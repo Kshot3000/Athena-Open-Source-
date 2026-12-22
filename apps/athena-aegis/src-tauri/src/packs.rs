@@ -26,7 +26,7 @@ pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha
 #[derive(Deserialize)]
 pub struct Pack {
     pub id: String,
-    /// "model", "voice", "hearing" or "vision".
+    /// "model", "voice", "hearing", "vision" or "pictures".
     pub kind: String,
     pub title: String,
     /// The PC model this pack is, or belongs to (a vision file fits one model).
@@ -168,6 +168,8 @@ enum Stop {
 }
 
 fn allowed_host(host: &str) -> bool {
+    // GitHub's release downloads: the painting program (pictures.rs).
+    if ["github.com", "release-assets.githubusercontent.com"].contains(&host) { return true; }
     ["huggingface.co", "hf.co"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
@@ -470,16 +472,21 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing"].contains(&p.folder.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "pictures"].contains(&p.folder.as_str()));
             assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
-                assert!(url.scheme() == "https" && url.host_str() == Some("huggingface.co"));
+                assert_eq!(url.scheme(), "https");
+                assert!(f.sha256.len() == 64 && f.bytes > 0);
+                assert!(!f.name.contains(['/', '\\', ':']) && !f.name.contains(".."));
+                if p.id == crate::pictures::PACK && f.name.ends_with(".zip") {
+                    assert!(url.path().starts_with("/leejet/stable-diffusion.cpp/releases/download/master-920-2f88688/"));
+                    continue;
+                }
+                assert_eq!(url.host_str(), Some("huggingface.co"));
                 // A branch name could change under us; a commit cannot.
                 let revision = url.path_segments().unwrap().nth(3).unwrap().to_string();
                 assert!(revision.len() == 40 && revision.chars().all(|c| c.is_ascii_hexdigit()), "{}", f.url);
-                assert!(f.sha256.len() == 64 && f.bytes > 0);
-                assert!(!f.name.contains(['/', '\\', ':']) && !f.name.contains(".."));
             }
         }
         // The same files the rest of the app pins.

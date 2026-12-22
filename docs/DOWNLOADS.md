@@ -10,6 +10,7 @@ an app update never downloads them again.
 | Athena's voice (Kokoro) | 366 MB | `voice/kokoro/` |
 | Hearing (Whisper base.en) | 161 MB | `voice/hearing/` |
 | Seeing photos, with Qwen3.5 4B | 672 MB | `models/` |
+| Painting pictures: the painter program, FLUX.2 klein, its reader and finisher | 5.2 GB | `pictures/` |
 | Qwen3.8 27B | 16.6 GB | `models/` |
 | Qwen4 35B-A3B, two files | 35.2 GB | `models/` |
 
@@ -21,7 +22,9 @@ The first three are what a new installation needs. The folder on Windows is
 - **The list is compiled in.** `src-tauri/packs.json` holds the address, size
   and SHA-256 of every file. The screen can only name a pack by its id.
 - **Addresses are pinned to a commit** on Hugging Face, never to a branch.
-  HTTPS only, and a redirect may only go to Hugging Face's own hosts.
+  HTTPS only, and a redirect may only go to Hugging Face's own hosts. The one
+  exception is the painter program, from its release on GitHub; its hash is
+  checked again before it is unpacked.
 - **A file gets its real name only after its size and hash match.** Until then
   it is `<name>.part`. A wrong file is deleted, never used.
 - **It resumes** after a pause, a dropped connection or a restart.

@@ -2376,6 +2376,22 @@ async function saveMadeFile(name,bytes){
   setTimeout(()=>URL.revokeObjectURL(link.href),10000);
   return name;
 }
+// MAKE-2: pictures are painted by a program of their own (pictures.rs), so
+// she can go on talking meanwhile. They stay in the app's own data folder.
+const PICTURE_PACK="pictures-flux2-klein";
+const picturePart={ready:false};
+const pictures={
+  offered:()=>nativeAvailable()&&platform==="windows",
+  missing:()=>!pictures.offered()?"Painting works in Athena on a Windows PC.":picturePart.ready?"":"She needs her paints first: Painting pictures under Downloads, 5.2 GB, once.",
+  get(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});},
+  make(request,seen){
+    const onProgress=new globalThis.__TAURI__.core.Channel();onProgress.onmessage=seen;
+    return globalThis.__TAURI__.core.invoke("make_picture",{request,onProgress});
+  },
+  read:async id=>new Uint8Array(await globalThis.__TAURI__.core.invoke("read_picture",{id})),
+  remove:id=>globalThis.__TAURI__.core.invoke("remove_picture",{id}),
+  stop(){if(pictures.offered())void globalThis.__TAURI__.core.invoke("stop_picture").catch(()=>{});},
+};
 // "Make slides about X" is planned and written in the Studio.
 const studio=createStudio($("studio"),{
   storage:deviceStorage,ask:askAside,stopAsking:stopAside,
@@ -2390,7 +2406,7 @@ const studio=createStudio($("studio"),{
   },
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  copy:copyText,save:saveMadeFile,
+  copy:copyText,save:saveMadeFile,pictures,
 });
 $("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
 function handleStudioRequest(request,content,t,options={}){
@@ -2398,14 +2414,16 @@ function handleStudioRequest(request,content,t,options={}){
   if(request.brief&&studio.busy){info("She is still writing the last one in the Studio.");studio.open();return true;}
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"studio"},made=studio.open(request);
   const name=STUDIO_KINDS[request.kind]?.name.toLowerCase();
-  message.content=made?`I'm making your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
+  const picture=request.kind==="picture";
+  message.content=picture&&request.brief&&!studio.busy?studio.status:made?`I'm ${picture?"painting":"making"} your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   const work=studio.work;
   void made?.then(done=>{
-    message.content=done?`I made “${work.title}”. It is in the Studio, where you can change it and save it as a ${STUDIO_KINDS[work.kind].file} file.`
+    message.content=done?picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as a ${STUDIO_KINDS[work.kind].file} file.`
+      :picture?`Your picture is not painted. ${studio.status}`
       :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
   });
@@ -3326,9 +3344,11 @@ const packApi=createPacks();
 if(packApi.available&&platform==="windows"){
   const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
     if(pack.kind==="voice"||pack.kind==="hearing")readVoiceParts();
+    if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     // PHOTO-SEE-1: the model takes its photo file when it starts.
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision)void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
   }});
   void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
+  void packApi.list().then(list=>{picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
 }

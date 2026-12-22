@@ -4,7 +4,8 @@
  * words, have a piece rewritten, present it and save a real file.
  */
 import { KINDS, LAYOUTS, LIMITS, fileName, loadWorks, newPiece, parseStudioRequest, piecePrompt, pieceText, planPrompt, readPlan, readSection, readSheet, readSlide, saveWorks, sheetCells, sheetPrompt, workMarkdown } from "./studio-source.mjs";
-import { FONTS, PAGE, THEMES, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
+import { SHAPES, PICTURE_LIMITS, PICTURE_REFUSED, picturePrompt, pictureRefused, pictureTitle, pngUrl, progressWords, readDescription, shapeIn, slideWish, tookWords } from "./picture-source.mjs";
+import { FONTS, PAGE, THEMES, canHoldPicture, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
 import { makeFile, ready } from "./studio-files.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
@@ -15,12 +16,52 @@ export function createStudio(root, host) {
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries([...root.querySelectorAll("[data-studio]")].map(node => [node.dataset.studio, node]));
   const sources = new Map();
-  let works = loadWorks(host.storage()), work = null, at = 0, job = 0, busy = false, status = "", showing = false, talk = 0, talking = false, saving = false;
+  let works = loadWorks(host.storage()), work = null, at = 0, job = 0, busy = false, status = "", showing = false, talk = 0, talking = false, saving = false, large = false;
 
   const keep = () => { if (!saveWorks(works, host.storage())) say("This device would not keep your work. Save it as a file before closing.", "error"); };
   function say(text, kind = "") { status = text; ui.status.textContent = text; ui.status.dataset.tone = kind; }
   const pieces = () => work?.kind === "slides" ? work.pieces.length + 1 : work?.pieces.length ?? 0;
   const current = () => work && (work.kind === "slides" ? work.pieces[at - 1] : work.pieces[at]);
+
+  // ── Pictures ────────────────────────────────────────────────
+  const seen = new Map();
+  /** An image element that fills in once this device has read the picture. */
+  function pictureNode(id, words = "") {
+    const node = make("img", "studio-picture"); node.alt = words; node.draggable = false;
+    if (!seen.has(id)) seen.set(id, host.pictures.read(id).then(pngUrl));
+    seen.get(id).then(url => { node.src = url; }, () => { seen.delete(id); node.replaceWith(make("p", "studio-lost", "This picture is no longer on this device.")); });
+    return node;
+  }
+  /** Files nothing shows any more are deleted with the last thing that used them. */
+  function letGo(ids) {
+    const used = new Set(works.flatMap(w => w.pieces.flatMap(p => [p.id, p.picture])));
+    for (const id of ids) if (id && !used.has(id)) { seen.delete(id); void host.pictures.remove(id).catch(() => {}); }
+  }
+  const idsOf = w => w.pieces.flatMap(p => [p.id, p.picture]);
+  let watching = 0;
+  /** Paints one picture and shows it taking shape. Null when it was stopped. */
+  async function paint(request, mine) {
+    say(progressWords());
+    const made = await host.pictures.make({ large, seed: crypto.getRandomValues(new Uint32Array(1))[0], ...request }, event => {
+      if (mine !== job) return;
+      say(progressWords(event));
+      if (!event.step) return;
+      const turn = ++watching;
+      host.pictures.read(null).then(bytes => createImageBitmap(new Blob([bytes])).then(image => {
+        const face = ui.stage.querySelector("canvas.studio-forming");
+        if (turn === watching && mine === job && face) { face.width = image.width; face.height = image.height; face.getContext("2d").drawImage(image, 0, 0); face.dataset.on = ""; }
+      })).catch(() => {}); // A half-written preview is simply skipped.
+    });
+    if (mine !== job) { letGo([made.id]); return null; }
+    return made;
+  }
+  function drawPicture() {
+    const main = make("div", "studio-canvas"), piece = work.pieces[at];
+    if (piece.state === "done") { main.append(pictureNode(piece.id, piece.words)); return main; }
+    const face = make("canvas", "studio-forming"); face.setAttribute("aria-hidden", "true"); main.dataset.shape = piece.shape;
+    main.append(face); if (piece.state !== "writing") main.append(waiting(piece)); else main.append(make("i", "studio-brush"));
+    return main;
+  }
 
   // ── Drawing ─────────────────────────────────────────────────
   const inch = n => `${(n / PAGE.w * 100).toFixed(3)}%`, tall = n => `${(n / PAGE.h * 100).toFixed(3)}%`, unit = n => `${(n / PAGE.w * 100).toFixed(4)}cqw`;
@@ -35,6 +76,10 @@ export function createStudio(root, host) {
     const piece = index ? work.pieces[index - 1] : null, { bg, boxes } = index ? pieceSlide(work, index - 1) : titleSlide(work);
     const slide = make("div", "studio-slide"); slide.style.background = `#${bg}`;
     for (const b of boxes) {
+      if (b.t === "image") {
+        const frame = make("div", "studio-frame"); frame.append(pictureNode(b.id, `Picture for ${piece.heading}`));
+        Object.assign(frame.style, { left: inch(b.x), top: tall(b.y), width: inch(b.w), height: tall(b.h) }); slide.append(frame); continue;
+      }
       const node = make("div", `studio-${b.t}`);
       Object.assign(node.style, { left: inch(b.x), top: tall(b.y), width: inch(b.w), height: tall(b.h) });
       if (b.t === "text") {
@@ -115,7 +160,11 @@ export function createStudio(root, host) {
     if (!work) { ui.foot.hidden = true; return; }
     ui.foot.hidden = false;
     at = Math.min(at, Math.max(0, pieces() - 1));
-    if (work.kind === "slides") {
+    if (work.kind === "picture") {
+      const strip = make("div", "studio-strip"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Versions");
+      if (work.pieces.length > 1) work.pieces.forEach((p, i) => { const thumb = button("", () => pick(i)); thumb.setAttribute("aria-label", `Version ${i + 1}`); thumb.setAttribute("aria-pressed", String(i === at)); thumb.append(p.state === "done" ? pictureNode(p.id) : make("span", "studio-soon")); strip.append(thumb); });
+      ui.stage.replaceChildren(drawPicture(), strip); strip.children[at]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    } else if (work.kind === "slides") {
       const strip = make("div", "studio-strip"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Slides");
       if (!showing) for (let i = 0; i < pieces(); i++) { const thumb = button("", () => pick(i)); thumb.setAttribute("aria-label", `Slide ${i + 1}, ${i ? work.pieces[i - 1].heading : work.title}`); thumb.setAttribute("aria-pressed", String(i === at)); const face = drawSlide(i); face.setAttribute("aria-hidden", "true"); thumb.append(face); strip.append(thumb); }
       const main = make("div", "studio-main"); main.append(drawSlide(at, { edit: !busy && !showing }));
@@ -130,7 +179,27 @@ export function createStudio(root, host) {
     at = i;
     if (whole) render(); else { for (const part of ui.stage.querySelectorAll("section")) part.toggleAttribute("data-on", Number(part.dataset.at) === i); renderSide(); }
   }
+  function pictureSide(piece) {
+    const parts = [], field = (label, value, rows, more) => { const box = make("textarea"); box.rows = rows; box.value = value; box.setAttribute("aria-label", label); box.disabled = busy; box.addEventListener("keydown", e => e.stopPropagation()); Object.assign(box, more); return box; };
+    if (piece.state === "done") {
+      const change = field("How to change this picture", "", 2, { maxLength: 300, placeholder: "Make it night, add a boat…" });
+      const go = button("Change it", () => { const words = change.value.trim(); if (words) void version({ change: words, from: piece.id, shape: piece.shape, words }); }, "studio-gold"); go.disabled = busy;
+      change.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); go.click(); } });
+      parts.push(make("h3", "", "Change this picture"), wrapped("studio-change", change, go));
+    }
+    const words = field("What the painter was told", piece.words ?? "", 7, { maxLength: PICTURE_LIMITS.words, placeholder: work.brief });
+    const shape = make("select"); shape.setAttribute("aria-label", "Shape"); shape.disabled = busy; for (const [id, name] of Object.entries(SHAPES)) { const o = make("option", "", name); o.value = id; shape.append(o); } shape.value = piece.shape;
+    const size = make("select"); size.setAttribute("aria-label", "Size"); size.disabled = busy; for (const [id, name] of [["", "Quick"], ["1", "Large, slower"]]) { const o = make("option", "", name); o.value = id; size.append(o); } size.value = large ? "1" : ""; size.addEventListener("change", () => { large = !!size.value; });
+    const again = button(piece.state === "done" ? "Paint a new one" : "Paint it", () => void version({ words: words.value.trim(), shape: shape.value })); again.disabled = busy || work.pieces.length >= PICTURE_LIMITS.versions && piece.state === "done";
+    const row = (label, node) => { const r = make("label", "studio-row", label); r.append(node); return r; };
+    parts.push(make("h3", "", "What it shows"), words, row("Shape", shape), row("Size", size), wrapped("pulse-actions", again));
+    if (work.pieces.length > 1 && !busy) again.after(button("Remove this one", () => { const [gone] = work.pieces.splice(at, 1); keep(); letGo([gone.id]); render(); }));
+    parts.push(make("p", "pulse-note", `${piece.seconds ? `Painted on this device in ${tookWords(piece.seconds)}. ` : ""}Hands, faces and lettering often come out wrong. The saved file keeps a note of these words and that a program painted it.`));
+    return parts;
+  }
+  const wrapped = (className, ...nodes) => { const box = make("div", className); box.append(...nodes); return box; };
   function renderSide() {
+    if (work.kind === "picture") { ui.side.replaceChildren(...pictureSide(work.pieces[at])); return; }
     const piece = current(), one = KINDS[work.kind].one, parts = [];
     if (work.kind === "slides") {
       const looks = make("div", "studio-themes"); looks.setAttribute("role", "group"); looks.setAttribute("aria-label", "Look");
@@ -150,13 +219,18 @@ export function createStudio(root, host) {
         for (const id of LAYOUTS) { const o = make("option", "", LAYOUT_NAMES[id]); o.value = id; layout.append(o); } layout.value = piece.layout;
         layout.addEventListener("change", () => { const old = piece.layout; piece.layout = layout.value; void rewrite(piece, `Use the new layout. Keep the same facts.`, old); });
         const row = make("label", "studio-row", "Layout"); row.append(layout); parts.push(row);
+        if (piece.state === "done" && canHoldPicture(piece) && host.pictures.offered()) {
+          const line = make("div", "pulse-actions"), paintIt = button(piece.picture ? "New picture" : "Add a picture", () => void illustrate(piece)); paintIt.disabled = busy; line.append(paintIt);
+          if (piece.picture) { const off = button("Take it off", () => { const id = piece.picture; delete piece.picture; keep(); letGo([id]); render(); }); off.disabled = busy; line.append(off); }
+          parts.push(line);
+        }
         const notes = make("textarea"); notes.rows = 5; notes.maxLength = LIMITS.notes; notes.value = piece.notes ?? ""; notes.disabled = busy; notes.setAttribute("aria-label", "What to say on this slide");
         notes.addEventListener("keydown", e => e.stopPropagation()); notes.addEventListener("change", () => { piece.notes = notes.value.trim(); keep(); });
         parts.push(make("h3", "", "What to say"), notes);
       }
       if (work.kind !== "sheet") {
         const i = work.pieces.indexOf(piece), row = make("div", "pulse-actions"), swap = by => { [work.pieces[i], work.pieces[i + by]] = [work.pieces[i + by], work.pieces[i]]; at += by; keep(); render(); };
-        const up = button("Earlier", () => swap(-1)), down = button("Later", () => swap(1)), out = button("Remove", () => { work.pieces.splice(i, 1); keep(); render(); });
+        const up = button("Earlier", () => swap(-1)), down = button("Later", () => swap(1)), out = button("Remove", () => { const [gone] = work.pieces.splice(i, 1); keep(); letGo([gone.picture]); render(); });
         up.disabled = busy || i === 0; down.disabled = busy || i === work.pieces.length - 1; out.disabled = busy || work.pieces.length < 2; row.append(up, down, out); parts.push(row);
       }
     }
@@ -173,11 +247,11 @@ export function createStudio(root, host) {
     const done = ready(work).length, unfinished = work.pieces.some(p => p.state !== "done"), kind = KINDS[work.kind], out = [];
     if (showing) { out.push(button("Back", () => step(-1)), button(talking ? "Stop talking" : "Athena presents", () => talking ? stopTalk() : void present()), button("Next", () => step(1)), button("End", () => { stopTalk(); showing = false; render(); })); }
     else {
-      if (unfinished && !busy) out.push(button("Keep writing", () => void run()));
+      if (unfinished && !busy) out.push(button(work.kind === "picture" ? "Paint it" : "Keep writing", () => void run()));
       if (work.kind === "slides") out.push(button("Present", () => { showing = true; at = 0; render(); root.focus(); }));
-      const save = button(saving ? "Saving…" : `Save as ${kind.file}`, () => void store(kind.ext), "studio-gold"); save.disabled = !done || busy || saving; out.push(save);
-      const more = button("Copy text", () => { host.copy(workMarkdown(work)); say("Copied."); }); more.disabled = !done; out.push(more);
-      const drop = button("Delete", () => { if (drop.dataset.sure) { works = works.filter(w => w !== work); work = null; keep(); say("Deleted."); render(); } else { drop.dataset.sure = "1"; drop.textContent = "Delete for good?"; setTimeout(() => { if (drop.isConnected) { delete drop.dataset.sure; drop.textContent = "Delete"; } }, 4000); } }); drop.disabled = busy; out.push(drop);
+      const save = button(saving ? "Saving…" : `Save as ${kind.file}`, () => void store(kind.ext), "studio-gold"); save.disabled = !done || busy || saving || work.kind === "picture" && current().state !== "done"; out.push(save);
+      if (work.kind !== "picture") { const more = button("Copy text", () => { host.copy(workMarkdown(work)); say("Copied."); }); more.disabled = !done; out.push(more); }
+      const drop = button("Delete", () => { if (drop.dataset.sure) { const gone = idsOf(work); works = works.filter(w => w !== work); work = null; keep(); letGo(gone); say("Deleted."); render(); } else { drop.dataset.sure = "1"; drop.textContent = "Delete for good?"; setTimeout(() => { if (drop.isConnected) { delete drop.dataset.sure; drop.textContent = "Delete"; } }, 4000); } }); drop.disabled = busy; out.push(drop);
     }
     ui.tools.replaceChildren(...out);
   }
@@ -198,7 +272,7 @@ export function createStudio(root, host) {
   async function working(mine, act) {
     busy = true; render();
     try { await act(); }
-    catch (error) { if (mine === job) say(/cancel/i.test(String(error)) ? "Stopped. Press Keep writing to go on." : String(error?.message ?? error), "error"); }
+    catch (error) { if (mine === job) say(/cancel/i.test(String(error)) ? work?.kind === "picture" ? "Stopped." : "Stopped. Press Keep writing to go on." : String(error?.message ?? error), "error"); }
     if (mine !== job) return;
     busy = false; for (const p of work?.pieces ?? []) if (p.state === "writing") p.state = "waiting";
     keep(); render();
@@ -206,7 +280,12 @@ export function createStudio(root, host) {
   const read = (piece, reply) => work.kind === "slides" ? readSlide(piece.layout, reply) : work.kind === "document" ? readSection(piece.heading, reply) : null;
   async function writePiece(piece, mine, change = "") {
     const i = work.pieces.indexOf(piece), old = { ...piece }, had = piece.state === "done";
-    if (work.kind === "sheet") {
+    if (work.kind === "picture") {
+      piece.state = "writing"; render();
+      if (!piece.words) { say("Imagining it…"); piece.words = await describe(work.brief, mine); if (mine !== job) return; renderSide(); }
+      const made = await paint({ words: piece.words, shape: piece.shape, ...(piece.from ? { from: piece.from } : {}) }, mine); if (!made) return;
+      delete piece.from; Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
+    } else if (work.kind === "sheet") {
       const before = had ? pieceText(piece) : ""; piece.state = "writing"; render();
       for (let go = 0; go < 2; go++) {
         const reply = await ask(sheetPrompt({ brief: work.brief, change, before, source: material(work.brief) }), mine); if (reply === null) return;
@@ -228,6 +307,36 @@ export function createStudio(root, host) {
     if (had) { Object.assign(piece, old); throw new Error("Her new version could not be read, so the old one is kept. Try other words."); }
     piece.state = "failed";
   }
+  /** Her own description of the picture. The plain wish is used when she is not loaded. */
+  async function describe(wish, mine) {
+    if (pictureRefused(wish)) throw new Error(PICTURE_REFUSED);
+    if (!host.modelLoaded()) return wish;
+    const reply = await ask(picturePrompt(wish), mine); if (reply === null) return "";
+    const words = readDescription(reply);
+    if (words === null || pictureRefused(words)) throw new Error(PICTURE_REFUSED);
+    return words || wish;
+  }
+  /** Another version of this picture: changed, or painted again. */
+  async function version({ words, shape, change = "", from }) {
+    if (busy || !work) return;
+    if (pictureRefused(words) || host.screen(words)) { say(PICTURE_REFUSED, "aegis"); return; }
+    if (!paintable()) return;
+    const open = work.pieces[at].state === "done" ? null : work.pieces[at], piece = open ?? newPiece({ heading: change });
+    Object.assign(piece, { words, change, shape, large, ...(from ? { from } : {}) }); if (!open) { work.pieces.push(piece); at = work.pieces.length - 1; }
+    const shown = work, ended = await run();
+    // A version that never came is taken back out; the first one stays to be tried again.
+    if (!ended && !open && work === shown && !busy) { const why = status; work.pieces = work.pieces.filter(p => p !== piece); render(); say(why, "error"); }
+  }
+  function paintable() { const why = host.pictures.missing(); ui.get.hidden = !why; if (why) say(why, "error"); return !why; }
+  async function illustrate(piece) {
+    if (busy || !paintable()) return;
+    const mine = ++job;
+    await working(mine, async () => {
+      say("Imagining it…"); const words = await describe(slideWish(work, piece), mine); if (mine !== job) return;
+      const made = await paint({ words, shape: "tall" }, mine); if (!made) return;
+      const old = piece.picture; piece.picture = made.id; keep(); letGo([old]); say("Done.");
+    });
+  }
   async function run() {
     if (busy || !work) return;
     const mine = ++job, started = work, kind = KINDS[work.kind];
@@ -236,25 +345,34 @@ export function createStudio(root, host) {
       for (let i = 0; i < work.pieces.length; i++) {
         const piece = work.pieces[i];
         if (piece.state === "done") continue;
-        say(work.kind === "sheet" ? "Building the table…" : `Writing ${kind.one} ${i + 1} of ${work.pieces.length}: ${piece.heading}`);
+        if (work.kind !== "picture") say(work.kind === "sheet" ? "Building the table…" : `Writing ${kind.one} ${i + 1} of ${work.pieces.length}: ${piece.heading}`);
         at = work.kind === "slides" ? i + 1 : i;
         await writePiece(piece, mine);
         if (mine !== job) return;
         keep(); render();
       }
       const failed = work.pieces.filter(p => p.state === "failed").length;
-      say(failed ? `${failed} of ${work.pieces.length} could not be written. Press Keep writing to try again.` : work.kind === "sheet" ? "Done. Click any cell to change it." : "Done. Click any words to change them.", failed ? "error" : "");
+      say(failed ? `${failed} of ${work.pieces.length} could not be written. Press Keep writing to try again.` : work.kind === "picture" ? "Done." : work.kind === "sheet" ? "Done. Click any cell to change it." : "Done. Click any words to change them.", failed ? "error" : "");
       if (work.kind === "slides") at = 0;
     });
     return started.pieces.every(p => p.state === "done");
   }
+  function dropOld(all) { works = all.slice(0, LIMITS.works); letGo(all.slice(LIMITS.works).flatMap(idsOf)); }
   /** Start something new. Resolves true when every piece was written. */
-  async function begin({ kind, brief, count = 0 }) {
-    stopTalk(); showing = false;
+  async function begin({ kind, brief, count = 0, shape = "wide" }) {
+    stopTalk(); showing = false; ui.get.hidden = true;
+    if (kind === "picture") {
+      if (pictureRefused(brief)) { say(PICTURE_REFUSED, "aegis"); return false; }
+      if (!paintable()) { ui.kind.value = kind; ui.ask.value = brief; render(); return false; }
+      work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: brief.slice(0, LIMITS.brief), title: pictureTitle(brief), subtitle: "", theme: "", source: "", at: Date.now(), pieces: [newPiece({ heading: "", shape, large })] };
+      dropOld([work, ...works]); at = 0; const made = work, ended = await run();
+      if (!ended && status === PICTURE_REFUSED && !busy) { works = works.filter(w => w !== made); if (work === made) work = null; render(); }
+      return ended;
+    }
     const mine = ++job, from = host.source(brief), source = from?.name ?? "";
     work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: brief.slice(0, LIMITS.brief), title: "", subtitle: "", theme: "olympus", source, at: Date.now(), pieces: [newPiece({ heading: "" })] };
     if (kind === "slides") work.pieces = [];
-    const made = work; if (from) sources.set(work.id, from.pick); works = [work, ...works].slice(0, LIMITS.works); at = 0;
+    const made = work; if (from) sources.set(work.id, from.pick); dropOld([work, ...works]); at = 0;
     if (kind !== "sheet") {
       let plan = null; work.pieces = []; say(source ? `Reading ${source} and planning…` : "Planning it…");
       await working(mine, async () => {
@@ -278,10 +396,10 @@ export function createStudio(root, host) {
     const piece = newPiece({ heading: about.replace(/^./, c => c.toUpperCase()).slice(0, LIMITS.heading), covers: about, ...(work.kind === "slides" ? { layout: "points" } : {}) });
     work.pieces.splice(work.kind === "slides" ? at : at + 1, 0, piece); at++; await run();
   }
-  function stop() { if (!busy) return; job++; busy = false; host.stopAsking(); for (const p of work?.pieces ?? []) if (p.state === "writing") p.state = "waiting"; const kept = work?.pieces.length; if (work && !kept) { works = works.filter(w => w !== work); work = null; } say(kept ? "Stopped. Press Keep writing to go on." : "Stopped."); keep(); render(); }
+  function stop() { if (!busy) return; job++; busy = false; host.stopAsking(); host.pictures.stop(); for (const p of work?.pieces ?? []) if (p.state === "writing") p.state = "waiting"; const kept = work?.pieces.length; if (work && !kept) { works = works.filter(w => w !== work); work = null; } say(kept && work.kind !== "picture" ? "Stopped. Press Keep writing to go on." : "Stopped."); keep(); render(); }
   async function store(ext) {
     saving = true; renderFoot(); say("Making the file…");
-    try { const saved = await host.save(fileName(work, ext), await makeFile(work, ext)); say(saved ? `Saved ${saved}.` : "Not saved."); }
+    try { const saved = await host.save(fileName(work, ext), await makeFile(work.kind === "picture" ? { ...work, pieces: [current()] } : work, ext, host.pictures.read)); say(saved ? `Saved ${saved}.` : "Not saved."); }
     catch (error) { say(`The file could not be saved. ${String(error?.message ?? error)}`, "error"); }
     saving = false; renderFoot();
   }
@@ -315,11 +433,13 @@ export function createStudio(root, host) {
   ui.form.addEventListener("submit", e => {
     e.preventDefault(); const words = ui.ask.value.trim(); if (!words || busy) return;
     if (host.screen(words)) { say("Aegis stopped that request. Say it another way.", "aegis"); return; }
+    if (ui.kind.value === "picture" && !/^(?:make|create|write|build) .*\b(?:slides?|document|report|spreadsheet)\b/i.test(words)) { ui.ask.value = ""; ui.ask.blur(); void begin({ kind: "picture", brief: words, shape: shapeIn(words) }); return; }
     const parsed = parseStudioRequest(words); ui.ask.value = ""; ui.ask.blur();
     void begin({ kind: parsed?.kind ?? ui.kind.value, brief: parsed?.brief || words, count: parsed?.count ?? 0 });
   });
   for (const node of root.querySelectorAll("[data-example]")) node.addEventListener("click", () => { ui.kind.value = node.dataset.kind; ui.ask.value = node.dataset.example; ui.ask.focus(); });
   ui.stop.addEventListener("click", stop);
+  ui.get.addEventListener("click", () => { close(); host.pictures.get(); });
   ui.browse.addEventListener("click", () => { const on = root.toggleAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", String(on)); });
   ui.close.addEventListener("click", close);
   root.addEventListener("cancel", e => { if (showing) { e.preventDefault(); stopTalk(); showing = false; render(); } });

@@ -49,6 +49,7 @@ mod recap;
 mod pc_files;
 mod pc_models;
 mod made_file;
+mod pictures;
 mod screen_look;
 mod pc_open;
 mod packs;
@@ -2600,6 +2601,7 @@ pub fn run() {
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             made_file::save_made_file, screen_look::look_at_screen,
+            pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             reminder_notice::job_ready_notice,

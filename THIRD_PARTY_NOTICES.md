@@ -458,6 +458,17 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   includes them must also include the MIT license text and OpenAI's
   copyright notice.
 
+## stable-diffusion.cpp, FLUX.2 klein 4B and Qwen3 4B (pictures)
+
+- Projects: https://github.com/leejet/stable-diffusion.cpp (release
+  master-920-2f88688), https://huggingface.co/black-forest-labs/FLUX.2-klein-4B,
+  https://huggingface.co/Qwen/Qwen3-4B
+- Licenses: MIT (program), Apache-2.0 (both models)
+- Use: painting pictures on the PC. None of these files are in this repository
+  or in the installer. The owner downloads them from the addresses pinned in
+  `apps/athena-aegis/src-tauri/packs.json`; the program's archive carries its
+  own license texts.
+
 ## Bundled components
 
 Third-party tools, models, fonts, and libraries bundled with Athena
