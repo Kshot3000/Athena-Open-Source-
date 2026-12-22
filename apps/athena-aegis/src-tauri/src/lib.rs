@@ -133,6 +133,8 @@ struct Engine {
     api_key: Option<String>,
     /// CONTEXT-1: the --ctx-size the running bundled server was given.
     context_tokens: Option<usize>,
+    /// PROFILE-1: the id of the brain it was started with (pc_models.rs).
+    brain: &'static str,
     /// PHOTO-SEE-1: the running server was given its vision encoder.
     vision: bool,
     /// The server stopped while it had the encoder, most likely for lack of
@@ -240,6 +242,13 @@ fn current_model() -> &'static str {
     { android_bundle::variant().map(|v| v.pin().model).unwrap_or("Qwen3.5") }
     #[cfg(not(target_os = "android"))]
     { pc_models::active().display }
+}
+/// PROFILE-1: what kind of brain an engine started now runs.
+fn brain_id() -> &'static str {
+    #[cfg(target_os = "android")]
+    { match android_bundle::variant() { Ok(phone_variant::PhoneVariant::Standard) => pc_models::PC_MODELS[0].id, Ok(_) => "qwen3.5-0.8b", Err(_) => "" } }
+    #[cfg(not(target_os = "android"))]
+    { pc_models::active().id }
 }
 fn current_platform() -> &'static str {
     if cfg!(target_os = "android") { "android" } else { "windows" }
@@ -634,6 +643,7 @@ async fn try_start_hexagon(
                     if !inner.running() {
                         inner.hexagon = true;
                         inner.port = Some(port);
+                        inner.brain = brain_id();
                         inner.api_key = Some(key.to_string());
                         inner.context_tokens = Some(context);
                         android_hexagon::record(&private, &Attempt::new("ok", format!(
@@ -689,6 +699,12 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     if already_running {
         return qwen_status(state).await;
     }
+    #[cfg(not(target_os = "android"))]
+    let chosen = pc_models::active();
+    #[cfg(not(target_os = "android"))]
+    let brain = chosen.id;
+    #[cfg(target_os = "android")]
+    let brain = brain_id();
     // PHONE-SMALL-1: the small phone app has no brain until it is downloaded.
     #[cfg(target_os = "android")]
     if android_bundle::variant().is_ok() && !android_bundle::has_model() {
@@ -723,7 +739,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
             let (bundled, runtime) = files(&app)?;
             // APP-PC-MODELS-1: the bundled 4B stays hash-pinned; a larger
             // edition loads from the owner's own GGUF (picked natively).
-            let model = match pc_owner_model(&app)? {
+            let model = match pc_owner_model(&app, chosen)? {
                 None => {
                     verify_file(&bundled, &expected_artifact_hash("model_sha256")?)?;
                     bundled
@@ -733,7 +749,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
             verify_engine(&runtime)?;
             // PHOTO-SEE-1: a vision file fits one model. A copy that is
             // missing or altered never stops the model from starting.
-            let eyes = Some(pc_models::active()).filter(|m| try_vision && m.bundled)
+            let eyes = Some(chosen).filter(|m| try_vision && m.bundled)
                 .and_then(|m| packs::vision_file(&app, m.id))
                 .filter(|(path, sha256)| verify_file(path, sha256).is_ok())
                 .map(|(path, _)| path);
@@ -758,16 +774,19 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
 
     let mut inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?;
     if !inner.running() {
+        // Someone else sat down while this brain was loading.
+        if brain != brain_id() { return Err("The profile changed while Athena was loading. Load her model again.".into()); }
         #[cfg(target_os = "android")]
         let window = context;
         #[cfg(not(target_os = "android"))]
-        let window = context + thinking_room(pc_models::active().id);
+        let window = context + thinking_room(chosen.id);
         let args = runner_args(model.to_str().ok_or("Invalid model path")?,
             port, &key, window, cfg!(target_os = "android"), std::thread::available_parallelism().map_or(8, |n| n.get()),
             eyes.as_deref().and_then(Path::to_str));
         let child = spawn_runner(&runtime, &args, runner_log_path())?;
         inner.child = Some(child);
         inner.port = Some(port);
+        inner.brain = brain;
         inner.api_key = Some(key.clone());
         inner.context_tokens = Some(context);
         inner.vision = eyes.as_deref().and_then(Path::to_str).is_some();
@@ -1138,6 +1157,10 @@ async fn qwen_connection(state: &AppState) -> Result<QwenConnection, String> {
     let inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?;
     if !inner.running() {
         return Err("Qwen has not started. Install and load the bundled model first.".into());
+    }
+    // PROFILE-1: whatever left it running, a larger brain never answers a child.
+    if !pc_models::may_answer(inner.brain, profiles::child()) {
+        return Err("Athena's everyday brain is not running yet. Load her model again.".into());
     }
     let port = inner.port.ok_or("Missing local Qwen port")?;
     Ok(QwenConnection {
@@ -2552,8 +2575,7 @@ fn pc_dirs(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
 /// None for the bundled model; the owner's GGUF for a larger edition,
 /// or an error that says exactly where to put it.
 #[cfg(not(target_os = "android"))]
-fn pc_owner_model(app: &AppHandle) -> Result<Option<PathBuf>, String> {
-    let model = pc_models::active();
+fn pc_owner_model(app: &AppHandle, model: &'static pc_models::PcModel) -> Result<Option<PathBuf>, String> {
     if model.bundled { return Ok(None); }
     let (config, models) = pc_dirs(app)?;
     let path = pc_models::owner_file(model, &pc_models::load_choice(&config), &models)

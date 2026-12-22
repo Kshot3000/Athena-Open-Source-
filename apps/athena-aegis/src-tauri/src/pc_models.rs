@@ -58,11 +58,18 @@ pub fn find(id: &str) -> Option<usize> {
 }
 
 pub fn active() -> &'static PcModel {
-    // PROFILE-1: a child always gets the bundled 4B. The makers of the largest
-    // brains do not mean them for anyone under 18.
-    if super::profiles::child() { return &PC_MODELS[0]; }
-    &PC_MODELS[ACTIVE.load(Ordering::SeqCst).min(PC_MODELS.len() - 1)]
+    brain_for(ACTIVE.load(Ordering::SeqCst), super::profiles::child())
 }
+
+/// PROFILE-1: a child always gets the bundled 4B, whatever the grown-ups
+/// chose. Meta says Glimmer is not meant for anyone under 18.
+fn brain_for(chosen: usize, child: bool) -> &'static PcModel {
+    &PC_MODELS[if child { 0 } else { chosen.min(PC_MODELS.len() - 1) }]
+}
+
+/// The last check before a message leaves for the running engine: `serving`
+/// is the brain that engine was started with.
+pub fn may_answer(serving: &str, child: bool) -> bool { !child || serving == PC_MODELS[0].id }
 
 pub fn set_active(index: usize) {
     ACTIVE.store(index.min(PC_MODELS.len() - 1), Ordering::SeqCst);
@@ -173,6 +180,18 @@ mod tests {
     }
     impl Drop for TempDir {
         fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
+    }
+
+    #[test]
+    fn a_child_is_always_answered_by_the_4b() {
+        for (chosen, model) in PC_MODELS.iter().enumerate() {
+            assert_eq!(brain_for(chosen, false).id, model.id);
+            assert_eq!(brain_for(chosen, true).id, "qwen3.5-4b", "a grown-up chose {}", model.id);
+            assert!(may_answer(model.id, false));
+            assert_eq!(may_answer(model.id, true), model.id == "qwen3.5-4b");
+        }
+        // An engine that does not say what it runs is not trusted with a child.
+        assert!(!may_answer("", true) && !may_answer(GLIMMER_ID, true));
     }
 
     #[test]
