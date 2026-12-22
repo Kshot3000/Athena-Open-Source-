@@ -27,7 +27,7 @@ pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha
 #[derive(Deserialize)]
 pub struct Pack {
     pub id: String,
-    /// "model", "voice", "hearing", "meaning", "vision" or "pictures".
+    /// "model", "voice", "hearing", "meaning", "languages", "vision" or "pictures".
     pub kind: String,
     pub title: String,
     /// The PC model this pack is, or belongs to (a vision file fits one model).
@@ -67,7 +67,7 @@ fn offered(pack: &Pack, phone_brain: Option<&str>) -> bool {
         None => !pack.phone_only,
         Some(brain) => match pack.kind.as_str() {
             "model" => pack.files.iter().any(|f| f.sha256 == brain),
-            "voice" | "hearing" | "meaning" => true,
+            "voice" | "hearing" | "meaning" | "languages" => true,
             // The phone app cannot see photos or paint yet.
             _ => false,
         },
@@ -676,8 +676,8 @@ mod tests {
         use crate::phone_variant::PhoneVariant::{Lite, Standard};
         let ids = |brain| packs().iter().filter(|p| offered(p, brain)).map(|p| p.id.as_str()).collect::<Vec<_>>();
         assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b"));
-        assert_eq!(ids(Some(Standard.pin().model_sha256)), ["qwen3.5-4b", "voice-kokoro", "hearing-whisper", "meaning-minilm"]);
-        assert_eq!(ids(Some(Lite.pin().model_sha256)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm"]);
+        assert_eq!(ids(Some(Standard.pin().model_sha256)), ["qwen3.5-4b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small"]);
+        assert_eq!(ids(Some(Lite.pin().model_sha256)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small"]);
         assert_eq!(find("qwen3.5-0.8b").unwrap().bytes(), Lite.pin().model_bytes);
     }
 
@@ -698,7 +698,7 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "meaning", "pictures"].contains(&p.folder.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures"].contains(&p.folder.as_str()));
             assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
