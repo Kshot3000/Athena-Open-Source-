@@ -33,6 +33,8 @@ mod phone_variant;
 mod updates;
 mod native_aegis;
 mod diagnostics;
+mod encyclopedia;
+mod encyclopedia_shelf;
 mod reply_text;
 mod stream_gate;
 mod agent_tools;
