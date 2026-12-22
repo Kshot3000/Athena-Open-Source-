@@ -3576,7 +3576,7 @@ const backup=createBackup($("backup"),{
     keep.setItem.call(sessionStorage,BACKUP_DONE,"1");location.reload();
   },
 });
-if(sessionStorage.getItem(BACKUP_DONE)){sessionStorage.removeItem(BACKUP_DONE);info("Your backup is back in place.");}
+if(sessionStorage.getItem(BACKUP_DONE)){sessionStorage.removeItem(BACKUP_DONE);backup.restored();}
 $("nav-backup").addEventListener("click",()=>{closeMenu();backup.open();});
 function handleBackupRequest({action},content,t,options={}){
   backup.open(action);

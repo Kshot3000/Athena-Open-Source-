@@ -148,5 +148,7 @@ export function createBackup(root, host) {
       say(host.available ? "" : "Backups need the installed Athena app."); draw();
       (part === "restore" ? ui.file : ui.password).focus();
     },
+    /** The window has reloaded with what came back. */
+    restored() { if (!root.open) root.showModal(); draw(); say("Your backup is back in place."); ui.close.focus(); },
   });
 }
