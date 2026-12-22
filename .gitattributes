@@ -3,3 +3,7 @@
 # (Hermes had to CR-strip docs/ci/install-linux-runner.sh by hand on
 # alien, 2026-12-11). PowerShell accepts LF, so .ps1 is not pinned.
 *.sh text eol=lf
+
+# The World view's vendored files are checked byte for byte against
+# apps/athena-aegis/ui/vendor/manifest.json.
+apps/athena-aegis/ui/vendor/** -text linguist-vendored

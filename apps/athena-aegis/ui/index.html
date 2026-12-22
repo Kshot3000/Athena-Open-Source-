@@ -22,6 +22,7 @@
 <script src="./license-dialog.js" type="module"></script>
 <script src="./diagnostics-center.js" type="module"></script>
 <link rel="stylesheet" href="./work-tools.css">
+<link rel="stylesheet" href="./world.css">
 <link rel="stylesheet" href="./universe.css">
 </head>
 <body class="mode-athena">
@@ -47,6 +48,7 @@
       <p class="sidebar-label">YOUR WORKSPACE</p>
       <nav class="sidebar-links" aria-label="Workspace views">
         <button type="button" id="nav-all-objects" class="sidebar-link selected" aria-current="page"><span aria-hidden="true">◈</span> All objects</button>
+        <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span aria-hidden="true">◍</span> World</button>
         <button type="button" id="nav-constellation" class="sidebar-link" aria-haspopup="dialog" aria-controls="olympus"><span aria-hidden="true">⁂</span> Constellation</button>
         <button type="button" id="nav-conversations" class="sidebar-link"><span aria-hidden="true">◉</span> Conversations</button>
         <button type="button" id="nav-files" class="sidebar-link"><span aria-hidden="true">▤</span> Files</button>
@@ -306,6 +308,43 @@
     <button id="ob-send" type="submit" disabled>Send</button>
     <span id="ob-message" role="status" aria-live="polite"></span>
   </form>
+</dialog>
+
+<dialog id="world" class="world" aria-labelledby="world-title" data-briefing="false" data-panel="">
+  <div class="w-globe" data-w="globe"></div>
+  <div class="w-reticle" data-w="reticle" aria-hidden="true" hidden><i></i><i></i><i></i></div>
+  <p class="w-no-globe" data-w="no-globe" role="status" hidden>This device could not draw the 3D globe. The event list and the briefing still work.</p>
+  <header class="w-bar">
+    <h1 id="world-title">World</h1>
+    <form class="w-ask" data-w="ask"><label class="sr-only" for="world-input">Ask about the world</label><input id="world-input" data-w="input" maxlength="300" autocomplete="off" placeholder="Try “brief me”, “fly to Japan” or “strongest quake”"></form>
+    <button type="button" class="w-gold" data-w="brief">Brief me</button>
+    <button type="button" data-w="mute" aria-pressed="true">Voice on</button>
+    <button type="button" class="w-close" data-w="close" aria-label="Close World">×</button>
+  </header>
+  <div class="w-tabs"><button type="button" data-w="layers-tab" aria-expanded="false">Layers</button><button type="button" data-w="events-tab" aria-expanded="false">Events</button></div>
+  <section class="w-panel w-layers" aria-label="Live layers"><h2>Live layers</h2><div data-w="layers"></div></section>
+  <section class="w-panel w-events" aria-label="Events"><h2>Events <small data-w="count"></small></h2><p data-w="empty" class="w-empty"></p><button type="button" class="w-gold" data-w="live">Go live</button><div class="w-list" data-w="list"></div></section>
+  <article class="w-card" data-w="card" aria-label="Selected event" hidden>
+    <button type="button" class="w-close" data-w="card-close" aria-label="Close event">×</button>
+    <p class="w-kind" data-w="card-kind"></p><h2 data-w="card-title"></h2><ul data-w="card-facts"></ul><p class="w-source" data-w="card-source"></p><p class="w-url" data-w="card-url"></p>
+    <button type="button" data-w="card-ask">Ask Athena about this</button>
+  </article>
+  <section class="w-consent" data-w="consent" role="alertdialog" aria-labelledby="world-consent-title" hidden>
+    <h2 id="world-consent-title">Let Athena read live world sources?</h2>
+    <p>She will contact public sites from this device: <span data-w="consent-hosts"></span>. No account, key or personal detail is sent. You can turn any layer off, or set Fetch a web page to Deny to stop them all.</p>
+    <div><button type="button" class="w-gold" data-w="allow">Allow</button><button type="button" data-w="refuse">Not now</button></div>
+  </section>
+  <div class="w-athena" data-w="athena" role="status" aria-live="polite" hidden>
+    <span class="w-face" aria-hidden="true"><img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320"></span>
+    <div><strong data-w="place"></strong><p data-w="caption"></p><span class="w-steps" data-w="steps" aria-hidden="true"></span></div>
+  </div>
+  <footer class="w-time">
+    <button type="button" data-w="play" aria-pressed="false">Replay</button>
+    <label class="sr-only" for="world-speed">Replay speed</label><select id="world-speed" data-w="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <label class="sr-only" for="world-time">Past seven days</label><input id="world-time" type="range" data-w="time" min="-168" max="0" step="0.25" value="0">
+    <output data-w="time-label" for="world-time">Live</output><button type="button" data-w="now" hidden>Back to live</button>
+    <span class="w-status" data-w="status" role="status"></span><span class="w-credits">Globe: CesiumJS<br>Map: Natural Earth</span>
+  </footer>
 </dialog>
 
 <dialog id="olympus" class="olympus" aria-labelledby="oly-title">
