@@ -15,11 +15,12 @@
 import { findMolecule, moleculeAnswer } from "./molecule-source.mjs";
 import { readFormulas } from "./graph-source.mjs";
 import { findTarget } from "./sky-math.mjs";
+import { findBody } from "./solar-source.mjs";
 import { planPulse } from "./pulse-view.mjs";
 
 /** Name for the model to the name the owner knows. Same list as VIEW_NAMES in src-tauri/src/agent_tools.rs. */
 export const VIEWS = Object.freeze({ __proto__: null,
-  night_sky: "Night sky", molecule: "Molecules", graph: "Graphs", music: "Music", last_30_days: "Last 30 days" });
+  night_sky: "Night sky", solar_system: "Solar system", molecule: "Molecules", graph: "Graphs", chess: "Chess", music: "Music", last_30_days: "Last 30 days" });
 export const isView = name => typeof name === "string" && name in VIEWS;
 /** Views whose subject leaves the device. */
 export const isOnlineView = name => name === "last_30_days";
@@ -35,6 +36,13 @@ function skyRequest(subject) {
   if (coming) return { target: null, coming };
   const target = findTarget(subject.replace(/^(?:the )?(?:planet|star|constellation) /i, "").replace(/ (?:planet|star|tonight|right now|now)$/i, ""));
   return target ? { target: target.id } : fail(`The night sky view has nothing called ${subject}. It knows the Sun, Moon, planets, bright stars, constellations, and the next full moon, eclipse or meteor shower.`);
+}
+const WHOLE_SYSTEM = /^(?:the |our )?(?:whole |entire )?(?:solar system|planets)?(?: (?:right )?now)?$/i;
+function solarRequest(subject) {
+  if (WHOLE_SYSTEM.test(subject)) return { body: null, sizes: false };
+  if (/\bsizes?\b|\bside by side\b/i.test(subject)) return { body: null, sizes: true };
+  const found = findBody(subject.replace(/^(?:the )?(?:planet|moon) (?=\w)/i, "").replace(/(?:'s)? (?:rings|moons|planet)$/i, ""));
+  return found ? { body: found.id, sizes: false } : fail(`The solar system view has nothing called ${subject}. It has the Sun, the planets, Pluto, the Moon, Io, Europa, Ganymede and Callisto.`);
 }
 function moleculeRequest(subject) {
   if (!subject) return { id: null };
@@ -52,12 +60,14 @@ function graphRequest(subject) {
  * nothing has opened. `late` is set when the answer is still on its way: the
  * caller gives it the finished chat message to fill in.
  */
-export function openView({ view, subject = "" }, { sky, molecules, graphs, music, pulse, hushMic = () => {}, aloud, permission }) {
+export function openView({ view, subject = "" }, { sky, solar, molecules, graphs, chess, music, pulse, hushMic = () => {}, aloud, permission }) {
   const about = String(subject).replace(/\s+/g, " ").trim(), tour = { tell: true, aloud };
   const opened = (text, summary) => ({ summary, target: VIEWS[view],
     text: `${VIEWS[view]} is open on the owner's screen and you are pointing this out there:\n${text}\nNow answer the owner's question in a few sentences. Do not call another tool.` , answer: text });
   switch (view) {
     case "night_sky": return opened(sky.open(skyRequest(about), tour), "Opened Night sky");
+    case "solar_system": return opened(solar.open(solarRequest(about), tour), "Opened Solar system");
+    case "chess": return opened(chess.open(), "Opened Chess");
     case "molecule": return opened(molecules.open(moleculeRequest(about), tour), "Opened Molecules");
     case "graph": return opened(graphs.open(graphRequest(about), tour), "Opened Graphs");
     case "music": hushMic(); return opened(music.open({ play: /\b(?:play|lyre|song|tune|calm|relax\w*)\b/i.test(about) }), "Opened Music");

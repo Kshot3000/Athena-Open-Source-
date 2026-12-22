@@ -114,6 +114,7 @@ non-commercial use.
 - Project: Astronomy Engine 2.1.19 — https://github.com/cosinekitty/astronomy
 - License: MIT
 - Use: Sun, Moon, planet, rise, set and eclipse calculations in the Night sky
+  view, and positions, tilts and spin in the Solar system
   view. A tree-shaken build is vendored at
   `apps/athena-aegis/ui/vendor/sky/astronomy.min.js`.
 
@@ -160,6 +161,14 @@ non-commercial use.
     3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
 
     THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## PDF.js
+
+- Project: https://github.com/mozilla/pdf.js (pdfjs-dist 6.5.438)
+- Licence: Apache-2.0. The full text is in `apps/athena-aegis/ui/vendor/pdfjs/LICENSE`.
+- Use: `apps/athena-aegis/ui/vendor/pdfjs`, unmodified. It reads the text of PDF files.
+  Its `cmaps` folder is from Adobe's cmap-resources (BSD-3-Clause), with the
+  notice in `apps/athena-aegis/ui/vendor/pdfjs/cmaps/LICENSE`.
 
 ## Mermaid
 
@@ -408,6 +417,12 @@ non-commercial use.
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
+
+## Wakusei Planets (planet pictures)
+
+- Project: @johnmorrisdotca/wakusei-planets 1.4.0, from npm
+- Use: the 16 pictures in `apps/athena-aegis/ui/vendor/planets` cover the planets, moons and rings in the Solar system view.
+- License: package MIT, Copyright (c) 2026 John Morris. Pictures by their makers: Solar System Scope, Shady Tex and Nestaeric under CC BY 4.0; the rest from NASA and its partners, public domain. The full list, with links and what was changed, is in `apps/athena-aegis/ui/vendor/planets/LICENSE`, and the view names the maker of each picture.
 
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 

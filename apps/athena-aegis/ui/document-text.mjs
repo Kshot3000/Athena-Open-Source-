@@ -1,0 +1,246 @@
+/**
+ * DOCS-READ-1: the text of a PDF or Word file, read on this device.
+ *
+ * PDF pages are read by PDF.js (ui/vendor/pdfjs) in its own worker, which is
+ * stopped if a file takes too long. A .docx is a zip of XML, read here. Only
+ * text comes out: no script, macro, link or picture in a file is ever run or
+ * opened. Pages without text are listed, never guessed.
+ */
+import { readUtf8 } from "./document-source.mjs";
+
+export const DOCUMENT_LIMITS = Object.freeze({ bytes: 25 * 1024 * 1024, pages: 500, chars: 2_000_000, unzipped: 30 * 1024 * 1024, ms: 60_000 });
+export const DOCUMENT_ACCEPT = ".pdf,.docx,.txt,.md,.csv,.json,.log,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,text/markdown,text/csv";
+export const isDocumentPath = path => /\.(?:pdf|docx?)$/i.test(String(path ?? "").trim());
+
+const starts = (bytes, ...codes) => codes.every((code, i) => bytes[i] === code);
+/** What the file is, by its content. A name can be wrong. */
+export function documentKind(bytes) {
+  if (starts(bytes, 0x50, 0x4b)) return "zip";
+  if (starts(bytes, 0xd0, 0xcf, 0x11, 0xe0)) return "ole";
+  // Some PDFs carry a few stray bytes before their header.
+  return new TextDecoder("latin1").decode(bytes.subarray(0, 1024)).includes("%PDF-") ? "pdf" : "text";
+}
+
+// eslint-disable-next-line no-control-regex
+const tidy = text => text.replace(/\r\n?/g, "\n").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u00ad\u200b\ufeff]/g, "")
+  // Joined letters (the fi in "office", Arabic print shapes) become plain ones.
+  .replace(/[\ufb00-\ufdff\ufe70-\ufefc]+/g, shapes => shapes.normalize("NFKC"))
+  .replace(/[\u202a-\u202e\u2066-\u2069]/g, "").replace(/[ \t\u00a0]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+
+/**
+ * @returns {Promise<{name:string, kind:"pdf"|"word"|"text", total:number,
+ *   parts:{page:number|null, heading:string, text:string}[], unread:number[], partial:boolean}>}
+ *   `total` is the page count of a PDF and 0 otherwise. `unread` are pages with
+ *   no text in them. `partial` says a limit cut the document short.
+ */
+export async function readDocument(name, bytes, options = {}) {
+  if (!bytes?.length) throw new Error("This file is empty.");
+  if (bytes.length > DOCUMENT_LIMITS.bytes) throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
+  const kind = documentKind(bytes);
+  if (kind === "ole") throw new Error("This is an old .doc file, or a Word file with a password. Open it in Word, remove any password and save it as .docx.");
+  const read = kind === "pdf" ? await readPdf(bytes, options) : kind === "zip" ? await readWord(bytes)
+    : { kind: "text", total: 0, unread: [], partial: false, parts: [{ page: null, heading: "", text: tidy(plainText(bytes)) }] };
+  read.parts = read.parts.filter(part => part.text);
+  if (!read.parts.length) throw new Error(kind === "pdf"
+    ? "Athena found no readable text in this PDF. Its pages may be scanned pictures, which she cannot read yet." : "There is no text in this file.");
+  return { name: String(name || "Document").split(/[\\/]/).pop().replace(/[\p{Cc}\p{Cf}"]/gu, "").slice(0, 120) || "Document", ...read };
+}
+
+function plainText(bytes) {
+  try { return readUtf8(bytes); }
+  catch (error) { throw error instanceof TypeError ? new Error("Athena reads PDF, Word (.docx) and plain text files. This is something else.") : error; }
+}
+
+// ── PDF ───────────────────────────────────────────────────────
+let library;
+function loadPdf() {
+  return library ??= import("./vendor/pdfjs/pdf.min.mjs").then(pdfjs => {
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL("./vendor/pdfjs/pdf.worker.min.mjs", import.meta.url).href;
+    return pdfjs;
+  }, error => { library = undefined; throw error; });
+}
+
+async function readPdf(bytes, { ms = DOCUMENT_LIMITS.ms, onPage } = {}) {
+  const pdfjs = await loadPdf(), worker = new pdfjs.PDFWorker();
+  let timer;
+  const late = new Promise((_, stop) => { timer = setTimeout(() => stop(new Error("This PDF took too long to read, so Athena stopped. Try saving the pages you need as a new file.")), ms); });
+  const work = pdfPages(pdfjs, worker, bytes, onPage);
+  // Losing the race must not leave an unhandled rejection behind.
+  work.catch(() => {});
+  try { return await Promise.race([work, late]); }
+  catch (error) {
+    if (error?.name === "PasswordException") throw new Error("This PDF has a password. Save a copy without it, then choose that copy.");
+    if (["InvalidPDFException", "FormatError", "UnknownErrorException", "MissingPDFException"].includes(error?.name)) throw new Error("This PDF is damaged and could not be opened.");
+    throw error;
+  } finally { clearTimeout(timer); worker.destroy(); }
+}
+
+async function pdfPages(pdfjs, worker, bytes, onPage) {
+  const assets = new URL("./vendor/pdfjs/", import.meta.url);
+  const pdf = await pdfjs.getDocument({
+    // PDF.js hands the bytes to its worker, which empties the caller's copy.
+    data: bytes.slice(), worker, verbosity: 0, enableXfa: false, disableFontFace: true, useWasm: false, useSystemFonts: false,
+    cMapUrl: assets.protocol === "file:" ? decodeURIComponent(assets.pathname) + "cmaps/" : assets.href + "cmaps/", cMapPacked: true,
+  }).promise;
+  const parts = [], unread = [];
+  let chars = 0, number = 1;
+  for (; number <= Math.min(pdf.numPages, DOCUMENT_LIMITS.pages) && chars < DOCUMENT_LIMITS.chars; number++) {
+    onPage?.(number, pdf.numPages);
+    let text = "";
+    // One broken page should not lose the others.
+    try {
+      const page = await pdf.getPage(number);
+      text = tidy([pageLines((await page.getTextContent()).items), fieldLines(await page.getAnnotations())].filter(Boolean).join("\n\n"));
+      page.cleanup();
+    } catch (error) { if (worker.destroyed) throw error; }
+    if (/[\p{L}\p{N}]/u.test(text) && !scrambled(text)) { parts.push({ page: number, heading: "", text }); chars += text.length; }
+    else unread.push(number);
+  }
+  return { kind: "pdf", total: pdf.numPages, parts, unread, partial: number <= pdf.numPages };
+}
+
+const SCRIPTS = ["Latin", "Greek", "Cyrillic", "Arabic", "Hebrew", "Devanagari", "Thai", "Hangul", "Han"].map(name => new RegExp(`\\p{Script=${name}}`, "gu"));
+/**
+ * Some PDFs print well but store the wrong letters. Such a page is mostly
+ * symbols, or a mix of many alphabets. It counts as unreadable.
+ */
+export function scrambled(text) {
+  const marks = text.replace(/\s/g, ""), letters = (marks.match(/\p{L}/gu) ?? []).length;
+  if (marks.length < 120) return false;
+  if ((marks.match(/[^\p{L}\p{M}\p{N}.,:;$€£%/()_|•·…-]/gu) ?? []).length > marks.length * .3) return true;
+  const shares = SCRIPTS.map(script => (marks.match(script) ?? []).length / (letters || 1));
+  return shares.filter(share => share > .02).length >= 4;
+}
+
+/** Lines as printed, with a blank line where the page leaves a gap. */
+function pageLines(items) {
+  let out = "", last = null;
+  for (const { str, hasEOL, transform, height } of items) {
+    if (str?.trim()) {
+      const y = transform[5], gap = last === null ? 0 : Math.abs(last.y - y);
+      if (out && last && gap > 1.7 * Math.max(last.height, height || 0)) out = out.replace(/\s*$/, "\n\n");
+      last = { y, height: height || last?.height || 10 };
+    }
+    out += str ?? "";
+    if (hasEOL) out += "\n";
+  }
+  // A word cut by the margin is one word.
+  return out.replace(/(\p{Ll})-\n(?=\p{Ll})/gu, "$1");
+}
+
+/** What was typed into a form is not part of the page's own text. */
+function fieldLines(annotations) {
+  const lines = [];
+  for (const { subtype, fieldType, fieldName, alternativeText, fieldValue, checkBox, radioButton, password } of annotations) {
+    if (subtype !== "Widget" || password || fieldType === "Sig") continue;
+    const value = [fieldValue].flat().filter(v => typeof v === "string").join(", ").trim();
+    if (!value || value === "Off") continue;
+    const label = String(alternativeText || fieldName || "Field").replace(/\s+/g, " ").slice(0, 120);
+    lines.push(`${label}: ${checkBox || radioButton ? `selected (${value})` : value}`);
+  }
+  return lines.length ? "Filled in on this page:\n" + [...new Set(lines)].join("\n") : "";
+}
+
+// ── Word ──────────────────────────────────────────────────────
+const badZip = () => new Error("This Word file is damaged and could not be opened.");
+
+/** The names in a zip and a reader for each, within one shared size limit. */
+function openZip(bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = bytes.length - 22;
+  for (const stop = Math.max(0, end - 65_535); end >= stop && view.getUint32(end, true) !== 0x06054b50; end--);
+  if (end < 0 || view.getUint32(end, true) !== 0x06054b50) throw badZip();
+  const entries = new Map(), utf8 = new TextDecoder();
+  let at = view.getUint32(end + 16, true), room = DOCUMENT_LIMITS.unzipped;
+  for (let i = view.getUint16(end + 10, true); i > 0; i--) {
+    if (view.getUint32(at, true) !== 0x02014b50) throw badZip();
+    const nameLength = view.getUint16(at + 28, true);
+    entries.set(utf8.decode(bytes.subarray(at + 46, at + 46 + nameLength)).replace(/^\//, ""),
+      { method: view.getUint16(at + 10, true), size: view.getUint32(at + 20, true), from: view.getUint32(at + 42, true) });
+    at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+  }
+  const text = async name => {
+    const entry = entries.get(name);
+    if (!entry) return "";
+    if (view.getUint32(entry.from, true) !== 0x04034b50) throw badZip();
+    const start = entry.from + 30 + view.getUint16(entry.from + 26, true) + view.getUint16(entry.from + 28, true);
+    const packed = bytes.subarray(start, start + entry.size);
+    if (entry.method !== 0 && entry.method !== 8) throw badZip();
+    const stream = entry.method ? new Blob([packed]).stream().pipeThrough(new DecompressionStream("deflate-raw")) : new Blob([packed]).stream();
+    const reader = stream.getReader(), decoder = new TextDecoder();
+    let out = "";
+    // A tiny file can unpack to gigabytes, so count as it opens.
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return out + decoder.decode();
+      if ((room -= value.length) < 0) { await reader.cancel(); throw new Error("This Word file is too large to read once opened."); }
+      out += decoder.decode(value, { stream: true });
+    }
+  };
+  return { names: [...entries.keys()], text };
+}
+
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const decode = text => text.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|(\w+));/gi, (whole, hex, dec, name) => {
+  if (name) return ENTITIES[name] ?? whole;
+  const code = hex ? parseInt(hex, 16) : Number(dec);
+  return code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff) ? String.fromCodePoint(code) : "\ufffd";
+});
+
+/** Paragraphs of a WordprocessingML part: {heading, text}. Deleted text stays out. */
+export function wordParagraphs(xml) {
+  const out = [];
+  let paragraph = "", heading = false, listed = false, inText = false, skip = 0, cells = 0, row = [];
+  const flush = () => {
+    const text = paragraph.replace(/[ \t]+/g, " ").trim();
+    if (text) cells ? row.push(text) : out.push({ heading, text: (listed && !heading ? "- " : "") + text });
+    paragraph = ""; heading = listed = false;
+  };
+  for (const [, close, name, attributes, empty, text] of xml.matchAll(/<(\/?)(?:[\w.-]+:)?([\w.-]+)((?:[^<>"']|"[^"]*"|'[^']*')*?)(\/?)>|([^<]+)/g)) {
+    if (text !== undefined) { if (inText && !skip) paragraph += decode(text); continue; }
+    // Word writes a text box twice; the second copy is for old versions.
+    if (name === "Fallback") { if (!empty) skip += close ? -1 : 1; continue; }
+    if (skip) continue;
+    if (name === "t") inText = !close && !empty;
+    else if (name === "tab" && !close && !/\bval\s*=/.test(attributes) || name === "br" || name === "cr") paragraph += name === "tab" ? " " : "\n";
+    else if (name === "noBreakHyphen") paragraph += "-";
+    else if (name === "pStyle") heading ||= /val\s*=\s*["'](?:heading|title)/i.test(attributes);
+    else if (name === "numPr" && !close) listed = true;
+    else if (name === "p" && close) flush();
+    else if (name === "tc" && !empty) { if (!close) cells++; else { cells = Math.max(0, cells - 1); if (!cells) row.push("\u0000"); } }
+    else if (name === "tr" && close && !cells) {
+      const line = row.join(" ").split("\u0000").map(cell => cell.trim()).slice(0, -1);
+      if (line.some(Boolean)) out.push({ heading: false, text: line.join(" | ") });
+      row = [];
+    }
+  }
+  flush();
+  return out;
+}
+
+async function readWord(bytes) {
+  let zip;
+  try { zip = openZip(bytes); } catch (error) { throw error instanceof RangeError ? badZip() : error; }
+  const main = "word/document.xml";
+  if (!zip.names.includes(main)) throw new Error("Athena reads PDF, Word (.docx) and plain text files. This is another kind of file.");
+  let body;
+  try { body = await zip.text(main); } catch (error) { throw error instanceof RangeError || error instanceof TypeError ? badZip() : error; }
+  const parts = [];
+  let part = { page: null, heading: "", text: "" }, chars = 0, partial = false;
+  for (const { heading, text } of wordParagraphs(body)) {
+    if (chars > DOCUMENT_LIMITS.chars) { partial = true; break; }
+    if (heading) { parts.push(part); part = { page: null, heading: tidy(text).replace(/\n/g, " ").slice(0, 120), text: "" }; }
+    part.text += text + "\n"; chars += text.length;
+  }
+  parts.push(part);
+  const extra = async (label, pattern) => {
+    const seen = new Set();
+    for (const name of zip.names.filter(name => pattern.test(name)))
+      for (const { text } of wordParagraphs(await zip.text(name).catch(() => ""))) seen.add(text);
+    if (seen.size) parts.push({ page: null, heading: label, text: [...seen].join("\n") });
+  };
+  await extra("Page header and footer", /^word\/(?:header|footer)\d*\.xml$/);
+  await extra("Notes", /^word\/(?:footnotes|endnotes)\.xml$/);
+  for (const each of parts) each.text = tidy(each.text);
+  return { kind: "word", total: 0, parts, unread: [], partial };
+}

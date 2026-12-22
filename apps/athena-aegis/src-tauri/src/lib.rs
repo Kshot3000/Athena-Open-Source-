@@ -1733,6 +1733,12 @@ async fn tool_read_file(path: String, state: State<'_, AppState>) -> Result<agen
 }
 
 #[tauri::command]
+async fn tool_read_document(path: String, state: State<'_, AppState>) -> Result<agent_tools::DocumentFile, String> {
+    agent_tools::screen_read_path(&path)?;
+    run_tool(&state, move |roots| agent_tools::read_document(roots, &path)).await
+}
+
+#[tauri::command]
 async fn tool_search_files(query: String, path: Option<String>, state: State<'_, AppState>) -> Result<agent_tools::ToolOutput, String> {
     let path = path.unwrap_or_else(|| ".".into());
     if crate::native_aegis::contains_secret_shape(&query) {
@@ -2042,7 +2048,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, cancel_generation,
-            shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_search_files, tool_read_recording,
+            shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, research_feed, now_feed, stop_qwen, local_diagnostics,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,

@@ -1,0 +1,186 @@
+/**
+ * SOLAR-1: draws the solar system for one moment. Light comes from where the
+ * Sun is, so every phase, ring shadow and night side follows from the date.
+ * Drawing only: it is handed dates and names, and reports taps. three.js (MIT).
+ */
+import { BODIES, LINE, PLANETS, bodyById, mapPlace, mapRadius, pathOf, placeOf, stanceOf, starAt } from "./solar-source.mjs";
+import { STARS } from "./vendor/sky/sky-data.mjs";
+
+const FLAT = { jupiter: 0.935, saturn: 0.902, uranus: 0.977, neptune: 0.983 }; // pole to pole, against the equator
+const RING = { from: 74794 / 60268, to: 137035 / 60268 };
+// Air and haze: colour and strength.
+const AIR = { venus: ["#ffe2a8", 0.7], earth: ["#6db8ff", 0.8], mars: ["#ffb58a", 0.35], jupiter: ["#ffdcb4", 0.3], saturn: ["#ffe8bd", 0.3], uranus: ["#c4f4f6", 0.5], neptune: ["#8fc4ff", 0.6], pluto: ["#a9c8e8", 0.2] };
+// The two maps are deeper blue than the planets are.
+const PALE = { uranus: ["#bfe3e6", 0.55], neptune: ["#8fbfdc", 0.5] };
+const TRAIL = { mercury: "#b9a894", venus: "#e8c98a", earth: "#62e5ff", mars: "#e39a6c", jupiter: "#e2bf7c", saturn: "#f0d9a6", uranus: "#a4e2e6", neptune: "#7fb3f0", pluto: "#cdbfb0" };
+const DOUBLE = 2, FAR = 6000, ease = t => t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2, mix = (a, b, t) => a + (b - a) * t;
+const FINISH = "\n#include <colorspace_fragment>\n";
+const WORLD = "varying vec2 vUv; varying vec3 vN,vP; uniform float uFlat; void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*(normal*vec3(1.0,1.0/(uFlat*uFlat),1.0))); vec4 p=modelMatrix*vec4(position,1.0); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }";
+
+export async function createSolarScene(canvas, { labels, phone, onPick }) {
+  const T = await import("./vendor/three/three-pulse.min.js");
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+  renderer.setClearColor("#040b15", 1);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1, 0.1, FAR * 2), V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const ball = new T.SphereGeometry(1, phone ? 64 : 96, phone ? 40 : 64), low = new T.SphereGeometry(1, 48, 32);
+  let dirty = true;
+  const picture = file => {
+    const blank = document.createElement("canvas"); blank.width = blank.height = 2; const map = new T.CanvasTexture(blank), image = new Image(); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8;
+    image.onload = image.onerror = () => { if (image.naturalWidth) { map.dispose(); map.image = image; map.needsUpdate = true; } dirty = true; }; image.src = new URL(`./vendor/planets/${file}.webp`, import.meta.url).href; return map;
+  };
+  const ringMap = picture("saturn-ring"), color = hex => { const c = new T.Color(hex); return V(c.r, c.g, c.b); };
+  const time = { value: 0 }, voiceLit = { value: 0 };
+
+  const bodies = BODIES.map(b => {
+    const uniforms = { uMap: { value: picture(b.id) }, uSun: { value: V(1) }, uFlat: { value: FLAT[b.id] ?? 1 }, uAir: { value: color(AIR[b.id]?.[0] ?? "#000") }, uHaze: { value: AIR[b.id]?.[1] ?? 0 }, uPale: { value: color(PALE[b.id]?.[0] ?? "#fff") }, uSoft: { value: PALE[b.id]?.[1] ?? 0 },
+      uSea: { value: b.id === "earth" ? 1 : 0 }, uFill: { value: 0 }, uRing: { value: b.id === "saturn" ? ringMap : null }, uRinged: { value: b.id === "saturn" ? 1 : 0 }, uPole: { value: V(0, 1) }, uAt: { value: V() }, uSize: { value: 1 }, uTime: time, uVoice: voiceLit };
+    const material = b.id === "sun" ? new T.ShaderMaterial({ uniforms, vertexShader: WORLD, fragmentShader: `varying vec2 vUv; varying vec3 vN,vP; uniform sampler2D uMap; uniform float uTime,uVoice,uFill;
+        float h(vec3 p){ return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.55); }
+        float n(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+        void main(){ float f=max(dot(normalize(vN),normalize(cameraPosition-vP)),0.0); float boil=n(vN*9.0+uTime*0.12)*0.6+n(vN*24.0-uTime*0.2)*0.4;
+          vec3 c=texture2D(uMap,vUv).rgb*(0.85+boil*0.75)*mix(vec3(1.0,0.50,0.16),vec3(1.25,1.12,0.86),pow(f,0.55)); c+=vec3(1.0,0.78,0.4)*(0.10+uVoice*0.35); gl_FragColor=vec4(c*1.25*(1.0-uFill*0.62),1.0); ${FINISH} }` })
+      : new T.ShaderMaterial({ uniforms, vertexShader: WORLD, fragmentShader: `varying vec2 vUv; varying vec3 vN,vP; uniform sampler2D uMap,uRing; uniform vec3 uSun,uAir,uPale,uPole,uAt; uniform float uHaze,uSoft,uSea,uFill,uRinged,uSize;
+        void main(){ vec3 n=normalize(vN), v=normalize(cameraPosition-vP); float d=dot(n,uSun); vec3 raw=texture2D(uMap,vUv).rgb, c=mix(raw,uPale*(0.55+0.6*dot(raw,vec3(0.3,0.5,0.2))),uSoft);
+          float haze=clamp(uHaze,0.0,1.0), lit=smoothstep(-0.02-0.12*haze,0.55,d)*(0.45+0.55*max(d,0.0));
+          if(uRinged>0.5){ vec3 p=(vP-uAt)/uSize; float down=dot(uSun,uPole); if(abs(down)>0.001){ float t=-dot(p,uPole)/down; if(t>0.0){ float r=length(p+uSun*t); float s=(r-${RING.from.toFixed(4)})/${(RING.to - RING.from).toFixed(4)}; if(s>0.0&&s<1.0) lit*=1.0-0.82*texture2D(uRing,vec2(s,0.5)).a; } } }
+          vec3 o=c*(lit*1.25+0.010+uFill*0.10);
+          if(uSea>0.5){ float sea=smoothstep(0.01,0.10,raw.b-raw.r*1.25)*smoothstep(0.35,0.12,raw.g); o+=vec3(1.0,0.90,0.72)*sea*pow(max(dot(n,normalize(uSun+v)),0.0),70.0)*0.65*smoothstep(0.0,0.2,d); }
+          float rim=pow(1.0-max(dot(n,v),0.0),3.2); o+=uAir*uHaze*rim*smoothstep(-0.25,0.45,d)*0.85; gl_FragColor=vec4(o,1.0); ${FINISH} }` });
+    const mesh = new T.Mesh(ball, material); mesh.matrixAutoUpdate = false; scene.add(mesh);
+    const item = { ...b, mesh, uniforms, at: V(), r: 1, north: V(0, 1), full: 1, tag: document.createElement("span") };
+    if (AIR[b.id]) { // the thin glow past the edge
+      item.air = new T.Mesh(low, new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide, vertexShader: WORLD,
+        fragmentShader: `varying vec3 vN,vP; uniform vec3 uSun,uAir; uniform float uHaze; void main(){ vec3 n=normalize(vN); float f=-dot(n,normalize(cameraPosition-vP)); float g=pow(clamp(f/0.33,0.0,1.0),2.4)*smoothstep(-0.2,0.5,dot(n,uSun)); gl_FragColor=vec4(uAir*g*uHaze*0.55,1.0); ${FINISH} }` })); item.air.matrixAutoUpdate = false; scene.add(item.air);
+    }
+    item.tag.className = "solar-tag"; item.tag.dataset.kind = b.kind; item.tag.textContent = b.name; labels.append(item.tag); return item;
+  });
+  const by = Object.fromEntries(bodies.map(b => [b.id, b])), sun = by.sun, saturn = by.saturn;
+
+  const ring = new T.Mesh(new T.PlaneGeometry(2 * RING.to, 2 * RING.to), new T.ShaderMaterial({ transparent: true, side: DOUBLE, depthWrite: false, uniforms: { uRing: { value: ringMap }, uSun: saturn.uniforms.uSun, uPole: saturn.uniforms.uPole, uFill: saturn.uniforms.uFill },
+    vertexShader: "varying vec2 vAt; varying vec3 vP,vL; void main(){ vAt=position.xy; vL=mat3(modelMatrix)*position; vec4 p=modelMatrix*vec4(position,1.0); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }",
+    fragmentShader: `varying vec2 vAt; varying vec3 vP,vL; uniform sampler2D uRing; uniform vec3 uSun,uPole; uniform float uFill; void main(){ float r=length(vAt), s=(r-${RING.from.toFixed(4)})/${(RING.to - RING.from).toFixed(4)}; if(s<0.0||s>1.0)discard; vec4 c=texture2D(uRing,vec2(s,0.5));
+        vec3 q=normalize(vL)*r; float along=dot(q,uSun), away=length(q-uSun*along), shade=along<0.0?smoothstep(0.97,1.02,away):1.0; float same=step(0.0,dot(uSun,uPole)*dot(cameraPosition-vP,uPole)); float lit=mix(0.42,1.05,same)*mix(shade,1.0,uFill*0.12);
+        gl_FragColor=vec4(c.rgb*(lit*0.95+0.02),c.a); ${FINISH} }` })); ring.matrixAutoUpdate = false; ring.renderOrder = 2; scene.add(ring);
+
+  // The Sun's light around it: two soft sprites.
+  const glowMap = new T.CanvasTexture((() => { const c = document.createElement("canvas"); c.width = c.height = 256; const pen = c.getContext("2d"), g = pen.createRadialGradient(128, 128, 0, 128, 128, 128); for (let i = 0; i <= 16; i++) { const t = i / 16; g.addColorStop(t, `rgba(255,255,255,${((1 - t) ** 3.2).toFixed(4)})`); } pen.fillStyle = g; pen.fillRect(0, 0, 256, 256); return c; })());
+  const glows = [["#ffb65c", 5.2, 0.85], ["#ff8a3a", 13, 0.28]].map(([tint, size, opacity]) => { const s = new T.Sprite(new T.SpriteMaterial({ map: glowMap, color: tint, opacity, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); s.userData = { size, opacity }; s.renderOrder = 1; scene.add(s); return s; });
+
+  // Paths: brightest just behind the planet, fading round to where it will be.
+  const paths = [], pathStart = Date.now();
+  const lines = PLANETS.map(p => {
+    const steps = 240, points = pathOf(p.id, new Date(pathStart), steps), spots = new Float32Array((steps + 1) * 3), part = new Float32Array(steps + 1);
+    for (let i = 0; i <= steps; i++) { const at = points[i % steps], far = Math.hypot(...at), reach = 14 * Math.sqrt(far); spots.set(at.map(n => n / far * reach), i * 3); part[i] = i / steps; }
+    const shape = new T.BufferGeometry(); shape.setAttribute("position", new T.BufferAttribute(spots, 3)); shape.setAttribute("part", new T.BufferAttribute(part, 1));
+    const uniforms = { uNow: { value: 0 }, uTint: { value: color(TRAIL[p.id]) }, uOn: { value: 1 } };
+    const line = new T.Line(shape, new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: "attribute float part; varying float vPart; void main(){ vPart=part; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+      fragmentShader: `varying float vPart; uniform float uNow,uOn; uniform vec3 uTint; void main(){ float back=fract(vPart+uNow); gl_FragColor=vec4(uTint*(0.10+0.75*pow(1.0-back,2.2))*uOn,1.0); ${FINISH} }` })); line.frustumCulled = false; scene.add(line); paths.push({ id: p.id, period: p.period * 86400000, uniforms }); return line;
+  });
+  const circle = new T.BufferGeometry(); circle.setAttribute("position", new T.BufferAttribute(new Float32Array(Array.from({ length: 128 }, (_, i) => [Math.cos(i / 64 * Math.PI), Math.sin(i / 64 * Math.PI), 0]).flat()), 3));
+  const loops = BODIES.filter(b => b.of).map(b => { const line = new T.LineLoop(circle, new T.LineBasicMaterial({ color: b.of === "earth" ? "#62e5ff" : "#e2bf7c", transparent: true, opacity: 0.3, depthWrite: false })); scene.add(line); return { ...b, line }; });
+
+  // The real stars, in their real places and colours.
+  const count = STARS.length / 4, spots = new Float32Array(count * 3), look = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) { spots.set(starAt(STARS[i * 4], STARS[i * 4 + 1]), i * 3); look.set([STARS[i * 4 + 2], STARS[i * 4 + 3]], i * 2); }
+  const starShape = new T.BufferGeometry(); starShape.setAttribute("position", new T.BufferAttribute(spots, 3)); starShape.setAttribute("look", new T.BufferAttribute(look, 2));
+  const starUniforms = { uPixel: { value: 1 } }, stars = new T.Points(starShape, new T.ShaderMaterial({ uniforms: starUniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: `attribute vec2 look; varying vec3 vC; uniform float uPixel; void main(){ float p=pow(2.512,-look.x*0.6); vC=mix(vec3(0.68,0.82,1.0),vec3(1.0,0.74,0.46),clamp(look.y*0.62+0.1,0.0,1.0))*clamp(0.42+p*1.4,0.0,2.0); gl_PointSize=clamp(2.3+p*7.0,2.3,11.0)*uPixel; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position*${FAR}.0,1.0); gl_Position.z=gl_Position.w*0.99999; }`,
+    fragmentShader: "varying vec3 vC; void main(){ float r=length(gl_PointCoord-0.5); if(r>0.5)discard; gl_FragColor=vec4(vC*pow(1.0-r*2.0,1.6),1.0); }" })); stars.frustumCulled = false; stars.renderOrder = -1; scene.add(stars);
+
+  // --- Where everything is at one moment.
+  let date = new Date(), spinDate = date, sizes = false, line = 0, focus = null, near = 1;
+  const X = V(), Y = V(), Z = V(), v = V(), w = V(), m = new T.Matrix4(), q = new T.Quaternion();
+  let placedAt = null;
+  function place() {
+    const t = ease(line), key = `${date.getTime()}|${spinDate.getTime()}|${line}|${near}|${bodies.map(b => b.full).join()}`; if (key === placedAt) return; placedAt = key;
+    for (const b of bodies) {
+      const map = mapPlace(b.id, date), row = LINE[b.id]; b.at.set(...map); b.r = mapRadius(b.id);
+      b.r *= b.full; if (b.of === "jupiter") b.r *= near;
+      if (row) { b.at.lerp(v.set(row.at[0], row.at[1], row.at[2]), t); b.r = Math.exp(mix(Math.log(b.r), Math.log(row.r), t)); if (b.id === "sun" && t < 1) b.at.x = -b.r * t; } else b.r *= 1 - t;
+      const stance = stanceOf(b.id, b.of ? date : spinDate); Y.set(...stance.north); X.set(...stance.prime).addScaledVector(Y, -X.dot(Y)).normalize(); Z.copy(X).cross(Y); b.north.copy(Y);
+      const f = b.uniforms.uFlat.value, r = Math.max(b.r, 1e-5); m.set(X.x * r, Y.x * r * f, Z.x * r, b.at.x, X.y * r, Y.y * r * f, Z.y * r, b.at.y, X.z * r, Y.z * r * f, Z.z * r, b.at.z, 0, 0, 0, 1); b.mesh.matrix.copy(m); b.mesh.matrixWorldNeedsUpdate = true; b.mesh.visible = b.r > 0.01;
+      if (b.air) { const s = 1.06; b.air.matrix.set(X.x * r * s, Y.x * r * f * s, Z.x * r * s, b.at.x, X.y * r * s, Y.y * r * f * s, Z.y * r * s, b.at.y, X.z * r * s, Y.z * r * f * s, Z.z * r * s, b.at.z, 0, 0, 0, 1); b.air.matrixWorldNeedsUpdate = true; }
+      // A moon is lit as its planet is; in the line-up the light comes from the front.
+      const from = b.of ? by[b.of].at : b.at; b.uniforms.uSun.value.copy(from).multiplyScalar(-1).normalize().lerp(v.set(-0.55, 0.38, 0.75).normalize(), t).normalize(); b.uniforms.uFill.value = t; b.uniforms.uPole.value.copy(Y); b.uniforms.uAt.value.copy(b.at); b.uniforms.uSize.value = r;
+      if (b.id === "saturn") ring.matrix.set(X.x * r, Z.x * r, Y.x * r, b.at.x, X.y * r, Z.y * r, Y.y * r, b.at.y, X.z * r, Z.z * r, Y.z * r, b.at.z, 0, 0, 0, 1), ring.matrixWorldNeedsUpdate = true;
+    }
+    for (const p of paths) { p.uniforms.uNow.value = (((date.getTime() - pathStart) / p.period) % 1 + 1) % 1; p.uniforms.uOn.value = (1 - t) * (focus === "pluto" ? 0.45 : 0.25 + 0.75 * by.pluto.full); } for (const l of lines) l.visible = t < 0.98;
+    for (const l of loops) { // the circle through the moon, around its planet
+      const parent = by[l.of], up = l.of === "jupiter" ? by.jupiter.north : (() => { const a = placeOf("moon", date), b = placeOf("moon", new Date(date.getTime() + 5 * 86400000)); return v.set(...a).cross(w.set(...b)).normalize(); })();
+      l.line.position.copy(parent.at); l.line.quaternion.setFromUnitVectors(Z.set(0, 0, 1), up); l.line.scale.setScalar(by[l.id].at.distanceTo(parent.at)); l.line.material.opacity = 0.3 * (1 - t) * (l.of === "jupiter" ? near : 1); l.line.visible = l.line.material.opacity > 0.01;
+    }
+    for (const s of glows) { s.position.copy(sun.at); s.scale.setScalar(sun.r * mix(s.userData.size, s.userData.size > 6 ? 3 : 2.5, t)); }
+  }
+
+  // --- The camera circles whatever is chosen.
+  const HOME = () => ({ yaw: 0.55, pitch: 0.52, far: camera.aspect < 0.9 ? 190 : 128 }), eye = { yaw: 0.2, pitch: 1.1, far: 420, at: V() };
+  let goal = null, panel = { left: 0, right: 0 };
+  const free = () => Math.max(0.35, 1 - (panel.left + panel.right) / Math.max(1, canvas.clientWidth)), half = () => Math.tan(camera.fov * Math.PI / 360);
+  const aim = out => focus ? out.copy(by[focus].at) : sizes ? out.set((LINE.end - 2.2) / 2, 0, 0).multiplyScalar(ease(line)) : out.set(0, 0, 0);
+  function wantFar(id) { if (id) { const wide = id === "saturn" ? RING.to * 0.92 : id === "jupiter" ? 1.35 : 1.15; return Math.max(1, 1 / (camera.aspect * free())) * (sizes ? LINE[id]?.r ?? 1 : mapRadius(id)) * wide / half() * 1.22; } if (sizes) return (LINE.end + 4) / 2 / half() / camera.aspect / free(); return HOME().far; }
+  function toward(id) { // stand on the sunny side, a little round from the light
+    if (sizes) return { yaw: 0, pitch: 0.04 }; if (!id) return HOME(); if (id === "sun") return { yaw: eye.yaw, pitch: 0.25 }; const b = bodyById(id), at = mapPlace(b.of ?? id, date); return { yaw: Math.atan2(-at[0], -at[2]) + 0.85, pitch: id === "saturn" ? 0.34 : 0.2 };
+  }
+  function fly(id, { moving = true } = {}) {
+    if (id && sizes && !LINE[id]) sizes = false; focus = id; const to = toward(id), far = wantFar(id); let turn = (to.yaw - eye.yaw) % (Math.PI * 2); if (turn > Math.PI) turn -= Math.PI * 2; if (turn < -Math.PI) turn += Math.PI * 2;
+    goal = { t: 0, from: { yaw: eye.yaw, pitch: eye.pitch, far: eye.far, at: eye.at.clone() }, yaw: eye.yaw + turn, pitch: to.pitch, far, time: moving ? 2.4 : 0 }; idle = 0; spin.x = spin.y = 0; dirty = true;
+  }
+  function setSizes(on, opts) { sizes = on; if (!on && line === 0) return; fly(null, opts); }
+  let motion = () => true, voice = () => 0, tick = () => null, live = false, frame = 0, last = 0, idle = 0; const spin = { x: 0, y: 0 };
+  function loop(now) {
+    if (!live) return; frame = requestAnimationFrame(loop); const moving = motion(), gone = Math.min(0.5, (now - last) / 1000 || 0.016), dt = Math.min(0.05, gone); last = now;
+    const told = tick(gone); if (told) { if (told.date.getTime() !== date.getTime()) dirty = true; date = told.date; spinDate = told.spin; }
+    const wantLine = sizes ? 1 : 0; if (line !== wantLine) { line = moving ? Math.max(0, Math.min(1, line + Math.sign(wantLine - line) * gone / 2.2)) : wantLine; dirty = true; }
+    const home = focus === "jupiter" || bodyById(focus)?.of === "jupiter" ? 1 : 0; if (near !== home) { near = moving ? Math.max(0, Math.min(1, near + Math.sign(home - near) * gone / 1.4)) : home; dirty = true; }
+    // Up close, the others draw back: squeezed distances would hang Jupiter over Earth.
+    const family = bodyById(focus)?.of ?? focus; for (const b of bodies) { const want = !focus || sizes || b.id === "sun" || b.id === family || b.of === family ? 1 : 0.22; if (b.full !== want) { b.full = moving ? b.full + (want - b.full) * (1 - Math.exp(-gone * 3)) : want; if (Math.abs(b.full - want) < 0.004) b.full = want; dirty = true; } }
+    if (goal) { goal.t = goal.time ? Math.min(1, goal.t + gone / goal.time) : 1; dirty = true; }
+    if (moving) { time.value += dt; dirty = true; idle += dt; if (!fingers.size && !goal) { const drift = sizes ? 0 : Math.min(1, Math.max(0, idle - 2) / 3) * (focus ? 0.03 : 0.015); eye.yaw += (spin.x + drift) * dt; tilt(spin.y * dt); spin.x *= Math.exp(-dt * 3); spin.y *= Math.exp(-dt * 3); } }
+    if (dirty) { dirty = false; draw(voice()); }
+  }
+  const tilt = by => { eye.pitch = Math.max(-1.45, Math.min(1.45, eye.pitch + by)); };
+  function draw(level) {
+    place(); aim(w);
+    if (goal) { const e = ease(goal.t), g = goal; eye.yaw = mix(g.from.yaw, g.yaw, e); eye.pitch = mix(g.from.pitch, g.pitch, e); // rise a little on a long trip, so the way there is seen
+      const trip = g.from.at.distanceTo(w); eye.far = Math.exp(mix(Math.log(g.from.far), Math.log(g.far), e)) + Math.sin(Math.PI * e) * trip * 0.35; eye.at.lerpVectors(g.from.at, w, e); if (g.t >= 1) goal = null; }
+    else eye.at.copy(w);
+    voiceLit.value = level; const c = Math.cos(eye.pitch); camera.position.set(Math.sin(eye.yaw) * c, Math.sin(eye.pitch), Math.cos(eye.yaw) * c).multiplyScalar(eye.far).add(eye.at); camera.lookAt(eye.at); camera.near = Math.max(0.01, Math.min(1, eye.far * 0.02));
+    camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, (panel.right - panel.left) / 2, 0, canvas.clientWidth, canvas.clientHeight); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    glows.forEach(s => { s.material.opacity = s.userData.opacity * (1 + level * 0.8); }); starUniforms.uPixel.value = renderer.getPixelRatio(); renderer.render(scene, camera); tags();
+  }
+  /** Where a body is on screen, and how big. */
+  function screen(b) { v.copy(b.at).sub(camera.position); const deep = v.dot(camera.getWorldDirection(X)); w.copy(b.at).project(camera); return { x: (w.x + 1) / 2 * canvas.clientWidth, y: (1 - w.y) / 2 * canvas.clientHeight, deep, r: deep > 0 ? b.r / Math.sqrt(Math.max(deep * deep - b.r * b.r, 1e-6)) / half() * canvas.clientHeight / 2 : 0 }; }
+  /** Behind another body, so not to be named or tapped. */
+  const hidden = (b, p, all) => all.some(o => o.b !== b && o.p.deep < p.deep && o.p.deep > 0 && Math.hypot(o.p.x - p.x, o.p.y - p.y) < o.p.r * 0.96);
+  function tags() {
+    const parent = bodyById(focus)?.of ?? focus, all = bodies.map(b => ({ b, p: screen(b) })), taken = [];
+    const rank = b => b.id === focus ? 0 : b.id === "sun" ? 1 : b.of && b.of === parent ? 2 : b.of ? 9 : 3;
+    for (const { b, p } of all.slice().sort((a, c) => rank(a.b) - rank(c.b) || c.p.r - a.p.r)) {
+      const mine = b.of && b.of !== parent && !(sizes && b.id === "moon"); let show = b.r > 0.01 && !mine && !(sizes && b.id === "sun") && p.deep > 0 && !(b.of && line > 0 && b.of === "jupiter") && !hidden(b, p, all);
+      const x = p.x; let y = p.y + Math.min(p.r, 4000) * (b.id === "saturn" && sizes ? 1.35 : 1) + 13;
+      const wide = b.name.length * 8 + 14; if (x < panel.left + wide / 2 || x > canvas.clientWidth - panel.right - wide / 2 || y < 70 || y > canvas.clientHeight - 24) show = false;
+      if (show && taken.some(t => Math.abs(t.x - x) < (t.wide + wide) / 2 && Math.abs(t.y - y) < 20)) { if (sizes) { y = p.y - p.r - 28; show = !taken.some(t => Math.abs(t.x - x) < (t.wide + wide) / 2 && Math.abs(t.y - y) < 20); } else show = false; }
+      b.tag.hidden = !show; if (show) { taken.push({ x, y, wide }); b.tag.toggleAttribute("data-on", b.id === focus); b.tag.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,0)`; }
+    }
+  }
+  function hit(x, y) {
+    const parent = bodyById(focus)?.of ?? focus, all = bodies.filter(b => b.mesh.visible && !(b.of && b.of !== parent && !sizes)).map(b => ({ b, p: screen(b) })).filter(o => o.p.deep > 0); let best = null;
+    for (const { b, p } of all) { if (hidden(b, p, all)) continue; const d = Math.hypot(p.x - x, p.y - y), out = d - p.r; if (out < (phone ? 24 : 16) && (!best || (out <= 0 && best.out <= 0 ? p.deep < best.deep : out < best.out))) best = { id: b.id, out, deep: p.deep }; }
+    return best?.id ?? null;
+  }
+  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const was = wantFar(focus); renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; if (goal) goal.far = wantFar(focus); else eye.far *= wantFar(focus) / was; dirty = true; }
+  const stop = new AbortController(), on = { signal: stop.signal }, fingers = new Map(); let moved = 0, pinch = 0;
+  const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  const zoomBy = more => { goal = null; const least = focus ? by[focus].r * 1.35 : 8; eye.far = Math.max(least, Math.min(sizes ? 260 : 520, eye.far / more)); idle = 0; dirty = true; };
+  function swing(dx, dy) { goal = null; eye.yaw -= dx; tilt(dy); idle = 0; dirty = true; }
+  canvas.addEventListener("pointerdown", e => { canvas.setPointerCapture(e.pointerId); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); spin.x = spin.y = 0; idle = 0; if (fingers.size === 1) moved = 0; else { pinch = spread(); moved = 99; } }, on);
+  canvas.addEventListener("pointermove", e => { const was = fingers.get(e.pointerId); if (!was) return; const dx = e.clientX - was.x, dy = e.clientY - was.y; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { const now = spread(); if (pinch && now) zoomBy(now / pinch); pinch = now; return; } moved += Math.abs(dx) + Math.abs(dy); if (moved < 6) return; swing(dx * 0.006, dy * 0.006); spin.x = Math.max(-3, Math.min(3, -dx * 0.25)); spin.y = Math.max(-3, Math.min(3, dy * 0.25)); }, on);
+  const lift = e => { const one = fingers.size === 1; if (!fingers.delete(e.pointerId)) return; dirty = true; if (one && moved < 6 && e.type === "pointerup") { const box = canvas.getBoundingClientRect(), id = hit(e.clientX - box.left, e.clientY - box.top); if (id) onPick(id); } };
+  canvas.addEventListener("pointerup", lift, on); canvas.addEventListener("pointercancel", lift, on);
+  canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.003)); }, { signal: stop.signal, passive: false });
+  const watcher = new ResizeObserver(resize); watcher.observe(canvas); resize();
+  return Object.freeze({ fly, setSizes, swing: (x, y) => { swing(x, y); spin.x = spin.y = 0; }, zoomBy, hit,
+    setPanels(next) { if (next.left === panel.left && next.right === panel.right) return; panel = next; if (goal) goal.far = wantFar(focus); dirty = true; },
+    start(given) { ({ motion, voice, tick } = given); if (live) return; live = true; last = performance.now(); dirty = true; frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },
+    where: id => { const p = screen(by[id]); return { x: p.x, y: p.y, r: p.r }; }, get focus() { return focus; }, get flying() { return Boolean(goal); }, get sizes() { return sizes; } });
+}
