@@ -550,6 +550,10 @@ __all__ = [
     "tvmaze_search_url",
     "parse_tvmaze_items",
     "collect_tvmaze",
+    "MB_SOURCE",
+    "musicbrainz_search_url",
+    "parse_musicbrainz_items",
+    "collect_musicbrainz",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -7035,10 +7039,202 @@ def collect_tvmaze(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-MUSICBRAINZ-1: MusicBrainz search ---
+#
+# The fortieth keyless collector: MusicBrainz release-group
+# search via the public API (``musicbrainz.org/ws/2``; no API
+# key, no account; verified live 2026-12-22: HTTP 200, the
+# ``query`` honoured, and a no-match query returning HTTP 200
+# with ``count: 0`` and an empty ``release-groups`` list).
+# MusicBrainz is intermittently busy from this network: it
+# answered HTTP 503 on the 2026-12-21 probes recorded in
+# earlier collector notes, answered 200 on this slot's first
+# probes, then HTTP 503 (``web server is currently busy``)
+# again on later probes the same morning — so a collect can
+# fail loud on a busy answer, and ``collect_all`` isolates
+# this source by name when it does (the GitLab precedent:
+# a rate-limited source still ships when one collect is one
+# request). Its rate limit (about one request per second)
+# is respected here: exactly one request per collect,
+# carried by the shared fetcher's identifying User-Agent.
+# The contract differences, stated plainly:
+#
+# - the item date is the release-group's
+#   ``first-release-date``, served as an exact ``YYYY-MM-DD``
+#   calendar date on fully dated rows (when the release-group
+#   was first released, named as what it is). MusicBrainz
+#   also serves partial dates (a bare year, or a year and
+#   month); a row whose date is missing or not an exact
+#   calendar date is skipped: it cannot be windowed honestly,
+# - the API offers no trusted window or date sort for this
+#   search, so nothing server-side is claimed:
+#   ``collect_musicbrainz`` re-checks the exact ``days`` days
+#   up to ``reference`` (inclusive) client-side and sorts
+#   the in-window items newest-first client-side (the
+#   TVMaze / Polymarket precedent; the brief re-checks the
+#   window anyway),
+# - the item title is the served release-group ``title``
+#   with whitespace normalised. A row with no title is
+#   skipped. The item text is honestly empty: the search
+#   response carries no description or annotation,
+# - the item URL is built only from the served ``id`` when
+#   it matches the MBID (UUID) shape exactly, as
+#   ``https://musicbrainz.org/release-group/<id>`` — no
+#   served link field is ever used,
+# - engagement is honestly 0: the response's ``score`` is
+#   search relevance and its ``count`` is a release count,
+#   and neither is engagement,
+# - the response's artist-credit / releases / aliases
+#   fields are never read, stored or briefed,
+# - a rate-limited or error response carries no
+#   ``release-groups`` list, so the parser fails loud and
+#   ``collect_all`` isolates this source by name,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# Google Books (the request was blocked by this
+# environment's egress policy before it reached Google, so
+# the source is not verified), Jikan (no answer in 20s),
+# Launch Library 2 (HTTP 429, throttled), the Art Institute
+# of Chicago API (Cloudflare bot-check, HTTP 403), and the
+# Canada open-data CKAN search (HTTP 200, but its package
+# payload embeds contact phone / email / address fields
+# throughout).
+
+MB_SOURCE = "MusicBrainz"
+_MB_SEARCH = "https://musicbrainz.org/ws/2/release-group/"
+_MB_LIMIT_MAX = 50
+_MB_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_MB_ID = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+_MB_PAGE = "https://musicbrainz.org/release-group/"
+
+
+def _mb_date(value):
+    """A ``first-release-date`` value -> its calendar date,
+    or None when the value is not an exact YYYY-MM-DD date
+    (MusicBrainz partial dates — a bare year, or a year and
+    month — cannot be windowed honestly)."""
+    if not isinstance(value, str) \
+            or _MB_DATE.fullmatch(value.strip()) is None:
+        return None
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return None
+
+
+def musicbrainz_search_url(query: str, days: int = 30,
+                           reference: date | None = None,
+                           limit: int = 50) -> str:
+    """The MusicBrainz release-group search URL for
+    ``query``. The URL carries the search text, the JSON
+    format and the page size; the API offers no trusted
+    window or date sort for this search, so
+    ``collect_musicbrainz`` re-checks the exact ``days``
+    days up to ``reference`` (inclusive) client-side on
+    each release-group's ``first-release-date`` and sorts
+    newest-first client-side. No API key is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _MB_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_MB_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "query": query.strip(),
+        "fmt": "json",
+        "limit": str(limit),
+    })
+    return f"{_MB_SEARCH}?{params}"
+
+
+def parse_musicbrainz_items(text: str) -> list:
+    """MusicBrainz release-group search response text ->
+    research item dicts. Raises ValueError on a response
+    that is not the documented shape — a collector must
+    fail loud, never brief a guessed parse (a rate-limited
+    or error response holds no ``release-groups`` list and
+    fails here). The item URL is built only from a
+    validated MBID, and no artist-credit / releases /
+    aliases field is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"MusicBrainz response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or not isinstance(data.get("release-groups"), list):
+        raise ValueError(
+            "MusicBrainz response holds no 'release-groups' list")
+    items = []
+    for row in data["release-groups"]:
+        if not isinstance(row, dict):
+            continue
+        title = " ".join(str(row.get("title") or "").split())
+        if not title:
+            continue  # no title: no honest item
+        mbid = row.get("id")
+        if not isinstance(mbid, str) \
+                or _MB_ID.fullmatch(mbid) is None:
+            continue  # no validated MBID: no honest link
+        stamp = _mb_date(row.get("first-release-date"))
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        items.append({
+            "source": MB_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": "",
+            "url": _MB_PAGE + mbid,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_musicbrainz(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50,
+                        fetcher=None) -> list:
+    """Collect MusicBrainz release-groups for ``query``:
+    the API returns its matches in relevance order,
+    ``collect_musicbrainz`` re-checks the exact ``days``
+    days up to ``reference`` (inclusive) on each
+    release-group's ``first-release-date``, sorts
+    newest-first client-side and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default
+    fetcher is the only code path in this module that
+    touches the network, and this collector makes exactly
+    one request per collect (MusicBrainz's rate limit is
+    about one request per second)."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _MB_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_MB_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = musicbrainz_search_url(query, days=days,
+                                 reference=reference,
+                                 limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("MusicBrainz fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_musicbrainz_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty-nine separate runs. ``collect_all`` runs each collector
+# not forty separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -7062,7 +7258,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
-            "dailymotion", "tvmaze")
+            "dailymotion", "tvmaze", "musicbrainz")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -7104,6 +7300,7 @@ _COLLECTORS = {
     "nvd": (NV_SOURCE, collect_nvd),
     "dailymotion": (DM_SOURCE, collect_dailymotion),
     "tvmaze": (TV_SOURCE, collect_tvmaze),
+    "musicbrainz": (MB_SOURCE, collect_musicbrainz),
 }
 
 
