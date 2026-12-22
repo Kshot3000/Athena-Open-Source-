@@ -414,6 +414,10 @@ export function streamEvent(message) {
     return Object.freeze({ kind: "delta", text: message.text });
   if (message.kind === "reasoning" || message.kind === "reset")
     return Object.freeze({ kind: message.kind });
+  // RELIABLE-1: two counts and which wait they measure, never any text.
+  if (message.kind === "progress" && ["reading", "reasoning"].includes(message.phase) &&
+      Number.isSafeInteger(message.done) && Number.isSafeInteger(message.total) && message.done >= 0 && message.total > 0)
+    return Object.freeze({ kind: "progress", phase: message.phase, done: message.done, total: message.total });
   return null;
 }
 

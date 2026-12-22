@@ -59,3 +59,15 @@ test("labels carry status only — no answer-shaped content", () => {
     }
   }
 });
+
+test("a reported step replaces the guess with a real share", () => {
+  const reading = progressFor(20000, "thinking", { phase: "reading", done: 538, total: 1050 });
+  assert.equal(reading.label, "Reading everything so far, 51%");
+  assert.equal(progressFor(20000, "thinking", { phase: "reasoning", done: 64, total: 128 }).share, .5);
+  for (const step of [null, { phase: "reasoning", done: 1, total: 0 }, { phase: "toString", done: 1, total: 2 }]) {
+    const guess = progressFor(20000, "thinking", step);
+    assert.equal(guess.share, null);
+    assert.match(guess.label, /^Still reasoning/);
+  }
+  assert.equal(progressFor(0, "loading", { phase: "reading", done: 1, total: 2 }).share, null);
+});

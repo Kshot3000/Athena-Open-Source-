@@ -31,7 +31,7 @@ owner's request to make it the most impressive screen there is):
 - The menu button holds conversations, settings and system screens. Every
   screen opens over the Constellation and closes back to it.
 - `ui/pace.mjs` keeps it smooth: a slow PC gets fewer pixels, never less
-  motion. Phones get a lighter mesh, fewer motes and paced frames.
+  motion, and draws less often while she answers. Phones get a lighter mesh, fewer motes and paced frames.
 
 **New features open from here.** Add an entry to `READY_TOOLS` in
 `ui/tool-library.mjs` and it becomes an orb; give it a mark in

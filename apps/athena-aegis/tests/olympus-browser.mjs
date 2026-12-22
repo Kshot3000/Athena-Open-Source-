@@ -217,6 +217,8 @@ function scriptedNative() {
     async qwen_chat_stream({ onEvent }) {
       const reply = rig.replies.shift();
       if (reply.error) throw new Error(reply.error);
+      onEvent.onmessage({ kind: "progress", phase: "reading", done: 50, total: 100 });
+      window.__ring = [document.querySelector("#oly-core").dataset.share, document.querySelector("#oly-core").style.getPropertyValue("--share"), document.querySelector("#chat-progress-label").textContent];
       onEvent.onmessage({ kind: "reasoning" });
       await hold("reply");
       for (const text of reply.content.match(/\S+\s*/g) ?? []) onEvent.onmessage({ kind: "delta", text });
@@ -249,6 +251,11 @@ async function coreStates(label, options, phone) {
   await say("Ask the National Weather Service about Chicago and tell me how to dress.");
   await reaches("thinking");
   assert.equal(await page.isVisible("#cancel-chat"), true);
+  assert.deepEqual(await page.evaluate(() => window.__ring), ["true", "0.5", "Reading everything so far, 50%"]);
+  // No control in the Find panel is cut off.
+  await page.click("#oly-find");
+  assert.equal(await page.evaluate(() => { const box = document.querySelector("#oly-panel"); return box.scrollHeight - box.clientHeight; }), 0);
+  await page.click("#oly-panel-close");
   await shot("thinking");
   await page.evaluate(() => rig.release("reply"));
   await reaches("aegis");

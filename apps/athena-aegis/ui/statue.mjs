@@ -49,19 +49,6 @@ export function createEcho() {
   };
 }
 
-// PHONE-SPEED-1: the phone runs Qwen on its CPU, so her frames are paced and
-// the render loop does not take the model's thermal budget. 0 is every frame.
-export function heroFrameRate({ platform, busy }) {
-  if (platform === "android") return busy ? 15 : 30;
-  return busy ? 30 : 0;
-}
-export function frameDue(now, last, fps) {
-  if (!(fps > 0)) return true;
-  // Half a millisecond of slack keeps a 60 Hz display from skipping a
-  // 30 fps frame on rAF timing jitter.
-  return now - last >= 1000 / fps - .5;
-}
-
 const BODY_VERTEX = `#version 300 es
 in vec3 spot;uniform mat3 turn;uniform vec4 place;uniform vec3 lens;
 out vec2 uv;out vec3 at;

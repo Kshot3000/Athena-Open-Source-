@@ -1,21 +1,61 @@
-// ATHENA-PRESENCE-3D-1: keeps her smooth on an ordinary PC. When frames run
-// late for a while the pictures are drawn with fewer pixels, one step at a
-// time; after a long smooth spell one step is tried back. Motion, content and
-// layout never change. Pure logic: the caller brings the clock.
+// How often and how finely her screen is drawn, so it stays smooth without
+// taking the processor from Qwen. Pure logic: the caller brings the clock.
 
+// PHONE-SPEED-1: the phone runs Qwen on its CPU, so her frames are paced and
+// the render loop does not take the model's thermal budget. 0 is every frame.
+export function heroFrameRate({ platform, busy }) {
+  if (platform === "android") return busy ? 15 : 30;
+  return busy ? 30 : 0;
+}
+export function frameDue(now, last, fps) {
+  if (!(fps > 0)) return true;
+  // Half a millisecond of slack keeps a 60 Hz display from skipping a
+  // 30 fps frame on rAF timing jitter.
+  return now - last >= 1000 / fps - .5;
+}
+
+// RELIABLE-1: a PC without a graphics chip draws on the same processor
+// that runs Qwen, and full-rate drawing cut her answers from 5 tokens a
+// second to under 1. When frames keep arriving late while she is
+// answering, everything is drawn SLOW_FPS times a second until she is done.
+export const SLOW_FPS = 8;
+export function createPace() {
+  let last = -Infinity, late = 0, strained = false;
+  return {
+    get strained() { return strained; },
+    /** Whether to draw at `now`. `fps` is the normal cap, 0 for none. */
+    due(now, fps, busy) {
+      const slow = busy && strained;
+      if (!frameDue(now, last, slow ? SLOW_FPS : fps)) return false;
+      const gap = now - last;
+      last = now;
+      // A pause or a hidden window is not a slow machine.
+      if (busy && !slow && gap < 1000) {
+        late = Math.max(0, late + (gap > 1.5 * 1000 / (fps || 60) ? 1 : -1));
+        if (late >= 12) strained = true;
+      }
+      return true;
+    },
+  };
+}
+
+// ATHENA-PRESENCE-3D-1: when frames run late for a while the pictures are
+// drawn with fewer pixels, one step at a time; after a long smooth spell one
+// step is tried back. Motion, content and layout never change.
 export const SHARPNESS = Object.freeze([1, .8, .62, .48]);
-const LATE = 24, SMOOTH = 18.5;       // milliseconds a frame takes
+const LATE = 24, SMOOTH = 18.5;       // milliseconds a frame takes at full rate
 const PATIENCE = 700, RETRY = 20000;  // milliseconds late before a step down, smooth before a step up
 const STALL = 250;                    // a pause this long is a hidden window or a load, not a slow chip
 
-export function createPace() {
+export function createDetail() {
   let step = 0, average = 16, late = 0, smooth = 0, wait = RETRY;
   return {
     get sharpness() { return SHARPNESS[step]; },
-    /** One frame took `elapsed` milliseconds. Paced frames are not late, so skip them. */
-    frame(elapsed) {
+    /** One frame took `elapsed` milliseconds under a cap of `fps`, 0 for none. */
+    frame(elapsed, fps = 0) {
       if (!(elapsed > 0) || elapsed > STALL) return SHARPNESS[step];
-      average += (elapsed - average) * .1;
+      // A capped frame is judged against its own turn, not a 60 Hz one.
+      average += (elapsed * (fps ? Math.min(1, fps / 60) : 1) - average) * .1;
       late = average > LATE ? late + elapsed : 0;
       smooth = average < SMOOTH ? smooth + elapsed : 0;
       if (late > PATIENCE && step < SHARPNESS.length - 1) {

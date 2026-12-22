@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ECHO, STATUE, createEcho, frameDue, heroFrameRate, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
-import { SHARPNESS, createPace } from "../ui/pace.mjs";
+import { ECHO, STATUE, createEcho, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
+import { SHARPNESS, SLOW_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -54,11 +54,13 @@ test("she keeps her crown in view in any field, and her feet when there is room"
 });
 
 test("a slow PC gets fewer pixels, never less motion", () => {
-  const pace = createPace(), run = (elapsed, ms) => { for (let t = 0; t < ms; t += elapsed) pace.frame(elapsed); };
+  const pace = createDetail(), run = (elapsed, ms) => { for (let t = 0; t < ms; t += elapsed) pace.frame(elapsed); };
   run(16.7, 5000);
   assert.equal(pace.sharpness, 1);
   for (let i = 0; i < 5; i++) { run(16.7, 3000); pace.frame(900); }
   assert.equal(pace.sharpness, 1, "a single long pause is not a slow chip");
+  for (let i = 0; i < 600; i++) pace.frame(33.4, 30);
+  assert.equal(pace.sharpness, 1, "a paced frame is not a late one");
   run(40, 1500);
   assert.equal(pace.sharpness, SHARPNESS[1]);
   run(40, 20000);
@@ -96,4 +98,23 @@ test("the list is put away until it is asked for", () => {
   const page = read("../ui/index.html");
   assert.match(page, /<section id="oly-panel"[^>]* hidden>/);
   assert.match(page, /id="oly-find"[^>]*aria-expanded="false" aria-controls="oly-panel"/);
+});
+
+// RELIABLE-1: full-rate drawing on a PC without a graphics chip starved Qwen.
+test("drawing slows down only while she answers on a machine that can't keep up", () => {
+  const run = (pace, from, count, gap, busy) => { let drawn = 0; for (let i = 1; i <= count; i++) drawn += pace.due(from + i * gap, busy ? 30 : 0, busy); return drawn; };
+  const fast = createPace();
+  run(fast, 0, 600, 1000 / 60, true);
+  assert.equal(fast.strained, false, "a machine that keeps up is never slowed");
+  const slow = createPace();
+  run(slow, 0, 40, 90, false);
+  assert.equal(slow.strained, false, "an idle machine is not judged");
+  run(slow, 4000, 20, 90, true);
+  assert.equal(slow.strained, true);
+  const drawn = run(slow, 10000, 120, 1000 / 60, true);
+  assert.ok(drawn <= 2 * SLOW_FPS + 1 && drawn >= SLOW_FPS, `${drawn} frames in two seconds`);
+  assert.equal(run(slow, 20000, 60, 1000 / 60, false), 60, "full motion returns when she is done");
+  const paused = createPace();
+  run(paused, 0, 20, 5000, true);
+  assert.equal(paused.strained, false, "a hidden window is not a slow machine");
 });

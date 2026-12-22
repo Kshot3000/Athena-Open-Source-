@@ -10,8 +10,8 @@ import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateO
   olympusCounts, olympusEntities, frontYaw, olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
 import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
-import { STATUE, createStatue, frameDue, statuePlace, statuePose } from "./statue.mjs";
-import { createPace } from "./pace.mjs";
+import { STATUE, createStatue, statuePlace, statuePose } from "./statue.mjs";
+import { createDetail, createPace } from "./pace.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
 
@@ -64,7 +64,7 @@ export function createOlympus(root, host) {
   let field = null, bloom = 0, members = "";
   const portrait = root.querySelector(".oly-portrait"), painting = portrait.querySelector("img"), marble = $("statue");
   let statue = null, statueAt = -Infinity;
-  const pace = createPace();
+  const pace = createPace(), detail = createDetail();
   marble.hidden = true;
   // The camera glides to one orb and keeps it in front: the tool she is
   // using, or the item picked from the list. Turning the stage lets go.
@@ -434,7 +434,7 @@ export function createOlympus(root, host) {
     // While a tool runs, the core reaches for that tool's own orb.
     const focus = aimed ?? working ?? selected, spot = places.get(focus);
     sky.draw({
-      width: stage.clientWidth, height: stage.clientHeight, x: middle.x, y: middle.y, camera, seconds, orbits, sharpness: pace.sharpness,
+      width: stage.clientWidth, height: stage.clientHeight, x: middle.x, y: middle.y, camera, seconds, orbits, sharpness: detail.sharpness,
       litOrbit: seats.get(focus)?.orbit,
       links: links.map(([from, to]) => ({ a: places.get(from), b: places.get(to), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
       beam: spot && { ...spot, color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color, flow: focus === working ? seconds : null },
@@ -445,7 +445,7 @@ export function createOlympus(root, host) {
     $("core").style.top = middle.y + "px";
     const level = look.level + sound * look.voice + pulse * .4;
     root.style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
-    core?.draw({ ...look, size, sharpness: pace.sharpness, seconds, heat, sound, level });
+    core?.draw({ ...look, size, sharpness: detail.sharpness, seconds, heat, sound, level });
     drawAthena(stand, middle, level);
   }
 
@@ -459,12 +459,11 @@ export function createOlympus(root, host) {
       return;
     }
     const now = performance.now();
-    if (frame && !frameDue(now, statueAt, Number(portrait.dataset.fps))) return;
     statue.hear(sound, Math.max(0, now - statueAt) / 1000);
     statueAt = now;
     marble.style.cssText = `width:${width}px;height:${height}px;left:${left}px`;
     const inside = ({ x, y }) => ({ x: x - left, y });
-    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, sharpness: Math.max(.7, pace.sharpness),
+    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, sharpness: Math.max(.7, detail.sharpness),
       pose: statuePose({ seconds, turn: sway.x * .2 + Math.sin(view.yaw) * .22, lift: sway.y * .05 + (view.pitch - HOME.pitch) * .12 }),
       // The key light drifts, and follows the pointer.
       light: { x: -.62 + .3 * Math.sin(seconds * .21) + sway.x * .9, y: .55 - sway.y * .5 } });
@@ -486,8 +485,11 @@ export function createOlympus(root, host) {
   function step(now) {
     frame = 0;
     if (!running()) return;
-    pace.frame(now - last);
-    const elapsed = Math.min(50, now - last);
+    const { fps, busy } = host.pace();
+    if (!pace.due(now, fps, busy)) { frame = requestAnimationFrame(step); return; }
+    if (pace.strained) root.dataset.strained = "true";
+    if (!(busy && pace.strained)) detail.frame(now - last, fps);
+    const elapsed = Math.min(pace.strained ? 160 : 50, now - last);
     last = now;
     // A full-screen view needs the graphics chip; the orbits wait under it.
     if (document.querySelector("#world[open],#pulse[open],#sky[open],#now[open]")) { frame = requestAnimationFrame(step); return; }
@@ -525,6 +527,11 @@ export function createOlympus(root, host) {
     if (!on && before !== mood.state + working) { look = CORE_LOOKS[mood.state]; sound = pulse = 0; draw(); }
   }
 
+  /** How far her wait has come, 0 to 1, or null when nothing reports it. */
+  function progress(share) {
+    $("core").style.setProperty("--share", share ?? 0);
+    $("core").dataset.share = String(share !== null);
+  }
   /** One piece of her answer arrived. */
   function beat() { if (frame) pulse = Math.min(1, pulse + .3); }
 
@@ -662,5 +669,5 @@ export function createOlympus(root, host) {
 
   refresh();
   sync();
-  return { refresh, sync, beat, showTalk, dismiss, choose };
+  return { refresh, sync, beat, progress, showTalk, dismiss, choose };
 }

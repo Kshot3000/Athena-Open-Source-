@@ -15,7 +15,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
-import { heroFrameRate } from "./statue.mjs";
+import { heroFrameRate } from "./pace.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
@@ -457,7 +457,7 @@ function renderMessages(){
   // ungated text is never rendered. The final screened answer
   // replaces the draft when chatWithQwenStream resolves.
   if(state.progress&&state.progress.threadId===thread.id){
-    const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase);
+    const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase,state.progress.step);
     const node=document.createElement("article");
     node.className="message message-"+state.progress.mode+" message-pending";
     const avatar=document.createElement("span");
@@ -514,11 +514,12 @@ function renderPanel(){
 }
 function tickProgress(){
   if(!state.progress)return;
-  const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase);
+  const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase,state.progress.step);
   const label=document.getElementById("chat-progress-label");
   const clock=document.getElementById("chat-progress-elapsed");
   if(label)label.textContent=p.label;
   if(clock)clock.textContent=p.elapsed;
+  olympus.progress(state.progress.draft?null:p.share);
 }
 function startProgress(thread,mode){
   stopProgress();
@@ -528,7 +529,7 @@ function startProgress(thread,mode){
 function stopProgress(){
   if(state.progressTimer)clearInterval(state.progressTimer);
   if(state.progressFrame)cancelAnimationFrame(state.progressFrame);
-  state.progressTimer=0;state.progressFrame=0;state.progress=null;
+  state.progressTimer=0;state.progressFrame=0;state.progress=null;olympus.progress(null);
 }
 // APP-STREAM-1: the streaming draft, formatted like a finished answer,
 // with a caret while text is still arriving.
@@ -542,6 +543,7 @@ function fillStreamingDraft(text){
 function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
   if(event.kind==="reasoning"){state.progress.reasoning=true;return;}
+  if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
   if(event.kind==="reset"){state.progress.draft="";}
   else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();}
   if(state.progressFrame)return;
@@ -2060,14 +2062,7 @@ createDiagrams({
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
 });
-// PHONE-SPEED-1: pace the statue (statue.mjs) so the
-// phone's CPU, GPU and thermal budget go to Qwen while she answers.
-function syncHeroPace(){
-  const fps=heroFrameRate({platform,busy:state.busy});
-  if(fps){if(hero.dataset.fps!==String(fps))hero.dataset.fps=String(fps);}
-  else if("fps" in hero.dataset)delete hero.dataset.fps;
-}
-function renderAll(){syncHeroPace();renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderToolPermissions();renderModels();renderShared();}
+function renderAll(){renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderToolPermissions();renderModels();renderShared();}
 function closeMenu(restoreFocus=false){
   const wasOpen=body.classList.contains("menu-open");
   body.classList.remove("menu-open");
@@ -2640,6 +2635,8 @@ const olympus=createOlympus($("olympus"),{
     step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
     model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
+  // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
+  pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
   soundLevel:()=>ear.active?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
