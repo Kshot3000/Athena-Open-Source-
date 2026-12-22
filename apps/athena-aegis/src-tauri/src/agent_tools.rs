@@ -124,7 +124,7 @@ pub fn tool_schemas(set: ToolSet) -> Value {
         // ATHENA-WORLD-4: runs in the World view, never natively.
         tools.push(json!({"type":"function","function":{
             "name":"show_on_globe",
-            "description":"Show the owner something on your 3D globe and get its live facts: a city or country, recent earthquakes, news in a country, world news, or the space station.",
+            "description":"Show the owner something on your 3D globe and get its live facts: a city or country, recent earthquakes, news in a country, world news, the wind, the jet stream, or the space station.",
             "parameters":{"type":"object","properties":{
                 "what":{"type":"string","description":"A few words, for example: Tokyo / earthquakes near Tokyo today / what is happening in Chile / world news / follow the space station"}},
                 "required":["what"]}}}));
@@ -134,10 +134,10 @@ pub fn tool_schemas(set: ToolSet) -> Value {
         let views: Vec<&str> = VIEW_NAMES.into_iter().filter(|name| set.web || *name != "last_30_days").collect();
         tools.push(json!({"type":"function","function":{
             "name":"show_view",
-            "description":"Open one of your own views on the owner's screen and get back what it shows. night_sky: the real sky above the owner. molecule: a molecule in 3D. graph: curves and surfaces from a formula. music: the music player. last_30_days: what people posted about a topic this month.",
+            "description":"Open one of your own views on the owner's screen and get back what it shows. night_sky: the real sky above the owner. solar_system: fly to a planet or moon in 3D. molecule: a molecule in 3D. graph: curves and surfaces from a formula. chess: a game against you. music: the music player. last_30_days: what people posted about a topic this month.",
             "parameters":{"type":"object","properties":{
                 "view":{"type":"string","enum":views},
-                "subject":{"type":"string","description":"What to show. night_sky: a planet, star, constellation, or \"full moon\"; empty for the whole sky. molecule: its name, such as caffeine. graph: a formula in x, such as 4x - x^2, or z = x^2 - y^2 for a surface. music: play, or empty. last_30_days: the topic."}},
+                "subject":{"type":"string","description":"What to show. night_sky: a planet, star, constellation, or \"full moon\"; empty for the whole sky. solar_system: a planet or moon, or \"sizes\" to compare them; empty for all. molecule: its name, such as caffeine. graph: a formula in x, such as 4x - x^2, or z = x^2 - y^2 for a surface. music: play, or empty. last_30_days: the topic."}},
                 "required":["view"]}}}));
     }
     Value::Array(tools)
@@ -147,7 +147,7 @@ pub fn tool_schemas(set: ToolSet) -> Value {
 /// What one turn may actually call is its ToolSet, checked separately.
 pub const TOOL_NAMES: [&str; 9] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe", "show_view"];
 /// The views show_view may name. Same list as VIEWS in ui/view-tool.mjs.
-pub const VIEW_NAMES: [&str; 5] = ["night_sky", "molecule", "graph", "music", "last_30_days"];
+pub const VIEW_NAMES: [&str; 7] = ["night_sky", "solar_system", "molecule", "graph", "chess", "music", "last_30_days"];
 
 /// Credential-shaped names (lowercase). Any matching path component is
 /// refused. Mirrors the sensitive-path denial in ui/tool-layer.mjs.
@@ -771,7 +771,7 @@ mod tests {
             .find(|t| t["function"]["name"] == "show_view").map(|t| t["function"]["parameters"]["properties"]["view"]["enum"].clone());
         assert_eq!(names(ToolSet { view: true, ..Default::default() }), ["show_view"]);
         assert_eq!(views(ToolSet { view: true, web: true, ..Default::default() }), Some(json!(VIEW_NAMES)));
-        assert_eq!(views(ToolSet { view: true, ..Default::default() }), Some(json!(["night_sky", "molecule", "graph", "music"])),
+        assert_eq!(views(ToolSet { view: true, ..Default::default() }), Some(json!(["night_sky", "solar_system", "molecule", "graph", "chess", "music"])),
             "with web access off, a view that searches is not offered");
         let all = ToolSet { read: true, write: true, web: true, view: true };
         assert_eq!(all.count(), 9);
