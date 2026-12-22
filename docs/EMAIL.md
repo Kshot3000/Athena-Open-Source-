@@ -1,0 +1,41 @@
+# Email
+
+Ask in the chat, or open **Email** from the Constellation.
+
+- "Any new emails?", "What does the email from Sam say?", "Search my email for flight tickets"
+- "Summarize my unread emails"
+- "Write an email to Sam saying I'll be ten minutes late", "Reply to the email from Sam and say yes"
+
+## Nothing is sent without a press
+
+She fills in a card with the address, the subject and the letter. Its fields can be changed, and what stands in them is what leaves, word for word. Only the **Send** button on that card sends (`ui/mail-view.mjs` is the only caller of `mail_send`, and no tool of the model reaches it). A letter that seems to hold a card number or a password needs a second press.
+
+A name is looked up in the owner's own letters. One match fills in the address, several are offered, none leaves the field empty.
+
+## Linking
+
+An address and an **app password**, which most services make in their security settings: Gmail, iCloud, Yahoo, AOL, Fastmail, or any service with IMAP and SMTP over TLS. The password is tried for reading and for sending before it is kept.
+
+Outlook.com and Hotmail accept only apps registered with Microsoft. That needs the owner of the project to register Athena there.
+
+## Letters are written by strangers
+
+- A letter is shown as plain words. Pictures, links and scripts in it never load, so its sender does not learn that it was opened.
+- To sum one up, the model gets that one letter, fenced off, in a request of its own with no tools. What it answers is shown as text without links.
+- Her draft is written from the owner's words and the subject line only, not from the letter being answered. With the letter in view, the bundled 4B model agreed to things the owner had not said.
+- Answers about email are left out of what the model reads in later turns of the chat.
+- The full address is always shown. A warning appears when an answer would go to another domain than the sender's, or when the sender's name is itself a different address.
+
+## Where things are kept
+
+Accounts and passwords are in `mail.bin` in the settings folder, one per profile, encrypted for the Windows account on Windows and readable by the owner only elsewhere. Letters are not stored by Athena, apart from what she said about them in a chat. A sent letter is filed in the account's own sent mail. Reading and summing up leave a letter unread; opening it in Email marks it as read. "Go offline" stops everything here, and a child's profile has no email.
+
+Not there yet: opening attached files, folders other than the inbox (a Gmail search looks in All Mail), deleting and archiving.
+
+## Checking it
+
+- `node --test tests/mail-source.test.mjs`
+- `node tests/mail-browser.mjs`
+- `cargo test --lib mail::`, and against real servers with a test certificate: `ATHENA_LIVE_MAIL="host imap-port smtp-port address password" ATHENA_LIVE_MAIL_ROOT=root.der cargo test --lib live_mail -- --ignored`. It passed with Dovecot and a small SMTP server that refuses one address.
+
+Not proved yet: a real Gmail, iCloud, Yahoo or Fastmail account, and a real Windows PC or phone.

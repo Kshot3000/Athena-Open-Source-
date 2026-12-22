@@ -78,7 +78,7 @@ test("the old pair stays in the transcript until the new answer lands", () => {
   assert.doesNotMatch(submitBody, /splice/);
   assert.match(submitBody, /sendMessage\(\{replaceTail:\{index:edit\.index,count:plan\.removed\.length\},keepDraft:edit\.stash,failureDraft:plan\.content,retitle\}\)/);
   // The model context is built from the kept prefix only.
-  assert.match(sendBody, /const baseMessages=options\.replaceTail\?t\.messages\.slice\(0,options\.replaceTail\.index\):t\.messages;/);
+  assert.match(sendBody, /const baseMessages=withoutLetters\(options\.replaceTail\?t\.messages\.slice\(0,options\.replaceTail\.index\):t\.messages\);/);
   assert.match(sendBody, /prepareRecentMessages\(baseMessages,forModel/);
   assert.match(sendBody, /validRecap\(baseMessages,t\.recap\)/);
   // Success removes the old pair only after the reply exists.

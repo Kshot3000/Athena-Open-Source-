@@ -310,7 +310,7 @@ pub fn profile_add(name: String, kind: Kind) -> Result<People, String> {
 pub fn profile_remove(app: AppHandle, id: String) -> Result<People, String> {
     let view = with(|b| { b.remove(&id)?; Ok(b.view()) })?;
     // The id is known to be twelve hex characters, so these names stay inside.
-    if let Ok(config) = app.path().app_config_dir() { let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::LOG))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::SWITCH))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::mcp::FILE))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::calendar::FILE))); }
+    if let Ok(config) = app.path().app_config_dir() { let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::LOG))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::SWITCH))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::mcp::FILE))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::calendar::FILE))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::mail::FILE))); }
     #[cfg(desktop)]
     if let Ok(local) = app.path().app_local_data_dir() { let _ = std::fs::remove_dir_all(local.join(format!("{id}-{}", crate::site_window::PROFILE))); }
     if let Ok(journal) = crate::pc_journal(&app) { let _ = std::fs::remove_file(journal.with_file_name(format!("{id}-tidy-undo.json"))); }

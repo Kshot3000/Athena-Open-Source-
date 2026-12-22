@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="./meeting.css">
 <link rel="stylesheet" href="./translate.css">
 <link rel="stylesheet" href="./calendar.css">
+<link rel="stylesheet" href="./mail.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./first-run.css">
@@ -194,6 +195,7 @@
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-calendar" class="sidebar-link" aria-haspopup="dialog" aria-controls="calendar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span> Calendar</button>
+      <button type="button" id="nav-mail" class="sidebar-link" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span> Email</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
       <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
       <button type="button" id="nav-wiki" class="sidebar-link" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span> Wikipedia</button>
@@ -1134,6 +1136,21 @@
   </ul>
   <p>Your camera picture is read on this device and dropped at once. It is never saved or sent. Hands can move and open things, but they can never approve anything.</p>
   <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" data-hands="start" autofocus>Turn on camera</button></div>
+</dialog>
+<dialog id="mail" class="pulse mail" aria-labelledby="mail-title" data-linked="false">
+  <header class="pulse-bar">
+    <h2 id="mail-title" tabindex="-1" data-mail="title">Email</h2>
+    <form class="pulse-form" role="search" data-mail="search" hidden><label class="sr-only" for="mail-words">Search your letters</label><input id="mail-words" data-mail="words" type="search" maxlength="200" autocomplete="off" placeholder="Search your letters"><button type="submit">Search</button></form>
+    <button type="button" data-mail="write" hidden>Write</button>
+    <button type="button" data-mail="link">Accounts</button>
+    <button type="button" class="pulse-close" data-mail="close" aria-label="Close email">×</button>
+  </header>
+  <section class="pulse-panel mail-list" aria-label="Letters">
+    <div class="mail-accounts" data-mail="accounts"></div>
+    <p data-mail="status" role="status" aria-live="polite"></p>
+    <div class="mail-scroll" tabindex="0" role="group" aria-label="The list of letters"><ol data-mail="letters"></ol><p class="mail-none" data-mail="none" hidden></p><button type="button" class="mail-more" data-mail="more" hidden>Older letters</button></div>
+  </section>
+  <section class="pulse-panel mail-sheet" data-mail="sheet" tabindex="0" aria-label="One letter"></section>
 </dialog>
 <dialog id="calendar" class="pulse calendar" aria-labelledby="calendar-title">
   <header class="pulse-bar">

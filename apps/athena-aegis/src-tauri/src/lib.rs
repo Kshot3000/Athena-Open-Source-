@@ -71,6 +71,7 @@ mod wake_word;
 mod speech_out;
 mod speech_world;
 mod calendar;
+mod mail;
 mod sealed;
 mod reminder_notice;
 #[cfg(desktop)]
@@ -2818,6 +2819,13 @@ pub fn run() {
             calendar::calendar_events,
             calendar::calendar_save,
             calendar::calendar_remove,
+            mail::mail_accounts,
+            mail::mail_link,
+            mail::mail_unlink,
+            mail::mail_list,
+            mail::mail_read,
+            mail::mail_mark,
+            mail::mail_send,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,
