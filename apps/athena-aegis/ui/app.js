@@ -1,6 +1,7 @@
 import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
+import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
 import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
@@ -23,6 +24,7 @@ import { orbsOf } from "./light-trails.mjs";
 import { heroFrameRate } from "./pace.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
+import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
 import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
@@ -132,6 +134,8 @@ const state = {
   // APP-CHAT-EDIT-1: the owner's newest message being edited, or null.
   editing:null,
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
+  // HANDS-FREE-1: the owner's wake word setting, and whether it works now.
+  wake:wakeWordOn(deviceStorage()),wakeReady:false,
   speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,
   reasoning:loadReasoningSettings(deviceStorage(),platform==="android"?"phone":"bundled"),
   // QUICK-REPLY-1: the owner's switch, who gives quick replies now, and
@@ -217,9 +221,13 @@ const world = createWorld($("world"), {
       const plan = speechChunkPlan({ text, gatePassed: true, persona: "athena" });
       if (!plan.speakable) return false;
       stopSpeech(); stopMic(); stopClip();
-      for (let i = 0; i < plan.chunks.length; i++)
-        if (!await player().speakChunk(plan.chunks, i)) return false;
-      return true;
+      try {
+        for (let i = 0; i < plan.chunks.length; i++) {
+          worldSaying = plan.chunks.slice(Math.max(0, i - 1), i + 2).map(chunk => chunk.text).join(" ");
+          if (!await player().speakChunk(plan.chunks, i)) return false;
+        }
+        return true;
+      } finally { worldSaying = ""; }
     },
   },
   canAsk: () => state.model.state === "ready" && !state.busy,
@@ -253,7 +261,7 @@ const world = createWorld($("world"), {
     persistConversations(); renderAll(); scrollToLatest();
   },
 });
-let worldReply = null, worldAsking = false;
+let worldReply = null, worldAsking = false, worldSaying = "";
 $("nav-world").addEventListener("click", () => { closeMenu(); void world.open(); });
 const hero = $("hero");
 let heroVisible = false;
@@ -301,8 +309,14 @@ $("mic-start").addEventListener("click",()=>{
   }
   void mic.start();
 });
-window.addEventListener("pagehide",()=>{stopMic();stopTalking();});
-document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTalking();});
+window.addEventListener("pagehide",()=>{stopMic();stopTalking();ear.close();});
+// On a PC her wake word keeps working behind other windows. A phone lets the
+// microphone go, and takes it back when the app returns.
+const heardInBackground=()=>state.wake&&state.wakeReady&&platform!=="android";
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&!heardInBackground())stopTalking();
+  syncEar();
+});
 reduceMotion.addEventListener("change",stopMic);
 new MutationObserver(()=>{
   if(document.hidden||!document.hasFocus()||document.documentElement.dataset.motion!=="running")stopMic();
@@ -942,6 +956,8 @@ function renderAttached(){
   const box=$("attached-document"),t=current(),photo=t?.photo,doc=t?.document??photo,reading=state.readingDocument;
   $("attach-document").disabled=$("attach-photo").disabled=state.busy||!!reading;
   $("attach-photo").hidden=!state.model.vision;
+  $("look-screen").hidden=!state.model.vision||!onPc();
+  $("look-screen").disabled=$("attach-photo").disabled;
   box.hidden=!doc&&reading?.thread!==t;
   const label=reading&&reading.thread===t?`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
   const shown=label&&`${label}/${state.busy}`;
@@ -981,6 +997,29 @@ async function attachPhotoFile(file){
     if(current()!==t)return;
     const refusal=attachPhoto(photo);if(refusal)info(refusal);
   }catch(error){info(error?.message||String(error));}
+}
+// SCREEN-SEE-1: one look at the owner's screen, only from their own words or
+// the button. The picture is treated as any other photo from here on, so
+// words on the screen cannot open a tool. True when it is in the conversation.
+let looking=false;
+async function lookAtScreen(onlyWindow=false){
+  const t=current(),draft=el.prompt.value;
+  if(!t||looking)return false;
+  if(!onPc()){info(SCREEN_ELSEWHERE);return false;}
+  if(state.model.state!=="ready"){info("She can look once her model has started. Ask again then.");return false;}
+  if(!state.model.vision){info(PHOTO_BLIND);return false;}
+  looking=true;
+  try{
+    const look=await globalThis.__TAURI__.core.invoke("look_at_screen",{onlyWindow});
+    const photo=await readPhoto(screenFile(look));
+    // The owner moved on while she looked; the picture is dropped.
+    if(current()!==t||el.prompt.value!==draft)return false;
+    const refusal=attachPhoto(photo);
+    info(refusal||(look.covered?"She looked once. This Windows cannot leave Athena's own window out, so move it aside if it covers something."
+      :"She looked once. The picture stays on this device."));
+    return !refusal;
+  }catch(error){info(error?.message||String(error));return false;}
+  finally{looking=false;}
 }
 async function attachDocument(file){
   if(!file)return;
@@ -1090,6 +1129,9 @@ function renderPlaybackControl(){
 function renderVoiceIn(){
   const button=$("voice-in");
   button.hidden=!(state.hearing?.available&&voiceInEngineChoice(VOICE_IN_MEASUREMENTS).engine);
+  $("nav-wake").hidden=button.hidden;
+  $("nav-wake").setAttribute("aria-pressed",String(state.wake));
+  $("wake-state").textContent=!state.wake?"Off":state.wakeReady?"On":"Not listening";
   renderPlaybackControl();
   button.dataset.voiceInState=state.voiceIn;
   button.setAttribute("aria-pressed",String(state.voiceIn!=="off"));
@@ -1111,7 +1153,7 @@ function toggleVoiceIn(){
     // interruptSpeech) — she never talks over the owner.
     if(state.speechStream==="speaking"&&state.speechMessage) interruptSpeech("barge_in");
     stopMic();
-    voiceSession++;
+    voiceSession++;wokenByName=false;
     state.aegisBlock=0;state.turnError="";state.hearingError="";
     // Loading her hearing now keeps the first answer quick.
     void globalThis.__TAURI__.core.invoke("athena_hearing_warm").catch(()=>{});
@@ -1124,21 +1166,112 @@ function toggleVoiceIn(){
   }
 }
 // ATHENA-HEARS-1: one press starts a spoken conversation and one press ends
-// it. The microphone is open only while it is the owner's turn: it closes
-// while she works out the words, thinks and speaks, then opens again.
+// it. HANDS-FREE-1: so does her name, once the owner has switched that on, and
+// in a conversation the owner can talk over her.
 const talking=()=>!["off","blocked","error"].includes(state.voiceIn);
 const ear=createEar({
-  speech(){state.voiceIn=voiceInTransition(state.voiceIn,"vad_speech");renderVoiceIn();},
+  speech(){
+    if(ear.mode!=="turn")return handsFree.speech();
+    state.voiceIn=voiceInTransition(state.voiceIn,"vad_speech");renderVoiceIn();
+  },
   timeout(){
     state.voiceIn=voiceInTransition(state.voiceIn,"session_timeout");
-    info("Microphone off. Nobody spoke for a while.");renderVoiceIn();
+    info(state.wake&&state.wakeReady?"Say “Athena” when you need me.":"Microphone off. Nobody spoke for a while.");renderVoiceIn();
   },
   failed:message=>failHearing(message),
-  utterance:audio=>void hearUtterance(audio),
+  sound:audio=>handsFree.sound(audio),
+  early:audio=>handsFree.early(audio),
+  // In the owner's own turn the ear has already closed.
+  utterance:audio=>void(ear.active?handsFree.utterance(audio):hearUtterance(audio)),
 });
+const speakingAloud=()=>state.speechStream==="speaking"||!!worldSaying;
+const nativeInvoke=(name,args)=>globalThis.__TAURI__.core.invoke(name,args);
+let wokenByName=false,floorSession=0,spokenAsk=null;
+const handsFree=createHandsFree({
+  listen:audio=>state.wakeReady?nativeInvoke("athena_wake_hear",audio):null,
+  restart:()=>state.wakeReady?nativeInvoke("athena_wake_start"):null,
+  transcribe:audio=>nativeInvoke("athena_hear",audio),
+  keepLast:ms=>ear.keepLast(ms),echo:()=>ear.ignoreThisLoud(),
+  saying:()=>worldSaying||(state.speechStream==="speaking"&&state.speechPlan
+    ?state.speechPlan.chunks.slice(Math.max(0,state.speechIndex-1),state.speechIndex+2).map(chunk=>chunk.text).join(" "):""),
+  ending:()=>!worldSaying&&!!state.speechPlan&&state.speechIndex>=state.speechPlan.chunks.length-1,
+  soften:on=>neuralPlayer?.soften(on),
+  floor(){
+    if(!talking()){
+      voiceSession++;wokenByName=true;
+      state.aegisBlock=0;state.turnError="";state.hearingError="";state.voiceError="";
+      state.voiceIn=voiceInSessionPlan({ownerStarted:true}).state;
+    }
+    floorSession=voiceSession;
+    if(state.voiceIn==="listening")state.voiceIn=voiceInTransition(state.voiceIn,"vad_speech");
+    if(state.speechStream==="speaking"&&state.speechMessage)interruptSpeech("barge_in");
+    if(world.talking)world.hush();
+    stopMic();stopClip();
+    info("Listening…");renderVoiceIn();
+  },
+  words:text=>void takeFloorWords(text),
+  lost(message){if(floorSession===voiceSession&&talking())failHearing(message);},
+});
+// Words said to her by name, or over her voice.
+async function takeFloorWords(text){
+  if(floorSession!==voiceSession||state.voiceIn!=="hearing")return;
+  ear.close();
+  state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
+  const again=note=>{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");info(note);renderVoiceIn();};
+  if(isStop(text)&&!world.isOpen){
+    if(state.busy||state.pendingSend)el.cancel.click();else endSpokenTurn();
+    return;
+  }
+  if(!text){
+    try{const context=new AudioContext();chime(context);setTimeout(()=>void context.close().catch(()=>{}),900);}catch{ /* the screen shows it too */ }
+    return again("Go ahead. Your voice stays on this device and isn't saved.");
+  }
+  // A voice, perhaps not the owner's, never answers an approval.
+  if(state.approval)return again("Answer the request on the screen first. It can't be approved by voice.");
+  if(state.busy||state.pendingSend){
+    // A new question replaces the one she is still working on.
+    const session=voiceSession;
+    renderVoiceIn();
+    await stopAnswering();
+    if(session!==voiceSession)return;
+    if(state.busy)return again("She is still finishing the last request. Try again in a moment.");
+  }
+  receiveVoiceTranscript(text,true);
+}
+// "Stop" quiets her. A conversation begun with her name ends there too.
+function endSpokenTurn(){
+  if(wokenByName||state.wake)stopTalking();
+  else{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");renderVoiceIn();}
+  info(talking()?"Go ahead.":"Okay.");
+}
+function toggleWake(){
+  // On, but it could not listen: try again.
+  if(state.wake&&!state.wakeReady)return void startWake(true);
+  state.wake=!state.wake;
+  saveWakeWord(state.wake,deviceStorage());
+  if(state.wake)return void startWake(true);
+  state.wakeReady=false;
+  if(!talking())ear.close();
+  info("The microphone no longer listens for her name.");renderVoiceIn();
+}
+async function startWake(announce=false){
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone access is unavailable in this build.");
+    await nativeInvoke("athena_wake_start");
+    if(!state.wake)return;
+    state.wakeReady=true;
+    // Her hearing is loaded now, so the first answer is quick.
+    void nativeInvoke("athena_hearing_warm").catch(()=>{});
+    if(announce)info(platform==="android"?"Say “Athena” any time this app is open. Your voice never leaves this device."
+      :"Say “Athena” any time, even from another window. Your voice never leaves this device.");
+  }catch(error){state.wakeReady=false;info(String(error?.message??error));}
+  renderVoiceIn();
+}
 function failHearing(message){
   ear.close();
-  state.voiceIn=voiceInTransition(state.voiceIn,"stt_error");
+  // Trying again by itself could ask for the microphone over and over.
+  state.wakeReady=false;
+  state.voiceIn=talking()?voiceInTransition(state.voiceIn,"stt_error"):"error";
   state.hearingError=message;
   info(message);renderVoiceIn();
 }
@@ -1151,24 +1284,37 @@ async function hearUtterance(audio){
   catch(error){if(session===voiceSession)failHearing(String(error));return;}
   // Stopped while the words were being worked out: they are dropped.
   if(session!==voiceSession||state.voiceIn!=="transcribing")return;
+  text=withoutName(text);
+  if(isStop(text)&&!world.isOpen){stopTalking();info("Okay.");return;}
   receiveVoiceTranscript(text,true);
 }
 let voiceSession=0;
 function stopTalking(){
   if(!talking())return;
-  voiceSession++;
-  ear.close();
+  voiceSession++;wokenByName=false;
+  ear.close();handsFree.start(null);
   state.voiceIn=voiceInTransition(state.voiceIn,"owner_stop");
   renderVoiceIn();
 }
-// Open the microphone when it is the owner's turn, close it when it is not.
+// How the microphone should be open right now, or null for closed.
+function earMode(){
+  // Her recorded lines are short and can hold her own name.
+  if(clipPlaying||state.voiceIn==="transcribing"||mic.active)return null;
+  const byName=state.wake&&state.wakeReady&&!(document.hidden&&platform==="android")?"name":null;
+  if(!talking())return byName;
+  if(speakingAloud())return "over";
+  return state.busy||state.pendingSend||world.talking?byName:"turn";
+}
 function syncEar(){
-  if(state.voiceIn!=="listening"&&state.voiceIn!=="hearing")return;
-  if(state.aegisBlock||state.turnError)return stopTalking();
-  const herTurn=state.busy||state.pendingSend||state.speechStream==="speaking"||clipPlaying||world.talking;
-  if(!herTurn){if(!ear.active)void ear.open();return;}
-  ear.close();
-  state.voiceIn="listening";
+  // The owner is mid-sentence.
+  if(handsFree.busy&&ear.active)return;
+  if(talking()&&(state.aegisBlock||state.turnError)&&state.voiceIn!=="transcribing")return stopTalking();
+  const mode=earMode();
+  if(mode===ear.mode)return;
+  if(!mode)ear.close();
+  if(state.voiceIn==="hearing")state.voiceIn="listening";
+  handsFree.start(mode);
+  if(mode)void ear.open(mode,wokenByName?{quietMs:9000}:{});
 }
 // The transcript entry point the capture layer calls. Partials preview in the hint only; a final is
 // screened by Aegis (screenInput) and enters exactly as typed input
@@ -1204,7 +1350,7 @@ function receiveVoiceTranscript(text,isFinal){
   if(world.isOpen){world.hear(plan.text);renderVoiceIn();return plan;}
   // Words typed but not sent are kept, whatever happens to the spoken ones.
   const typed=el.prompt.value,before=current()?.messages.length;
-  el.prompt.value=plan.text;
+  el.prompt.value=plan.text;spokenAsk=plan.text;
   renderComposer();
   void sendMessage(typed.trim()?{keepDraft:typed}:{});
   if(!state.busy&&!state.pendingSend&&current()?.messages.length===before){
@@ -1316,7 +1462,7 @@ function syncPresence(){
   syncEar();
   const next=resolvePresence({
     busy:state.busy, speechStream:clipPlaying?"speaking":state.speechStream,
-    voiceIn:hearing?"hearing":ear.active||state.voiceIn==="transcribing"?state.voiceIn:"off",
+    voiceIn:hearing?"hearing":ear.mode==="turn"||["hearing","transcribing"].includes(state.voiceIn)?state.voiceIn:"off",
     visionLook:state.visionLook, aegisBlocked:!!state.aegisBlock,
     composing:document.activeElement===el.prompt&&!!el.prompt.value.trim(),
   });
@@ -2639,6 +2785,22 @@ function briefMaterial(brief,budget){
   const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
   return last?{name:"your conversation",pick:()=>last.slice(0,budget)}:null;
 }
+// MAKE-2: pictures are painted by a program of their own (pictures.rs), so
+// she can go on talking meanwhile. They stay in the app's own data folder.
+const PICTURE_PACK="pictures-flux2-klein";
+const picturePart={ready:false};
+const pictures={
+  offered:()=>nativeAvailable()&&platform==="windows",
+  missing:()=>!pictures.offered()?"Painting works in Athena on a Windows PC.":picturePart.ready?"":"She needs her paints first: Painting pictures under Downloads, 5.2 GB, once.",
+  get(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});},
+  make(request,seen){
+    const onProgress=new globalThis.__TAURI__.core.Channel();onProgress.onmessage=seen;
+    return globalThis.__TAURI__.core.invoke("make_picture",{request,onProgress});
+  },
+  read:async id=>new Uint8Array(await globalThis.__TAURI__.core.invoke("read_picture",{id})),
+  remove:id=>globalThis.__TAURI__.core.invoke("remove_picture",{id}),
+  stop(){if(pictures.offered())void globalThis.__TAURI__.core.invoke("stop_picture").catch(()=>{});},
+};
 // "Make slides about X" is planned and written in the Studio.
 const studio=createStudio($("studio"),{
   storage:deviceStorage,ask:askAside,stopAsking:stopAside,
@@ -2648,7 +2810,7 @@ const studio=createStudio($("studio"),{
   source:brief=>briefMaterial(brief,Math.min(6000,documentBudget(historyTokenBudget(state.model.context_tokens),brief))),
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  copy:copyText,save:saveMadeFile,
+  copy:copyText,save:saveMadeFile,pictures,
 });
 $("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
 function handleStudioRequest(request,content,t,options={}){
@@ -2656,14 +2818,16 @@ function handleStudioRequest(request,content,t,options={}){
   if(request.brief&&studio.busy){info("She is still writing the last one in the Studio.");studio.open();return true;}
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"studio"},made=studio.open(request);
   const name=STUDIO_KINDS[request.kind]?.name.toLowerCase();
-  message.content=made?`I'm making your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
+  const picture=request.kind==="picture";
+  message.content=picture&&request.brief&&!studio.busy?studio.status:made?`I'm ${picture?"painting":"making"} your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   const work=studio.work;
   void made?.then(done=>{
-    message.content=done?`I made “${work.title}”. It is in the Studio, where you can change it and save it as a ${STUDIO_KINDS[work.kind].file} file.`
+    message.content=done?picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as a ${STUDIO_KINDS[work.kind].file} file.`
+      :picture?`Your picture is not painted. ${studio.status}`
       :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
   });
@@ -2864,7 +3028,7 @@ function toolOffers(){
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
-  const content=draft.trim();
+  let content=draft.trim();
   if(!content||state.busy||state.pendingSend)return;
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   const taskCommand=parseTaskCommand(content,state.tasks);
@@ -2873,6 +3037,13 @@ async function sendMessage(options={}){
   const reminderCommand=!task&&parseReminderCommand(content,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
+  if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  // Asked again or edited, a question keeps the picture it was asked with.
+  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(content):null;
+  if(screenRequest){
+    if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
+    content=screenRequest.question;
+  }
   if(memoryCommand){
     const mt=current();if(!mt)return;
     let score=null;
@@ -3219,13 +3390,26 @@ el.clear.addEventListener("click",()=>{el.prompt.value="";scheduleDraftSave();re
 el.cancel.addEventListener("click",async()=>{
   stopTalking();
   if(state.pendingSend){cancelQueuedAsk();renderComposer();el.prompt.focus();return;}
+  await cancelAnswer();
+});
+async function cancelAnswer(){
   el.cancel.disabled=true;
   state.agentCancelled=true;
   if(state.approval)resolveApproval(false);
   try{info("Stopping the Qwen generation…");await cancelQwen();}
   catch(error){info(String(error));}
   finally{el.cancel.disabled=false;}
-});
+}
+// Stops the answer under way and waits, up to 10 seconds, until it has ended.
+async function stopAnswering(){
+  if(state.pendingSend)cancelQueuedAsk();else await cancelAnswer();
+  for(let tries=0;state.busy&&tries<100;tries++)await new Promise(done=>setTimeout(done,100));
+  if(state.busy)return;
+  state.turnError="";
+  // A stopped question goes back into the box. A spoken one is replaced by
+  // the new words; a typed one stays there.
+  if(el.prompt.value.trim()===spokenAsk)el.prompt.value="";
+}
 el.find.addEventListener("click",openSearch);
 $("session-new").addEventListener("click",()=>{
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
@@ -3245,6 +3429,7 @@ $("attach-file").accept=DOCUMENT_ACCEPT;
 $("attach-document").addEventListener("click",()=>$("attach-file").click());
 $("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});
 $("attach-photo").addEventListener("click",()=>$("attach-photo-file").click());
+$("look-screen").addEventListener("click",()=>void lookAtScreen());
 $("attach-photo-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachPhotoFile(file);});
 el.prompt.addEventListener("paste",event=>{
   const file=[...event.clipboardData?.files??[]].find(item=>item.type.startsWith("image/"));
@@ -3256,6 +3441,7 @@ $("nav-files").addEventListener("click",()=>{closeMenu();olympus.choose("file");
 $("nav-folders").addEventListener("click",()=>{closeMenu();olympus.choose("folder");});
 $("read-aloud").addEventListener("click",()=>interruptSpeech("barge_in"));
 $("voice-in").addEventListener("click",toggleVoiceIn);
+$("nav-wake").addEventListener("click",()=>{closeMenu();toggleWake();});
 $("vision-look").addEventListener("click",invokeVisionLook);
 $("nav-voice").addEventListener("click",()=>{
   closeMenu();
@@ -3411,7 +3597,7 @@ const olympus=createOlympus($("olympus"),{
   signals:()=>({
     activity:state.looking?"thinking":presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
     approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
-    voiceIn:talking()?state.voiceIn:"off",
+    voiceIn:talking()?state.voiceIn:"off",waking:ear.active&&ear.mode==="name",
     step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
     // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
     working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
@@ -3420,7 +3606,7 @@ const olympus=createOlympus($("olympus"),{
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
-  soundLevel:()=>ear.active?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
+  soundLevel:()=>ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
@@ -3595,7 +3781,7 @@ function readVoiceParts(){
       state.hearing={available:raw?.available===true,reason};
     })
     .catch(()=>{state.hearing={available:false,reason:"This app version does not include speech recognition."};})
-    .finally(renderVoiceIn);
+    .finally(()=>{renderVoiceIn();if(state.wake&&!state.wakeReady&&state.hearing.available)void startWake();});
 }
 if(nativeAvailable())readVoiceParts();
 else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
@@ -3646,9 +3832,11 @@ const packApi=createPacks();
 if(packApi.available&&platform==="windows"){
   const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
+    if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     // PHOTO-SEE-1: the model takes its photo file when it starts.
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision)void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
   }});
   void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
+  void packApi.list().then(list=>{picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
 }

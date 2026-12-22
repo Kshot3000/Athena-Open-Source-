@@ -1,0 +1,4 @@
+AH0 TH IY1 N AH0 :2.5 #0.05 @sure
+AE0 TH IY1 N AH0 :3.0 #0.03 @sure
+IH0 TH IY1 N AH0 :3.0 #0.03 @sure
+AH0 TH IY1 N ER0 :3.0 #0.03 @sure
