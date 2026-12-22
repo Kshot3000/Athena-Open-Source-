@@ -123,6 +123,18 @@ async function run(label, options) {
   await shot("done");
   await part("asks").getByRole("button").nth(1).click();
   assert.equal(await page.inputValue("#prompt"), "What's going on in the world?");
+
+  // A larger brain by asking, with its photo file behind it.
+  await page.fill("#prompt", "Athena, download Glimmer");
+  await page.press("#prompt", "Enter");
+  await page.waitForFunction(() => /I am downloading Muse Glimmer.*17\.4 GB/s.test(document.querySelector("#messages").textContent));
+  await finish("glimmer-30b");
+  await finish("vision-glimmer-30b");
+  await page.waitForFunction(() => /Muse Glimmer.*is here\./.test(document.body.textContent));
+  await page.fill("#prompt", "download glimmer");
+  await page.press("#prompt", "Enter");
+  await page.waitForFunction(() => /already here/.test(document.querySelector("#messages").textContent));
+  await shot("asked");
   assert.deepEqual(errors, []);
   await context.close();
 

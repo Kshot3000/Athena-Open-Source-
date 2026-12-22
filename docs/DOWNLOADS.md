@@ -76,6 +76,11 @@ things to ask. It is also under Downloads in the menu.
    and memory. A larger brain is an extra the owner ticks. She wakes once her
    brain has arrived.
 
+Anything on the list can also be asked for in chat: "Athena, download Glimmer",
+or "what can you download?". Everyday names are in `ui/pack-ask.mjs`; a new pack
+is found by its title up to the first comma, and by names added there. A larger
+brain brings its own photo file.
+
 `ui/first-run.mjs` is the window, `node tests/first-run-browser.mjs` its proof
 with a stand-in. Not yet proven: the check and a full set-up on Windows.
 

@@ -52,6 +52,7 @@ import { describeDocument, documentBudget, documentCard, documentForModel, docum
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
+import { packReply, packsFor, parsePackRequest } from "./pack-ask.mjs";
 import { mountFirstRun } from "./first-run.mjs";
 import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
@@ -1804,7 +1805,7 @@ function renderModels(){
   }
 }
 // Set once the Downloads list is there: starts a pack and shows its progress.
-let startPack=null;
+let startPack=null,packAsk=null;
 async function loadRegistry(){
   // The snapshot ships as a same-origin app asset; any failure leaves
   // state.registry null and renderModels keeps its honest note.
@@ -3164,13 +3165,6 @@ async function sendMessage(options={}){
   const reminderCommand=!task&&parseReminderCommand(content,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
-  if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
-  // Asked again or edited, a question keeps the picture it was asked with.
-  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(content):null;
-  if(screenRequest){
-    if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
-    content=screenRequest.question;
-  }
   if(memoryCommand){
     const mt=current();if(!mt)return;
     let score=null;
@@ -3180,8 +3174,15 @@ async function sendMessage(options={}){
     }
     handleMemoryCommand(memoryCommand,content,mt,options,score);return;
   }
+  // Asked again or edited, a question keeps the picture it was asked with.
+  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(content):null;
+  if(screenRequest){
+    if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
+    content=screenRequest.question;
+  }
   const backupRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBackupRequest(content):null;
   if(backupRequest){const at=current();if(at)handleBackupRequest(backupRequest,content,at,options);return;}
+  if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&await packAsk(content,options))return;
   const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(content):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
@@ -3688,8 +3689,10 @@ if(childHere){
   closeForChild(document,info);
   document.querySelectorAll('#studio [data-kind=picture][data-example],#studio-kind option[value=picture]').forEach(node=>node.remove());
 }
+let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
+  if(parsePackRequest(content,knownPacks))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest].some(parse=>parse(content))
     ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
@@ -4046,6 +4049,25 @@ if(packApi.available){
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
   };
   const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{packChanged(pack);void firstRun?.refresh();}});
+  // FIRST-RUN-1: "Athena, download Glimmer", from the same pinned list.
+  packAsk=async(content,options)=>{
+    if(!parsePackRequest(content,knownPacks))return false;
+    const at=current();
+    try{knownPacks=await packApi.list();}catch{/* the list from the start still names them */}
+    const request=parsePackRequest(content,knownPacks);
+    if(!at||!request)return false;
+    const busy=knownPacks.some(pack=>pack.active);
+    answerLocally(at,content,packReply(request,knownPacks,busy),"packs",options);
+    if(request.action==="get"&&!busy)void (async()=>{
+      for(const pack of packsFor(request.pack,knownPacks)){
+        await packList.start(pack.id);
+        const now=(await packApi.list()).find(row=>row.id===pack.id);
+        if(!packReady(now)){info(`${pack.title} stopped before it was done. It is under Downloads in the menu.`);return;}
+      }
+      info(`${request.pack.title} is here.`);
+    })().catch(error=>info(String(error?.message??error)));
+    return true;
+  };
   // FIRST-RUN-1: the window that takes a new PC to a first answer. Setting up is for grown-ups.
   if(platform==="windows"&&!childHere){
     firstRun=mountFirstRun($("first-run"),{api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
@@ -4057,5 +4079,5 @@ if(packApi.available){
     startPack=id=>{void packList.start(id);$("pack-settings").scrollIntoView({block:"start"});};
     renderModels();
   });
-  void packApi.list().then(list=>{picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
+  void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
 }

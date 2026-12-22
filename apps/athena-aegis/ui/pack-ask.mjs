@@ -1,0 +1,46 @@
+// FIRST-RUN-1: "Athena, download Glimmer". Whole sentences only, and only for
+// files on the pinned list, so "download this report" stays a question.
+import { packReady, percent, sizeText } from "./packs.mjs";
+
+// Everyday names, by pack id. A pack is also found by the first part of its title.
+const NAMES = {
+  "qwen3.5-4b": ["brain", "everyday brain", "small brain", "qwen", "qwen3.5", "qwen 3.5"],
+  "glimmer-30b": ["glimmer", "muse glimmer", "glimmer 30b", "big brain", "bigger brain"],
+  "voice-kokoro": ["voice"],
+  "hearing-whisper": ["hearing", "ears"],
+  "vision-qwen3.5-4b": ["eyes", "photo file", "photo eyes"],
+  "vision-glimmer-30b": ["glimmer's eyes"],
+  "pictures-flux2-klein": ["picture maker", "picture painter", "painter", "painting"],
+  "qwen3.8-27b": ["qwen3.8", "qwen 3.8"],
+  "qwen4-35b-a3b": ["qwen4", "qwen 4"],
+};
+const plain = text => text.toLowerCase().replace(/[’]/g, "'").trim();
+const namesOf = pack => [...(NAMES[pack.id] ?? []), plain(pack.title.split(",")[0])];
+
+/** { action: "list" } or { action: "get", pack }, or null when it is about something else. */
+export function parsePackRequest(content, packs) {
+  const text = plain(String(content)).replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you |i want you to |i want to )+/, "").replace(/,? please$/, "");
+  if (!packs.length) return null;
+  if (/^(?:what (?:else )?can (?:you|i|we) download|what (?:downloads|extras) (?:are there|do you have)|(?:show|open)(?: me)?(?: the| your)? (?:downloads|extras))$/.test(text)) return { action: "list" };
+  const name = /^(?:download|install)(?: me)? (?:(?:the|your|a) )?(.+?)$/.exec(text)?.[1];
+  const pack = name && packs.find(p => namesOf(p).includes(name));
+  return pack ? { action: "get", pack } : null;
+}
+
+/** What is still to come for one ask: a larger brain brings its own photo file. */
+export function packsFor(pack, packs) {
+  return [pack, ...packs.filter(p => pack.kind === "model" && p.kind === "vision" && p.model === pack.model)].filter(p => !packReady(p));
+}
+
+export function packReply(request, packs, busy = false) {
+  if (request.action === "list") {
+    const rows = packs.filter(p => !packReady(p));
+    return rows.length ? `These can still be downloaded:\n\n${rows.map(p => `- ${p.title}: ${sizeText(p.total)}${p.done ? `, ${percent(p.done, p.total)}% here` : ""}`).join("\n")}\n\nSay “download” and the name, or use Downloads in the menu.`
+      : "Everything on my list is already here.";
+  }
+  const { pack } = request, left = packsFor(pack, packs);
+  if (!left.length) return `${pack.title} is already here.`;
+  if (busy) return "One download is running already. Ask me again when it is done; you can watch it under Downloads in the menu.";
+  const size = sizeText(left.reduce((sum, p) => sum + p.total - p.done, 0));
+  return `I am downloading ${pack.title}: ${size}${left.length > 1 ? ", with its file for seeing photos" : ""}. You can keep talking to me. Watch or pause it under Downloads in the menu; if it is cut off, it carries on from the same place.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""}${pack.kind === "model" && !pack.starter ? " When it is here, pick it in the menu under Models." : ""}`;
+}
