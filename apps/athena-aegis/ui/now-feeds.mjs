@@ -183,7 +183,7 @@ export const teamIn = (teams, want) => teams.find(team => isTeam(team, want)) ??
 /** What is on now, the last few results and the next few games. */
 export function aroundNow(games, now = Date.now()) {
   const live = games.filter(g => g.live), past = games.filter(g => g.done || g.off).sort((a, b) => b.time - a.time).slice(0, 4);
-  return [...live, ...games.filter(g => !g.live && !g.done && !g.off && g.time > now - 4 * 3_600_000).sort((a, b) => a.time - b.time).slice(0, 5), ...past];
+  return [...live, ...past.slice(0, 1), ...games.filter(g => !g.live && !g.done && !g.off && g.time > now - 4 * 3_600_000).sort((a, b) => a.time - b.time).slice(0, 5), ...past.slice(1)];
 }
 /** Live first, then the nearest in time, next before last. */
 export function orderGames(games, now = Date.now()) {
