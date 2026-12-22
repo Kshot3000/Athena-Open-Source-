@@ -16,6 +16,7 @@ from zipfile import BadZipFile, ZipFile
 
 from prepare_windows import APP, check_voice_dir, stage_windows
 from hearing_files import HEARING_PREFIX, check_hearing_dir
+from meaning_files import MEANING_PREFIX, check_meaning_dir
 
 MODEL_HASH="00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
 RUNTIME_HASH="9ce11d38104c119d039120c219ad521be765e681ac19145e39bd45fe08ead816"
@@ -46,7 +47,7 @@ def extract_reviewed(archive, expected, root, inventory):
                 if name.lower()!="llama-server.exe":
                     inventory.append({"source":name,"destination":"runtime/"+name,"sha256":digest(target)})
 
-def prepare(model, runtime, cuda, notices, voice, reviewed, hearing=None):
+def prepare(model, runtime, cuda, notices, voice, reviewed, hearing=None, meaning=None):
     if not reviewed:
         raise ValueError("Supply reviewed redistribution notices and confirm the selected licenses")
     parent=APP/"release/private"
@@ -68,9 +69,11 @@ def prepare(model, runtime, cuda, notices, voice, reviewed, hearing=None):
         server=staged/"llama-server.exe"
         voice_files=check_voice_dir(voice)
         hearing_files=check_hearing_dir(hearing) if hearing else {}
-        stage_windows(model,server,MODEL_HASH,digest(server),True,voice=voice,hearing=hearing)
+        meaning_files=check_meaning_dir(meaning) if meaning else {}
+        stage_windows(model,server,MODEL_HASH,digest(server),True,voice=voice,hearing=hearing,meaning=meaning)
         packed={"voice/kokoro/"+name:src for name,src in voice_files.items()}
         packed.update({HEARING_PREFIX+name:src for name,src in hearing_files.items()})
+        packed.update({MEANING_PREFIX+name:src for name,src in meaning_files.items()})
         for name,src in packed.items():
             target=staged/name
             target.parent.mkdir(parents=True,exist_ok=True)
@@ -88,11 +91,12 @@ def main(argv=None):
         parser.add_argument("--"+arg,type=Path,required=True,
                             help="Directory holding the five pinned Kokoro voice files (kokoro-multi-lang-v1_0); required" if arg=="voice" else None)
     parser.add_argument("--hearing",type=Path,help="Directory holding the pinned speech recognition files; optional")
+    parser.add_argument("--meaning",type=Path,help="Directory holding the pinned recall by meaning files; optional")
     parser.add_argument("--notice",type=Path,action="append",required=True)
     parser.add_argument("--license-reviewed",action="store_true")
     args=parser.parse_args(argv)
     try:
-        result=prepare(args.model,args.runtime,args.cuda,args.notice,args.voice,args.license_reviewed,args.hearing)
+        result=prepare(args.model,args.runtime,args.cuda,args.notice,args.voice,args.license_reviewed,args.hearing,args.meaning)
     except (ValueError,OSError,EOFError,RuntimeError,BadZipFile) as exc:
         parser.exit(2,f"Refusing reference bundle: {exc}\n")
     print(result)

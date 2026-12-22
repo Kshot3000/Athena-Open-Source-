@@ -27,7 +27,7 @@ pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha
 #[derive(Deserialize)]
 pub struct Pack {
     pub id: String,
-    /// "model", "voice", "hearing" or "vision".
+    /// "model", "voice", "hearing", "meaning" or "vision".
     pub kind: String,
     pub title: String,
     /// The PC model this pack is, or belongs to (a vision file fits one model).
@@ -161,7 +161,7 @@ fn comes_with_app(app: &AppHandle, pack: &Pack) -> bool {
     let Ok(resources) = app.path().resource_dir() else { return false };
     match pack.kind.as_str() {
         "model" => pack.starter && resources.join("models/athena.gguf").is_file(),
-        "voice" | "hearing" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
+        "voice" | "hearing" | "meaning" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
         _ => false,
     }
 }
@@ -567,7 +567,7 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing"].contains(&p.folder.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "meaning"].contains(&p.folder.as_str()));
             assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
@@ -584,6 +584,9 @@ mod tests {
         assert_eq!(get("qwen3.5-4b").files[0].sha256, crate::artifact_hash_from(include_str!("../../release/model-manifest.json"), "windows", "model_sha256").unwrap());
         assert_eq!(get("voice-kokoro").files.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), crate::speech_out::VOICE_FILES);
         for (a, b) in get("hearing-whisper").files.iter().zip(crate::speech_in::files()) {
+            assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
+        }
+        for (a, b) in get("meaning-minilm").files.iter().zip(crate::meaning::files()) {
             assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
         }
         for m in &crate::pc_models::PC_MODELS { assert!(packs().iter().any(|p| p.kind == "model" && p.model.as_deref() == Some(m.id)), "{}", m.id); }
