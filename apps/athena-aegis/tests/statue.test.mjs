@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { headPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
-import { SHARPNESS, SLOW_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
+import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -100,11 +100,17 @@ test("a PC without a graphics chip starts light, and one far behind gets there t
 
 // PHONE-SPEED-1: the phone runs Qwen on its CPU; her frames are paced
 // so the render loop does not take the model's thermal budget.
+test("a fast screen draws every second or third frame, others every one", () => {
+  const drawn = hz => { let last = -Infinity, count = 0; for (let k = 0; k < hz; k++) if (frameDue(k * 1000 / hz, last, TOP_FPS)) { count++; last = k * 1000 / hz; } return count; };
+  for (const hz of [60, 75, 90, 100]) assert.equal(drawn(hz), hz);
+  for (const hz of [120, 144, 165, 240]) assert.ok(drawn(hz) >= 60 && drawn(hz) <= 85, `${hz} Hz draws ${drawn(hz)}`);
+});
+
 test("the phone paces her frames, lower still while Qwen answers", () => {
   assert.equal(heroFrameRate({ platform: "android", busy: false }), 30);
   assert.equal(heroFrameRate({ platform: "android", busy: true }), 15);
   assert.equal(heroFrameRate({ platform: "windows", busy: true }), 30);
-  assert.equal(heroFrameRate({ platform: "windows", busy: false }), 0, "the idle PC stays uncapped");
+  assert.equal(heroFrameRate({ platform: "windows", busy: false }), TOP_FPS);
   assert.equal(frameDue(1000, -Infinity, 30), true, "the first frame waits");
   assert.equal(frameDue(1016.7, 1000, 30), false, "a 60 Hz tick under a 30 fps cap drew");
   assert.equal(frameDue(1033, 1000, 30), true, "rAF jitter skipped a due 30 fps frame");

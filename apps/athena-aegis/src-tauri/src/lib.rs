@@ -35,6 +35,8 @@ mod native_aegis;
 mod diagnostics;
 mod encyclopedia;
 mod encyclopedia_shelf;
+mod maps;
+mod maps_shelf;
 mod reply_text;
 mod stream_gate;
 mod agent_tools;
@@ -364,10 +366,11 @@ fn files(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
 /// FIRST-RUN-1: memory, free space and usable graphics cards, on request.
 #[tauri::command]
 async fn pc_check(app: AppHandle) -> Result<pc_check::PcFacts, String> {
-    #[cfg(target_os = "android")]
-    { let _ = app; Err("The PC check is part of the Windows app.".into()) }
-    #[cfg(not(target_os = "android"))]
     tauri::async_runtime::spawn_blocking(move || {
+        // A phone has no runtime that lists graphics cards.
+        #[cfg(target_os = "android")]
+        let runtime: Option<std::path::PathBuf> = None;
+        #[cfg(not(target_os = "android"))]
         let runtime = app.path().resource_dir().ok().map(|dir| dir.join("runtime/llama-server.exe"))
             .filter(|path| expected_artifact_hash("runtime_sha256").and_then(|hash| verify_file(path, &hash)).is_ok());
         Ok(pc_check::collect(&packs::root(&app)?, runtime.as_deref()))
@@ -2766,6 +2769,7 @@ pub fn run() {
         .manage(reminder_notice::NoticeSchedule::default())
         .manage(packs::Downloads::default())
         .manage(encyclopedia_shelf::Shelf::default())
+        .manage(maps_shelf::Shelf::default())
         .setup(|app| {
             // PROFILE-1: who is using her comes first.
             // PRIVACY-1: the off switch is read before anything can be sent.
@@ -2801,6 +2805,7 @@ pub fn run() {
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             encyclopedia_shelf::encyclopedia_state, encyclopedia_shelf::encyclopedia_prepare, encyclopedia_shelf::encyclopedia_search, encyclopedia_shelf::encyclopedia_article, encyclopedia_shelf::encyclopedia_passages,
+            maps_shelf::map_areas, maps_shelf::map_plan, maps_shelf::map_download, maps_shelf::map_stop, maps_shelf::map_remove, maps_shelf::map_tile, maps_shelf::map_lights, maps_shelf::map_find,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
             set_text_size,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,

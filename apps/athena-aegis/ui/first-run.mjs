@@ -1,9 +1,9 @@
 // FIRST-RUN-1: from a fresh install to a first answer, with one button.
 //
-// The window looks at the PC (src-tauri/src/pc_check.rs), says in plain words
+// The window looks at the PC or phone (src-tauri/src/pc_check.rs), says in plain words
 // what suits it, and works through the downloads with the PACKS-1 calls. What
 // it advises comes from file sizes against memory. Nothing here is measured
-// on the owner's PC, and the words say so.
+// on the owner's device, and the words say so.
 import { createEta, packReady, percent, progressText, sizeText } from "./packs.mjs";
 
 const GB = 1e9, GIB = 1024 ** 3;
@@ -22,8 +22,22 @@ export function readPc(raw) {
 /** Memory as it is sold: Windows keeps a little back and reports 15.8 for 16. */
 export const memoryText = bytes => `${Math.ceil(bytes / GIB - 0.1)} GB`;
 
+/** The one brain a phone app carries is fixed when the app is built. */
+function advisePhone(pc, packs) {
+  const lite = packs.some(p => p.id === "qwen3.5-0.8b"), memory = pc?.memory ?? 0, roomy = memory >= 7 * GIB;
+  const facts = [
+    ["Memory (RAM)", memory ? memoryText(memory) : "Could not check"],
+    ["Free space", pc && pc.free !== null ? sizeText(pc.free) : "Could not check"],
+  ];
+  const words = lite ? `This is the Lite app for slower phones. Its small brain gets more facts wrong.${roomy ? " This phone should have enough memory for the standard app, which answers better." : ""}`
+    : memory && !roomy ? "This phone has little memory. Her brain may be slow here, or may not start. The Lite app needs less, but gets more facts wrong."
+    : "She thinks on this phone, so longer answers take a while.";
+  return { facts, words, bigger: null };
+}
+
 /** What she can run here, in words, and the larger brain that would fit. */
-export function advise(pc, packs) {
+export function advise(pc, packs, place = "PC") {
+  if (place === "phone") return advisePhone(pc, packs);
   const bigger = id => packs.find(p => p.kind === "model" && p.model === id && !packReady(p)) ?? null;
   const video = pc?.card?.dedicated ? pc.card.bytes : 0, memory = pc?.memory ?? 0;
   const facts = [
@@ -64,7 +78,7 @@ export const FIRST_ASKS = ["What can you do?", "What's going on in the world?", 
  * The window. `host.awake()` says whether her brain is loaded; `changed` runs
  * for each finished pack, `ask` puts a first question in the message box.
  */
-export function mountFirstRun(dialog, { api, check, changed = () => {}, finished = () => {}, awake = () => false, draft = () => "", ask = () => {} }) {
+export function mountFirstRun(dialog, { api, check, changed = () => {}, finished = () => {}, awake = () => false, draft = () => "", ask = () => {}, place = "PC" }) {
   const $ = id => dialog.querySelector(`[data-first="${id}"]`);
   const make = (tag, text, className) => {
     const node = dialog.ownerDocument.createElement(tag);
@@ -72,7 +86,8 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     if (className) node.className = className;
     return node;
   };
-  let wasAwake = false, packs = [], pc = null, advice = advise(null, []), running = null, pausing = false, trouble = "", line = "", opened = false;
+  const phone = place === "phone";
+  let wasAwake = false, packs = [], pc = null, advice = advise(null, [], place), running = null, pausing = false, trouble = "", line = "", opened = false;
   const chosen = new Set();
 
   function draw() {
@@ -85,11 +100,12 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     // A question already typed is the first question.
     const waiting = whole && !!draft();
     $("intro").textContent = waiting ? "Your question is still in the message box. Close this and press Ask."
-      : whole ? awake() ? "Everything she needs is on this PC, and there is no account to make. Try one of these:"
-        : "Everything she needs is on this PC. She is loading her brain, which can take a minute. Pick a first question while you wait:"
-      : running && awake() ? "She is awake, so you can close this window and talk to her. The rest keeps arriving."
+      : whole ? awake() ? `Everything she needs is on this ${place}, and there is no account to make. Try one of these:`
+        : `Everything she needs is on this ${place}. She is loading her brain, which can take a minute. Pick a first question while you wait:`
+      : running && awake() && !phone ? "She is awake, so you can close this window and talk to her. The rest keeps arriving."
+      : running && phone ? "Keep Athena on the screen. If you switch away, Android may stop the download. It carries on from the same place."
       : running ? "You can close this window. The download carries on while Athena is open."
-      : "She lives on this PC. What is missing is downloaded once, and then she answers without the internet.";
+      : `She lives on this ${place}. What is missing is downloaded once, and then she answers without the internet.${phone ? " Use Wi-Fi for this." : ""}`;
     $("pc").hidden = !!running;
     $("facts").replaceChildren(...advice.facts.flatMap(([name, value]) => [make("dt", name), make("dd", value)]));
     $("advice").textContent = advice.words;
@@ -114,7 +130,7 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     $("packs").replaceChildren(...rows);
     $("progress").hidden = !running;
     $("line").textContent = line;
-    $("trouble").textContent = trouble || (short ? `This drive needs ${sizeText(short)} more free space${chosen.size ? ", or fewer extras" : ""}.` : "");
+    $("trouble").textContent = trouble || (short ? `This ${phone ? "phone" : "drive"} needs ${sizeText(short)} more free space${chosen.size ? ", or fewer extras" : ""}.` : "");
     $("trouble").hidden = !$("trouble").textContent;
     const go = $("go"), begun = queue.some(p => p.done > 0);
     go.hidden = !queue.length || !!running;
@@ -127,7 +143,7 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
   }
   async function refresh() {
     try { packs = await api.list(); } catch { packs = []; }
-    advice = advise(pc, packs);
+    advice = advise(pc, packs, place);
     draw();
   }
   async function run() {
@@ -171,7 +187,7 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
     dialog.showModal();
     if (!opened) {
       opened = true;
-      $("advice").textContent = "Looking at this PC…";
+      $("advice").textContent = `Looking at this ${place}…`;
       try { pc = readPc(await check()); } catch { pc = null; }
     }
     if (!running) await refresh(); else draw();

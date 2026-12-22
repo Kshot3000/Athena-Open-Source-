@@ -15,7 +15,9 @@ export function createGraphs(root, host) {
   let graphs = [], values = {}, view = null, formula = "", plane = null, surface = null, pending = null, playing = false, clock = 0, settle = 0, tour = 0, touring = false, quick = null;
   const solid = () => graphs[0]?.kind === "surface";
 
-  ui.list.replaceChildren(...EXAMPLES.flatMap(([name, items]) => { const list = make("ul", "pulse-list"); list.append(...items.map(text => { const row = make("li"), pick = button("", () => { ui.find.value = text; draw(text, { byOwner: true }); }); pick.className = "pulse-story graph-row"; pick.dataset.formula = text; pick.append(make("strong", "", readFormulas(text).map(g => g.label.replace(/^y = /, "")).join("  and  "))); row.append(pick); return row; })); return [make("h3", "sky-section", name), list]; }));
+  // Built the first time it is opened: reading every example takes a while.
+  let listed = false;
+  function fillList() { if (listed) return; listed = true; ui.list.replaceChildren(...EXAMPLES.flatMap(([name, items]) => { const list = make("ul", "pulse-list"); list.append(...items.map(text => { const row = make("li"), pick = button("", () => { ui.find.value = text; draw(text, { byOwner: true }); }); pick.className = "pulse-story graph-row"; pick.dataset.formula = text; pick.append(make("strong", "", readFormulas(text).map(g => g.label.replace(/^y = /, "")).join("  and  "))); row.append(pick); return row; })); return [make("h3", "sky-section", name), list]; })); }
 
   const browse = on => { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Examples"; ui.browse.setAttribute("aria-pressed", String(on)); };
   function panels() {
@@ -108,7 +110,7 @@ export function createGraphs(root, host) {
   /** Open on a request from parseGraphRequest; returns the words that stay
    * in the conversation. */
   function open(request = { formula: "" }, { tell = false, aloud = host.autoSpeak() } = {}) {
-    if (!root.open) root.showModal(); endTour(); browse(false); const wanted = request.formula || formula || "sin(x)"; ui.find.value = wanted;
+    fillList(); if (!root.open) root.showModal(); endTour(); browse(false); const wanted = request.formula || formula || "sin(x)"; ui.find.value = wanted;
     if (request.problem) { if (!graphs.length) draw("sin(x)"); ui.find.value = wanted; refuse(request.problem); ui.find.setAttribute("aria-invalid", "true"); wake(); } else if (draw(wanted) && tell && request.formula) void startTour({ aloud });
     return graphAnswer(request);
   }

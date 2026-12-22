@@ -44,6 +44,6 @@ test("a device that cannot draw them keeps the glass orbs and the still sky", ()
   assert.match(read("../ui/worlds.mjs"), /if \(!gl\) return null;/);
   const view = read("../ui/olympus.mjs");
   assert.match(view, /starry: !cosmos \|\| cosmos\.lost/);
-  assert.match(view, /dataset\.worlds = String\(Boolean\(planets\)\)/);
+  assert.match(view, /dataset\.worlds = String\(Boolean\(planets\) && !planets\.lost\)/);
   assert.match(read("../ui/olympus.css"), /\[data-worlds=true\] \.oly-glass\{background:none/);
 });
