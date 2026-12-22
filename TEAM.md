@@ -66,5 +66,15 @@ weak PC = **Qwen3.5-4B**, Android = **Qwen3.5-4B** on Hexagon
   say it helps.
 - **Tests green on the exact tree before merge.** Quote only test
   numbers you actually ran, on the tree you actually ran them on.
+- **Merge on your own machine, never through GitHub.** GitHub's merge
+  button and merge API write the merge commit under an account
+  identity instead of the address above. So, for every pull request:
+  `git fetch origin main`, merge `main` into the branch and test that
+  exact tree, then on `main` run
+  `git merge --no-ff -m "Merge pull request #N: title" <branch>`
+  with the address above as `git config user.email`, check that
+  `git rev-parse HEAD^{tree}` is the tree you tested, and
+  `git push origin main`. If `main` has moved, start again. GitHub
+  marks the pull request as merged by itself.
 - Never force-push `main`. Hold open findings; do not merge around
   them.

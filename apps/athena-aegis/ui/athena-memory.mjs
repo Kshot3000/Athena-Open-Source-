@@ -130,7 +130,7 @@ export function planRemember(notes, rawNote, { findings = [], now = Date.now() }
       reply: `My memory holds ${MEMORY_LIMITS.maxNotes} notes and it is full. Tell me what to forget first.` };
   }
   const next = [...notes, Object.freeze({ id: newId(now), text, ts: new Date(now).toISOString() })];
-  return { ok: true, notes: next, reason: "stored", reply: `I will remember that. ${text}` };
+  return { ok: true, notes: next, reason: "stored", reply: `I will remember that: “${text.slice(0, -1)}”.` };
 }
 
 /** Decide a forget request by text match. Only words the owner used can

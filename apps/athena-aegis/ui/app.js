@@ -1235,6 +1235,7 @@ function renderVoiceIn(){
 function toggleVoiceIn(){
   if(!talking()){
     if(meeting.listening){info("She is taking notes with the microphone. Pause or finish the notes first.");return;}
+    if(translator.listening){info("The translator is using the microphone. Stop it first.");return;}
     const choice=voiceInEngineChoice(VOICE_IN_MEASUREMENTS);
     if(!choice.engine||!state.hearing.available){
       info((choice.engine?state.hearing.reason:choice.reason)+" Mic motion reacts to sound without transcribing it.");
@@ -2310,21 +2311,29 @@ function handleWorldRequest(request,content,t,draft=""){
 // the open conversation. Only while the app is open; one that fell due
 // while it was closed is delivered on the next launch and says so. A
 // reply in progress is never interrupted; the next check picks it up.
+/** News nobody just asked for is written, not said, while others are talking. */
+const mustBeQuiet=()=>meeting.listening||translator.listening;
+const openedAt=new Date(),toldEarly=new Set();
 function deliverDueReminders(){
-  if(state.busy||!state.reminders.length)return;
+  if(state.busy){
+    // A long answer must not hold back a timer: a line now, the message after it.
+    for(const reminder of takeDue(state.reminders,new Date()).due)if(!toldEarly.has(reminder.id)){toldEarly.add(reminder.id);tones.play("answer");info(`Reminder: ${reminder.text}.`);}
+    return;
+  }
+  if(!state.reminders.length)return;
   const now=new Date();
   const {due,waiting}=takeDue(state.reminders,now);
   if(!due.length)return;
   const t=current();if(!t)return;
   let first=null;
   for(const reminder of due){
-    const message={role:"assistant",content:deliveryReply(reminder,now),mode:"athena",ts:now,source:"reminder"};
+    const message={role:"assistant",content:deliveryReply(reminder,now,openedAt),mode:"athena",ts:now,source:"reminder"};
     t.messages.push(message);first??=message;
   }
   if(t.title==="New conversation")t.title="Reminder";
   state.reminders=waiting;
   persistReminders();persistConversations();
-  if(state.voice.autoSpeak&&first) startSpeechStream(first);
+  if(state.voice.autoSpeak&&first&&!mustBeQuiet()) startSpeechStream(first);
   renderAll();scrollToLatest();
 }
 // ROUTINE-1: "every weekday at 7:30 tell me the weather, my calendar and the
@@ -2540,7 +2549,7 @@ const jobHost={
     t.messages.push(message);
     if(t.title==="New conversation")t.title=conversationTitle(job.topic);
     persistConversations();renderAll();scrollToLatest();
-    if(!jobsView.isOpen&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
+    if(!jobsView.isOpen&&!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
     if(nativeAvailable())void jobReadyNotice(job.topic).catch(()=>{});
   },
   wait:ms=>new Promise(done=>setTimeout(done,ms)),now:()=>new Date(),id:identity,
@@ -2604,7 +2613,7 @@ const siteRunner=createSiteRunner({
     const message={role:"assistant",content:siteReply(task),mode:"athena",ts:new Date(),source:"site"};
     t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(task.task);
     persistConversations();renderAll();scrollToLatest();
-    if(state.voice.autoSpeak||talking())startSpeechStream(message);
+    if(!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 },storedSites);
 const sitesView=createSitesView($("sites"),{
@@ -2627,7 +2636,7 @@ const workshop=createWorkshop({
     const message={role:"assistant",content:workshopReply(project,change),mode:"athena",ts:new Date(),source:"workshop"};
     t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(project.name);
     persistConversations();renderAll();scrollToLatest();
-    if(!workshopView.isOpen&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
+    if(!workshopView.isOpen&&!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 },storedShop);
 const workshopView=createWorkshopView($("workshop"),{shop:()=>workshop,available:()=>state.model.state==="ready",save:saveMadeFile});
@@ -2662,7 +2671,7 @@ const linkRunner=createConnectionRunner({
     const name=linkRunner.find(task.connection)?.name??"that connection",message={role:"assistant",content:connectionReply(task,name),mode:"athena",ts:new Date(),source:"connection",connection:name};
     t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(task.task);
     persistConversations();renderAll();scrollToLatest();
-    if(state.voice.autoSpeak||talking())startSpeechStream(message);
+    if(!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 });
 const linksView=createConnectionsView($("links"),{runner:()=>linkRunner,available:nativeAvailable,programs:()=>platform!=="android",ready:()=>state.model.state==="ready"});
@@ -3052,6 +3061,14 @@ const forgetKept={
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
 };
 const forgetBusy=()=>state.busy||state.pendingSend||state.recapping?"Wait until she has finished answering, or stop her.":"";
+/** Before the page starts over: a switch, a restore or deleting everything. */
+const restartBusy=()=>forgetBusy()
+  ||(meeting.listening?"She is taking meeting notes. Finish them first.":"")
+  ||(translator.listening?"The translator is listening. Stop it first.":"")
+  ||(studio.busy?"She is making something in the Studio. Let her finish, or press Stop there.":"")
+  ||(workshop.current?"She is building something in the Workshop. Let her finish, or press Stop there.":"")
+  ||(siteRunner.current?"She is using a website for you. Let her finish, or press Stop there.":"")
+  ||(jobThinking?"She is working on a long job. Let her finish, or press Stop there.":"");
 const privacy=createPrivacy($("privacy"),{
   storage:deviceStorage,keepsChats:()=>state.keepConversations,shared:()=>share.connected(),
   online:onlineVisits,clearOnline:clearOnlineVisits,stayOffline,
@@ -3065,8 +3082,7 @@ const privacy=createPrivacy($("privacy"),{
     return "";
   },
   async forgetEverything(){
-    if(forgetBusy())return forgetBusy();
-    if(jobThinking||studio.busy)return "She is still working on something. Stop it first.";
+    if(restartBusy())return restartBusy();
     // Notes first, so a connected device forgets them too.
     forgetKept.notes();
     try{if(nativeAvailable()){await forgetNative();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
@@ -3298,6 +3314,7 @@ const meeting=createMeeting($("meeting"),$("meeting-badge"),{
 });
 $("nav-meeting").addEventListener("click",()=>{closeMenu();meeting.open();});
 function handleMeetingRequest(request,content,t,options={}){
+  if(request.do==="none"){answerLocally(t,content,"I have no meeting notes yet. Say “take meeting notes” when one starts, and I can answer that afterwards.","meeting",options);return;}
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"meeting"},was=meeting.live,got=meeting.open(request);
   message.content=request.ask?"I'm looking through the meeting."
     :request.do==="start"?was?"I'm already taking notes.":got?"I'm taking notes. Press Finish when the meeting is over.":meeting.status
@@ -4227,7 +4244,7 @@ $("nav-language").addEventListener("click",()=>{closeMenu();languagePage.open();
 // PROFILE-1: a page for the people, and what a child's profile leaves out.
 // Native code refuses the same things; this keeps them from being offered.
 const profiles=createProfiles($("profiles"),{
-  who,available:nativeAvailable(),storage:()=>localStorage,busy:forgetBusy,
+  who,available:nativeAvailable(),storage:()=>localStorage,busy:restartBusy,
   call:(name,args)=>globalThis.__TAURI__.core.invoke(name,args),
   settle(){syncComposerDraft();persistConversations();},restart(){location.reload();},
 });
@@ -4257,7 +4274,7 @@ function answerLocally(t,content,reply,source,options={}){
 const BACKUP_DONE="athena.restored";
 const keep={setItem:Storage.prototype.setItem,removeItem:Storage.prototype.removeItem};
 const backup=createBackup($("backup"),{
-  storage:deviceStorage,keepsChats:()=>state.keepConversations,busy:forgetBusy,
+  storage:deviceStorage,keepsChats:()=>state.keepConversations,busy:restartBusy,
   available:nativeAvailable(),call:(name,args)=>globalThis.__TAURI__.core.invoke(name,args),
   settle(){syncComposerDraft();persistConversations();},
   restart(){
@@ -4537,7 +4554,8 @@ function readVoiceParts(){
   void meaning.check().then(()=>{renderMemory();syncMeaning(4000);});
   globalThis.__TAURI__.core.invoke("athena_hearing_status")
     .then(raw=>{
-      const reason=typeof raw?.reason==="string"?raw.reason:"Speech recognition is unavailable on this device.";
+      const said=typeof raw?.reason==="string"?raw.reason:"Speech recognition is unavailable on this device.";
+      const reason=/files are not installed/.test(said)?"My hearing is not on this device yet. You can get it under Downloads.":said;
       state.hearing={available:raw?.available===true,reason};
     })
     .catch(()=>{state.hearing={available:false,reason:"This app version does not include speech recognition."};})

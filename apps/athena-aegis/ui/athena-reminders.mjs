@@ -337,13 +337,13 @@ export function takeDue(reminders, now) {
   return { due, waiting };
 }
 
-/** What she says when a reminder comes due. */
-export function deliveryReply(reminder, now) {
+/** What she says when a reminder comes due. `since` is when she was opened. */
+export function deliveryReply(reminder, now, since = now) {
   const due = new Date(reminder.due);
   const late = now - due > LATE_AFTER_MS;
   const text = reminder.text[0].toUpperCase() + reminder.text.slice(1);
   if (!late) return `You asked me to remind you: ${text}.`;
-  return `You asked me to remind you ${dueLabel(due, now)}: ${text}. It came due while Athena was closed.`;
+  return `You asked me to remind you ${dueLabel(due, now)}: ${text}. ${due < since ? "It came due while Athena was closed." : "It came due while I was busy."}`;
 }
 
 /** The greeting clause for open reminders, or "" when there are none. */
