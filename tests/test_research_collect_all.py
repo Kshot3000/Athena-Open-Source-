@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-each of the twenty collectors, exactly one request each), the
+each of the twenty-one collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -114,6 +114,12 @@ DR = json.dumps({"count": 1, "total": 1,
     {"title": "A Dryad Dataset", "publicationDate": "2026-12-20",
      "identifier": "doi:10.5061/dryad.abc42",
      "abstract": "A dataset.", "metrics": {"citations": 2}}]}})
+AP = json.dumps({"resultCount": 1, "results": [
+    {"kind": "podcast-episode", "trackName": "An Episode",
+     "releaseDate": "2026-12-20T10:00:00Z",
+     "description": "An episode.",
+     "trackViewUrl":
+     "https://podcasts.apple.com/us/podcast/an-episode/id42?i=1000000000042"}]})
 FR = json.dumps({"count": 1, "results": [
     {"title": "A Federal Rule", "publication_date": "2026-12-20",
      "abstract": "A rule.", "html_url":
@@ -132,7 +138,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "openaire": OA, "huggingface": HF, "zenodo": ZN,
             "doaj": DJ, "internetarchive": IA, "datacite": DC,
             "gitlab": GL, "inspire": IN, "clinicaltrials": CT,
-            "federalregister": FR, "dryad": DR}
+            "federalregister": FR, "dryad": DR, "applepodcasts": AP}
 
 
 def good_fetchers(calls):
@@ -155,7 +161,8 @@ class TestCollectAll(unittest.TestCase):
         self.assertEqual(len(calls), len(ALL_KEYS))
         self.assertEqual(
             sorted(i["source"] for i in items),
-            ["ClinicalTrials.gov", "Crossref", "DOAJ", "DataCite",
+            ["Apple Podcasts",
+             "ClinicalTrials.gov", "Crossref", "DOAJ", "DataCite",
              "Dryad",
              "Europe PMC", "Federal Register", "GitHub",
              "GitLab", "HAL",
@@ -163,7 +170,7 @@ class TestCollectAll(unittest.TestCase):
              "Internet Archive",
              "OpenAIRE", "PLOS", "Polymarket", "Stack Overflow",
              "Zenodo", "arXiv"])
-        self.assertEqual(len(items), 20)
+        self.assertEqual(len(items), 21)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -175,7 +182,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 19)
+        self.assertEqual(len(items), 20)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -184,7 +191,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 19)
+        self.assertEqual(len(items), 20)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -198,7 +205,7 @@ class TestCollectAll(unittest.TestCase):
                      "HAL", "OpenAIRE", "Hugging Face", "Zenodo", "DOAJ",
                      "Internet Archive", "DataCite", "GitLab",
                      "INSPIRE", "ClinicalTrials.gov",
-                     "Federal Register", "Dryad"):
+                     "Federal Register", "Dryad", "Apple Podcasts"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)
