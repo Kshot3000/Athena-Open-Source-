@@ -39,19 +39,19 @@ const SUBJECTS: [(&str, &str); 2] = [
     ("politics", "(Congress OR Senate OR \"White House\" OR election OR \"Supreme Court\") when:1d"),
     ("war", "(war OR ceasefire OR airstrike OR \"drone strike\" OR troops) when:1d"),
 ];
-/// League id, ESPN path, days shown either side of today.
-const LEAGUES: [(&str, &str, i64); 11] = [
-    ("nfl", "football/nfl", 7),
-    ("nba", "basketball/nba", 3),
-    ("mlb", "baseball/mlb", 3),
-    ("nhl", "hockey/nhl", 3),
-    ("wnba", "basketball/wnba", 3),
-    ("ncaaf", "football/college-football", 7),
-    ("ncaam", "basketball/mens-college-basketball", 1),
-    ("epl", "soccer/eng.1", 7),
-    ("laliga", "soccer/esp.1", 7),
-    ("mls", "soccer/usa.1", 7),
-    ("ucl", "soccer/uefa.champions", 7),
+/// League id and ESPN path.
+const LEAGUES: [(&str, &str); 11] = [
+    ("nfl", "football/nfl"),
+    ("nba", "basketball/nba"),
+    ("mlb", "baseball/mlb"),
+    ("nhl", "hockey/nhl"),
+    ("wnba", "basketball/wnba"),
+    ("ncaaf", "football/college-football"),
+    ("ncaam", "basketball/mens-college-basketball"),
+    ("epl", "soccer/eng.1"),
+    ("laliga", "soccer/esp.1"),
+    ("mls", "soccer/usa.1"),
+    ("ucl", "soccer/uefa.champions"),
 ];
 
 #[derive(Debug, PartialEq)]
@@ -73,10 +73,17 @@ fn symbol(raw: &str, extra: &str, max: usize) -> Result<String, String> {
     ok.then(|| raw.to_owned()).ok_or_else(|| "That is not a symbol Athena can look up.".into())
 }
 
-/// `YYYYMMDD` for a day number.
-fn compact(day: i64) -> String { research_feed::iso(day).replace('-', "") }
+/// Yesterday's date where US leagues keep their calendar, as `YYYYMMDD`.
+/// ESPN takes single days only; it refused every range (checked 2026-12-22).
+fn yesterday(now: i64) -> String { research_feed::iso((now - 5 * 3600).div_euclid(86_400) - 1).replace('-', "") }
 
-pub fn plan(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f64>, today: i64) -> Result<Plan, String> {
+fn league(id: &str) -> Result<String, String> {
+    LEAGUES.iter().find(|(name, _)| *name == id)
+        .map(|(_, path)| format!("https://site.api.espn.com/apis/site/v2/sports/{path}"))
+        .ok_or_else(|| "Aegis refused this lookup: that league is not on the list.".into())
+}
+
+pub fn plan(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f64>, now: i64) -> Result<Plan, String> {
     const EDITION: [(&str, &str); 3] = [("hl", "en-US"), ("gl", "US"), ("ceid", "US:en")];
     let news = |words: &str| build("https://news.google.com/rss/search",
         &[("q", words), EDITION[0], EDITION[1], EDITION[2]], 300);
@@ -95,15 +102,25 @@ pub fn plan(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f6
             let words = research_feed::check_topic(query)?.replace([':', '"'], " ");
             news(&format!("{} when:7d", words.trim()))
         }
-        "scores" => {
-            let (_, path, span) = LEAGUES.iter().find(|(name, _, _)| *name == query)
-                .ok_or("Aegis refused this lookup: that league is not on the list.")?;
-            let dates = format!("{}-{}", compact(today - span), compact(today + span));
-            build(&format!("https://site.api.espn.com/apis/site/v2/sports/{path}/scoreboard"),
-                &[("dates", &dates), ("limit", "200")], 30)
+        // The league's current slate: today, or this week for weekly ones.
+        "scores" => build(&format!("{}/scoreboard", league(query)?), &[], 30),
+        "yesterday" => build(&format!("{}/scoreboard", league(query)?), &[("dates", &yesterday(now))], 300),
+        "teams" => build(&format!("{}/teams", league(query)?), &[("limit", "60")], 86_400),
+        // "nba:13" or, for the games ahead that soccer lists apart, "epl:359:next".
+        "schedule" => {
+            let mut parts = query.split(':');
+            let base = league(parts.next().unwrap_or(""))?;
+            let id = parts.next().filter(|id| (1..=7).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_digit()))
+                .ok_or("That is not a team Athena can look up.")?;
+            let ahead: &[(&str, &str)] = match (parts.next(), parts.next()) {
+                (None, _) => &[],
+                (Some("next"), None) => &[("fixture", "true")],
+                _ => return Err("That is not a team Athena can look up.".into()),
+            };
+            build(&format!("{base}/teams/{id}/schedule"), ahead, 300)
         }
         "crypto" => build("https://api.coingecko.com/api/v3/coins/markets", &[
-            ("vs_currency", "usd"), ("order", "market_cap_desc"), ("per_page", "60"), ("page", "1"),
+            ("vs_currency", "usd"), ("order", "market_cap_desc"), ("per_page", "100"), ("page", "1"),
             ("sparkline", "true"), ("price_change_percentage", "24h")], 60),
         "coin" => build(&format!("https://api.coinbase.com/v2/prices/{}-USD/spot", symbol(query, "", 10)?), &[], 30),
         "quote" => {
@@ -142,12 +159,21 @@ fn remember(kept: &mut Kept, url: &str, text: &str, at: SystemTime) {
     kept.insert(url.to_owned(), (text.to_owned(), at));
 }
 
+fn unix(at: SystemTime) -> u64 { at.duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0) }
+
 fn output(text: String, at: SystemTime, stale: bool, note: String) -> FeedOutput {
-    FeedOutput { text, fetched_at: at.duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0), stale, note }
+    FeedOutput { text, fetched_at: unix(at), stale, note }
+}
+
+/// What the owner reads. The page runner's own words are written for the model.
+fn plain(host: &str, error: &str) -> String {
+    if error.contains("HTTP 429") { format!("{host} is limiting requests. Try again in a minute.") }
+    else if error.contains("HTTP ") { format!("{host} refused this lookup.") }
+    else { format!("{host} did not answer. Check the internet connection.") }
 }
 
 pub async fn read(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f64>) -> Result<FeedOutput, String> {
-    let plan = plan(kind, query, latitude, longitude, research_feed::today())?;
+    let plan = plan(kind, query, latitude, longitude, unix(SystemTime::now()) as i64 / 1000)?;
     let kept = KEPT.lock().ok().and_then(|k| k.as_ref()?.get(&plan.url).cloned());
     if let Some((text, at)) = &kept {
         if at.elapsed().is_ok_and(|age| age < Duration::from_secs(plan.fresh_secs)) {
@@ -158,7 +184,13 @@ pub async fn read(kind: &str, query: &str, latitude: Option<f64>, longitude: Opt
     let answer = async {
         let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&target))
             .await.map_err(|_| "The lookup was interrupted.".to_string())??;
-        tool_runner::fetch_text(&url, &host, addr, USER_AGENT, MAX_BYTES).await.map_err(|e| format!("{host}: {e}"))
+        let mut got = tool_runner::fetch_text(&url, &host, addr, USER_AGENT, MAX_BYTES).await;
+        // Yahoo turns some requests away and answers the next one.
+        if got.as_ref().is_err_and(|e| e.contains("HTTP 429")) {
+            tokio::time::sleep(Duration::from_millis(600)).await;
+            got = tool_runner::fetch_text(&url, &host, addr, USER_AGENT, MAX_BYTES).await;
+        }
+        got.map_err(|e| plain(&host, &e))
     }.await;
     match (answer, kept) {
         (Ok((text, _)), _) => {
@@ -175,10 +207,10 @@ pub async fn read(kind: &str, query: &str, latitude: Option<f64>, longitude: Opt
 #[cfg(test)]
 mod tests {
     use super::*;
-    const DAY: i64 = 20_809; // 2026-12-22
+    const NOW: i64 = 20_809 * 86_400 + 18 * 3600; // 2026-12-22 18:00 UTC
 
     fn url(kind: &str, query: &str) -> reqwest::Url {
-        reqwest::Url::parse(&plan(kind, query, Some(39.7392), Some(-104.9903), DAY).unwrap().url).unwrap()
+        reqwest::Url::parse(&plan(kind, query, Some(39.7392), Some(-104.9903), NOW).unwrap().url).unwrap()
     }
 
     #[test]
@@ -186,7 +218,8 @@ mod tests {
         for (kind, query, host) in [
             ("news", "top", "news.google.com"), ("news", "politics", "news.google.com"), ("news", "war", "news.google.com"),
             ("news", "business", "news.google.com"), ("search", "a&ceid=evil#x", "news.google.com"),
-            ("scores", "nfl", "site.api.espn.com"), ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"),
+            ("scores", "nfl", "site.api.espn.com"), ("yesterday", "nba", "site.api.espn.com"),
+            ("teams", "nhl", "site.api.espn.com"), ("schedule", "nba:13", "site.api.espn.com"), ("schedule", "epl:359:next", "site.api.espn.com"), ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"),
             ("quote", "^GSPC", "query1.finance.yahoo.com"), ("company", "Apple", "query1.finance.yahoo.com"),
             ("place", "Denver", "geocoding-api.open-meteo.com"), ("weather", "", "api.open-meteo.com"),
         ] {
@@ -197,22 +230,33 @@ mod tests {
             assert!(!url.query_pairs().any(|(k, v)| k == "ceid" && v == "evil"), "{kind}");
         }
         for (kind, query) in [("", ""), ("https://example.com", ""), ("news", "https://example.com"), ("news", "TOP"),
-            ("scores", "../nfl"), ("coin", "btc"), ("coin", "BTC/../x"), ("quote", ""), ("quote", "^"), ("quote", "AAPL/.."), ("quote", "AAPL?x=1"),
+            ("scores", "../nfl"), ("yesterday", ""), ("schedule", "nba"), ("schedule", "nba:"), ("schedule", "nba:1/../2"),
+            ("schedule", "nba:1:x"), ("schedule", "nba:1:next:x"), ("schedule", "nba:12345678"), ("coin", "btc"), ("coin", "BTC/../x"), ("quote", ""), ("quote", "^"), ("quote", "AAPL/.."), ("quote", "AAPL?x=1"),
             ("search", ""), ("search", "password = Sup3rS3cretValue99"), ("place", "a\u{200b}b")] {
-            assert!(plan(kind, query, None, None, DAY).is_err(), "{kind} {query}");
+            assert!(plan(kind, query, None, None, NOW).is_err(), "{kind} {query}");
         }
     }
 
     #[test]
     fn windows_symbols_and_places_are_exact() {
-        assert!(url("scores", "nba").query_pairs().any(|(k, v)| k == "dates" && v == "20261219-20261225"));
+        assert_eq!(url("yesterday", "nba").query(), Some("dates=20261221"));
+        // 03:00 UTC is still the evening before in the leagues' own calendar.
+        assert_eq!((yesterday(NOW), yesterday(NOW - 15 * 3600)), ("20261221".into(), "20261220".into()));
+        assert_eq!(url("schedule", "nba:13").path(), "/apis/site/v2/sports/basketball/nba/teams/13/schedule");
         assert_eq!(url("quote", "BRK-B").path(), "/v8/finance/chart/BRK-B");
         assert!(url("search", "site:evil.example war").query_pairs().any(|(k, v)| k == "q" && v == "site evil.example war when:7d"));
         let weather = url("weather", "");
         assert!(weather.query_pairs().any(|(k, v)| k == "latitude" && v == "39.74"));
         for (lat, lon) in [(None, None), (Some(1.0), None), (Some(f64::NAN), Some(0.0)), (Some(91.0), Some(0.0))] {
-            assert!(plan("weather", "", lat, lon, DAY).is_err());
+            assert!(plan("weather", "", lat, lon, NOW).is_err());
         }
+    }
+
+    #[test]
+    fn a_failure_is_told_plainly() {
+        assert_eq!(plain("a.example", "The site answered HTTP 429 and is refusing"), "a.example is limiting requests. Try again in a minute.");
+        assert_eq!(plain("a.example", "The site answered HTTP 503."), "a.example refused this lookup.");
+        assert!(plain("a.example", "The fetch failed or timed out.").contains("did not answer"));
     }
 
     #[test]

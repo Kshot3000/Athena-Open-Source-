@@ -9,13 +9,13 @@
 .now h2:focus {outline:none}
 .now ul,.now ol,.now dl,.now dd,.now h3,.now p {margin:0;padding:0;list-style:none}
 .now :focus-visible {outline:2px solid var(--energy);outline-offset:2px}
-.now-rail {display:flex;gap:6px;padding:4px 18px 8px;overflow-x:auto;scrollbar-width:none;position:relative}
+.now-rail {z-index:1;display:flex;gap:6px;padding:4px 18px 8px;overflow-x:auto;scrollbar-width:none;position:relative}
 .now-rail::-webkit-scrollbar {display:none}
 .now .now-rail button {flex:none;border-radius:22px;padding:8px 16px;font-weight:500;color:#c3d5e0;background:#0b1d2ecc;border-color:#62e5ff24}
 .now .now-rail button[aria-pressed=true] {background:linear-gradient(180deg,#f0d9a6,#c5a66b);color:#101a26;border-color:#f3e3c0;font-weight:700}
 .now .now-leagues button {min-height:44px;font-size:13px;padding:6px 13px}
 .now .now-leagues button[aria-pressed=true] {background:#62e5ff24;color:#fff;border-color:var(--energy)}
-.now-grid {overflow:auto;padding:6px 18px 22px;display:grid;gap:14px;align-items:start;align-content:start;grid-auto-rows:max-content;scrollbar-width:thin;scrollbar-color:#36607a transparent;position:relative;grid-row:4;overscroll-behavior:contain}
+.now-grid {z-index:1;overflow:auto;padding:6px 18px 22px;display:grid;gap:14px;align-items:start;align-content:start;grid-auto-rows:max-content;scrollbar-width:thin;scrollbar-color:#36607a transparent;position:relative;grid-row:4;overscroll-behavior:contain}
 .now[data-layout=all] .now-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
 .now[data-layout=pair] .now-grid {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
 .now[data-layout=one] .now-grid {grid-template-columns:minmax(0,1080px);justify-content:center}
@@ -130,9 +130,9 @@
  [data-big] .now-stories .now-deeper {grid-column:1/-1;border:0}
 }
 /* Behind a single answer there is room for her. */
-.now[data-layout]:not([data-layout=all])::after {content:"";position:absolute;right:0;bottom:0;width:min(34vw,560px);height:74%;pointer-events:none;opacity:.42;background:url(./assets/goddess/athena-launch.webp) 50% 0/auto 150% no-repeat;-webkit-mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent);mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent)}
+.now[data-layout]:not([data-layout=all])::after {content:"";z-index:0;position:absolute;right:0;bottom:0;width:min(34vw,560px);height:74%;pointer-events:none;opacity:.42;background:url(./assets/goddess/athena-launch.webp) 50% 0/auto 150% no-repeat;-webkit-mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent);mask:radial-gradient(ellipse 50% 52% at 50% 44%,#000 35%,transparent)}
 /* She is always here */
-.now-athena {position:relative;grid-row:5;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin:0 18px max(14px,env(safe-area-inset-bottom));padding:8px 14px 8px 8px;border-radius:40px;background:linear-gradient(160deg,#142b40f2,#071321f7);border:1px solid #c5a66b66;box-shadow:0 -14px 40px #050b1499}
+.now-athena {z-index:1;position:relative;grid-row:5;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;margin:0 18px max(14px,env(safe-area-inset-bottom));padding:8px 14px 8px 8px;border-radius:40px;background:linear-gradient(160deg,#142b40f2,#071321f7);border:1px solid #c5a66b66;box-shadow:0 -14px 40px #050b1499}
 .now-athena img {width:56px;height:56px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--olympian),0 0 calc(8px + var(--now-voice,0)*34px) #62e5ff}
 .now-athena p {font-size:15px;line-height:1.45;color:#fff;max-height:4.4em;overflow:auto;overflow-wrap:anywhere;scrollbar-width:thin}
 .now-athena p[data-tone=error] {color:#ffd7a0}

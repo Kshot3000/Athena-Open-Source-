@@ -162,24 +162,33 @@ export const marketsWords = quotes => `${quotes.map(q => `${q.name} ${priceText(
 export function parseScores(text, league) {
   return list(read(text, "ESPN")?.events, "ESPN").flatMap(e => {
     const game = e?.competitions?.[0], time = Date.parse(e?.date), status = e?.status ?? game?.status, state = status?.type?.state;
+    const tbd = game?.timeValid === false || status?.type?.shortDetail === "TBD";
     const sides = (Array.isArray(game?.competitors) ? game.competitors : []).map(c => ({
-      home: c?.homeAway === "home", name: clean(c?.team?.shortDisplayName ?? c?.team?.displayName, 40), full: clean(c?.team?.displayName, 60), nick: clean(c?.team?.name, 40), short: clean(c?.team?.abbreviation, 6),
+      home: c?.homeAway === "home", team: clean(c?.team?.id, 10), name: clean(c?.team?.shortDisplayName ?? c?.team?.displayName, 40), full: clean(c?.team?.displayName, 60), nick: clean(c?.team?.name, 40), short: clean(c?.team?.abbreviation, 6),
       color: /^[0-9a-f]{6}$/i.test(c?.team?.color) ? `#${c.team.color}` : "", score: number(c?.score?.value ?? c?.score), won: c?.winner === true,
       record: clean((Array.isArray(c?.records) ? c.records : []).find(r => r?.type === "total" || r?.name === "overall")?.summary, 12),
     }));
     if (sides.length !== 2 || sides.some(s => !s.name) || !Number.isFinite(time) || !["pre", "in", "post"].includes(state)) return [];
     const done = state === "post" && status.type.completed === true;
-    return [{ kind: "game", id: `${league}:${clean(e.id, 20)}`, league, time, live: state === "in", done, off: state === "post" && !done, detail: clean(status.type.shortDetail, 40), sides: sides.sort((a, b) => a.home - b.home), source: "ESPN" }];
+    return [{ kind: "game", id: `${league}:${clean(e.id, 20)}`, league, time, tbd, live: state === "in", done, off: state === "post" && !done, detail: clean(status.type.shortDetail, 40), sides: sides.sort((a, b) => a.home - b.home), source: "ESPN" }];
   });
+}
+/** ESPN's own list of a league's teams. */
+export function parseTeams(text) {
+  return list(read(text, "ESPN")?.sports?.[0]?.leagues?.[0]?.teams, "ESPN").flatMap(({ team } = {}) => /^\d{1,7}$/.test(team?.id) ? [{ id: team.id, full: clean(team.displayName, 60), name: clean(team.shortDisplayName, 40), nick: clean(team.name, 40),
+    color: /^[0-9a-f]{6}$/i.test(team.color) ? `#${team.color}` : "" }] : []);
+}
+const isTeam = (side, { team, city }) => [side.nick, side.name, side.full].some(name => fold(name) === fold(team)) || fold(side.full).endsWith(` ${fold(team)}`) ? !city || fold(side.full).startsWith(city) : false;
+export const teamIn = (teams, want) => teams.find(team => isTeam(team, want)) ?? null;
+/** What is on now, the last few results and the next few games. */
+export function aroundNow(games, now = Date.now()) {
+  const live = games.filter(g => g.live), past = games.filter(g => g.done || g.off).sort((a, b) => b.time - a.time).slice(0, 4);
+  return [...live, ...games.filter(g => !g.live && !g.done && !g.off && g.time > now - 4 * 3_600_000).sort((a, b) => a.time - b.time).slice(0, 5), ...past];
 }
 /** Live first, then the nearest in time, next before last. */
 export function orderGames(games, now = Date.now()) {
   const today = new Date(now).toDateString(), rank = g => g.live ? 0 : new Date(g.time).toDateString() === today ? 1 : g.time > now ? 2 : 3;
   return [...games].sort((a, b) => rank(a) - rank(b) || (rank(a) === 3 ? b.time - a.time : a.time - b.time));
-}
-export function gamesFor(games, { team, city }) {
-  const want = fold(team);
-  return games.filter(g => g.sides.some(s => (fold(s.nick) === want || fold(s.name) === want || fold(s.full) === want || fold(s.full).endsWith(` ${want}`)) && (!city || fold(s.full).startsWith(city))));
 }
 const dayWords = (ms, now) => {
   const days = Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / DAY);
@@ -193,7 +202,7 @@ export function gameWords(g, now = Date.now()) {
   const scored = away.score !== null && home.score !== null;
   if (g.live) return scored ? `Live now: ${away.name} ${away.score}, ${home.name} ${home.score}${g.detail ? ` (${g.detail})` : ""}.` : `${capital(pair)} is under way.`;
   if (g.off) return `${capital(pair)} ${dayWords(g.time, now)}: ${g.detail || "not played"}.`;
-  if (!g.done) return `${capital(pair)} is ${dayWords(g.time, now)} at ${clock}.`;
+  if (!g.done) return `${capital(pair)} is ${dayWords(g.time, now)}${g.tbd ? ", time not set" : ` at ${clock}`}.`;
   if (!scored) return `${capital(pair)} finished ${dayWords(g.time, now)}. The score was not reported.`;
   // A shoot-out winner can have the same score, so the source's own flag decides.
   const won = away.won !== home.won ? (away.won ? away : home) : away.score === home.score ? null : away.score > home.score ? away : home, lost = won === away ? home : away;
@@ -201,7 +210,7 @@ export function gameWords(g, now = Date.now()) {
 }
 export function teamWords(name, games, now = Date.now()) {
   const live = games.find(g => g.live), last = games.filter(g => g.done).sort((a, b) => b.time - a.time)[0], next = games.filter(g => !g.done && !g.off && !g.live && g.time > now - 3 * 3_600_000).sort((a, b) => a.time - b.time)[0];
-  if (!live && !last && !next) return `I found no ${name} game in the days I can see.`;
+  if (!live && !last && !next) return `I found no recent or coming ${name} game.`;
   return [live && gameWords(live, now), last && gameWords(last, now), next && `Next: ${gameWords(next, now).replace(/^The /, "the ")}`].filter(Boolean).join(" ");
 }
 

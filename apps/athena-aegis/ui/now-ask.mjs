@@ -31,7 +31,7 @@ export const COINS = Object.freeze([
   ["chainlink", "LINK", "chainlink"], ["avalanche-2", "AVAX", "avalanche coin|avax"], ["litecoin", "LTC", "litecoin|ltc"], ["polkadot", "DOT", "polkadot"],
   ["shiba-inu", "SHIB", "shiba(?: inu)?|shib"], ["stellar", "XLM", "stellar|xlm"], ["monero", "XMR", "monero|xmr"], ["sui", "SUI", "sui"],
   ["hedera-hashgraph", "HBAR", "hedera|hbar"], ["bitcoin-cash", "BCH", "bitcoin cash|bch"], ["pepe", "PEPE", "pepe(?: coin)?"], ["uniswap", "UNI", "uniswap"],
-  ["cosmos", "ATOM", "cosmos coin"], ["near", "NEAR", "near protocol"], ["midnight-3", "NIGHT", "midnight coin|night token"], ["tether", "USDT", "tether|usdt"], ["usd-coin", "USDC", "usdc"],
+  ["cosmos", "ATOM", "cosmos coin"], ["near", "NEAR", "near protocol"], ["midnight", "NIGHT", "midnight coin|night token"], ["tether", "USDT", "tether|usdt"], ["usd-coin", "USDC", "usdc"],
 ].map(([id, symbol, words]) => Object.freeze({ id, symbol, words: new RegExp(`^(?:${words})$`, "i") })));
 const coinNamed = text => COINS.find(coin => coin.words.test(text)) ?? null;
 

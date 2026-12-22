@@ -7,14 +7,15 @@
  * filled in. Nothing here waits for the model.
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
-import { admitNow, admitNowPlace, changeText, degrees, direction, gameWords, gamesFor, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseWeather,
-  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamWords, usesFahrenheit, weatherDetail, weatherWords } from "./now-feeds.mjs";
+import { admitNow, admitNowPlace, aroundNow, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
+  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, weatherDetail, weatherWords } from "./now-feeds.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
 
 export const NOW_PLACE_KEY = "athena.now.place.v1";
+const WEEKLY = ["nfl", "ncaaf", "ucl"], SOCCER = ["epl", "laliga", "mls", "ucl"];
 const REFRESH = 60_000, MAIN_LEAGUES = ["nfl", "nba", "nhl", "mlb", "epl"];
 const SOURCES = "Google News, ESPN, Yahoo Finance, CoinGecko, Coinbase and Open-Meteo";
 const labelOf = id => TOPICS.find(topic => topic.id === id)?.label ?? "";
@@ -42,7 +43,7 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
   const many = async jobs => {
     const settled = await Promise.allSettled(jobs.map(job => job.run())), good = settled.flatMap(s => s.status === "fulfilled" ? [s.value] : []);
     if (!good.length) throw settled[0].reason;
-    return { items: good.flatMap(g => g.items), at: Math.min(...good.map(g => g.at)), stale: good.some(g => g.stale), withheld: good.reduce((n, g) => n + g.withheld, 0), missing: jobs.filter((_, i) => settled[i].status === "rejected").map(job => job.name) };
+    return { items: good.flatMap(g => g.items), at: Math.min(...good.map(g => g.at)), stale: good.some(g => g.stale), withheld: good.reduce((n, g) => n + g.withheld, 0), missing: [...jobs.filter((_, i) => settled[i].status === "rejected").map(job => job.name), ...good.flatMap(g => g.missing ?? [])] };
   };
   const api = {
     async place(text) {
@@ -60,8 +61,27 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
     async weather(place) { const got = await get("weather", "", parseWeather, place); return { ...got, items: [got.value], withheld: 0, place }; },
     async news(topic) { const got = await get("news", topic, text => parseHeadlines(text, now())); return screened(got, got.value); },
     async search(query) { const got = await get("search", query, text => parseHeadlines(text, now())); return screened(got, got.value); },
-    async league(id) { const got = await get("scores", id, text => parseScores(text, id)); return screened(got, orderGames(got.value, now())); },
-    async leagues(ids) { const all = await many(ids.map(id => ({ name: leagueLabel(id), run: () => api.league(id) }))); return { ...all, items: orderGames(all.items, now()) }; },
+    async slate(kind, query, id) { const got = await get(kind, query, text => parseScores(text, id)); return screened(got, got.value); },
+    /** The current slate, and last night's for leagues that play daily. */
+    async league(id) {
+      const jobs = [{ name: leagueLabel(id), run: () => api.slate("scores", id, id) }, ...(WEEKLY.includes(id) ? [] : [{ name: `yesterday's ${leagueLabel(id)} games`, run: () => api.slate("yesterday", id, id) }])];
+      const all = await many(jobs), seen = new Set();
+      return { ...all, items: orderGames(all.items.filter(g => !seen.has(g.id) && seen.add(g.id)), now()) };
+    },
+    /** A team's own schedule, with the live score from the scoreboard. */
+    async teamGames(id, want) {
+      const { value: teams } = await get("teams", id, parseTeams), team = teamIn(teams, want);
+      if (!team) throw new Error(`I could not find ${want.team} in the ${leagueLabel(id)}.`);
+      const soccer = SOCCER.includes(id);
+      const [past, ahead, board] = await Promise.allSettled([api.slate("schedule", `${id}:${team.id}`, id), soccer ? api.slate("schedule", `${id}:${team.id}:next`, id) : null, api.slate("scores", id, id)]);
+      if (past.status === "rejected") throw past.reason;
+      const fresh = board.status === "fulfilled" ? board.value.items.filter(g => g.sides.some(s => s.team === team.id)) : [], seen = new Set();
+      const items = [...fresh, ...past.value.items, ...(ahead.value?.items ?? [])].filter(g => !seen.has(g.id) && seen.add(g.id));
+      for (const g of items) for (const s of g.sides) s.color ||= teams.find(t => t.id === s.team)?.color ?? "";
+      return { ...past.value, items: aroundNow(items, now()) };
+    },
+    async leagues(ids) { const all = await many(ids.map(id => ({ name: leagueLabel(id), run: () => api.league(id) }))); // Out of season a league answers with next season's opener.
+      return { ...all, items: orderGames(all.items.filter(g => Math.abs(g.time - now()) < 10 * 86_400_000), now()) }; },
     async crypto() { const got = await get("crypto", "", parseCoins); return screened(got, got.value); },
     async coin(id) {
       const coin = COINS.find(c => c.id === id);
@@ -75,10 +95,14 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
       if (!value) throw new Error(`I could not find a listed company called ${name}.`);
       return api.quote(value);
     },
+    team: want => many(want.leagues.map(id => ({ name: leagueLabel(id), run: () => api.teamGames(id, want) }))),
     quotes: symbols => many(symbols.map(symbol => ({ name: INDEXES.find(i => i.symbol === symbol)?.name ?? symbol, run: () => api.quote(symbol) }))),
   };
   return api;
 }
+
+// Coins built to stand still are left out of the list, not out of a search.
+const moving = coin => Math.abs(coin.price - 1) > 0.25 || Math.abs(coin.change ?? 0) > 1;
 
 /** What a request shows and says. The first card is the answer. */
 export function planCards(request, look, place) {
@@ -87,17 +111,17 @@ export function planCards(request, look, place) {
   const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", load: async () => look.weather(await place()), say: d => weatherWords(d.place, d.items[0], when), ...more });
   const markets = (more = {}) => ({ id: "markets", title: "Markets", kind: "prices", load: () => look.quotes(INDEXES.map(i => i.symbol)), say: d => `Markets. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Markets: ${marketsWords(d.items)}`, ...more });
   const stocks = { id: "stocks", title: "Widely held stocks", kind: "prices", load: () => look.quotes(WATCH), say: d => marketsWords(d.items) };
-  const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: () => look.crypto(), say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
+  const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: async () => { const all = await look.crypto(); return { ...all, items: all.items.filter(moving) }; }, say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
   const sports = (league, more = {}) => ({ id: "sports", title: league ? leagueLabel(league) : "Scores", kind: "games", load: () => league ? look.league(league) : look.leagues(MAIN_LEAGUES),
-    say: d => { const games = d.items.slice(0, 3); return games.length ? `${league ? leagueLabel(league) : "Scores"}. ${games.map(g => gameWords(g)).join(" ")}` : `${league ? leagueLabel(league) : "The main leagues"}: no games in the days I can see.`; },
-    write: d => d.items.length ? `${league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, 8).map(g => `- ${gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games in the days I can see.`.replace("  ", " "), ...more });
+    say: d => { const games = d.items.slice(0, 3); return games.length ? `${league ? leagueLabel(league) : "Scores"}. ${games.map(g => gameWords(g)).join(" ")}` : `${league ? leagueLabel(league) : "The main leagues"}: no games close to today.`; },
+    write: d => d.items.length ? `${league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, 8).map(g => `- ${gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
 
   switch (request.kind) {
     case "weather": return { topic: "weather", cards: [weather(request.when, { big: true })] };
     case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
     case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
     case "team": return { topic: "sports", cards: [
-      { id: "answer", title: request.team, kind: "games", big: true, load: async () => { const all = await look.leagues(request.leagues); return { ...all, items: orderGames(gamesFor(all.items, request)) }; }, say: d => request.leagues.length > 1 && !request.city
+      { id: "answer", title: request.team, kind: "games", big: true, load: () => look.team(request), say: d => request.leagues.length > 1 && !request.city
         ? request.leagues.map(id => [id, d.items.filter(g => g.league === id)]).filter(([, games]) => games.length).map(([id, games]) => `${leagueLabel(id)}: ${teamWords(request.team, games)}`).join(" ") || teamWords(request.team, []) : teamWords(request.team, d.items) },
       search(`${request.team} ${request.leagues.length === 1 ? leagueLabel(request.leagues[0]) : ""}`.trim(), { limit: 8 })] };
     case "search": return { topic: "", cards: [search(request.query, { big: true })] };
@@ -182,7 +206,7 @@ export function createNow(root, host) {
       const out = make("ul", "now-games");
       for (const g of data.items.slice(0, card.limit ?? 12)) {
         const row = make("li"), head = make("p"); if (g.live) row.dataset.live = "";
-        head.append(make("span", "", g.live ? "Live" : leagueLabel(g.league)), make("span", "", g.live ? g.detail : g.done ? `${g.detail || "Final"}, ${new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" }).format(g.time)}` : g.off ? g.detail : stampAhead(g.time)));
+        head.append(make("span", "", g.live ? "Live" : leagueLabel(g.league)), make("span", "", g.live ? g.detail : g.done ? `${g.detail || "Final"}, ${new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" }).format(g.time)}` : g.off ? g.detail : g.tbd ? `${stamp(g.time).replace(/, [^,]*$/, "")}, time not set` : stampAhead(g.time)));
         row.append(head);
         for (const s of g.sides) {
           const side = make("div"), swatch = make("i"); swatch.style.background = s.color || "#5e7f97"; if (g.done && s.won) side.dataset.won = "";
@@ -245,7 +269,7 @@ export function createNow(root, host) {
   const wake = () => { if (!frame && root.open && host.motion()) frame = requestAnimationFrame(loop); };
 
   function renderRails() {
-    for (const node of ui.topics.children) { const on = node.dataset.topic === plan?.topic; node.setAttribute("aria-pressed", String(on)); if (on) node.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+    for (const node of ui.topics.children) { const on = node.dataset.topic === plan?.topic; node.setAttribute("aria-pressed", String(on)); if (on) node.scrollIntoView({ block: "nearest", inline: "center" }); }
     ui.leagues.hidden = plan?.topic !== "sports" || request.kind === "team";
     for (const node of ui.leagues.children) node.setAttribute("aria-pressed", String(node.dataset.league === (plan?.league ?? "")));
   }

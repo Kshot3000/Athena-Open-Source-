@@ -15,6 +15,8 @@ export const scores = { events: [
   game("2", "2026-12-22T17:00:00Z", "in", "Q3 4:12", [side("home", "Chicago", "Bulls", "CHI", 71, false, "ce1141"), side("away", "Boston", "Celtics", "BOS", 77, false, "008348")]),
   game("3", "2026-12-24T03:00:00Z", "pre", "Wed 9:00 PM", [side("home", "Golden State", "Warriors", "GS", 0, false, "fdb927"), side("away", "Los Angeles", "Lakers", "LAL", 0, false, "552583")]),
   game("4", "2026-12-21T23:00:00Z", "post", "Postponed", [side("home", "Miami", "Heat", "MIA", 0, false, "98002e"), side("away", "Utah", "Jazz", "UTAH", 0, false, "002b5c")], false)] };
+export const teams = { sports: [{ leagues: [{ teams: [["13", "Los Angeles", "Lakers", "552583"], ["19", "New York", "Giants", "003c7f"]].map(([id, city, name, color]) => ({ team: { id, displayName: `${city} ${name}`, shortDisplayName: name, name, color } })) }] }] };
+export const schedule = { events: [scores.events[0], scores.events[2]] };
 const spark = (from, drift) => Array.from({ length: 168 }, (_, i) => from * (1 + drift * i / 168 + Math.sin(i / 9) * 0.01));
 export const crypto = [["bitcoin", "Bitcoin", "btc", 100000, 2.5], ["ethereum", "Ethereum", "eth", 4000, -1.25], ["solana", "Solana", "sol", 200, 0], ["dogecoin", "Dogecoin", "doge", 0.1234, 4.1]]
   .map(([id, name, symbol, current_price, change]) => ({ id, name, symbol, current_price, price_change_percentage_24h: change, market_cap: current_price * 2e7, high_24h: current_price * 1.02, low_24h: current_price * 0.98, last_updated: "2026-12-22T17:59:00Z", sparkline_in_7d: { price: spark(current_price, change / 100) } }));

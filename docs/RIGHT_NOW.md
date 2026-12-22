@@ -1,0 +1,70 @@
+# LIVE-NOW-1 — Right now: sports, weather, markets and news
+
+Ask Athena for something people look up every day and she looks it up
+herself, says the answer and opens a view of it. No model is needed, so
+it works before one is loaded.
+
+## Asking
+
+- **Sports:** "did the Lakers win", "when do the Chiefs play", "NFL
+  scores", "scores".
+- **Weather:** "weather in Denver, CO", "will it rain tomorrow".
+- **Stocks and markets:** "Apple stock", "how are the markets", "price
+  of gold".
+- **Crypto:** "bitcoin price", "crypto prices".
+- **News:** "war news", "politics news", "tech news", "latest on the
+  election".
+- **Everything at once:** "catch me up", or **Right now** in the menu,
+  the tool library or the Constellation.
+
+Weather needs a place. The app never asks the device for a location: it
+uses the place that was typed, and remembers it on the device.
+Asking for the National Weather Service by name still uses the older
+weather tool.
+
+## Where it looks
+
+| What | Source | Good to know |
+| --- | --- | --- |
+| Headlines | Google News | Headlines, not checked facts. |
+| Scores, teams, schedules | ESPN | Public but undocumented, so it can change. |
+| Stocks, indexes, metals, oil | Yahoo Finance | Undocumented; prices can be delayed. |
+| Coins | CoinGecko, then Coinbase | Coinbase gives a price only. |
+| Weather, places | Open-Meteo | Daily limit per internet address. |
+
+None needs an account or key. `src-tauri/src/now_feeds.rs` builds every
+address from a fixed list; the renderer names a kind and a short query,
+never a URL. A source that says it is busy is asked once more after a
+short wait. Answers are kept in memory for a short time and never
+written to disk. Every item passes the Aegis input screen before it is
+shown or spoken. A source that fails is named with its reason, and
+nothing is made up in its place.
+
+ESPN refuses date ranges. Scores therefore come from the current slate
+plus yesterday, and one team's games from that team's schedule.
+
+## Permission
+
+It follows the **Fetch a web page** permission, which is now **Allow**
+from the start, by the owner's decision. That lets Athena search the
+internet for a question without asking first. A permission saved earlier
+is kept. These still ask every time:
+
+- opening a page address directly;
+- the National Weather Service tool;
+- writing files;
+- a search whose words did not all come from the owner's question.
+
+Set it to Ask to approve each lookup, or Deny to turn lookups off.
+
+## Limits
+
+Prices are not trading advice and can lag the market. Coverage is the
+leagues, coins and topics listed in `ui/now-ask.mjs`; other questions go
+to Athena's normal web search.
+
+## Checking it
+
+`node --test tests/now.test.mjs` and
+`NODE_PATH=$(npm root -g) node tests/now-browser.mjs <outdir>`, both in
+`apps/athena-aegis`. The browser check uses sample answers.
