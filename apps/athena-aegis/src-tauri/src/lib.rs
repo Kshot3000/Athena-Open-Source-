@@ -856,6 +856,9 @@ struct ChatRequest {
     /// Set natively from the folders she may work in; never sent.
     #[serde(skip)]
     tidy_tools: bool,
+    /// OFFLINE-1: Wikipedia is on this device. Set natively; never sent.
+    #[serde(skip)]
+    wiki: bool,
     /// The owner's web/weather settings are not both "deny". Every
     /// internet request still needs per-call approval in the UI.
     #[serde(default)]
@@ -1483,7 +1486,7 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
     if photos > 1 { return Err("Athena looks at one photo at a time".into()); }
     let tools = if request.tools && photos == 0 && !profiles::child() {
         agent_tools::ToolSet { read: !shared.is_empty(), write: !write_shared.is_empty(), web: request.web_tools, view: request.views,
-            tidy: request.tidy_tools, open: request.open_tools }
+            tidy: request.tidy_tools, open: request.open_tools, wiki: request.wiki }
     } else { agent_tools::ToolSet::default() };
     if request.messages.is_empty() || request.messages.len() > 40 {
         return Err("Conversation must contain 1 to 40 messages".into());
@@ -1629,6 +1632,10 @@ fn agent_prompt(base: &str, shared: &[PathBuf], write_shared: &[PathBuf], set: a
     }
     if set.read {
         prompt += " When the owner describes a file, or asks where one is, call find_files with their description.";
+    }
+    if set.wiki {
+        prompt += " Wikipedia is on this device. For who, what, when, where and how questions about people, places, history, science or nature, call wikipedia first, even if you think you know, and answer from what it says. \
+             Name the article you used. Its articles were written before December 2023 and know nothing later: never call wikipedia for news, results, prices or who holds an office now. If you have no other way to check those, say so.";
     }
     if set.tidy {
         prompt += " To tidy, sort or gather loose files, call tidy_folder: the owner sees every move and approves it first. \
@@ -1900,6 +1907,7 @@ async fn local_qwen_stream(
 fn prepare_full(request: &mut ChatRequest, state: &AppState) -> Result<(Vec<Value>, ReasoningControls, agent_tools::ToolSet), String> {
     let shared = readable(state)?;
     request.tidy_tools = !pc_folder_list(state)?.is_empty();
+    request.wiki = encyclopedia_shelf::ready();
     request.open_tools &= cfg!(target_os = "windows");
     let write_shared = state.write_shared.lock().map_err(|_| "Folder lock unavailable")?.clone();
     prepare_chat(request, &shared, &write_shared, serving_context(state))
@@ -2688,6 +2696,7 @@ pub fn run() {
         .manage(AppState::default())
         .manage(reminder_notice::NoticeSchedule::default())
         .manage(packs::Downloads::default())
+        .manage(encyclopedia_shelf::Shelf::default())
         .setup(|app| {
             // PROFILE-1: who is using her comes first.
             // PRIVACY-1: the off switch is read before anything can be sent.
@@ -2722,6 +2731,7 @@ pub fn run() {
             profiles::profile_list, profiles::profile_switch, profiles::profile_add, profiles::profile_remove, profiles::profile_pin, profiles::profile_rename,
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
+            encyclopedia_shelf::encyclopedia_state, encyclopedia_shelf::encyclopedia_prepare, encyclopedia_shelf::encyclopedia_search, encyclopedia_shelf::encyclopedia_article, encyclopedia_shelf::encyclopedia_passages,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
             set_text_size,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
@@ -3390,9 +3400,10 @@ mod tests {
     #[test]
     #[ignore = "writes a request for scripts/everyday.mjs"]
     fn everyday_request() {
-        let request: ChatRequest = serde_json::from_value(json!({
+        let mut request: ChatRequest = serde_json::from_value(json!({
             "mode": "athena", "messages": [{"role": "user", "content": "@@ASK@@"}], "reasoning": "low",
             "tools": true, "web_tools": true, "views": true, "moment": "Tuesday 22 December 2026, afternoon"})).unwrap();
+        request.wiki = std::env::var("ATHENA_EVERYDAY_WIKI").is_ok();
         let (messages, controls, tools) = prepare_chat(&request, &[], &[], LOCAL_CONTEXT_TOKENS).unwrap();
         let model = std::env::var("ATHENA_EVERYDAY_MODEL").unwrap_or_else(|_| "qwen-local".into());
         let mut body = chat_request_body(&model, "athena", &messages, &controls);

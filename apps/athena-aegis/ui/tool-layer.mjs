@@ -86,6 +86,12 @@ export const TOOLS = Object.freeze({
     risk: "execute",
     defaultPermission: "ask",
   }),
+  // OFFLINE-1: reads the Wikipedia on this device. Nothing leaves it.
+  "encyclopedia": Object.freeze({
+    label: "Look things up in the Wikipedia on this device",
+    risk: "read",
+    defaultPermission: "allow",
+  }),
   // Opens one of Athena's own screens. It changes nothing on the device; a
   // view that would send its topic out also needs web-fetch (agent-tools.mjs).
   "show-view": Object.freeze({
@@ -386,6 +392,8 @@ export function describeToolCall(toolId, args = {}) {
       return `open ${args.what ?? ""}`;
     case "weather":
       return `weather ${args.place ?? ""} ${args.latitude ?? ""},${args.longitude ?? ""}`;
+    case "encyclopedia":
+      return `look up ${args.question ?? ""}`;
     case "show-view":
       return `show ${args.view ?? ""} ${args.subject ?? ""}`;
     default:

@@ -249,6 +249,22 @@
           "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
         }
       ]
+    },
+    {
+      "id": "wikipedia-simple",
+      "kind": "encyclopedia",
+      "title": "Wikipedia with no internet, 241,787 articles in Simple English",
+      "starter": false,
+      "folder": "wikipedia",
+      "license": "CC BY-SA 3.0",
+      "files": [
+        {
+          "name": "simple-2023-11.parquet",
+          "url": "https://huggingface.co/datasets/wikimedia/wikipedia/resolve/b04c8d1ceb2f5cd4588862100d08de323dccfbaa/20231101.simple/train-00000-of-00001.parquet",
+          "bytes": 156885218,
+          "sha256": "31bded16768a47c286becd292079122f5d7d4397a17b87d4250a00ccd581e6f0"
+        }
+      ]
     }
   ]
 }

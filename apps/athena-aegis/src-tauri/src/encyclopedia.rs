@@ -17,7 +17,7 @@ use tantivy::tokenizer::{AsciiFoldingFilter, Language, LowerCaser, RemoveLongFil
 use tantivy::{Index, IndexReader, TantivyDocument, Term};
 
 /// Raised when the index is built differently, so an old one is rebuilt.
-const SHAPE: &str = "2";
+const SHAPE: &str = "3";
 const WORDS: &str = "athena";
 /// How much of an article counts as its opening.
 const LEAD: usize = 600;
@@ -98,7 +98,7 @@ impl Book {
             let mut article = Article { id, title: String::new(), url: String::new(), text: String::new() };
             for (i, (name, _)) in row.get_column_iter().enumerate() {
                 let value = row.get_string(i).cloned().unwrap_or_default();
-                match name.as_str() { "url" => article.url = value, "title" => article.title = value, _ => article.text = value }
+                match name.as_str() { "url" => article.url = value, "title" => article.title = value, _ => article.text = clean(&value) }
             }
             if !each(id, article) { break; }
         }
@@ -111,6 +111,14 @@ impl Book {
         self.group(group, (id - self.starts[group]) as usize, |_, article| { found = Some(article); false })?;
         found.ok_or_else(|| "There is no such article.".into())
     }
+}
+
+/// Wikimedia's text still holds a few bits of page code, such as footnotes.
+fn clean(text: &str) -> String {
+    static CODE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    if !text.contains('<') { return text.to_string(); }
+    let code = CODE.get_or_init(|| regex::Regex::new(r"(?is)<ref\b[^>]*/>|<ref\b[^>]*>.*?</ref>|</?(?:ref|br|small|sup|sub|div|span|center|nowiki|gallery|b|i|u|p)\b[^>]*>").unwrap());
+    code.replace_all(text, "").into_owned()
 }
 
 /// The start of a text, cut at the end of a sentence or a word.
@@ -290,6 +298,10 @@ mod tests {
         ("World War II", "World War II was a war fought from 1939 to 1945."), ("Caf\u{e9}", "A caf\u{e9} sells coffee."),
     ];
 
+    struct Folder(PathBuf);
+    impl Folder { fn new() -> Self { let path = std::env::temp_dir().join(format!("athena-wiki-{}", uuid::Uuid::new_v4())); std::fs::create_dir_all(&path).unwrap(); Self(path) } }
+    impl Drop for Folder { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); } }
+
     /// A small book in the shape of Wikimedia's file, two rows to a group.
     fn book(folder: &Path) -> PathBuf {
         let schema = parquet::schema::parser::parse_message_type("message schema { optional binary id (UTF8); optional binary url (UTF8); optional binary title (UTF8); optional binary text (UTF8); }").unwrap();
@@ -311,8 +323,8 @@ mod tests {
 
     #[test]
     fn a_question_finds_its_article_and_the_words_that_answer() {
-        let folder = tempfile::tempdir().unwrap();
-        let (path, index) = (book(folder.path()), folder.path().join("search"));
+        let folder = Folder::new();
+        let (path, index) = (book(&folder.0), folder.0.join("search"));
         assert!(!indexed(&index));
         let mut steps = vec![];
         build(&path, &index, |done, total| { steps.push((done, total)); true }).unwrap();
@@ -333,8 +345,8 @@ mod tests {
 
     #[test]
     fn a_stopped_or_damaged_build_leaves_nothing_behind() {
-        let folder = tempfile::tempdir().unwrap();
-        let (path, index) = (book(folder.path()), folder.path().join("search"));
+        let folder = Folder::new();
+        let (path, index) = (book(&folder.0), folder.0.join("search"));
         assert_eq!(build(&path, &index, |_, _| false).unwrap_err(), "Stopped.");
         assert!(!index.exists() && !index.with_extension("part").exists());
         std::fs::write(&path, b"not a book").unwrap();
@@ -347,6 +359,7 @@ mod tests {
         assert_eq!(opening("One two. Three four five.", 12), "One two.");
         assert_eq!(opening("\u{e9}\u{e9}\u{e9} \u{e9}\u{e9}\u{e9}", 9), "\u{e9}\u{e9}\u{e9}");
         assert_eq!(opening("short", 100), "short");
+        assert_eq!(clean("Holes.<ref name=\"a\">Wald, 1992</ref> They<br/> are x < y wide.<ref name=\"a\" />"), "Holes. They are x < y wide.");
     }
 
     /// Against Wikimedia's real file:

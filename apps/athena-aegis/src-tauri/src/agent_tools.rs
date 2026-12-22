@@ -53,10 +53,12 @@ pub struct ToolSet {
     /// PC-WORK-1: folders she may tidy, and opening apps and files.
     pub tidy: bool,
     pub open: bool,
+    /// OFFLINE-1: the Wikipedia on this device.
+    pub wiki: bool,
 }
 
 impl ToolSet {
-    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web && !self.view && !self.tidy && !self.open }
+    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web && !self.view && !self.tidy && !self.open && !self.wiki }
     pub fn names(self) -> Vec<&'static str> {
         let mut names = Vec::new();
         if self.read { names.extend(["list_folder", "read_file", "search_files", "watch_recording", "find_files"]); }
@@ -64,6 +66,7 @@ impl ToolSet {
         if self.web { names.extend(["web_fetch", "get_weather", "show_on_globe"]); }
         if self.tidy { names.push("tidy_folder"); }
         if self.open { names.push("open_on_pc"); }
+        if self.wiki { names.push("wikipedia"); }
         if self.view { names.push("show_view"); }
         names
     }
@@ -109,6 +112,13 @@ pub fn tool_schemas(set: ToolSet) -> Value {
             "description":"Find files from a description: words in the name or inside, the kind of file, and when it was used.",
             "parameters":{"type":"object","properties":{
                 "description":{"type":"string","description":"The owner's own words, for example: the lease pdf from March"}},"required":["description"]}}}));
+    }
+    if set.wiki {
+        tools.push(json!({"type":"function","function":{
+            "name":"wikipedia",
+            "description":"Look something up in the Wikipedia on this device, with no internet: people, places, history, science, nature, art, what a word means. Nothing after November 2023. Returns the best passages with their article titles.",
+            "parameters":{"type":"object","properties":{
+                "question":{"type":"string","description":"The question, or the name of the article, for example: capital of Mongolia / Ada Lovelace"}},"required":["question"]}}}));
     }
     if set.tidy {
         tools.push(json!({"type":"function","function":{
@@ -175,7 +185,7 @@ pub fn tool_schemas(set: ToolSet) -> Value {
 
 /// Every model tool name Athena has ever offered (transcript check).
 /// What one turn may actually call is its ToolSet, checked separately.
-pub const TOOL_NAMES: [&str; 12] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe", "show_view", "find_files", "tidy_folder", "open_on_pc"];
+pub const TOOL_NAMES: [&str; 13] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe", "show_view", "find_files", "tidy_folder", "open_on_pc", "wikipedia"];
 /// The views show_view may name. Same list as VIEWS in ui/view-tool.mjs.
 pub const VIEW_NAMES: [&str; 12] = ["night_sky", "solar_system", "real_place", "human_body", "living_water", "physics", "in_your_room", "molecule", "graph", "chess", "music", "last_30_days"];
 
@@ -796,6 +806,7 @@ mod tests {
         assert_eq!(names(ToolSet { read: true, ..Default::default() }), ["list_folder", "read_file", "search_files", "watch_recording", "find_files"]);
         assert_eq!(names(ToolSet { tidy: true, ..Default::default() }), ["tidy_folder"]);
         assert_eq!(names(ToolSet { open: true, ..Default::default() }), ["open_on_pc"]);
+        assert_eq!(names(ToolSet { wiki: true, ..Default::default() }), ["wikipedia"]);
         assert_eq!(names(ToolSet { write: true, ..Default::default() }), ["write_file"]);
         // Weather needs no shared folder: that gate was the whole bug.
         assert_eq!(names(ToolSet { web: true, ..Default::default() }), ["get_weather", "web_fetch", "show_on_globe"]);
@@ -805,8 +816,8 @@ mod tests {
         assert_eq!(views(ToolSet { view: true, web: true, ..Default::default() }), Some(json!(VIEW_NAMES)));
         assert_eq!(views(ToolSet { view: true, ..Default::default() }), Some(json!(["night_sky", "solar_system", "real_place", "human_body", "living_water", "physics", "in_your_room", "molecule", "graph", "chess", "music"])),
             "with web access off, a view that searches is not offered");
-        let all = ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true };
-        assert_eq!(all.count(), 12);
+        let all = ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: true };
+        assert_eq!(all.count(), 13);
         assert!(names(all).iter().all(|n| TOOL_NAMES.contains(&n.as_str())));
         assert!(!names(all).iter().any(|n| n.contains("shell")));
         assert!(all.contains("get_weather") && !ToolSet { read: true, ..Default::default() }.contains("get_weather"));

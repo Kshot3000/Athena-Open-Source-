@@ -4,10 +4,14 @@
 use crate::encyclopedia::{build, indexed, Article, Hit, Library, Passage};
 use serde::Serialize;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use tauri::{ipc::Channel, AppHandle, State};
+use tauri::{ipc::Channel, AppHandle, Manager, State};
 
 pub const PACK: &str = "wikipedia-simple";
+/// Wikipedia is open and can be asked, so the model may be offered it.
+static OPEN: AtomicBool = AtomicBool::new(false);
+pub fn ready() -> bool { OPEN.load(Ordering::Relaxed) }
 
 #[derive(Default)]
 pub struct Shelf { open: Mutex<Option<Arc<Library>>>, building: Mutex<bool> }
@@ -16,17 +20,19 @@ fn places(app: &AppHandle) -> Option<(PathBuf, PathBuf)> { let book = crate::pac
 
 fn library(app: &AppHandle, shelf: &Shelf) -> Result<Arc<Library>, String> {
     let mut open = shelf.open.lock().map_err(|_| "Restart Athena to read Wikipedia.")?;
-    let Some((book, index)) = places(app) else { *open = None; return Err("Wikipedia is not on this device yet.".into()); };
+    let Some((book, index)) = places(app) else { *open = None; OPEN.store(false, Ordering::Relaxed); return Err("Wikipedia is not on this device yet.".into()); };
     if let Some(library) = open.as_ref() { return Ok(library.clone()); }
     if !indexed(&index) { return Err("Wikipedia still has to be made searchable.".into()); }
     let library = Arc::new(Library::open(&book, &index)?);
     *open = Some(library.clone());
+    OPEN.store(true, Ordering::Relaxed);
     Ok(library)
 }
 
 /// Let go of the files, so that they can be removed, and drop the index.
-pub fn close(app: &AppHandle, shelf: &Shelf) {
-    if let Ok(mut open) = shelf.open.lock() { *open = None; }
+pub fn close(app: &AppHandle) {
+    OPEN.store(false, Ordering::Relaxed);
+    if let Ok(mut open) = app.state::<Shelf>().open.lock() { *open = None; }
     if let Ok(root) = crate::packs::root(app) { let _ = std::fs::remove_dir_all(root.join("wikipedia/search")); }
 }
 
@@ -71,5 +77,5 @@ pub async fn encyclopedia_article(app: AppHandle, shelf: State<'_, Shelf>, id: u
 #[tauri::command]
 pub async fn encyclopedia_passages(app: AppHandle, shelf: State<'_, Shelf>, question: String) -> Result<Vec<Passage>, String> {
     let question: String = question.chars().take(300).collect();
-    with(&app, &shelf, move |l| l.passages(&question, 3, 1500)).await
+    with(&app, &shelf, move |l| l.passages(&question, 3, 1300)).await
 }

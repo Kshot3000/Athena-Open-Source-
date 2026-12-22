@@ -488,6 +488,23 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   `apps/athena-aegis/ui/vendor/cannon/`, with the full licence text beside it.
   The worlds below the plate are the pictures listed for the Solar system view.
 
+## Simple English Wikipedia (optional download, OFFLINE-1)
+
+- Project: https://simple.wikipedia.org, in the text form Wikimedia publishes at
+  https://huggingface.co/datasets/wikimedia/wikipedia (20231101.simple)
+- License: Creative Commons Attribution-ShareAlike 3.0 and GFDL, by the Wikipedia
+  contributors
+- Use: the Wikipedia view and the `wikipedia` tool. It is not part of the app: the
+  owner's own press downloads it from the address above. The view names the source
+  under every article.
+
+## Tantivy and Apache Parquet for Rust
+
+- Projects: https://github.com/quickwit-oss/tantivy (MIT) and
+  https://github.com/apache/arrow-rs (Apache-2.0)
+- Use: building and searching the index of that Wikipedia, and reading its file,
+  in `apps/athena-aegis/src-tauri/src/encyclopedia.rs`.
+
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)
