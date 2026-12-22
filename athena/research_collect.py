@@ -263,6 +263,21 @@ the response returns no engagement metric, and the
 response's ``authors`` / ``image_url`` / ``featured``
 fields are never read, stored or briefed.
 
+RESEARCH-COLLECT-CRATES-1 adds the twenty-fourth: crates.io
+crate search, at the end of this module under the same
+contract, with the differences stated plainly in its section
+note — the API offers no date-window parameter, so the
+window is re-checked client-side on each crate's
+``updated_at`` (the crate's most recent update, named as
+what it is) after a server-side ``recent-updates`` sort,
+engagement is the ``downloads`` count the response itself
+returns, and the detail URL is built only from a validated
+crate name. GDELT was re-probed first for this slot and
+answered HTTP 429 again (2026-12-21, issue #22's revisit
+bar still unmet), and openFDA was probed and dropped (its
+drug-event search answered 404 no-matches for a plain
+date-range query).
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -379,6 +394,10 @@ __all__ = [
     "nasaimages_search_url",
     "parse_nasaimages_items",
     "collect_nasaimages",
+    "CIO_SOURCE",
+    "crates_search_url",
+    "parse_crates_items",
+    "collect_crates",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -3914,10 +3933,168 @@ def collect_nasaimages(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-CRATES-1: twenty-fourth collector -------
+#
+# crates.io crate search (crates.io/api/v1/crates) needs no
+# key, login or token; the shared fetcher's User-Agent header
+# is all the API policy asks of anonymous clients. Same
+# contract as the collectors above, with the differences
+# stated plainly:
+#
+# - the API offers no date-window parameter, so the request
+#   asks the server for its ``recent-updates`` sort (verified
+#   live 2026-12-21: the page arrives newest-update-first)
+#   and ``collect_crates`` re-checks the exact window
+#   client-side on each crate's own ``updated_at`` anyway
+#   (the brief re-checks it too),
+# - the item date is the calendar date of the crate's
+#   ``updated_at`` timestamp — the moment the crate was most
+#   recently updated (a new version or a metadata change),
+#   named as what it is. A crate whose timestamp is missing
+#   or not a full date is skipped: a partial date cannot be
+#   windowed honestly,
+# - ``per_page`` is fixed at 100, the API's verified cap
+#   (a larger page size is HTTP 400, verified live
+#   2026-12-21), and no second page is fetched: the
+#   recent-updates page is the freshest slice, so a narrow
+#   window can honestly yield few items,
+# - the item title is the crate ``name``; an item with no
+#   name is skipped. The item text is the crate
+#   ``description``, honestly empty when a crate carries
+#   none,
+# - the item URL is the human detail page
+#   ``https://crates.io/crates/<name>`` built only from a
+#   name that matches the crates.io naming rule (starts
+#   with a letter, then letters / digits / ``-`` / ``_``);
+#   an item whose name fails that rule is skipped, because
+#   it has no honest link — a URL is never invented, and
+#   the response's ``homepage`` / ``repository`` /
+#   ``documentation`` fields are never used as the link,
+# - engagement is the ``downloads`` count the response
+#   itself returns (a missing or non-count value is
+#   honestly 0, never invented),
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+CIO_SOURCE = "crates.io"
+_CIO_SEARCH = "https://crates.io/api/v1/crates"
+_CIO_PAGE_SIZE = 100
+_CIO_LIMIT_MAX = 50
+_CIO_DETAIL = "https://crates.io/crates/"
+_CIO_NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_-]{0,63}$")
+
+
+def crates_search_url(query: str, days: int = 30,
+                      reference: date | None = None,
+                      limit: int = 50) -> str:
+    """The crates.io crate-search URL for ``query``. The API
+    offers no date-window parameter, so the URL carries only
+    the query, the server-side ``recent-updates`` sort and
+    the fixed page size of 100 (the verified cap);
+    ``collect_crates`` re-checks the exact ``days`` days up
+    to ``reference`` (inclusive) client-side on each crate's
+    ``updated_at``. ``limit`` is the client-side take after
+    the newest-first sort, not a page size (1..50, the
+    shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _CIO_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_CIO_LIMIT_MAX}: {limit!r}")
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "sort": "recent-updates",
+        "per_page": str(_CIO_PAGE_SIZE),
+    })
+    return f"{_CIO_SEARCH}?{params}"
+
+
+def parse_crates_items(text: str) -> list:
+    """crates.io crate-search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``homepage``, ``repository``
+    and ``documentation`` fields are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"crates.io response is not JSON: {e}") from None
+    rows = data.get("crates") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("crates.io response holds no 'crates' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("name") or "").strip()
+        if not _CIO_NAME.match(name):
+            continue  # no valid crate name: no honest detail link
+        raw = row.get("updated_at")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        downloads = row.get("downloads")
+        if isinstance(downloads, bool) or not isinstance(downloads, int) \
+                or downloads < 0:
+            downloads = 0
+        items.append({
+            "source": CIO_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(str(row.get("description") or "").split()),
+            "url": _CIO_DETAIL + urllib.parse.quote(name, safe=""),
+            "engagement": downloads,
+        })
+    return items
+
+
+def collect_crates(query: str, days: int = 30,
+                   reference: date | None = None,
+                   limit: int = 50,
+                   fetcher=None) -> list:
+    """Collect crates.io crates for ``query``, sorted
+    newest-update-first server-side and re-checked
+    client-side against the exact ``days`` days up to
+    ``reference`` (inclusive) on each crate's ``updated_at``,
+    sorted newest-first client-side as well and capped at
+    ``limit``. ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module
+    that touches the network, and this collector makes
+    exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = crates_search_url(query, days=days,
+                            reference=reference,
+                            limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("crates.io fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_crates_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-three separate runs. ``collect_all`` runs each collector
+# not twenty-four separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -3938,7 +4115,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "huggingface", "zenodo", "doaj", "internetarchive",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
-            "spaceflightnews", "nasaimages")
+            "spaceflightnews", "nasaimages", "crates")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -3964,6 +4141,7 @@ _COLLECTORS = {
     "applepodcasts": (AP_SOURCE, collect_applepodcasts),
     "spaceflightnews": (SF_SOURCE, collect_spaceflightnews),
     "nasaimages": (NI_SOURCE, collect_nasaimages),
+    "crates": (CIO_SOURCE, collect_crates),
 }
 
 
