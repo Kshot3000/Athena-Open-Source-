@@ -2267,15 +2267,21 @@ function handleWorldRequest(request,content,t,draft=""){
 // reply in progress is never interrupted; the next check picks it up.
 /** News nobody just asked for is written, not said, while others are talking. */
 const mustBeQuiet=()=>meeting.listening||translator.listening;
+const openedAt=new Date(),toldEarly=new Set();
 function deliverDueReminders(){
-  if(state.busy||!state.reminders.length)return;
+  if(state.busy){
+    // A long answer must not hold back a timer: a line now, the message after it.
+    for(const reminder of takeDue(state.reminders,new Date()).due)if(!toldEarly.has(reminder.id)){toldEarly.add(reminder.id);tones.play("answer");info(`Reminder: ${reminder.text}.`);}
+    return;
+  }
+  if(!state.reminders.length)return;
   const now=new Date();
   const {due,waiting}=takeDue(state.reminders,now);
   if(!due.length)return;
   const t=current();if(!t)return;
   let first=null;
   for(const reminder of due){
-    const message={role:"assistant",content:deliveryReply(reminder,now),mode:"athena",ts:now,source:"reminder"};
+    const message={role:"assistant",content:deliveryReply(reminder,now,openedAt),mode:"athena",ts:now,source:"reminder"};
     t.messages.push(message);first??=message;
   }
   if(t.title==="New conversation")t.title="Reminder";
@@ -3149,6 +3155,7 @@ const meeting=createMeeting($("meeting"),$("meeting-badge"),{
 });
 $("nav-meeting").addEventListener("click",()=>{closeMenu();meeting.open();});
 function handleMeetingRequest(request,content,t,options={}){
+  if(request.do==="none"){answerLocally(t,content,"I have no meeting notes yet. Say “take meeting notes” when one starts, and I can answer that afterwards.","meeting",options);return;}
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"meeting"},was=meeting.live,got=meeting.open(request);
   message.content=request.ask?"I'm looking through the meeting."
     :request.do==="start"?was?"I'm already taking notes.":got?"I'm taking notes. Press Finish when the meeting is over.":meeting.status
@@ -4309,7 +4316,8 @@ function readVoiceParts(){
   void meaning.check().then(()=>{renderMemory();syncMeaning(4000);});
   globalThis.__TAURI__.core.invoke("athena_hearing_status")
     .then(raw=>{
-      const reason=typeof raw?.reason==="string"?raw.reason:"Speech recognition is unavailable on this device.";
+      const said=typeof raw?.reason==="string"?raw.reason:"Speech recognition is unavailable on this device.";
+      const reason=/files are not installed/.test(said)?"My hearing is not on this device yet. You can get it under Downloads.":said;
       state.hearing={available:raw?.available===true,reason};
     })
     .catch(()=>{state.hearing={available:false,reason:"This app version does not include speech recognition."};})

@@ -346,3 +346,6 @@ wiki | open Wikipedia
 wiki | download Wikipedia
 wiki | look up black holes on Wikipedia
 chat | who founded Wikipedia
+translate | translate for me and a Spanish speaker
+meeting | what did we decide in the meeting?
+chat | what should I say in my interview?
