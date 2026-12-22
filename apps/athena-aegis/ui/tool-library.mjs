@@ -81,6 +81,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-solar"
   },
   {
+    "name": "Real places",
+    "description": "Walk round places captured in 3D, or open your own scan",
+    "target": "nav-places"
+  },
+  {
     "name": "Document excerpts",
     "description": "Review text and add selected lines to a draft",
     "target": "document-open"

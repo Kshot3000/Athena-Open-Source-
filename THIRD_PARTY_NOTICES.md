@@ -424,6 +424,21 @@ non-commercial use.
 - Use: the 16 pictures in `apps/athena-aegis/ui/vendor/planets` cover the planets, moons and rings in the Solar system view.
 - License: package MIT, Copyright (c) 2026 John Morris. Pictures by their makers: Solar System Scope, Shady Tex and Nestaeric under CC BY 4.0; the rest from NASA and its partners, public domain. The full list, with links and what was changed, is in `apps/athena-aegis/ui/vendor/planets/LICENSE`, and the view names the maker of each picture.
 
+## Spark
+
+- Project: Spark 2.4.0 — https://github.com/sparkjsdev/spark
+- License: MIT, Copyright (c) 2025 World Labs Technologies, Inc.
+- Use: draws 3D Gaussian splats in the Real places view. Built with three.js
+  r188 (MIT) into `apps/athena-aegis/ui/vendor/spark` by
+  `apps/athena-aegis/scripts/build-spark.mjs`; full texts are in the LICENSE there.
+
+## Captured places
+
+- Project: three scenes from https://huggingface.co/datasets/loopce/gaussiansplats
+- License: CC BY 4.0, by loopce
+- Use: the places in the Real places view, in `apps/athena-aegis/ui/vendor/places`.
+  The LICENSE there says which scenes and what was changed.
+
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)
