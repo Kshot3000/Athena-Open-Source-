@@ -1,0 +1,60 @@
+// TONES-1: soft sounds that answer real events, with a mute.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { SCORE, SOUNDS_KEY, createTones } from "../ui/tones.mjs";
+
+function rig(options = {}) {
+  const heard = [], kept = new Map(), gains = [];
+  const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime(value) { gains.push(value); } });
+  const node = more => ({ connect: next => next, ...more });
+  const context = { state: options.state ?? "running", currentTime: 0, sampleRate: 100, destination: node(), resume: async () => {},
+    createGain: () => node({ gain: param() }), createConvolver: () => node(), createBuffer: (_, length) => ({ getChannelData: () => new Float32Array(length) }),
+    createOscillator: () => node({ frequency: param(), start: at => heard.push(at), stop() {} }) };
+  const clock = { time: 0 }, state = { quiet: false };
+  const storage = options.storage ?? { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+  const tones = createTones({ storage, quiet: () => state.quiet, makeContext: () => context, now: () => clock.time });
+  return { tones, heard, kept, gains, clock, state };
+}
+
+test("each tone plays its notes, and a burst of the same event is one tone", () => {
+  const { tones, heard, clock } = rig();
+  for (const name of Object.keys(SCORE)) { heard.length = 0; assert.equal(tones.play(name), true); assert.equal(heard.length, SCORE[name].length); }
+  assert.equal(tones.play("reach"), false);
+  clock.time = 500;
+  assert.equal(tones.play("reach"), true);
+  assert.equal(tones.play("nothing-real"), false);
+});
+
+test("she and the owner are never talked over", () => {
+  const { tones, heard, state, gains } = rig();
+  state.quiet = true;
+  assert.equal(tones.play("answer"), false);
+  assert.equal(heard.length, 0);
+  state.quiet = false;
+  tones.play("awaken");
+  tones.hush();
+  assert.equal(gains.at(-1), 0, "a tone already ringing fades");
+});
+
+test("mute is remembered, and a blocked device stays silent instead of late", () => {
+  const { tones, kept, heard } = rig();
+  assert.equal(tones.on, true);
+  tones.set(false);
+  assert.equal(kept.get(SOUNDS_KEY), "off");
+  assert.equal(tones.play("reach"), false);
+  assert.equal(rig({ storage: { getItem: () => "off" } }).tones.on, false);
+  assert.equal(rig({ storage: { getItem() { throw new Error("no storage"); } } }).tones.on, true);
+  assert.equal(rig({ state: "suspended" }).tones.play("awaken"), false);
+  assert.equal(heard.length, 0);
+});
+
+test("tones are short, soft and only for real events", () => {
+  for (const [name, notes] of Object.entries(SCORE)) for (const note of notes) {
+    assert.ok(note.loud <= .5 && note.at + note.rise + note.fade <= 5, name);
+    assert.ok(note.hz >= 100 && note.hz <= 1400, `${name} is never shrill`);
+  }
+  const view = readFileSync(new URL("../ui/olympus.mjs", import.meta.url), "utf8");
+  assert.deepEqual([...view.matchAll(/host\.tone\("(\w+)"\)/g)].map(match => match[1]).sort(), ["answer", "awaken", "keep", "reach"]);
+  assert.match(view, /host\.tone\(closing \? "land" : "fly"\)/);
+});
