@@ -1,0 +1,40 @@
+; BUNDLE-1: the full download is this installer with a folder beside it,
+; "athena-files", that holds everything Athena would otherwise fetch.
+; Without that folder (an update, or the small installer) nothing here runs.
+
+; Before Tauri's own WebView2 step, which then finds it already installed.
+Section "-WebView2 from this download"
+  IfFileExists "$EXEDIR\athena-files\webview2\*.exe" 0 have_webview2
+  ReadRegStr $R0 HKLM "SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
+  StrCmp $R0 "" 0 have_webview2
+  ReadRegStr $R0 HKCU "SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" "pv"
+  StrCmp $R0 "" 0 have_webview2
+  DetailPrint "Adding Microsoft WebView2, which draws Athena's window..."
+  ExecWait '"$EXEDIR\athena-files\webview2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe" /silent /install'
+  have_webview2:
+SectionEnd
+
+!macro NSIS_HOOK_POSTINSTALL
+  IfFileExists "$EXEDIR\athena-files\packs.txt" 0 packs_done
+  ; Each pack is two lines: its id, then its name.
+  StrCpy $R3 ""
+  FileOpen $R0 "$EXEDIR\athena-files\packs.txt" r
+  next_pack:
+    ClearErrors
+    FileRead $R0 $R1
+    FileRead $R0 $R2
+    IfErrors all_packs
+    StrCpy $R1 $R1 -2
+    StrCpy $R2 $R2 -2
+    DetailPrint "Adding $R2. This can take a few minutes..."
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --add-files "$EXEDIR\athena-files" $R1' $R4
+    IntCmp $R4 0 next_pack
+    StrCpy $R3 "$R3$\n$R2"
+    Goto next_pack
+  all_packs:
+  FileClose $R0
+  StrCmp $R3 "" packs_done
+  DetailPrint "Not added:$R3"
+  MessageBox MB_ICONEXCLAMATION|MB_OK "Athena is installed, but these parts could not be added:$R3$\n$\nCheck that this drive has 5 GB free and run this installer again, or let Athena download them when she opens." /SD IDOK
+  packs_done:
+!macroend
