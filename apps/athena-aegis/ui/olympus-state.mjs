@@ -44,6 +44,7 @@ const words = value => typeof value === "string" ? value.replace(/^(?:Error: )+/
  * @param {string}  [s.step]      the tool step running now
  * @param {object}  [s.model]     { state, description }
  * @param {boolean} [s.loading]   the model is being loaded
+ * @param {string}  [s.team]      what the helpers on a long job are doing now
  * @param {string}  [s.turnError]  why the last request failed
  * @param {string}  [s.hearingError] why she can't hear the owner
  * @param {string}  [s.voiceError] why her voice stopped
@@ -66,6 +67,7 @@ export function olympusState(s = {}) {
   if (words(s.turnError)) return result("error", "That didn't finish", words(s.turnError), ["edit-again", "dismiss-error"]);
   if (words(s.hearingError)) return result("error", "She can't hear you", words(s.hearingError), ["dismiss-error"]);
   if (words(s.voiceError)) return result("error", "Her voice stopped", words(s.voiceError), ["dismiss-error"]);
+  if (model.state === "ready" && words(s.team)) return result("standby", "Her team is working", words(s.team));
   if (model.state === "ready") return result("standby", "Standing by");
   if (model.state === "disconnected" || model.state === "not_installed")
     return result("standby", "Asleep", (model.state === "not_installed" && description) || "Her model isn't loaded.", ["retry-model"]);

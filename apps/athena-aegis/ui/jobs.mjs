@@ -7,15 +7,19 @@
  * one those searches returned: neither a page nor the model can name an
  * address (job-runner.mjs). The report is put together here, so its
  * sources and its gaps come from what really happened, not from the model.
+ *
+ * AGENT-TEAM-1: every question has its own helper, and Themis checks each
+ * answer against the pages it came from (ui/job-team.mjs).
  */
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { deviceStorage } from "./device-storage.mjs";
+import { CHECKER, busyHelpers } from "./job-team.mjs";
 
 export const JOB_LIMITS = Object.freeze({ jobs: 20, parts: 8, topic: 300, question: 240, search: 100, pagesPerPart: 3, text: 6000 });
 export const JOB_STORAGE_KEY = "athena.jobs.v1";
 export const JOB_STATES = Object.freeze(["planning", "plan", "running", "paused", "stopped", "done"]);
-const PART_STATES = ["waiting", "searching", "reading", "writing", "done", "failed"];
+const PART_STATES = ["waiting", "searching", "reading", "ready", "writing", "checking", "fixing", "done", "failed"];
 
 const flat = text => String(text ?? "").replace(/\s+/g, " ").trim();
 const LEAD = "(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?";
@@ -33,6 +37,7 @@ export function parseJobRequest(content) {
     new RegExp(`^${LEAD}(?:do |start |run )?(?:some |a |an )?(?:deep |long |thorough |in-depth |background )*(?:research|deep dive|deep-dive)(?: project| job)?(?: (?:on|into|about))? (.+)$`, "i"),
     new RegExp(`^${LEAD}(?:write|make|prepare|put together|create|do|get)(?: me)? (?:a |an )?(?:\\w+ )?(?:research )?report (?:on|about|into) (.+)$`, "i"),
     new RegExp(`^${LEAD}(?:look into|investigate|dig into|find out about) (.+?)(${AFTER})$`, "i"),
+    new RegExp(`^${LEAD}(?:put|get|send|have|use|give|start|set)(?: up)? (?:a|the|your|my) (?:whole )?(?:team|helpers|agents|team of (?:agents|helpers))(?: (?:on|onto|for|to|working on|to work on|work on|on to))? (?:look into |research |investigate |find out about |the job of )?(.+)$`, "i"),
     new RegExp(`^${LEAD}work on (.+?),? (?:in the background|on your own|while i\\b.*|overnight|tonight)$`, "i"),
   ];
   for (const form of forms) {
@@ -100,13 +105,13 @@ export function standardPlan(topic, year = new Date().getFullYear()) {
   ].map(([question, search]) => ({ question, search: searchProblem(search) ? "" : search }));
 }
 
-const makePart = ({ question, search }) => ({ question, search, state: "waiting", text: "", cites: [], note: "", unmatched: [] });
+const makePart = ({ question, search }) => ({ question, search, state: "waiting", text: "", cites: [], note: "", unmatched: [], sent: [], doubts: [], at: "" });
 export function makeJob(topic, { id, now }) {
-  return { id, topic: flat(topic), created: now.toISOString(), finished: "", state: "planning", reason: "", parts: [], sources: [], summary: "", web: true };
+  return { id, topic: flat(topic), created: now.toISOString(), finished: "", state: "planning", reason: "", parts: [], sources: [], summary: "", web: true, check: true };
 }
 
 /** Put the owner's edited plan on a job, or say what is wrong with it. */
-export function approvePlan(job, rows, { web }) {
+export function approvePlan(job, rows, { web, check = true }) {
   const parts = rows.map(row => ({ question: flat(row.question), search: web ? flat(row.search) : "" })).filter(row => row.question);
   if (!parts.length) return "Keep at least one question.";
   if (parts.length > JOB_LIMITS.parts) return `Keep it to ${JOB_LIMITS.parts} questions.`;
@@ -116,7 +121,7 @@ export function approvePlan(job, rows, { web }) {
     const problem = searchProblem(part.search);
     if (problem) return problem;
   }
-  Object.assign(job, { parts: parts.map(makePart), web: parts.some(part => part.search), state: "running", reason: "" });
+  Object.assign(job, { parts: parts.map(makePart), web: parts.some(part => part.search), check, state: "running", reason: "" });
   return "";
 }
 
@@ -155,7 +160,7 @@ export function summaryPrompt(job, budget = 7000) {
 
 export const jobProgress = job => {
   if (job.state === "done") return 1;
-  const steps = { waiting: 0, searching: .2, reading: .4, writing: .7, done: 1, failed: 1 };
+  const steps = { waiting: 0, searching: .1, reading: .25, ready: .4, writing: .5, checking: .75, fixing: .85, done: 1, failed: 1 };
   return job.parts.length ? job.parts.reduce((sum, part) => sum + steps[part.state], 0) / (job.parts.length + .6) : 0;
 };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -169,9 +174,8 @@ export function jobStatus(job) {
     const read = job.sources.filter(source => source.opened).length;
     return `${plural(job.parts.length, "question")}, ${read ? `${plural(read, "page")} read` : "no web pages read"}`;
   }
-  const now = job.parts.find(part => ["searching", "reading", "writing"].includes(part.state));
-  const verb = { searching: "Searching the web", reading: "Reading what she found", writing: "Writing" }[now?.state];
-  return `${done === job.parts.length ? "Writing the short answer" : `Question ${done + 1} of ${job.parts.length}${verb ? `. ${verb}` : ""}`}${job.reason ? `. ${job.reason}` : ""}`;
+  const team = busyHelpers(job);
+  return `${done === job.parts.length ? "Writing the short answer" : `${done} of ${job.parts.length} answered${team ? `. ${team}` : ""}`}${job.reason ? `. ${job.reason}` : ""}`;
 }
 
 /** What she says in the conversation when a report is finished. */
@@ -198,6 +202,7 @@ export function reportMarkdown(job) {
     out.push(`## ${line(part.question)}`, "", part.text || "Not answered.", "");
     if (part.note) out.push(`*${line(part.note)}*`, "");
     if (part.unmatched.length) out.push(`*Not found in the pages she read: ${line(part.unmatched.join(", "))}.*`, "");
+    if (part.doubts.length) out.push(`*${CHECKER} found no support in the sources for: ${part.doubts.map(words => `“${line(words)}”`).join(" ")}*`, "");
   }
   if (job.sources.length) out.push("## Sources", "", ...job.sources.map(s => `${s.n}. ${line(s.title)}, ${s.url}${s.opened ? "" : " (search preview only)"}`), "");
   return out.join("\n").trim() + "\n";
@@ -218,7 +223,8 @@ function validJob(job) {
     && !Number.isNaN(Date.parse(job.created)) && text(job.finished, 40) && JOB_STATES.includes(job.state) && text(job.reason, 400) && text(job.summary, JOB_LIMITS.text)
     && Array.isArray(job.parts) && job.parts.length <= JOB_LIMITS.parts && job.parts.every(part => part && text(part.question, JOB_LIMITS.question) && !screenInput(part.question).length
       && text(part.search, JOB_LIMITS.search) && !searchProblem(part.search) && PART_STATES.includes(part.state) && text(part.text, JOB_LIMITS.text) && text(part.note, 400)
-      && Array.isArray(part.cites) && part.cites.every(Number.isSafeInteger) && Array.isArray(part.unmatched) && part.unmatched.every(n => text(n, 40)))
+      && Array.isArray(part.cites) && part.cites.every(Number.isSafeInteger) && Array.isArray(part.unmatched) && part.unmatched.every(n => text(n, 40))
+      && [part.sent ?? [], part.doubts ?? []].every(list => Array.isArray(list) && list.length <= 4 && list.every(words => text(words, 400))))
     && Array.isArray(job.sources) && job.sources.length <= JOB_LIMITS.parts * 8 && job.sources.every(s => s && Number.isSafeInteger(s.n) && text(s.title, 300) && text(s.url, 2048) && /^https:\/\//.test(s.url));
 }
 /** Jobs from the last time. One that was under way goes on from its last
@@ -228,8 +234,8 @@ export function decodeJobs(raw) {
   try {
     const stored = JSON.parse(raw);
     if (stored?.v !== 1 || !Array.isArray(stored.jobs)) throw new Error();
-    const jobs = stored.jobs.slice(0, JOB_LIMITS.jobs).filter(validJob).map(job => ({ ...job, web: job.parts.some(part => part.search),
-      parts: job.parts.map(part => ["done", "failed"].includes(part.state) ? part : makePart(part)) })).filter(job => job.state !== "planning" && (job.parts.length || job.state === "plan"));
+    const jobs = stored.jobs.slice(0, JOB_LIMITS.jobs).filter(validJob).map(job => ({ ...job, web: job.parts.some(part => part.search), check: job.check !== false,
+      parts: job.parts.map(part => ["done", "failed"].includes(part.state) ? { ...part, sent: part.sent ?? [], doubts: part.doubts ?? [], at: "" } : makePart(part)) })).filter(job => job.state !== "planning" && (job.parts.length || job.state === "plan"));
     return { jobs, problem: jobs.length < stored.jobs.length ? "Some long jobs could not be read and were left out." : "" };
   } catch { return { jobs: [], problem: "Your long jobs could not be read." }; }
 }
