@@ -370,6 +370,30 @@ authentication (HTTP 401), catalog.data.gov
 package_search answered HTTP 404, and the ChemRxiv
 public API answered HTTP 403.
 
+RESEARCH-COLLECT-GBIF-1 adds the forty-fifth: GBIF
+occurrence search, at the end of this module under the
+same contract, with the differences stated plainly in
+its section note — one keyless request, the window's
+years (and its months, inside one calendar year) ride
+server-side in ``year`` / ``month`` ranges assembled
+from validated date objects only (never from user
+text) and the exact window is re-checked client-side
+on the record's ``year`` / ``month`` / ``day`` fields
+(all three required; the free-text ``eventDate``,
+which can hold intervals and partial dates, is never
+parsed), the item text is the ``datasetTitle`` the
+response itself returns (honestly empty when a record
+carries none), the item URL is built only from a
+validated integer occurrence ``key``, engagement is
+honestly 0, and the record's ``recordedBy`` /
+``identifiedBy`` person names and its coordinates are
+never read. PubMed was re-probed first for this slot
+and dropped again: its E-utilities still need two
+requests per collect (esearch returns only ids),
+which breaks the one-request-per-source contract —
+the same bar recorded at the INSPIRE, Wikipedia and
+NVD slots.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -570,6 +594,10 @@ __all__ = [
     "openlibrary_search_url",
     "parse_openlibrary_items",
     "collect_openlibrary",
+    "GB_SOURCE",
+    "gbif_search_url",
+    "parse_gbif_items",
+    "collect_gbif",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -7879,6 +7907,183 @@ def collect_metacpan(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-GBIF-1: GBIF occurrence search ------------
+#
+# RESEARCH-COLLECT-GBIF-1 adds the forty-fifth keyless
+# collector: GBIF (Global Biodiversity Information
+# Facility) occurrence search via the public API
+# (``api.gbif.org/v1/occurrence/search``; no API key, no
+# account), at the end of this module under the same
+# contract. GBIF is the biodiversity-data slot: every
+# item is a species occurrence record (a specimen or an
+# observation) with the date it was collected or seen.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless, the ``limit`` page size was
+# honoured exactly (limit=1 returned 1 result), the
+# query is honoured (a nonsense query returned count 0),
+# a year-bounded page carried an exact year/month/day
+# on every record probed (5 of 5), and a ``month``
+# range was honoured (a month=11,12 page carried only
+# November and December records, 9 of them inside a
+# 30-day window). GBIF's ``q`` is a
+# full-text search across the record, so a match can
+# ride on any record field — that is the server's own
+# search semantics, stated here rather than hidden.
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the window's YEARS ride server-side in a ``year``
+#   range (``year=<start year>,<reference year>``), and
+#   its months in a ``month`` range when the window lies
+#   inside one calendar year, assembled from validated
+#   date objects only, never from user text (the
+#   ClinicalTrials.gov precedent); no finer server
+#   window and no server sort is trusted,
+#   so ``collect_gbif`` re-checks the exact ``days`` days
+#   up to ``reference`` (inclusive) client-side and sorts
+#   the in-window items newest-first client-side,
+# - the item date is assembled only from the record's
+#   ``year``, ``month`` and ``day`` fields, and only when
+#   all three are present and form a real calendar date.
+#   The free-text ``eventDate`` field is never parsed: it
+#   can hold a year alone, a month range or an interval,
+#   none of which can be windowed honestly. A record with
+#   no full date is skipped,
+# - the item title is the record's ``scientificName``
+#   with whitespace normalised. A record with no
+#   scientific name is skipped. The item text is the
+#   record's ``datasetTitle`` with whitespace normalised
+#   — honestly empty when the record carries none (many
+#   records do not),
+# - the item URL is the canonical occurrence page
+#   ``https://www.gbif.org/occurrence/<key>``, built only
+#   when the record's ``key`` is a positive integer — no
+#   URL is built from an unvalidated part,
+# - engagement is honestly 0: the occurrence response
+#   carries no citation or popularity metric for a
+#   record, so none is claimed,
+# - the response's ``recordedBy`` and ``identifiedBy``
+#   fields — which carry the names of the people who
+#   collected and identified the specimen — and the
+#   record's coordinates and locality fields are never
+#   read, stored or briefed,
+# - an error response carries no ``results`` list, so
+#   the parser fails loud and ``collect_all`` isolates
+#   this source by name,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# PubMed (re-probed: HTTP 200 and a nonsense query
+# returned 0, but its E-utilities still need two requests
+# per collect — esearch returns only ids — which breaks
+# this module's one-request-per-source contract; dropped
+# for the same reason at the INSPIRE, Wikipedia and NVD
+# slots, and its ``pubdate`` is month-precision), and
+# iNaturalist (HTTP 200 and honoured query, but its
+# observation records centre on observer accounts, which
+# this module does not brief).
+
+GB_SOURCE = "GBIF"
+_GB_SEARCH = "https://api.gbif.org/v1/occurrence/search"
+_GB_PAGE = "https://www.gbif.org/occurrence/"
+_GB_LIMIT_MAX = 50
+
+
+def _gb_date(row):
+    """A record's ``year`` / ``month`` / ``day`` fields ->
+    their calendar date, or None when any field is
+    missing, not an integer, or the three do not form a
+    real calendar date (a partial or impossible date
+    cannot be windowed honestly). Booleans are not
+    integers here, however Python types them."""
+    year, month, day = row.get("year"), row.get("month"), row.get("day")
+    for value in (year, month, day):
+        if isinstance(value, bool) or not isinstance(value, int):
+            return None
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def gbif_search_url(query: str, days: int = 30,
+                    reference: date | None = None,
+                    limit: int = 50) -> str:
+    """The GBIF occurrence-search URL for ``query``. The
+    URL carries the search text, the page size and a
+    ``year`` range spanning the window's years — plus a
+    ``month`` range when the window lies inside one
+    calendar year — assembled from the validated window
+    dates only; the exact window is re-checked
+    client-side by ``collect_gbif`` on each record's
+    year/month/day fields. No API key is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GB_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GB_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = {"q": query.strip(),
+              "limit": str(limit),
+              "year": f"{start.year},{reference.year}"}
+    if start.year == reference.year:
+        # a month range is only meaningful inside one
+        # calendar year; a window crossing a year
+        # boundary sends the year range alone
+        params["month"] = f"{start.month},{reference.month}"
+    return f"{_GB_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def parse_gbif_items(text: str) -> list:
+    """GBIF occurrence-search response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail
+    loud, never brief a guessed parse (an error response
+    holds no ``results`` list and fails here). The item
+    URL is built only from a validated positive-integer
+    occurrence key, and no ``recordedBy``,
+    ``identifiedBy``, coordinate or locality field is
+    ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"GBIF response is not JSON: {e}") from None
+    rows = data.get("results") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("GBIF response holds no 'results' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = " ".join(str(row.get("scientificName") or "").split())
+        if not name:
+            continue  # no scientific name: no honest item
+        key = row.get("key")
+        if isinstance(key, bool) or not isinstance(key, int) or key <= 0:
+            continue  # no validated occurrence key: no honest link
+        stamp = _gb_date(row)
+        if stamp is None:
+            continue  # no full date: cannot window honestly
+        items.append({
+            "source": GB_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(str(row.get("datasetTitle") or "").split()),
+            "url": f"{_GB_PAGE}{key}",
+            "engagement": 0,
+        })
+    return items
+
+
 # --- RESEARCH-COLLECT-OPENLIBRARY-1: Open Library work search ---
 
 # The forty-fourth keyless collector: Open Library work
@@ -8060,12 +8265,45 @@ def collect_openlibrary(query: str, days: int = 30,
                  if start <= date.fromisoformat(item["date"]) <= reference]
     in_window.sort(key=lambda item: item["date"], reverse=True)
     return in_window[:limit]
+def collect_gbif(query: str, days: int = 30,
+                 reference: date | None = None,
+                 limit: int = 50,
+                 fetcher=None) -> list:
+    """Collect GBIF occurrence records for ``query``: the
+    API returns its full-text matches in its own order,
+    ``collect_gbif`` re-checks the exact ``days`` days up
+    to ``reference`` (inclusive) on each record's
+    year/month/day date, then sorts newest-first
+    client-side and caps at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the
+    only code path in this module that touches the
+    network, and this collector makes exactly one
+    request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GB_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GB_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = gbif_search_url(query, days=days,
+                          reference=reference,
+                          limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("GBIF fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_gbif_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
 
 
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-four separate runs. ``collect_all`` runs each collector
+# not forty-five separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -8090,7 +8328,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
             "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
-            "metacpan", "openlibrary")
+            "metacpan", "openlibrary", "gbif")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -8137,6 +8375,7 @@ _COLLECTORS = {
     "lemmy": (LM_SOURCE, collect_lemmy),
     "metacpan": (MC_SOURCE, collect_metacpan),
     "openlibrary": (OL_SOURCE, collect_openlibrary),
+    "gbif": (GB_SOURCE, collect_gbif),
 }
 
 
