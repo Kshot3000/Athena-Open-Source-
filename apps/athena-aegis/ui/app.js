@@ -15,7 +15,7 @@ import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, spee
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { PERMISSIONS, TOOLS, TOOL_IDS, loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
-import { activeModelIdFor, catalogView, BIG_MODEL_ID, BIG_MODEL_NOTE } from "./model-catalog.mjs";
+import { activeModelIdFor, catalogView, isPcChoice, pcFirst, BIG_MODEL_ID, BIG_MODEL_NOTE } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
@@ -1716,7 +1716,7 @@ function renderModels(){
     note.textContent="The bundled model catalogue is unreadable in this build.";
     box.appendChild(note);return;
   }
-  for(const row of rows){
+  for(const row of platform==="windows"?pcFirst(rows):rows){
     const card=document.createElement("div");card.className="reasoning-row model-row";
     const title=document.createElement("label");
     title.textContent=row.name+(row.isActive?" · ACTIVE":"")+(row.isDefault?" · DEFAULT":"")
@@ -1739,6 +1739,9 @@ function renderModels(){
         button.title=key==="select"?"Load this model with the native runtime":"Unload the active model";
         button.addEventListener("click",()=>void runModelActionFromUi(key,row.id));
       }else{
+        // GLIMMER-APP-1: a PC brain shows what the owner can do with it now;
+        // its download is offered below, beside where its file goes.
+        if(key!=="select"&&isPcChoice(row.id,platform))continue;
         const reason=plan?plan.reason:row.actions[key].reason;
         button.disabled=true;
         button.textContent=`${label} — ${reason}`;
@@ -1753,7 +1756,7 @@ function renderModels(){
       const where=document.createElement("small");
       where.textContent=pc.source==="owner_file"
         ?`Your file: ${pc.file}`
-        :`Not on this PC yet. Download it below, choose its GGUF file, or put ${pc.expected_file} in Athena's models folder.`;
+        :`Not on this PC yet. ${startPack?"Download it":"Download it below"}, choose its GGUF file, or put ${pc.expected_file} in Athena's models folder.`;
       const choose=document.createElement("button");choose.type="button";choose.className="model-action";
       choose.textContent=pc.source==="owner_file"?"Choose a different file…":"Choose file…";
       choose.title=`Pick the ${pc.model} GGUF file on this PC`;
@@ -1761,11 +1764,20 @@ function renderModels(){
         try{state.pcModels=await choosePcModelFile(row.id);}catch(error){info(String(error?.message||error));}
         renderModels();
       });
-      card.append(where,choose);
+      card.append(where);
+      if(startPack&&pc.source!=="owner_file"){
+        const get=document.createElement("button");get.type="button";get.className="model-action";
+        get.textContent="Download";get.setAttribute("aria-label",`Download: ${pc.model}`);
+        get.addEventListener("click",()=>startPack(row.id));
+        card.append(get);
+      }
+      card.append(choose);
     }
     box.appendChild(card);
   }
 }
+// Set once the Downloads list is there: starts a pack and shows its progress.
+let startPack=null;
 async function loadRegistry(){
   // The snapshot ships as a same-origin app asset; any failure leaves
   // state.registry null and renderModels keeps its honest note.
@@ -3842,6 +3854,10 @@ if(packApi.available&&platform==="windows"){
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision)void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
   }});
-  void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
+  void packList.refresh().then(()=>{
+    $("pack-settings").hidden=!$("pack-list").childElementCount;
+    startPack=id=>{void packList.start(id);$("pack-settings").scrollIntoView({block:"start"});};
+    renderModels();
+  });
   void packApi.list().then(list=>{picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
 }

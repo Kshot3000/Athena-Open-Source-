@@ -6,6 +6,7 @@ import {
   MODEL_STATUSES,
   activeModelIdFor,
   catalogView,
+  pcFirst,
   scoreSummary,
   tierForPlatform,
   validateRegistryEntry,
@@ -198,6 +199,7 @@ test("the bundled registry snapshot renders through the real catalog rules", () 
     activeModelId: activeModelIdFor(snapshot, "Qwen3.5-4B"),
   });
   assert.deepEqual(rows.map((r) => r.id), ["qwen4-35b-a3b", "qwen3.8-27b", "glimmer-30b", "qwen3.5-4b", "qwen3.5-0.8b"]);
+  assert.deepEqual(pcFirst(rows).map((r) => r.id), ["qwen3.5-4b", "glimmer-30b", "qwen3.8-27b", "qwen4-35b-a3b", "qwen3.5-0.8b"]);
   assert.equal(rows[0].isDefault, false); // Qwen4 stays listed; product model is Qwen3.5 4B (Kshot 2026-12-06)
   assert.equal(rows[0].isActive, false);
   // APP-PC-MODELS-1 (Kyle 2026-12-08): on PC the owner may choose Qwen4
