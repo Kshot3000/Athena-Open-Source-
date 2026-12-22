@@ -58,6 +58,7 @@ mod speech_lexicon;
 mod meaning;
 mod vision;
 mod speech_in;
+mod wake_word;
 mod speech_out;
 mod reminder_notice;
 #[cfg(desktop)]
@@ -2635,6 +2636,7 @@ pub fn run() {
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             made_file::save_made_file, screen_look::look_at_screen,
             pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
+            wake_word::athena_wake_start, wake_word::athena_wake_hear,
             meaning::athena_meaning_status, meaning::athena_meaning,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,

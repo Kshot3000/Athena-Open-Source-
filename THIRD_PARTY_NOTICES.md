@@ -492,6 +492,15 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   or in the installer. The owner downloads them from the addresses pinned in
   `apps/athena-aegis/src-tauri/packs.json`; the program's archive carries its
   own license texts.
+## Wake word model (HANDS-FREE-1)
+
+- Project: sherpa-onnx keyword spotting models, by the k2-fsa / Next-gen Kaldi
+  authors (https://github.com/k2-fsa/sherpa-onnx, release `kws-models`)
+- License: Apache-2.0, the license of the project that publishes them. The
+  archive itself carries no separate license file.
+- Use: the unmodified int8 encoder and joiner, decoder and token list of
+  `sherpa-onnx-kws-zipformer-zh-en-3M-2025-12-20` (chunk 16), renamed, in
+  `apps/athena-aegis/src-tauri/voice/wake/`. The two word lists there are ours.
 
 ## all-MiniLM-L6-v2 and candle (recall by meaning, ATHENA-MEANING-1)
 
