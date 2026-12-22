@@ -6,7 +6,8 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
+import { createAccess, parseAccessRequest } from "./access.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
@@ -1445,6 +1446,7 @@ function receiveVisionComment(frame,commentText,gatePassed){
 // persona, Aegis is never auto-spoken, and his only voice is the
 // pre-rendered cast verdict clip.
 function renderSpeechStream(){
+  if(state.speechStream!=="speaking")access.captionDone();
   if(state.speechStream!=="speaking" && !clipPlaying && voiceLevelFrame)clearVoiceLevel();
   renderPlaybackControl();
   el.messages.dataset.speechStream=state.speechStream;
@@ -1501,6 +1503,7 @@ function speakNextChunk(){
   // first, then keeps decoded chunks buffered ahead of playback.
   // A rapid stop and replay can reuse the same message. Only the plan
   // that owns this chunk may advance or fail the current playback.
+  access.caption(chunk.text);
   const owner=state.speechPlan;
   player().speakChunk(state.speechPlan.chunks,chunk.index).then(played=>{
     if(state.speechPlan!==owner||state.speechMessage!==m||state.speechStream!=="speaking")return;
@@ -3034,6 +3037,8 @@ async function sendMessage(options={}){
     }
     handleMemoryCommand(memoryCommand,content,mt,options,score);return;
   }
+  const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(content):null;
+  if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
@@ -3514,6 +3519,21 @@ let motionHeld=false;
 function syncMotion(focused=document.hasFocus()){
   if(motionHeld||document.hidden||!focused)stopMic();
   document.documentElement.dataset.motion=motionHeld||document.hidden||!focused||(platform==="android"&&state.busy)?"paused":"running";
+}
+// ACCESS-1: text size, captions, contrast and the keyboard page.
+const access=createAccess($("access"),{
+  storage:deviceStorage,captionBox:$("access-caption"),notify:info,
+  zoom:nativeAvailable()&&platform!=="android"?setTextSize:null,
+  motionHeld:()=>motionHeld,holdMotion:()=>$("drawer-motion").click(),
+});
+$("nav-access").addEventListener("click",()=>{closeMenu();access.open();});
+addEventListener("keydown",event=>{if(event.key==="F1"){event.preventDefault();access.open();}});
+function handleAccessRequest(request,content,t,options={}){
+  const now=new Date(),reply=access.run(request);
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"access"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
 }
 $("drawer-motion").addEventListener("click",event=>{
   motionHeld=!motionHeld;
