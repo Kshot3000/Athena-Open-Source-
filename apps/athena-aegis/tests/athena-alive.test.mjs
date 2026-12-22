@@ -34,7 +34,7 @@ test("remember stores a normalised note; duplicates and capacity are honest", ()
   let plan = mem.planRemember([], "my name is Kyle", { now: 1 });
   assert.equal(plan.ok, true);
   assert.equal(plan.notes[0].text, "My name is Kyle.");
-  assert.match(plan.reply, /^I will remember that\./);
+  assert.match(plan.reply, /^I will remember that: “.+”\.$/);
   const again = mem.planRemember(plan.notes, "My name is kyle.");
   assert.equal(again.reason, "duplicate");
   assert.equal(again.notes, plan.notes);

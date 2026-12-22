@@ -2265,6 +2265,8 @@ function handleWorldRequest(request,content,t,draft=""){
 // the open conversation. Only while the app is open; one that fell due
 // while it was closed is delivered on the next launch and says so. A
 // reply in progress is never interrupted; the next check picks it up.
+/** News nobody just asked for is written, not said, while others are talking. */
+const mustBeQuiet=()=>meeting.listening||translator.listening;
 function deliverDueReminders(){
   if(state.busy||!state.reminders.length)return;
   const now=new Date();
@@ -2279,7 +2281,7 @@ function deliverDueReminders(){
   if(t.title==="New conversation")t.title="Reminder";
   state.reminders=waiting;
   persistReminders();persistConversations();
-  if(state.voice.autoSpeak&&first) startSpeechStream(first);
+  if(state.voice.autoSpeak&&first&&!mustBeQuiet()) startSpeechStream(first);
   renderAll();scrollToLatest();
 }
 // Speech and drafts for the full-screen views. Resolves "done" when she
@@ -2383,7 +2385,7 @@ const jobHost={
     t.messages.push(message);
     if(t.title==="New conversation")t.title=conversationTitle(job.topic);
     persistConversations();renderAll();scrollToLatest();
-    if(!jobsView.isOpen&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
+    if(!jobsView.isOpen&&!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
     if(nativeAvailable())void jobReadyNotice(job.topic).catch(()=>{});
   },
   wait:ms=>new Promise(done=>setTimeout(done,ms)),now:()=>new Date(),id:identity,
@@ -2447,7 +2449,7 @@ const siteRunner=createSiteRunner({
     const message={role:"assistant",content:siteReply(task),mode:"athena",ts:new Date(),source:"site"};
     t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(task.task);
     persistConversations();renderAll();scrollToLatest();
-    if(state.voice.autoSpeak||talking())startSpeechStream(message);
+    if(!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 },storedSites);
 const sitesView=createSitesView($("sites"),{
@@ -2470,7 +2472,7 @@ const workshop=createWorkshop({
     const message={role:"assistant",content:workshopReply(project,change),mode:"athena",ts:new Date(),source:"workshop"};
     t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(project.name);
     persistConversations();renderAll();scrollToLatest();
-    if(!workshopView.isOpen&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
+    if(!workshopView.isOpen&&!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 },storedShop);
 const workshopView=createWorkshopView($("workshop"),{shop:()=>workshop,available:()=>state.model.state==="ready",save:saveMadeFile});
@@ -2505,7 +2507,7 @@ const linkRunner=createConnectionRunner({
     const name=linkRunner.find(task.connection)?.name??"that connection",message={role:"assistant",content:connectionReply(task,name),mode:"athena",ts:new Date(),source:"connection",connection:name};
     t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(task.task);
     persistConversations();renderAll();scrollToLatest();
-    if(state.voice.autoSpeak||talking())startSpeechStream(message);
+    if(!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   },
 });
 const linksView=createConnectionsView($("links"),{runner:()=>linkRunner,available:nativeAvailable,programs:()=>platform!=="android",ready:()=>state.model.state==="ready"});

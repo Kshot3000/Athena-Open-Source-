@@ -17,3 +17,7 @@ test("profiles, backup and Delete everything all ask it", () => {
   assert.equal(app.match(/busy:restartBusy/g).length, 2);
   assert.match(app, /async forgetEverything\(\)\{\n\s*if\(restartBusy\(\)\)return restartBusy\(\);/);
 });
+test("news nobody asked for is not said aloud into a meeting or a translation", () => {
+  assert.match(app, /first&&!mustBeQuiet\(\)\) startSpeechStream\(first\)/);
+  for (const block of app.match(/finished:async[\s\S]*?startSpeechStream\(message\);/g)) assert.match(block, /!mustBeQuiet\(\)&&/);
+});
