@@ -295,6 +295,10 @@ site | compare prices for a cast iron pan on ironworks.com and panhouse.com
 site | book a table for two on opentable.com
 site | fill out the form at library.org
 site | find me the cheapest price for a kettle
+site | go to amazon and find me a kettle
+site | buy me a phone charger on Best Buy
+chat | what is Amazon worth
+chat | who founded eBay
 
 # Building things in the Workshop
 workshop | make me a tip calculator app
@@ -329,6 +333,15 @@ lesson | show my lessons
 chat | teach me a joke
 chat | teach me something new
 chat | how do I teach my dog to sit
+memory | delete everything you know about me
+memory | forget everything you know about me
+
+# Screens by name (more in screen-names.test.mjs)
+screenname | open your voice settings
+screenname | is there an update
+screenname | change your voice
+chat | what is a workshop
+chat | how do backups work
 wiki | open Wikipedia
 wiki | download Wikipedia
 wiki | look up black holes on Wikipedia

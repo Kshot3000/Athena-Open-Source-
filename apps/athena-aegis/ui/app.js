@@ -122,6 +122,7 @@ import { createConnectionsView } from "./connections-view.mjs";
 import { createHome } from "./home-control.mjs";
 import { createHomeView } from "./home-view.mjs";
 import { parseHomeRequest } from "./home.mjs";
+import { parseScreenName } from "./screen-names.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
 import { createAddonsView } from "./addons-view.mjs";
@@ -2878,6 +2879,12 @@ const forgetKept={
     if(jobRunner.jobs.some(job=>["running","planning"].includes(job.state)))return "Stop the long job she is working on first.";
     for(const job of [...jobRunner.jobs])jobRunner.remove(job.id);
   },
+  sites(){
+    if(siteRunner.current)return "Stop the website task she is working on first.";
+    for(const task of [...siteRunner.tasks])siteRunner.remove(task.id);
+  },
+  workshop(){for(const made of [...workshop.projects])workshop.remove(made.id);},
+  addons(){for(const addon of [...addons.installed])addons.remove(addon.id);},
   studio(){if(!studio.forget())return "Let her finish the work in the Studio, or press Stop there first.";},
   meetings(){if(!meeting.forget())return "Finish the meeting notes she is taking first.";},
   lessons(){lessons.forget();renderGreeting();},
@@ -3541,6 +3548,9 @@ async function sendMessage(options={}){
   const translateRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseTranslateRequest(content):null;
   if(translateRequest){const lt=current();if(lt){handleTranslateRequest(translateRequest,content,lt,options);return;}}
   if(meetingRequest&&(!meetingRequest.ask||state.model.state==="ready"&&!state.recapping)){const gt=current();if(gt){handleMeetingRequest(meetingRequest,content,gt,options);return;}}
+  // A screen asked for by its name. Her model can open only some of them.
+  const screenAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenName(content,READY_TOOLS):null;
+  if(screenAsked){const st=current(),button=$(screenAsked.target);if(st&&button&&!button.disabled&&!button.hidden){answerLocally(st,content,`${screenAsked.name} is open.`,undefined,options);button.click();return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}

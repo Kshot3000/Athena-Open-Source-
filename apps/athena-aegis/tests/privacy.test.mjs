@@ -36,6 +36,11 @@ test("everything the app stores is on the page or named as a setting", () => {
   assert.equal(known.size, KEPT.flatMap(k => k.keys).length + SETTINGS.length, "each key once");
 });
 
+test("deleting one kind also drops it from the running app, or it would be saved again", () => {
+  const app = read("../ui/app.js"), from = app.indexOf("const forgetKept={"), handled = app.slice(from, app.indexOf("\n};", from));
+  assert.deepEqual(KEPT.map(kind => kind.id).filter(id => id !== "visits" && !new RegExp(`^  ${id}\\(\\)\\{`, "m").test(handled)), []);
+});
+
 test("counts come from what is really stored", () => {
   const kind = id => KEPT.find(k => k.id === id);
   const storage = box({ "athena.memory.v1": '{"v":1,"notes":[{},{}]}', "athena.studio.works.v1": "[{}]", "athena.chess.v1": '{"moves":["e4","e5"]}', "athena.sky.place.v1": '{"name":"Oslo"}', "athena.jobs.v1": "{broken" });
