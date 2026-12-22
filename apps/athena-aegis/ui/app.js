@@ -3749,6 +3749,8 @@ const olympus=createOlympus($("olympus"),{
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
+  // The words she is saying aloud right now, so her face can fit them.
+  saying:()=>state.speechStream==="speaking"?state.speechMessage?.content??"":"",
   soundLevel:()=>ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
