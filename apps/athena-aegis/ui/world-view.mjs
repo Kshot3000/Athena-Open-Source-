@@ -727,6 +727,8 @@ export function createWorld(dialog, deps) {
     show: async text => { await open(); if (dialog.open) await command(text); },
     /** Words the owner spoke while World is open; already screened. */
     hear: text => void command(text),
+    /** The owner started talking over her. */
+    hush: () => stopBriefing(),
     get isOpen() { return dialog.open; },
     get talking() { return !!brief; },
     close: () => dialog.close(),

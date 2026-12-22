@@ -200,6 +200,7 @@
       <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
       <button type="button" id="drawer-sounds" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mute sounds</span></button>
       <button type="button" id="nav-voice" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span> Voice <small id="voice-state">Off</small></button>
+      <button type="button" id="nav-wake" class="sidebar-link" aria-pressed="false" title="The microphone stays on and listens for her name, on this device only" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span> Say “Athena” <small id="wake-state">Off</small></button>
       <button type="button" id="mic-motion" class="sidebar-link" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mic motion</span></button>
       <button type="button" id="float-athena" class="sidebar-link" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-float.svg)" aria-hidden="true"></span> Float on the desktop</button>
       <span id="mic-explain" class="sr-only">React to sound locally for one minute. No recording or transcription.</span>
@@ -472,7 +473,7 @@
     <h2 id="studio-title" tabindex="-1">Studio</h2>
     <form class="pulse-form" data-studio="form">
       <label class="sr-only" for="studio-kind">What to make</label>
-      <select id="studio-kind" data-studio="kind"><option value="slides">Slides</option><option value="document">Document</option><option value="sheet">Spreadsheet</option></select>
+      <select id="studio-kind" data-studio="kind"><option value="slides">Slides</option><option value="document">Document</option><option value="sheet">Spreadsheet</option><option value="picture">Picture</option></select>
       <label class="sr-only" for="studio-ask">What it is about</label>
       <input id="studio-ask" data-studio="ask" maxlength="900" autocomplete="off" enterkeyhint="go" placeholder="What is it about?">
       <button type="submit" data-studio="make">Make</button>
@@ -485,12 +486,12 @@
     <ul class="pulse-list" data-studio="list"></ul>
     <p data-studio="none">What you make is kept here, on this device, until you delete it.</p>
   </section>
-  <p class="studio-status"><span data-studio="status" role="status" aria-live="polite"></span><button type="button" data-studio="stop" hidden>Stop</button></p>
+  <p class="studio-status"><span data-studio="status" role="status" aria-live="polite"></span><button type="button" data-studio="stop" hidden>Stop</button><button type="button" data-studio="get" hidden>Go to Downloads</button></p>
   <section class="studio-welcome" data-studio="welcome">
     <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
     <h3>What shall we make?</h3>
     <p>Tell me what it is about. I plan it, write it piece by piece, and you can change any word before you save it.</p>
-    <div class="pulse-actions"><button type="button" data-example="how the seasons work, for ten-year-olds" data-kind="slides">Slides on how the seasons work</button><button type="button" data-example="a guide to getting a new puppy settled at home" data-kind="document">A guide to settling a new puppy</button><button type="button" data-example="a monthly household budget, planned and actual" data-kind="sheet">A monthly budget</button></div>
+    <div class="pulse-actions"><button type="button" data-example="how the seasons work, for ten-year-olds" data-kind="slides">Slides on how the seasons work</button><button type="button" data-example="a guide to getting a new puppy settled at home" data-kind="document">A guide to settling a new puppy</button><button type="button" data-example="a monthly household budget, planned and actual" data-kind="sheet">A monthly budget</button><button type="button" data-example="a lighthouse in a storm at night, oil painting" data-kind="picture">A lighthouse in a storm</button></div>
   </section>
   <section class="studio-stage" data-studio="stage" aria-label="What you are making" hidden></section>
   <section class="pulse-panel pulse-info" data-studio="side" aria-label="Change it" hidden></section>
