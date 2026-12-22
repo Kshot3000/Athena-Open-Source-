@@ -140,6 +140,8 @@ export function createWorkshopView(root, host) {
     ui.body.replaceChildren(project ? renderWork(project) : empty());
     if (project && project.kind === "app" && !shop().busy(project)) play(project);
     ui.body.scrollTop = top; if (project) typed(project);
+    // Opened while she writes: start at the line she is on, and follow it.
+    const pre = project && shop().busy(project) ? ui.body.querySelector(".shop-code") : null; if (pre) pre.scrollTop = pre.scrollHeight;
     if (held) ui.body.focus({ preventScroll: true });
   }
   function select(id) { if (id !== selected) { wanted = ""; showCode = false; sharing = false; ui.body.scrollTop = 0; } selected = id; drawn = ""; root.dataset.picked = String(!!id); render(); }
