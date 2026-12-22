@@ -134,3 +134,20 @@
  #links[data-empty=true][open]:not([data-picked=true]) {grid-template-rows:auto minmax(0,1fr)}
  .links-tools li {gap:10px}
 }
+
+/* ADDON-1 */
+.links-starter em {font-style:normal;font-size:13px;color:#8fd8ea}
+.addon-can {margin:10px 0 0;padding-left:20px;font-size:15px;line-height:1.6;color:#c3d5e0}
+.addon-stage {height:clamp(420px,68vh,900px)}
+.addon-use {display:grid;gap:12px;margin-top:20px;justify-items:start}
+.addon-use textarea {width:100%;resize:vertical;border-radius:12px;border:1px solid #62e5ff36;background:#04101eb0;color:#fff;font:16px/1.45 inherit;font-family:inherit;padding:10px 14px}
+.addon-use textarea:focus-visible {outline:2px solid var(--energy);outline-offset:1px}
+#addons[data-empty=true] .sites-forget {display:none}
+.shop-share {display:grid;gap:0;margin-top:18px;padding:6px 20px 20px;border-radius:18px;border:1px solid #62e5ff30;background:#071826b0}
+@media (max-width:760px) {
+ #addons[open]:not([data-picked=true]) {grid-template-rows:auto auto minmax(0,1fr)}
+ #addons:not([data-picked=true]) .jobs-body {display:block}
+ #addons:not([data-picked=true]) .jobs-side {max-height:34vh}
+ #addons[data-empty=true] .jobs-side:not(:has([data-addons=status]:not(:empty))) {display:none}
+ #addons[data-empty=true][open]:not([data-picked=true]) {grid-template-rows:auto minmax(0,1fr)}
+}

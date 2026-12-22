@@ -4,6 +4,7 @@
  */
 import { KINDS, WORKSHOP_LIMITS, fileNameOf } from "./workshop.mjs";
 import { createSandbox } from "./workshop-sandbox.mjs";
+import { packAddon } from "./addons.mjs";
 
 const STATE = { queued: "Waiting", writing: "Writing it", testing: "Trying it out", fixing: "Fixing a problem", ready: "Ready", unsure: "Has a problem", failed: "Not made", stopped: "Stopped" };
 const IDEAS = ["Make a tip calculator app", "Make a memory card game", "Write a Python script that lists the first 20 prime numbers"];
@@ -13,7 +14,7 @@ export function createWorkshopView(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["form", "topic", "kind", "status", "list", "body", "close"].map(name => [name, $(name)]));
-  let selected = null, drawn = "", box = null, playing = "", showCode = false, wanted = "";
+  let selected = null, drawn = "", box = null, playing = "", showCode = false, sharing = false, wanted = "";
   const shop = () => host.shop(), picked = () => shop().find(selected);
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
   const save = async (name, bytes) => { try { const saved = await host.save(name, bytes); if (saved) say(`Saved ${saved}.`); } catch (error) { say(String(error?.message ?? error), "error"); } };
@@ -43,6 +44,17 @@ export function createWorkshopView(root, host) {
     for (const file of project.files) { const drop = button(`${file.name} ×`, () => { project.files = project.files.filter(each => each !== file); drawn = ""; render(); }); drop.setAttribute("aria-label", `Remove ${file.name}`); row.append(drop); }
     return row;
   }
+  /** ADDON-1: the same app as a file other people can add. */
+  function shareForm(project) {
+    const form = make("form", "shop-share"), values = {}, problem = make("p", "jobs-problem"); problem.setAttribute("role", "alert");
+    for (const [key, label, value, most] of [["name", "Name", project.name, 40], ["about", "What it does, in one line", "", 160], ["author", "Made by (everyone who adds it can see this)", "", 60]]) {
+      const box = make("label", "sites-field"), input = make("input"); input.value = value; input.maxLength = most; input.required = true; values[key] = input; box.append(make("span", "", label), input); form.append(box);
+    }
+    const send = make("button", "jobs-main", "Save the add-on"), actions = make("div", "pulse-actions"); send.type = "submit"; actions.append(send, button("Cancel", () => { sharing = false; drawn = ""; render(); }));
+    form.append(make("p", "pulse-note", "This saves one file with the MIT license. Send it to a friend, or offer it for the public list as docs/ADDONS.md on the project page explains. What you typed into the app is not in it."), problem, actions);
+    form.addEventListener("submit", event => { event.preventDefault(); try { const file = packAddon(project.code, { name: values.name.value, about: values.about.value, author: values.author.value }); void save(`${/"id": "([^"]+)"/.exec(file)[1]}.html`, new TextEncoder().encode(file)); } catch (error) { problem.textContent = error.message; } });
+    return form;
+  }
   function codeBox(text, label) { const pre = make("pre", "shop-code"), code = make("code", "", text); pre.tabIndex = 0; pre.setAttribute("aria-label", label); pre.append(code); return pre; }
   function renderWork(project) {
     const sheet = make("section", "jobs-sheet shop-sheet"), busy = shop().busy(project), app = project.kind === "app", head = make("div", "shop-head"), actions = make("div", "pulse-actions");
@@ -58,6 +70,7 @@ export function createWorkshopView(root, host) {
         const file = fileNameOf(project);
         if (app) actions.append(button("Start over", () => { playing = ""; play(project, true); }));
         actions.append(button(showCode ? "Hide the code" : "Show the code", () => { showCode = !showCode; drawn = ""; render(); }), button("Save as a file", () => save(file, new TextEncoder().encode(project.code))));
+        if (app && project.state === "ready") actions.append(button("Share as an add-on", () => { sharing = !sharing; drawn = ""; render(); }));
         if (project.versions.length) actions.append(button("Undo the last change", () => shop().undo(project.id)));
       }
       actions.append(button("Delete", () => { endPlay(); shop().remove(project.id); select(null); }));
@@ -82,6 +95,7 @@ export function createWorkshopView(root, host) {
       if (showCode) sheet.append(codeBox(project.code, "The code"));
     }
     sheet.append(actions);
+    if (sharing && app && !busy && project.code) sheet.append(shareForm(project));
     if (project.log.length) { const log = make("ol", "sites-log"); log.append(...project.log.map(line => make("li", "", line))); sheet.append(log); }
     return sheet;
   }
@@ -118,7 +132,7 @@ export function createWorkshopView(root, host) {
     renderList();
     const project = picked();
     // A frame moved in the page starts over, so nothing is redrawn without need.
-    const key = project ? JSON.stringify([project.id, project.state, project.reason, project.code.length, project.versions.length, project.log, project.files.length, project.made.length, showCode]) : "none";
+    const key = project ? JSON.stringify([project.id, project.state, project.reason, project.code.length, project.versions.length, project.log, project.files.length, project.made.length, showCode, sharing]) : "none";
     if (key === drawn) return;
     drawn = key;
     const top = ui.body.scrollTop, held = ui.body.contains(document.activeElement);
@@ -128,7 +142,7 @@ export function createWorkshopView(root, host) {
     ui.body.scrollTop = top; if (project) typed(project);
     if (held) ui.body.focus({ preventScroll: true });
   }
-  function select(id) { if (id !== selected) { wanted = ""; showCode = false; ui.body.scrollTop = 0; } selected = id; drawn = ""; root.dataset.picked = String(!!id); render(); }
+  function select(id) { if (id !== selected) { wanted = ""; showCode = false; sharing = false; ui.body.scrollTop = 0; } selected = id; drawn = ""; root.dataset.picked = String(!!id); render(); }
   function open(id) {
     if (!root.open) root.showModal();
     say(host.available() ? "" : "Her brain has to be loaded before she can write something new.");

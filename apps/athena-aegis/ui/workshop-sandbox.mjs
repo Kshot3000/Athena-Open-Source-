@@ -25,6 +25,7 @@ export function createSandbox(holder, { address = frameAddress(navigator.userAge
     else if (said.is === "loaded") heard({ is: "loaded", bare: said.bare === true });
     else if (said.is === "poked") heard({ is: "poked", pressed: Number(said.pressed) || 0 });
     else if (said.is === "data") heard({ is: "data", data: admitData(said.data) });
+    else if (said.is === "wish" && Number.isSafeInteger(said.id) && ["ask", "get"].includes(said.kind)) heard({ is: "wish", id: said.id, kind: said.kind, value: clip(said.value, 8000), run });
     else if (said.is === "file") { const [file] = admitFiles([said]); if (file) heard({ is: "file", file }); }
     else if (said.is === "started") heard({ is: "started" });
     else if (said.is === "out") heard({ is: "out", text: clip(said.text, 4001) });
@@ -36,7 +37,8 @@ export function createSandbox(holder, { address = frameAddress(navigator.userAge
   return Object.freeze({
     ready, frame,
     listen: handler => { heard = handler; },
-    show: (code, data = {}) => send({ do: "show", code: guardPage(code), data }),
+    show: (code, data = {}, helps = {}) => send({ do: "show", code: guardPage(code), data, helps }),
+    answer: (wish, { ok, value }) => { if (wish.run === run) frame.contentWindow?.postMessage({ do: "answer", run, id: wish.id, ok, value: String(value) }, "*"); },
     poke: () => frame.contentWindow?.postMessage({ do: "poke" }, "*"),
     script: (kind, code, files = [], seconds = WORKSHOP_LIMITS.seconds) => send({ do: "script", kind, code, files, seconds }),
     close: () => { removeEventListener("message", listen); frame.remove(); },

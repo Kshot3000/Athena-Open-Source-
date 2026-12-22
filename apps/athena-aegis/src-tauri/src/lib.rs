@@ -2084,6 +2084,16 @@ async fn tool_web_fetch(url: String) -> Result<tool_runner::RunnerOutput, String
     tool_runner::web_fetch(url, &host, addr).await
 }
 
+/// ADDON-1: an add-on file, or a page an add-on may read. The screen checks
+/// the host; this checks the address, as for any other fetch.
+#[tauri::command]
+async fn addon_fetch(url: String) -> Result<String, String> {
+    let url = tool_runner::screen_fetch_url(&url)?.to_owned();
+    let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&url))
+        .await.map_err(|_| "The tool was interrupted".to_string())??;
+    Ok(tool_runner::fetch_text(&url, &host, addr, "Athena-Aegis/0.1", tool_runner::MAX_FETCH).await?.0)
+}
+
 /// LONG-JOBS-1: the readable text of one public page (src/page_reader.rs).
 #[tauri::command]
 async fn tool_read_page(url: String) -> Result<page_reader::Page, String> {
@@ -2666,7 +2676,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
-            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
+            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
             set_text_size,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,

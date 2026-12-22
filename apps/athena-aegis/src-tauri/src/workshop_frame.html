@@ -70,6 +70,16 @@ messages; the app treats every one as untrusted.
   });
   addEventListener("submit", event => event.preventDefault());
 
+  // An add-on (docs/ADDONS.md) gets the helpers its owner agreed to.
+  const helps = __HELPS__, waits = new Map(); let wishes = 0;
+  const wish = kind => value => new Promise((done, fail) => { const id = ++wishes; waits.set(id, [done, fail]); tell({ is: "wish", id, kind, value: clip(value, 8000) }); });
+  if (helps.ask || helps.get) Object.defineProperty(window, "athena", { value: Object.freeze({ version: 1, ...(helps.ask ? { ask: wish("ask") } : {}), ...(helps.get ? { get: wish("get") } : {}) }) });
+  addEventListener("message", event => {
+    if (event.source !== parent || event.data?.do !== "answer") return;
+    const [done, fail] = waits.get(event.data.id) ?? []; waits.delete(event.data.id);
+    if (event.data.ok) done?.(event.data.value); else fail?.(new Error(event.data.value));
+  });
+
   const rest = ms => new Promise(done => setTimeout(done, ms));
   /** Try the page the way a person would: fill fields, press buttons and keys. */
   async function poke() {
@@ -158,14 +168,14 @@ const __main = async () => {
 (() => {
   const app = window.parent, base = new URL("/python/", location.href).href, text = id => document.getElementById(id).textContent.trim() + "\n";
   const tell = (message, move = []) => app.postMessage(message, "*", move);
-  const FROM_APP = new Set(["error", "data", "file", "loaded", "poked"]);
+  const FROM_APP = new Set(["error", "data", "file", "loaded", "poked", "wish"]);
   let inner = null, worker = null, timer = 0, run = 0;
   function stop() { run++; clearTimeout(timer); worker?.terminate(); worker = null; inner?.remove(); inner = null; }
   /** Put her page in a frame of its own, with the helper script first. */
-  function show({ code, data, run: id }) {
+  function show({ code, data, helps, run: id }) {
     stop();
     const helper = text("inside"), lines = helper.split("\n").length + 1;
-    const start = `<!doctype html><script>\n${helper.replace("__LINES__", lines).replace("__DATA__", () => JSON.stringify(data ?? {}).replace(/</g, "\\u003c"))}<\/script>\n`;
+    const start = `<!doctype html><script>\n${helper.replace("__LINES__", lines).replace("__HELPS__", JSON.stringify({ ask: helps?.ask === true, get: helps?.get === true })).replace("__DATA__", () => JSON.stringify(data ?? {}).replace(/</g, "\\u003c"))}<\/script>\n`;
     inner = document.createElement("iframe");
     inner.title = "App"; inner.setAttribute("sandbox", "allow-scripts allow-forms"); inner.setAttribute("allow", "");
     inner.dataset.run = id; inner.srcdoc = start + code;
@@ -187,7 +197,7 @@ const __main = async () => {
   addEventListener("message", event => {
     const said = event.data;
     if (event.source === app) {
-      if (said?.do === "show") show(said); else if (said?.do === "script") script(said); else if (said?.do === "stop") stop(); else if (said?.do === "poke") inner?.contentWindow.postMessage({ do: "poke" }, "*");
+      if (said?.do === "show") show(said); else if (said?.do === "script") script(said); else if (said?.do === "stop") stop(); else if (said?.do === "poke") inner?.contentWindow.postMessage({ do: "poke" }, "*"); else if (said?.do === "answer" && Number(inner?.dataset.run) === said.run) inner.contentWindow.postMessage({ do: "answer", id: said.id, ok: said.ok === true, value: String(said.value) }, "*");
     } else if (inner && event.source === inner.contentWindow && FROM_APP.has(said?.is)) tell({ ...said, run: Number(inner.dataset.run) }, said.is === "file" && said.bytes instanceof ArrayBuffer ? [said.bytes] : []);
   });
   tell({ is: "ready" });

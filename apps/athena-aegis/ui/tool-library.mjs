@@ -31,6 +31,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-links"
   },
   {
+    "name": "Add-ons",
+    "description": "Screens and skills other people made for her, each in a closed box",
+    "target": "nav-addons"
+  },
+  {
     "name": "World",
     "description": "See live events on the globe and hear a briefing",
     "target": "nav-world"

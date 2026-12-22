@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -97,6 +97,9 @@ import { createWorkshopView } from "./workshop-view.mjs";
 import { CONNECT_STORAGE_KEY, decodeChoices, encodeChoices, parseConnectionRequest } from "./connections.mjs";
 import { connectionReply, createConnectionRunner } from "./connection-runner.mjs";
 import { createConnectionsView } from "./connections-view.mjs";
+import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
+import { createAddons } from "./addon-runner.mjs";
+import { createAddonsView } from "./addons-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
@@ -513,6 +516,10 @@ function renderMessages(){
     if(m.source==="connection"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent=m.connection?`Connection · ${m.connection}`:"Connections";heading.append(tag);
+    }
+    if(m.source==="addon"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Add-ons · on this device";heading.append(tag);
     }
     if(m.source==="workshop"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -2430,6 +2437,50 @@ function handleConnectionRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   return true;
 }
+// ADDON-1: screens and skills other people made. A screen runs in the
+// Workshop's closed box; what it may ask for is settled in addon-runner.mjs.
+let storedAddons=[];try{storedAddons=decodeAddons(deviceStorage()?.getItem(ADDON_STORAGE_KEY));}catch{}
+const addons=createAddons({
+  idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,fetch:addonFetch,
+  bundled:async file=>{const found=await fetch(`./addons/${file}`);if(!found.ok)throw new Error("That add-on is not in this copy of Athena.");return found.text();},
+  reserved:()=>READY_TOOLS.map(tool=>tool.name),
+  save:list=>{try{deviceStorage()?.setItem(ADDON_STORAGE_KEY,encodeAddons(list));}catch{throw new Error("This device has no room to keep that.");}},
+  changed:()=>{syncAddonButtons();addonsView.render();olympus.refresh();olympus.sync();},
+},storedAddons);
+const addonsView=createAddonsView($("addons"),{addons:()=>addons,save:saveMadeFile,useSkill:useAddonSkill});
+$("nav-addons").addEventListener("click",()=>{closeMenu();addonsView.open();});
+/** Every added screen has its own light in the Constellation, opened by a button like the others. */
+const addonButton=id=>`nav-addon-${id}`;
+function syncAddonButtons(){
+  const wanted=new Set(addons.installed.map(addon=>addonButton(addon.id)));
+  for(const node of document.querySelectorAll('[id^="nav-addon-"]'))if(!wanted.has(node.id))node.remove();
+  for(const addon of addons.installed){
+    if($(addonButton(addon.id)))continue;
+    const node=document.createElement("button"),glyph=document.createElement("span");
+    node.type="button";node.id=addonButton(addon.id);node.className="sidebar-link";node.setAttribute("aria-haspopup","dialog");node.setAttribute("aria-controls","addons");
+    glyph.className="oly-glyph";glyph.style.setProperty("--icon","url(./assets/olympus/app-addons.svg)");glyph.setAttribute("aria-hidden","true");
+    node.append(glyph,` ${addon.name}`);node.addEventListener("click",()=>{closeMenu();addonsView.open(addon.id);});
+    $("nav-addons").after(node);
+  }
+}
+/** Puts a skill in the Ask bar, in full, so the owner sees what is sent. */
+function useAddonSkill(addon,text){
+  if(state.busy||state.pendingSend||state.editing)return"Stop the current answer first.";
+  el.prompt.value=skillDraft(addon,text);scheduleDraftSave();renderComposer();
+  if(text)void sendMessage();else{info(`${addon.name} is in the Ask bar. Add your text below it and send.`);el.prompt.focus();}
+  return"";
+}
+function handleAddonRequest(request,content,t,options={}){
+  const addon=addons.find(request.id);
+  if(request.action==="use"){el.prompt.value="";const refused=useAddonSkill(addon,request.text);if(refused)info(refused);return true;}
+  addonsView.open(addon?.id);
+  const message={role:"assistant",content:addon?`${addon.name} is open.`:"Your add-ons are open.",mode:"athena",ts:new Date(),source:"addon"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
+}
 $("nav-sites").hidden=platform==="android";
 $("nav-sites").addEventListener("click",()=>{closeMenu();sitesView.open();});
 function handleSiteRequest(request,content,t,options={}){
@@ -3146,6 +3197,8 @@ async function sendMessage(options={}){
   // A report on an attached document is written from it, not from the web.
   const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
+  const addonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAddonRequest(content,addons.installed):null;
+  if(addonRequest){const dt=current();if(dt&&handleAddonRequest(addonRequest,content,dt,options))return;}
   const linkRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?parseConnectionRequest(content,linkRunner.connections):null;
   if(linkRequest&&(linkRequest.action==="open"||state.model.state==="ready")){const lt=current();if(lt&&handleConnectionRequest(linkRequest,content,lt,options))return;}
   const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(content):null;
@@ -3708,7 +3761,7 @@ const olympus=createOlympus($("olympus"),{
   sources:()=>({
     folders:state.shared,threads:state.threads,permissions:state.toolPermissions,helpers:teamOf(jobRunner.working),
     tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
-    apps:READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden),
+    apps:[...addons.installed.map(addon=>({name:addon.name,description:addon.about,target:addonButton(addon.id)})),...READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden)],
     notes:state.memory,
     reminders:state.reminders.map(({text,due})=>({text,when:dueLabel(new Date(due),new Date())})),
   }),
@@ -3725,6 +3778,7 @@ const olympus=createOlympus($("olympus"),{
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
+syncAddonButtons();
 syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();};
 const library=$("tool-library-dialog");
 const readyList=$("tool-library-ready");

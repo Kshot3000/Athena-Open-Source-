@@ -296,3 +296,7 @@ workshop | code me a unit converter
 # Connections to other tools (a named one is proved in connections.test.mjs)
 connection | open my connections
 connection | show me my connections
+
+# Add-ons (a named one is proved in addons.test.mjs)
+addon | open my add-ons
+addon | show me add-ons
