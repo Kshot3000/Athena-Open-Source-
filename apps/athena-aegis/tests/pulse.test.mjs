@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, onTopic, parseBrief, parsePulseRequest, rankPulse, relevance, tourScript } from "../ui/pulse-rank.mjs";
-import { collectPulse, planPulse, pulseSummary, readingTime } from "../ui/pulse-view.mjs";
+import { collectPulse, planPulse, pulseSummary, readingTime, shownBySource } from "../ui/pulse-view.mjs";
 import { DAY_DEPTH, orbSize, placeItem } from "../ui/pulse-scene.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -184,4 +184,10 @@ test("three.js is vendored whole with its licence, and needs no eval", () => {
   const notices = read("../../../THIRD_PARTY_NOTICES.md");
   assert.match(notices, /Copyright \(c\) 2026 Matt Van Horn/);
   assert.match(notices, /three\.js authors/);
+});
+
+test("the count beside each source is what is shown, not what was fetched", () => {
+  const stories = [{ items: [{ source: "lemmy" }, { source: "github" }] }, { items: [{ source: "lemmy" }] }];
+  assert.deepEqual(shownBySource(stories), { lemmy: 2, github: 1 });
+  assert.deepEqual(shownBySource([]), {});
 });

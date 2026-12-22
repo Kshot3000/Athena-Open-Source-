@@ -48,6 +48,14 @@ export async function collectPulse(topic, { feed, onUpdate = () => {}, stale = (
   return { statuses, items, withheld, today };
 }
 
+/** On-topic items shown from each source, so the counts beside the names
+ * always add up to the total above them. */
+export function shownBySource(stories) {
+  const shown = {};
+  for (const story of stories) for (const item of story.items) shown[item.source] = (shown[item.source] ?? 0) + 1;
+  return shown;
+}
+
 /** What stays in the conversation, so she can be asked about it later. */
 export function pulseSummary(topic, stories, statuses) {
   const failed = statuses.filter(status => status.state === "failed").map(status => pulseSource(status.id).label);
@@ -91,11 +99,12 @@ export function createPulse(root, host) {
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel }); }
 
   function renderSources() {
+    const shown = shownBySource(stories);
     ui.sources.replaceChildren(...PULSE_SOURCES.map(source => {
       const status = statuses.find(s => s.id === source.id), chip = make("li", "pulse-source");
       chip.style.setProperty("--source", source.color);
       chip.dataset.state = status?.state ?? "idle";
-      const note = !status ? "" : status.state === "searching" ? "…" : status.state === "failed" ? "no answer" : String(status.count);
+      const note = !status ? "" : status.state === "searching" ? "…" : status.state === "failed" ? "no answer" : String(shown[source.id] ?? 0);
       chip.append(make("span", "", source.label), make("small", "", note));
       if (status?.reason) { chip.title = status.reason; chip.append(make("span", "sr-only", status.reason)); }
       return chip;
