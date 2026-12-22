@@ -26,6 +26,16 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-world"
   },
   {
+    "name": "Accessibility",
+    "description": "Bigger text, captions for her voice, high contrast and keyboard shortcuts",
+    "target": "nav-access"
+  },
+  {
+    "name": "Backup",
+    "description": "Save everything she keeps for you in one locked file, or put it back on a new device",
+    "target": "nav-backup"
+  },
+  {
     "name": "Privacy",
     "description": "See what she remembers and what went online, delete it, or keep her offline",
     "target": "nav-privacy"
@@ -64,6 +74,9 @@ export const READY_TOOLS = Object.freeze([
     "name": "Meeting notes",
     "description": "Write down what is said, with decisions and things to do",
     "target": "nav-meeting"
+    "name": "Lessons",
+    "description": "Learn a subject one step at a time, with questions that come back so it stays",
+    "target": "nav-lessons"
   },
   {
     "name": "Last 30 days",
@@ -115,6 +128,16 @@ export const READY_TOOLS = Object.freeze([
     "name": "Solar system",
     "description": "Fly to the planets and moons where they are right now",
     "target": "nav-solar"
+  },
+  {
+    "name": "Physics playground",
+    "description": "Knock down towers and dominoes under the gravity of other worlds",
+    "target": "nav-physics"
+  },
+  {
+    "name": "Living water",
+    "description": "Stir liquid light, or slow down and breathe with Athena",
+    "target": "nav-water"
   },
   {
     "name": "Human body",

@@ -97,7 +97,7 @@ export async function runModelAction(registry, options) {
 }
 
 /**
- * APP-PC-MODELS-1: which of the three PC models are on this PC. The
+ * APP-PC-MODELS-1: which of the PC models are on this PC. The
  * native side reports file names only, never full paths. Validated
  * like every status the UI renders; anything malformed reads as [].
  */
@@ -600,6 +600,8 @@ export function nowFeed(kind, query, latitude, longitude) {
 /** The website window (SITE-USE-1): open, look, one act, show, close. */
 export const siteCall = (command, args = {}) => ["open", "look", "act", "show", "close"].includes(command)
   ? nativeCall(`site_${command}`, args) : Promise.reject(new Error("Not a website step"));
+/** ACCESS-1: the webview's own zoom, in percent. */
+export const setTextSize = percent => nativeCall("set_text_size", { percent });
 /** PRIVACY-1: the native list of what went online, and the off switch. */
 export const onlineVisits = () => nativeCall("online_visits");
 export const clearOnlineVisits = () => nativeCall("online_clear");

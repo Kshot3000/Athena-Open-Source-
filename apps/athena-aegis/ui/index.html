@@ -31,12 +31,17 @@
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./places.css">
 <link rel="stylesheet" href="./body.css">
+<link rel="stylesheet" href="./water.css">
+<link rel="stylesheet" href="./physics.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./meeting.css">
+<link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./privacy.css">
+<link rel="stylesheet" href="./locked-backup.css">
 <link rel="stylesheet" href="./olympus.css">
+<link rel="stylesheet" href="./access.css">
 </head>
 <body class="mode-athena">
 <a href="#prompt" class="skip-link">Skip to Ask Athena</a>
@@ -48,11 +53,12 @@
       <div id="oly-calm" class="oly-calm" hidden><p></p><div class="oly-actions"></div></div>
       <div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p><ul id="athena-follow-ups" class="athena-follow-ups"></ul></div></div>
     </div>
-    <button id="oly-find" type="button" class="oly-round oly-find" aria-expanded="false" aria-controls="oly-panel"><i class="oly-glyph" aria-hidden="true"></i><span>Find</span></button>
+    <button id="oly-find" aria-label="Find" type="button" class="oly-round oly-find" aria-expanded="false" aria-controls="oly-panel"><i class="oly-glyph" aria-hidden="true"></i><span>Find</span></button>
     <button id="mobile-menu" type="button" class="oly-round" aria-label="Open menu" aria-expanded="false" aria-controls="workspace-menu">☰</button>
   </header>
   <div class="oly-workspace">
     <section id="oly-stage" class="oly-stage" aria-label="Athena, with your things orbiting her. Use the arrow keys to move between orbs.">
+      <canvas id="oly-cosmos" class="oly-sky oly-cosmos" aria-hidden="true"></canvas>
       <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
       <canvas id="oly-weather" class="oly-sky oly-weather" aria-hidden="true"></canvas>
       <div id="hero" class="oly-portrait" aria-hidden="true">
@@ -176,6 +182,7 @@
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
       <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
+      <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
       <button type="button" id="nav-molecules" class="sidebar-link" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span> Molecules</button>
@@ -186,6 +193,8 @@
       <button type="button" id="nav-solar" class="sidebar-link" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span> Solar system</button>
       <button type="button" id="nav-places" class="sidebar-link" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span> Real places</button>
       <button type="button" id="nav-body" class="sidebar-link" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span> Human body</button>
+      <button type="button" id="nav-water" class="sidebar-link" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span> Living water</button>
+      <button type="button" id="nav-physics" class="sidebar-link" aria-haspopup="dialog" aria-controls="physics"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-physics.svg)" aria-hidden="true"></span> Physics playground</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -197,6 +206,8 @@
       <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span> License</button>
       <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
       <button type="button" id="nav-privacy" class="sidebar-link" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span> Privacy <small id="privacy-state"></small></button>
+      <button type="button" id="nav-backup" class="sidebar-link" aria-haspopup="dialog" aria-controls="backup"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span> Backup</button>
+      <button type="button" id="nav-access" class="sidebar-link" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-access.svg)" aria-hidden="true"></span> Accessibility</button>
       <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
       <button type="button" id="drawer-sounds" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mute sounds</span></button>
       <button type="button" id="nav-voice" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span> Voice <small id="voice-state">Off</small></button>
@@ -232,7 +243,7 @@
     <div class="tool-settings" id="pack-settings" hidden>
       <p class="sidebar-label">Downloads</p>
       <div id="pack-list"></div>
-      <small>Athena's brain, voice, hearing and eyes for photos are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
+      <small>Athena's brain, voice and hearing are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
     </div>
     <div class="tool-settings model-settings">
       <p class="sidebar-label">Models</p>
@@ -347,7 +358,7 @@
     <ol class="pulse-list" data-pulse="list" aria-label="Stories, strongest first"></ol>
   </section>
   <section class="pulse-panel pulse-info" data-pulse="read" aria-label="Athena's read" hidden></section>
-  <section class="pulse-panel pulse-info" data-pulse="detail" aria-label="Selected story" hidden></section>
+  <section class="pulse-panel pulse-info" tabindex="0" data-pulse="detail" aria-label="Selected story" hidden></section>
   <div class="pulse-panel pulse-caption" data-pulse="caption" hidden>
     <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
     <p data-pulse="line"></p>
@@ -395,7 +406,7 @@
       <ul class="pulse-list" data-sky="events"></ul>
     </div>
   </section>
-  <section class="pulse-panel pulse-info" data-sky="detail" aria-label="Selected" hidden></section>
+  <section class="pulse-panel pulse-info" tabindex="0" data-sky="detail" aria-label="Selected" hidden></section>
   <div class="pulse-panel pulse-caption" data-sky="caption" hidden>
     <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
     <p data-sky="line"></p>
@@ -457,7 +468,7 @@
     <div class="pulse-head"><p data-mol="status" role="status" aria-live="polite"></p></div>
     <div class="sky-scroll" data-mol="list"></div>
   </section>
-  <section class="pulse-panel pulse-info" data-mol="detail" aria-label="About this molecule"></section>
+  <section class="pulse-panel pulse-info" tabindex="0" data-mol="detail" aria-label="About this molecule"></section>
   <div class="pulse-panel pulse-caption" data-mol="caption" hidden>
     <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
     <p data-mol="line"></p>
@@ -496,6 +507,38 @@
   <section class="studio-stage" data-studio="stage" aria-label="What you are making" hidden></section>
   <section class="pulse-panel pulse-info" data-studio="side" aria-label="Change it" hidden></section>
   <footer class="pulse-foot" data-studio="foot" hidden><div class="pulse-tools" data-studio="tools"></div></footer>
+</dialog>
+
+<dialog id="lessons" class="pulse lessons" aria-labelledby="lessons-title">
+  <canvas data-lessons="stars" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="lessons-title" tabindex="-1">Lessons</h2>
+    <form class="pulse-form" data-lessons="form">
+      <label class="sr-only" for="lessons-field">What you would like to learn</label>
+      <input id="lessons-field" data-lessons="field" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="What would you like to learn?">
+      <button type="submit">Teach me</button>
+    </form>
+    <button type="button" data-lessons="browse" aria-pressed="false">Your lessons</button>
+    <button type="button" class="pulse-close" data-lessons="close" aria-label="Close Lessons">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Your lessons">
+    <h3>Your lessons</h3>
+    <button type="button" data-lessons="due" hidden></button>
+    <ul class="pulse-list" data-lessons="list"></ul>
+    <p data-lessons="none"></p>
+  </section>
+  <p class="lessons-status" data-lessons="status" role="status"></p>
+  <div class="lessons-top">
+    <header class="lessons-head" data-lessons="head" hidden><h3 data-lessons="title"></h3><div data-lessons="tools"></div></header>
+    <nav class="lessons-sky" data-lessons="sky" aria-label="Steps of this lesson" hidden></nav>
+  </div>
+  <section class="lessons-welcome" data-lessons="welcome">
+    <svg viewBox="0 0 460 150" aria-hidden="true"><g stroke="#f7dda4" stroke-width="1.2" opacity=".75"><path fill="none" d="M20 108 112 46 214 88 322 28 438 74"/></g><g fill="#f7dda4"><circle cx="20" cy="108" r="4"/><circle cx="112" cy="46" r="5"/><circle cx="214" cy="88" r="4"/><circle cx="322" cy="28" r="6"/><circle cx="438" cy="74" r="4"/></g><g fill="#fff"><circle cx="20" cy="108" r="1.800"/><circle cx="112" cy="46" r="2.400"/><circle cx="214" cy="88" r="1.800"/><circle cx="322" cy="28" r="3"/><circle cx="438" cy="74" r="1.800"/></g></svg>
+    <h3>What shall I teach you?</h3>
+    <p>I take it one idea at a time and ask you a question after each. I remember how you did, and bring the questions back on later days so it stays with you.</p>
+    <div class="pulse-actions"><button type="button" data-example="how the tides work">How the tides work</button><button type="button" data-example="the basics of photography">The basics of photography</button><button type="button" data-example="how compound interest grows money">How compound interest works</button></div>
+  </section>
+  <section class="lessons-body" data-lessons="body" tabindex="-1" aria-label="Your lesson" hidden></section>
 </dialog>
 
 <dialog id="music" class="pulse music" aria-labelledby="music-title">
@@ -544,7 +587,7 @@
     <div class="pulse-head"><p data-graph="status" role="status" aria-live="polite"></p></div>
     <div class="sky-scroll" data-graph="list"></div>
   </section>
-  <section class="pulse-panel pulse-info" data-graph="detail" aria-label="About this graph"></section>
+  <section class="pulse-panel pulse-info" tabindex="0" data-graph="detail" aria-label="About this graph"></section>
   <div class="pulse-panel pulse-caption" data-graph="caption" hidden>
     <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
     <p data-graph="line"></p>
@@ -567,7 +610,7 @@
     <button type="button" class="pulse-close" data-chess="close" aria-label="Close chess">×</button>
   </header>
   <section class="pulse-panel pulse-info" aria-label="The game">
-    <h3 data-chess="status" role="status"></h3>
+    <h3><span data-chess="status" role="status"></span></h3>
     <div class="chess-words"><img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320"><p data-chess="words" aria-live="polite"></p></div>
     <ul class="chess-facts" data-chess="facts"></ul>
     <ol class="chess-moves" data-chess="moves" aria-label="Moves so far" tabindex="0"></ol>
@@ -598,7 +641,7 @@
     <div class="pulse-head"><p data-solar="status" role="status" aria-live="polite"></p></div>
     <div class="sky-scroll"><ul class="pulse-list" data-solar="list"></ul></div>
   </section>
-  <section class="pulse-panel pulse-info" data-solar="detail" aria-label="About this world"></section>
+  <section class="pulse-panel pulse-info" tabindex="0" data-solar="detail" aria-label="About this world"></section>
   <div class="pulse-panel pulse-caption" data-solar="caption" hidden>
     <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
     <p data-solar="line"></p>
@@ -607,6 +650,38 @@
     <p class="solar-when" data-solar="when"></p>
     <div class="pulse-tools" data-solar="rates" role="group" aria-label="How fast time runs"></div>
     <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button></div>
+  </footer>
+</dialog>
+
+<dialog id="water" class="pulse water" aria-labelledby="water-title">
+  <canvas data-water="canvas" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="water-title" tabindex="-1" autofocus>Living water</h2>
+    <button type="button" class="pulse-close" data-water="close" aria-label="Close living water">×</button>
+  </header>
+  <div class="water-ring" data-water="ring" aria-hidden="true"><i></i><p data-water="word"></p><strong data-water="count"></strong></div>
+  <p class="water-status" data-water="status" role="status" aria-live="polite"></p>
+  <footer class="pulse-foot">
+    <p class="water-note" data-water="note"></p>
+    <div class="pulse-tools" data-water="patterns" role="group" aria-label="Way to breathe"></div>
+    <div class="pulse-tools" data-water="minutes" role="group" aria-label="How long"></div>
+    <div class="pulse-tools"><button type="button" class="water-start" data-water="start">Breathe with me</button><button type="button" data-water="sea" aria-pressed="false">Sea sound</button></div>
+  </footer>
+</dialog>
+
+<dialog id="physics" class="pulse physics" aria-labelledby="physics-title">
+  <canvas data-physics="canvas" aria-hidden="true"></canvas>
+  <div class="pulse-labels" data-physics="labels"></div>
+  <header class="pulse-bar">
+    <h2 id="physics-title" tabindex="-1" autofocus>Physics playground</h2>
+    <button type="button" class="pulse-close" data-physics="close" aria-label="Close physics playground">×</button>
+  </header>
+  <p class="physics-status" data-physics="status" role="status" aria-live="polite"></p>
+  <footer class="pulse-foot">
+    <p class="physics-readout" data-physics="readout"></p>
+    <div class="pulse-tools" data-physics="scenes" role="group" aria-label="What to play with"></div>
+    <div class="pulse-tools" data-physics="worlds" role="group" aria-label="Whose gravity"></div>
+    <div class="pulse-tools"><button type="button" class="physics-act" data-physics="act"></button><button type="button" data-physics="slow" aria-pressed="false">Slow motion</button><button type="button" data-physics="reset">Set up again</button></div>
   </footer>
 </dialog>
 
@@ -621,7 +696,7 @@
     <div class="pulse-head"><p data-body="status" role="status" aria-live="polite"></p></div>
     <ul class="pulse-list" data-body="list"></ul>
   </section>
-  <section class="pulse-panel pulse-info" data-body="detail" aria-label="About this part"></section>
+  <section class="pulse-panel pulse-info" tabindex="0" data-body="detail" aria-label="About this part"></section>
   <div class="pulse-panel pulse-caption" data-body="caption" hidden>
     <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
     <p data-body="line"></p>
@@ -643,7 +718,7 @@
     <ul class="pulse-list" data-places="list"></ul>
     <div class="places-own"><button type="button" data-places="open">Open my own 3D scan</button><input type="file" data-places="file" hidden aria-label="3D scan"><p>From a phone app that saves 3D scans as Gaussian splats, such as Scaniverse or Polycam. It stays on this device.</p></div>
   </section>
-  <section class="pulse-panel pulse-info" data-places="detail" aria-label="About this place"></section>
+  <section class="pulse-panel pulse-info" tabindex="0" data-places="detail" aria-label="About this place"></section>
   <div class="pulse-panel pulse-caption" data-places="caption" hidden>
     <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
     <p data-places="line"></p>
@@ -654,6 +729,58 @@
   </footer>
 </dialog>
 
+<dialog id="backup" class="about-dialog access-dialog backup" aria-labelledby="backup-title">
+  <div class="dialog-head"><h2 id="backup-title">Backup</h2><button type="button" data-backup="close" aria-label="Close backup">×</button></div>
+  <p data-backup="status" role="status"></p>
+  <h3>Make a backup</h3>
+  <p>One file with everything she keeps for you: notes, chats, reminders, tasks, the things she made, and your settings. It is locked on this device before it is saved.</p>
+  <p data-backup="chats" hidden>Conversations are not kept on this device, so they will not be in it.</p>
+  <form data-backup="make" class="backup-two">
+    <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200"></label>
+    <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200"></label>
+    <button type="submit" data-backup="save">Save a backup</button>
+  </form>
+  <p class="backup-warn">Write the password down. Nobody can open the file without it, and nobody can reset it.</p>
+  <p data-backup="last"></p>
+  <h3>Put a backup back</h3>
+  <form data-backup="unlock" class="backup-two">
+    <label>Backup file<input type="file" data-backup="file"></label>
+    <label>Its password<input type="password" data-backup="key" autocomplete="off" maxlength="200"></label>
+    <button type="submit" data-backup="open">Open the backup</button>
+  </form>
+  <section data-backup="found" aria-labelledby="backup-when" hidden>
+    <h4 id="backup-when" data-backup="when" tabindex="-1"></h4>
+    <ul data-backup="list"></ul>
+    <button type="button" data-backup="restore">Put it back</button>
+  </section>
+  <label class="backup-show"><input type="checkbox" data-backup="show">Show the passwords</label>
+  <p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices and website sign-ins. Set those up again on a new device.</p>
+</dialog>
+<dialog id="access" class="about-dialog access-dialog" aria-labelledby="access-title">
+  <div class="dialog-head"><h2 id="access-title" tabindex="-1" autofocus>Accessibility</h2><button type="button" data-access="close" aria-label="Close accessibility">×</button></div>
+  <div class="access-row" data-access="sizes"><div><strong>Text size</strong><span data-access="hint">Everything grows with it. Ctrl and plus or minus works on every screen.</span></div>
+    <div class="access-size" role="group" aria-label="Text size"><button type="button" data-access="smaller" aria-label="Smaller text">A−</button><output data-access="size" aria-live="polite">100%</output><button type="button" data-access="larger" aria-label="Larger text">A+</button></div></div>
+  <p data-access="phone" hidden>Athena follows your phone's own text size: Settings, then Display, then Font size.</p>
+  <div class="access-row"><div><strong id="access-captions-label">Captions</strong><span id="access-captions-hint">Her words at the bottom of the screen whenever she speaks.</span></div>
+    <button type="button" role="switch" aria-checked="false" aria-labelledby="access-captions-label" aria-describedby="access-captions-hint" data-access="captions"><i></i></button></div>
+  <div class="access-row"><div><strong id="access-contrast-label">High contrast</strong><span id="access-contrast-hint">White words, solid panels and clear edges.</span><span data-access="contrastNote" hidden> Your device already asks for this.</span></div>
+    <button type="button" role="switch" aria-checked="false" aria-labelledby="access-contrast-label" aria-describedby="access-contrast-hint" data-access="contrast"><i></i></button></div>
+  <div class="access-row"><div><strong id="access-motion-label">Hold still</strong><span id="access-motion-hint">Stops every moving background until you switch it off.</span></div>
+    <button type="button" role="switch" aria-checked="false" aria-labelledby="access-motion-label" aria-describedby="access-motion-hint" data-access="motion"><i></i></button></div>
+  <h3>Keyboard</h3>
+  <dl class="access-keys">
+    <dt>Tab, Shift+Tab</dt><dd>Move between controls</dd>
+    <dt>Arrow keys</dt><dd>Move between orbs, turn the globe, the sky, the planets, a molecule, a graph or the chess board</dd>
+    <dt>Plus, minus</dt><dd>Move closer or further away in those views</dd>
+    <dt>Enter</dt><dd>Open an orb or send your message; Shift+Enter starts a new line</dd>
+    <dt>Escape</dt><dd>Close what is open, or stop an edit</dd>
+    <dt>Ctrl+N</dt><dd>New conversation</dd>
+    <dt>Ctrl+F</dt><dd>Find a conversation</dd>
+    <dt>Ctrl+plus, minus, 0</dt><dd>Text size</dd>
+    <dt>F1</dt><dd>This page</dd>
+  </dl>
+</dialog>
+<div id="access-caption" class="access-caption" popover="manual" aria-hidden="true"><span></span></div>
 <dialog id="privacy" class="pulse privacy" aria-labelledby="privacy-title" data-offline="false">
   <header class="pulse-bar">
     <h2 id="privacy-title" tabindex="-1" autofocus>Privacy</h2>

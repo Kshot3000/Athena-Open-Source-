@@ -472,6 +472,22 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   made by `apps/athena-aegis/scripts/build-body.mjs`. The LICENSE there says
   what was changed, and the view shows the credit.
 
+## WebGL Fluid Simulation
+
+- Project: https://github.com/PavelDoGreat/WebGL-Fluid-Simulation, by way of npm webgl-fluid 0.4.0
+- License: MIT, Copyright (c) 2017 Pavel Dobryakov, Copyright (c) 2020-present Cloyd Lau
+- Use: `apps/athena-aegis/ui/water-sim.mjs`, the water in the Living water view, is
+  a port of its steps. The full text is in `apps/athena-aegis/ui/vendor/fluid/LICENSE`.
+
+## cannon-es
+
+- Project: https://github.com/pmndrs/cannon-es, npm cannon-es 0.20.0
+- License: MIT, Copyright (c) 2015 cannon.js Authors
+- Use: the falling pieces in the Physics playground. Built from
+  `apps/athena-aegis/scripts/cannon.entry.mjs` into
+  `apps/athena-aegis/ui/vendor/cannon/`, with the full licence text beside it.
+  The worlds below the plate are the pictures listed for the Solar system view.
+
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)

@@ -61,7 +61,7 @@ class Phone08BPins(unittest.TestCase):
         self.assertIn("Qwen3.5-0.8B-GGUF/resolve/6ab461498e2023f6e3c1baea90a8f0fe38ab64d0/Qwen3.5-0.8B-Q4_K_M.gguf", yml)
         self.assertIn("Qwen/Qwen3.5-0.8B/raw/main/LICENSE", yml)
         self.assertIn("options: [standard, lite]", yml)
-        self.assertEqual(yml.count('--variant "${{ inputs.variant }}"'), 2)
+        self.assertEqual(yml.count('--variant "${{ inputs.variant }}"'), 3)
 
 
 class HexagonOutOfLite(unittest.TestCase):

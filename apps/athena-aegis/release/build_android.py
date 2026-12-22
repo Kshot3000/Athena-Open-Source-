@@ -1,4 +1,9 @@
-"""Build a signed, offline ARM64 APK using local reviewed inputs and Android SDK tools."""
+"""Build a signed ARM64 APK using local reviewed inputs and Android SDK tools.
+
+PHONE-SMALL-1: with --small the package carries only the app and its engines,
+and the app downloads her brain, voice, hearing and memory on first open
+(src-tauri/packs.json). That is the public phone download. Without it the
+package is the full offline one, with everything inside."""
 import argparse
 import hashlib
 import json
@@ -423,11 +428,18 @@ def pack(args):
     if variant not in VARIANTS:
         raise ValueError(f"Unknown phone variant: {variant}")
     pin = VARIANTS[variant]
-    if args.model.stat().st_size != pin["bytes"]:
+    small = getattr(args, "small", False)
+    if small:
+        extra = [name for name in ("model", "voice", "hearing", "meaning") if getattr(args, name, None)]
+        if extra:
+            raise ValueError("A small package carries no large files: leave out --" + ", --".join(extra))
+    elif not args.model:
+        raise ValueError(f"The full package needs --model with the pinned {pin['model']} file, or use --small")
+    elif args.model.stat().st_size != pin["bytes"]:
         raise ValueError(f"Expected the pinned {pin['model']} Q4_K_M model for the {variant} variant")
-    if not getattr(args, "voice", None):
+    if not small and not getattr(args, "voice", None):
         raise ValueError("Kokoro voice is required: supply --voice with the five pinned kokoro-multi-lang-v1_0 files (both variants; there is no system-voice APK)")
-    voice_files = check_voice_dir(args.voice)
+    voice_files = {} if small else check_voice_dir(args.voice)
     hearing = getattr(args, "hearing", None)
     hearing_files = check_hearing_dir(hearing) if hearing else {}
     meaning = getattr(args, "meaning", None)
@@ -509,8 +521,9 @@ def pack(args):
                 out.writestr(PREFIX+"runtime-fast.sha256",runtime_fast_hash,compress_type=ZIP_STORED)
             for i, notice in enumerate(args.notice):
                 out.write(notice,PREFIX+f"licenses/{i}-{notice.name}",compress_type=ZIP_STORED)
-            with args.model.open("rb") as src:
-                write_model(out,src,pin["bytes"],pin["sha"],PART)
+            if not small:
+                with args.model.open("rb") as src:
+                    write_model(out,src,pin["bytes"],pin["sha"],PART)
         def run(tool,*argv):
             exe = args.build_tools/(tool+(".bat" if os.name=="nt" and tool=="apksigner" else ".exe" if os.name=="nt" else ""))
             subprocess.run([str(exe),*map(str,argv)],check=True)
@@ -527,14 +540,19 @@ def pack(args):
                 raise ValueError("Signed APK did not preserve the phone variant")
             if (PREFIX+"hexagon.sha256" in final.namelist()) != (variant == "standard"):
                 raise ValueError("Signed APK Hexagon digest list does not match its variant")
-            for i in range((pin["bytes"]+PART-1)//PART):
+            large = [n for n in final.namelist()
+                     if n.startswith((PREFIX+"model-", VOICE_PREFIX, HEARING_ASSETS, MEANING_ASSETS))]
+            if small and large:
+                raise ValueError("Signed small APK carries large files: " + ", ".join(large))
+            for i in range(0 if small else (pin["bytes"]+PART-1)//PART):
                 with final.open(PREFIX+f"model-{i:02}") as part:
                     for data in iter(lambda:part.read(1024*1024),b""):
                         digest.update(data)
-        if digest.hexdigest()!=pin["sha"]:
+        if not small and digest.hexdigest()!=pin["sha"]:
             raise ValueError("Signed APK did not preserve the verified model")
         with ZipFile(signed) as final:
-            for name, (_, expected) in VOICE_FILES.items():
+            for name in voice_files:
+                expected = VOICE_FILES[name][1]
                 try:
                     part = final.open(VOICE_PREFIX+name)
                 except KeyError:
@@ -555,8 +573,8 @@ def pack(args):
             if UNUSED_SHERPA_JNI in final.namelist():
                 raise ValueError("Signed APK carries the unused sherpa JNI bridge")
         with signed.open("rb") as f:
-            receipt={"apk_sha256":sha(f),"variant":variant,"model_sha256":pin["sha"],"runtime_sha256":runtime_hash,"runtime_fast_sha256":runtime_fast_hash,
-                     "voice_sha256":{n: d for n, (_, d) in VOICE_FILES.items()},
+            receipt={"apk_sha256":sha(f),"apk_bytes":signed.stat().st_size,"variant":variant,"small":small,"model_sha256":pin["sha"],"runtime_sha256":runtime_hash,"runtime_fast_sha256":runtime_fast_hash,
+                     "voice_sha256":{n: VOICE_FILES[n][1] for n in voice_files},
                      "hearing_sha256":{n: HEARING_FILES[n][1] for n in hearing_files},
                      "meaning_sha256":{n: MEANING_FILES[n][1] for n in meaning_files},
                      "voice_native_lib_sha256":voice_libs}
@@ -572,12 +590,16 @@ def main(argv=None):
     stage_p.add_argument("--variant",choices=sorted(VARIANTS),default="standard")
     for action in ("build", "pack"):
         command=sub.add_parser(action)
-        for name in ("runtime","model","keystore","build-tools","out"):
+        for name in ("runtime","keystore","build-tools","out"):
             command.add_argument("--"+name,type=Path,required=True)
+        command.add_argument("--small",action="store_true",
+                             help="Carry no model, voice, hearing or memory files; the app downloads them on first open")
+        command.add_argument("--model",type=Path,
+                             help="The pinned model file; required unless --small")
         if action=="pack":
             command.add_argument("--base",type=Path,required=True)
-        command.add_argument("--voice",type=Path,required=True,
-                             help="Directory holding the five pinned Kokoro voice files; required for both variants")
+        command.add_argument("--voice",type=Path,
+                             help="Directory holding the five pinned Kokoro voice files; required for both variants unless --small")
         command.add_argument("--hearing",type=Path,
                              help="Directory holding the pinned speech recognition files (src-tauri/voice/hearing.json); optional")
         command.add_argument("--meaning",type=Path,
@@ -590,9 +612,12 @@ def main(argv=None):
     if args.action=="stage":
         stage(args.runtime, args.runtime_fast, args.variant)
     else:
+        if not args.small and not (args.model and args.voice):
+            parser.error("the full package needs --model and --voice; the small one takes --small")
         if args.action=="build":
             # Refuse a bad voice directory before the long native build.
-            check_voice_dir(args.voice)
+            if args.voice:
+                check_voice_dir(args.voice)
             if args.hearing:
                 check_hearing_dir(args.hearing)
             if args.meaning:

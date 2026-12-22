@@ -1,0 +1,105 @@
+/**
+ * ACCESS-1: text size, captions, contrast and the keyboard.
+ *
+ * Text size is the webview's own zoom, so every screen grows and lays itself
+ * out again as it would in a smaller window. The phone app follows the text
+ * size set in Android instead.
+ */
+export const ACCESS_KEY = "athena.access.v1";
+export const TEXT_SIZES = Object.freeze([100, 115, 130, 150, 175, 200]);
+const PLAIN = Object.freeze({ text: 100, captions: false, contrast: false });
+
+export function admitAccess(raw) {
+  return { text: TEXT_SIZES.includes(raw?.text) ? raw.text : PLAIN.text, captions: raw?.captions === true, contrast: raw?.contrast === true };
+}
+export function loadAccess(storage) { try { return admitAccess(JSON.parse(storage?.getItem(ACCESS_KEY) ?? "null")); } catch { return { ...PLAIN }; } }
+export function saveAccess(settings, storage) { try { storage.setItem(ACCESS_KEY, JSON.stringify(admitAccess(settings))); return true; } catch { return false; } }
+
+/** One step up or down; the ends stay put. */
+export const nextSize = (text, step) => TEXT_SIZES[Math.min(TEXT_SIZES.length - 1, Math.max(0, TEXT_SIZES.indexOf(text) + step))] ?? 100;
+
+/** "Make the text bigger", "turn on captions". Whole sentences only. */
+export function parseAccessRequest(content) {
+  const text = String(content).trim().toLowerCase().replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you )+/, "").replace(/ please$/, "");
+  const size = /^(?:make |i need |i want )?(?:the |your )?(?:text|words|letters|writing|font|everything)(?: size)? (?:a (?:bit|little) |much )?(bigger|larger|smaller)$/.exec(text) ?? /^(bigger|larger|smaller) (?:text|words|letters|font)$/.exec(text);
+  if (size) return { action: "text", step: size[1] === "smaller" ? -1 : 1 };
+  if (/^(?:reset (?:the )?text size|normal text size|(?:make )?the text normal(?: size)?(?: again)?)$/.test(text)) return { action: "text", step: 0 };
+  const flip = /^(?:turn|switch) (on|off) (?:the )?(captions|subtitles|high contrast)$/.exec(text) ?? /^(?:turn|switch) (?:the )?(captions|subtitles|high contrast) (on|off)$/.exec(text);
+  if (flip) { const [a, b] = [flip[1], flip[2]], on = a === "on" || b === "on"; return { action: /contrast/.test(a + b) ? "contrast" : "captions", on }; }
+  if (/^show (?:me )?(?:captions|subtitles)$/.test(text)) return { action: "captions", on: true };
+  if (/^(?:open|show)(?: me)?(?: the)? (?:accessibility|keyboard shortcuts|shortcuts)(?: settings| page)?$|^\/accessibility$/.test(text)) return { action: "open" };
+  return null;
+}
+
+/** Ctrl with plus, minus or zero, as in a browser. */
+export function sizeKey(event) {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey) return null;
+  if (event.key === "+" || event.key === "=") return 1;
+  if (event.key === "-") return -1;
+  return event.key === "0" ? 0 : null;
+}
+
+export function createAccess(root, host) {
+  const ui = Object.fromEntries([...root.querySelectorAll("[data-access]")].map(node => [node.dataset.access, node])), html = document.documentElement;
+  const strong = matchMedia("(prefers-contrast: more)");
+  let settings = loadAccess(host.storage()), hide = 0;
+
+  function apply() {
+    html.dataset.contrast = settings.contrast || strong.matches ? "more" : "normal";
+    if (!settings.captions) caption("");
+    void Promise.resolve(host.zoom?.(settings.text)).catch(() => { ui.hint.textContent = "This device would not change the text size."; });
+    draw();
+  }
+  function draw() {
+    ui.smaller.disabled = settings.text === TEXT_SIZES[0]; ui.larger.disabled = settings.text === TEXT_SIZES.at(-1);
+    ui.size.textContent = `${settings.text}%`;
+    ui.sizes.hidden = !host.zoom; ui.phone.hidden = !!host.zoom;
+    ui.captions.setAttribute("aria-checked", String(settings.captions));
+    ui.contrast.setAttribute("aria-checked", String(settings.contrast || strong.matches)); ui.contrast.disabled = strong.matches;
+    ui.contrastNote.hidden = !strong.matches;
+    ui.motion.setAttribute("aria-checked", String(host.motionHeld()));
+  }
+  function change(part) { settings = admitAccess({ ...settings, ...part }); if (!saveAccess(settings, host.storage())) host.notify("This device would not save that. It lasts until the app closes."); apply(); }
+
+  /** The words she is saying now, over whatever is open. Empty takes them away. */
+  function caption(words) {
+    const box = host.captionBox; clearTimeout(hide);
+    if (!words || !settings.captions) { if (box.matches(":popover-open")) box.hidePopover(); return; }
+    box.querySelector("span").textContent = words;
+    // Shown anew each time, so it is above a view that opened since.
+    if (box.matches(":popover-open")) box.hidePopover();
+    box.showPopover();
+  }
+  /** Say it is over; the last words stay readable for a moment. */
+  function captionDone() { clearTimeout(hide); hide = setTimeout(() => caption(""), 1800); }
+
+  ui.smaller.addEventListener("click", () => change({ text: nextSize(settings.text, -1) }));
+  ui.larger.addEventListener("click", () => change({ text: nextSize(settings.text, 1) }));
+  ui.captions.addEventListener("click", () => change({ captions: !settings.captions }));
+  ui.contrast.addEventListener("click", () => change({ contrast: !settings.contrast }));
+  ui.motion.addEventListener("click", () => { host.holdMotion(); draw(); });
+  ui.close.addEventListener("click", () => root.close());
+  strong.addEventListener("change", apply);
+  addEventListener("keydown", event => {
+    const step = host.zoom ? sizeKey(event) : null;
+    if (step === null) return;
+    event.preventDefault(); change({ text: step ? nextSize(settings.text, step) : 100 }); host.notify(`Text size ${settings.text}%.`);
+  });
+  apply();
+  return Object.freeze({
+    open() { if (!root.open) root.showModal(); draw(); },
+    caption, captionDone,
+    /** Do what was asked and say what happened. */
+    run(request) {
+      if (request.action === "open") { this.open(); return "Text size, captions, contrast and the keyboard shortcuts are open."; }
+      if (request.action === "text") {
+        if (!host.zoom) return "On a phone I follow the text size in Android: Settings, then Display, then Font size.";
+        const before = settings.text; change({ text: request.step ? nextSize(before, request.step) : 100 });
+        return before === settings.text ? `The text is already at ${before}%, ${before === 100 ? "its normal size" : "the largest I have"}.` : `The text is at ${settings.text}% now.`;
+      }
+      change({ [request.action]: request.on });
+      return request.action === "captions" ? (request.on ? "Captions are on. My words appear at the bottom whenever I speak." : "Captions are off.") : request.on ? "High contrast is on." : settings.contrast || !strong.matches ? "High contrast is off." : "Your device itself asks for high contrast, so it stays on.";
+    },
+    get settings() { return settings; },
+  });
+}

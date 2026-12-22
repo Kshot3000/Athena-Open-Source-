@@ -113,9 +113,10 @@ export function remindersToday(reminders, now) {
  * @param {string|null} facts.lastBriefDay  stored day key of the last brief
  * @param {Array} facts.followUps           from openFollowUps
  * @param {Array} facts.reminders           the app's reminder list
+ * @param {number} facts.review             lesson questions due, listed by the caller
  * @returns {{daily:boolean, day:string, heading:string, lines:string[], followUps:Array}}
  */
-export function briefPlan({ now, lastBriefDay = null, followUps = [], reminders = [] }) {
+export function briefPlan({ now, lastBriefDay = null, followUps = [], reminders = [], review = 0 }) {
   const day = dayKey(now);
   const daily = lastBriefDay !== day;
   const lines = [];
@@ -126,7 +127,7 @@ export function briefPlan({ now, lastBriefDay = null, followUps = [], reminders 
         .map(r => `${clockLabel(r.due, now)}, ${clip(r.text, 60)}`);
       const more = today.length - shown.length;
       lines.push(`Due today: ${shown.join("; ")}${more ? `; and ${more} more` : ""}.`);
-    } else if (!followUps.length) {
+    } else if (!followUps.length && !review) {
       lines.push("Nothing is waiting on you today.");
     }
   }
@@ -135,7 +136,7 @@ export function briefPlan({ now, lastBriefDay = null, followUps = [], reminders 
       ? "I asked you something and did not hear back."
       : `I asked you ${followUps.length} things and did not hear back.`);
   }
-  const heading = daily ? "Your day" : (followUps.length ? "Still open" : "");
+  const heading = daily ? "Your day" : followUps.length ? "Still open" : review ? "To review" : "";
   return { daily, day, heading, lines, followUps };
 }
 
