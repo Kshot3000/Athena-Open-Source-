@@ -187,6 +187,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-wiki"
   },
   {
+    "name": "Whiteboard",
+    "description": "Draw together with Athena, by hand",
+    "target": "nav-draw"
+  },
+  {
     "name": "Maps",
     "description": "Street maps of the places you choose, with no internet",
     "target": "nav-map"

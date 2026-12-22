@@ -95,6 +95,8 @@ import { parsePhysicsRequest } from "./physics-source.mjs";
 import { createPhysics } from "./physics-view.mjs";
 import { parseWikiRequest } from "./wiki-source.mjs";
 import { createWiki } from "./wiki-view.mjs";
+import { parseDrawRequest } from "./draw-source.mjs";
+import { createDrawing } from "./draw-view.mjs";
 import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
@@ -3058,6 +3060,7 @@ const forgetKept={
   lessons(){lessons.forget();renderGreeting();},
   places(){rightNow.forgetPlace();sky.forgetPlace();},
   chess(){chess.forget();},
+  board(){whiteboard.forget();},
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
 };
 const forgetBusy=()=>state.busy||state.pendingSend||state.recapping?"Wait until she has finished answering, or stop her.":"";
@@ -3338,6 +3341,22 @@ async function handleWikiRequest(request,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
   t.messages.push({role:"assistant",content:await wiki.open(request),mode:"athena",ts:new Date(),source:"wiki"});
+  persistConversations();renderAll();scrollToLatest();
+}
+// DRAW-1: the whiteboard, for the owner's hand and hers.
+const whiteboard=createDrawing($("whiteboard"),{
+  storage:deviceStorage,random:Math.random,motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  modelReady:()=>state.model.state==="ready",ask:askAside,stopAsking:stopAside,save:saveMadeFile,draft:draftFromView,
+  look(canvas){try{return attachPhoto(photoFrom(canvas,"Whiteboard"));}catch(error){return error.message;}},
+  speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+});
+$("nav-draw").addEventListener("click",()=>{closeMenu();void whiteboard.open();});
+async function handleDrawRequest(request,content,t,options={}){
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
+  const words=await whiteboard.open(request);
+  t.messages.push({role:"assistant",content:words,mode:"athena",ts:new Date(),source:"draw"});
   persistConversations();renderAll();scrollToLatest();
 }
 // OFFLINE-2: street maps on this device. An area downloads only from its button.
@@ -3751,6 +3770,8 @@ async function sendMessage(options={}){
   if(waterRequest){const lt=current();if(lt){handleWaterRequest(waterRequest,content,lt,options);return;}}
   const wikiRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWikiRequest(asked):null;
   if(wikiRequest){const kt=current();if(kt){await handleWikiRequest(wikiRequest,content,kt,options);return;}}
+  const drawRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseDrawRequest(asked):null;
+  if(drawRequest){const kt=current();if(kt){await handleDrawRequest(drawRequest,content,kt,options);return;}}
   const mapRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMapRequest(asked,streets.saved):null;
   if(mapRequest){const kt=current();if(kt){await handleMapRequest(mapRequest,content,kt,options);return;}}
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
@@ -4253,7 +4274,7 @@ $("profile-name").textContent=who.people.length>1?who.active.name:"";
 if(childHere){
   document.documentElement.dataset.profile="child";
   closeForChild(document,info);
-  document.querySelectorAll('#studio [data-kind=picture][data-example],#studio-kind option[value=picture]').forEach(node=>node.remove());
+  document.querySelectorAll('#studio [data-kind=picture][data-example],#studio-kind option[value=picture],#whiteboard [data-draw=look]').forEach(node=>node.remove());
 }
 let knownPacks=[];
 function closedToChild(content){
@@ -4261,7 +4282,7 @@ function closedToChild(content){
   if(parsePackRequest(content,knownPacks))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
     ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||!!parseWikiRequest(asked)||!!parseMapRequest(asked)||parseStudioRequest(content)?.kind==="picture"||parseDrawRequest(asked)?.action==="look"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
