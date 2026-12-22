@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { OLYMPUS_CONTRACT, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities,
+import { OLYMPUS_CONTRACT, OLYMPUS_TYPE_IDS, filterOlympus, frontYaw, gateOlympusOpen, olympusCounts, olympusEntities,
   olympusLinks, olympusOrbits, projectOrbit } from "../ui/olympus-entities.mjs";
 import { permissionIdFor } from "../ui/agent-tools.mjs";
 import { availableTools } from "../ui/tool-library.mjs";
@@ -95,6 +95,14 @@ test("orbits hold one kind each, stay repeatable and stay inside the radius", ()
     assert.equal(orbit.type, entity.type);
     const spot = projectOrbit(orbit, seat.phase, { yaw: 1, pitch: .5, radius: 100 });
     assert.ok(Math.hypot(spot.x, spot.y) < 160 && spot.depth >= 0 && spot.depth <= 1);
+  }
+});
+
+test("the camera can turn any orb to the front, at any moment", () => {
+  const orbit = { radius: .7, roll: .3, lean: .1, speed: 1.6 };
+  for (const [phase, time] of [[0, 0], [2.4, 3], [5.9, 41]]) {
+    const at = extra => projectOrbit(orbit, phase, { yaw: frontYaw(orbit, phase, time) + extra, pitch: .5, radius: 100, time }).depth;
+    for (const extra of [-1, -.2, .2, 1, 3]) assert.ok(at(0) > at(extra));
   }
 });
 
