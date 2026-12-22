@@ -23,7 +23,7 @@ export const TASK_LIMITS = Object.freeze({ maxTasks: 12, maxSteps: 4, maxNameCha
 export const TASK_STORAGE_KEY = "athena.tasks.v1";
 export const TASK_STORE_VERSION = 1;
 
-const TEACHABLE = new Set(["list_folder", "read_file", "search_files", "watch_recording", "web_fetch", "get_weather"]);
+const TEACHABLE = new Set(["list_folder", "read_file", "search_files", "watch_recording", "find_files", "web_fetch", "get_weather"]);
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N} '’-]*$/u;
 const flatten = text => String(text ?? "").replace(/\s+/g, " ").trim();
 const cleanName = raw => flatten(raw).replace(/^["“'‘]+|["”'’.!?,]+$/g, "").replace(/^(?:my|the)\s+/i, "").trim();
@@ -68,6 +68,7 @@ const code = text => text.includes("`") ? text : "`" + text + "`";
 export function describeTaskStep({ name, args }) {
   if (name === "web_fetch") return `Open ${code(args.url)}`;
   if (name === "get_weather") return `Weather for ${args.place} (${args.latitude}, ${args.longitude})`;
+  if (name === "find_files") return `Find “${args.description}”`;
   const where = args.path === "." ? "the shared folder" : code(args.path);
   if (name === "search_files") return `Search ${where} for “${args.query}”`;
   if (name === "watch_recording") return `Go through ${args.path === "." ? "the recording" : where}${args.question?.trim() ? ` for “${args.question.trim()}”` : ""}`;
@@ -90,6 +91,8 @@ export function planTeach(tasks, name, did, now = new Date()) {
     return no("nothing", "I have no steps to learn from. Ask me to do it with my tools first, then say “learn that as” and a name.");
   if (did.calls.some(call => call.name === "write_file"))
     return no("writes", "I can only learn tasks that look things up. That one created a file, and the file would already be there next time.");
+  if (did.calls.some(call => call.name === "tidy_folder" || call.name === "open_on_pc"))
+    return no("changes", "I can only learn tasks that look things up. Moving files and opening apps need your yes each time, so ask me for those directly.");
   if (did.calls.some(call => call.name === "show_view"))
     return no("views", "I can only learn tasks that look things up, and that one opened a view. Ask me for the look-ups on their own, then teach me that.");
   const steps = [], seen = new Set();
