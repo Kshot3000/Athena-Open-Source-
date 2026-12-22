@@ -558,6 +558,10 @@ __all__ = [
     "openalex_search_url",
     "parse_openalex_items",
     "collect_openalex",
+    "LM_SOURCE",
+    "lemmy_search_url",
+    "parse_lemmy_items",
+    "collect_lemmy",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -7435,10 +7439,216 @@ def collect_openalex(query: str, days: int = 30,
 
 
 
+# --- RESEARCH-COLLECT-LEMMY-1: Lemmy post search ---------------
+#
+# RESEARCH-COLLECT-LEMMY-1 adds the forty-second keyless
+# collector: Lemmy post search via the public search API on
+# the lemmy.world instance (``lemmy.world/api/v3/search``;
+# no API key, no account), at the end of this module under
+# the same contract. Lemmy is the federated discussion
+# network — this is the keyless discussion source for the
+# slot Reddit cannot fill (issue #11: Reddit has no keyless
+# route anymore, verified live 2026-12-21).
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 in about a second, the query was
+# honoured, the ``limit`` was honoured exactly (limit=2
+# returned 2 posts, limit=5 returned 5), and a no-match
+# query returned an empty ``posts`` list.
+#
+# The contract differences, stated plainly:
+#
+# - search on one instance only reaches the communities
+#   that instance federates with and has seen — the source
+#   is named ``Lemmy`` and the coverage is lemmy.world's
+#   federated view, never claimed as all of Lemmy,
+# - the item date is the post's ``published`` timestamp,
+#   served as an exact ISO timestamp; a post whose
+#   timestamp is missing or malformed is skipped: it
+#   cannot be windowed honestly,
+# - the API offers no trusted window for this search, so
+#   nothing server-side is claimed: ``collect_lemmy``
+#   re-checks the exact ``days`` days up to ``reference``
+#   (inclusive) client-side and sorts the in-window items
+#   newest-first client-side (the TVMaze / MusicBrainz
+#   precedent; the brief re-checks the window anyway),
+# - the item title is the post ``name`` with whitespace
+#   normalised. A post with no name is skipped. The item
+#   text is the post ``body`` with whitespace normalised —
+#   honestly empty for link-only posts, which carry no
+#   body,
+# - the item URL is the post's ``ap_id`` (its canonical
+#   ActivityPub address on its home instance), accepted
+#   only when it matches ``https://<host>/post/<numeric
+#   id>`` exactly — the post id is local to its home
+#   instance, so no URL can be built for it from parts,
+# - engagement = the ``counts.score`` the response itself
+#   returns (upvotes minus downvotes, served as an
+#   integer; a missing or non-integer score is honestly 0,
+#   and a negative score is briefed as 0 — the brief
+#   engine admits no negative engagement, the Stack
+#   Overflow precedent),
+# - a post the response marks ``removed`` or ``deleted``
+#   is skipped: it is not a live post,
+# - the response's creator / community objects are never
+#   read, stored or briefed,
+# - an error response carries no ``posts`` list, so the
+#   parser fails loud and ``collect_all`` isolates this
+#   source by name,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# Semantic Scholar (HTTP 429 again), DBLP
+# (bot-check page), Codeberg (HTTP 429), Bitbucket
+# repository search (HTTP 404), RubyGems and NuGet search
+# (no date field in the search response — cannot window
+# honestly), Docker Hub search (no date field), Open Food
+# Facts (HTTP 503), Bluesky public search (HTTP 403),
+# AniList (read timeout), and Flathub search (POST-only,
+# so it does not fit this module's shared GET fetcher
+# contract).
+
+LM_SOURCE = "Lemmy"
+_LM_SEARCH = "https://lemmy.world/api/v3/search"
+_LM_LIMIT_MAX = 50
+_LM_AP_ID = re.compile(r"https://[A-Za-z0-9.-]+/post/[0-9]+")
+
+
+def _lm_date(value):
+    """A ``published`` value -> its calendar date, or None
+    when the value is not an ISO timestamp (a missing or
+    malformed timestamp cannot be windowed honestly)."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return datetime.fromisoformat(
+            value.strip().replace("Z", "+00:00")).date()
+    except ValueError:
+        return None
+
+
+def lemmy_search_url(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50) -> str:
+    """The Lemmy post-search URL for ``query`` on the
+    lemmy.world instance. The URL carries the search text,
+    the Posts type, the All listing type, the first page and
+    the page size; the API offers no trusted window for
+    this search, so ``collect_lemmy`` re-checks the exact
+    ``days`` days up to ``reference`` (inclusive)
+    client-side on each post's ``published`` timestamp and
+    sorts newest-first client-side. No API key is ever
+    sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _LM_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_LM_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "type_": "Posts",
+        "listing_type": "All",
+        "page": "1",
+        "limit": str(limit),
+    })
+    return f"{_LM_SEARCH}?{params}"
+
+
+def parse_lemmy_items(text: str) -> list:
+    """Lemmy post-search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse (an error response holds no
+    ``posts`` list and fails here). The item URL is the
+    post's ``ap_id``, accepted only in its exact canonical
+    shape, and no creator / community field is ever
+    read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Lemmy response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or not isinstance(data.get("posts"), list):
+        raise ValueError("Lemmy response holds no 'posts' list")
+    items = []
+    for row in data["posts"]:
+        if not isinstance(row, dict):
+            continue
+        post = row.get("post")
+        if not isinstance(post, dict):
+            continue
+        if post.get("removed") or post.get("deleted"):
+            continue  # removed/deleted: not a live post
+        title = " ".join(str(post.get("name") or "").split())
+        if not title:
+            continue  # no title: no honest item
+        ap_id = post.get("ap_id")
+        if not isinstance(ap_id, str) \
+                or _LM_AP_ID.fullmatch(ap_id) is None:
+            continue  # no canonical address: no honest link
+        stamp = _lm_date(post.get("published"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        counts = row.get("counts")
+        score = counts.get("score") if isinstance(counts, dict) else None
+        if isinstance(score, bool) or not isinstance(score, int) \
+                or score < 0:
+            score = 0
+        items.append({
+            "source": LM_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(post.get("body") or "").split()),
+            "url": ap_id,
+            "engagement": score,
+        })
+    return items
+
+
+def collect_lemmy(query: str, days: int = 30,
+                  reference: date | None = None,
+                  limit: int = 50,
+                  fetcher=None) -> list:
+    """Collect Lemmy posts for ``query`` from the
+    lemmy.world instance's federated view: the API returns
+    its matches in its own order, ``collect_lemmy``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) on each post's ``published`` timestamp,
+    sorts newest-first client-side and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default
+    fetcher is the only code path in this module that
+    touches the network, and this collector makes exactly
+    one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _LM_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_LM_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = lemmy_search_url(query, days=days,
+                           reference=reference,
+                           limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Lemmy fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_lemmy_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-one separate runs. ``collect_all`` runs each collector
+# not forty-two separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -7462,7 +7672,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
-            "dailymotion", "tvmaze", "musicbrainz", "openalex")
+            "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -7506,6 +7716,7 @@ _COLLECTORS = {
     "tvmaze": (TV_SOURCE, collect_tvmaze),
     "musicbrainz": (MB_SOURCE, collect_musicbrainz),
     "openalex": (OAX_SOURCE, collect_openalex),
+    "lemmy": (LM_SOURCE, collect_lemmy),
 }
 
 
