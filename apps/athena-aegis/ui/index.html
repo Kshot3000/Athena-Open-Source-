@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="./work-tools.css">
 <link rel="stylesheet" href="./world.css">
 <link rel="stylesheet" href="./pulse.css">
+<link rel="stylesheet" href="./sky.css">
 <link rel="stylesheet" href="./universe.css">
 </head>
 <body class="mode-athena">
@@ -59,6 +60,7 @@
         <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span aria-hidden="true">✦</span> Skills</button>
         <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span aria-hidden="true">✧</span> Tools</button>
         <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span aria-hidden="true">◎</span> Last 30 days</button>
+        <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span aria-hidden="true">☽</span> Night sky</button>
       </nav>
     </div>
     <div class="sidebar-group">
@@ -381,6 +383,60 @@
     <div class="pulse-tools">
       <button type="button" data-pulse="whole" hidden>Whole month</button>
       <button type="button" data-pulse="tour" hidden>Talk me through it</button>
+    </div>
+  </footer>
+</dialog>
+
+<dialog id="sky" class="pulse sky" aria-labelledby="sky-title">
+  <canvas data-sky="canvas" aria-hidden="true"></canvas>
+  <div class="sky-labels" data-sky="labels" aria-hidden="true"></div>
+  <header class="pulse-bar">
+    <h2 id="sky-title" tabindex="-1" autofocus>Night sky</h2>
+    <form class="pulse-form" data-sky="form">
+      <label class="sr-only" for="sky-find">Find in the sky</label>
+      <input id="sky-find" data-sky="find" list="sky-names" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A planet, star or constellation">
+      <datalist id="sky-names" data-sky="names"></datalist>
+      <button type="submit">Find</button>
+    </form>
+    <button type="button" class="pulse-close" data-sky="close" aria-label="Close night sky">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="What is up">
+    <div class="pulse-head">
+      <p data-sky="status" role="status" aria-live="polite"></p>
+      <details>
+        <summary data-sky="place"></summary>
+        <form class="sky-placeform" data-sky="placeform">
+          <label class="sr-only" for="sky-city">City or coordinates</label>
+          <input id="sky-city" data-sky="city" list="sky-cities" maxlength="60" autocomplete="off" spellcheck="false" placeholder="City or 41.9, -87.6">
+          <datalist id="sky-cities" data-sky="cities"></datalist>
+          <button type="submit">Set</button>
+        </form>
+        <p class="sky-note">Your place stays on this device. Nothing here uses the internet.</p>
+      </details>
+    </div>
+    <div class="sky-scroll">
+      <h3 class="sky-section">Up at this time</h3>
+      <ul class="pulse-list" data-sky="list"></ul>
+      <h3 class="sky-section">Coming up</h3>
+      <ul class="pulse-list" data-sky="events"></ul>
+    </div>
+  </section>
+  <section class="pulse-panel pulse-info" data-sky="detail" aria-label="Selected" hidden></section>
+  <div class="pulse-panel pulse-caption" data-sky="caption" hidden>
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-sky="line"></p>
+  </div>
+  <footer class="pulse-foot">
+    <div class="sky-time">
+      <p><strong data-sky="stamp"></strong><span data-sky="facing"></span></p>
+      <div class="sky-bar"><div class="sky-track" data-sky="track"></div><input type="range" min="0" step="1" data-sky="time" aria-label="Time of night"></div>
+    </div>
+    <div class="pulse-tools">
+      <button type="button" data-sky="back" hidden>Whole sky</button>
+      <button type="button" data-sky="now">Now</button>
+      <button type="button" data-sky="play" aria-pressed="false">Run the night</button>
+      <button type="button" data-sky="figures" aria-pressed="true">Figures</button>
+      <button type="button" data-sky="tour">Talk me through it</button>
     </div>
   </footer>
 </dialog>

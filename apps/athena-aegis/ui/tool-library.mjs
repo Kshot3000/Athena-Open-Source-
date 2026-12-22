@@ -46,6 +46,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-pulse"
   },
   {
+    "name": "Night sky",
+    "description": "See the stars, planets and Moon above you, with Athena as guide",
+    "target": "nav-sky"
+  },
+  {
     "name": "Document excerpts",
     "description": "Review text and add selected lines to a draft",
     "target": "document-open"

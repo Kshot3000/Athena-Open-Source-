@@ -53,7 +53,7 @@ function cleanMessage(m) {
   const ts = m.ts instanceof Date ? m.ts : new Date(m.ts);
   if (Number.isNaN(ts.getTime())) return null;
   const out = { role: m.role, content: m.content, mode: MODES.has(m.mode) ? m.mode : "athena", ts };
-  if (m.source === "memory" || m.source === "reminder" || m.source === "world" || m.source === "last30" || m.source === "task") out.source = m.source;
+  if (["memory", "reminder", "world", "last30", "sky", "task"].includes(m.source)) out.source = m.source;
   return out;
 }
 
