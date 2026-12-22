@@ -26,6 +26,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-world"
   },
   {
+    "name": "Accessibility",
+    "description": "Bigger text, captions for her voice, high contrast and keyboard shortcuts",
+    "target": "nav-access"
+  },
+  {
     "name": "Privacy",
     "description": "See what she remembers and what went online, delete it, or keep her offline",
     "target": "nav-privacy"

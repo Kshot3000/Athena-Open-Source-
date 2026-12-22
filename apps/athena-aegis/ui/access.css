@@ -1,0 +1,38 @@
+/* ACCESS-1. Loaded last: the high contrast rules must win over every screen. */
+.access-dialog {max-height:calc(100dvh - 24px);overflow:auto;width:min(620px,calc(100vw - 24px))}
+.access-dialog h2:focus {outline:none}
+.access-dialog>p {font-size:14px}
+.access-dialog [hidden] {display:none!important}
+.access-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;min-height:68px;padding:10px 0}
+.access-row strong {display:block;font-size:16px;color:#fff}
+.access-row span {font-size:14px;line-height:1.5;color:#c3d5e0}
+.access-dialog button {min-height:44px;border-radius:12px;border:1px solid #62e5ff45;background:#0e2438;color:#fff;font:600 16px/1.2 inherit;font-family:inherit}
+.access-dialog button:focus-visible {outline:2px solid #62e5ff;outline-offset:2px}
+.access-size {display:flex;align-items:center;gap:8px}
+.access-size button {width:52px}
+.access-size output {min-width:56px;text-align:center;font-size:16px;color:#fff;font-variant-numeric:tabular-nums}
+.access-dialog button[role=switch] {width:76px;border-radius:22px;padding:0;position:relative}
+.access-dialog button[role=switch] i {position:absolute;top:5px;left:5px;width:32px;height:32px;border-radius:50%;background:#a9c0cf;transition:transform .18s}
+.access-dialog button[role=switch][aria-checked=true] {background:linear-gradient(180deg,#f0d9a6,#c5a66b);border-color:#f3e3c0}
+.access-dialog button[role=switch][aria-checked=true] i {transform:translateX(32px);background:#101a26}
+.access-dialog h3 {font-size:17px;color:#f3e3c0;margin:20px 0 6px}
+.access-keys {margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;font-size:14px;line-height:1.5;color:#c3d5e0}
+.access-keys dt {white-space:nowrap;color:#fff}
+.access-keys dd {margin:0}
+.access-caption {position:fixed;inset:auto 0 max(24px,env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:min(900px,calc(100vw - 32px));padding:0;border:0;background:none;overflow:visible;pointer-events:none}
+.access-caption span {display:block;padding:10px 18px;border-radius:10px;background:#000000e0;color:#fff;font-size:22px;line-height:1.4;font-weight:500;text-align:center;overflow-wrap:anywhere}
+@media (max-width:600px) {.access-caption span {font-size:18px} .access-keys {grid-template-columns:minmax(0,1fr);gap:2px} .access-keys dd {margin-bottom:8px}}
+@media (forced-colors:active) {.access-dialog button[role=switch] i {background:ButtonText}}
+
+/* High contrast: white words, solid panels, clear edges. Colour that carries
+   meaning on a chart, a board or the globe is left alone. */
+:root[data-contrast=more] {--muted:#fff;--text:#fff;--line:#fff}
+:root[data-contrast=more] body :is(p,small,span,li,dt,dd,label,legend,summary,h1,h2,h3,h4,strong,b,em,time,code,td,th,output,figcaption,input,textarea,select,button,a):not(svg *,.studio-slide *,.studio-page *,.oly-glyph,:disabled) {color:#fff!important;text-shadow:none}
+:root[data-contrast=more] body :is(button,input,textarea,select) {border-color:#fff}
+:root[data-contrast=more] body button:not(.oly-orb,.menu-backdrop,[role=switch]):not(:disabled) {background:#06101d}
+:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]) {background:#ffe08a!important;color:#000!important}
+:root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true]) :is(span,small,strong,b) {color:#000!important}
+:root[data-contrast=more] body button:disabled {opacity:1;color:#c9c9c9!important;border-style:dashed}
+:root[data-contrast=more] body :is(dialog:not(.pulse,.world),.pulse-panel,.oly-panel,.workspace-menu,.message,.now-card) {background:#040a13;border-color:#fff}
+:root[data-contrast=more] body :focus-visible {outline:3px solid #ffe08a!important;outline-offset:2px}
+:root[data-contrast=more] body ::placeholder {color:#e6e6e6;opacity:1}

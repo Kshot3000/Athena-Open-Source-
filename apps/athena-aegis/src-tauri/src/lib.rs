@@ -2574,6 +2574,13 @@ async fn pc_choose_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc
     }
 }
 
+/// ACCESS-1: the webview's own zoom. Every screen lays itself out again, as
+/// in a smaller window. Android has no such zoom and follows its own setting.
+#[tauri::command]
+fn set_text_size(window: tauri::WebviewWindow, percent: u32) -> Result<(), String> {
+    window.set_zoom(f64::from(percent.clamp(100, 200)) / 100.0).map_err(|_| "This device would not change the text size.".into())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let context = tauri::generate_context!();
@@ -2626,6 +2633,7 @@ pub fn run() {
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
+            set_text_size,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
