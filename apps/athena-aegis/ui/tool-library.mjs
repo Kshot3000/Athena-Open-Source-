@@ -71,6 +71,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-studio"
   },
   {
+    "name": "Meeting notes",
+    "description": "Write down what is said, with decisions and things to do",
+    "target": "nav-meeting"
+  },
+  {
     "name": "Lessons",
     "description": "Learn a subject one step at a time, with questions that come back so it stays",
     "target": "nav-lessons"

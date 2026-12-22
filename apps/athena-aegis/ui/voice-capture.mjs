@@ -93,6 +93,7 @@ export function utteranceCollector({ endless = false, minSpeechMs = MIN_SPEECH_M
 export function createEar(on, {
   request = constraints => navigator.mediaDevices.getUserMedia(constraints),
   makeContext = () => new AudioContext({ sampleRate: HEAR_RATE }),
+  button = "Talk",
 } = {}) {
   let turn = 0, stream = null, context = null, active = false, level = 0, mode = null, push = null, blocks = [];
 
@@ -159,8 +160,8 @@ export function createEar(on, {
     } catch (error) {
       if (mine !== turn) return;
       close();
-      on.failed(error?.name === "NotAllowedError" ? "Athena isn't allowed to use the microphone. Allow it in your device's privacy settings, then press Talk again."
-        : error?.name === "NotFoundError" ? "No microphone was found. Connect one, then press Talk again."
+      on.failed(error?.name === "NotAllowedError" ? `Athena isn't allowed to use the microphone. Allow it in your device's privacy settings, then press ${button} again.`
+        : error?.name === "NotFoundError" ? `No microphone was found. Connect one, then press ${button} again.`
           : "The microphone could not be opened.");
     }
   }
