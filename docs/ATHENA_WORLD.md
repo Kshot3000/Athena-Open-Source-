@@ -773,6 +773,37 @@ storesearch carries no release date, Chocolatey answered HTTP
 answered with a documentation stub, Mastodon's public search
 reset the connection, Jikan timed out, and AniList answered
 HTTP 400.
+The thirty-fourth live collector also exists
+(RESEARCH-COLLECT-GOOGLENEWS-1, `python -m athena
+research-collect googlenews <query>`): Google News RSS via the
+keyless `news.google.com/rss/search` feed, one request per
+collect (verified live on 2026-12-22: HTTP 200 keyless in
+~0.5 seconds, the query honoured — 100 items for a test query
+and 0 for a no-match query — with an exact `pubDate` on every
+item); the feed offers no trusted date window for this
+contract, so no server window is claimed: the URL carries
+only the query and the fixed locale, and the exact window is
+re-checked client-side against each item's `pubDate`, with
+the in-window items sorted newest-first client-side; an item
+whose `pubDate` is missing or unparseable is skipped, because
+it cannot be windowed honestly; the item title is the feed's
+title, the item text is its description's snippet with the
+HTML stripped and entities unescaped (honestly empty when an
+item carries none), the item URL is the feed's own
+`news.google.com/rss/articles/` link (an item whose link is
+any other host is skipped, because it has no honest link),
+and engagement is honestly 0 because the feed returns no
+engagement metric. Probed and dropped first for this slot
+(live, 2026-12-22): Lobsters' search answered HTTP 404,
+Bitbucket and RubyGems reset the connection, data.gov
+answered HTTP 404, CourtListener answered HTTP 401 (auth
+required), dev.to answered HTTP 403, the UK National
+Archives answered HTTP 500, Jisc answered HTTP 403,
+Figshare's search is POST-only (HTTP 404 on GET), OSF's `q`
+was ignored (a no-match query returned three unrelated
+preprints), PubMed's `pubdate` is month-precision, TVMaze's
+`premiered` is a premiere date not recency, and Packagist's
+search carries no date field.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for

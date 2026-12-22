@@ -526,6 +526,10 @@ __all__ = [
     "mixcloud_search_url",
     "parse_mixcloud_items",
     "collect_mixcloud",
+    "GN_SOURCE",
+    "googlenews_search_url",
+    "parse_googlenews_items",
+    "collect_googlenews",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -5847,10 +5851,154 @@ def collect_mixcloud(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-GOOGLENEWS-1: thirty-fourth keyless collector ---
+#
+# Google News RSS search (news.google.com/rss/search) needs no key
+# and no account. Probed and dropped first for this slot (live,
+# 2026-12-22): Lobsters' search answered HTTP 404, Bitbucket and
+# RubyGems reset the connection, data.gov answered HTTP 404,
+# CourtListener answered HTTP 401 (auth required), dev.to answered
+# HTTP 403, the UK National Archives answered HTTP 500, Jisc
+# answered HTTP 403, Figshare's search is POST-only (HTTP 404 on
+# GET), OSF's ``q`` was ignored (a no-match query returned three
+# unrelated preprints), PubMed's ``pubdate`` is month-precision,
+# TVMaze's ``premiered`` is a premiere date not recency, and
+# Packagist's search carries no date field. Google News answered
+# HTTP 200 keyless in ~0.5 seconds with the query honoured (100
+# items for a test query, 0 for a no-match query) and an exact
+# ``pubDate`` on every item. The feed offers no trusted date
+# window for this contract, so no server window is claimed: the
+# URL carries only the query and the fixed locale, and
+# ``collect_googlenews`` re-checks the exact ``days`` days up to
+# ``reference`` (inclusive) client-side on each item's
+# ``pubDate`` and sorts newest-first client-side.
+
+GN_SOURCE = "Google News"
+_GN_RSS = "https://news.google.com/rss/search"
+_GN_LIMIT_MAX = 50
+_GN_LINK_PREFIX = "https://news.google.com/rss/articles/"
+
+
+def googlenews_search_url(query: str, days: int = 30,
+                          reference: date | None = None,
+                          limit: int = 50) -> str:
+    """The Google News RSS URL for ``query``. The feed offers no
+    date-window parameter this collector can trust, so the URL
+    carries only the query text and the fixed locale;
+    ``collect_googlenews`` re-checks the exact ``days`` days up
+    to ``reference`` (inclusive) client-side on each item's
+    ``pubDate`` and sorts newest-first client-side. ``limit``
+    is the client-side take after that sort, not a page size
+    (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GN_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GN_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "hl": "en-US",
+        "gl": "US",
+        "ceid": "US:en",
+    })
+    return f"{_GN_RSS}?{params}"
+
+
+def parse_googlenews_items(text: str) -> list:
+    """Google News RSS text -> research item dicts. Raises
+    ValueError on a response that is not a well-formed RSS feed
+    with a channel — a collector must fail loud, never brief a
+    guessed parse."""
+    try:
+        root = ET.fromstring(text)
+    except ET.ParseError as e:
+        raise ValueError(f"Google News response is not XML: {e}") from None
+    if root.tag != "rss":
+        raise ValueError("Google News response is not an RSS feed")
+    channel = root.find("channel")
+    if channel is None:
+        raise ValueError("Google News response holds no channel")
+    from email.utils import parsedate_to_datetime
+    items = []
+    for node in channel.findall("item"):
+        title = " ".join(str(node.findtext("title") or "").split())
+        if not title:
+            continue  # no title: no story, no honest link
+        link = node.findtext("link") or ""
+        link = " ".join(str(link).split())
+        if not link.startswith(_GN_LINK_PREFIX):
+            continue  # not the feed's own article link: no honest link
+        raw = node.findtext("pubDate") or ""
+        stamp = None
+        try:
+            moment = parsedate_to_datetime(raw.strip())
+        except (TypeError, ValueError):
+            moment = None
+        if moment is not None:
+            stamp = moment.date()
+        if stamp is None:
+            continue  # missing/unparseable date: cannot window honestly
+        desc_node = node.find("description")
+        # The snippet rides inside an <a> child, so findtext (text
+        # before the first child) would return nothing; itertext
+        # gathers every text node. Live feeds escape that markup
+        # as text instead, so strip any remaining tags and
+        # unescape entities afterwards — both forms then clean
+        # the same way.
+        desc = "".join(desc_node.itertext()) if desc_node is not None else ""
+        desc = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", desc)).split())
+        items.append({
+            "source": GN_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": desc,
+            "url": link,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_googlenews(query: str, days: int = 30,
+                       reference: date | None = None,
+                       limit: int = 50,
+                       fetcher=None) -> list:
+    """Collect Google News items for ``query``: the feed returns
+    one RSS page, ``collect_googlenews`` re-checks the exact
+    ``days`` days up to ``reference`` (inclusive) on each item's
+    ``pubDate`` date, sorts newest-first client-side and caps at
+    ``limit``. ``fetcher`` is injectable for tests; the default
+    fetcher is the only code path in this module that touches
+    the network, and this collector makes exactly one request
+    per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GN_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GN_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = googlenews_search_url(query, days=days,
+                                reference=reference,
+                                limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Google News fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_googlenews_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty-three separate runs. ``collect_all`` runs each collector
+# not thirty-four separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -5873,7 +6021,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
-            "wordpress", "mixcloud")
+            "wordpress", "mixcloud", "googlenews")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -5909,6 +6057,7 @@ _COLLECTORS = {
     "govuk": (GOV_SOURCE, collect_govuk),
     "wordpress": (WPP_SOURCE, collect_wordpress),
     "mixcloud": (MX_SOURCE, collect_mixcloud),
+    "googlenews": (GN_SOURCE, collect_googlenews),
 }
 
 
