@@ -8,6 +8,7 @@ import {
 export function createMemoryShare({ root, native, invoke, listen, notes, receive, screen, notify, storage = deviceStorage() }) {
   const $ = id => root.querySelector("#" + id);
   const list = $("share-devices"), codeBox = $("share-code"), join = $("share-join"), line = $("share-status");
+  const rows = new Map();
   let forgotten = loadForgotten(storage);
   let known = notes();
   let status = { devices: [], code: null, problem: null };
@@ -29,22 +30,31 @@ export function createMemoryShare({ root, native, invoke, listen, notes, receive
     ticking = setTimeout(render, 1000);
   }
 
+  function addRow({ id, name: called }) {
+    const [li, text, name, when, remove] = ["li", "span", "span", "small", "button"].map(tag => document.createElement(tag));
+    remove.type = "button"; remove.textContent = "Remove";
+    remove.addEventListener("click", () => run(
+      () => invoke("memory_share_remove", { id }),
+      `Stopped sharing with ${called}. Notes already on it stay there until you forget them there.`));
+    text.append(name, when); li.append(text, remove); list.append(li);
+    const row = { li, name, when, remove };
+    rows.set(id, row);
+    return row;
+  }
+
   function render() {
     renderCode();
     list.hidden = !connected();
-    list.replaceChildren(...status.devices.map(device => {
-      const li = document.createElement("li"), text = document.createElement("span"), when = document.createElement("small");
-      when.textContent = deviceLine(device);
-      text.append(device.name, when);
-      const remove = document.createElement("button");
-      remove.type = "button"; remove.textContent = "Remove"; remove.disabled = busy;
-      remove.setAttribute("aria-label", "Stop sharing with " + device.name);
-      remove.addEventListener("click", () => run(
-        () => invoke("memory_share_remove", { id: device.id }),
-        `Stopped sharing with ${device.name}. Notes already on it stay there until you forget them there.`));
-      li.append(text, remove);
-      return li;
-    }));
+    // Rows stay in place while their words change, so a press or the
+    // keyboard focus on Remove is never lost to a share going on.
+    for (const [id, row] of rows) if (!status.devices.some(d => d.id === id)) { row.li.remove(); rows.delete(id); }
+    for (const device of status.devices) {
+      const row = rows.get(device.id) ?? addRow(device);
+      row.name.textContent = device.name;
+      row.when.textContent = deviceLine(device);
+      row.remove.setAttribute("aria-label", "Stop sharing with " + device.name);
+      row.remove.disabled = busy;
+    }
     const usable = native();
     for (const id of ["share-show-code", "share-enter-code", "share-now", "share-connect", "share-hide-code"]) $(id).disabled = busy || !usable;
     $("share-show-code").hidden = !!status.code;
