@@ -252,6 +252,31 @@ export function frameDue(now, last, fps) {
   return now - last >= 1000 / fps - 0.5;
 }
 
+// RELIABLE-1: a PC without a graphics chip draws on the same processor
+// that runs Qwen, and full-rate drawing cut her answers from 5 tokens a
+// second to under 1. When frames keep arriving late while she is
+// answering, everything is drawn SLOW_FPS times a second until she is done.
+export const SLOW_FPS = 8;
+export function createPace() {
+  let last = -Infinity, late = 0, strained = false;
+  return {
+    get strained() { return strained; },
+    /** Whether to draw at `now`. `fps` is the normal cap, 0 for none. */
+    due(now, fps, busy) {
+      const slow = busy && strained;
+      if (!frameDue(now, last, slow ? SLOW_FPS : fps)) return false;
+      const gap = now - last;
+      last = now;
+      // A pause or a hidden window is not a slow machine.
+      if (busy && !slow && gap < 1000) {
+        late = Math.max(0, late + (gap > 1.5 * 1000 / (fps || 60) ? 1 : -1));
+        if (late >= 12) strained = true;
+      }
+      return true;
+    },
+  };
+}
+
 // Start the living layer over `img`. Returns a stop() function, or
 // null when the layer cannot run (the still figure stays).
 export function startLivingGoddess(img, stage, { reducedMotion, seed = 20261208, voiceSource = stage } = {}) {
