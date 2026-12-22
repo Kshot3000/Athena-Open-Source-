@@ -241,6 +241,9 @@ async function coreStates(label, options, phone) {
   await say("Ask the National Weather Service about Chicago and tell me how to dress.");
   await reaches("thinking");
   assert.equal(await page.isVisible("#cancel-chat"), true);
+  assert.deepEqual(await page.evaluate(() => window.__ring), ["true", "0.5", "Reading everything so far, 50%"]);
+  // In a normal window no control under the filters is cut off.
+  if (await page.evaluate(() => innerWidth > 820)) assert.equal(await page.evaluate(() => { const box = document.querySelector(".oly-controls"); return box.scrollHeight - box.clientHeight; }), 0);
   await shot("thinking");
   await page.evaluate(() => rig.release("reply"));
   await reaches("aegis");
