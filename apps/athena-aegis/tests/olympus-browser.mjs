@@ -98,13 +98,19 @@ async function constellation(label, options, phone) {
   }
   // A view is flown into through its orb and back out again, and nothing is left behind.
   // A PC that cannot keep up opens it at once instead, and says so on the page.
-  const flights = () => page.evaluate(() => ["#solar", "#oly-stage"].map(id => document.querySelector(id).getAnimations().length > 0 || document.querySelector("#olympus").dataset.strained === "true"));
+  // Each flight is noted as it starts: on a busy PC it can be over before the test looks.
+  await page.evaluate(() => {
+    window.flights = [];
+    new MutationObserver(() => window.flights.push(["#solar", "#oly-stage"].map(id => document.querySelector(id).getAnimations().length > 0 || document.querySelector("#olympus").dataset.strained === "true")))
+      .observe(document.querySelector("#solar"), { attributes: true, attributeFilter: ["open"] });
+  });
+  const flights = async count => { await page.waitForFunction(n => window.flights.length >= n, count); return page.evaluate(() => window.flights); };
   await page.click("#mobile-menu");
   await page.click("#nav-solar");
-  assert.deepEqual(await flights(), [true, true], "opening a view is a flight");
+  assert.deepEqual(await flights(1), [[true, true]], "opening a view is a flight");
   await page.waitForFunction(() => !document.querySelector(".flying"));
   await page.click("#solar [data-solar=close]");
-  assert.deepEqual(await flights(), [true, true], "so is coming back");
+  assert.deepEqual(await flights(2), [[true, true], [true, true]], "so is coming back");
   await page.waitForFunction(() => !document.querySelector(".flying,.leaving"));
   assert.deepEqual(await page.evaluate(() => [document.querySelector("#solar").getAnimations().length, getComputedStyle(document.querySelector("#oly-stage")).transform]), [0, "none"]);
   assert.equal(await page.isVisible("#solar"), false);
