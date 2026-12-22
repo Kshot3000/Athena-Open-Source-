@@ -168,6 +168,7 @@
       <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
       <button type="button" id="nav-sites" class="sidebar-link" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span> Websites</button>
       <button type="button" id="nav-workshop" class="sidebar-link" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span> Workshop</button>
+      <button type="button" id="nav-links" class="sidebar-link" aria-haspopup="dialog" aria-controls="links"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-links.svg)" aria-hidden="true"></span> Connections</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
@@ -316,6 +317,24 @@
     <ol class="jobs-list" data-shop="list"></ol>
   </section>
   <div class="jobs-body" data-shop="body" tabindex="-1" role="region" aria-label="This one"></div>
+</dialog>
+<dialog id="links" class="pulse jobs" aria-labelledby="links-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-links="back" aria-label="Back to all connections">‹</button>
+    <h2 id="links-title">Connections</h2>
+    <form class="pulse-form" data-links="form">
+      <label class="sr-only" for="links-topic">Paste an address, a command or a settings block</label>
+      <input id="links-topic" data-links="topic" maxlength="20000" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Paste an address, a command or its settings">
+      <button type="submit">Add</button>
+    </form>
+    <button type="button" class="pulse-close" data-links="close" aria-label="Close connections">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Your connections">
+    <p data-links="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-links="list"></ol>
+    <p class="sites-forget"><button type="button" data-links="new">Add another</button></p>
+  </section>
+  <div class="jobs-body" data-links="body" tabindex="-1" role="region" aria-label="This connection"></div>
 </dialog>
 <dialog id="sites" class="pulse jobs" aria-labelledby="sites-title">
   <header class="pulse-bar">

@@ -155,7 +155,7 @@ pub fn online_clear() -> Result<Online, String> { let mut journal = journal(); j
 pub fn stay_offline(offline: bool, downloads: State<'_, crate::packs::Downloads>) -> Result<Online, String> {
     let mut journal = journal();
     let done = journal.set_offline(offline);
-    if journal.offline { crate::packs::pack_pause(downloads); }
+    if journal.offline { crate::packs::pack_pause(downloads); crate::mcp::hang_up_all(); }
     done.map(|()| online(&journal))
 }
 

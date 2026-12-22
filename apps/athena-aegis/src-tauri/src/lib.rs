@@ -56,6 +56,8 @@ mod speech_lexicon;
 mod meaning;
 mod vision;
 mod workshop;
+mod mcp;
+mod mcp_sign_in;
 mod speech_in;
 mod speech_out;
 mod reminder_notice;
@@ -2653,6 +2655,8 @@ pub fn run() {
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             meaning::athena_meaning_status, meaning::athena_meaning,
             made_file::save_made_file,
+            mcp::connection_list, mcp::connection_add, mcp::connection_remove, mcp::connection_tools, mcp::connection_call,
+            mcp::connection_sign_in, mcp::connection_sign_out, mcp::connection_stop,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,

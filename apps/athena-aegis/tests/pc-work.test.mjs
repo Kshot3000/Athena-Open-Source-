@@ -108,7 +108,9 @@ test("the app offers this on Windows only, and the file code cannot delete", asy
   assert.doesNotMatch(files, /remove_dir_all|Command::new/);
   // The one remove_file finishes a non-Windows rename, after the link exists.
   assert.equal(files.match(/remove_file/g).length, 1);
-  assert.equal(open.match(/Command::new/g).length, 1);
+  // One starts what the owner chose; the other shows a web address (CONNECT-1).
+  assert.equal(open.match(/Command::new/g).length, 2);
+  assert.match(open, /\["https", "http"\]\.contains\(&url\.scheme\(\)\)[^\n]+\n[^\n]+\n\s+\{ std::process::Command::new\("xdg-open"\)/);
   assert.doesNotMatch(open, /cmd\.exe|"-Command", (?!list)/);
   await assert.rejects(agentInvoke("pc_allow", {}), /Not an agent tool/, "the model cannot reach the folder question");
 });

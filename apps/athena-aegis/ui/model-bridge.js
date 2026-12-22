@@ -601,6 +601,9 @@ export function nowFeed(kind, query, latitude, longitude) {
   return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
 }
 /** The website window (SITE-USE-1): open, look, one act, show, close. */
+/** CONNECT-1: one command of the connections (src-tauri/src/mcp.rs). */
+export const connectionCall = (command, args = {}) => ["list", "add", "remove", "tools", "call", "sign_in", "sign_out", "stop"].includes(command)
+  ? nativeCall(`connection_${command}`, args) : Promise.reject(new Error("Unknown connection command."));
 export const siteCall = (command, args = {}) => ["open", "look", "act", "show", "close"].includes(command)
   ? nativeCall(`site_${command}`, args) : Promise.reject(new Error("Not a website step"));
 /** PRIVACY-1: the native list of what went online, and the off switch. */

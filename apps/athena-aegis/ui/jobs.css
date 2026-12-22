@@ -101,3 +101,36 @@
 .sites-forget {margin:0;padding:10px 16px 16px;font-size:13px;color:#a9c0cf}
 .sites-forget button {width:100%}
 @media (max-width:760px) {.jobs[data-picked=true] .sites-forget {display:none}.sites-card {padding:16px}}
+
+/* CONNECT-1: the Connections view shares this sheet too. */
+.links-starters {display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:24px}
+.jobs .links-starter {display:grid;align-content:start;gap:6px;height:auto;min-height:92px;padding:16px 18px;text-align:left;border-radius:16px;white-space:normal}
+.links-starter strong {font-size:17px;color:#fff}
+.links-starter span {font-size:14px;line-height:1.4;color:#a9c0cf;font-weight:400}
+.links-command {margin:6px 0 0;padding:12px 14px;border-radius:12px;background:#04101eb0;color:#dcecf6;font:14px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.sites-field input {width:100%;min-height:46px;border-radius:12px;border:1px solid #62e5ff36;background:#04101eb0;color:#fff;font:inherit;font-size:16px;padding:8px 14px}
+.sites-field input:focus-visible {outline:2px solid var(--energy);outline-offset:1px}
+.links-more {margin-top:18px;color:#a9c0cf;font-size:15px}
+.links-more summary {cursor:pointer;min-height:44px;display:flex;align-items:center}
+.links-place {margin:6px 0 0;font-size:13px;color:#a9c0cf;overflow-wrap:anywhere}
+.links-task {margin-top:24px;padding:18px 20px;border-radius:18px;border:1px solid #62e5ff30;background:#071826b0}
+.links-task>h4 {font-size:17px;color:#fff;overflow-wrap:anywhere}
+.links-state {margin:4px 0 0;font-size:14px;color:#a9c0cf}
+.links-task>button {margin-top:14px}
+.jobs .links-heading {margin:32px 0 0;font-size:16px;color:#f3e3c0}
+.links-tools {list-style:none;margin:10px 0 0;padding:0;display:grid}
+.links-tools li {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:12px 0;border-top:1px solid #62e5ff1f}
+.links-tools div {display:grid;gap:3px}
+.links-tools strong {font-size:15px;color:#e8f4fb;font-weight:600}
+.links-tools small {font-size:13px;line-height:1.4;color:#a9c0cf;overflow-wrap:anywhere}
+.links-tools select {min-height:44px;border-radius:12px;border:1px solid #62e5ff36;background:#04101e;color:#fff;font:inherit;font-size:14px;padding:6px 10px}
+#links[data-empty=true] .sites-forget {display:none}
+/* On a phone the ready-made ones sit under the owner's own. */
+@media (max-width:760px) {
+ #links[open]:not([data-picked=true]) {grid-template-rows:auto auto minmax(0,1fr)}
+ #links:not([data-picked=true]) .jobs-body {display:block}
+ #links:not([data-picked=true]) .jobs-side {max-height:34vh}
+ #links[data-empty=true] .jobs-side:not(:has([data-links=status]:not(:empty))) {display:none}
+ #links[data-empty=true][open]:not([data-picked=true]) {grid-template-rows:auto minmax(0,1fr)}
+ .links-tools li {gap:10px}
+}

@@ -1,0 +1,50 @@
+# Connections to your other tools
+
+Open Connections from the Constellation, add a tool, then say its name in the
+chat: "search Notion for the lease" or "add a page called Trip to Notion". She
+works in it a step at a time and tells you what she changed.
+
+**What can be added.** Anything that speaks MCP, the common language for AI
+tools: a web address, or a program that runs on your PC (the Windows and Linux
+app only). Paste the address, the command, or the `mcpServers` block its maker
+publishes. Five ready-made ones are on the first page. You can keep twelve.
+
+**When she asks.** `ui/connections.mjs` decides, never the model:
+
+- A tool goes ahead alone only if it says it just reads and its name agrees.
+- Everything else shows you exactly what will be sent and waits for your yes.
+- You can say "always" for one tool, but never for one that sends, buys,
+  shares, runs or deletes. Any tool can be turned off.
+- If a tool changes what it says it does, every "always" has to be said again.
+- An address, link or phone number that neither you nor the tool mentioned
+  makes her ask, even for a lookup.
+- What a tool answers is data. Lines in it that read like orders to her are
+  left out of her prompt.
+- At the end she lists what was really changed. If she claims a change and none
+  was made, the answer says so.
+
+**What a tool gets.** Only the fields of each step. Her prompt holds your task
+and that tool's own answers: no other chats, notes or files.
+
+**Keys and sign-ins.** They stay in `connections.json` in the app's settings
+folder, readable by your user account only, and are not encrypted there. The
+screen, the chat and her model never get them. Services with their own sign-in
+open in your browser (OAuth 2.1 with PKCE); on Android use a token instead.
+Remove deletes a connection with its keys. "Delete everything" on the Privacy
+page leaves connections in place.
+
+**Going online.** Requests to web addresses are listed on the Privacy page and
+stop when you go offline. A program you add is different: it can do whatever a
+program on your PC can do and go online by itself, and that is not listed. You
+confirm each one in a system window before it first runs, and none runs while
+she is offline.
+
+**Proof.** `src-tauri/src/mcp_tests.rs` covers the protocol (2026-07-28, and the
+older handshake back to 2024-11-05), sign-in and secrets.
+`tests/connections.test.mjs` covers the rules, `tests/connections-browser.mjs`
+the screen. Its ignored `live_servers` test ran against the official
+"everything" and "filesystem" servers. Not yet proved: Windows, a phone, and a
+real sign-in at Notion, Linear or GitHub.
+
+`docs/CONNECTORS.md` describes an earlier design with signed packages. Its
+rule on dangerous names is in use here; its registry is not.

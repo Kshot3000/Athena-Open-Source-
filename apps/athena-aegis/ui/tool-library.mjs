@@ -26,6 +26,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-workshop"
   },
   {
+    "name": "Connections",
+    "description": "Link her to your other tools through MCP and she works in them, with your yes before changes",
+    "target": "nav-links"
+  },
+  {
     "name": "World",
     "description": "See live events on the globe and hear a briefing",
     "target": "nav-world"

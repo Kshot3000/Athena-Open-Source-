@@ -5,7 +5,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative } from "./model-bridge.js";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
@@ -83,6 +83,9 @@ import { WORKSHOP_STORAGE_KEY, decodeWorkshop, encodeWorkshop, kindOfBlock, pars
 import { createTester } from "./workshop-sandbox.mjs";
 import { createWorkshop, workshopReply } from "./workshop-runner.mjs";
 import { createWorkshopView } from "./workshop-view.mjs";
+import { CONNECT_STORAGE_KEY, decodeChoices, encodeChoices, parseConnectionRequest } from "./connections.mjs";
+import { connectionReply, createConnectionRunner } from "./connection-runner.mjs";
+import { createConnectionsView } from "./connections-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
@@ -483,6 +486,10 @@ function renderMessages(){
     if(m.source==="job"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Long job · on this device";heading.append(tag);
+    }
+    if(m.source==="connection"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent=m.connection?`Connection · ${m.connection}`:"Connections";heading.append(tag);
     }
     if(m.source==="workshop"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -2235,6 +2242,37 @@ function handleWorkshopRequest(request,content,t,options={}){
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
   return true;
 }
+// CONNECT-1: other tools through MCP. The programs, addresses and keys stay on
+// the native side; what may happen without a yes is settled in connections.mjs.
+let linkChoices={};try{linkChoices=decodeChoices(deviceStorage()?.getItem(CONNECT_STORAGE_KEY));}catch{}
+const linkRunner=createConnectionRunner({
+  idle:jobHost.idle,waiting:jobHost.waiting,ask:(prompt,level)=>jobHost.ask(prompt,level),cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,room:jobHost.room,id:identity,
+  native:(what,args)=>connectionCall(what,args),today:()=>new Intl.DateTimeFormat("en",{dateStyle:"full"}).format(new Date())+`, ${new Date().toLocaleDateString("sv")}`,
+  choices:()=>linkChoices,keepChoices:next=>{linkChoices=next;try{deviceStorage()?.setItem(CONNECT_STORAGE_KEY,encodeChoices(next));}catch{info("This device would not save that choice. It lasts until the app closes.");}},
+  changed:()=>{linksView.render();olympus.sync();},needs:task=>{linksView.open(task.connection);},
+  finished:async task=>{
+    while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+    const t=current();if(!t)return;
+    const name=linkRunner.find(task.connection)?.name??"that connection",message={role:"assistant",content:connectionReply(task,name),mode:"athena",ts:new Date(),source:"connection",connection:name};
+    t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(task.task);
+    persistConversations();renderAll();scrollToLatest();
+    if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  },
+});
+const linksView=createConnectionsView($("links"),{runner:()=>linkRunner,available:nativeAvailable,programs:()=>platform!=="android",ready:()=>state.model.state==="ready"});
+$("nav-links").addEventListener("click",()=>{closeMenu();linksView.open();});
+if(nativeAvailable())void linkRunner.refresh().catch(()=>{});
+function handleConnectionRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  const refused=request.action==="open"?"":linkRunner.start(request.connection,request.task);
+  if(request.action==="open")linksView.open();
+  const name=linkRunner.find(request.connection)?.name,message={role:"assistant",content:refused||(name?`I am on it in ${name}. I will ask before I change anything there.`:"Your connections are open."),mode:"athena",ts:new Date(),source:"connection",connection:name};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  return true;
+}
 $("nav-sites").hidden=platform==="android";
 $("nav-sites").addEventListener("click",()=>{closeMenu();sitesView.open();});
 function handleSiteRequest(request,content,t,options={}){
@@ -2848,6 +2886,8 @@ async function sendMessage(options={}){
   // A report on an attached document is written from it, not from the web.
   const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
+  const linkRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?parseConnectionRequest(content,linkRunner.connections):null;
+  if(linkRequest&&(linkRequest.action==="open"||state.model.state==="ready")){const lt=current();if(lt&&handleConnectionRequest(linkRequest,content,lt,options))return;}
   const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(content):null;
   if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
   const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(asked):null;
