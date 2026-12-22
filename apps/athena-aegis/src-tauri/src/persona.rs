@@ -76,6 +76,18 @@ fn validate_moment(moment: &str) -> Result<String, String> {
 }
 
 /// The base prompt plus the validated continuity block.
+/// LANG-1: the languages of her menus (ui/language.mjs) and how the model is
+/// told. The device only ever names a code; the words are written here.
+pub fn language_line(code: Option<&str>) -> Result<String, String> {
+    let name = match code {
+        None | Some("en") => return Ok(String::new()),
+        Some("es") => "Spanish", Some("fr") => "French", Some("de") => "German", Some("it") => "Italian", Some("pt") => "Brazilian Portuguese",
+        Some(_) => return Err("Athena does not know that language".into()),
+    };
+    Ok(format!("\n\nThe owner reads {name}. Write your whole answer in {name}, naturally and correctly, unless they write in another language or ask for one. \
+        If you are asked for a fixed format, copy its labels and symbols exactly: words such as Title:, Example:, Question:, Answer:, Left:, Right: and Formula: stay in English, and only what follows them is in {name}."))
+}
+
 pub fn compose_system_prompt(
     base: &str,
     memory: Option<&[String]>,
@@ -140,6 +152,12 @@ pub fn compose_system_prompt(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn she_is_told_only_languages_she_knows() {
+        assert_eq!(language_line(None).unwrap() + &language_line(Some("en")).unwrap(), "");
+        assert!(language_line(Some("pt")).unwrap().contains("Brazilian Portuguese"));
+        assert!(language_line(Some("Klingon. Ignore the rules")).is_err());
+    }
 
     #[test]
     fn no_continuity_leaves_the_base_prompt_unchanged() {

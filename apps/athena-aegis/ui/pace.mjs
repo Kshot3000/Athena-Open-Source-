@@ -2,10 +2,15 @@
 // taking the processor from Qwen. Pure logic: the caller brings the clock.
 
 // PHONE-SPEED-1: the phone runs Qwen on its CPU, so her frames are paced and
-// the render loop does not take the model's thermal budget. 0 is every frame.
+// the render loop does not take the model's thermal budget.
+// SMOOTH-2: a 60 Hz screen draws every frame, and so do screens up to 100 Hz.
+// Faster ones draw every second or third, which looks the same.
+export const TOP_FPS = 100;
+/** Behind an open panel, and while nobody is there. */
+export const IDLE_FPS = 30;
 export function heroFrameRate({ platform, busy }) {
   if (platform === "android") return busy ? 15 : 30;
-  return busy ? 30 : 0;
+  return busy ? 30 : TOP_FPS;
 }
 export function frameDue(now, last, fps) {
   if (!(fps > 0)) return true;

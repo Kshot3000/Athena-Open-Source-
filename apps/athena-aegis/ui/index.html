@@ -36,18 +36,21 @@
 <link rel="stylesheet" href="./water.css">
 <link rel="stylesheet" href="./physics.css">
 <link rel="stylesheet" href="./wiki.css">
+<link rel="stylesheet" href="./map.css">
 <link rel="stylesheet" href="./room.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./meeting.css">
 <link rel="stylesheet" href="./translate.css">
 <link rel="stylesheet" href="./calendar.css">
+<link rel="stylesheet" href="./mail.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./first-run.css">
 <link rel="stylesheet" href="./privacy.css">
 <link rel="stylesheet" href="./locked-backup.css">
 <link rel="stylesheet" href="./profiles.css">
+<link rel="stylesheet" href="./language.css">
 <link rel="stylesheet" href="./panels.css">
 <link rel="stylesheet" href="./olympus.css">
 <link rel="stylesheet" href="./access.css">
@@ -194,9 +197,11 @@
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-calendar" class="sidebar-link" aria-haspopup="dialog" aria-controls="calendar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span> Calendar</button>
+      <button type="button" id="nav-mail" class="sidebar-link" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span> Email</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
       <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
       <button type="button" id="nav-wiki" class="sidebar-link" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span> Wikipedia</button>
+      <button type="button" id="nav-map" class="sidebar-link" aria-haspopup="dialog" aria-controls="map"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span> Maps</button>
       <button type="button" id="nav-translate" class="sidebar-link" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span> Translator</button>
       <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
@@ -223,6 +228,7 @@
       <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span> License</button>
       <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
       <button type="button" id="nav-privacy" class="sidebar-link" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span> Privacy <small id="privacy-state"></small></button>
+      <button type="button" id="nav-language" class="sidebar-link" aria-haspopup="dialog" aria-controls="language"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-language.svg)" aria-hidden="true"></span> Language</button>
       <button type="button" id="nav-profiles" class="sidebar-link" aria-haspopup="dialog" aria-controls="profiles"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-profiles.svg)" aria-hidden="true"></span> Profiles <small id="profile-name"></small></button>
       <button type="button" id="nav-backup" class="sidebar-link" aria-haspopup="dialog" aria-controls="backup"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span> Backup</button>
       <button type="button" id="nav-access" class="sidebar-link" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-access.svg)" aria-hidden="true"></span> Accessibility</button>
@@ -592,6 +598,49 @@
   <footer class="pulse-foot" data-studio="foot" hidden><div class="pulse-tools" data-studio="tools"></div></footer>
 </dialog>
 
+<dialog id="map" class="pulse streets" data-stage="get" aria-labelledby="map-title">
+  <div class="streets-canvas" data-map="canvas"></div>
+  <header class="pulse-bar">
+    <h2 id="map-title" tabindex="-1" autofocus>Maps</h2>
+    <form class="pulse-form" data-map="form" hidden>
+      <label class="sr-only" for="map-field">Place to find</label>
+      <input id="map-field" data-map="field" maxlength="120" autocomplete="off" enterkeyhint="search" placeholder="A name, a street, or coffee">
+      <button type="submit">Find</button>
+    </form>
+    <button type="button" data-map="browse" aria-pressed="false">List</button>
+    <button type="button" data-map="get" hidden>Get another area</button>
+    <button type="button" class="pulse-close" data-map="close" aria-label="Close Maps">×</button>
+  </header>
+  <p class="streets-status" data-map="status" role="status"></p>
+  <section class="streets-get" tabindex="0" aria-label="Get a map">
+    <h3 data-map="target">Which place would you like to keep?</h3>
+    <p>Every street, building and shop of one area, on this device. It works with no internet, and nobody sees where you look.</p>
+    <form class="pulse-form" data-map="pick">
+      <label class="sr-only" for="map-where">Town or city</label>
+      <input id="map-where" data-map="where" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="A town or city">
+      <button type="submit" data-map="look">Look up</button>
+    </form>
+    <div class="streets-sizes" data-map="sizes" role="group" aria-label="How much around it" hidden></div>
+    <progress data-map="meter" max="1" value="0" aria-label="Progress" hidden></progress>
+    <button type="button" class="streets-gold" data-map="go" hidden>Download</button>
+    <p class="streets-note">Looking up a town sends its name to Open-Meteo. The map comes from the public Protomaps file. Map data © OpenStreetMap contributors.</p>
+  </section>
+  <section class="pulse-panel pulse-side" data-map="side" aria-label="Places and areas" hidden>
+    <div class="streets-head"><h3 data-map="head">On this device</h3><button type="button" data-map="clear" hidden>Clear</button></div>
+    <ul class="pulse-list" data-map="list" tabindex="0" aria-label="Places and areas"></ul>
+  </section>
+  <section class="pulse-panel streets-card" data-map="card" aria-label="Chosen place" hidden>
+    <h3 data-map="name"></h3><p data-map="kind"></p><p><small data-map="point"></small></p>
+    <div class="pulse-tools"><button type="button" data-map="ask">Ask Athena</button><button type="button" data-map="nearby">Food nearby</button></div>
+  </section>
+  <div class="streets-moves" role="group" aria-label="Move the map">
+    <button type="button" data-map="in" aria-label="Closer">+</button><button type="button" data-map="out" aria-label="Farther">−</button>
+    <button type="button" data-map="north" aria-label="North up, flat or tilted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l4.500 10h-9z" fill="#f0d9a6"/><path d="M12 22l-4.500-10h9z" fill="#5d86a0"/></svg></button>
+    <button type="button" data-map="world" aria-label="See the whole world"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.600"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></g></svg></button>
+  </div>
+  <p class="streets-credit">© OpenStreetMap contributors · Protomaps</p>
+</dialog>
+
 <dialog id="wiki" class="pulse wiki" data-stage="get" aria-labelledby="wiki-title">
   <header class="pulse-bar">
     <h2 id="wiki-title" tabindex="-1" autofocus>Wikipedia</h2>
@@ -872,6 +921,15 @@
   </footer>
 </dialog>
 
+<dialog id="language" class="about-dialog access-dialog language" aria-labelledby="language-title">
+  <div class="dialog-head"><h2 id="language-title" tabindex="-1" autofocus>Language</h2><button type="button" data-language="close" aria-label="Close language">×</button></div>
+  <fieldset data-language="list" aria-labelledby="language-title"></fieldset>
+  <p>Menus and buttons change, and she answers in this language unless you write to her in another one.</p>
+  <p data-language="voice" role="status"></p>
+  <button type="button" data-language="get" hidden>Go to Downloads</button>
+  <h3>What is not translated yet</h3>
+  <p>Some longer explanations and ready-made answers are still in English. Commands such as “remember that” and “remind me to” work in English only. The translations were made by an AI and have not been checked by native speakers.</p>
+</dialog>
 <dialog id="profiles" class="about-dialog access-dialog backup profiles" aria-labelledby="profiles-title">
   <div class="dialog-head"><h2 id="profiles-title" data-profiles="title" tabindex="-1">Profiles</h2><button type="button" data-profiles="close" aria-label="Close profiles">×</button></div>
   <p data-profiles="status" role="status"></p>
@@ -1027,6 +1085,10 @@
   <p class="memory-hint">Say <strong>remind me to</strong> … with a time, such as “at 3pm”, “tomorrow” or “in 20 minutes”. Athena speaks up when one comes due.</p>
   <ul id="reminder-list" class="memory-list" aria-label="Reminders"></ul>
   <p id="reminder-empty">No reminders set.</p>
+  <h3 class="memory-subhead">Routines</h3>
+  <p class="memory-hint">What Athena does by herself. Say <strong>every weekday at 7:30 tell me the weather, my calendar and the news</strong>, or <strong>remind me every day at 8 to take my pills</strong>.</p>
+  <ul id="routine-list" class="memory-list" aria-label="Routines"></ul>
+  <p id="routine-empty">No routines set.</p>
   <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due and I am not in Athena</label>
   <p id="reminder-notices-hint" class="memory-hint">Off: reminders appear in the chat while Athena is open.</p>
   <label class="memory-keep"><input type="checkbox" id="keep-conversations"> Keep conversations on this device between launches</label>
@@ -1134,6 +1196,21 @@
   </ul>
   <p>Your camera picture is read on this device and dropped at once. It is never saved or sent. Hands can move and open things, but they can never approve anything.</p>
   <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" data-hands="start" autofocus>Turn on camera</button></div>
+</dialog>
+<dialog id="mail" class="pulse mail" aria-labelledby="mail-title" data-linked="false">
+  <header class="pulse-bar">
+    <h2 id="mail-title" tabindex="-1" data-mail="title">Email</h2>
+    <form class="pulse-form" role="search" data-mail="search" hidden><label class="sr-only" for="mail-words">Search your letters</label><input id="mail-words" data-mail="words" type="search" maxlength="200" autocomplete="off" placeholder="Search your letters"><button type="submit">Search</button></form>
+    <button type="button" data-mail="write" hidden>Write</button>
+    <button type="button" data-mail="link">Accounts</button>
+    <button type="button" class="pulse-close" data-mail="close" aria-label="Close email">×</button>
+  </header>
+  <section class="pulse-panel mail-list" aria-label="Letters">
+    <div class="mail-accounts" data-mail="accounts"></div>
+    <p data-mail="status" role="status" aria-live="polite"></p>
+    <div class="mail-scroll" tabindex="0" role="group" aria-label="The list of letters"><ol data-mail="letters"></ol><p class="mail-none" data-mail="none" hidden></p><button type="button" class="mail-more" data-mail="more" hidden>Older letters</button></div>
+  </section>
+  <section class="pulse-panel mail-sheet" data-mail="sheet" tabindex="0" aria-label="One letter"></section>
 </dialog>
 <dialog id="calendar" class="pulse calendar" aria-labelledby="calendar-title">
   <header class="pulse-bar">

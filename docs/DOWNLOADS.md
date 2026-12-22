@@ -66,8 +66,8 @@ After the small installer, a window opens on the first launch and gets the
 rest. When nothing is missing, it only checks the PC, says hello and offers three
 things to ask. It is also under Downloads in the menu.
 
-1. It looks at the PC: total memory, free space, and the graphics cards the
-   shipped runtime lists (`llama-server --list-devices`). `pc_check` in
+1. It looks at the PC: total memory, free space, and the graphics cards
+   Windows lists, with the memory each has to itself. `pc_check` in
    `src-tauri/src/pc_check.rs` reads these. They are not kept or sent.
 2. It says what suits the PC. Everyone starts with Qwen3.5 4B. Glimmer 30B is
    offered with 24 GB of video memory, Qwen4 35B-A3B with 12 GB of video
@@ -82,8 +82,15 @@ or "what can you download?". Everyday names are in `ui/pack-ask.mjs`; a new pack
 is found by its title up to the first comma, and by names added there. A larger
 brain brings its own photo file.
 
+The phone app opens the same window. It shows memory and free space, asks for
+Wi-Fi, and says to keep Athena on the screen while she downloads. Each phone app
+has one brain, so nothing larger is offered. The Lite app says that its small
+brain gets more facts wrong, and names the standard app on a phone with 8 GB of
+memory or more. The standard app says so below that.
+
 `ui/first-run.mjs` is the window, `node tests/first-run-browser.mjs` its proof
-with a stand-in. Not yet proven: the check and a full set-up on Windows.
+with a stand-in. Not yet proven: the check and a full set-up on Windows or on a
+phone.
 
 ## For other parts of the app
 

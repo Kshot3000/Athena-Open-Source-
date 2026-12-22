@@ -36,6 +36,8 @@ export function createCalendarView(root, host) {
   const document = root.ownerDocument, book = () => host.book(), now = () => host.now();
   const ui = Object.fromEntries([...root.querySelectorAll("[data-cal]")].map(node => [node.dataset.cal, node]));
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  // Somebody's own words: the page translation leaves them alone.
+  const own = node => { node.translate = false; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const field = (label, node, note) => { const box = make("label", "sites-field"); box.append(make("span", "", label), node); if (note) box.append(make("small", "", note)); return box; };
   const input = (type, value, more = {}) => Object.assign(make("input"), { type, value, autocomplete: "off", ...more });
@@ -84,7 +86,7 @@ export function createCalendarView(root, host) {
   function mark(node, day) { node.dataset.chosen = String(sameDay(day, chosen)); if (sameDay(day, now())) node.dataset.today = "true"; }
   function pill(event, timed = false) {
     const node = button("", () => look(event), "cal-event"); node.style.setProperty("--of", event.source === "own" ? "#62e5ff" : sound(event.color)); if (event.end <= now()) node.dataset.over = "true";
-    node.append(make("strong", "", event.title)); if (timed) node.append(make("span", "", timeWords(event))); if (timed && event.place) node.append(make("span", "", event.place));
+    node.append(own(make("strong", "", event.title))); if (timed) node.append(make("span", "", timeWords(event))); if (timed && event.place) node.append(own(make("span", "", event.place)));
     node.append(make("span", "sr-only", dayName(event.start, now()))); if (panel?.event?.id === event.id) node.setAttribute("aria-current", "true"); return node;
   }
   function scrollToHour() { const day = chosen ?? now(), first = book().events(start, dayStart(start, 7)).find(e => !e.allDay && sameDay(e.start, day)); ui.grid.scrollTop = Math.max(0, Math.min(first ? first.start.getHours() : 24, sameDay(day, now()) ? now().getHours() : 8) - 1) * HOUR_PX; }
@@ -98,7 +100,7 @@ export function createCalendarView(root, host) {
   function look(event) {
     show({ event, draw() {
       const box = make("section", "cal-sheet"), actions = make("div", "pulse-actions"), fixed = fixedReason(event);
-      box.append(make("h3", "", event.title), make("p", "cal-when", `${sentence(dayName(event.start, now()))}, ${timeWords(event)}`)); if (event.place) box.append(make("p", "", event.place));
+      box.append(own(make("h3", "", event.title)), make("p", "cal-when", `${sentence(dayName(event.start, now()))}, ${timeWords(event)}`)); if (event.place) box.append(own(make("p", "", event.place)));
       box.append(make("p", "cal-where", event.source === "own" ? "Athena's own calendar, on this device" : event.calendar));
       if (fixed) box.append(make("p", "pulse-note", fixed));
       else actions.append(button("Change", () => edit({ kind: "move", event, title: event.title, place: event.place, when: { start: event.start, end: event.end, allDay: event.allDay } }), "jobs-main"), button("Remove", () => card(book().prepare({ kind: "drop", event }))));
@@ -115,7 +117,7 @@ export function createCalendarView(root, host) {
     const day = input("date", dateValue(values.when.start), { required: true }), until = input("date", dateValue(lastDay < values.when.start ? values.when.start : lastDay), { required: true }), noon = values.when.allDay ? ["09:00", "10:00"] : [timeValue(values.when.start), timeValue(values.when.end)], from = input("time", noon[0], { required: true }), to = input("time", noon[1], { required: true });
     all.checked = values.when.allDay; const where = make("select"); for (const c of choices) where.append(Object.assign(make("option", "", c.label), { value: c.value }));
     const wanted = book().settings.target; where.value = wanted === "own" ? "own" : JSON.stringify(wanted); if (!where.value) where.value = "own";
-    const times = make("div", "cal-times"), fromField = field("From", from), toField = field("To", to), untilField = field("Last day", until), allField = make("label", "cal-check"); allField.append(all, make("span", "", "All day"));
+    const times = make("div", "cal-times"), fromField = field("Starts", from), toField = field("Ends", to), untilField = field("Last day", until), allField = make("label", "cal-check"); allField.append(all, make("span", "", "All day"));
     const sync = () => { fromField.hidden = toField.hidden = all.checked; untilField.hidden = !all.checked; from.required = to.required = !all.checked; until.required = all.checked; }; all.addEventListener("change", sync); sync();
     // The end follows when the start or the day is moved.
     let length = values.when.end - values.when.start, dayLength = lastDay - dayStart(values.when.start);
@@ -140,7 +142,7 @@ export function createCalendarView(root, host) {
   function card(ready, waiting = false) {
     if (ready.refused) { say(ready.refused, "error"); return; }
     const box = make("section", "cal-sheet cal-card"), e = ready.event, problem = make("p", "jobs-problem"), actions = make("div", "pulse-actions"), yes = button("Remove it", () => void act(ready, yes, problem), "cal-remove"); problem.setAttribute("role", "alert");
-    box.append(make("h3", "", "Remove this?"), make("p", "cal-title", e.title), make("p", "cal-when", `${sentence(dayName(e.start, now()))}, ${timeWords(e)}`)); if (e.place) box.append(make("p", "", e.place));
+    box.append(make("h3", "", "Remove this?"), own(make("p", "cal-title", e.title)), make("p", "cal-when", `${sentence(dayName(e.start, now()))}, ${timeWords(e)}`)); if (e.place) box.append(own(make("p", "", e.place)));
     box.append(make("p", "cal-where", `From ${ready.where}`), problem); actions.append(yes, button("Keep it", shut)); box.append(actions); show({ event: e, waiting, draw: () => box });
   }
   async function act(ready, press, problem) {
@@ -159,7 +161,7 @@ export function createCalendarView(root, host) {
       if (!host.native()) { box.append(make("p", "", "Linking a calendar needs the installed Athena app. Her own calendar works here.")); return box; }
       for (const link of book().links) {
         const row = make("div", "cal-link"), words = make("div"); words.append(make("strong", "", link.name), make("small", "", `${link.place}. ${link.calendars.some(c => c.write) ? "She asks before each change." : "She can only read it."}`));
-        const names = make("ul"); for (const c of link.calendars) { const li = make("li", "", c.name); li.style.setProperty("--of", sound(c.color)); names.append(li); } if (link.calendars.length > 1) words.append(names);
+        const names = make("ul"); for (const c of link.calendars) { const li = own(make("li", "", c.name)); li.style.setProperty("--of", sound(c.color)); names.append(li); } if (link.calendars.length > 1) words.append(names);
         row.append(words, button(sure === link.id ? "Yes, unlink" : "Unlink", () => { if (sure !== link.id) { sure = link.id; renderPanel(); return; } void book().unlink(link.id).then(() => say(`${link.name} is no longer linked. Nothing in it was changed.`), error => say(String(error?.message ?? error), "error")); })); box.append(row);
       }
       box.append(make("p", "", book().links.length ? "Link another one:" : "Athena can show the calendar you already use, and add to it when you say yes. Which one is it?"));

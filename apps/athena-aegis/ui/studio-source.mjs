@@ -125,7 +125,7 @@ export function readPlan(kind, text, { count = 0 } = {}) {
     const parts = row[2].split("|").map(plain).filter(Boolean);
     const layout = parts.slice(1).map(p => p.toLowerCase().replace(/[^a-z]/g, "")).find(p => LAYOUTS.includes(p));
     const covers = parts.slice(1).filter(p => p.toLowerCase().replace(/[^a-z]/g, "") !== layout).join(". ");
-    const heading = clip(parts[0] ?? "", LIMITS.heading);
+    const heading = clip((parts[0] ?? "").replace(/^(?:slide|section) heading:\s*/i, ""), LIMITS.heading);
     if (heading) pieces.push(newPiece({ heading, covers: clip(covers, 200), ...(kind === "slides" ? { layout: layout ?? "points" } : {}) }));
   }
   const title = clip(labelled(text, "Title"), LIMITS.heading);
@@ -196,7 +196,7 @@ export function readSheet(text) {
   if (!rows) return null;
   const names = rows[0].map(name => name.toLowerCase()), find = name => names.indexOf(plain(name).toLowerCase()), formulas = [];
   for (const line of lines(text)) {
-    const got = /^[*_\s]*formula[*_]*\s*:[*_]*\s*(?:(.+?)\s*=\s*)?(.+?)\s*([-+*/×÷])\s*(.+?)[*_\s]*$/i.exec(line);
+    const got = /^[*_\s]*(?:formula|fórmula|formule|formel)[*_]*\s*:[*_]*\s*(?:(.+?)\s*=\s*)?(.+?)\s*([-+*/×÷])\s*(.+?)[*_\s]*$/i.exec(line);
     if (!got) continue;
     const left = find(got[2]), right = find(got[4]);
     let column = got[1] ? find(got[1]) : -1;

@@ -5,6 +5,7 @@
  * Pictures from the camera are used for one frame and dropped, unless the
  * owner presses "Take picture" and saves one.
  */
+import { setWords } from "./language.mjs";
 import { steady } from "./hand-source.mjs";
 import { CORE_LOOKS, blendLook } from "./olympus-state.mjs";
 import { SIZES, TROUBLE, roomAnswer, sizeById } from "./room-source.mjs";
@@ -24,7 +25,7 @@ export function createRoom(root, host) {
   let size = SIZES[0], run = null, turn = 0, statue = null, making = null, look = CORE_LOOKS.standby;
 
   ui.sizes.replaceChildren(...SIZES.map(s => { const node = document.createElement("button"); node.type = "button"; node.textContent = s.name; node.dataset.id = s.id; node.addEventListener("click", () => resize(s.id)); return node; }));
-  const say = words => { if (ui.status.textContent !== words) ui.status.textContent = words; }, hint = () => `Point at the ${size.spot} and tap where she should stand.`;
+  const say = words => setWords(ui.status, words), hint = () => `Point at the ${size.spot} and tap where she should stand.`;
   function mark() { for (const node of ui.sizes.children) node.setAttribute("aria-pressed", String(node.dataset.id === size.id)); root.dataset.stage = run?.live ? run.spot ? "here" : "place" : "ask"; ui.shot.disabled = !run?.spot; }
   function resize(id) { size = sizeById(id); if (run) { run.spot = null; run.form = 0; run.tracker = null; run.grow = 1; if (run.live) say(hint()); } mark(); }
 
@@ -97,7 +98,7 @@ export function createRoom(root, host) {
   function step(now) {
     if (!run?.live) return; run.frame = window.requestAnimationFrame(step); if ([...document.querySelectorAll("dialog.pulse[open],dialog.world[open]")].some(view => view !== root)) { root.close(); return; }
     if (!(run.fresh || run.every && now - run.met > 30 || now - run.met > 60)) return; const passed = Math.min(0.2, (now - run.met) / 1000); run.met = now; if (run.fresh || run.every || !run.pose) { run.fresh = false; track(now); } draw(now, passed);
-    const label = host.talking() ? "Stop listening" : "Talk"; if (ui.talk.textContent !== label) { ui.talk.textContent = label; ui.talk.setAttribute("aria-pressed", String(host.talking())); }
+    const label = host.talking() ? "Stop listening" : "Talk"; if (setWords(ui.talk, label)) ui.talk.setAttribute("aria-pressed", String(host.talking()));
   }
 
   /** Stand on the floor under a point of the screen. */

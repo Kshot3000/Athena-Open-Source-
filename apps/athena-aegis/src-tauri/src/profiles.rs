@@ -32,6 +32,7 @@ const FREE_TRIES: u32 = 5;
 const CHILD_MAY: &[&str] = &[
     "qwen_status", "start_qwen", "stop_qwen", "qwen_chat", "qwen_chat_stream", "qwen_recap", "qwen_prepare", "cancel_generation",
     "set_text_size", "athena_voice_status", "athena_speak", "athena_hearing_status", "athena_hearing_warm", "athena_hear",
+    "athena_languages", "athena_languages_warm", "athena_speak_in", "athena_hear_in",
     "athena_wake_start", "athena_wake_hear", "athena_meaning_status", "athena_meaning",
     "schedule_reminder_notices", "set_reminder_notices_enabled",
 ];
@@ -310,7 +311,7 @@ pub fn profile_add(name: String, kind: Kind) -> Result<People, String> {
 pub fn profile_remove(app: AppHandle, id: String) -> Result<People, String> {
     let view = with(|b| { b.remove(&id)?; Ok(b.view()) })?;
     // The id is known to be twelve hex characters, so these names stay inside.
-    if let Ok(config) = app.path().app_config_dir() { let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::LOG))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::SWITCH))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::mcp::FILE))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::calendar::FILE))); }
+    if let Ok(config) = app.path().app_config_dir() { let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::LOG))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::SWITCH))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::mcp::FILE))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::calendar::FILE))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::mail::FILE))); }
     #[cfg(desktop)]
     if let Ok(local) = app.path().app_local_data_dir() { let _ = std::fs::remove_dir_all(local.join(format!("{id}-{}", crate::site_window::PROFILE))); }
     if let Ok(journal) = crate::pc_journal(&app) { let _ = std::fs::remove_file(journal.with_file_name(format!("{id}-tidy-undo.json"))); }

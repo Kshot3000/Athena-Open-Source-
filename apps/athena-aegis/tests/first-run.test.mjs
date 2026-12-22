@@ -24,7 +24,7 @@ test("the advice names only what fits", () => {
 
 test("the facts are shown as sold, and a failed check says so", () => {
   assert.deepEqual([15.8, 31.75, 7.9, 23.99, 16].map(g => memoryText(g * GIB)), ["16 GB", "32 GB", "8 GB", "24 GB", "16 GB"]);
-  assert.deepEqual(advise(pc(15.8), packs()).facts.map(f => f[1]), ["16 GB", "None she can use", "200.0 GB"]);
+  assert.deepEqual(advise(pc(15.8), packs()).facts.map(f => f[1]), ["16 GB", "None found", "200.0 GB"]);
   for (const bad of [null, "x", {}, { memory_bytes: -1, cards: "x", free_bytes: "9" }])
     assert.deepEqual(advise(readPc(bad), packs()).facts.map(f => f[1]), ["Could not check", "Could not check", "Could not check"]);
 });
@@ -44,4 +44,15 @@ test("a short drive is caught before the download, as the native side does", () 
   assert.equal(spaceShort({ free: 3e9 + GIB }, 3e9), 0);
   assert.equal(spaceShort(null, 3e9), 0);
   assert.equal(spaceShort({ free: 0 }, 0), 0);
+});
+
+test("a phone hears about its one brain, and nothing about graphics cards", () => {
+  const phone = (memory, id) => advise(readPc({ memory_bytes: Math.round(memory * GIB), free_bytes: 90e9, cards: null }), packs().filter(p => p.kind !== "model" || p.id === id), "phone");
+  const standard = phone(11.2, "qwen3.5-4b");
+  assert.deepEqual(standard.facts, [["Memory (RAM)", "12 GB"], ["Free space", "90.0 GB"]]);
+  assert.match(standard.words, /thinks on this phone/); assert.equal(standard.bigger, null);
+  assert.match(phone(5.5, "qwen3.5-4b").words, /little memory.*Lite app/);
+  assert.match(phone(5.5, "qwen3.5-0.8b").words, /gets more facts wrong\.$/);
+  assert.match(phone(11.2, "qwen3.5-0.8b").words, /standard app, which answers better/);
+  assert.match(advise(null, packs().filter(p => p.id === "qwen3.5-4b"), "phone").words, /thinks on this phone/);
 });

@@ -41,6 +41,8 @@ export function parseMeetingRequest(content, { any = false, live = false } = {})
   if (live && STOP.test(raw)) return Object.freeze({ do: "stop" });
   if (SHOW.test(raw)) return Object.freeze({ do: "show" });
   if (any && ASK.test(raw) && /^(?:(?:athena[,:]? )?(?:what|who|when|where|why|how|which|did|was|were|is|are|do|does)\b|(?:sum(?:marize|marise| up)|list)\b)/i.test(raw)) return Object.freeze({ ask: raw });
+  // Nothing kept to look in: say so, instead of letting the model guess.
+  if (!any && ASK.test(raw) && /^(?:athena[,:]? )?(?:(?:what|who|when|where|why|how|which)(?: \w+)? )?(?:did|was|were) /i.test(raw)) return Object.freeze({ do: "none" });
   return null;
 }
 

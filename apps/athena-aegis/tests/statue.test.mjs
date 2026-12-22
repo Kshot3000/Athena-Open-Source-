@@ -1,9 +1,9 @@
 // ATHENA-PRESENCE-3D-1: Athena in three dimensions, and the calmer screen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { headPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
-import { SHARPNESS, SLOW_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
+import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -100,11 +100,17 @@ test("a PC without a graphics chip starts light, and one far behind gets there t
 
 // PHONE-SPEED-1: the phone runs Qwen on its CPU; her frames are paced
 // so the render loop does not take the model's thermal budget.
+test("a fast screen draws every second or third frame, others every one", () => {
+  const drawn = hz => { let last = -Infinity, count = 0; for (let k = 0; k < hz; k++) if (frameDue(k * 1000 / hz, last, TOP_FPS)) { count++; last = k * 1000 / hz; } return count; };
+  for (const hz of [60, 75, 90, 100]) assert.equal(drawn(hz), hz);
+  for (const hz of [120, 144, 165, 240]) assert.ok(drawn(hz) >= 60 && drawn(hz) <= 85, `${hz} Hz draws ${drawn(hz)}`);
+});
+
 test("the phone paces her frames, lower still while Qwen answers", () => {
   assert.equal(heroFrameRate({ platform: "android", busy: false }), 30);
   assert.equal(heroFrameRate({ platform: "android", busy: true }), 15);
   assert.equal(heroFrameRate({ platform: "windows", busy: true }), 30);
-  assert.equal(heroFrameRate({ platform: "windows", busy: false }), 0, "the idle PC stays uncapped");
+  assert.equal(heroFrameRate({ platform: "windows", busy: false }), TOP_FPS);
   assert.equal(frameDue(1000, -Infinity, 30), true, "the first frame waits");
   assert.equal(frameDue(1016.7, 1000, 30), false, "a 60 Hz tick under a 30 fps cap drew");
   assert.equal(frameDue(1033, 1000, 30), true, "rAF jitter skipped a due 30 fps frame");
@@ -159,4 +165,13 @@ test("drawing slows down only while she answers on a machine that can't keep up"
   const paused = createPace();
   run(paused, 0, 20, 5000, true);
   assert.equal(paused.strained, false, "a hidden window is not a slow machine");
+});
+
+test("her face is her own painting in one blue light, whatever she is doing", () => {
+  const code = read("../ui/statue.mjs"), size = statSync(new URL("../ui/assets/goddess/athena-face.webp", import.meta.url)).size;
+  assert.ok(size > 50_000 && size < 400_000, "a finer picture of her head, still small");
+  assert.match(code, /\["surface", "depth", "face"\]/, "it is loaded with her other pictures");
+  assert.match(code, /vec3 own=mix\(vec3\(\.38,\.90,1\.\),tint,\.14\)/, "her state only touches her colour");
+  const light = code.slice(code.indexOf("vec3 lamp="), code.indexOf("color=lightly;"));
+  assert.ok(light.length > 200 && !light.includes("tint"), "her face never takes the colour of a state");
 });

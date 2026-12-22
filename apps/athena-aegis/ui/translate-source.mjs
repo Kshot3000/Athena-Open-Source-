@@ -38,7 +38,7 @@ const ASKS = [
   /^(?:open|start|show(?: me)?) (?:the |a |your )?(?:live )?(?:translator|interpreter|translation)\b/i,
   /^(?:be|act as) (?:my|our|a|the|an) (?:live )?(?:\w+ )?(?:translator|interpreter)\b/i,
   /^(?:translator|interpreter) (?:for|between)\b/i,
-  /^(?:translate|interpret) (?:for us|between (?:us|(?:me|him|her|them|\w+) and\b)|(?:this|our|the|my) (?:conversation|talk|chat|call|meeting)\b|live\b|what (?:he|she|they|we) (?:is|are|'re|'s)? ?say(?:s|ing)?\b)/i,
+  /^(?:translate|interpret) (?:for us|(?:between|for) (?:us|(?:me|him|her|them|\w+) and\b)|(?:this|our|the|my) (?:conversation|talk|chat|call|meeting)\b|live\b|what (?:he|she|they|we) (?:is|are|'re|'s)? ?say(?:s|ing)?\b)/i,
   /^help (?:me|us) (?:talk|speak|communicate) (?:to|with) (?:someone|somebody|a|an|my|this|the|each other)\b/i,
   /^i (?:need|want|have) to (?:talk|speak) (?:to|with) (?:someone|somebody|a|an) (?:who (?:only )?speaks |(?=\w+ speaker))/i,
 ];

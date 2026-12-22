@@ -75,7 +75,7 @@ const FORGET = new RegExp(LEAD + String.raw`forget(?:\s+that|\s+about|\s*:)?\s+(
 const RECALL = new RegExp(LEAD + String.raw`(?:what do you (?:remember|know)(?: about me)?|what have i (?:asked|told) you to remember|what have you (?:remembered|learned) about me|show (?:me )?(?:your|my) memor(?:y|ies))\s*\??$`, "i");
 const KEEP = new RegExp(LEAD + String.raw`(?:(?:keep|bear) in mind(?: that)?|make a note(?: that)|note that|(?:don't|do not|never) forget(?: that)?(?=\s+(?:my|i|i'm|we|our|that)\b))\s+([\s\S]{1,2000})$`, "i");
 const KEEP_LAST = /^((?:my|i|i'm|we|our)\b[\s\S]{3,400}?)(?:[,.;]| and)? (?<!\byou )(?:please )?(?:remember|don't forget|keep in mind|make a note of) (?:that|this|it)(?: please)?\.?$/i;
-const FORGET_ALL = new RegExp(LEAD + String.raw`forget everything(?: (?:i told you|you remember|about me))?\s*\.?$`, "i");
+const FORGET_ALL = new RegExp(LEAD + String.raw`(?:forget everything(?: (?:i told you|you remember|you know|about me))?(?: about me)?|(?:delete|erase|clear|wipe) everything you (?:know|remember|have)(?: about me)?)\s*\.?$`, "i");
 
 export function parseMemoryCommand(text) {
   const flat = flatten(text);
@@ -130,7 +130,7 @@ export function planRemember(notes, rawNote, { findings = [], now = Date.now() }
       reply: `My memory holds ${MEMORY_LIMITS.maxNotes} notes and it is full. Tell me what to forget first.` };
   }
   const next = [...notes, Object.freeze({ id: newId(now), text, ts: new Date(now).toISOString() })];
-  return { ok: true, notes: next, reason: "stored", reply: `I will remember that. ${text}` };
+  return { ok: true, notes: next, reason: "stored", reply: `I will remember that: “${text.slice(0, -1)}”.` };
 }
 
 /** Decide a forget request by text match. Only words the owner used can

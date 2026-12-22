@@ -1,0 +1,115 @@
+# The test on a real PC and phone
+
+Everything here has passed its tests in a Linux container, much of it with the
+real models. This list holds only what a container **cannot** prove: Windows
+itself, a graphics card, a microphone in a room, a phone in a hand.
+
+Work from the top. A later part needs the earlier ones. Write **pass**, **fail**
+or **skipped** beside each line, with what you saw. A line nobody tried stays
+open; it is never a pass.
+
+**Who.** *Agent* lines can be run by an agent on the PC with the owner's
+permission. *Person* lines need ears, eyes or a room. *Owner* lines need a
+decision or a licence only the owner can give.
+
+## 0. Before starting
+
+| # | Who | Do | Should happen |
+| --- | --- | --- | --- |
+| 0.1 | Owner | Accept Microsoft's Build Tools licence on the PC, if it has no compiler yet | `cl` and `cargo` run |
+| 0.2 | Agent | Close Hermes, LM Studio and games | Graphics memory is free: two programs holding a 16 GB model will not fit |
+| 0.3 | Agent | Clean clone of `main`, then the native tests: `cargo test --lib --features neural-voice` | All pass. This is the first full build with the voice on Windows |
+| 0.4 | Agent | `python release/build_easy_installer.py` | One installer, about 85 MB |
+
+## 1. Install and first five minutes
+
+| # | Who | Do | Should happen |
+| --- | --- | --- | --- |
+| 1.1 | Agent | Run the installer as an ordinary user | No administrator question. An "unknown publisher" warning is expected: it is unsigned |
+| 1.2 | Person | Look at the first window | The Constellation draws, no white flash, no empty box |
+| 1.3 | Agent | Read what the set-up window says about the PC | Memory, free space and graphics card are right |
+| 1.4 | Agent | Press the one button | Brain, voice, hearing, memory and eyes arrive, 4 GB. Pause it, unplug the network, close the app: it carries on where it was |
+| 1.5 | Agent | See if Glimmer shows as already here from Hermes | "Already on this PC from another app", and no second 15.7 GB |
+| 1.6 | Person | Ask one of the three suggested questions | She answers in words and aloud |
+| 1.7 | Agent | Close and open again | She is ready without a set-up window. Note the seconds |
+| 1.8 | Agent | Install a newer build over it | Downloads, chats and settings are still there |
+| 1.9 | Agent | Uninstall, on a copy or at the very end | The app is gone. Read what it says about the large files |
+
+## 2. Speed and looks
+
+| # | Who | Do | Should happen |
+| --- | --- | --- | --- |
+| 2.1 | Agent | Time the first word, 4B on the graphics card: "hi", "what is the capital of Peru", "plan a week of dinners" | Note three numbers. The container's processor alone is far slower |
+| 2.2 | Agent | The same with Glimmer, "low" and "high" reasoning | It answers and does not run out of graphics memory. It always thinks first |
+| 2.3 | Agent | Glimmer with the 4B helper for quick replies beside it | Both stay loaded, or she says plainly that only one fits |
+| 2.4 | Person | Turn the Constellation, open World, Solar system, Molecules, Your room, one after another for ten minutes | Smooth. Graphics memory does not climb |
+| 2.5 | Person | Second screen, 150 % scaling, a small window, full screen | Nothing cut off or blurred |
+| 2.6 | Person | Listen to the tones and the opening | Pleasant, never louder than her voice |
+
+## 3. Voice and room
+
+| # | Who | Do | Should happen |
+| --- | --- | --- | --- |
+| 3.1 | Person | Talk button, ordinary speech | Your words appear right, she answers aloud |
+| 3.2 | Person | Switch on *Say "Athena"*, call her from across the room, 20 times | Count the hits. Then an hour of television: count false wakes |
+| 3.3 | Person | Speak while she is speaking, through loudspeakers | She stops for you and not for her own echo |
+| 3.4 | Person | Put another window in front, then call her | She still hears, or the screen says she does not |
+| 3.5 | Person | Unplug the microphone while she listens | A plain message, and it works again once plugged in |
+| 3.6 | Person | Meeting notes: five minutes with two people | Text, summary, decisions. It cannot tell speakers apart |
+| 3.7 | Person | Translator with someone who speaks another language | Both sides understand. Only English, Spanish and French were ever measured with real recordings |
+| 3.8 | Person | Start the translator or meeting notes while *Say "Athena"* is on | Only one uses the microphone, and hands-free comes back afterwards |
+
+## 4. Windows itself
+
+| # | Who | Do | Should happen |
+| --- | --- | --- | --- |
+| 4.1 | Agent | "Remind me in 3 minutes to stretch", close Athena | A Windows notification. Snooze and Dismiss work |
+| 4.2 | Agent | "Find my tax files", then tidy a folder of copies | Windows asks for the folder. She shows the plan, moves only after a yes, and undo puts it all back |
+| 4.3 | Agent | The same in a OneDrive folder | Files that are only online are named or left alone |
+| 4.4 | Agent | "Open Notepad" and an app from the Start menu | She asks, then it opens |
+| 4.5 | Agent | "What's on my screen?" with two screens | A picture without Athena's own window in it, and a right answer |
+| 4.6 | Agent | A photo of a receipt, with the 4B and with Glimmer | The right shop and total. Note the seconds |
+| 4.7 | Agent | Studio: slides, a document, a sheet, saved and opened in Office | They open without a repair question |
+| 4.8 | Agent | Paint a picture (5.2 GB download), then change it | Note the minutes on the graphics card |
+| 4.9 | Agent | Workshop: "make me a tip calculator" | It runs, and it cannot reach the internet or files |
+| 4.10 | Person | Hand control with the webcam | The camera is off until asked for. Pinch and swipe work, approvals cannot be pressed by hand |
+| 4.11 | Person | Windows Narrator, and the keyboard alone | Every button is read by name and can be reached |
+
+## 5. Out on the internet
+
+| # | Who | Do | Should happen |
+| --- | --- | --- | --- |
+| 5.1 | Agent | "What's going on in the world?" | World opens, and she tells real, dated events with their places |
+| 5.2 | Agent | Find a kettle on a real shop | She stops before anything is bought or sent, and shows what she would press |
+| 5.3 | Agent | A long job: "compare three quiet fans and write it up", use her meanwhile | The job gives way to you and ends with a report that has sources |
+| 5.4 | Owner | Link one real tool that needs a sign-in, only one the owner chooses | The sign-in page opens in the browser and comes back |
+| 5.5 | Owner | Link the real home, only if the owner wants to | She lists the lights, and asks before a lock or a garage door |
+| 5.6 | Agent | Privacy page afterwards | Every place above is listed. The offline switch stops all of it |
+
+## 6. More than one person
+
+| # | Who | Do | Should happen |
+| --- | --- | --- | --- |
+| 6.1 | Agent | Make a child's profile, look around, ask to open files, websites and the Workshop | Closed, and she says so kindly. Always the 4B, never Glimmer |
+| 6.2 | Agent | Switch back | The grown-up's code is asked. Neither sees the other's chats |
+| 6.3 | Agent | Encrypted backup, *Delete everything*, restore | All of it is back. A wrong password gives a plain message |
+
+## 7. The phone
+
+| # | Who | Do | Should happen |
+| --- | --- | --- | --- |
+| 7.1 | Owner | Accept Google's Android SDK licence, build the small APK | It installs |
+| 7.2 | Person | Open it, folded and unfolded | Set-up downloads the phone's own brain. Nothing under the camera or the fold |
+| 7.3 | Person | Ask, talk, ask again for ten minutes | Note seconds, heat and battery |
+| 7.4 | Person | Let the screen go dark during a download | It carries on when opened again |
+| 7.5 | Person | A reminder with the app closed | A notification on time |
+| 7.6 | Person | Share memory with the PC on the same Wi-Fi | Windows may ask about its firewall once. A note made on one appears on the other |
+| 7.7 | Person | "Come stand in my room", walk around her | She stays in place. She may slide: the lens and the height are assumed |
+
+## Afterwards
+
+Every fail gets an issue with what was asked and what happened. If the model
+did not start, add the end of `%TEMP%\athena-llama-server.log`, with personal
+words taken out first. Fixes are tested in the container and then once more
+here. What passes is written into the matching page in `docs`, which now says
+"not yet seen on a real PC".

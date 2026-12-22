@@ -149,6 +149,16 @@ calendar | cancel my dentist appointment
 calendar | open my calendar
 chat | what do I have to do to renew a passport
 chat | who invented the calendar
+mail | any new emails?
+mail | check my email
+mail | what does the email from Sam say?
+mail | summarize my unread emails
+mail | write an email to my landlord about the broken heater
+mail | reply to the email from Sam and say yes
+mail | search my email for flight tickets
+mail | did Sam email me back?
+chat | how do I write a good email
+chat | who invented email
 reminder | remind me to call mom at 5
 reminder | Remind me to take out the trash tonight
 reminder | set a reminder for 3pm to check the oven
@@ -165,6 +175,24 @@ reminder | I need to remember to buy milk tomorrow at 9
 reminder | wake me up at 6:30
 reminder | what's on my list today
 reminder | delete all my reminders
+
+# Routines: what she does by herself
+routine | every weekday at 7:30 tell me the weather, my calendar and the news
+routine | catch me up every morning
+routine | tell me the weather every day at 7
+routine | remind me every day at 8 to take my pills
+routine | Remind me to take out the trash every Monday night
+routine | wake me up every weekday at 6:30
+routine | set a daily alarm for 7am
+routine | every night at 9 show me what's in the sky tonight
+routine | what are my routines
+routine | cancel my morning routine
+routine | run my morning routine
+routine | stop reminding me to take my pills
+chat | what's a good morning routine
+chat | give me a workout routine for beginners
+chat | why do I wake up every morning at 3
+chat | is it bad to drink coffee every day
 
 # Memory
 memory | remember that my wife's birthday is June 4
@@ -198,7 +226,7 @@ chat | thank you
 quick | tell me a joke
 chat | I'm feeling down today
 chat | write a birthday message for my dad
-chat | write an email to my boss asking for Friday off
+chat/mail | write an email to my boss asking for Friday off
 chat | what's a good name for a black cat
 chat | give me three dinner ideas with chicken
 chat | how do I boil an egg
@@ -295,6 +323,10 @@ site | compare prices for a cast iron pan on ironworks.com and panhouse.com
 site | book a table for two on opentable.com
 site | fill out the form at library.org
 site | find me the cheapest price for a kettle
+site | go to amazon and find me a kettle
+site | buy me a phone charger on Best Buy
+chat | what is Amazon worth
+chat | who founded eBay
 
 # Building things in the Workshop
 workshop | make me a tip calculator app
@@ -329,6 +361,15 @@ lesson | show my lessons
 quick | teach me a joke
 quick | teach me something new
 chat | how do I teach my dog to sit
+memory | delete everything you know about me
+memory | forget everything you know about me
+
+# Screens by name (more in screen-names.test.mjs)
+screenname | open your voice settings
+screenname | is there an update
+screenname | change your voice
+chat | what is a workshop
+chat | how do backups work
 wiki | open Wikipedia
 wiki | download Wikipedia
 wiki | look up black holes on Wikipedia
@@ -433,3 +474,11 @@ chat | what's the difference between RAM and storage
 chat | write a thank you note to my teacher
 chat | my wife is mad at me what do I do
 chat | is it safe to eat raw cookie dough
+translate | translate for me and a Spanish speaker
+meeting | what did we decide in the meeting?
+chat | what should I say in my interview?
+map | open maps
+map | download a map of Chicago
+map | save a map of Denver for offline use
+map | show me a street map of Boston
+chat | who made the first map of America

@@ -34,7 +34,7 @@ test("remember stores a normalised note; duplicates and capacity are honest", ()
   let plan = mem.planRemember([], "my name is Kyle", { now: 1 });
   assert.equal(plan.ok, true);
   assert.equal(plan.notes[0].text, "My name is Kyle.");
-  assert.match(plan.reply, /^I will remember that\./);
+  assert.match(plan.reply, /^I will remember that: “.+”\.$/);
   const again = mem.planRemember(plan.notes, "My name is kyle.");
   assert.equal(again.reason, "duplicate");
   assert.equal(again.notes, plan.notes);
@@ -338,7 +338,7 @@ test("app wiring: memory commands bypass Qwen, replies are labelled, storage lab
     "memory works before the model has loaded");
   assert.match(appJs, /Memory · on this device/);
   assert.match(appJs, /loadMemory\(deviceStorage\(\),screenInput\)/);
-  assert.match(appJs, /\{tools:offer,webTools,views,openTools,continuity\}/);
+  assert.match(appJs, /\{said:content,tools:offer,webTools,views,openTools,continuity\}/);
   assert.match(html, /id="about-chat-storage"/);
   assert.match(html, /id="memory-dialog"/);
   assert.match(html, /id="athena-greeting"/);

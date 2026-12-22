@@ -20,7 +20,7 @@ test("every native sender lists its request first", () => {
     if (sends) senders.push(file);
     assert.ok(listed >= sends, `${file} sends ${sends} times and lists ${listed}`);
   }
-  assert.deepEqual(senders.sort(), ["calendar.rs", "mcp.rs", "packs.rs", "page_reader.rs", "tool_runner.rs", "updates.rs", "world_feeds.rs"]);
+  assert.deepEqual(senders.sort(), ["calendar.rs", "mail.rs", "maps.rs", "mcp.rs", "packs.rs", "page_reader.rs", "tool_runner.rs", "updates.rs", "world_feeds.rs"]);
   assert.match(read("../src-tauri/src/tool_runner.rs"), /went_online::allowed\(\)\?;\s+let addrs/, "offline refuses before a name is looked up");
   assert.equal((read("../src-tauri/src/lib.rs").match(/Client::builder\(\)/g) ?? []).length, 1);
   const csp = JSON.parse(read("../src-tauri/tauri.conf.json")).app.security.csp;
@@ -34,6 +34,11 @@ test("everything the app stores is on the page or named as a setting", () => {
   assert.ok(used.size >= 22, String(used.size));
   assert.deepEqual([...used].filter(key => !known.has(key)), [], "add the key to KEPT or SETTINGS in ui/privacy.mjs");
   assert.equal(known.size, KEPT.flatMap(k => k.keys).length + SETTINGS.length, "each key once");
+});
+
+test("deleting one kind also drops it from the running app, or it would be saved again", () => {
+  const app = read("../ui/app.js"), from = app.indexOf("const forgetKept={"), handled = app.slice(from, app.indexOf("\n};", from));
+  assert.deepEqual(KEPT.map(kind => kind.id).filter(id => id !== "visits" && !new RegExp(`^  ${id}\\(\\)\\{`, "m").test(handled)), []);
 });
 
 test("counts come from what is really stored", () => {

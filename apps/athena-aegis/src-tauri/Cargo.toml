@@ -77,6 +77,14 @@ parquet = { version = "60", default-features = false, features = ["snap"] }
 tantivy = { version = "0.27", default-features = false, features = ["mmap", "stemmer"] }
 # CALENDAR-1: reads what a calendar server answers.
 roxmltree = "0.21"
+# MAIL-1: reading (IMAP), sending (SMTP) and the letters themselves. TLS is
+# rustls with the same roots as every other request.
+async-imap = { version = "0.12", default-features = false, features = ["runtime-tokio"] }
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots"] }
+mail-parser = "0.11"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "1"
 # ATHENA-NOTICE-1: a due reminder reaches the owner as a system
 # notification while Athena runs in the background. Used only from the
 # native schedule_reminder_notices command; no JS permission is granted.
@@ -90,8 +98,9 @@ tauri-plugin-dialog = "2"
 # SCREEN-SEE-1: one picture of the screen when the owner asks.
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_UI_WindowsAndMessaging"] }
 # REMIND-CLOSED-1: Windows itself holds a reminder until its time. The same
-# version the notification plugin already brings in.
-windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "Foundation_Collections", "UI_Notifications"] }
+# version the notification plugin already brings in. Dxgi: the graphics
+# cards for the set-up window (FIRST-RUN-1).
+windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "Foundation_Collections", "UI_Notifications", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # REMIND-CLOSED-1: the date type the notification plugin's schedule takes.
