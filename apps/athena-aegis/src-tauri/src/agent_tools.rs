@@ -58,7 +58,7 @@ impl ToolSet {
         let mut names = Vec::new();
         if self.read { names.extend(["list_folder", "read_file", "search_files", "watch_recording"]); }
         if self.write { names.push("write_file"); }
-        if self.web { names.extend(["web_fetch", "get_weather"]); }
+        if self.web { names.extend(["web_fetch", "get_weather", "show_on_globe"]); }
         if self.view { names.push("show_view"); }
         names
     }
@@ -120,6 +120,13 @@ pub fn tool_schemas(set: ToolSet) -> Value {
             "description":"Fetch one public HTTPS web page the owner asked about, by its full URL. Direct page reads require approval. Search can run automatically under Allow. For web search use https://html.duckduckgo.com/html/?q=URL_ENCODED_QUERY with minimal public keywords. Fetch relevant results separately.",
             "parameters":{"type":"object","properties":{
                 "url":{"type":"string","description":"Full https:// URL of the page"}},"required":["url"]}}}));
+        // ATHENA-WORLD-4: runs in the World view, never natively.
+        tools.push(json!({"type":"function","function":{
+            "name":"show_on_globe",
+            "description":"Show the owner something on your 3D globe and get its live facts: a city or country, recent earthquakes, news in a country, world news, or the space station.",
+            "parameters":{"type":"object","properties":{
+                "what":{"type":"string","description":"A few words, for example: Tokyo / earthquakes near Tokyo today / what is happening in Chile / world news / follow the space station"}},
+                "required":["what"]}}}));
     }
     if set.view {
         // Last 30 days searches public sites, so it goes with web access.
@@ -137,7 +144,7 @@ pub fn tool_schemas(set: ToolSet) -> Value {
 
 /// Every model tool name Athena has ever offered (transcript check).
 /// What one turn may actually call is its ToolSet, checked separately.
-pub const TOOL_NAMES: [&str; 8] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_view"];
+pub const TOOL_NAMES: [&str; 9] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_on_globe", "show_view"];
 /// The views show_view may name. Same list as VIEWS in ui/view-tool.mjs.
 pub const VIEW_NAMES: [&str; 5] = ["night_sky", "molecule", "graph", "music", "last_30_days"];
 
@@ -704,7 +711,7 @@ mod tests {
         assert_eq!(names(ToolSet { read: true, ..Default::default() }), ["list_folder", "read_file", "search_files", "watch_recording"]);
         assert_eq!(names(ToolSet { write: true, ..Default::default() }), ["write_file"]);
         // Weather needs no shared folder: that gate was the whole bug.
-        assert_eq!(names(ToolSet { web: true, ..Default::default() }), ["get_weather", "web_fetch"]);
+        assert_eq!(names(ToolSet { web: true, ..Default::default() }), ["get_weather", "web_fetch", "show_on_globe"]);
         let views = |set: ToolSet| tool_schemas(set).as_array().unwrap().iter()
             .find(|t| t["function"]["name"] == "show_view").map(|t| t["function"]["parameters"]["properties"]["view"]["enum"].clone());
         assert_eq!(names(ToolSet { view: true, ..Default::default() }), ["show_view"]);
@@ -712,7 +719,7 @@ mod tests {
         assert_eq!(views(ToolSet { view: true, ..Default::default() }), Some(json!(["night_sky", "molecule", "graph", "music"])),
             "with web access off, a view that searches is not offered");
         let all = ToolSet { read: true, write: true, web: true, view: true };
-        assert_eq!(all.count(), 8);
+        assert_eq!(all.count(), 9);
         assert!(names(all).iter().all(|n| TOOL_NAMES.contains(&n.as_str())));
         assert!(!names(all).iter().any(|n| n.contains("shell")));
         assert!(all.contains("get_weather") && !ToolSet { read: true, ..Default::default() }.contains("get_weather"));

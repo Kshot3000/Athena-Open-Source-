@@ -8,8 +8,8 @@ test("all shortcuts point to app controls or one of the seven approved runners",
   for(const t of READY_TOOLS)if(!t.runner)assert.ok(html.includes('id="'+t.target+'"'),t.target);
   assert.equal(new Set(targets).size,targets.length);
   const runners=(native,platform)=>availableTools(native,platform).filter(t=>t.runner).map(t=>t.runner).sort();
-  // Each view already has its own orb, so show_view gets none.
-  assert.deepEqual(runners(true,"windows"),AGENT_TOOL_NAMES.filter(name=>name!=="show_view").sort());
+  // World is show_on_globe's control, and each view already has its own orb.
+  assert.deepEqual(runners(true,"windows"),AGENT_TOOL_NAMES.filter(name=>!["show_on_globe","show_view"].includes(name)).sort());
   assert.deepEqual(runners(true,"android"),["get_weather","web_fetch"]);
   assert.deepEqual(runners(false,"windows"),[]);
 });

@@ -1408,7 +1408,8 @@ fn agent_prompt(base: &str, shared: &[PathBuf], write_shared: &[PathBuf], set: a
     }
     if set.web {
         prompt += " When the owner asks about current US weather or a forecast, call get_weather; \
-             when they ask about a specific web page, call web_fetch. The owner controls web access in settings. \
+             when they ask about a specific web page, call web_fetch. \
+             When they ask about a place abroad, recent earthquakes, events in a country or the space station, call show_on_globe. The owner controls web access in settings. \
              For any topic where public evidence would help, search first with web_fetch using \
              https://html.duckduckgo.com/html/?q=URL_ENCODED_QUERY replacing the placeholder with minimal public words from the current question only. \
              If the owner specifies Google use https://www.google.com/search?q=URL_ENCODED_QUERY instead. \
