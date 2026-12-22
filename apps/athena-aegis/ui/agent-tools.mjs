@@ -1,14 +1,15 @@
 // APP-AGENT-1 + HARNESS-GAP-TOOLS-11: Athena's agent loop, renderer side.
 //
-// Qwen may ask for eight tools, capability-scoped natively: four
+// Qwen may ask for nine tools, capability-scoped natively: four
 // read-only folder tools (JARVIS-WATCH-CHAT-1 added watch_recording),
 // write_file (a folder shared for writing),
-// and web_fetch / get_weather / show_on_globe (web settings not
-// denied). No shell. show_on_globe runs in the World view, which reads
-// only its own fixed sources and has its own permission from the owner.
+// web_fetch / get_weather / show_on_globe (web settings not denied),
+// and show_view (SHOW-VIEW-1), which opens one of the app's own views. No
+// shell. show_on_globe runs in the World view, which reads only its own
+// fixed sources and has its own permission from the owner.
 // Every request passes, in order:
 //
-//   1. parseToolCall — the name must be one of the eight (own-property
+//   1. parseToolCall — the name must be one of the nine (own-property
 //      lookup, GROK-TOOL-ID-1) and the arguments a bounded JSON
 //      object. Model output is untrusted; anything else refuses.
 //   2. gateToolCall from ui/tool-layer.mjs — the Aegis action gate,
@@ -36,6 +37,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { ownersWords, parseGlobeAsk } from "./world-brief.mjs";
 import { watchRecording } from "./recording-moments.mjs";
+import { MAX_SUBJECT, VIEWS, isOnlineView, isView } from "./view-tool.mjs";
 
 export const MAX_AGENT_STEPS = 8;
 
@@ -74,6 +76,8 @@ const TOOLS = Object.freeze({
   web_fetch: Object.freeze({ toolId: "web-fetch", command: "tool_web_fetch", args: Object.freeze(["url"]), required: Object.freeze(["url"]) }),
   get_weather: Object.freeze({ toolId: "weather", command: "tool_get_weather", args: Object.freeze(["place", "latitude", "longitude"]), required: Object.freeze(["place", "latitude", "longitude"]) }),
   show_on_globe: Object.freeze({ toolId: "web-fetch", command: "world_show", args: Object.freeze(["what"]), required: Object.freeze(["what"]) }),
+  // Runs in the app, not natively: runAgentTool hands it to the caller's showView.
+  show_view: Object.freeze({ toolId: "show-view", command: "show_view", args: Object.freeze(["view", "subject"]), required: Object.freeze(["view"]) }),
 });
 export const AGENT_TOOL_NAMES = Object.freeze(Object.keys(TOOLS));
 /** The permission id that governs a runner, or undefined for an unknown one. */
@@ -124,6 +128,12 @@ export function parseToolCall(call) {
     if (url.username || url.password) return refuse("Aegis refused this fetch: the URL carries login details.");
     args.url = url.toString();
   }
+  if (name === "show_view") {
+    if (!isView(args.view)) return refuse(`There is no view named ${JSON.stringify(args.view).slice(0, 60)}. Choose one of: ${Object.keys(VIEWS).join(", ")}.`);
+    args.subject = (args.subject ?? "").replace(/\s+/g, " ").trim();
+    if (args.subject.length > MAX_SUBJECT) return refuse(`Keep the subject under ${MAX_SUBJECT} characters.`);
+    if (isOnlineView(args.view) && !args.subject) return refuse(`${VIEWS[args.view]} needs a topic as its subject.`);
+  }
   if (name === "show_on_globe") {
     args.what = args.what.replace(/\s+/g, " ").trim();
     if (args.what.length > 80 || !parseGlobeAsk(args.what)) return refuse("The globe can show one place, earthquakes near a place, a country's news, world news or the space station. Ask for one of those in a few words.");
@@ -150,6 +160,7 @@ export function describeAgentStep(name, args) {
   if (name === "write_file") return `Create ${args.path}`;
   if (name === "web_fetch") return `Fetch ${fetchStepName(args.url)}`;
   if (name === "get_weather") return `Weather for ${args.place}`;
+  if (name === "show_view") return `Open ${VIEWS[args.view]}${args.subject ? ` on “${args.subject}”` : ""}`;
   if (name === "show_on_globe") return `Show on the globe: ${args.what}`;
   return `Read ${where}`;
 }
@@ -169,6 +180,9 @@ function approvalPreview(name, args) {
   if (name === "get_weather") return Object.freeze({
     title: "Ask the National Weather Service for this weather?",
     body: `${args.place} (${args.latitude}, ${args.longitude})\nOne approval covers Athena's fixed requests to api.weather.gov for this place — forecast and nearest station. Nothing else is sent.` });
+  if (name === "show_view") return Object.freeze({
+    title: isOnlineView(args.view) ? "Look this up on 8 public sites? This exact topic is sent to them:" : "Open this view?",
+    body: isOnlineView(args.view) ? args.subject : `${VIEWS[args.view]}${args.subject ? `: ${args.subject}` : ""}` });
   if (name === "show_on_globe") return Object.freeze({
     title: "Let Athena look this up on her globe?",
     body: `${args.what}\nThese words may be sent to Open-Meteo or Wikipedia to find the place. World's other sources receive no words.` });
@@ -226,8 +240,17 @@ export function planAgentToolCall(call, permissions, question = "", { globe = fa
   if (name === "watch_recording" && screenInput(args.question ?? "").length) {
     return Object.freeze({ ok: false, reason: "Aegis refused: the question matches a known injection or secret-fishing pattern.", label, denied: true });
   }
+  if (name === "show_view") {
+    if (screenInput(args.subject).length)
+      return Object.freeze({ ok: false, reason: "Aegis refused: the subject matches a known injection or secret-fishing pattern.", label: `Open ${VIEWS[args.view]}`, denied: true });
+    if (looksSecret(args.subject))
+      return Object.freeze({ ok: false, reason: "Aegis refused: the subject looks like a password or key.", label: `Open ${VIEWS[args.view]}`, denied: true });
+    if (isOnlineView(args.view) && gateToolCall("web-fetch", {}, permissions).decision === "deny")
+      return Object.freeze({ ok: false, reason: `Aegis refused: ${VIEWS[args.view]} searches public sites, and web access is off in settings.`, label, denied: true });
+  }
   const autoSearch = name === "web_fetch" && verdict.decision === "allow" && automaticSearch(args.url, question);
-  const alwaysAsk = ALWAYS_ASK.has(toolId) && !autoSearch;
+  // A topic the model chose never leaves the device unseen.
+  const alwaysAsk = ALWAYS_ASK.has(toolId) && !autoSearch || name === "show_view" && isOnlineView(args.view);
   // The proposal is pending whenever the owner must confirm, even
   // when settings say "allow" — that is the always-ask clamp.
   const proposal = createToolProposal(toolId, gateArgs,
@@ -237,7 +260,7 @@ export function planAgentToolCall(call, permissions, question = "", { globe = fa
     decision: alwaysAsk || verdict.decision === "ask" ? "ask" : "allow",
     command: TOOLS[name].command, args, label,
     action: describeToolCall(toolId, gateArgs),
-    proposal, preview: alwaysAsk ? approvalPreview(name, args) : null,
+    proposal, preview: alwaysAsk || name === "show_view" && verdict.decision === "ask" ? approvalPreview(name, args) : null,
   });
 }
 
@@ -356,6 +379,23 @@ export function toolResultForModel(output, name = "", address = "") {
   return capBytes(text, MAX_TOOL_RESULT_BYTES);
 }
 
+/** Open a view: the same confirm and fresh re-gate as any tool, then the
+ * app's own showView. Its answer is screened before the model reads it. */
+async function runShowView(invoke, plan, permissions) {
+  if (plan.decision === "ask") {
+    const confirmed = confirmToolProposal(plan.proposal, plan.toolId, plan.args);
+    if (confirmed.status !== "confirmed")
+      return Object.freeze({ ok: false, text: `Aegis refused: ${confirmed.confirmError || "the call was not confirmed as shown"}.` });
+  }
+  const online = isOnlineView(plan.args.view);
+  if (gateToolCall(plan.toolId, plan.args, permissions).decision === "deny" || online && gateToolCall("web-fetch", {}, permissions).decision === "deny")
+    return Object.freeze({ ok: false, text: "Aegis refused: opening this view is disabled in settings now." });
+  const shown = await invoke(plan.command, plan.args);
+  if (typeof shown?.text !== "string") return Object.freeze({ ok: false, text: "The view did not open." });
+  return Object.freeze({ ok: true, text: toolResultForModel(shown), summary: shown.summary, target: shown.target,
+    shown: Object.freeze({ answer: shown.answer, late: shown.late }) });
+}
+
 /**
  * Run an allowed (or owner-approved) plan. Always-ask tools go
  * through the proposal fingerprint and executeToolCall's fresh
@@ -366,6 +406,7 @@ export async function runAgentTool(nativeInvoke, plan, approved = false, permiss
   if (plan.decision === "ask" && approved !== true) return Object.freeze({ ok: false, text: "The owner did not approve this step." });
   let output;
   try {
+    if (plan.name === "show_view") return await runShowView(nativeInvoke, plan, permissions);
     if (plan.name === "show_on_globe") {
       if (normalizePermissions(permissions)["web-fetch"] === "deny") return Object.freeze({ ok: false, text: "Aegis refused: web access is disabled in settings now." });
       output = await nativeInvoke(plan.command, { ...plan.args });

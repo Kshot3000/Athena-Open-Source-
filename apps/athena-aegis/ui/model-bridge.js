@@ -480,11 +480,12 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, continuity = null } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, continuity = null } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity);
   screenRequest(request);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
+  if (tools && views) request.views = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
   const channel = new globalThis.__TAURI__.core.Channel();
   channel.onmessage = message => {
