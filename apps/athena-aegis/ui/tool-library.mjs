@@ -46,6 +46,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-sky"
   },
   {
+    "name": "Molecules",
+    "description": "Turn 82 molecules and crystals in 3D, from water to DNA",
+    "target": "nav-molecules"
+  },
+  {
     "name": "Document excerpts",
     "description": "Review text and add selected lines to a draft",
     "target": "document-open"
