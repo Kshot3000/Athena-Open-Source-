@@ -72,6 +72,8 @@ pre-check: 18434 `{"status":"ok"}`, 18436 `{"status":"ok"}`,
 18435 refused. `LLM_SERVER_API_KEY` was present in the environment
 (value never printed or recorded).
 
+Context note: the server's live `/props` `n_ctx` 331776 governed this run; the 262144 preset/config cap was not the value the resident server reported.
+
 Artifact caveat: the tested gguf is `Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf`
 (15 GB, on disk since 2026-12-19), while `athena/models.json` still
 names `Muse-Glimmer-1.5-30B-Q4_K.gguf` (quant `Q4_K_M`) — a file
