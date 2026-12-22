@@ -534,7 +534,7 @@ export function nowFeed(kind, query, latitude, longitude) {
   return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
 }
 export function agentInvoke(command, args) {
-  if (!["tool_list_folder", "tool_read_file", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
+  if (!["tool_list_folder", "tool_read_file", "tool_read_document", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
     return Promise.reject(new Error("Not an agent tool"));
   return nativeCall(command, args);
 }

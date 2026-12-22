@@ -104,11 +104,14 @@
       </section>
       <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Show conversation</button>
       <div id="shared-folders" class="shared-folders" aria-label="Folders Athena can read" hidden></div>
+      <div id="attached-document" class="attached-document" role="status" hidden></div>
+      <input id="attach-file" type="file" hidden aria-label="Document to ask about">
       <form id="composer" class="oly-ask" aria-label="Message Athena">
         <details id="oly-more" class="oly-more">
           <summary class="oly-button" aria-label="Add something">+</summary>
           <div class="oly-more-list">
             <button id="open-photos" type="button" aria-haspopup="dialog" aria-controls="photo-dialog">Photos</button>
+            <button id="attach-document" type="button">Ask about a document</button>
             <button id="document-open" type="button" aria-haspopup="dialog" aria-controls="document-dialog">Add text</button>
             <button id="skill-open" type="button" aria-haspopup="dialog" aria-controls="skill-dialog">Add skill</button>
             <button id="share-folder" type="button" title="Let Athena read a folder you choose (read-only)" hidden>Share a folder</button>
