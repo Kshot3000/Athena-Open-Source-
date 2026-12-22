@@ -138,6 +138,17 @@ chess | can you beat me at chess
 chess | set up a chess game
 
 # Reminders
+calendar | what's on my calendar today?
+calendar | What do I have tomorrow?
+calendar | am I free Friday afternoon
+calendar | add dentist Friday at 3pm to my calendar
+calendar | Schedule a meeting with Ann tomorrow at 10
+calendar | when is my next appointment
+calendar | move my dentist appointment to Monday at 4
+calendar | cancel my dentist appointment
+calendar | open my calendar
+chat | what do I have to do to renew a passport
+chat | who invented the calendar
 reminder | remind me to call mom at 5
 reminder | Remind me to take out the trash tonight
 reminder | set a reminder for 3pm to check the oven

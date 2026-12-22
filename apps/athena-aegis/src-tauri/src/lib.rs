@@ -70,6 +70,8 @@ mod speech_in;
 mod wake_word;
 mod speech_out;
 mod speech_world;
+mod calendar;
+mod sealed;
 mod reminder_notice;
 #[cfg(desktop)]
 mod site_window;
@@ -2810,6 +2812,12 @@ pub fn run() {
             home::home_status, home::home_link, home::home_unlink, home::home_things, home::home_do,
             mcp::connection_list, mcp::connection_add, mcp::connection_remove, mcp::connection_tools, mcp::connection_call,
             mcp::connection_sign_in, mcp::connection_sign_out, mcp::connection_stop,
+            calendar::calendar_links,
+            calendar::calendar_link,
+            calendar::calendar_unlink,
+            calendar::calendar_events,
+            calendar::calendar_save,
+            calendar::calendar_remove,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,
