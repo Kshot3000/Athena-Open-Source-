@@ -66,7 +66,7 @@ test('Ask opens tool shortcuts offline while preserving chat and busy guards',()
   const state={model:{state:'offline'}};
   const el={send:{},cancel:{},prompt:{},clear:{},find:{}};
   const env={state,el,modelLoading:()=>false,$:()=>({}),
-    parseReminderCommand:()=>null,parseMemoryCommand:()=>null,parseTaskCommand:()=>null,parseWorldRequest:()=>null,parseNowRequest:()=>null,parseQuickRequest:()=>null,plainView:text=>text,info:()=>{},syncOlympus:()=>{},current:()=>null};
+    parseRoutineCommand:()=>null,parseReminderCommand:()=>null,parseMemoryCommand:()=>null,parseTaskCommand:()=>null,parseWorldRequest:()=>null,parseNowRequest:()=>null,parseQuickRequest:()=>null,plainView:text=>text,info:()=>{},syncOlympus:()=>{},current:()=>null};
   runInNewContext(src.slice(src.indexOf('function queuedDraftMatches'),src.indexOf('function renderComposer'))+
     src.slice(src.indexOf('function renderComposer'),src.indexOf('function renderPersona'))+
     src.slice(src.indexOf('function matchOwnerTool'),src.indexOf('async function sendMessage')),env);

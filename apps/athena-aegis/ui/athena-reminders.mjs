@@ -144,7 +144,7 @@ function addDays(base, days) {
 }
 
 // {hour, minute, explicit} from "at 5", "at 5:30pm", "at 17.30", "at noon".
-function parseClock(raw) {
+export function parseClock(raw) {
   const s = raw.toLowerCase().replace(/^at\s+/, "").replace(/(\d)\.(\d{2})/, "$1:$2").replace(/\./g, "").trim();
   if (s === "noon" || s === "midday") return { hour: 12, minute: 0, explicit: true };
   if (s === "midnight") return { hour: 0, minute: 0, explicit: true };
@@ -289,7 +289,7 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
   if (text.length > REMINDER_LIMITS.maxTextChars) {
     return refuse("too_long", `Keep a reminder under ${REMINDER_LIMITS.maxTextChars} characters.`);
   }
-  if (command.reason === "repeats") return refuse("repeats", "I can't repeat a reminder yet. Give me one time, and I will remind you once.");
+  if (command.reason === "repeats") return refuse("repeats", "To repeat a reminder, name the days and a time. For example “remind me every day at 8 to take my pills”.");
   if (command.reason === "no_time" || command.reason === "bad_time" || !command.due) {
     if (command.reason === "past") return refuse("past", "That time has already passed. Give me a later one.");
     if (command.reason === "too_soon") return refuse("too_soon", "My shortest timer is one minute.");
@@ -337,13 +337,13 @@ export function takeDue(reminders, now) {
   return { due, waiting };
 }
 
-/** What she says when a reminder comes due. */
-export function deliveryReply(reminder, now) {
+/** What she says when a reminder comes due. `since` is when she was opened. */
+export function deliveryReply(reminder, now, since = now) {
   const due = new Date(reminder.due);
   const late = now - due > LATE_AFTER_MS;
   const text = reminder.text[0].toUpperCase() + reminder.text.slice(1);
   if (!late) return `You asked me to remind you: ${text}.`;
-  return `You asked me to remind you ${dueLabel(due, now)}: ${text}. It came due while Athena was closed.`;
+  return `You asked me to remind you ${dueLabel(due, now)}: ${text}. ${due < since ? "It came due while Athena was closed." : "It came due while I was busy."}`;
 }
 
 /** The greeting clause for open reminders, or "" when there are none. */

@@ -73,6 +73,7 @@ mod wake_word;
 mod speech_out;
 mod speech_world;
 mod calendar;
+mod mail;
 mod sealed;
 mod reminder_notice;
 #[cfg(desktop)]
@@ -159,6 +160,9 @@ struct Engine {
     /// The server stopped while it had the encoder, most likely for lack of
     /// memory. The next starts go without it until the app is reopened.
     vision_failed: bool,
+    /// Why the server stopped by itself. Kept until the next start, so the
+    /// reason does not vanish at the next look.
+    stopped: Option<&'static str>,
 }
 
 impl Engine {
@@ -362,18 +366,11 @@ fn files(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
     Ok((model, root.join("runtime/llama-server.exe")))
 }
 
-/// FIRST-RUN-1: memory, free space and usable graphics cards, on request.
+/// FIRST-RUN-1: memory, free space and graphics cards, on request.
 #[tauri::command]
 async fn pc_check(app: AppHandle) -> Result<pc_check::PcFacts, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        // A phone has no runtime that lists graphics cards.
-        #[cfg(target_os = "android")]
-        let runtime: Option<std::path::PathBuf> = None;
-        #[cfg(not(target_os = "android"))]
-        let runtime = app.path().resource_dir().ok().map(|dir| dir.join("runtime/llama-server.exe"))
-            .filter(|path| expected_artifact_hash("runtime_sha256").and_then(|hash| verify_file(path, &hash)).is_ok());
-        Ok(pc_check::collect(&packs::root(&app)?, runtime.as_deref()))
-    }).await.map_err(|_| "The PC check was interrupted".to_string())?
+    tauri::async_runtime::spawn_blocking(move || Ok(pc_check::collect(&packs::root(&app)?)))
+        .await.map_err(|_| "The PC check was interrupted".to_string())?
 }
 
 #[tauri::command]
@@ -417,13 +414,15 @@ async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
                 inner.port = None;
                 inner.api_key = None;
                 inner.context_tokens = None;
-                if std::mem::take(&mut inner.vision) {
+                inner.stopped = Some(if std::mem::take(&mut inner.vision) {
                     inner.vision_failed = true;
-                    return Ok(view("error", "Athena's brain stopped while it had its photo file loaded, which needs 1 to 2 GB more memory. Start it again to run without photos."));
-                }
-                return Ok(view("error", "Local Qwen process exited. Verify model files and compatibility."));
+                    "Athena's brain stopped while it had its photo file loaded, which needs 1 to 2 GB more memory. Start it again to run without photos."
+                } else {
+                    "Athena's brain stopped by itself. Start it again. If it keeps stopping, close other programs or restart this device."
+                });
             }
         }
+        if let Some(why) = inner.stopped.filter(|_| !inner.running()) { return Ok(view("error", why)); }
         if !inner.running() {
             // Standard: the last reason stays on screen instead of
             // vanishing at the next status poll. State stays
@@ -818,6 +817,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
             eyes.as_deref().and_then(Path::to_str));
         let child = spawn_runner(&runtime, &args, runner_log_path())?;
         inner.child = Some(child);
+        inner.stopped = None;
         inner.port = Some(port);
         inner.brain = brain;
         inner.api_key = Some(key.clone());
@@ -2827,6 +2827,13 @@ pub fn run() {
             calendar::calendar_events,
             calendar::calendar_save,
             calendar::calendar_remove,
+            mail::mail_accounts,
+            mail::mail_link,
+            mail::mail_unlink,
+            mail::mail_list,
+            mail::mail_read,
+            mail::mail_mark,
+            mail::mail_send,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,

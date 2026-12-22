@@ -1,7 +1,7 @@
 // ATHENA-PRESENCE-3D-1: Athena in three dimensions, and the calmer screen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { headPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
 import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
 
@@ -165,4 +165,13 @@ test("drawing slows down only while she answers on a machine that can't keep up"
   const paused = createPace();
   run(paused, 0, 20, 5000, true);
   assert.equal(paused.strained, false, "a hidden window is not a slow machine");
+});
+
+test("her face is her own painting in one blue light, whatever she is doing", () => {
+  const code = read("../ui/statue.mjs"), size = statSync(new URL("../ui/assets/goddess/athena-face.webp", import.meta.url)).size;
+  assert.ok(size > 50_000 && size < 400_000, "a finer picture of her head, still small");
+  assert.match(code, /\["surface", "depth", "face"\]/, "it is loaded with her other pictures");
+  assert.match(code, /vec3 own=mix\(vec3\(\.38,\.90,1\.\),tint,\.14\)/, "her state only touches her colour");
+  const light = code.slice(code.indexOf("vec3 lamp="), code.indexOf("color=lightly;"));
+  assert.ok(light.length > 200 && !light.includes("tint"), "her face never takes the colour of a state");
 });

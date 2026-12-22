@@ -179,3 +179,9 @@ test("the view is wired into the app and stands on its own in the page", () => {
   assert.ok(app.indexOf("parseSkyRequest(asked)") < app.indexOf("parseNowRequest(asked)") && app.indexOf("parseNowRequest(asked)") < app.indexOf('if(state.model.state!=="ready"){', app.indexOf("async function sendMessage")));
   assert.doesNotMatch(view + read("../ui/now-feeds.mjs") + read("../ui/now-ask.mjs"), /\bfetch\(|XMLHttpRequest|WebSocket|Math\.random/);
 });
+
+test("\"What's in the news?\" is the top stories, not a search for \"in the\"", () => {
+  for (const ask of ["What's in the news?", "what is in the news today", "what's making headlines", "what's happening in the news", "what's in the headlines this morning"])
+    assert.deepEqual(parseNowRequest(ask), { kind: "topic", topic: "top" }, ask);
+  assert.deepEqual(parseNowRequest("what's in the tech news"), parseNowRequest("tech news"));
+});

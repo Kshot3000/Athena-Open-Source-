@@ -137,8 +137,9 @@ test("due reminders are delivered once, and late ones say so", () => {
   assert.equal(waiting.length, 0);
   assert.equal(deliveryReply(due[0], onTime), "You asked me to remind you: Stretch.");
   const nextDay = new Date(2026, 11, 9, 9, 0);
-  assert.equal(deliveryReply(due[0], nextDay),
-    "You asked me to remind you yesterday at 2:40 pm: Stretch. It came due while Athena was closed.");
+  const late = "You asked me to remind you yesterday at 2:40 pm: Stretch. It came due while ";
+  assert.equal(deliveryReply(due[0], nextDay), late + "Athena was closed.");
+  assert.equal(deliveryReply(due[0], nextDay, NOW), late + "I was busy.", "she was open, in the middle of a long answer");
 });
 
 test("the greeting mentions open reminders only", () => {
@@ -174,7 +175,7 @@ test("the app answers reminders itself and delivers them in the chat", () => {
   assert.ok(appJs.indexOf("parseReminderCommand(content") < appJs.indexOf("parseMemoryCommand(content)"));
   assert.match(appJs, /source:"reminder"/);
   assert.match(appJs, /Reminder · on this device/);
-  assert.match(appJs, /function deliverDueReminders\(\)\{\n  if\(state\.busy/);
+  assert.match(appJs, /function deliverDueReminders\(\)\{\n  if\(state\.busy\)\{[^}]*toldEarly/);
   assert.match(appJs, /setInterval\(deliverDueReminders,15000\)/);
   assert.match(appJs, /loadReminders\(deviceStorage\(\),screenInput\)/);
   assert.match(appJs, /if\(!m\.source&&thread\.messages\.at\(-1\)===m/);

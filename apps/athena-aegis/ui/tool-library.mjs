@@ -111,6 +111,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-calendar"
   },
   {
+    "name": "Email",
+    "description": "Read, sum up and answer your email. Nothing is sent until you press Send",
+    "target": "nav-mail"
+  },
+  {
     "name": "Translator",
     "description": "Two people talk, and each hears the other in their own language",
     "target": "nav-translate"

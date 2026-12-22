@@ -10,9 +10,11 @@ test("plain words start, stop, show and ask, and near misses do not", () => {
   for (const words of ["stop taking notes", "finish the meeting notes", "The meeting is over"]) assert.deepEqual(M.parseMeetingRequest(words, { live: true }), { do: "stop" }, words);
   assert.equal(M.parseMeetingRequest("the meeting is over"), null, "with no notes being taken it is just talk");
   for (const words of ["/meeting", "show me my meeting notes", "open the last meeting notes"]) assert.deepEqual(M.parseMeetingRequest(words), { do: "show" }, words);
+  for (const words of ["What did we decide in the meeting?", "who was in yesterday's call", "was Sam in the meeting?"]) assert.deepEqual(M.parseMeetingRequest(words), { do: "none" }, words);
+  for (const words of ["What should I wear in my interview?", "how do I behave during a meeting?"]) assert.equal(M.parseMeetingRequest(words), null, words);
   for (const words of ["take a note that I owe Sam ten dollars", "take note of the time", "write notes about photosynthesis", "remind me about the meeting", "record a song", "how do I take good meeting notes?", "write a meeting agenda"]) assert.equal(M.parseMeetingRequest(words, { any: true }), null, words);
   const ask = "What did we decide about the launch in the last meeting?";
-  assert.deepEqual(M.parseMeetingRequest(ask, { any: true }), { ask }); assert.equal(M.parseMeetingRequest(ask), null, "with no meeting kept it is an ordinary question");
+  assert.deepEqual(M.parseMeetingRequest(ask, { any: true }), { ask }); assert.deepEqual(M.parseMeetingRequest(ask), { do: "none" }, "with no meeting kept she says so");
   assert.equal(M.parseMeetingRequest("schedule something in the meeting", { any: true }), null);
 });
 test("her notes keep only what was said, with the line it came from", () => {

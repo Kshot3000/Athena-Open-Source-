@@ -620,6 +620,9 @@ export const homeCall = (command, args = {}) => ["status", "link", "unlink", "th
 /** CALENDAR-1: the linked calendars (src-tauri/src/calendar.rs). */
 export const calendarCall = (command, args = {}) => ["links", "link", "unlink", "events", "save", "remove"].includes(command)
   ? nativeCall(`calendar_${command}`, args) : Promise.reject(new Error("Unknown calendar command."));
+/** MAIL-1: the owner's email (src-tauri/src/mail.rs). */
+export const mailCall = (command, args = {}) => ["accounts", "link", "unlink", "list", "read", "mark", "send"].includes(command)
+  ? nativeCall(`mail_${command}`, args) : Promise.reject(new Error("Unknown mail command."));
 /** CONNECT-1: one command of the connections (src-tauri/src/mcp.rs). */
 export const connectionCall = (command, args = {}) => ["list", "add", "remove", "tools", "call", "sign_in", "sign_out", "stop"].includes(command)
   ? nativeCall(`connection_${command}`, args) : Promise.reject(new Error("Unknown connection command."));

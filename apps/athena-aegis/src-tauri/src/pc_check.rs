@@ -1,19 +1,17 @@
 //! FIRST-RUN-1: what this PC has, for the set-up window.
 //!
 //! Three facts, read when the window asks and sent nowhere: total memory,
-//! free space where the downloads go, and the graphics cards the shipped
-//! llama.cpp runtime itself lists. Asking the runtime means a card is named
-//! only when her engine can really use it.
+//! free space where the downloads go, and the graphics cards Windows lists
+//! with the memory each has to itself. Windows is asked, not her engine:
+//! the engine prints no such split, and a printout says nothing if it stalls.
 use serde::Serialize;
 use std::path::Path;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
 
 #[derive(Serialize, Debug, Clone, PartialEq)]
 pub struct Card {
     pub name: String,
     pub bytes: u64,
-    /// The card's own memory. Built-in graphics report the PC's memory.
+    /// It has memory of its own. Built-in graphics borrow the PC's.
     pub dedicated: bool,
 }
 
@@ -21,53 +19,46 @@ pub struct Card {
 pub struct PcFacts {
     pub memory_bytes: Option<u64>,
     pub free_bytes: Option<u64>,
-    /// None when the runtime could not be asked; empty when it found none.
+    /// None when Windows could not be asked; empty when it named none.
     pub cards: Option<Vec<Card>>,
 }
 
-/// Lines such as `  CUDA0: NVIDIA GeForce RTX 4090 (24563 MiB, 22994 MiB free)`
-/// after `Available devices:`. Anything else is not a card.
-pub fn read_cards(listing: &str) -> Option<Vec<Card>> {
-    let mut lines = listing.lines().skip_while(|line| line.trim() != "Available devices:");
-    lines.next()?;
-    Some(lines.filter_map(|line| {
-        let (id, rest) = line.trim().split_once(": ")?;
-        let (name, size) = rest.strip_suffix(" MiB free)")?.rsplit_once(" (")?;
-        let mib: u64 = size.split_once(" MiB,")?.0.parse().ok()?;
-        let name: String = name.chars().filter(|c| !c.is_control()).take(80).collect();
-        (!name.trim().is_empty() && mib > 0).then(|| Card { name, bytes: mib * 1024 * 1024, dedicated: id.starts_with("CUDA") })
-    }).collect())
+/// One adapter as Windows describes it. The software one is not a card.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn card(name: &[u16], own: u64, shared: u64, vendor: u32, flags: u32) -> Option<Card> {
+    const MICROSOFT: u32 = 0x1414;
+    const SOFTWARE: u32 = 2;
+    if vendor == MICROSOFT || flags & SOFTWARE != 0 { return None; }
+    let end = name.iter().position(|c| *c == 0).unwrap_or(name.len());
+    let name: String = String::from_utf16_lossy(&name[..end]).chars().filter(|c| !c.is_control()).take(80).collect();
+    // Built-in graphics keep a few hundred megabytes for themselves.
+    let dedicated = own >= 1 << 30;
+    let bytes = if dedicated { own } else { shared };
+    (!name.trim().is_empty() && bytes > 0).then(|| Card { name: name.trim().into(), bytes, dedicated })
 }
 
-/// Ask the runtime which devices it can use. It prints them and exits.
-fn list_cards(runtime: &Path, limit: Duration) -> Option<Vec<Card>> {
-    let mut command = Command::new(runtime);
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+#[cfg(target_os = "windows")]
+fn cards() -> Option<Vec<Card>> {
+    use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIFactory1};
+    let factory: IDXGIFactory1 = unsafe { CreateDXGIFactory1() }.ok()?;
+    let mut found = Vec::new();
+    for index in 0..16 {
+        let Ok(adapter) = (unsafe { factory.EnumAdapters1(index) }) else { break };
+        let Ok(about) = (unsafe { adapter.GetDesc1() }) else { continue };
+        found.extend(card(&about.Description, about.DedicatedVideoMemory as u64, about.SharedSystemMemory as u64, about.VendorId, about.Flags));
     }
-    let mut child = command.arg("--list-devices")
-        .stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
-    let started = Instant::now();
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if started.elapsed() < limit => std::thread::sleep(Duration::from_millis(50)),
-            _ => { let _ = child.kill(); let _ = child.wait(); return None; }
-        }
-    }
-    read_cards(&String::from_utf8_lossy(&child.wait_with_output().ok()?.stdout))
+    Some(found)
 }
+#[cfg(not(target_os = "windows"))]
+fn cards() -> Option<Vec<Card>> { None }
 
-/// `runtime` is the hash-checked server, or None.
-pub fn collect(downloads: &Path, runtime: Option<&Path>) -> PcFacts {
+pub fn collect(downloads: &Path) -> PcFacts {
     // The folder may not exist before the first download.
     let place = downloads.ancestors().find(|p| p.is_dir());
     PcFacts {
         memory_bytes: crate::quick_lane::device_memory().map(|m| m.total_kib * 1024),
         free_bytes: place.and_then(|p| fs4::available_space(p).ok()),
-        cards: runtime.and_then(|path| list_cards(path, Duration::from_secs(15))),
+        cards: cards(),
     }
 }
 
@@ -76,42 +67,23 @@ mod tests {
     use super::*;
 
     #[test]
-    fn cards_are_read_from_the_runtime_listing_only() {
-        let text = "ggml_cuda_init: found 1 CUDA devices\r\nAvailable devices:\r\n  CUDA0: NVIDIA GeForce RTX 4090 (24563 MiB, 22994 MiB free)\r\n  \
-            Vulkan0: Intel(R) UHD Graphics (P630) (16211 MiB, 15000 MiB free)\r\n  odd line\r\n  X: (1 MiB, 1 MiB free)\r\n";
-        assert_eq!(read_cards(text).unwrap(), [
-            Card { name: "NVIDIA GeForce RTX 4090".into(), bytes: 24563 * 1024 * 1024, dedicated: true },
-            Card { name: "Intel(R) UHD Graphics (P630)".into(), bytes: 16211 * 1024 * 1024, dedicated: false },
-        ]);
-        assert_eq!(read_cards("Available devices:\n  (none)\n"), Some(vec![]));
-        assert_eq!(read_cards("error: unknown argument\n"), None);
+    fn a_card_has_memory_of_its_own_and_built_in_graphics_do_not() {
+        let wide = |text: &str| { let mut name: Vec<u16> = text.encode_utf16().collect(); name.resize(128, 0); name };
+        let (gib, mib) = (1u64 << 30, 1u64 << 20);
+        assert_eq!(card(&wide("NVIDIA GeForce RTX 4090"), 24142 * mib, 16 * gib, 0x10de, 0),
+            Some(Card { name: "NVIDIA GeForce RTX 4090".into(), bytes: 24142 * mib, dedicated: true }));
+        assert_eq!(card(&wide("Intel(R) UHD Graphics 770"), 128 * mib, 16 * gib, 0x8086, 0),
+            Some(Card { name: "Intel(R) UHD Graphics 770".into(), bytes: 16 * gib, dedicated: false }));
+        assert_eq!(card(&wide("Microsoft Basic Render Driver"), 0, 16 * gib, 0x1414, 2), None);
+        assert_eq!(card(&wide(""), 8 * gib, 0, 0x10de, 0), None);
     }
 
     #[test]
     fn this_machine_answers_before_any_download_folder_exists() {
-        let facts = collect(&std::env::temp_dir().join("athena-not-there/models"), Some(Path::new("/no/such/runtime")));
+        let facts = collect(&std::env::temp_dir().join("athena-not-there/models"));
         assert!(facts.memory_bytes.unwrap() > 256 * 1024 * 1024);
         assert!(facts.free_bytes.is_some());
-        assert_eq!(facts.cards, None);
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_runtime_that_hangs_is_stopped() {
-        use std::os::unix::fs::PermissionsExt;
-        let path = std::env::temp_dir().join(format!("athena-slow-{}", uuid::Uuid::new_v4()));
-        std::fs::write(&path, "#!/bin/sh\nexec sleep 30\n").unwrap();
-        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-        let started = Instant::now();
-        assert_eq!(list_cards(&path, Duration::from_millis(200)), None);
-        assert!(started.elapsed() < Duration::from_secs(5));
-        std::fs::remove_file(&path).unwrap();
-    }
-
-    /// With a real llama-server: ATHENA_RUNTIME=/path/to/llama-server.
-    #[test]
-    fn a_real_runtime_is_understood() {
-        let Some(path) = std::env::var_os("ATHENA_RUNTIME") else { return };
-        assert!(list_cards(Path::new(&path), Duration::from_secs(15)).is_some());
+        assert_eq!(facts.cards.is_some(), cfg!(target_os = "windows"));
+        println!("{facts:?}");
     }
 }

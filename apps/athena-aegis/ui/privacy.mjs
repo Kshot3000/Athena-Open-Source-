@@ -12,6 +12,7 @@ export const KEPT = Object.freeze([
   { id: "notes", label: "Things you asked her to remember", keys: ["athena.memory.v1"], one: "note", many: "notes", open: "nav-memory" },
   { id: "chats", label: "Conversations", keys: ["athena.conversations.v1"], one: "conversation", many: "conversations", open: "find-conversations" },
   { id: "reminders", label: "Reminders", keys: ["athena.reminders.v1"], one: "reminder", many: "reminders", open: "nav-memory" },
+  { id: "routines", label: "Routines", keys: ["athena.routines.v1"], one: "routine", many: "routines", open: "nav-memory" },
   { id: "calendar", label: "Her own calendar", keys: ["athena.calendar.v1"], one: "event", many: "events", open: "nav-calendar" },
   { id: "tasks", label: "Tasks you taught her", keys: ["athena.tasks.v1"], one: "task", many: "tasks" },
   { id: "jobs", label: "Long jobs and their reports", keys: ["athena.jobs.v1"], one: "job", many: "jobs", open: "nav-jobs" },
@@ -86,7 +87,7 @@ const WORDS = ["q", "query", "name", "search", "term", "titles", "srsearch", "gs
 
 /** One line of the list: who, why, and any words of the owner's that went along. */
 export function describeVisit({ host, address, first, last, times }) {
-  const [site, why] = SITES[host] ?? (/(?:^|[.-])caldav\.|^calendar\.google\.com$|^outlook\.(?:live|office365|office)\.com$/.test(host) ? [host, "Your linked calendar"] : null) ?? [host.replace(/^www\./, ""), "A page she opened"];
+  const [site, why] = SITES[host] ?? (/(?:^|[.-])caldav\.|^calendar\.google\.com$|^outlook\.(?:live|office365|office)\.com$/.test(host) ? [host, "Your linked calendar"] : /^(?:imap|smtp|mail)\./.test(host) ? [host, "Your linked email"] : null) ?? [host.replace(/^www\./, ""), "A page she opened"];
   let words = "";
   try { const asked = new URL(address).searchParams; words = WORDS.map(key => asked.get(key)).find(Boolean) ?? ""; } catch { /* The address still shows. */ }
   return { site, why, words: words.trim().slice(0, 200), address, first, last, times };
