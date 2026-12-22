@@ -47,6 +47,6 @@ test("a saved game comes back, and a damaged one does not", () => {
 });
 test("the view is wired in and its libraries are clean", () => {
   const read = path => readFileSync(new URL(path, import.meta.url), "utf8"), html = read("../ui/index.html"), view = read("../ui/chess-view.mjs"); for (const name of view.match(/Object\.fromEntries\(\[([^\]]+)\]/)[1].match(/[a-z]+/g)) assert.ok(html.includes(`data-chess="${name}"`), name);
-  assert.ok(html.includes('id="nav-chess"')); assert.ok(read("../ui/tool-library.mjs").includes('"nav-chess"')); assert.ok(read("../ui/olympus-entities.mjs").includes('"nav-chess": "chess"')); assert.ok(read("../ui/app.js").includes("parseChessRequest(content)")); assert.match(read("../ui/conversation-store.mjs"), /"chess"/);
+  assert.ok(html.includes('id="nav-chess"')); assert.ok(read("../ui/tool-library.mjs").includes('"nav-chess"')); assert.ok(read("../ui/olympus-entities.mjs").includes('"nav-chess": "chess"')); assert.ok(read("../ui/app.js").includes("parseChessRequest(asked)")); assert.match(read("../ui/conversation-store.mjs"), /"chess"/);
   for (const [file, licence] of [["rules", /BSD-2-Clause/], ["engine", /MIT License/]]) { const code = read(`../ui/vendor/chess/${file}.min.js`); assert.match(code.split("\n")[0], licence); assert.doesNotMatch(code, /new Function|\beval\(/); }
 });

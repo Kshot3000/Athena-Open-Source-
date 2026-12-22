@@ -23,6 +23,9 @@ export const KEPT = Object.freeze([
 
 /** Choices about how she works. They say nothing about the owner and stay when memories are deleted. */
 export const SETTINGS = Object.freeze([
+  // Numbers and times of forgotten notes, never their words. Connected
+  // devices need them, or the other one would hand a deleted note back.
+  "athena.memory.forgotten.v1",
   "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.reasoning.settings.v1",
   "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v3",
   "athena.music.scene.v1", "athena.obelisk-launcher.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",

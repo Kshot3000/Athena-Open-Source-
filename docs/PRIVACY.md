@@ -23,6 +23,9 @@ such as the squares of a map, share a line. Searches never do.
 
 Honest limits:
 
+- Sharing notes between your own devices ([MEMORY_SHARING.md](MEMORY_SHARING.md))
+  stays on your own network, so it is not listed and still works while she is
+  offline. The page says so when a device is connected.
 - Windows, its WebView, Android and other programs make their own
   connections. Athena cannot see or stop those.
 - Hugging Face and GitHub hand a download over from their own delivery

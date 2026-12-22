@@ -27,7 +27,7 @@ export function createPrivacy(root, host) {
     root.dataset.offline = String(online.offline);
     ui.offline.setAttribute("aria-checked", String(online.offline)); ui.offline.disabled = !known;
     ui.state.textContent = !known ? "This preview has no internet access of its own, so there is nothing to switch off." : online.offline
-      ? "She is offline. No request leaves until you switch this off." : "She may use the internet for lookups, downloads and updates.";
+      ? `Nothing goes to the internet until you switch this off.${host.shared() ? " Your own devices still share notes over your Wi-Fi." : ""}` : "She may use the internet for lookups, downloads and updates.";
   }
   function drawKept() {
     const empty = [];
@@ -36,7 +36,7 @@ export function createPrivacy(root, host) {
       if (!count && kind.id !== "chats") { empty.push(kind.label.toLowerCase()); return []; }
       const row = make("li"), words = make("div");
       words.append(make("strong", "", kind.label), make("small", "", kind.id === "chats" && !host.keepsChats() ? "Not kept. They go when Athena closes."
-        : !count ? "Nothing kept" : kind.id === "visits" ? "Kept for her greeting" : `${count} ${count === 1 ? kind.one : kind.many}`));
+        : !count ? "Nothing kept" : kind.id === "visits" ? "Kept for her greeting" : kind.id === "notes" && host.shared() ? `${count} ${count === 1 ? kind.one : kind.many}, also on your connected device. Deleting here deletes there.` : `${count} ${count === 1 ? kind.one : kind.many}`));
       const acts = make("span", "privacy-acts");
       if (count) {
         if (kind.open) acts.append(button("See", `See: ${kind.label}`, () => { root.close(); host.openScreen(kind.open); }));

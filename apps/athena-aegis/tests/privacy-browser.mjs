@@ -79,7 +79,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await Promise.all([page.waitForEvent("load"), everything.click()]);
   await page.waitForTimeout(600);
   const left = await page.evaluate(() => Object.keys(localStorage));
-  assert.ok(left.includes("athena.voice.settings.v1") && !left.some(k => /memory|place|conversations/.test(k)), left.join());
+  assert.ok(left.includes("athena.voice.settings.v1") && !left.some(k => /memory\.v1|place|conversations\.v1/.test(k)), left.join());
   assert.deepEqual(errors, []);
   console.log(`${label}: ok`);
   await page.close();

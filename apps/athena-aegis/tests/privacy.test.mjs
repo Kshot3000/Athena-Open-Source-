@@ -9,7 +9,9 @@ const visit = (host, address, more = {}) => ({ first: 1, last: 2, host, address,
 
 test("every native sender lists its request first", () => {
   // The model's own server on 127.0.0.1 is the only thing these two talk to.
-  const local = new Set(["lib.rs", "local_server.rs"]), senders = [];
+  // Sharing notes stays between the owner's own devices on their network.
+  const local = new Set(["lib.rs", "local_server.rs", "memory_share.rs"]), senders = [];
+  assert.match(read("../src-tauri/src/memory_share.rs"), /if !is_own_network\(/);
   for (const file of readdirSync(at("../src-tauri/src/")).filter(f => f.endsWith(".rs"))) {
     const code = read(`../src-tauri/src/${file}`).split("#[cfg(test)]\nmod tests")[0].replace(/^\s*\/\/.*$/gm, "");
     if (local.has(file)) continue;
