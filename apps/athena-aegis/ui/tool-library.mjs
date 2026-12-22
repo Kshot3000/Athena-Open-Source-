@@ -202,6 +202,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-physics"
   },
   {
+    "name": "Instruments",
+    "description": "Play piano, harp and more, and Athena plays back",
+    "target": "nav-play"
+  },
+  {
     "name": "Living water",
     "description": "Stir liquid light, or slow down and breathe with Athena",
     "target": "nav-water"

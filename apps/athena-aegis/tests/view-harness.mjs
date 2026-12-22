@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url));
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm" };
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm", ".ogg": "audio/ogg", ".bin": "application/octet-stream" };
 const csp = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8")).app.security.csp;
 const system = /"athena" => Ok\(\s*"([\s\S]*?)"\),/.exec(readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8"))[1].replace(/\\\n\s*/g, "");
 export const llm = process.env.ATHENA_LLM;

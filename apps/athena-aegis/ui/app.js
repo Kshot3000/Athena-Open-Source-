@@ -92,6 +92,8 @@ import { createBody } from "./body-view.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
 import { createWaterView } from "./water-view.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
+import { createInstruments } from "./instrument-view.mjs";
+import { parsePlayRequest } from "./instrument-source.mjs";
 import { createPhysics } from "./physics-view.mjs";
 import { parseWikiRequest } from "./wiki-source.mjs";
 import { createWiki } from "./wiki-view.mjs";
@@ -3197,6 +3199,20 @@ const physics=createPhysics($("physics"),{
   sounds:()=>tones.on,
 });
 $("nav-physics").addEventListener("click",()=>{closeMenu();physics.open();});
+// PLAY-1: instruments for the owner's hands, and her answers.
+const instruments=createInstruments($("instruments"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  voiceLevel:voiceInView,speak:speakInView,
+  midi:platform!=="android"&&navigator.requestMIDIAccess?()=>navigator.requestMIDIAccess():null,
+});
+$("nav-play").addEventListener("click",()=>{closeMenu();instruments.open();});
+function handlePlayRequest(request,content,t,options={}){
+  const now=new Date(),reply=instruments.open(request,{tell:state.voice.autoSpeak});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"play"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;persistConversations();renderAll();scrollToLatest();
+}
 function handlePhysicsRequest(request,content,t,options={}){
   const now=new Date(),reply=physics.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"physics"});
@@ -3761,10 +3777,13 @@ async function sendMessage(options={}){
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
   const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(content):null;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
-  const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(content):null;
-  if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.
   const asked=plainView(content);
+  // "Teach me Ode to Joy" is an instrument, not a course.
+  const playRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlayRequest(asked):null;
+  if(playRequest){const ft=current();if(ft){handlePlayRequest(playRequest,content,ft,options);return;}}
+  const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(content):null;
+  if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
   // "Take me to Saturn" is a planet; the globe would look for a town.
   const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked):null;
   if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
