@@ -196,7 +196,10 @@ async fn body(client: &reqwest::Client, url: reqwest::Url, host: &str, max_bytes
 }
 
 async fn bounded(request: reqwest::RequestBuilder, host: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
-    let mut response = request.send().await
+    let (client, request) = request.build_split();
+    let request = request.map_err(|_| "Athena could not start the feed.".to_string())?;
+    crate::went_online::leaving(request.url())?;
+    let mut response = client.execute(request).await
         .map_err(|_| format!("{host} did not answer."))?;
     let status = response.status().as_u16();
     if fetch_status_error(status).is_some() {

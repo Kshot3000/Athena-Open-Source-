@@ -1,0 +1,98 @@
+/** PRIVACY-1: the Privacy page. */
+import { KEPT, admitOnline, countKept, describeVisit } from "./privacy.mjs";
+
+const PAGE = 40;
+
+export function createPrivacy(root, host) {
+  const ui = Object.fromEntries([...root.querySelectorAll("[data-privacy]")].map(node => [node.dataset.privacy, node]));
+  const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const button = (text, label, act, className = "") => { const node = make("button", className, text); node.type = "button"; if (label) node.setAttribute("aria-label", label); node.addEventListener("click", act); return node; };
+  let online = admitOnline(null), known = false, shown = PAGE, sure = "", sureTimer = 0;
+  const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
+  const day = at => new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(at);
+  const clock = at => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(at);
+
+  /** Two presses for anything that cannot be undone. The first one waits four seconds. */
+  function confirmed(id) {
+    clearTimeout(sureTimer);
+    if (sure === id) { sure = ""; return true; }
+    sure = id; draw();
+    root.querySelector(`[data-sure="${id}"]`)?.focus();
+    sureTimer = setTimeout(() => { const was = document.activeElement?.dataset.sure; sure = ""; draw(); if (was) root.querySelector(`[data-sure="${was}"]`)?.focus(); }, 4000);
+    return false;
+  }
+  const danger = (id, text, label, act) => { const node = button(sure === id ? "Delete for good?" : text, sure === id ? `Delete for good: ${label}` : `${text}: ${label}`, async () => { if (confirmed(id)) await act(); }, "privacy-delete"); node.dataset.sure = id; return node; };
+
+  function drawSwitch() {
+    root.dataset.offline = String(online.offline);
+    ui.offline.setAttribute("aria-checked", String(online.offline)); ui.offline.disabled = !known;
+    ui.state.textContent = !known ? "This preview has no internet access of its own, so there is nothing to switch off." : online.offline
+      ? `Nothing goes to the internet until you switch this off.${host.shared() ? " Your own devices still share notes over your Wi-Fi." : ""}` : "She may use the internet for lookups, downloads and updates.";
+  }
+  function drawKept() {
+    const empty = [];
+    ui.kept.replaceChildren(...KEPT.flatMap(kind => {
+      const count = countKept(kind, host.storage());
+      if (!count && kind.id !== "chats") { empty.push(kind.label.toLowerCase()); return []; }
+      const row = make("li"), words = make("div");
+      words.append(make("strong", "", kind.label), make("small", "", kind.id === "chats" && !host.keepsChats() ? "Not kept. They go when Athena closes."
+        : !count ? "Nothing kept" : kind.id === "visits" ? "Kept for her greeting" : kind.id === "notes" && host.shared() ? `${count} ${count === 1 ? kind.one : kind.many}, also on your connected device. Deleting here deletes there.` : `${count} ${count === 1 ? kind.one : kind.many}`));
+      const acts = make("span", "privacy-acts");
+      if (count) {
+        if (kind.open) acts.append(button("See", `See: ${kind.label}`, () => { root.close(); host.openScreen(kind.open); }));
+        acts.append(danger(kind.id, "Delete", kind.label, async () => {
+          const problem = await host.forget(kind.id);
+          say(problem || "Deleted from this device.", problem ? "error" : ""); draw(); ui.keptHeading.focus();
+        }));
+      }
+      row.append(words, acts); return [row];
+    }));
+    ui.empty.hidden = !empty.length; ui.empty.textContent = `Nothing kept: ${empty.join(", ")}.`;
+    ui.everything.replaceChildren(danger("everything", "Delete everything she remembers", "all of the above and the list of what went online", async () => {
+      const problem = await host.forgetEverything(); if (problem) say(problem, "error"); draw();
+    }));
+  }
+  function drawOnline() {
+    const lines = []; let last = "";
+    for (const visit of online.visits.slice(0, shown)) {
+      const line = describeVisit(visit), today = day(line.last);
+      if (today !== last) { lines.push(make("li", "privacy-day", today)); last = today; }
+      const row = make("li"), more = make("details"), head = make("summary"), words = make("span");
+      words.append(make("strong", "", line.site), make("small", "", line.words ? `${line.why}: “${line.words}”` : line.why));
+      head.append(words, make("time", "", line.times > 1 ? `${clock(line.last)} · ${line.times} times` : clock(line.last)));
+      more.append(head, make("code", "", line.address)); row.append(more); lines.push(row);
+    }
+    ui.online.replaceChildren(...lines);
+    ui.none.hidden = online.visits.length > 0;
+    ui.none.textContent = known ? `Nothing went online in the last ${online.keepDays} days.` : "The installed Athena app lists every request here.";
+    ui.more.hidden = online.visits.length <= shown;
+    ui.clear.replaceChildren(...(online.visits.length ? [danger("list", "Clear this list", "the list of what went online", async () => {
+      try { online = admitOnline(await host.clearOnline()); say("The list is empty."); } catch (error) { say(String(error?.message ?? error), "error"); }
+      draw(); ui.onlineHeading.focus();
+    })] : []));
+  }
+  function draw() { drawSwitch(); drawKept(); drawOnline(); }
+
+  async function refresh() {
+    try { online = admitOnline(await host.online()); known = true; } catch { online = admitOnline(null); known = false; }
+    host.changed(online.offline); if (root.open) draw();
+    return online;
+  }
+  /** Returns a problem in words, or "". */
+  async function setOffline(offline) {
+    let problem = "";
+    try { online = admitOnline(await host.stayOffline(offline)); known = true; } catch (error) { problem = String(error?.message ?? error); await refresh(); }
+    host.changed(online.offline); if (root.open) draw();
+    return problem;
+  }
+  ui.offline.addEventListener("click", async () => { const problem = await setOffline(!online.offline); say(problem || (online.offline ? "She is offline." : "She is back online."), problem ? "error" : ""); });
+  ui.more.addEventListener("click", () => { shown += PAGE; drawOnline(); });
+  ui.close.addEventListener("click", () => root.close());
+  root.addEventListener("close", () => { clearTimeout(sureTimer); sure = ""; });
+
+  return Object.freeze({
+    open() { shown = PAGE; say(""); if (!root.open) root.showModal(); draw(); return refresh(); },
+    refresh, setOffline,
+    get offline() { return online.offline; },
+  });
+}

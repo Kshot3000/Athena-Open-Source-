@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ECHO, STATUE, createEcho, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
+import { ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
 import { SHARPNESS, SLOW_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -40,6 +40,24 @@ test("the mesh follows her depth and leaves out the empty cells", () => {
   assert.ok(cells.length > 0 && cells.length < (columns - 1) * (rows - 1) * 6 / 2);
   assert.ok(Math.max(...cells) < columns * rows);
   assert.ok(160 * 240 <= 65536, "the finest mesh fits 16-bit indices");
+});
+
+test("her stars stand where the painting is, thickest along its threads", () => {
+  const width = 40, height = 60, pixels = () => new Uint8Array(width * height * 4);
+  const skin = pixels(), form = pixels().fill(128), relief = pixels().fill(128);
+  // She fills the left half, and a bright thread runs down columns 10 to 14.
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const i = (y * width + x) * 4;
+    skin.set([60, 120, 180, x < width / 2 ? 255 : 0], i);
+    form[i + 2] = x >= 10 && x < 15 ? 255 : 0;
+  }
+  const stars = gatherStars({ skin, form, relief, width, height }, 3000);
+  const across = Array.from({ length: 3000 }, (_, i) => stars.home[i * 4] * width);
+  assert.ok(across.every(x => x < width / 2), "no star is outside her");
+  const thread = across.filter(x => x >= 10 && x < 15).length;
+  assert.ok(thread > 3000 * .55, `${thread} of 3000 are on the thread`);
+  assert.ok(stars.home.every(Number.isFinite) && stars.hue.every(shade => shade >= 0 && shade <= 1));
+  assert.deepEqual(gatherStars({ skin, form, relief, width, height }, 3000), stars, "she is the same every time");
 });
 
 test("she keeps her crown in view in any field, and her feet when there is room", () => {

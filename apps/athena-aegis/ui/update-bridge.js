@@ -37,7 +37,15 @@ export function validateUpdate(data) {
 export async function checkSignedUpdate() {
   return validateUpdate(await invoke("check_app_update"));
 }
-export async function installSignedUpdate(onProgress=()=>{}) {
+/** Bring a checked update down; the native side holds it until Athena closes. */
+export async function downloadSignedUpdate(onProgress=()=>{}) {
+  const version=await withProgress("download_app_update",onProgress);
+  if(typeof version!=="string"||!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version))throw new Error("Native updater returned invalid metadata");
+  return version;
+}
+export async function discardSignedUpdate() { await invoke("discard_app_update"); }
+export async function installSignedUpdate(onProgress=()=>{}) { return withProgress("install_app_update",onProgress); }
+async function withProgress(command,onProgress) {
   if (typeof onProgress !== "function") throw new TypeError("Progress listener must be a function");
   const Channel = globalThis.__TAURI__?.core?.Channel;
   if (typeof Channel !== "function") throw new Error("Native progress channel unavailable");
@@ -47,5 +55,5 @@ export async function installSignedUpdate(onProgress=()=>{}) {
     onProgress(event);
   };
   // No pathname, arbitrary URL, release server, or shell command arguments.
-  return invoke("install_app_update",{onEvent:channel});
+  return invoke(command,{onEvent:channel});
 }

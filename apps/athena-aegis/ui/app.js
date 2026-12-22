@@ -6,7 +6,9 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative } from "./model-bridge.js";
+import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
+import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -18,6 +20,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
+import { orbsOf } from "./light-trails.mjs";
 import { heroFrameRate } from "./pace.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
@@ -26,6 +29,7 @@ import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresence
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes } from "./athena-memory.mjs";
+import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
@@ -40,7 +44,7 @@ import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
-import { openView } from "./view-tool.mjs";
+import { VIEWS, openView } from "./view-tool.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { takesQuickLane, quickLaneStops, loadQuickReplies, saveQuickReplies, quickRepliesHint } from "./quick-lane.mjs";
@@ -54,6 +58,8 @@ import { parseNowRequest } from "./now-ask.mjs";
 import { createNow } from "./now-view.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
+import { plainView } from "./everyday-asks.mjs";
+import { parseQuickRequest } from "./quick-answers.mjs";
 import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-source.mjs";
@@ -94,6 +100,8 @@ const portraits = Object.freeze({
 });
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 const mobileLayout = matchMedia("(max-width: 820px)");
+// PRIVACY-1: "Delete everything" finishes here, before anything is read back.
+try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}
 // ATHENA-ALIVE-1: the whole memory load result is kept, not just the
 // notes - a load problem (notes screened out or unreadable on disk)
 // is surfaced at startup below, never silently forgotten.
@@ -107,7 +115,7 @@ const state = {
   model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
   loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
   progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],pcFolders:[],approval:null,agentCancelled:false,recapping:null,
-  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:"",
+  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:null,
   // APP-CHAT-EDIT-1: the owner's newest message being edited, or null.
   editing:null,
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
@@ -411,6 +419,10 @@ function renderMessages(){
     if(m.source==="reminder"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Reminder · on this device";heading.append(tag);
+    }
+    if(m.source==="exact"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Worked out · on this device";heading.append(tag);
     }
     if(m.source==="task"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -959,7 +971,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
     (draft && (parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseWorldRequest(draft)||parseNowRequest(draft)))));
+      (!state.editing&&(matchOwnerTool(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -1668,9 +1680,21 @@ function renderMemory(){
   olympus.refresh();
 }
 function persistMemory(){
+  // MEMORY-SHARE-1: what was forgotten is noted first, so a connected
+  // device forgets it too instead of handing it back.
+  share.notesChanged();
   if(!saveMemory(state.memory)) info("Memory changes are temporary. Previously saved notes may return when you reopen Athena.");
-  renderMemory();renderGreeting();
+  renderMemory();renderGreeting();olympus.refresh();
 }
+// MEMORY-SHARE-1: the owner's own devices, holding the same notes.
+const share=createMemoryShare({
+  root:$("memory-share"),native:nativeAvailable,screen:screenInput,
+  invoke:(command,args)=>globalThis.__TAURI__.core.invoke(command,args),
+  listen:(event,handler)=>globalThis.__TAURI__.event.listen(event,handler),
+  notes:()=>state.memory,
+  receive:notes=>{state.memory=notes;const saved=saveMemory(notes);renderMemory();renderGreeting();return saved;},
+  notify:text=>{if(!state.busy&&!state.pendingSend)info(text);},
+});
 function persistReminders(){
   if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
   syncReminderNotices();
@@ -1787,7 +1811,7 @@ function handleMemoryCommand(command,content,t,options={}){
     const plan=planForget(state.memory,command.query);state.memory=plan.notes;reply=plan.reply;
   }else if(command.action==="forget_all"){
     const plan=planForgetAll(state.memory);state.memory=plan.notes;reply=plan.reply;
-  }else reply=recallReply(state.memory);
+  }else reply=recallReply(state.memory,{shared:share.connected()});
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
@@ -1795,6 +1819,18 @@ function handleMemoryCommand(command,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
+  if(state.voice.autoSpeak||talking()) startSpeechStream(message);
+  renderAll();scrollToLatest();
+}
+// RELIABLE-1: the time, dates, sums and conversions have one right answer,
+// so the app works them out (quick-answers.mjs) and Qwen is never asked.
+function handleQuickRequest({answer},content,t,options={}){
+  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),source:"exact"};
+  state.aegisBlock=0;
+  t.messages.push({role:"user",content,mode,ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();
   if(state.voice.autoSpeak||talking()) startSpeechStream(message);
   renderAll();scrollToLatest();
 }
@@ -1874,13 +1910,13 @@ async function runTaughtTask(task,id,steps,recordings,documents){
   for(const [index,{call,plan}] of run.plans.entries()){
     const entry=steps[index];
     entry.state="running";setActivity(entry.label);renderMessages();
-    state.activeTool=call.name;syncOlympus();
+    state.activeTool={...call,task:task.name};syncOlympus();
     const outcome=await runAgentTool(agentInvoke,plan,true,state.toolPermissions,"",task.ask);
-    state.activeTool="";
+    state.activeTool=null;
     if(!live())return null;
     const stopped=stepStopped(outcome);
     entry.state=stopped?"failed":"done";
-    entry.summary=stopped?outcome.text:outcome.summary;
+    entry.summary=stopped?outcome.text:outcome.summary;syncOlympus();
     if(stopped)return {reply:stoppedReply(task,index,outcome.text)};
     if(outcome.recording)recordings.push(outcome.recording);
     if(outcome.document)documents.push(outcome.document);
@@ -2330,6 +2366,67 @@ function handleChessRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// PRIVACY-1: what she keeps, what went online, and the off switch. Each
+// kind is dropped from the running app and from storage together.
+const forgetKept={
+  notes(){state.memory=[];persistMemory();},
+  chats(){
+    if(!setKeepConversations(false))return "This device would not delete the saved conversations.";
+    state.historyProblem=null;state.unsavableChatIds=[];state.memoryOnlyChatIds.clear();
+    state.threads=[];state.editing=null;
+    if(state.keepConversations&&!setKeepConversations(true))state.keepConversations=false;
+    newConversation(false);renderMemory();renderAll();
+  },
+  reminders(){state.reminders=[];persistReminders();},
+  tasks(){state.tasks=[];saveTasks(state.tasks);olympus.refresh();},
+  jobs(){
+    if(jobRunner.jobs.some(job=>["running","planning"].includes(job.state)))return "Stop the long job she is working on first.";
+    for(const job of [...jobRunner.jobs])jobRunner.remove(job.id);
+  },
+  studio(){if(!studio.forget())return "Let her finish the work in the Studio, or press Stop there first.";},
+  places(){rightNow.forgetPlace();sky.forgetPlace();},
+  chess(){chess.forget();},
+  skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
+};
+const forgetBusy=()=>state.busy||state.pendingSend||state.recapping?"Wait until she has finished answering, or stop her.":"";
+const privacy=createPrivacy($("privacy"),{
+  storage:deviceStorage,keepsChats:()=>state.keepConversations,shared:()=>share.connected(),
+  online:onlineVisits,clearOnline:clearOnlineVisits,stayOffline,
+  openScreen:id=>$(id).click(),
+  changed:offline=>{$("privacy-state").textContent=offline?"Offline":"";},
+  forget(id){
+    const problem=forgetBusy()||forgetKept[id]?.();
+    if(problem)return problem;
+    try{for(const key of KEPT.find(kind=>kind.id===id).keys)deviceStorage()?.removeItem(key);}
+    catch{return "This device would not delete that.";}
+    return "";
+  },
+  async forgetEverything(){
+    if(forgetBusy())return forgetBusy();
+    if(jobThinking||studio.busy)return "She is still working on something. Stop it first.";
+    // Notes first, so a connected device forgets them too.
+    forgetKept.notes();
+    try{if(nativeAvailable())await forgetNative();beginForgetting(deviceStorage(),sessionStorage);}
+    catch(error){return String(error?.message??error);}
+    location.reload();return "";
+  },
+});
+$("nav-privacy").addEventListener("click",()=>{closeMenu();void privacy.open();});
+void privacy.refresh();
+async function handlePrivacyRequest({action},content,t,options={}){
+  const now=new Date();let reply;
+  if(!nativeAvailable())reply="This browser preview has no internet access to switch. Open the installed Athena app.";
+  else if(action==="open")reply=onlineAnswer(await privacy.open());
+  else{
+    const problem=await privacy.setOffline(action==="offline");
+    reply=problem||(action==="offline"?"I am offline now. Nothing leaves this device until you say “go online”. I can still talk, remember and use what is already here."
+      :"I am back online. I will look things up again when you ask.");
+  }
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"privacy"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
 // SOLAR-1: "take me to Saturn" flies there, with every planet where it is
 // at this moment. Worked out on this device, without the model.
 const solar=createSolarSystem($("solar"),{
@@ -2577,7 +2674,7 @@ function matchOwnerTool(content){
 // The tool families the owner's settings allow. Getting ready
 // (prepareModel) and a real turn must agree, or the head start is lost.
 function toolOffers(){
-  return {webTools:state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny",
+  return {webTools:!privacy.offline&&(state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny"),
     // World answers its own questions on the globe, so nothing opens over it.
     views:!worldAsking&&state.toolPermissions["show-view"]!=="deny",
     openTools:onPc()&&state.toolPermissions["app-open"]!=="deny"};
@@ -2601,33 +2698,39 @@ async function sendMessage(options={}){
     if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
     content=screenRequest.question;
   }
+  const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
+  if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(content):null;
+  if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
+  // RELIABLE-1: everyday wording, said the way each view expects it.
+  const asked=plainView(content);
   // "Take me to Saturn" is a planet; the globe would look for a town.
-  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(content):null;
+  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked):null;
   if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
-  const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
+  const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
   // A report on an attached document is written from it, not from the web.
   const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
-  const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
+  const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(asked):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
-  const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
+  const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(asked):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
-  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(content):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
-  const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(content):null;
+  const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
-  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(content):null;
+  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(asked):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
-  const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
+  const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
-  const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(content):null;
+  const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
   if(handsRequest){const ct=current();if(ct){handleHandsRequest(handsRequest,content,ct,options);return;}}
-  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
+  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(asked):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(content):null;
   if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
@@ -2778,11 +2881,11 @@ async function sendMessage(options={}){
           entry.state="declined";
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
-          state.activeTool=answer.tool_call.name;syncOlympus();
+          state.activeTool=decision;syncOlympus();
           outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentRun,decision,approved,state.toolPermissions,asked,content);
-          state.activeTool="";
+          state.activeTool=null;
           if(id!==state.requestSeq)return;
-          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
+          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;syncOlympus();
           if(outcome.recording)recordings.push(outcome.recording);
           if(outcome.document)documents.push(outcome.document);
           if(outcome.found)found=outcome.found.files;
@@ -2866,7 +2969,7 @@ async function sendMessage(options={}){
   }finally{
     stopProgress();
     if(state.approval)resolveApproval(false);
-    setActivity("");state.activeTool="";
+    setActivity("");state.activeTool=null;
     state.busy=false;syncHeroMotion();syncMotion();
     deliverDueReminders();
     const followLatest=nearLatest();
@@ -3099,7 +3202,10 @@ const olympus=createOlympus($("olympus"),{
     activity:presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
     approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
     voiceIn:talking()?state.voiceIn:"off",
-    step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
+    step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,
+    // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
+    working:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}),
+    worked:state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
     model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
@@ -3235,6 +3341,7 @@ if(initialTasks.problem)
 if(initialReminders.problem)
   info("Some reminders could not be read and were left out.");
 $("nav-memory").addEventListener("click",()=>{closeMenu();renderMemory();$("memory-dialog").showModal();});
+$("memory-dialog").addEventListener("close",()=>share.closed());
 $("memory-close").addEventListener("click",()=>$("memory-dialog").close());
 $("memory-forget-all").addEventListener("click",()=>{state.memory=planForgetAll(state.memory).notes;persistMemory();});
 $("unsavable-chat-memory-only").addEventListener("click",keepBlockingChatInMemoryOnly);
@@ -3280,6 +3387,7 @@ function readVoiceParts(){
 }
 if(nativeAvailable())readVoiceParts();
 else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
+void share.start();
 saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});

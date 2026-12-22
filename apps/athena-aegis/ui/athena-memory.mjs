@@ -68,7 +68,9 @@ export function looksSecret(text) {
 const LEAD = String.raw`^(?:athena[,:]?\s+)?(?:please\s+)?`;
 const REMEMBER = new RegExp(LEAD + String.raw`remember(?:\s+that|\s*:)?\s+([\s\S]{1,2000})$`, "i");
 const FORGET = new RegExp(LEAD + String.raw`forget(?:\s+that|\s+about|\s*:)?\s+([\s\S]{1,400})$`, "i");
-const RECALL = new RegExp(LEAD + String.raw`(?:what do you remember(?: about me)?|what have i asked you to remember|show (?:me )?(?:your|my) memor(?:y|ies))\s*\??$`, "i");
+const RECALL = new RegExp(LEAD + String.raw`(?:what do you (?:remember|know)(?: about me)?|what have i (?:asked|told) you to remember|what have you (?:remembered|learned) about me|show (?:me )?(?:your|my) memor(?:y|ies))\s*\??$`, "i");
+const KEEP = new RegExp(LEAD + String.raw`(?:(?:keep|bear) in mind(?: that)?|make a note(?: that)|note that|(?:don't|do not|never) forget(?: that)?(?=\s+(?:my|i|i'm|we|our|that)\b))\s+([\s\S]{1,2000})$`, "i");
+const KEEP_LAST = /^((?:my|i|i'm|we|our)\b[\s\S]{3,400}?)(?:[,.;]| and)? (?<!\byou )(?:please )?(?:remember|don't forget|keep in mind|make a note of) (?:that|this|it)(?: please)?\.?$/i;
 const FORGET_ALL = new RegExp(LEAD + String.raw`forget everything(?: (?:i told you|you remember|about me))?\s*\.?$`, "i");
 
 export function parseMemoryCommand(text) {
@@ -78,6 +80,9 @@ export function parseMemoryCommand(text) {
   if (FORGET_ALL.test(flat)) return { action: "forget_all" };
   let m = flat.match(FORGET);
   if (m) return { action: "forget", query: m[1].replace(/[.?]+$/, "").trim() };
+  // RELIABLE-1: the other everyday ways to say it.
+  m = flat.match(KEEP) ?? flat.match(KEEP_LAST);
+  if (m) return { action: "remember", note: m[1].replace(/[\s.,]+$/, "").trim() };
   m = flat.match(REMEMBER);
   // "remember when/how/what/if ..." is conversation, not a command.
   if (m && !/^(?:when|how|what|if|why|where|who|the time)\b/i.test(m[1])) {
@@ -94,8 +99,9 @@ export function normaliseNote(note) {
   return flat[0].toUpperCase() + flat.slice(1) + ".";
 }
 
-let idSeq = 0;
-const newId = now => `m${now.toString(36)}${(idSeq++).toString(36)}`;
+// MEMORY-SHARE-1: the random part keeps ids apart on two of the owner's
+// devices, so a note made on each at the same moment stays two notes.
+const newId = now => `m${now.toString(36)}-${[...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("")}`;
 
 /** Decide a remember request. Returns {ok, notes, reply, reason}. */
 export function planRemember(notes, rawNote, { findings = [], now = Date.now() } = {}) {
@@ -142,11 +148,12 @@ export function planForgetAll(notes) {
     reply: notes.length ? `Forgotten. I no longer hold any of the ${notes.length} notes.` : "My memory is already empty." };
 }
 
-export function recallReply(notes) {
+export function recallReply(notes, { shared = false } = {}) {
+  const where = shared ? "your connected devices" : "this device";
   if (!notes.length) {
-    return "I hold nothing yet. Say “remember that” followed by what I should keep, and it stays on this device.";
+    return `I hold nothing yet. Say “remember that” followed by what I should keep, and it stays on ${where}.`;
   }
-  return [`I hold ${notes.length} ${notes.length === 1 ? "note" : "notes"}, kept on this device:`,
+  return [`I hold ${notes.length} ${notes.length === 1 ? "note" : "notes"}, kept on ${where}:`,
     ...notes.map(n => `- ${n.text}`)].join("\n");
 }
 

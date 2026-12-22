@@ -11,10 +11,12 @@
 //   - an available update is surfaced as state (the sidebar badge in
 //     update-center.js renders it) — never as an install.
 //
-// There is deliberately NO install function in this module and it does
-// not import installSignedUpdate: the automatic path cannot install
-// anything. Installation stays behind the Update Center's explicit
-// confirm flow, exactly as AUTO-UPDATE-2 requires. No telemetry: the
+// INSTALL-1 (owner, 2026-12-22: an installer that keeps itself updated):
+// with "Keep Athena up to date" on, an update that was found is also
+// downloaded, and the native side installs it when Athena closes. This
+// module still has NO install function and does not import
+// installSignedUpdate: nothing here can close the app under the owner.
+// No telemetry: the
 // only persisted state is the last-check time and the available
 // version string, in local storage on this device. When the capability
 // is disabled (browser preview, Android, unsigned dev builds) nothing
@@ -31,6 +33,15 @@ const VERSION_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 
 function defaultStorage() {
   try { return globalThis.localStorage; } catch { return undefined; }
+}
+
+/** The owner's switch. On until they turn it off. */
+export const AUTO_UPDATE_KEY = "athena.updates.auto.v1";
+export function autoUpdateOn(storage = defaultStorage()) {
+  try { return storage?.getItem(AUTO_UPDATE_KEY) !== "off"; } catch { return false; }
+}
+export function setAutoUpdate(on, storage = defaultStorage()) {
+  try { storage?.setItem(AUTO_UPDATE_KEY, on ? "on" : "off"); return true; } catch { return false; }
 }
 
 export function defaultCheckState() {
@@ -121,13 +132,14 @@ export function badgeLabel(state) {
  * check is retried at the next launch instead of being spaced a day
  * out by a failure.
  */
-export async function runAutoCheck({ getCapability, checkUpdate, storage, now = Date.now() } = {}) {
+export async function runAutoCheck({ getCapability, checkUpdate, storage, now = Date.now(), wanted = false } = {}) {
   const capabilities = await getCapability();
   const state = loadCheckState(storage);
   if (!capabilities || capabilities.enabled !== true) {
     return { checked: false, reason: "disabled", state };
   }
-  if (!shouldAutoCheck(capabilities, state, now)) {
+  // `wanted`: an update was found on an earlier run but is not held now.
+  if (!shouldAutoCheck(capabilities, state, now) && !(wanted && state.availableVersion)) {
     return { checked: false, reason: "not-due", state };
   }
   const result = await checkUpdate();

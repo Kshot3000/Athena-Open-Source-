@@ -81,5 +81,7 @@ export function createChess(root, host) {
   root.addEventListener("keydown", e => { if (/^(?:INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || !scene) return; const by = { ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] }[e.key]; if (by) { scene.swing(...by); e.preventDefault(); } });
   root.addEventListener("close", () => { stopThinking(); if (helper) helper.terminate(); helper = helper === false ? false : null; host.hush(); scene?.stop(); });
   addEventListener("resize", panels);
-  return Object.freeze({ open, close, tap, get isOpen() { return root.open; }, get game() { return game; }, get scene() { return scene; }, get thinking() { return thinking; } });
+  /** Put the pieces back, before the kept game is deleted. */
+  function forget() { stopThinking(); game = newGame(); lay(); render(); }
+  return Object.freeze({ open, close, tap, forget, get isOpen() { return root.open; }, get game() { return game; }, get scene() { return scene; }, get thinking() { return thinking; } });
 }
