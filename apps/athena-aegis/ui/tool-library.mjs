@@ -51,6 +51,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-molecules"
   },
   {
+    "name": "Music",
+    "description": "Play your own songs and watch them move",
+    "target": "nav-music"
+  },
+  {
     "name": "Document excerpts",
     "description": "Review text and add selected lines to a draft",
     "target": "document-open"

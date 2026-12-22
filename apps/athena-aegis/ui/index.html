@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="./pulse.css">
 <link rel="stylesheet" href="./sky.css">
 <link rel="stylesheet" href="./molecule.css">
+<link rel="stylesheet" href="./music.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./olympus.css">
 </head>
@@ -148,6 +149,7 @@
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
       <button type="button" id="nav-molecules" class="sidebar-link" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span> Molecules</button>
+      <button type="button" id="nav-music" class="sidebar-link" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> Music</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -353,6 +355,34 @@
   <footer class="pulse-foot">
     <div class="pulse-tools" data-mol="looks" role="group" aria-label="How it is drawn"></div>
     <div class="pulse-tools"><button type="button" data-mol="browse" aria-pressed="false">Browse</button><button type="button" data-mol="tour">Talk me through it</button></div>
+  </footer>
+</dialog>
+
+<dialog id="music" class="pulse music" aria-labelledby="music-title">
+  <canvas data-music="canvas" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="music-title" tabindex="-1" autofocus>Music</h2>
+    <button type="button" class="pulse-close" data-music="close" aria-label="Close music">×</button>
+  </header>
+  <p data-music="status" role="status" aria-live="polite"></p>
+  <section class="pulse-panel music-welcome" data-music="welcome" aria-label="Choose what to play">
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <h3>What shall we hear?</h3>
+    <p>Choose songs from this device. They stay here and are not saved.</p>
+    <div class="pulse-actions"><button type="button" class="music-gold" data-music="choose">Choose songs</button><button type="button" data-music="lyre"></button></div>
+    <input type="file" data-music="files" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.opus" multiple hidden aria-label="Songs">
+  </section>
+  <footer class="pulse-foot">
+    <p class="music-now"><strong data-music="name"></strong><span data-music="clock"></span></p>
+    <div class="sky-bar"><div class="sky-track"></div><input type="range" min="0" step="1" value="0" data-music="seek" aria-label="Place in the song"></div>
+    <div class="pulse-tools">
+      <button type="button" data-music="back" hidden>Previous</button>
+      <button type="button" class="music-gold" data-music="play">Play</button>
+      <button type="button" data-music="next" hidden>Next</button>
+      <label class="music-volume">Volume <input type="range" min="0" max="100" value="80" data-music="volume"></label>
+      <button type="button" data-music="more">Choose songs</button>
+    </div>
+    <div class="pulse-tools" data-music="scenes" role="group" aria-label="Visuals"><button type="button" data-music="auto">Change by itself</button></div>
   </footer>
 </dialog>
 
