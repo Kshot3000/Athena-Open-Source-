@@ -296,6 +296,25 @@ unmet), and RubyGems search was probed and dropped (its
 search response carries no date field at all, so nothing
 from it can be windowed honestly).
 
+RESEARCH-COLLECT-WIKIPEDIA-1 adds the twenty-seventh:
+English Wikipedia article search, at the end of this module
+under the same contract, with the differences stated
+plainly in its section note — the item date is the calendar
+date of the article's ``timestamp`` (the moment of its
+latest revision, named as what it is, not its creation),
+the API offers no date-window parameter but does offer a
+``last_edit_desc`` sort, the exact window is re-checked
+client-side and the in-window items are sorted newest-first
+client-side, the item text is the search snippet with its
+HTML markup stripped, and engagement is honestly 0
+(``wordcount`` is page size, not engagement). Docker Hub
+search was probed first for this slot and dropped (its
+search response carries no date field at all), NuGet
+search was dropped (its versions carry no published date
+in the search index), and PubMed eutils was dropped (it
+needs two requests per collect, breaking the one-request
+contract).
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -424,6 +443,10 @@ __all__ = [
     "maven_search_url",
     "parse_maven_items",
     "collect_maven",
+    "WP_SOURCE",
+    "wikipedia_search_url",
+    "parse_wikipedia_items",
+    "collect_wikipedia",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -4438,10 +4461,170 @@ def collect_maven(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-WIKIPEDIA-1: the Wikipedia collector ----
+#
+# The English Wikipedia API (MediaWiki action API, list=search)
+# is keyless (verified live 2026-12-21: HTTP 200 in 1.4-1.8s
+# for a plain search, a 50-result last-edit page arrived
+# strictly newest-first, and an empty-match query returns an
+# empty ``search`` list). The honest shape of this source:
+#
+# - the item date is the calendar date of the article's
+#   ``timestamp`` — the moment of its latest revision, named
+#   as what it is, NOT the article's creation date. An
+#   article whose timestamp is missing or not a full date
+#   is skipped: a partial date cannot be windowed honestly,
+# - the API offers no date-window parameter, so the exact
+#   window is re-checked client-side (the npm / Maven
+#   precedent); it does offer a ``last_edit_desc`` sort, so
+#   the one page fetched is the most recently revised page,
+#   and the in-window items are sorted newest-first
+#   client-side as well. ``srlimit`` is fixed at 50 and the
+#   search is pinned to the main namespace (``srnamespace``
+#   0, articles only), and no second page is fetched: one
+#   page is the slice this source honestly offers, so a
+#   narrow window can honestly yield few items,
+# - the item title is the article ``title``; an item with
+#   no title is skipped. The item text is the ``snippet``
+#   with its HTML markup (the ``searchmatch`` spans) stripped
+#   and entities unescaped — markup is never briefed,
+# - the item URL is the canonical article page
+#   ``https://en.wikipedia.org/wiki/<title>`` built from
+#   the title itself (spaces become underscores, the rest
+#   percent-encoded) — a URL is never invented from any
+#   other field,
+# - engagement is honestly 0: the response returns no
+#   engagement metric (``wordcount`` is the article's size
+#   in words, not engagement, and is never presented as
+#   one; ``size`` is bytes, likewise never read),
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+WP_SOURCE = "Wikipedia"
+_WP_SEARCH = "https://en.wikipedia.org/w/api.php"
+_WP_PAGE_SIZE = 50
+_WP_LIMIT_MAX = 50
+_WP_DETAIL = "https://en.wikipedia.org/wiki/"
+_WP_TAG = re.compile(r"<[^>]+>")
+
+
+def wikipedia_search_url(query: str, days: int = 30,
+                         reference: date | None = None,
+                         limit: int = 50) -> str:
+    """The Wikipedia article-search URL for ``query``. The
+    API offers no date-window parameter, so the URL carries
+    only the query text, the main-namespace pin, the
+    ``last_edit_desc`` sort and the fixed page size of 50;
+    ``collect_wikipedia`` re-checks the exact ``days`` days
+    up to ``reference`` (inclusive) client-side on each
+    article's latest-revision ``timestamp`` and sorts
+    newest-first client-side. ``limit`` is the client-side
+    take after that sort, not a page size (1..50, the
+    shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _WP_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_WP_LIMIT_MAX}: {limit!r}")
+    params = urllib.parse.urlencode({
+        "action": "query",
+        "list": "search",
+        "srsearch": query.strip(),
+        "srnamespace": "0",
+        "srsort": "last_edit_desc",
+        "srlimit": str(_WP_PAGE_SIZE),
+        "format": "json",
+    })
+    return f"{_WP_SEARCH}?{params}"
+
+
+def parse_wikipedia_items(text: str) -> list:
+    """Wikipedia article-search response text -> research
+    item dicts. Raises ValueError on a response that is not
+    the documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``wordcount`` and ``size``
+    fields are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Wikipedia response is not JSON: {e}") \
+            from None
+    query = data.get("query") if isinstance(data, dict) else None
+    rows = query.get("search") if isinstance(query, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("Wikipedia response holds no 'search' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = " ".join(str(row.get("title") or "").split())
+        if not title:
+            continue  # no title: no article, no honest link
+        raw = row.get("timestamp")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        snippet = html.unescape(_WP_TAG.sub(
+            " ", str(row.get("snippet") or "")))
+        items.append({
+            "source": WP_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(snippet.split()),
+            "url": _WP_DETAIL + urllib.parse.quote(
+                title.replace(" ", "_"), safe="/_()"),
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_wikipedia(query: str, days: int = 30,
+                      reference: date | None = None,
+                      limit: int = 50,
+                      fetcher=None) -> list:
+    """Collect English Wikipedia articles for ``query``: the
+    search returns one page sorted by latest revision,
+    ``collect_wikipedia`` re-checks the exact ``days`` days
+    up to ``reference`` (inclusive) on each article's
+    latest-revision ``timestamp`` date, sorts newest-first
+    client-side and caps at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = wikipedia_search_url(query, days=days,
+                               reference=reference,
+                               limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Wikipedia fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_wikipedia_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-six separate runs. ``collect_all`` runs each collector
+# not twenty-seven separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -4462,7 +4645,8 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "huggingface", "zenodo", "doaj", "internetarchive",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
-            "spaceflightnews", "nasaimages", "crates", "npm", "maven")
+            "spaceflightnews", "nasaimages", "crates", "npm", "maven",
+            "wikipedia")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -4491,6 +4675,7 @@ _COLLECTORS = {
     "crates": (CIO_SOURCE, collect_crates),
     "npm": (NPM_SOURCE, collect_npm),
     "maven": (MVN_SOURCE, collect_maven),
+    "wikipedia": (WP_SOURCE, collect_wikipedia),
 }
 
 
