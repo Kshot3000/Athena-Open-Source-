@@ -227,7 +227,7 @@ function wholeCharacters(text) {
   return last >= 0xD800 && last <= 0xDBFF ? text.slice(0, -1) : text;
 }
 
-function capBytes(text, limit) {
+export function capBytes(text, limit) {
   if (utf8.encode(text).length <= limit) return text;
   let cut = text.slice(0, limit);
   while (utf8.encode(cut).length > limit) cut = cut.slice(0, -64);
