@@ -4,6 +4,7 @@
  */
 import { ELEMENTS, GROUPS, atomWords, countAtoms, distance, elementName, findMolecule, molecularTour, moleculeAnswer, moleculeById, provenance } from "./molecule-source.mjs";
 import { createMoleculeScene } from "./molecule-scene.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 const LOOKS = [["sticks", "Ball and stick"], ["full", "Space filling"], ["cloud", "See-through"]];
@@ -31,7 +32,7 @@ export function createMolecules(root, host) {
   /** On a phone the list and the details share one place. */
   function browse(on) { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Browse"; ui.browse.setAttribute("aria-pressed", String(on)); }
   function openScene() {
-    pending ??= createMoleculeScene(ui.canvas, { labels: ui.labels, phone: host.phone, onPick: pickAtom })
+    pending ??= takeBack(ui.canvas).then(() => createMoleculeScene(ui.canvas, { labels: ui.labels, phone: host.phone, onPick: pickAtom }))
       .then(made => { scene = made; scene.setLook(look); panels(); if (molecule) scene.show(molecule, { arriving: host.motion() }); if (part) focus(part); wake(); })
       .catch(() => { root.dataset.scene = "off"; });
   }
@@ -125,5 +126,6 @@ export function createMolecules(root, host) {
   });
   root.addEventListener("close", () => { endTour(); scene?.stop(); });
   addEventListener("resize", panels);
+  restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
   return Object.freeze({ open, close, pickAtom, get isOpen() { return root.open; }, get molecule() { return molecule; }, get scene() { return scene; } });
 }

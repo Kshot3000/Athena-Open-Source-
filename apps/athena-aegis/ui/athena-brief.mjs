@@ -116,7 +116,7 @@ export function remindersToday(reminders, now) {
  * @param {number} facts.review             lesson questions due, listed by the caller
  * @returns {{daily:boolean, day:string, heading:string, lines:string[], followUps:Array}}
  */
-export function briefPlan({ now, lastBriefDay = null, followUps = [], reminders = [], review = 0 }) {
+export function briefPlan({ now, lastBriefDay = null, followUps = [], reminders = [], review = 0, agenda = "" }) {
   const day = dayKey(now);
   const daily = lastBriefDay !== day;
   const lines = [];
@@ -127,9 +127,10 @@ export function briefPlan({ now, lastBriefDay = null, followUps = [], reminders 
         .map(r => `${clockLabel(r.due, now)}, ${clip(r.text, 60)}`);
       const more = today.length - shown.length;
       lines.push(`Due today: ${shown.join("; ")}${more ? `; and ${more} more` : ""}.`);
-    } else if (!followUps.length && !review) {
+    } else if (!followUps.length && !review && !agenda) {
       lines.push("Nothing is waiting on you today.");
     }
+    if (agenda) lines.unshift(agenda);
   }
   if (followUps.length) {
     lines.push(followUps.length === 1

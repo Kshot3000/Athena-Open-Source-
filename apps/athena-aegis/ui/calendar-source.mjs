@@ -1,0 +1,333 @@
+/**
+ * CALENDAR-1: what a sentence about the calendar means, her own calendar on
+ * this device, and linked ones read into the same shape. Pure: no page, no
+ * network, no model, and every function takes `now`.
+ */
+import ICAL from "./vendor/ical/ical.min.js";
+
+export const STORE_KEY = "athena.calendar.v1";
+export const SETTING_KEY = "athena.calendar.settings.v1";
+export const LIMITS = Object.freeze({ own: 1000, title: 120, place: 160, shown: 1500, words: 300 });
+const MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const cap = word => word[0].toUpperCase() + word.slice(1);
+const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
+export const dayStart = (date, plus = 0) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + plus);
+const at = (day, minutes) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes);
+export const sameDay = (a, b) => dayStart(a).getTime() === dayStart(b).getTime();
+
+// ── Times in a sentence ─────────────────────────────────────────
+const CLOCK = String.raw`(?:noon|midday|midnight|\d{1,2}(?:[:.]\d{2})?(?:\s*[ap]\.?m\b\.?)?)`;
+const NUM = String.raw`(?:\d{1,3}(?:\.5)?|an?|half an|one|two|three|four|five|six|seven|eight|nine|ten)`;
+const WORDS = { a: 1, an: 1, "half an": .5, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+const count = word => WORDS[word.toLowerCase()] ?? Number(word);
+const DAY_NAMES = String.raw`(?:${DAYS.join("|")}|(?:sun|mon|tues?|weds?|thu(?:rs?)?|fri|sat)(?=\W|$))`;
+const MONTH_NAMES = String.raw`(?:${MONTHS.map(m => `${m}|${m.slice(0, 3)}`).join("|")}|sept)\.?`;
+const PART = { morning: [6 * 60, 12 * 60, 9 * 60], afternoon: [12 * 60, 18 * 60, 14 * 60], evening: [17 * 60, 22 * 60, 19 * 60], night: [18 * 60, 24 * 60, 20 * 60] };
+
+const RANGE = new RegExp(String.raw`(?:\b(?:from|between|at)\s+)?(?<![\d/])(${CLOCK})\s*(?:-|–|to|until|till|and)\s*(${CLOCK})(?![\d/])`, "i");
+const POINT = new RegExp(String.raw`(?:\b(?:at|@|by|around)\s+)(${CLOCK})(?![\d/])|(?<![\d/:.])(\d{1,2}(?:[:.]\d{2})?\s*[ap]\.?m\b\.?|\d{1,2}:\d{2}|\bnoon\b|\bmidday\b|\bmidnight\b)`, "i");
+const LENGTH = new RegExp(String.raw`\bfor\s+(${NUM})\s*(hours?|hrs?|minutes?|mins?)(\s+and\s+a\s+half)?\b`, "i");
+
+/** "3", "3:30", "3pm", "noon" as {minutes, sure}. */
+function clock(raw) {
+  const text = raw.toLowerCase().replace(/\s|\.(?=m|$)|(?<=m)\./g, "");
+  if (text === "noon" || text === "midday") return { minutes: 720, sure: true };
+  if (text === "midnight") return { minutes: 0, sure: true };
+  const m = /^(\d{1,2})(?:[:.](\d{2}))?([ap]m?)?$/.exec(text); if (!m) return null;
+  let hour = Number(m[1]); const minute = Number(m[2] ?? 0); if (hour > 24 || minute > 59) return null;
+  if (m[3]) { if (hour < 1 || hour > 12) return null; hour = hour % 12 + (m[3][0] === "p" ? 12 : 0); return { minutes: hour * 60 + minute, sure: true }; }
+  return { minutes: hour % 24 * 60 + minute, sure: hour > 12 || hour === 0 || m[1].length === 2 && m[1][0] === "0" };
+}
+/** An unsure "3" is the afternoon, an unsure "9" the morning, unless a part of the day says otherwise. */
+function settle(time, part) {
+  if (time.sure || time.minutes >= 720) return time.minutes;
+  const late = part ? part !== "morning" : time.minutes < 7 * 60;
+  return time.minutes + (late ? 720 : 0);
+}
+const FINDERS = [
+  // [pattern, (match, now) → day or null]
+  [new RegExp(String.raw`\b(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(${MONTH_NAMES})(?:,?\s+(\d{4}))?(?![a-z])`, "i"), (m, now) => date(now, month(m[2]), Number(m[1]), m[3])],
+  [new RegExp(String.raw`\b(?:on\s+)?(${MONTH_NAMES})\s+(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)?(?![\d:])(?:,?\s+(\d{4}))?(?!\s*[ap]\.?m)`, "i"), (m, now) => date(now, month(m[1]), Number(m[2]), m[3])],
+  [/\b(?:on\s+)?(\d{1,2})\/(\d{1,2})(?:\/(\d{4}|\d{2}))?(?!\d)/, (m, now) => date(now, Number(m[1]) - 1, Number(m[2]), m[3])],
+  [/\bon the (\d{1,2})(?:st|nd|rd|th)\b/i, (m, now) => { const day = Number(m[1]), here = new Date(now.getFullYear(), now.getMonth(), day); if (here.getDate() !== day) return null; return here >= dayStart(now) ? here : new Date(now.getFullYear(), now.getMonth() + 1, day); }],
+  [/\b(?:the )?day after tomorrow\b/i, (m, now) => dayStart(now, 2)],
+  [/\b(?:today|tonight)\b/i, (m, now) => dayStart(now)],
+  [/\btomorrow\b/i, (m, now) => dayStart(now, 1)],
+  [new RegExp(String.raw`\b(?:(?:on|this|coming)\s+)?(next\s+)?(${DAY_NAMES})(\s+week)?`, "i"), (m, now) => {
+    const wanted = DAYS.findIndex(day => day.startsWith(m[2].slice(0, 3).toLowerCase()));
+    let ahead = (wanted - now.getDay() + 7) % 7; if (m[1] && ahead === 0 || m[3]) ahead += 7; return dayStart(now, ahead);
+  }],
+  [new RegExp(String.raw`\bin\s+(${NUM})\s+(days?|weeks?)\b`, "i"), (m, now) => dayStart(now, Math.round(count(m[1]) * (/^w/i.test(m[2]) ? 7 : 1)))],
+  [/\b(?:this\s+)(?=morning|afternoon|evening)/i, (m, now) => dayStart(now)],
+];
+const month = name => MONTHS.findIndex(m => m.startsWith(name.slice(0, 3).toLowerCase()));
+/** A date without a year is the next one to come. */
+function date(now, monthAt, day, year) {
+  const make = y => { const made = new Date(y, monthAt, day); return made.getMonth() === monthAt && made.getDate() === day ? made : null; };
+  if (year) return make(Number(year) < 100 ? 2000 + Number(year) : Number(year));
+  const made = make(now.getFullYear()); return made && made < dayStart(now) ? make(now.getFullYear() + 1) : made;
+}
+
+/**
+ * Find the time in a sentence: {start, end, allDay, day, part, rest}, or null
+ * when it names none. `rest` is the sentence without it.
+ */
+export function readWhen(text, now) {
+  let rest = ` ${flat(text)} `, day = null, part = null, from = null, to = null, length = null, sure = false;
+  const take = (pattern, use) => { const m = pattern.exec(rest); if (!m || use(m) === false) return; rest = `${rest.slice(0, m.index)} ${rest.slice(m.index + m[0].length)}`; };
+  take(LENGTH, m => { const hours = /^h/i.test(m[2]); length = Math.round((count(m[1]) + (m[3] ? .5 : 0)) * (hours ? 60 : 1)); });
+  for (const [pattern, use] of FINDERS) { if (day) break; take(pattern, m => { day = use(m, now); if (!day) return false; if (/tonight/i.test(m[0])) part = "night"; }); }
+  take(RANGE, m => {
+    // "2 to 3" without a sign of a clock is not a time.
+    if (!/[ap]\.?m|:|noon|midnight/i.test(m[0]) && !/^\s*(?:from|between|at)\b/i.test(m[0])) return false;
+    const a = clock(m[1]), b = clock(m[2]); if (!a || !b) return false;
+    [from, to] = [a, b]; sure = true;
+  });
+  if (!from) take(POINT, m => { from = clock(m[1] ?? m[2]); return !!from; });
+  take(/\b(?:in the |at |during the )?(morning|afternoon|evening|night)\b/i, m => { if (!day && !from) return false; part = m[1].toLowerCase(); });
+  if (!day && !from) return null;
+  rest = flat(rest.replace(/\ball[- ]day\b/i, " ").replace(/\s+([,.])/g, "$1")).replace(/^(?:on|at|for)\s+|[\s,]+(?:on|at|from|for)$/gi, "").replace(/^[\s,.:-]+|[\s,.:-]+$/g, "");
+  if (!from) {
+    if (part) { const minutes = PART[part][2]; return { start: at(day, minutes), end: at(day, minutes + (length ?? 60)), allDay: false, day, part, guessed: true, rest }; }
+    return { start: day, end: dayStart(day, 1), allDay: true, day, part, rest };
+  }
+  let begin, finish = null;
+  if (to) {
+    finish = settle(to, part);
+    // "from 3 to 4pm": the first takes its half of the day from the second.
+    begin = from.sure ? from.minutes : to.sure ? (from.minutes + (finish >= 720 && from.minutes + 720 < finish ? 720 : 0)) : settle(from, part);
+    if (!to.sure && from.sure) finish = [to.minutes, to.minutes + 720].find(m => m > begin) ?? finish;
+    if (finish <= begin) finish += finish + 720 > begin && !to.sure ? 720 : 1440;
+  } else begin = settle(from, part);
+  if (!day) { day = dayStart(now); if (at(day, begin) <= now) { if (!from.sure && !part && begin < 720 && at(day, begin + 720) > now) begin += 720; else day = dayStart(now, 1); } }
+  else if (sameDay(day, now) && at(day, begin) <= now && !from.sure && begin < 720 && at(day, begin + 720) > now && !part) begin += 720;
+  return { start: at(day, begin), end: at(day, finish ?? begin + (length ?? 60)), allDay: false, day, part, exact: sure || length !== null, rest };
+}
+
+/** The stretch a question is about: {from, to, label}. */
+export function readSpan(text, now) {
+  const words = flat(text).toLowerCase(), week = plus => { const monday = dayStart(now, -((now.getDay() + 6) % 7) + 7 * plus); return [monday, dayStart(monday, 7)]; };
+  if (/\bthis weekend\b|\bthe weekend\b/.test(words)) { const saturday = now.getDay() === 0 ? dayStart(now, -1) : dayStart(now, 6 - now.getDay()); return { from: saturday < dayStart(now) ? dayStart(now) : saturday, to: dayStart(saturday, 2), label: "this weekend" }; }
+  if (/\bnext week\b/.test(words)) { const [from, to] = week(1); return { from, to, label: "next week" }; }
+  if (/\b(?:this|the) (?:whole |rest of the )?week\b|\brest of the week\b/.test(words)) return { from: dayStart(now), to: week(0)[1], label: "this week" };
+  if (/\bnext month\b/.test(words)) return { from: new Date(now.getFullYear(), now.getMonth() + 1, 1), to: new Date(now.getFullYear(), now.getMonth() + 2, 1), label: "next month" };
+  if (/\bthis month\b/.test(words)) return { from: dayStart(now), to: new Date(now.getFullYear(), now.getMonth() + 1, 1), label: "this month" };
+  const when = readWhen(words, now); if (!when) return null;
+  if (when.part && when.guessed) { const [a, b] = PART[when.part]; return { from: at(when.day, a), to: at(when.day, b), label: when.part === "night" && sameDay(when.day, now) ? "tonight" : `${dayName(when.day, now)}${sameDay(when.day, now) ? "" : ` ${when.part}`}`.replace(/^today$/, `this ${when.part}`) }; }
+  if (when.allDay) return { from: when.day, to: dayStart(when.day, 1), label: dayName(when.day, now) };
+  return { from: when.start, to: when.end, label: `${dayName(when.day, now)} at ${clockWords(when.start)}`, point: !when.exact };
+}
+
+// ── What she is asked ───────────────────────────────────────────
+const LEAD = /^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you\s+)?(?:please\s+)?/i;
+const CAL = String.raw`(?:my |the |our )?(?:calendar|schedule|agenda|diary)`;
+const THING = String.raw`(?:appointment|meeting|event|booking)`;
+const OPEN = new RegExp(String.raw`^(?:open|show(?: me)?|bring up|go to|see) ${CAL}$`, "i");
+const LOOK = [
+  new RegExp(String.raw`^(?:what(?:'s| is| do i have)|show me what(?:'s| is)|is there anything|do i have anything|anything|tell me what(?:'s| is))(?: coming up)? (?:on|in) ${CAL}(?: (?:for|on))?\b(.*)$`, "i"),
+  new RegExp(String.raw`^(?:what(?:'s| is| does)|show(?: me)?|check|read(?: me)?|how(?:'s| is| does)) ${CAL}(?: look(?:ing)?(?: like)?)?(?: (?:for|on))?\b(.*)$`, "i"),
+  new RegExp(String.raw`^(?:what|which|do i have(?: any| an?)?|any) (?:${THING}s?|plans)(?: do i have| have i got)?\b(.*)$`, "i"),
+  /^(?:what do i have|what have i got|do i have (?:anything|something|plans)|what am i doing|what are my plans)(?: (?:planned|scheduled|going on|on|for))*\b(.*)$/i,
+];
+const NEXT = new RegExp(String.raw`^(?:when(?:'s| is)|what(?:'s| is)) my next (?:${THING}|thing)$`, "i");
+const WHEN_IS = new RegExp(String.raw`^(?:when(?:'s| is)|what time is) (?:my |the |our )(.{2,80}?)(?: ${THING})?$`, "i");
+const FREE = /^(?:am i|are we|will i be) (?:free|busy|available)\b(.*)$|^do i have (?:time|room)\b(.*)$/i;
+const ADD = [
+  new RegExp(String.raw`^(?:add|put|enter|write|save|pencil in)\s+(.+?)\s+(?:to|on|in|into)\s+${CAL}\b(.*)$`, "i"),
+  new RegExp(String.raw`^(?:add|put)\s+(?:to|on|in)\s+${CAL}[:,]?\s+(.+)()$`, "i"),
+  new RegExp(String.raw`^(?:add|create|make|set up|schedule|book|plan)\s+(?:an?|the|my)?\s*(?:new\s+)?(?:calendar\s+)?((?:.{0,60}\s)?${THING}\b.*)()$`, "i"),
+  /^schedule\s+(.+)()$/i,
+];
+const DROP = new RegExp(String.raw`^(?:cancel|delete|remove|take|clear)\s+(?:my\s+|the\s+)?(.+?)(?:\s+(?:from|off)\s+${CAL}|\s+${THING})(?:\s+(.*))?$`, "i");
+const MOVE = new RegExp(String.raw`^(?:move|reschedule|change|push)\s+(?:my\s+|the\s+)?(.+?)(?:\s+${THING})?(?:\s+(?:in|on)\s+${CAL})?\s+(?:to|until)\s+(.+)$`, "i");
+
+function clean(title) {
+  const said = flat(title).replace(new RegExp(String.raw`^(?:an?|my|the)\s+`, "i"), "").replace(new RegExp(String.raw`^${THING}\s+(?:for|called|named|titled|about|to)\s+(?=\S)`, "i"), "").replace(/^["“](.*)["”]$/, "$1").replace(/[.!?,;]+$/, "").trim();
+  return said ? cap(said).slice(0, LIMITS.title) : "";
+}
+/** "lunch with Sam at Joe's Diner tomorrow at noon" → title and place. */
+function split(rest) {
+  const m = /^(.{2,}?)\s+(?:at|in)\s+((?:the\s+)?[A-Z0-9].{1,})$/.exec(flat(rest)); return m && !new RegExp(DAY_NAMES, "i").test(m[2]) ? { title: clean(m[1]), place: m[2].replace(/[.!?,;]+$/, "").slice(0, LIMITS.place) } : { title: clean(rest), place: "" };
+}
+
+/** An owner's sentence about the calendar, or null for ordinary chat. */
+export function parseCalendarRequest(content, now) {
+  const raw = flat(content); if (!raw || raw.length > LIMITS.words) return null;
+  if (/^\/calendar$/i.test(raw)) return { do: "open" };
+  const ask = raw.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|thanks|thank you)$/i, "");
+  if (OPEN.test(ask)) return { do: "open" };
+  if (NEXT.test(ask)) return { do: "next" };
+  let m = FREE.exec(ask);
+  if (m) { const span = readSpan(m[1] ?? m[2] ?? "", now); return span ? { do: "free", span } : null; }
+  for (const look of LOOK) {
+    if (!(m = look.exec(ask))) continue;
+    const tail = m[1].trim(), span = tail ? readSpan(tail, now) : null;
+    // "what do I have to do to…" is a question, not a look at the calendar.
+    if (span && !leftover(tail, now)) return { do: "look", span };
+    if (!tail && new RegExp(CAL, "i").test(ask)) return { do: "look", span: { from: dayStart(now), to: dayStart(now, 7), label: "in the next seven days" } };
+  }
+  for (const [i, add] of ADD.entries()) {
+    if (!(m = add.exec(ask))) continue;
+    const when = readWhen(`${m[1]} ${m[2] ?? ""}`, now);
+    // Without the word calendar, only a real time makes it an event.
+    if (!when) { if (i < 2) return { do: "add", title: clean(m[1]), when: null, place: "" }; continue; }
+    const { title, place } = split(when.rest.replace(new RegExp(String.raw`\s*\b(?:to|on|in)\s+${CAL}\b`, "i"), "")); if (!title) return { do: "add", title: "", when, place };
+    return { do: "add", title, place, when: { start: when.start, end: when.end, allDay: when.allDay } };
+  }
+  if ((m = MOVE.exec(ask))) { const when = readWhen(m[2], now); if (when && !leftover(m[2], now) && (new RegExp(`${THING}|${CAL}`, "i").test(ask) || /^reschedule/i.test(ask))) return { do: "move", what: clean(m[1]), when: { start: when.start, end: when.end, allDay: when.allDay, exact: !!when.exact, dayOnly: when.allDay, timeOnly: !hasDay(m[2], now) } }; }
+  if ((m = DROP.exec(ask)) && !/\breminders?\b|\btimer\b|\balarm\b/i.test(ask)) { const words = `${m[1]} ${m[2] ?? ""}`, when = readWhen(words, now), what = clean(when ? when.rest : words); return { do: "drop", what, day: when ? when.day : null }; }
+  if ((m = WHEN_IS.exec(ask)) && new RegExp(THING, "i").test(ask)) return { do: "find", what: clean(m[1]) };
+  return null;
+}
+const hasDay = (text, now) => FINDERS.some(([pattern, use]) => { const m = pattern.exec(` ${text} `); return m && use(m, now); });
+/** Words left once the time and small words are gone: then it was about something else. */
+function leftover(text, now) {
+  const rest = (readWhen(text, now)?.rest ?? text).replace(/\b(?:this|next|the|on|for|in|at|of|a|week|weekend|month|whole|rest|coming|scheduled|planned|calendar|my)\b/gi, "").replace(/[^a-z0-9]/gi, "");
+  return rest.length > 0;
+}
+
+// ── Words for times ─────────────────────────────────────────────
+export function clockWords(d) { const h = d.getHours(), m = d.getMinutes(); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`; }
+export function dayName(day, now) {
+  const ahead = Math.round((dayStart(day) - dayStart(now)) / DAY);
+  if (ahead === 0) return "today"; if (ahead === 1) return "tomorrow"; if (ahead === -1) return "yesterday";
+  const name = cap(DAYS[day.getDay()]); if (ahead > 1 && ahead < 7) return `on ${name}`;
+  return `on ${name}, ${cap(MONTHS[day.getMonth()])} ${day.getDate()}${day.getFullYear() === now.getFullYear() ? "" : `, ${day.getFullYear()}`}`;
+}
+export function timeWords(event) {
+  if (event.allDay) return "all day";
+  const late = !sameDay(event.start, event.end) && event.end - dayStart(event.start, 1) > 0;
+  return `${clockWords(event.start)} to ${late ? `${cap(DAYS[event.end.getDay()])} ` : ""}${clockWords(event.end)}`;
+}
+export const eventWords = (event, now) => `${event.title}, ${dayName(event.start, now)}${event.allDay ? ", all day" : ` from ${timeWords(event)}`}${event.place ? `, at ${event.place}` : ""}`;
+
+// ── Answers ─────────────────────────────────────────────────────
+export const within = (events, from, to) => events.filter(e => e.start < to && (e.end > from || e.start >= from)).sort((a, b) => a.start - b.start || b.allDay - a.allDay);
+const plain = text => String(text).replace(/([\\`*_[\]<>#|])/g, "\\$1");
+export function lookReply(events, span, now) {
+  const found = within(events, span.from, span.to);
+  if (!found.length) return `Nothing is on your calendar ${span.label}.`;
+  const lines = [`You have ${found.length === 1 ? "one thing" : `${found.length} things`} ${span.label}:`], many = span.to - span.from > DAY + 2 * HOUR;
+  for (const e of found.slice(0, 20)) { const name = dayName(e.start < span.from ? span.from : e.start, now).replace(/^on /, ""); lines.push(`- ${many ? `${cap(name)}, ` : ""}${e.allDay ? "all day" : timeWords(e)}: **${plain(e.title)}**${e.place ? `, ${plain(e.place)}` : ""}`); }
+  if (found.length > 20) lines.push(`And ${found.length - 20} more. Open the calendar to see them all.`);
+  return lines.join("\n");
+}
+export function freeReply(events, span, now) {
+  // An all-day entry such as a birthday does not fill the hours.
+  const all = within(events, span.from, span.to).filter(e => e.end > span.from), busy = all.filter(e => !e.allDay && !e.free), notes = all.filter(e => e.allDay);
+  const note = notes.length ? ` All day: ${notes.map(e => plain(e.title)).slice(0, 5).join(", ")}.` : "";
+  if (!busy.length) return `Yes, you are free ${span.label}.${note}`;
+  return `${span.point ? "No" : "Not all of it"}. ${cap(span.label.replace(/^on /, ""))} you have ${busy.slice(0, 6).map(e => `${plain(e.title)} from ${timeWords(e)}`).join(", then ")}.${note}`;
+}
+export function nextReply(events, now) { const next = events.filter(e => e.start > now).sort((a, b) => a.start - b.start)[0]; return next ? `Next: ${plain(eventWords(next, now))}.` : "Nothing is coming up in the next months."; }
+/** Coming events whose name holds the words asked for. */
+export function findEvents(events, what, now, day = null) {
+  const words = flat(what).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w && !["with", "the", "my", "a", "at", "for", "and", "appointment", "meeting", "event"].includes(w));
+  if (!words.length && !day) return [];
+  return events.filter(e => e.end > now && (!day || sameDay(e.start, day)) && words.every(w => e.title.toLowerCase().includes(w))).sort((a, b) => a.start - b.start);
+}
+
+// ── Her own calendar ────────────────────────────────────────────
+const line = (text, most) => flat(String(text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ")).slice(0, most);
+export function makeEvent({ title, when, place = "" }, id) {
+  const said = line(title, LIMITS.title); if (!said || !(when?.start instanceof Date) || !(when.end > when.start)) return null;
+  return Object.freeze({ id, title: said, place: line(place, LIMITS.place), start: when.start, end: when.end, allDay: !!when.allDay, source: "own", write: true });
+}
+const localDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const fromDate = text => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; };
+export function loadOwn(storage) {
+  try {
+    const data = JSON.parse(storage?.getItem(STORE_KEY) ?? "null"); if (data?.v !== 1 || !Array.isArray(data.events)) return [];
+    // A whole day is kept as a date, so it stays that day after travelling.
+    return data.events.slice(0, LIMITS.own).map(e => makeEvent({ title: e.title, place: e.place, when: { start: e.allDay ? fromDate(e.start) : new Date(e.start), end: e.allDay ? fromDate(e.end) : new Date(e.end), allDay: e.allDay } }, String(e.id))).filter(Boolean);
+  } catch { return []; }
+}
+export function saveOwn(events, storage) {
+  try { storage.setItem(STORE_KEY, JSON.stringify({ v: 1, events: events.map(({ id, title, place, start, end, allDay }) => ({ id, title, place, allDay, start: allDay ? localDate(start) : start.toISOString(), end: allDay ? localDate(end) : end.toISOString() })) })); return true; } catch { return false; }
+}
+/** Which calendar new events go to: "own", or a linked one as [link, calendar]. */
+export function loadSettings(storage) { try { const s = JSON.parse(storage?.getItem(SETTING_KEY) ?? "{}"); return { target: Array.isArray(s.target) && s.target.length === 2 && s.target.every(p => typeof p === "string") ? s.target : "own", lead: [0, 5, 15, 30, 60].includes(s.lead) ? s.lead : 15 }; } catch { return { target: "own", lead: 15 }; } }
+export function saveSettings(settings, storage) { try { storage.setItem(SETTING_KEY, JSON.stringify(settings)); return true; } catch { return false; } }
+
+// ── Linked calendars ────────────────────────────────────────────
+/** An event's time as this device's own clock shows it. */
+const local = time => (time.isDate ? new Date(time.year, time.month - 1, time.day) : time.toJSDate());
+/** One calendar's answer as events between two moments, repeats included. */
+export function readBatch(batch, from, to) {
+  const found = [];
+  for (const item of batch.items) {
+    let root; try { root = new ICAL.Component(ICAL.parse(item.ics)); } catch { continue; }
+    // A file's own time zones, for clocks that change on other days than ours.
+    for (const zone of root.getAllSubcomponents("vtimezone")) { try { const made = new ICAL.Timezone(zone); if (made.tzid && !ICAL.TimezoneService.has(made.tzid)) ICAL.TimezoneService.register(made); } catch { /* its times are read as local */ } }
+    const parts = root.getAllSubcomponents("vevent"), changed = new Map();
+    for (const part of parts) if (part.hasProperty("recurrence-id")) { const uid = part.getFirstPropertyValue("uid"); changed.set(uid, [...changed.get(uid) ?? [], part]); }
+    for (const part of parts) {
+      if (found.length >= LIMITS.shown) return found;
+      try {
+        const uid = part.getFirstPropertyValue("uid");
+        if (part.hasProperty("recurrence-id") && parts.some(p => p !== part && !p.hasProperty("recurrence-id") && p.getFirstPropertyValue("uid") === uid)) continue;
+        const event = new ICAL.Event(part, { strictExceptions: false, exceptions: changed.get(uid) ?? [] });
+        const add = (e, start, end) => {
+          const [a, b] = [local(start), local(end)]; const last = b > a ? b : new Date(a.getTime() + (start.isDate ? DAY : 0));
+          if (!(a < to && (last > from || a >= from)) || String(e.component.getFirstPropertyValue("status")).toUpperCase() === "CANCELLED") return;
+          found.push(Object.freeze({ id: `${batch.link}|${batch.calendar}|${e.uid}|${a.getTime()}`, title: line(e.summary, LIMITS.title) || "Busy", place: line(e.location, LIMITS.place), start: a, end: last, allDay: start.isDate, source: "linked", calendar: batch.name, color: batch.color, link: batch.link, at: batch.calendar, href: item.href, etag: item.etag, ics: item.ics,
+            repeats: event.isRecurring(), guests: e.component.hasProperty("attendee") || e.component.hasProperty("organizer"), free: String(e.component.getFirstPropertyValue("transp")).toUpperCase() === "TRANSPARENT", write: batch.write && !!item.href && !!item.etag }));
+        };
+        if (!event.isRecurring()) { add(event, event.startDate, event.endDate); continue; }
+        const steps = event.iterator(); let next, n = 0;
+        // Old daily events are stepped through from their first day.
+        while (n++ < 20_000 && (next = steps.next())) { if (local(next) >= to) break; const one = event.getOccurrenceDetails(next); add(one.item, one.startDate, one.endDate); if (found.length >= LIMITS.shown) break; }
+      } catch { /* one odd event does not hide the rest */ }
+    }
+  }
+  return found;
+}
+const stamp = date => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
+export const moment = stamp;
+function setTimes(part, when) {
+  for (const [name, date] of [["dtstart", when.start], ["dtend", when.end]]) {
+    part.removeAllProperties(name); const time = when.allDay ? ICAL.Time.fromDateString(localDate(date)) : ICAL.Time.fromJSDate(date, true);
+    part.addPropertyWithValue(name, time);
+  }
+  part.removeAllProperties("duration");
+}
+const file = root => `${root.toString().replace(/\r?\n/g, "\r\n")}\r\n`;
+/** The file for a new event in a linked calendar. */
+export function newFile(event, uid, now) {
+  const root = new ICAL.Component("vcalendar"), part = new ICAL.Component("vevent");
+  root.addPropertyWithValue("version", "2.0"); root.addPropertyWithValue("prodid", "-//Athena//Calendar//EN");
+  part.addPropertyWithValue("uid", uid); part.addPropertyWithValue("dtstamp", ICAL.Time.fromJSDate(now, true)); part.addPropertyWithValue("summary", event.title);
+  if (event.place) part.addPropertyWithValue("location", event.place);
+  setTimes(part, event); root.addSubcomponent(part); return file(root);
+}
+/** Why a linked event cannot be changed here, or "". */
+export function fixedReason(event) {
+  if (event.source === "own") return "";
+  if (!event.write) return "That calendar can only be read here.";
+  if (event.repeats) return "It repeats. Change it in your calendar app, so the other days stay right.";
+  if (event.guests) return "It has guests, and changing it would send them mail. Change it in your calendar app.";
+  return "";
+}
+/** The same event at another time, everything else in it kept. */
+export function movedFile(event, when, now, words = null) {
+  const root = new ICAL.Component(ICAL.parse(event.ics)), part = root.getFirstSubcomponent("vevent"); setTimes(part, when);
+  if (words && words.title !== event.title) part.updatePropertyWithValue("summary", words.title);
+  if (words && words.place !== event.place) { if (words.place) part.updatePropertyWithValue("location", words.place); else part.removeAllProperties("location"); }
+  part.updatePropertyWithValue("sequence", (Number(part.getFirstPropertyValue("sequence")) || 0) + 1); part.updatePropertyWithValue("dtstamp", ICAL.Time.fromJSDate(now, true)); return file(root);
+}
+/** Where an event goes when it is moved: a new day keeps its hour, a new hour its day. */
+export function movedTo(event, when) {
+  const length = event.end - event.start; if (when.dayOnly) { if (event.allDay) return { start: when.start, end: new Date(when.start.getTime() + length), allDay: true }; const start = at(when.start, event.start.getHours() * 60 + event.start.getMinutes()); return { start, end: new Date(start.getTime() + length), allDay: false }; }
+  const start = when.timeOnly ? at(event.start, when.start.getHours() * 60 + when.start.getMinutes()) : when.start;
+  return { start, end: new Date(start.getTime() + (when.exact ? when.end - when.start : event.allDay ? HOUR : length)), allDay: false };
+}
+
+/** Notices for the system to show before something starts. */
+export function eventNotices(events, { now, lead = 15, most = 20 }) {
+  if (!lead) return [];
+  return events.filter(e => !e.allDay && e.start - now > lead * MIN + 5000 && e.start - now < 14 * DAY).sort((a, b) => a.start - b.start).slice(0, most)
+    .map(e => ({ id: noticeId(e), dueMs: e.start.getTime() - lead * MIN, text: `${e.title.slice(0, 110)} at ${clockWords(e.start)}`, event: true }));
+}
+function noticeId(e) { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of `${e.id}|${e.start.getTime()}`) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 2654435761); b = Math.imul(b ^ n, 1597334677); } return `e${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`; }

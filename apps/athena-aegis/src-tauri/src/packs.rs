@@ -173,7 +173,10 @@ pub fn from_other_app(model: &str) -> Option<PathBuf> { elsewhere(large_pack(mod
 #[cfg_attr(target_os = "android", allow(dead_code))]
 pub fn vision_file(app: &AppHandle, model: &str) -> Option<(PathBuf, &'static str)> {
     let pack = packs().iter().find(|p| p.kind == "vision" && p.model.as_deref() == Some(model))?;
-    Some((main_file(app, &pack.id).or_else(|| elsewhere(pack))?, pack.files[0].sha256.as_str()))
+    let path = if comes_with_app(app, pack) {
+        app.path().resource_dir().ok()?.join(&pack.folder).join(&pack.files[0].name)
+    } else { main_file(app, &pack.id).or_else(|| elsewhere(pack))? };
+    Some((path, pack.files[0].sha256.as_str()))
 }
 
 #[derive(Deserialize)]
@@ -237,7 +240,8 @@ fn comes_with_app(app: &AppHandle, pack: &Pack) -> bool {
         let Ok(resources) = app.path().resource_dir() else { return false };
         match pack.kind.as_str() {
             "model" => pack.starter && resources.join("models/athena.gguf").is_file(),
-            "voice" | "hearing" | "meaning" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
+            // A full installer carries her photo file beside her brain.
+            "voice" | "hearing" | "meaning" | "vision" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
             _ => false,
         }
     }

@@ -220,6 +220,6 @@ export async function createSurface(canvas, { labels, phone }) {
     show(next, sliders, window, { arriving = true, turn = true } = {}) { graph = next; values = sliders; view = { ...window }; held = false; picked = null; if (turn) { yaw = -0.62; pitch = 0.5; size = 1; } grown = arriving ? 0 : 1; idle = 0; build(); dirty = true; },
     setValues(next, settle = false) { values = next; if (settle) held = false; stale = true; }, swing, scale, pick(x, y) { picked = x === null ? null : { x, y }; placePin(); idle = 0; dirty = true; }, setPanels(next) { free = next; dirty = true; },
     start(options) { ({ motion, voice, readings } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },
-    dispose() { live = false; cancelAnimationFrame(frame); stop(); watcher.disconnect(); renderer.dispose(); },
+    dispose() { live = false; cancelAnimationFrame(frame); stop(); watcher.disconnect(); for (const node of tags) node.remove(); renderer.dispose(); },
   });
 }

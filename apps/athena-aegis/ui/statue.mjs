@@ -15,7 +15,6 @@
 //
 // Drawing only. When WebGL 2 is missing the painting itself is shown instead.
 
-import { createHead, expressionOf } from "./athena-head.mjs";
 
 export const STATUE = Object.freeze({
   aspect: 1024 / 1536,
@@ -92,9 +91,7 @@ const FACE = Object.freeze({ middle: [.505, .110], reach: [.050, .046], eyes: [[
 const at2 = pair => `vec2(${pair.map(value => value.toFixed(5)).join(",")})`;
 // Her head turns on her neck. The crown goes with it; the owl does not.
 const SKULL = `
-float skull(vec2 uv){return (1.-smoothstep(.138,.182,uv.y))*(1.-(1.-smoothstep(.405,.432,uv.x))*smoothstep(.108,.132,uv.y));}
-// Where her finer head stands in for the painted one: down to the middle of her neck.
-float finer(vec2 uv){return (1.-smoothstep(.160,.177,uv.y))*(1.-(1.-smoothstep(.405,.425,uv.x))*smoothstep(.112,.128,uv.y));}`;
+float skull(vec2 uv){return (1.-smoothstep(.138,.182,uv.y))*(1.-(1.-smoothstep(.405,.432,uv.x))*smoothstep(.108,.132,uv.y));}`;
 // Her forearms lift from the elbow, her gown sways more the lower it hangs,
 // and she breathes. Which part a point belongs to is read off the painting.
 const CLOTH = `
@@ -138,7 +135,7 @@ precision highp float;
 in vec2 uv;in vec3 at;in float side;out vec4 paint;
 uniform sampler2D skin,form,echo;uniform mat3 turn;
 uniform vec3 key,star,tint;uniform vec2 fade;
-uniform vec2 gaze;uniform float time,energy,swirl,fault,ward,inward,wake,glow,voice,lids,crowned,lifted;
+uniform vec2 gaze;uniform float time,energy,swirl,fault,ward,inward,wake,glow,voice,lids,lifted;
 const vec3 GOLD=vec3(1.,.8,.46),MARBLE=vec3(.863,.91,.941);
 ${SKULL}${CLOTH}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -219,8 +216,7 @@ void main(){
  float grain=hash(floor(uv*vec2(1024.,1536.)));
  float gone=smoothstep(fade.x,fade.y,uv.y+(grain-.5)*.05);
  color+=tint*shape.b*gone*.5;
- // Her finer head stands here instead of the painted one (athena-head.mjs).
- float a=art.a*body*(1.-gone)*(1.-crowned*finer(uv));
+ float a=art.a*body*(1.-gone);
  if(a<.004)discard;
  paint=vec4(color*a,a);
 }`;
@@ -229,7 +225,7 @@ void main(){
 const STAR_VERTEX = `#version 300 es
 in vec4 home;in vec3 hue;in vec4 luck;
 uniform mat3 turn;uniform vec4 place;uniform vec3 lens,tint,goal;uniform vec2 fade;uniform sampler2D echo,line;uniform vec4 ribbon;
-uniform float time,size,energy,swirl,fault,inward,form,errand,power,answer,crowned;
+uniform float time,size,energy,swirl,fault,inward,form,errand,power,answer;
 out vec3 color;${HEAD}
 void main(){
  vec2 uv=home.xy;
@@ -257,7 +253,7 @@ void main(){
  vec3 lock=vec3(.0033+side*(.008+(.038+.014*which)*sin(over*1.5708)),.5-.058-.012*which-(.050+.020*which)*over*over,mix(.062,.004-.04*which,over));
  lock.x+=side*(.042+.062*which)*pow(fall,.7)+sin(down*11.-time*(.8+.3*which)+strand*.35)*.012*sqrt(down)*(1.+.8*energy);
  lock.y-=(.12+.17*which)*fall-.010*sin(time*.4+strand)*fall;
- lock.z-=.05*fall;lock+=(vec3(luck.x,fract(luck.x*17.),fract(luck.x*41.))-.5)*vec3(.0024+.075*fall,.0024+.03*fall,.006+.05*fall);
+ lock.z-=.05*fall;lock+=(vec3(luck.x,fract(luck.x*17.),fract(luck.x*41.))-.5)*vec3(.0024,.0024,.006);
  at=mix(headed(swayed(at,uv),uv),headed(lock,vec2(.505,mix(.09,.17,down))),hair);
  at=turn*at;at.y+=lens.y;
  // Some of her goes to what she is using, and comes back.
@@ -280,10 +276,9 @@ void main(){
  float near=lens.x/(lens.x-at.z);
  gl_Position=vec4(place.xy+at.xy*near*place.zw,-at.z*.5-.004,1.);
  float twinkle=.62+.38*sin(time*(1.1+2.6*luck.z)+phase*3.);
- shown=mix(shown,smoothstep(0.,.05,down)*(1.-smoothstep(.4,.95,down))*.42,hair*(1.-drawn));
+ shown=mix(shown,smoothstep(0.,.05,down)*(1.-smoothstep(.5,1.,down))*1.15,hair*(1.-drawn));
  float gone=(1.-hair)*smoothstep(fade.x-.05,fade.y+.03,uv.y)*late*(1.-sent*path)*(1.-drawn);
  float bright=home.w*twinkle*(1.+1.1*energy+1.6*heard*heard+2.4*tide+3.*sent*path+1.6*drawn)*(1.-gone)*shown;
- bright*=1.-crowned*(1.-drawn)*(1.-sent*path)*(1.-hair)*finer(uv)*.9;
  bright*=mix(1.,.45,fault)*mix(.9,1.,late)*(1.-.75*(1.-form)*step(.35,luck.y)*step(form,.02));
  vec3 own=mix(hue,mix(vec3(.30,.80,1.),vec3(1.,.83,.52),step(.82,which)),hair);
  color=mix(own,tint*(.4+.6*max(hue.g,hue.b)),.28+.5*max(sent*path,drawn))*bright*power;
@@ -531,8 +526,6 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   spill = createSpill(gl, sheet);
-  // Without her finer head she keeps the painted one.
-  const head = await createHead(gl, build, { stance: HEAD, detail }).catch(error => { console.warn("Her face:", error.message); return null; });
   const echo = createEcho();
   let heights = null;
   canvas.addEventListener("webglcontextlost", () => { lost = true; });
@@ -545,7 +538,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
      * painting, `tall` her full height, `star` the core in front of her and
      * `errand` the orb she is using, with `share` how far her light has gone.
      * `face` is a headPose, `arms` a gestureOf and `voice` how loud she is
-     * speaking, 0 to 1. `state` and `tone` decide her expression.
+     * speaking, 0 to 1. `state` and `tone` are what she is doing and saying.
      * `glowing` is the light she stands in and lets bright light spill, which a slow PC goes without.
      * `fine` is the least number of dots per pixel, for smooth edges on a strong card.
      * `ribbon` is the box of the line an answer draws, its `heights` from 0 to
@@ -582,8 +575,8 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
         gl.uniform2f(kit.at("fade"), fade[0], fade[1]);
         gl.uniform2f(kit.at("arms"), arms[0], arms[1]);
         gl.uniform1f(kit.at("flow"), seconds);
-        // A face drawn from the front has no far side to show, so it turns less.
-        const free = head ? .62 : .45;
+        // The painted head has no far side to show, so it turns less.
+        const free = .45;
         gl.uniform3f(kit.at("head"), face.yaw * free, face.pitch * free, face.roll);
         for (const [name, value] of Object.entries({ time: seconds, energy: power, swirl: look.swirl, fault: look.fault, inward, ...numbers }))
           gl.uniform1f(kit.at(name), value);
@@ -601,7 +594,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
       // Her glass and marble appear once the stars have found their places.
       const wake = Math.max(0, (form - .45) / .55), long = Math.hypot(light.x, light.y, 1), key = [light.x / long, light.y / long, 1 / long];
       if (wake > 0) {
-        shared(body, { ward: look.ward, wake, glow: .85 + 2.2 * power, crowned: head ? 1 : 0, lifted: Math.max(...arms), voice: Math.min(1, voice), lids: face.lids });
+        shared(body, { ward: look.ward, wake, glow: .85 + 2.2 * power, lifted: Math.max(...arms), voice: Math.min(1, voice), lids: face.lids });
         gl.uniform2f(body.at("gaze"), face.gaze.x, face.gaze.y);
         gl.uniform3fv(body.at("key"), key);
         gl.uniform3f(body.at("star"), ...inside(star), .24);
@@ -610,14 +603,11 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
       }
       // Finer stars when she is small, so she never turns to snow.
       const drawn = Math.round(stars * Math.max(.3, Math.min(1, (tall * ratio / 1000) ** 1.4)));
-      shared(dust, { crowned: head ? 1 : 0, form, errand: errand?.share ?? 0, answer: ribbon?.share ?? 0, size: Math.max(1.9, tall * ratio / 380), power: 1.5 });
+      shared(dust, { form, errand: errand?.share ?? 0, answer: ribbon?.share ?? 0, size: Math.max(1.9, tall * ratio / 380), power: 1.5 });
       gl.uniform3f(dust.at("goal"), ...(errand ? inside(errand) : [0, 0]), errand?.behind ? -.25 : .25);
       if (ribbon) gl.uniform4f(dust.at("ribbon"), ...inside(ribbon), ribbon.width / tall, ribbon.height / tall);
       gl.depthMask(false);
       gl.drawArrays(gl.POINTS, 0, drawn);
-      head?.draw({ tell: (kit, shape, numbers) => shared({ ...kit, shape }, numbers), key, wake, form, tall, ratio,
-        gaze: { x: face.gaze.x * 170, y: face.gaze.y * 330 }, shape: expressionOf({ seconds, voice, state, tone, lids: face.lids }) });
-      gl.depthMask(false);
       if (glowing) spill?.(w, h, (.42 + .34 * power) * (1 - .6 * look.fault));
       gl.depthMask(true);
     },

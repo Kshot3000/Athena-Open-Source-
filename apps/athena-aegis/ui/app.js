@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -52,6 +52,9 @@ import { describeDocument, documentBudget, documentCard, documentForModel, docum
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
+import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
+import { mountFirstRun } from "./first-run.mjs";
+import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { takesQuickLane, quickLaneStops, loadQuickReplies, saveQuickReplies, quickRepliesHint } from "./quick-lane.mjs";
@@ -96,6 +99,9 @@ import { parseMeetingRequest } from "./meeting-source.mjs";
 import { createMeeting } from "./meeting-view.mjs";
 import { parseTranslateRequest } from "./translate-source.mjs";
 import { createTranslator } from "./translate-view.mjs";
+import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
+import { createCalendarBook } from "./calendar-book.mjs";
+import { createCalendarView } from "./calendar-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
@@ -524,6 +530,10 @@ function renderMessages(){
     if(m.source==="studio"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Studio · on this device";heading.append(tag);
+    }
+    if(m.source==="calendar"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Calendar";heading.append(tag);
     }
     if(m.source==="translate"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -1135,7 +1145,9 @@ function renderPersona(){
   syncHeroMotion();
   renderComposer();
 }
+let firstRun=null;
 function renderStatus(){
+  firstRun?.woke();
   renderGreeting();
   const m=state.model,ready=m.state==="ready",starting=state.startingModel||m.state==="starting",preview=m.state==="preview";
   const server=m.runtime_source==="local_server";
@@ -1836,7 +1848,7 @@ function renderModels(){
   }
 }
 // Set once the Downloads list is there: starts a pack and shows its progress.
-let startPack=null;
+let startPack=null,packAsk=null;
 async function loadRegistry(){
   // The snapshot ships as a same-origin app asset; any failure leaves
   // state.registry null and renderModels keeps its honest note.
@@ -1852,11 +1864,11 @@ async function loadRegistry(){
 function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current());
   const plan=greetingPlan({now:new Date(),lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
-    memoryCount:state.memory.length,modelState:state.startingModel?"starting":state.model.state,
+    memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?"missing":state.model.state,
     ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)});
   $("athena-greeting-line").textContent=plan.line;
   const now=new Date(),review=lessons.due();
-  const brief=briefPlan({now,lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,
+  const brief=briefPlan({now,agenda:childHere?"":agendaToday(now),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,
     followUps:openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed})});
   // The daily brief already names today's reminders; do not say it twice.
   const reminders=brief.daily&&remindersToday(state.reminders,now).length?"":reminderGreeting(state.reminders,now);
@@ -1984,6 +1996,7 @@ function persistReminders(){
 function syncReminderNotices(){
   if(!nativeAvailable())return Promise.resolve();
   const notices=noticeSchedule(state.reminders,{enabled:state.reminderNotices,now:new Date()});
+  if(state.reminderNotices&&!childHere)notices.push(...eventNotices(book.events(),{now:new Date(),lead:book.settings.lead}));
   // The opt-in is recorded natively first: the schedule command alone
   // never turns notices on.
   return setReminderNoticesEnabled(state.reminderNotices)
@@ -2858,6 +2871,7 @@ const forgetKept={
     newConversation(false);renderMemory();renderAll();
   },
   reminders(){state.reminders=[];persistReminders();},
+  calendar(){book.forget();},
   tasks(){state.tasks=[];saveTasks(state.tasks);olympus.refresh();},
   jobs(){
     if(jobRunner.jobs.some(job=>["running","planning"].includes(job.state)))return "Stop the long job she is working on first.";
@@ -3160,7 +3174,7 @@ let translateLang="en",translateStop=0;
 const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athena_speak_in",{text,lang:translateLang})});
 const translator=createTranslator($("translate"),{
   storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
-  languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:on=>nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),
+  languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:async on=>nativeAvailable()&&nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),
   cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   openEar(on){const translateEar=createEar(on,{button:"Start listening"});void translateEar.open("name");return translateEar;},
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),
@@ -3180,6 +3194,70 @@ function handleTranslateRequest(request,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
+}
+// CALENDAR-1: her own calendar and the ones the owner links. Her own changes
+// when asked to add; removing, moving, and anything in a linked calendar waits
+// for a press on the card that shows it.
+let calendarWaiting=null;const calendarTold=new Set();
+const book=createCalendarBook({storage:deviceStorage,now:()=>new Date(),id:()=>crypto.randomUUID(),native:nativeAvailable,call:calendarCall,
+  changed(){calendar.render();clearTimeout(calendarSettle);calendarSettle=setTimeout(()=>{void syncReminderNotices();renderGreeting();},400);}});
+let calendarSettle=0;
+const calendar=createCalendarView($("calendar"),{book:()=>book,now:()=>new Date(),native:nativeAvailable,
+  answered(done){const waiting=calendarWaiting;calendarWaiting=null;if(waiting)finishCalendarReply(waiting,done??"I left your calendar as it was.");}});
+$("nav-calendar").addEventListener("click",()=>{closeMenu();calendar.open();});
+function agendaToday(now){
+  const found=book.events(dayStart(now),dayStart(now,1)).filter(e=>e.allDay||e.end>now),shown=found.slice(0,4).map(e=>e.allDay?e.title:`${e.title} at ${clockWords(e.start)}`);
+  return found.length?`On your calendar: ${shown.join("; ")}${found.length>4?`; and ${found.length-4} more`:""}.`:"";
+}
+function finishCalendarReply(message,reply){
+  message.content=reply;persistConversations();
+  if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  renderAll();scrollToLatest();
+}
+function handleCalendarRequest(request,content,t,options={}){
+  const message={role:"assistant",content:"One moment, I am reading your calendar.",mode:"athena",ts:new Date(),source:"calendar"};
+  state.aegisBlock=0;t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  void calendarReply(request,message).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishCalendarReply(message,reply);});
+}
+async function calendarReply(request,message){
+  const now=new Date(),wait=(change,say)=>{if(calendarWaiting)finishCalendarReply(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
+  if(request.do==="open"){calendar.open();return "Your calendar is open.";}
+  if(request.do==="add"){
+    if(!request.title)return "What should I put on your calendar? Say it like “add dentist Friday at 3 pm to my calendar”.";
+    if(!request.when)return `When is it? Say it like “add ${request.title} Friday at 3 pm to my calendar”.`;
+    const linked=book.target();if(linked)return wait({kind:"add",...request},`Is this right? I will put it in ${linked.name} when you press Add it.`);
+    const ready=book.prepare({kind:"add",...request});if(ready.refused)return ready.refused;
+    await book.commit(ready);
+    return `It is on your calendar: ${eventWords(ready.to,now)}.${ready.clash.length?` That is at the same time as ${ready.clash.slice(0,3).map(e=>`${e.title}, ${timeWords(e)}`).join(", and ")}.`:""}`;
+  }
+  if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
+  const all=book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
+  if(request.do==="look"){
+    const due=state.reminders.filter(r=>{const at=new Date(r.due);return at>=request.span.from&&at<request.span.to;}).map(r=>`${dueLabel(new Date(r.due),now)}, ${r.text}`);
+    return lookReply(all,request.span,now)+(due.length?`\n\nReminders: ${due.join("; ")}.`:"")+missed;
+  }
+  if(request.do==="free")return freeReply(all,request.span,now)+missed;
+  if(request.do==="next")return nextReply(all,now)+missed;
+  const found=findEvents(all,request.what,now,request.day),name=request.what||dayName(request.day??now,now);
+  if(!found.length)return `I can't find “${name}” on your calendar.${missed}`;
+  if(request.do==="find")return found.slice(0,3).map(e=>`${eventWords(e,now)}.`).join(" ")+missed;
+  if(found.length>1&&found[0].id.split("|")[2]!==found[1].id.split("|")[2]||found.length>1&&found[0].source==="own")return `I found more than one. Which do you mean?\n${found.slice(0,6).map(e=>`- ${eventWords(e,now)}`).join("\n")}`;
+  const event=found[0],fixed=fixedReason(event);if(fixed)return `${event.title} can't be changed here. ${fixed}`;
+  if(request.do==="drop")return wait({kind:"drop",event},"Should I remove this? It stays until you press Remove it.");
+  return wait({kind:"move",event,when:movedTo(event,request.when)},"Is this the new time? It changes when you press Save the change.");
+}
+/** Something about to start, said in the chat while the owner is here. */
+function tellComing(){
+  if(state.busy||childHere||!book.settings.lead)return;
+  const now=Date.now(),lead=book.settings.lead*60000,coming=book.events(new Date(now),new Date(now+lead)).filter(e=>!e.allDay&&e.start>now&&!calendarTold.has(e.id+e.start.getTime()));
+  for(const e of coming)calendarTold.add(e.id+e.start.getTime());
+  if(!coming.length||!document.hasFocus())return;
+  const t=current();if(!t)return;
+  const message={role:"assistant",content:`Coming up: ${coming.map(e=>eventWords(e,new Date())).join("; ")}.`,mode:"athena",ts:new Date(),source:"calendar"};
+  t.messages.push(message);persistConversations();if(state.voice.autoSpeak||talking())startSpeechStream(message);renderAll();scrollToLatest();
 }
 // HANDS-1: turn, zoom and open things with bare hands. The camera waits for
 // "Turn on camera", and a request in chat only brings that question up.
@@ -3365,14 +3443,9 @@ async function sendMessage(options={}){
   const task=taskCommand?.task;
   const reminderCommand=!task&&parseReminderCommand(content,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
+  const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(content,new Date()):null;
+  if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
   const memoryCommand=!task&&parseMemoryCommand(content);
-  if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
-  // Asked again or edited, a question keeps the picture it was asked with.
-  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(content):null;
-  if(screenRequest){
-    if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
-    content=screenRequest.question;
-  }
   if(memoryCommand){
     const mt=current();if(!mt)return;
     let score=null;
@@ -3382,8 +3455,15 @@ async function sendMessage(options={}){
     }
     handleMemoryCommand(memoryCommand,content,mt,options,score);return;
   }
+  // Asked again or edited, a question keeps the picture it was asked with.
+  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(content):null;
+  if(screenRequest){
+    if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
+    content=screenRequest.question;
+  }
   const backupRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBackupRequest(content):null;
   if(backupRequest){const at=current();if(at)handleBackupRequest(backupRequest,content,at,options);return;}
+  if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parsePackRequest(content,knownPacks)){await packAsk(content,options);return;}
   const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(content):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
@@ -3463,6 +3543,7 @@ async function sendMessage(options={}){
       info("Queued until Qwen is ready. Edit the draft or choose Cancel to stop it.");
       return;
     }
+    if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){void firstRun.open();return;}
     info("Load the included Qwen model first. No cloud fallback is available.");return;
   }
   const t=current();if(!t)return;
@@ -3903,11 +3984,13 @@ if(childHere){
   closeForChild(document,info);
   document.querySelectorAll('#studio [data-kind=picture][data-example],#studio-kind option[value=picture]').forEach(node=>node.remove());
 }
+let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
+  if(parsePackRequest(content,knownPacks))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
     ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
@@ -4008,7 +4091,7 @@ function olympusSignals(){return{
   // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
   working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
   worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
-  model:state.model,loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready"},loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
 const olympus=createOlympus($("olympus"),{
@@ -4029,7 +4112,7 @@ const olympus=createOlympus($("olympus"),{
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
-  retryModel:()=>void startModel(),
+  retryModel:()=>void(firstRun?.needed()?firstRun.open():startModel()),
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
   // The open conversation, for its panel: which one, how long, and whether
   // an answer is being written.
@@ -4215,6 +4298,8 @@ newConversation(false);
 deliverDueReminders();
 syncReminderNotices();
 setInterval(deliverDueReminders,15000);
+// Linked calendars are read when she opens and every half hour after that.
+if(!childHere){void book.open().catch(()=>{});setInterval(()=>{tellComing();calendar.tick();},20000);setInterval(()=>{if(book.links.length)void book.refresh().catch(()=>{});},30*60000);}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)deliverDueReminders();});
 // APP-AUTOLOAD-1: the installed app exists to run its bundled model, so
 // it loads Qwen as soon as it opens instead of waiting for a click on
@@ -4225,6 +4310,8 @@ async function autoLoadModel(){
   await refreshStatus(true);
   if(nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server")
     await startModel();
+  // The set-up window opens by itself on the very first launch, and while her brain is missing.
+  if(state.model.runtime_source!=="local_server"){await firstRun?.offer({first:state.lastSeenAt===null&&!state.threads.some(t=>t.messages.length)});renderStatus();}
 }
 void autoLoadModel();
 void refreshShared();
@@ -4251,18 +4338,42 @@ void loadRegistry();
 // PACKS-1: the small installer downloads her brain, voice and hearing once.
 const packApi=createPacks();
 if(packApi.available){
-  const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{
+  const packChanged=pack=>{
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     // PHOTO-SEE-1: the model takes its photo file when it starts.
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision
       &&(!state.registry||pack.model===activeModelIdFor(state.registry,state.model.model)))void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
-  }});
+  };
+  const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{packChanged(pack);void firstRun?.refresh();}});
+  // FIRST-RUN-1: "Athena, download Glimmer", from the same pinned list.
+  packAsk=async(content,options)=>{
+    const at=current();
+    try{knownPacks=await packApi.list();}catch{/* the list from the start still names them */}
+    const request=parsePackRequest(content,knownPacks);
+    if(!at||!request)return;
+    const busy=knownPacks.some(pack=>pack.active);
+    answerLocally(at,content,packReply(request,knownPacks,busy),"packs",options);
+    if(request.action==="get"&&!busy)void (async()=>{
+      for(const pack of packsFor(request.pack,knownPacks)){
+        await packList.start(pack.id);
+        const now=(await packApi.list()).find(row=>row.id===pack.id);
+        if(!packReady(now)){info(`${shortTitle(pack)} stopped before it was done. It is under Downloads in the menu.`);return;}
+      }
+      info(`${shortTitle(request.pack)} is here.`);
+    })().catch(error=>info(String(error?.message??error)));
+  };
+  // FIRST-RUN-1: the window that takes a new PC to a first answer. Setting up is for grown-ups.
+  if(platform==="windows"&&!childHere){
+    firstRun=mountFirstRun($("first-run"),{api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
+      awake:()=>state.model.state==="ready",draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
+    $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
+  }else $("first-run-open").hidden=true;
   void packList.refresh().then(()=>{
     $("pack-settings").hidden=!$("pack-list").childElementCount;
     startPack=id=>{void packList.start(id);$("pack-settings").scrollIntoView({block:"start"});};
     renderModels();
   });
-  void packApi.list().then(list=>{picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
+  void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
 }

@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { packReply, packsFor, parsePackRequest } from "../ui/pack-ask.mjs";
+import { readPack } from "../ui/packs.mjs";
+
+const shipped = JSON.parse(await readFile(new URL("../src-tauri/packs.json", import.meta.url), "utf8")).packs;
+const list = (ready = []) => shipped.map(p => readPack({ ...p, state: ready.includes(p.id) ? "ready" : "missing", bytes_done: 0, bytes_total: p.files.reduce((n, f) => n + f.bytes, 0) }));
+
+test("a download is asked for by its everyday name", () => {
+  const get = text => parsePackRequest(text, list())?.pack?.id ?? null;
+  assert.equal(get("Athena, download Glimmer"), "glimmer-30b");
+  assert.equal(get("Can you install the big brain, please?"), "glimmer-30b");
+  assert.equal(get("download your voice"), "voice-kokoro");
+  assert.equal(get("Download Qwen3.8 27B."), "qwen3.8-27b");
+  assert.equal(get("download painting pictures"), "pictures-flux2-klein");
+  for (const text of ["download this report", "download my photos", "how do I download Glimmer?", "download glimmer wallpapers", "install Windows", "voice"]) assert.equal(get(text), null, text);
+  assert.equal(parsePackRequest("what can you download?", list()).action, "list");
+  assert.equal(parsePackRequest("download glimmer", []), null, "a preview without a downloader");
+});
+
+test("she says the size, what comes along, and what is already here", () => {
+  const packs = list(), glimmer = packs.find(p => p.id === "glimmer-30b"), ask = { action: "get", pack: glimmer };
+  assert.deepEqual(packsFor(glimmer, packs).map(p => p.id), ["glimmer-30b", "vision-glimmer-30b"]);
+  assert.match(packReply(ask, packs), /17\.4 GB, with its file for seeing photos.*under 18.*under Models/s);
+  assert.match(packReply(ask, packs, true), /running already/);
+  const all = list(shipped.map(p => p.id));
+  assert.match(packReply({ action: "get", pack: all[0] }, all), /already here/);
+  assert.match(packReply({ action: "list" }, all), /already here/);
+  assert.match(packReply({ action: "list" }, packs), /Glimmer.*15\.7 GB/);
+});

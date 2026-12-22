@@ -43,8 +43,8 @@ test("the hint is truthful about where and when notices appear", () => {
   assert.match(on, /in the background/);
   assert.match(on, /Only while the app is running\./);
   assert.match(noticeHint({ native: true, enabled: true, scheduled: 2, whenClosed: true }), /also when she is closed\. If the device is off/);
-  assert.match(on, /2 reminders are waiting\./);
-  assert.match(noticeHint({ native: true, enabled: true, scheduled: 1 }), /1 reminder is waiting\./);
+  assert.match(on, /2 notices are waiting\./);
+  assert.match(noticeHint({ native: true, enabled: true, scheduled: 1 }), /1 notice is waiting\./);
   for (const text of [on, noticeHint({ native: true })]) assert.doesNotMatch(text, /!|always|even when closed/i);
 });
 
@@ -52,11 +52,11 @@ test("the hint warns when the device blocks notifications and names lock-screen 
   const denied = noticeHint({ native: true, enabled: true, scheduled: 0, permission: "denied" });
   assert.match(denied, /blocking Athena's notifications/);
   assert.match(denied, /chat only/);
-  assert.doesNotMatch(denied, /reminders are waiting/);
+  assert.doesNotMatch(denied, /notices are waiting/);
   const unknown = noticeHint({ native: true, enabled: true, scheduled: 0, permission: "unknown" });
   assert.match(unknown, /could not confirm/);
   const granted = noticeHint({ native: true, enabled: true, scheduled: 2, permission: "granted" });
-  assert.match(granted, /2 reminders are waiting\./);
+  assert.match(granted, /2 notices are waiting\./);
   assert.match(granted, /lock screen/);
 });
 

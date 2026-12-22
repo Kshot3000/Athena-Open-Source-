@@ -101,6 +101,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-meeting"
   },
   {
+    "name": "Calendar",
+    "description": "See your week, add to it, and link the calendar you already use",
+    "target": "nav-calendar"
+  },
+  {
     "name": "Translator",
     "description": "Two people talk, and each hears the other in their own language",
     "target": "nav-translate"

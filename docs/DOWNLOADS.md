@@ -60,6 +60,31 @@ pack` without `--small`, and `release/build_full_download.py`, a disc image for
 a PC without internet. The app still shows a file that came with it as "Came
 with Athena" and uses that copy.
 
+## The first five minutes (FIRST-RUN-1)
+
+After the small installer, a window opens on the first launch and gets the
+rest. When nothing is missing, it only checks the PC, says hello and offers three
+things to ask. It is also under Downloads in the menu.
+
+1. It looks at the PC: total memory, free space, and the graphics cards the
+   shipped runtime lists (`llama-server --list-devices`). `pc_check` in
+   `src-tauri/src/pc_check.rs` reads these. They are not kept or sent.
+2. It says what suits the PC. Everyone starts with Qwen3.5 4B. Glimmer 30B is
+   offered with 24 GB of video memory, Qwen4 35B-A3B with 12 GB of video
+   memory and 64 GB of memory. These rules come from file sizes, not from
+   speed tests.
+3. One button downloads what is missing: brain, voice, hearing, eyes for photos
+   and memory. A larger brain is an extra the owner ticks. She wakes once her
+   brain has arrived.
+
+Anything on the list can also be asked for in chat: "Athena, download Glimmer",
+or "what can you download?". Everyday names are in `ui/pack-ask.mjs`; a new pack
+is found by its title up to the first comma, and by names added there. A larger
+brain brings its own photo file.
+
+`ui/first-run.mjs` is the window, `node tests/first-run-browser.mjs` its proof
+with a stand-in. Not yet proven: the check and a full set-up on Windows.
+
 ## For other parts of the app
 
 - Screen: `createPacks()` in `ui/packs.mjs` lists, downloads, pauses and

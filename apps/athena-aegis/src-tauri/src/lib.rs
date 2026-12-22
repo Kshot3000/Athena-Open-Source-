@@ -46,6 +46,7 @@ mod persona;
 mod quick_lane;
 mod context_plan;
 mod recap;
+mod pc_check;
 mod pc_files;
 mod pc_models;
 mod backup;
@@ -67,6 +68,8 @@ mod speech_in;
 mod wake_word;
 mod speech_out;
 mod speech_world;
+mod calendar;
+mod sealed;
 mod reminder_notice;
 #[cfg(desktop)]
 mod site_window;
@@ -353,6 +356,19 @@ fn files(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
         packs::main_file(app, pc_models::PC_MODELS[0].id).ok_or("Athena's brain is not on this PC yet. Download it first.")?
     };
     Ok((model, root.join("runtime/llama-server.exe")))
+}
+
+/// FIRST-RUN-1: memory, free space and usable graphics cards, on request.
+#[tauri::command]
+async fn pc_check(app: AppHandle) -> Result<pc_check::PcFacts, String> {
+    #[cfg(target_os = "android")]
+    { let _ = app; Err("The PC check is part of the Windows app.".into()) }
+    #[cfg(not(target_os = "android"))]
+    tauri::async_runtime::spawn_blocking(move || {
+        let runtime = app.path().resource_dir().ok().map(|dir| dir.join("runtime/llama-server.exe"))
+            .filter(|path| expected_artifact_hash("runtime_sha256").and_then(|hash| verify_file(path, &hash)).is_ok());
+        Ok(pc_check::collect(&packs::root(&app)?, runtime.as_deref()))
+    }).await.map_err(|_| "The PC check was interrupted".to_string())?
 }
 
 #[tauri::command]
@@ -2771,7 +2787,7 @@ pub fn run() {
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
             set_text_size,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
-            packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
+            pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak, speech_out::athena_speak_in,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
@@ -2784,6 +2800,12 @@ pub fn run() {
             home::home_status, home::home_link, home::home_unlink, home::home_things, home::home_do,
             mcp::connection_list, mcp::connection_add, mcp::connection_remove, mcp::connection_tools, mcp::connection_call,
             mcp::connection_sign_in, mcp::connection_sign_out, mcp::connection_stop,
+            calendar::calendar_links,
+            calendar::calendar_link,
+            calendar::calendar_unlink,
+            calendar::calendar_events,
+            calendar::calendar_save,
+            calendar::calendar_remove,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,

@@ -71,6 +71,8 @@ zeroize = "1"
 # PC-WORK-1: read the words inside Office files when finding a file by
 # description (docx, xlsx, pptx and odt are zip archives).
 zip = { version = "4", default-features = false, features = ["deflate"] }
+# CALENDAR-1: reads what a calendar server answers.
+roxmltree = "0.21"
 # ATHENA-NOTICE-1: a due reminder reaches the owner as a system
 # notification while Athena runs in the background. Used only from the
 # native schedule_reminder_notices command; no JS permission is granted.
@@ -82,7 +84,7 @@ tauri-plugin-dialog = "2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 # SCREEN-SEE-1: one picture of the screen when the owner asks.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_UI_WindowsAndMessaging"] }
 # REMIND-CLOSED-1: Windows itself holds a reminder until its time. The same
 # version the notification plugin already brings in.
 windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "Foundation_Collections", "UI_Notifications"] }
