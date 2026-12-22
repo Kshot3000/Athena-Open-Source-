@@ -2075,8 +2075,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 }
 // RELIABLE-1: the time, dates, sums and conversions have one right answer,
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
-function handleQuickRequest({answer},content,t,options={}){
-  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),source:"exact"};
+function handleQuickRequest({answer,source="exact"},content,t,options={}){
+  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})};
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
