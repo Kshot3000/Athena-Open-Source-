@@ -53,7 +53,7 @@ function cleanMessage(m) {
   const ts = m.ts instanceof Date ? m.ts : new Date(m.ts);
   if (Number.isNaN(ts.getTime())) return null;
   const out = { role: m.role, content: m.content, mode: MODES.has(m.mode) ? m.mode : "athena", ts };
-  if (["exact", "memory", "reminder", "routine", "world", "last30", "sky", "now", "molecule", "music", "graph", "chess", "studio", "meeting", "translate", "calendar", "mail", "lesson", "solar", "places", "body", "water", "physics", "wiki", "map", "draw", "room", "hands", "task", "privacy", "access", "backup", "profile", "packs", "job", "site", "workshop", "connection", "addon", "home"].includes(m.source)) out.source = m.source;
+  if (["exact", "memory", "reminder", "routine", "world", "last30", "sky", "now", "molecule", "music", "graph", "chess", "studio", "meeting", "translate", "calendar", "mail", "lesson", "solar", "places", "body", "water", "physics", "play", "wiki", "map", "draw", "room", "hands", "task", "privacy", "access", "backup", "profile", "packs", "job", "site", "workshop", "connection", "addon", "home"].includes(m.source)) out.source = m.source;
   if (m.source === "connection" && typeof m.connection === "string") out.connection = m.connection.slice(0, 40);
   return out;
 }

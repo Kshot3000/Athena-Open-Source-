@@ -649,6 +649,19 @@ the licenses recorded in `athena/models.json`.
 - Files: `apps/athena-aegis/ui/vendor/board/` with both MIT licences, and
   `apps/athena-aegis/ui/assets/fonts/` with the font's licence.
 
+## Instruments (PLAY-1): recordings and Google Magenta's music models
+
+- Piano: Salamander Grand Piano V3 by Alexander Holm, https://archive.org/details/SalamanderGrandPianoV3,
+  Creative Commons Attribution 3.0, from the npm package `@audio-samples/piano-mp3-velocity8` 1.0.5.
+- Harp, guitar, xylophone, flute and cello: tonejs-instruments by Nicholaus Brosowsky and its sources,
+  https://github.com/nbrosowsky/tonejs-instruments, Creative Commons Attribution 3.0, from the npm packages
+  `tonejs-instrument-*-mp3` 1.1.
+- Changes: shortened, faded out and saved as Opus by `apps/athena-aegis/scripts/build-instruments.py`.
+- Magenta's `basic_rnn` melody model and Piano Genie: https://github.com/magenta/magenta-js, Apache License 2.0.
+  The weights are the ones Google publishes for that library, packed to 8 bits by
+  `apps/athena-aegis/scripts/build-melody.py`. `ui/instrument-minds.mjs` runs them.
+- Files: `apps/athena-aegis/ui/assets/instruments/`.
+
 ## ical.js 2.2.1 (calendar files, CALENDAR-1)
 
 - Source: https://github.com/kewisch/ical.js, npm package `ical.js`

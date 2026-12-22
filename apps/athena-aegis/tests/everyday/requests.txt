@@ -389,3 +389,10 @@ draw | Athena, can you sketch how a car engine works
 draw | what did I draw
 studio | sketch a plan for my essay
 chat | who invented the whiteboard
+play | open the piano
+play | teach me Ode to Joy
+play | play Happy Birthday on the harp
+play | let's play a duet
+play | how do I play Jingle Bells on the piano
+play | I want to play the guitar
+chat | who invented the piano
