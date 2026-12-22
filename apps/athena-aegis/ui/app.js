@@ -1857,7 +1857,8 @@ const pulse=createPulse($("pulse"),{
   },
   stopAsking:()=>{if(pulseAsking)void cancelQwen().catch(()=>{});},
   copy:copyText,
-  draft:text=>{el.prompt.value=text;scheduleDraftSave();renderComposer();el.prompt.focus();},
+  draft:text=>{el.prompt.value=text;scheduleDraftSave();renderComposer();syncOlympus();
+    (olympus.isOpen?$("oly-input"):el.prompt).focus();},
 });
 let pulseAsking=false;
 $("nav-pulse").addEventListener("click",()=>{closeMenu();pulse.open();});

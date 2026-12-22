@@ -191,3 +191,12 @@ test("the count beside each source is what is shown, not what was fetched", () =
   assert.deepEqual(shownBySource(stories), { lemmy: 2, github: 1 });
   assert.deepEqual(shownBySource([]), {});
 });
+
+test("no dialog in the app sits inside another, where it could never open", () => {
+  let depth = 0;
+  for (const [tag] of readFileSync(new URL("../ui/index.html", import.meta.url), "utf8").matchAll(/<dialog\b|<\/dialog>/g)) {
+    depth += tag === "</dialog>" ? -1 : 1;
+    assert.ok(depth === 0 || depth === 1, "a dialog is nested or closed twice");
+  }
+  assert.equal(depth, 0);
+});
