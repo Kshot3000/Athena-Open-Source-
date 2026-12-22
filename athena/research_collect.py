@@ -534,6 +534,10 @@ __all__ = [
     "peertube_search_url",
     "parse_peertube_items",
     "collect_peertube",
+    "HEX_SOURCE",
+    "hex_search_url",
+    "parse_hex_items",
+    "collect_hex",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -6221,10 +6225,209 @@ def collect_peertube(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-HEX-1: Hex.pm package search -----------
+#
+# The thirty-sixth keyless collector: Hex.pm package search
+# (``hex.pm/api/packages?search=...``, no key, no account;
+# verified live 2026-12-22: HTTP 200 in ~0.6 seconds, the
+# query honoured — 3 packages for ``climate``, 100 for
+# ``json`` (the verified server cap, so one page is the
+# slice this source honestly offers) and 0 for a no-match
+# query — with a full ``updated_at`` timestamp on every
+# package). The contract differences, stated plainly:
+#
+# - the item date is the calendar date of the package's
+#   ``updated_at`` timestamp, served in full ISO shape with
+#   microseconds (``YYYY-MM-DDTHH:MM:SS.ffffffZ``) — when
+#   the package was last updated, named as what it is. The
+#   ``inserted_at`` field (first publication) is never
+#   used as the date. A package whose ``updated_at`` is
+#   missing or not in the served full shape is skipped: it
+#   cannot be windowed honestly,
+# - the request carries only the query text: no date-window
+#   or date-sort parameter is offered (a ``limit`` parameter
+#   is silently ignored, verified live), so no server
+#   window is trusted: ``collect_hex`` re-checks the exact
+#   ``days`` days up to ``reference`` (inclusive)
+#   client-side and sorts newest-first client-side (the
+#   crates.io / npm precedent; the brief re-checks the
+#   window anyway). No second page is fetched,
+# - the item title is the package ``name``, accepted only
+#   when it matches the Hex naming shape (a lowercase
+#   letter, then lowercase letters, digits or underscores);
+#   a package with no valid name is skipped. The item text
+#   is the package's ``meta.description``, whitespace-
+#   normalised — honestly empty when the response carries
+#   no usable description; ``meta.links``, the ``releases``
+#   and ``configs`` fields are never briefed in its place,
+# - the item URL is rebuilt as
+#   ``https://hex.pm/packages/<name>`` only when the
+#   served ``html_url`` matches the rebuilt URL exactly —
+#   the rebuilt URL is byte-identical to the served one or
+#   the package is skipped: no other served link field
+#   (the API ``url``, ``docs_html_url``) is ever used,
+# - engagement is the package's ``downloads.all`` count the
+#   API itself returns (a missing or malformed count is
+#   honestly 0). The ``downloads.day`` / ``week`` /
+#   ``recent`` counts are never presented as engagement,
+# - the response's ``meta.maintainers``, ``releases`` and
+#   ``configs`` fields — which carry maintainer names and
+#   build-configuration snippets — are never read, stored
+#   or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped first for this slot (live, 2026-12-22):
+# TVMaze search caps at 10 results and its ``premiered``
+# field is a premiere date, not recency; MusicBrainz
+# answered HTTP 503 on a first attempt and its
+# ``first-release-date`` is year-precision; Open Library
+# carries only year / partial ``publish_date`` strings;
+# pub.dev's search returns only package names with no date
+# field; Quay's repository search carries no date field;
+# Packagist's search carries no date field; and data.gov,
+# Bitbucket and the Terraform registry reset the
+# connection / answered 404, while the Hex ``/api/search``
+# path answered 404 (the working route is ``/api/packages``).
+
+HEX_SOURCE = "Hex.pm"
+_HEX_SEARCH = "https://hex.pm/api/packages"
+_HEX_PAGE_SIZE = 100
+_HEX_LIMIT_MAX = 50
+_HEX_STAMP = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})"
+    r"(?:\.\d{1,6})?Z$")
+_HEX_NAME = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+def _hex_date(value):
+    """An ``updated_at`` value -> its calendar date, or None
+    when the value is not the API's full timestamp shape."""
+    if not isinstance(value, str):
+        return None
+    match = _HEX_STAMP.match(value.strip())
+    if match is None:
+        return None
+    try:
+        stamp = date(int(match.group(1)), int(match.group(2)),
+                     int(match.group(3)))
+    except ValueError:
+        return None
+    hour, minute, second = (int(match.group(4)),
+                            int(match.group(5)),
+                            int(match.group(6)))
+    if hour > 23 or minute > 59 or second > 59:
+        return None  # not the served shape: cannot window honestly
+    return stamp
+
+
+def hex_search_url(query: str, days: int = 30,
+                   reference: date | None = None,
+                   limit: int = 50) -> str:
+    """The Hex.pm package-search URL for ``query``. The URL
+    carries only the query text — the API offers no date
+    window, sort, or honoured page-size parameter (the
+    verified server cap is 100, and ``limit`` is the
+    client-side take after the newest-first sort, not a
+    page size, 1..50, the shared cap). ``collect_hex``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) client-side on each package's
+    ``updated_at`` date."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _HEX_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_HEX_LIMIT_MAX}: {limit!r}")
+    params = urllib.parse.urlencode({"search": query.strip()})
+    return f"{_HEX_SEARCH}?{params}"
+
+
+def parse_hex_items(text: str) -> list:
+    """Hex.pm package-search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. Only the package ``name``,
+    ``html_url``, ``updated_at``, ``meta.description`` and
+    ``downloads.all`` fields are ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Hex.pm response is not JSON: {e}") from None
+    if not isinstance(data, list):
+        raise ValueError("Hex.pm response holds no package list")
+    items = []
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        name = row.get("name")
+        if not isinstance(name, str) or not _HEX_NAME.match(name):
+            continue  # no valid name: no package page, no honest link
+        rebuilt = f"https://hex.pm/packages/{name}"
+        if row.get("html_url") != rebuilt:
+            continue  # served link disagrees: no honest link
+        stamp = _hex_date(row.get("updated_at"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        meta = row.get("meta")
+        description = meta.get("description") if isinstance(meta, dict) \
+            else None
+        downloads = row.get("downloads")
+        all_count = downloads.get("all") if isinstance(downloads, dict) \
+            else None
+        if isinstance(all_count, bool) \
+                or not isinstance(all_count, int) or all_count < 0:
+            all_count = 0
+        items.append({
+            "source": HEX_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(str(description or "").split()),
+            "url": rebuilt,
+            "engagement": all_count,
+        })
+    return items
+
+
+def collect_hex(query: str, days: int = 30,
+                reference: date | None = None,
+                limit: int = 50,
+                fetcher=None) -> list:
+    """Collect Hex.pm packages for ``query``: the API
+    returns one relevance page, ``collect_hex`` re-checks
+    the exact ``days`` days up to ``reference``
+    (inclusive) on each package's ``updated_at`` date,
+    sorts newest-first client-side and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default
+    fetcher is the only code path in this module that
+    touches the network, and this collector makes exactly
+    one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _HEX_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_HEX_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = hex_search_url(query, days=days,
+                         reference=reference,
+                         limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Hex.pm fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_hex_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty-five separate runs. ``collect_all`` runs each collector
+# not thirty-six separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -6247,7 +6450,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
-            "wordpress", "mixcloud", "googlenews", "peertube")
+            "wordpress", "mixcloud", "googlenews", "peertube", "hex")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -6285,6 +6488,7 @@ _COLLECTORS = {
     "mixcloud": (MX_SOURCE, collect_mixcloud),
     "googlenews": (GN_SOURCE, collect_googlenews),
     "peertube": (PT_SOURCE, collect_peertube),
+    "hex": (HEX_SOURCE, collect_hex),
 }
 
 
