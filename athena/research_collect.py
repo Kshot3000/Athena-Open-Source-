@@ -562,6 +562,10 @@ __all__ = [
     "lemmy_search_url",
     "parse_lemmy_items",
     "collect_lemmy",
+    "MC_SOURCE",
+    "metacpan_search_url",
+    "parse_metacpan_items",
+    "collect_metacpan",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -7645,10 +7649,208 @@ def collect_lemmy(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-METACPAN-1: MetaCPAN release search -------
+#
+# RESEARCH-COLLECT-METACPAN-1 adds the forty-third keyless
+# collector: MetaCPAN release search via the public API
+# (``fastapi.metacpan.org/v1/release/_search``; no API key,
+# no account), at the end of this module under the same
+# contract. MetaCPAN is the CPAN (Perl) package index — the
+# registry-family slot beside crates.io, npm, Maven Central
+# and Hex.pm.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless in about a second, the query was
+# honoured, the ``size`` page size was honoured exactly
+# (size=1 returned 1 hit, size=2 returned 2), and a
+# no-match query returned an empty ``hits`` list.
+#
+# The contract differences, stated plainly:
+#
+# - the item date is the release ``date`` the response
+#   itself returns, served as an exact ISO timestamp; a
+#   release whose timestamp is missing or malformed is
+#   skipped: it cannot be windowed honestly,
+# - the API offers no trusted window for this search, so
+#   nothing server-side is claimed: ``collect_metacpan``
+#   re-checks the exact ``days`` days up to ``reference``
+#   (inclusive) client-side and sorts the in-window items
+#   newest-first client-side (the Lemmy / TVMaze /
+#   MusicBrainz precedent; the brief re-checks the window
+#   anyway),
+# - the item title is the release ``name`` (distribution
+#   plus version, e.g. ``Mojo-0.991245``) with whitespace
+#   normalised. A release with no name is skipped. The
+#   item text is the release ``abstract`` with whitespace
+#   normalised — honestly empty when the release carries
+#   no abstract,
+# - the item URL is the canonical release page
+#   ``https://metacpan.org/release/<author>/<name>``,
+#   built only when the ``author`` (a CPAN author id) and
+#   the release ``name`` each match their strict character
+#   shapes exactly — no URL is built from unvalidated
+#   parts,
+# - engagement is honestly 0: the release search response
+#   carries no download or popularity count for a release,
+#   so none is claimed,
+# - no status or maturity filtering is applied: the search
+#   returns every indexed release the query matches,
+#   including older and developer releases, each briefed
+#   under its own release date — nothing about a release
+#   being the latest is claimed,
+# - the response's author metadata beyond the id,
+#   dependency, provides, checksum and stat fields are
+#   never read, stored or briefed,
+# - an error response carries no ``hits`` list, so the
+#   parser fails loud and ``collect_all`` isolates this
+#   source by name,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# Semantic Scholar (HTTP 429 on the keyless pool), DBLP
+# (bot-check page), Google Books (keyless daily quota
+# exhausted, HTTP 429), CourtListener search (demands
+# authentication), Mastodon public search (answers 200
+# with empty statuses without auth), dev.to search (404;
+# its articles list has no query search), Lobsters
+# search.json (answers HTML, no JSON search), Papers With
+# Code (302 redirect), Library of Congress search (read
+# timeout), and Open Library (``publish_date`` is
+# year-only for the overwhelming majority of works — a
+# full-date minority cannot carry a windowed collector
+# honestly).
+
+MC_SOURCE = "MetaCPAN"
+_MC_SEARCH = "https://fastapi.metacpan.org/v1/release/_search"
+_MC_PAGE = "https://metacpan.org/release/"
+_MC_LIMIT_MAX = 50
+_MC_AUTHOR = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
+_MC_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+_-]*")
+
+
+def _mc_date(value):
+    """A ``date`` value -> its calendar date, or None when
+    the value is not an ISO timestamp (a missing or
+    malformed timestamp cannot be windowed honestly)."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return datetime.fromisoformat(
+            value.strip().replace("Z", "+00:00")).date()
+    except ValueError:
+        return None
+
+
+def metacpan_search_url(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50) -> str:
+    """The MetaCPAN release-search URL for ``query``. The
+    URL carries the search text and the page size; the API
+    offers no trusted window for this search, so
+    ``collect_metacpan`` re-checks the exact ``days`` days
+    up to ``reference`` (inclusive) client-side on each
+    release's ``date`` timestamp and sorts newest-first
+    client-side. No API key is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _MC_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_MC_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "size": str(limit),
+    })
+    return f"{_MC_SEARCH}?{params}"
+
+
+def parse_metacpan_items(text: str) -> list:
+    """MetaCPAN release-search response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail loud,
+    never brief a guessed parse (an error response holds
+    no ``hits`` list and fails here). The item URL is
+    built only from a validated author id and release
+    name, and no author metadata, dependency, provides,
+    checksum or stat field is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"MetaCPAN response is not JSON: {e}") from None
+    hits = data.get("hits") if isinstance(data, dict) else None
+    rows = hits.get("hits") if isinstance(hits, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("MetaCPAN response holds no 'hits.hits' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        src = row.get("_source")
+        if not isinstance(src, dict):
+            continue
+        name = " ".join(str(src.get("name") or "").split())
+        if not name or _MC_NAME.fullmatch(name) is None:
+            continue  # no validated release name: no honest item
+        author = src.get("author")
+        if not isinstance(author, str) \
+                or _MC_AUTHOR.fullmatch(author) is None:
+            continue  # no validated author id: no honest link
+        stamp = _mc_date(src.get("date"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        items.append({
+            "source": MC_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(str(src.get("abstract") or "").split()),
+            "url": f"{_MC_PAGE}{author}/{name}",
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_metacpan(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50,
+                     fetcher=None) -> list:
+    """Collect MetaCPAN releases for ``query``: the API
+    returns its matches in its own (relevance) order,
+    ``collect_metacpan`` re-checks the exact ``days``
+    days up to ``reference`` (inclusive) on each release's
+    ``date`` timestamp, sorts newest-first client-side and
+    caps at ``limit``. ``fetcher`` is injectable for
+    tests; the default fetcher is the only code path in
+    this module that touches the network, and this
+    collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _MC_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_MC_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = metacpan_search_url(query, days=days,
+                              reference=reference,
+                              limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("MetaCPAN fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_metacpan_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-two separate runs. ``collect_all`` runs each collector
+# not forty-three separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -7672,7 +7874,8 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
-            "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy")
+            "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
+            "metacpan")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -7717,6 +7920,7 @@ _COLLECTORS = {
     "musicbrainz": (MB_SOURCE, collect_musicbrainz),
     "openalex": (OAX_SOURCE, collect_openalex),
     "lemmy": (LM_SOURCE, collect_lemmy),
+    "metacpan": (MC_SOURCE, collect_metacpan),
 }
 
 

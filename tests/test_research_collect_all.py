@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-each of the forty-two collectors, exactly one request each), the
+each of the forty-three collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -295,6 +295,13 @@ LM = json.dumps({"type_": "Posts", "comments": [], "communities": [],
                                  "upvotes": 5, "downvotes": 1},
                       "creator": {"name": "Never Read"},
                       "community": {"name": "Never Read"}}]})
+MC = json.dumps({"took": 5, "hits": {"total": 1, "hits": [
+    {"_id": "abc42", "_score": 12.5, "_source": {
+        "name": "Athena-Tools-1.23", "abstract": "A toolkit.",
+        "author": "OCTO", "date": "2026-12-20T10:00:00",
+        "distribution": "Athena-Tools", "version": "1.23",
+        "download_url": "https://example.invalid/never-used",
+        "metadata": {"author": ["Never Read <x@example.invalid>"]}}}]}})
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "arxiv": AX, "crossref": CR, "europepmc": EP,
             "stackoverflow": SO, "plos": PL, "hal": HA,
@@ -305,7 +312,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
             "dataverse": DV, "edgar": ED, "govuk": GOV,
-            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM}
+            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM, "metacpan": MC}
 
 
 def good_fetchers(calls):
@@ -335,7 +342,7 @@ class TestCollectAll(unittest.TestCase):
              "GitLab", "Google News", "HAL",
              "Hacker News", "Harvard Dataverse", "Hex.pm", "Hugging Face",
              "INSPIRE",
-             "Internet Archive", "Lemmy", "Maven Central", "Mixcloud",
+             "Internet Archive", "Lemmy", "Maven Central", "MetaCPAN", "Mixcloud",
              "MusicBrainz", "NASA Images",
              "NASA NTRS", "NIST NVD",
              "OpenAIRE", "OpenAlex", "PLOS", "PeerTube", "Polymarket", "SEC EDGAR",
@@ -343,7 +350,7 @@ class TestCollectAll(unittest.TestCase):
              "Stack Overflow", "TVMaze", "Wikipedia", "WordPress Plugins",
              "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 42)
+        self.assertEqual(len(items), 43)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -355,7 +362,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 41)
+        self.assertEqual(len(items), 42)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -364,7 +371,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 41)
+        self.assertEqual(len(items), 42)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -382,7 +389,7 @@ class TestCollectAll(unittest.TestCase):
                      "Spaceflight News", "NASA Images", "crates.io",
                      "npm", "Maven Central", "Wikipedia", "NASA NTRS", "NIST NVD",
                      "Harvard Dataverse", "SEC EDGAR", "GOV.UK",
-                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD", "Dailymotion", "TVMaze", "MusicBrainz", "OpenAlex", "Lemmy"):
+                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD", "Dailymotion", "TVMaze", "MusicBrainz", "OpenAlex", "Lemmy", "MetaCPAN"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)
