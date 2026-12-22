@@ -522,6 +522,10 @@ __all__ = [
     "wordpress_search_url",
     "parse_wordpress_items",
     "collect_wordpress",
+    "MX_SOURCE",
+    "mixcloud_search_url",
+    "parse_mixcloud_items",
+    "collect_mixcloud",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -5635,10 +5639,218 @@ def collect_wordpress(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-MIXCLOUD-1: Mixcloud cloudcast search ---
+#
+# The thirty-third keyless collector: Mixcloud cloudcast
+# search (``api.mixcloud.com/search`` with ``type=cloudcast``,
+# no key, no account; verified live 2026-12-22: HTTP 200, the
+# query honoured and an empty ``data`` list for a no-match
+# query). The contract differences, stated plainly:
+#
+# - the item date is the calendar date of the cloudcast's
+#   ``created_time`` timestamp, served in full ISO shape
+#   (``YYYY-MM-DDTHH:MM:SSZ``) — when the show was uploaded,
+#   named as what it is. A cloudcast whose ``created_time``
+#   is missing or not in that full shape is skipped: it
+#   cannot be windowed honestly,
+# - the API offers no date window and no date sort this
+#   collector can trust (search results arrive in the API's
+#   own order), so no server window or sort is claimed:
+#   ``collect_mixcloud`` re-checks the exact ``days`` days
+#   up to ``reference`` (inclusive) client-side and sorts
+#   the in-window items newest-first client-side (the
+#   WordPress / Maven precedent; the brief re-checks the
+#   window anyway). The request ``limit`` is fixed at 50
+#   and no second page is fetched: one page is the slice
+#   this source honestly offers, so a narrow window can
+#   honestly yield few items,
+# - the item title is the cloudcast ``name``: markup is
+#   stripped and entities unescaped before whitespace-
+#   normalising. The search response carries no description
+#   field, so the item text is honestly empty — nothing is
+#   invented to fill it. A cloudcast with no name is skipped,
+# - the item URL is ``https://www.mixcloud.com`` + the
+#   cloudcast ``key`` path, built only from a validated
+#   ``key`` (``/<username>/<slug>/``, word characters and
+#   hyphens in each segment) — the served ``url`` field is
+#   never trusted. A cloudcast whose key is missing or not
+#   in that shape has no honest link and is skipped,
+# - engagement is the cloudcast's ``play_count`` the API
+#   itself returns (a play count, named as what it is); a
+#   missing or malformed count is honestly 0. The
+#   ``favorite_count``, ``listener_count`` and
+#   ``repost_count`` fields are never presented as
+#   engagement,
+# - the response's ``user``, ``hosts`` and ``pictures``
+#   fields — which carry uploader names, usernames and
+#   profile and image links — are never read, stored or
+#   briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped first for this slot (live, 2026-12-22):
+# RubyGems search answered 200 but its results carry no
+# date field at all, so nothing from it can be windowed
+# honestly; MetaCPAN release search answered 200 but its
+# default query is fuzzy — a nonsense query matched version
+# 0.987, so the query is not honoured; Codeberg repo search
+# answered HTTP 429 (this network's address is blocked
+# there); Open Library search carries only year-only or
+# mixed-shape edition dates, so its items cannot be
+# windowed honestly; Bluesky post search answered HTTP 403
+# keyless; the Lobsters search JSON route and the Bitbucket
+# repository search route both answered HTTP 404.
+
+MX_SOURCE = "Mixcloud"
+_MX_SEARCH = "https://api.mixcloud.com/search/"
+_MX_PAGE_SIZE = 50
+_MX_LIMIT_MAX = 50
+_MX_ORIGIN = "https://www.mixcloud.com"
+_MX_STAMP = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$")
+_MX_KEY = re.compile(r"/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+/")
+_MX_TAG = re.compile(r"<[^>]+>")
+
+
+def _mx_clean(value) -> str:
+    """Cloudcast text -> plain text: markup stripped, entities
+    unescaped, whitespace normalised."""
+    text = _MX_TAG.sub(" ", str(value or ""))
+    return " ".join(html.unescape(text).split())
+
+
+def _mx_date(value):
+    """A ``created_time`` value -> its calendar date, or None
+    when the value is not the API's full timestamp shape."""
+    if not isinstance(value, str):
+        return None
+    match = _MX_STAMP.match(value.strip())
+    if match is None:
+        return None
+    try:
+        stamp = date(int(match.group(1)), int(match.group(2)),
+                     int(match.group(3)))
+    except ValueError:
+        return None
+    hour, minute, second = (int(match.group(4)),
+                            int(match.group(5)),
+                            int(match.group(6)))
+    if hour > 23 or minute > 59 or second > 59:
+        return None  # not the served shape: cannot window honestly
+    return stamp
+
+
+def mixcloud_search_url(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50) -> str:
+    """The Mixcloud cloudcast search URL for ``query``. The
+    API offers no date-window or date-sort parameter this
+    collector can trust, so the URL carries only the query
+    text, the cloudcast type and the fixed page size of 50;
+    ``collect_mixcloud`` re-checks the exact ``days`` days
+    up to ``reference`` (inclusive) client-side on each
+    cloudcast's ``created_time`` date and sorts newest-first
+    client-side. ``limit`` is the client-side take after
+    that sort, not a page size (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _MX_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_MX_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "type": "cloudcast",
+        "limit": str(_MX_PAGE_SIZE),
+    })
+    return f"{_MX_SEARCH}?{params}"
+
+
+def parse_mixcloud_items(text: str) -> list:
+    """Mixcloud search response text -> research item dicts.
+    Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``user``, ``hosts`` and
+    ``pictures`` fields are never read, and neither is the
+    served ``url`` field: the item URL is built from the
+    validated ``key`` path only."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Mixcloud response is not JSON: {e}") from None
+    rows = data.get("data") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("Mixcloud response holds no 'data' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = _mx_clean(row.get("name"))
+        if not title:
+            continue  # no name: no show page, no honest link
+        key = row.get("key")
+        if not isinstance(key, str) \
+                or _MX_KEY.fullmatch(key) is None:
+            continue  # no validated key: no honest link
+        stamp = _mx_date(row.get("created_time"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        plays = row.get("play_count")
+        if isinstance(plays, bool) \
+                or not isinstance(plays, int) or plays < 0:
+            plays = 0
+        items.append({
+            "source": MX_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": "",
+            "url": _MX_ORIGIN + key,
+            "engagement": plays,
+        })
+    return items
+
+
+def collect_mixcloud(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50,
+                     fetcher=None) -> list:
+    """Collect Mixcloud cloudcasts for ``query``: the search
+    returns one API-ordered page, ``collect_mixcloud``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) on each cloudcast's ``created_time`` date,
+    sorts newest-first client-side and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default fetcher
+    is the only code path in this module that touches the
+    network, and this collector makes exactly one request
+    per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _MX_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_MX_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = mixcloud_search_url(query, days=days,
+                              reference=reference,
+                              limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Mixcloud fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_mixcloud_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty-two separate runs. ``collect_all`` runs each collector
+# not thirty-three separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -5661,7 +5873,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
-            "wordpress")
+            "wordpress", "mixcloud")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -5696,6 +5908,7 @@ _COLLECTORS = {
     "edgar": (ED_SOURCE, collect_edgar),
     "govuk": (GOV_SOURCE, collect_govuk),
     "wordpress": (WPP_SOURCE, collect_wordpress),
+    "mixcloud": (MX_SOURCE, collect_mixcloud),
 }
 
 

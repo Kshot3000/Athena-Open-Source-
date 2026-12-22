@@ -1293,7 +1293,7 @@ def main(argv: list[str] | None = None) -> int:
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
                  "hn|github|polymarket|arxiv|crossref|europepmc|"
-                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|internetarchive|datacite|gitlab|inspire|clinicaltrials|federalregister|dryad|applepodcasts|spaceflightnews|nasaimages|crates|npm|maven|wikipedia|ntrs|dataverse|edgar|govuk|wordpress|all "
+                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|internetarchive|datacite|gitlab|inspire|clinicaltrials|federalregister|dryad|applepodcasts|spaceflightnews|nasaimages|crates|npm|maven|wikipedia|ntrs|dataverse|edgar|govuk|wordpress|mixcloud|all "
                  "<query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
@@ -1301,7 +1301,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(argv) < 3 or argv[1] not in (
                 "hn", "github", "polymarket", "arxiv", "crossref",
                 "europepmc", "stackoverflow", "plos", "hal", "openaire",
-                "huggingface", "zenodo", "doaj", "internetarchive", "datacite", "gitlab", "inspire", "clinicaltrials", "federalregister", "dryad", "applepodcasts", "spaceflightnews", "nasaimages", "crates", "npm", "maven", "wikipedia", "ntrs", "dataverse", "edgar", "govuk", "wordpress", "all"):
+                "huggingface", "zenodo", "doaj", "internetarchive", "datacite", "gitlab", "inspire", "clinicaltrials", "federalregister", "dryad", "applepodcasts", "spaceflightnews", "nasaimages", "crates", "npm", "maven", "wikipedia", "ntrs", "dataverse", "edgar", "govuk", "wordpress", "mixcloud", "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
@@ -1332,6 +1332,7 @@ def main(argv: list[str] | None = None) -> int:
                        "edgar": "SEC EDGAR",
                        "govuk": "GOV.UK",
                        "wordpress": "WordPress Plugins",
+                       "mixcloud": "Mixcloud",
                        "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
@@ -1352,6 +1353,7 @@ def main(argv: list[str] | None = None) -> int:
                                        collect_edgar,
                                        collect_govuk,
                                        collect_wordpress,
+                                       collect_mixcloud,
                                        collect_dryad,
                                        collect_europepmc, collect_federalregister,
                                        collect_inspire,
@@ -1437,7 +1439,8 @@ def main(argv: list[str] | None = None) -> int:
                    "dataverse": collect_dataverse,
                    "edgar": collect_edgar,
                    "govuk": collect_govuk,
-                   "wordpress": collect_wordpress}.get(argv[1])
+                   "wordpress": collect_wordpress,
+                   "mixcloud": collect_mixcloud}.get(argv[1])
         failed_sources = []
         try:
             if collect is None:
