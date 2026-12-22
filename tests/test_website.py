@@ -189,6 +189,31 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("no purchase, no billing", home.lower())
         self.assertNotIn('href="https://checkout.', home)  # no payment checkout links: Athena is free
 
+    def test_home_free_download_section_with_model_choice(self):
+        # SITE-DOWNLOAD-1: a free-download section with the model-choice
+        # cards Kyle ordered, honest about proven vs pending, and with
+        # download buttons that resolve to the repo's GitHub Releases
+        # page (never a fabricated installer link).
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="download"', home)
+        section = home.split('id="download"', 1)[1].split("</section>", 1)[0]
+        for model in ("MUSE GLIMMER 1.5 30B", "QWEN3.5-4B", "QWEN3.5-0.8B LITE"):
+            self.assertIn(model, section)
+        self.assertIn(
+            "https://github.com/Kshot3000/Athena-Open-Source-/releases", section)
+        # One app, one in-app choice — nobody downloads two phone builds.
+        self.assertIn("nobody downloads two phone builds", section.lower())
+        # Honest preview framing: still in development, first packaged
+        # release in preparation, Kokoro first listen still owed, early
+        # releases unsigned.
+        lowered = section.lower()
+        for pending in ("not finished yet", "in preparation",
+                        "first listen is still owed", "unsigned"):
+            self.assertIn(pending, lowered)
+        # No payment path anywhere in the download section.
+        for banned in ("stripe", "checkout", "$"):
+            self.assertNotIn(banned, lowered)
+
     def test_owner_selected_opening_hero_is_unchanged_and_sharp(self):
         # User approved the two original 1229x1536 first-fold portraits.
         # Their exact bytes and the first hero's CSS remain unchanged.

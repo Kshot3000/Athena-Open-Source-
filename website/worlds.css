@@ -161,6 +161,7 @@
 
 /* Edition entry */
 .edition-portal-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;}
+.download-grid {grid-template-columns:repeat(3,minmax(0,1fr));}
 .edition-portal {display:grid;gap:.9rem;position:relative;overflow:hidden;min-height:250px;padding:2rem 2.1rem;background:linear-gradient(135deg,#182f46,#0a1322);border:1px solid #a2d1ec59;text-decoration:none;transition:transform .25s,border-color .25s;}
 .edition-portal:nth-child(2) {background:linear-gradient(135deg,#2e222d,#111827);border-color:#d39d7c69;}
 .edition-portal:hover {transform:translateY(-4px);border-color:#e4c08a;}
@@ -312,7 +313,7 @@
   .hero-bottomline span:nth-child(2) {display:none;}
   .world-ticker .shell {display:grid;grid-template-columns:1fr 1fr;gap:.75rem;}
   .world-ticker span {font-size:.53rem;}
-  .realm-grid,.edition-portal-grid,.world-use-grid,.world-pillar-grid,.world-proof-grid {grid-template-columns:1fr;}
+  .realm-grid,.edition-portal-grid,.download-grid,.world-use-grid,.world-pillar-grid,.world-proof-grid {grid-template-columns:1fr;}
   .realm-card {min-height:500px;}
   .realm-card-content {padding:1.6rem;}
   .world-use-grid .use-portal:last-child {grid-column:auto;}
