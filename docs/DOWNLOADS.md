@@ -82,8 +82,15 @@ or "what can you download?". Everyday names are in `ui/pack-ask.mjs`; a new pack
 is found by its title up to the first comma, and by names added there. A larger
 brain brings its own photo file.
 
+The phone app opens the same window. It shows memory and free space, asks for
+Wi-Fi, and says to keep Athena on the screen while she downloads. Each phone app
+has one brain, so nothing larger is offered. The Lite app says that its small
+brain gets more facts wrong, and names the standard app on a phone with 8 GB of
+memory or more. The standard app says so below that.
+
 `ui/first-run.mjs` is the window, `node tests/first-run-browser.mjs` its proof
-with a stand-in. Not yet proven: the check and a full set-up on Windows.
+with a stand-in. Not yet proven: the check and a full set-up on Windows or on a
+phone.
 
 ## For other parts of the app
 

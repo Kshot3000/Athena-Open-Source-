@@ -4399,10 +4399,12 @@ if(packApi.available){
       info(`${shortTitle(request.pack)} is here.`);
     })().catch(error=>info(String(error?.message??error)));
   };
-  // FIRST-RUN-1: the window that takes a new PC to a first answer. Setting up is for grown-ups.
-  if(platform==="windows"&&!childHere){
-    firstRun=mountFirstRun($("first-run"),{api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
+  // FIRST-RUN-1: the window that takes a new PC or phone to a first answer. Setting up is for grown-ups.
+  if(!childHere){
+    const place=platform==="android"?"phone":"PC";
+    firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
       awake:()=>state.model.state==="ready",draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
+    $("first-run-open").textContent=`Check this ${place} and set up Athena`;
     $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
   }else $("first-run-open").hidden=true;
   void packList.refresh().then(()=>{
