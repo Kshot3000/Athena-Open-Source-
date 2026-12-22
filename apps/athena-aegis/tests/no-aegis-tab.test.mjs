@@ -32,9 +32,9 @@ test("the persona theme is gone: no mode-aegis / mode-tab styling remains", () =
   assert.ok(!appCss.includes("mode-toggle"), "mode-toggle styling is back");
 });
 
-test("Aegis still surfaces on security events: the Obelisk verdict plate ships", () => {
-  assert.ok(html.includes('id="ob-verdict"'), "the Aegis verdict plate is missing");
-  assert.ok(html.includes("Aegis decision"), "the verdict plate lost its Aegis label");
+test("Aegis still surfaces on security events: his card waits beside Athena", () => {
+  assert.match(html, /<section id="oly-aegis" class="oly-aegis" role="alert" hidden>/, "the Aegis card is missing or shows without an event");
+  assert.ok(html.includes('alt="Aegis, a Spartan shield"'), "Aegis is a shield, never a warrior figure");
 });
 
 test("historical aegis-stamped messages still render under his name", () => {

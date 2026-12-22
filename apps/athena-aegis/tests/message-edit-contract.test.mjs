@@ -119,12 +119,7 @@ test("regenerate itself refuses an app-answered tail, like its button does", () 
   assert.match(regenBody, /if\(last\?\.source\)return;/);
 });
 
-test("direct sends never strand an open edit or its pre-edit stash", () => {
-  // The Obelisk ends the edit and preserves the stash as the draft
-  // when its caller preserved none of its own.
-  const obeliskSend = app.match(/send: async \(text, preservedDraft\) => \{[\s\S]*?await response;/)?.[0] ?? "";
-  assert.match(obeliskSend, /const stash = state\.editing \? state\.editing\.stash : undefined;\s*if\(state\.editing\)cancelEdit\(false\);\s*const keep = preservedDraft \|\| stash;/);
-  assert.match(obeliskSend, /thread\.draft = keep;/);
+test("a voice message never strands an open edit or its pre-edit stash", () => {
   // A voice final is refused plainly while an edit is open, before
   // the composer is touched, so the edit and its stash stay intact.
   const voiceBody = app.match(/function receiveVoiceTranscript\(text,isFinal\)\{[\s\S]*?\n\}/)?.[0] ?? "";

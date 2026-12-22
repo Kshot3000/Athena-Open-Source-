@@ -52,15 +52,16 @@ async function run(label, options) {
   const open = async () => {
     await page.goto("http://localhost/");
     await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
-    if (!await page.isVisible("#olympus")) await page.evaluate(() => document.querySelector("#nav-constellation").click());
-    await page.waitForSelector("#oly-input");
+    await page.waitForSelector("#prompt");
   };
-  const say = async text => { await page.fill("#oly-input", text); await page.press("#oly-input", "Enter"); };
-  const answered = text => page.waitForFunction(want => document.querySelector("#oly-answer-text").textContent.includes(want), text);
+  const say = async text => { await page.fill("#prompt", text); await page.press("#prompt", "Enter"); };
+  const answered = text => page.waitForFunction(want => [...document.querySelectorAll("#messages .message-athena")].at(-1)?.textContent.includes(want), text);
   const shot = async name => { await page.waitForTimeout(500); await page.screenshot({ path: join(out, `${label}-${name}.png`) }); };
   const reply = (...replies) => page.evaluate(list => rig.replies.push(...list), replies);
   const ran = () => page.evaluate(() => rig.ran.splice(0));
   const step = (id, name, args) => ({ content: "", tool_call: { id, name, arguments: JSON.stringify(args) } });
+  // On his card beside the stage, or in the conversation on a phone.
+  const allow = page.locator("button:visible", { hasText: /^Allow once$/ });
   const row = '.oly-row[data-entity="tool:task:morning check"]';
   await open();
 
@@ -68,10 +69,10 @@ async function run(label, options) {
   await reply(step("a", "get_weather", { place: "Denver, CO", latitude: 39.74, longitude: -104.99 }), step("b", "read_file", { path: "today.md" }),
     { content: "Light snow after 3 PM, and your dentist is at 15:30. Leave early." });
   await say("What does my day look like?");
-  await page.click("#oly-aegis >> text=Allow once");
+  await allow.click();
   // Reading files asks too on a fresh install.
   await page.waitForFunction(() => /today\.md/.test(document.querySelector("#oly-aegis").textContent) || rig.ran.includes("tool_read_file"));
-  if (await page.isVisible("#oly-aegis")) await page.click("#oly-aegis >> text=Allow once");
+  if (await allow.count()) await allow.click();
   await answered("Leave early");
   assert.deepEqual(await ran(), ["tool_get_weather", "tool_read_file"]);
 
@@ -87,14 +88,14 @@ async function run(label, options) {
   await open();
   assert.equal(await page.locator(row).count(), 1);
   await say("run morning check");
-  await page.waitForSelector("#oly-aegis >> text=Allow once");
+  await allow.waitFor();
   const card = await page.textContent("#oly-aegis");
   assert.match(card, /Run “morning check”, version 1\? One approval covers these 2 steps/);
   assert.match(card, /1\. Weather for Denver, CO \(39\.74, -104\.99\)\s*2\. Read today\.md/);
   assert.deepEqual(await ran(), [], "nothing runs before the yes");
   await shot("approval");
   await reply({ content: "Snow from 3 PM again. Design review at 10, dentist at 15:30." });
-  await page.click("#oly-aegis >> text=Allow once");
+  await allow.click();
   await answered("Snow from 3 PM again");
   assert.deepEqual(await ran(), ["tool_get_weather", "tool_read_file"]);
   const sent = await page.evaluate(() => rig.asked.at(-1));
@@ -104,23 +105,23 @@ async function run(label, options) {
   await shot("answer");
 
   // 4. From its orb, with an unsent draft kept. A "no" runs nothing.
-  await page.fill("#oly-input", "half a thought");
+  await page.fill("#prompt", "half a thought");
   await page.evaluate(selector => document.querySelector(selector).click(), row);
-  await page.waitForSelector("#oly-aegis >> text=Allow once");
+  await allow.waitFor();
   assert.equal(await page.isVisible("#oly-card"), false, "nothing covers the run");
-  await page.click("#oly-aegis >> text=/^(Don.t allow|Deny)/");
+  await page.locator("button:visible", { hasText: /^(Don.t allow|Deny)/ }).click();
   await answered("Nothing ran");
   assert.deepEqual(await ran(), []);
-  assert.equal(await page.inputValue("#oly-input"), "half a thought");
-  await page.fill("#oly-input", "");
+  assert.equal(await page.inputValue("#prompt"), "half a thought");
+  await page.fill("#prompt", "");
 
   // 5. A step that goes differently ends the run, in her own words.
   await page.evaluate(() => { rig.fileGone = true; });
   const asked = await page.evaluate(() => rig.asked.length);
   await say("morning check");
-  await page.click("#oly-aegis >> text=Allow once");
+  await allow.click();
   await answered("I stopped “morning check” at step 2 of 2");
-  assert.match(await page.textContent("#oly-answer-text"), /That file is not in the shared folder/);
+  assert.match(await page.locator("#messages .message-athena").last().textContent(), /That file is not in the shared folder/);
   assert.equal(await page.evaluate(() => rig.asked.length), asked, "the model is not asked to paper over it");
   await shot("stopped");
 

@@ -8,12 +8,10 @@ const css = await readFile(new URL("../ui/chrome-materials.css", import.meta.url
 const html = await readFile(new URL("../ui/index.html", import.meta.url), "utf8");
 const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-test("materials sheet loads after obelisk.css", () => {
+test("the constellation has the last word over the materials sheet", () => {
   const links = [...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)].map(m => m[1]);
-  // Sol's sphere PR (#148) put universe.css last; the materials
-  // rule that matters is still materials after obelisk.
-  assert.ok(links.indexOf("chrome-materials.css") > links.indexOf("obelisk.css"));
-  assert.equal(links.at(-1), "universe.css");
+  assert.ok(links.indexOf("chrome-materials.css") > links.indexOf("app.css"));
+  assert.equal(links.at(-1), "olympus.css");
 });
 
 test("materials sheet changes no spacing, size, type size or layout", () => {

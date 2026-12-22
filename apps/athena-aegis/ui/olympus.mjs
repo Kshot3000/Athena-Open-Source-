@@ -1,4 +1,5 @@
-// OLYMPUS-APP-1: the constellation view. The owner's real entities float as
+// OLYMPUS-APP-1: the constellation, Athena's only screen (owner, 2026-12-22:
+// "This should be her only viewing mode"). The owner's real entities float as
 // glass orbs around the core; the stationary list below holds the same
 // entities and the two always show the same selection (PR #59 behaviour).
 //
@@ -6,15 +7,17 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen,
-  olympusCounts, olympusEntities, olympusLinks, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
+  olympusCounts, olympusEntities, olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
 import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
-import { renderMarkdown } from "./markdown.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 
 const SPIN = .00009;          // radians per millisecond
 const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
+const BLOOM = 1500;           // milliseconds for orbs to open out from the core
 const SETTLE = 260;           // milliseconds for the core to ease into a new state
+const FOLDER_FILES = 400;     // files taken from one chosen folder
+const MIN_FIELD = 240;        // the orbits never squeeze below this height
 const HOME = Object.freeze({ yaw: 0, pitch: .5 });
 
 function make(tag, className, text) {
@@ -39,15 +42,22 @@ export function createOlympus(root, host) {
   let live = { entities: [], withheld: 0, disabled: 0 };
   let picked = [], shown = [], type = "all", selected = null, key = "", built = "";
   let paused = false, view = { ...HOME }, frame = 0, last = 0, drag = null, turned = false;
-  let ticket = 0, statusTimer = 0, returnFocus = null, androidHistory = false;
+  let ticket = 0, statusTimer = 0;
   const orbs = new Map(), rows = new Map(), filters = new Map();
   let orbits = [], seats = new Map(), links = [], time = 0, seconds = 0, aimed = null;
   const sky = createSky($("sky")), core = createCore($("core").querySelector("canvas"));
   $("core").dataset.still = String(!core);
   // The core: the state decided in olympus-state.mjs, eased on screen.
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
-  let sound = 0, pulse = 0, heat = 0, working = null, asked = false, earlier = null, answerKey = "";
-  const ask = $("ask"), input = $("input"), send = $("send"), stop = $("stop"), answer = $("answer");
+  let sound = 0, pulse = 0, heat = 0, working = null;
+  // The conversation panel over the stage: open, tucked away or tall.
+  const talk = $("talk"), talkOpen = $("talk-open"), talkSize = $("talk-size");
+  let talking = "", talkShown = false, noticed = false;
+  // On a wide screen the console floats over the foot of the stage, so the
+  // orbits glide up to stay clear of it. On a phone it covers the page.
+  const consoleBox = talk.parentElement;
+  const dockSize = () => narrow.matches ? talk.offsetHeight : consoleBox.offsetHeight;
+  let dock = 0, bloom = 0, members = "";
 
   for (const id of ["all", ...OLYMPUS_TYPE_IDS]) {
     const button = action("", () => { type = id; ticket++; render(); }, "oly-filter");
@@ -62,9 +72,8 @@ export function createOlympus(root, host) {
 
   // ── Data ────────────────────────────────────────────────────
   function refresh() {
-    if (!root.open) return;
     const sources = host.sources();
-    live = olympusEntities({ ...sources, files: [...sources.files, ...picked] });
+    live = olympusEntities({ ...sources, files: picked });
     const next = JSON.stringify([live.entities.map(({ id, name, detail }) => [id, name, detail]), live.withheld, live.disabled]);
     if (next !== key) { key = next; render(); }
   }
@@ -97,6 +106,10 @@ export function createOlympus(root, host) {
   }
 
   function build(drawn) {
+    // A different set of orbs opens out from the core; one more or less does not.
+    const ids = drawn.map(entity => entity.id), known = new Set(members.split("\n"));
+    if (ids.filter(id => !known.has(id)).length > ids.length / 2 || known.size > ids.length * 2) bloom = Math.min(bloom, members ? .35 : 0);
+    members = ids.join("\n");
     orbs.clear(); rows.clear();
     nodes.replaceChildren(...drawn.map(entity => {
       const orb = action("", () => { if (!turned) activate(entity.id, orb); }, "oly-orb");
@@ -130,6 +143,8 @@ export function createOlympus(root, host) {
     node.dataset.entity = entity.id;
     node.dataset.type = entity.type;
     node.style.setProperty("--c", OLYMPUS_TYPES[entity.type].color);
+    const mark = olympusMark(entity);
+    if (mark) node.style.setProperty("--icon", `url("./assets/olympus/app-${mark}.svg")`);
     node.setAttribute("aria-label", `Open ${OLYMPUS_TYPES[entity.type].label.toLowerCase()}: ${entity.name}. ${entity.detail}`);
     node.setAttribute("aria-pressed", "false");
   }
@@ -144,7 +159,7 @@ export function createOlympus(root, host) {
     if (searching) parts.push(action("Clear search", () => { search.value = ""; render(); search.focus(); }));
     else if (type === "file") parts.push(action("Choose files", () => $("file-input").click()));
     else if (type === "photo") parts.push(action("Choose photos", () => $("photo-input").click()));
-    else if (type === "session") parts.push(action("Start a conversation", () => { close(); host.startConversation(); }));
+    else if (type === "session") parts.push(action("Start a conversation", host.startConversation));
     box.replaceChildren(...parts);
   }
 
@@ -173,14 +188,15 @@ export function createOlympus(root, host) {
   const ACTIONS = {
     "dismiss-aegis": ["Dismiss", () => { ownRefusal = ""; host.dismissRefusal(); sync(); $("title").focus({ preventScroll: true }); }],
     "retry-model": ["Load her model", () => host.retryModel()],
-    diagnostics: ["Open diagnostics", () => { close({ restoreFocus: false }); host.openDiagnostics(); }],
-    "edit-again": ["Edit and ask again", () => { host.dismissError(); input.focus(); }],
+    diagnostics: ["Open diagnostics", host.openDiagnostics],
+    "edit-again": ["Edit and ask again", () => { host.dismissError(); host.focusAsk(); }],
     "dismiss-error": ["Dismiss", () => host.dismissError()],
   };
 
   function renderMood(signals) {
     mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
     const request = mood.actions.includes("allow") ? signals.approval : null;
+    root.dataset.asks = String(Boolean(request));
     working = orbs.has(`tool:${signals.tool}`) ? `tool:${signals.tool}` : null;
     const next = JSON.stringify([mood, request?.preview]);
     if (next === moodKey) return;
@@ -203,39 +219,33 @@ export function createOlympus(root, host) {
     tools.replaceChildren(...buttons);
   }
 
-  // Notices live under the main composer, which this view covers. Repeat the
-  // one an action just caused, unless the core's state already explains it.
-  function act(run) {
-    const before = host.composer().notice;
-    run();
-    sync();
-    const { notice } = host.composer();
-    if (notice !== before && mood.state === "standby") say(notice);
+  // ── Her conversation ────────────────────────────────────────
+  function showTalk(open = true) {
+    talkShown = open;
+    renderTalk();
   }
 
-  function renderConsole() {
-    const now = host.composer();
-    if (input.value !== now.draft) input.value = now.draft;
-    input.disabled = now.locked;
-    send.disabled = !now.canAsk;
-    send.hidden = !!now.stop;
-    stop.hidden = !now.stop && !now.speaking;
-    if (!stop.hidden) send.hidden = true;
-    const talk = $("mic");
-    talk.hidden = !stop.hidden;
-    if (talk.textContent !== now.mic.label) talk.textContent = now.mic.label;
-    talk.setAttribute("aria-pressed", String(now.mic.on));
-    stop.textContent = now.stop || "Stop speaking";
-    // Only an answer to something asked from here, never an older one.
-    const reply = host.answer(), showing = asked && !!reply.text && (reply.live || reply.message !== earlier);
-    if (answer.hidden === showing) answer.hidden = !showing;
-    const next = JSON.stringify([showing, reply.text, reply.live, now.speaking]);
-    if (!showing || next === answerKey) return;
-    answerKey = next;
-    const page = $("answer-text"), pinned = page.scrollHeight - page.scrollTop - page.clientHeight < 40;
-    page.replaceChildren(renderMarkdown(document, reply.text));
-    if (reply.live && pinned) page.scrollTop = page.scrollHeight;
-    $("answer-listen").hidden = reply.live || now.speaking;
+  function renderTalk() {
+    const { id, title, count, live: writing } = host.talk();
+    const filled = count > 0 || writing;
+    // Something new in the conversation brings it forward. Hiding it holds
+    // until the next message.
+    const next = `${id}/${count}/${writing}`;
+    if (next !== talking) {
+      const [before, seen] = talking.split("/");
+      if (filled && talking && (before !== id || writing || count > Number(seen))) talkShown = true;
+      talking = next;
+    }
+    // A phone has room for one of them: a refusal or a fault takes the
+    // conversation's place until he opens it again. Approvals are asked in it.
+    const notice = narrow.matches && root.dataset.asks !== "true" && !($("aegis").hidden && $("fault").hidden);
+    if (notice && !noticed) talkShown = false;
+    noticed = notice;
+    talk.hidden = !filled || !talkShown;
+    talkOpen.hidden = !filled || talkShown;
+    root.dataset.talk = talk.hidden ? "closed" : talkSize.getAttribute("aria-pressed") === "true" ? "tall" : "open";
+    root.dataset.fresh = String(!filled);
+    $("talk-title").textContent = title || "Conversation";
   }
 
   // ── Selection and opening ───────────────────────────────────
@@ -292,9 +302,7 @@ export function createOlympus(root, host) {
     if (ref.kind === "session" || ref.kind === "app") {
       const refusal = host.blocked(ref);
       if (refusal) { showCard(entity, refusal); return; }
-      // These screens belong to the main window, so the view steps aside.
-      close({ restoreFocus: false });
-      if (ref.kind === "session") host.openSession(ref.thread); else host.openApp(ref.app);
+      if (ref.kind === "session") { $("card").hidden = true; host.openSession(ref.thread); showTalk(); } else host.openApp(ref.app);
       return;
     }
     const refusal = ref.kind === "photo" ? host.openPhoto(ref.file, approved)
@@ -308,7 +316,7 @@ export function createOlympus(root, host) {
     try {
       if (file.size > fileBudget) throw new Error("Athena can open UTF-8 text files up to 512 KB. This one is larger.");
       const bytes = new Uint8Array(await file.arrayBuffer());
-      if (turn !== ticket || !root.open) return;
+      if (turn !== ticket) return;
       const text = readUtf8(bytes);
       const show = start => {
         const passage = makeExcerpt(entity.name, text, start);
@@ -326,7 +334,7 @@ export function createOlympus(root, host) {
       };
       show(1);
     } catch (error) {
-      if (turn !== ticket || !root.open) return;
+      if (turn !== ticket) return;
       showCard(entity, error instanceof TypeError ? "This is not a UTF-8 text file, so Athena cannot show it."
         : error.name === "NotFoundError" || error.name === "NotReadableError"
           ? "This file was moved or changed. Choose it again to open it." : error.message);
@@ -336,25 +344,31 @@ export function createOlympus(root, host) {
   // ── Drawing ─────────────────────────────────────────────────
   // Nearest names win. A name waits its turn when it would cover another
   // name, hide behind a nearer orb or run off the stage.
-  function placeNames(spots, width) {
-    const taken = [];
-    for (const { orb, x, y, depth, half } of spots.sort((a, b) => b.depth - a.depth)) {
-      const top = y + (orb.dataset.low === "true" ? -58 : 34);
+  function placeNames(spots, width, height) {
+    const heart = Math.min(width, height) * .13;
+    const taken = [{ x: width / 2, top: height / 2 - 10, half: heart, tall: heart + 10 }];
+    for (const { orb, x, y, depth, half, size } of spots.sort((a, b) => b.depth - a.depth)) {
+      const top = y + (orb.dataset.low === "true" ? -24 - 34 * size : 34);
       const clear = depth > .45 && x > half && x < width - half &&
         taken.every(box => Math.abs(box.x - x) > box.half + half || Math.abs(box.top - top) > box.tall);
       orb.dataset.named = String(clear);
-      taken.push({ x, top: y - 10, half: 26, tall: 36 });
+      taken.push({ x, top: y - 10, half: 26 * size, tall: 36 * size });
       if (clear) taken.push({ x, top, half, tall: 20 });
     }
   }
 
   function draw() {
-    const width = stage.clientWidth, height = stage.clientHeight;
+    const width = stage.clientWidth, height = Math.max(MIN_FIELD, stage.clientHeight - dock);
     if (!width || !height) return;
+    const opened = 1 - (1 - (frame || running() ? bloom : 1)) ** 3;
+    // Orbs shrink with the field, so a long conversation never crowds them.
+    const fit = Math.max(.62, Math.min(1, Math.min(width, height) / 400));
     // A tall phone stage gets steeper orbits so they use its height.
     const tall = height > width * 1.05;
-    const camera = { ...view, time, roll: tall ? .8 : 0,
-      radius: (tall ? width * .47 : Math.min(width * .4, height * .56)) * Number(zoom.value) / 100 };
+    // A low, wide field spreads the orbits sideways to keep orbs apart.
+    const stretch = tall ? 1 : Math.max(1, Math.min(1.75, width * .4 / (height * .56)));
+    const camera = { ...view, time, stretch, roll: tall ? .8 : 0,
+      radius: opened * (tall ? width * .47 : Math.min(width * .4, height * .56)) * Number(zoom.value) / 100 };
     const places = new Map(), names = [];
     for (const [id, orb] of orbs) {
       const seat = seats.get(id), place = projectOrbit(orbits[seat.orbit], seat.phase, camera);
@@ -364,14 +378,15 @@ export function createOlympus(root, host) {
       orb.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`;
       // The core sits at layer 50: orbs pass behind it and in front of it.
       orb.style.zIndex = String(Math.round(place.depth * 100));
-      orb.style.setProperty("--size", place.scale.toFixed(3));
+      orb.style.setProperty("--size", (place.scale * fit).toFixed(3));
       orb.style.setProperty("--near", place.depth.toFixed(3));
+      orb.style.opacity = opened < 1 ? opened.toFixed(2) : "";
       orb.dataset.far = String(place.depth < .3);
       // Names flip above the orb near the bottom edge so they stay readable.
       orb.dataset.low = String(y > height - 80);
-      names.push({ orb, x, y, depth: place.depth, half: Math.min(95, orb.textContent.length * 3.6 + 6) });
+      names.push({ orb, x, y, depth: place.depth, size: fit, half: Math.min(95, orb.textContent.length * 3.6 + 6) });
     }
-    placeNames(names, width);
+    placeNames(names, width, height);
     // While a tool runs, the core reaches for that tool's own orb.
     const focus = aimed ?? working ?? selected, spot = places.get(focus);
     // The sky covers the whole window on a desktop and only the stage on a phone.
@@ -380,7 +395,7 @@ export function createOlympus(root, host) {
     const shift = ({ x, y }) => ({ x: x + dx, y: y + dy });
     $("sky").style.translate = `${-dx}px ${-dy}px`;
     sky.draw({
-      width: wide ? root.clientWidth : width, height: wide ? root.clientHeight : height,
+      width: wide ? root.clientWidth : width, height: wide ? root.clientHeight : stage.clientHeight,
       x: width / 2 + dx, y: height / 2 + dy, camera, orbits, litOrbit: seats.get(focus)?.orbit,
       links: links.map(([from, to]) => ({ a: shift(places.get(from)), b: shift(places.get(to)), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
       beam: spot && { ...shift(spot), color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color,
@@ -388,12 +403,13 @@ export function createOlympus(root, host) {
     });
     const size = Math.min(width, height) * (tall ? .7 : .6);
     $("core").style.width = $("core").style.height = size.toFixed(0) + "px";
+    $("core").style.top = height / 2 + "px";
     const level = look.level + sound * look.voice + pulse * .4;
     root.style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
     core?.draw({ ...look, size, seconds, heat, sound, level });
   }
 
-  const running = () => root.open && !paused && !reduced.matches && !document.hidden &&
+  const running = () => !paused && !reduced.matches && !document.hidden &&
     document.documentElement.dataset.motion === "running";
   const resting = () => drag || stage.matches(":hover") || stage.querySelector(":focus-visible");
 
@@ -402,11 +418,15 @@ export function createOlympus(root, host) {
     if (!running()) return;
     const elapsed = Math.min(50, now - last);
     last = now;
+    // A full-screen view needs the graphics chip; the orbits wait under it.
+    if (document.querySelector("#world[open],#pulse[open],#sky[open]")) { frame = requestAnimationFrame(step); return; }
     look = blendLook(look, CORE_LOOKS[mood.state], 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const heard = look.voice ? host.soundLevel() : 0;
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
     pulse *= Math.exp(-elapsed / 320);
+    dock += (dockSize() - dock) * (1 - Math.exp(-elapsed / SETTLE));
+    bloom = Math.min(1, bloom + elapsed / BLOOM);
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!resting()) time += elapsed * SPIN;
@@ -415,13 +435,9 @@ export function createOlympus(root, host) {
   }
 
   function sync() {
-    if (!root.open) {
-      if (frame) { cancelAnimationFrame(frame); frame = 0; }
-      return;
-    }
     const before = mood.state + working;
     renderMood(host.signals());
-    renderConsole();
+    renderTalk();
     const on = running();
     root.dataset.live = String(on);
     if (on && !frame) { last = performance.now(); frame = requestAnimationFrame(step); }
@@ -482,53 +498,32 @@ export function createOlympus(root, host) {
     all[next].focus();
   });
 
-  // ── Opening and closing the view ────────────────────────────
-  function open(from) {
-    if (root.open || document.querySelector("dialog[open]")) return;
-    returnFocus = from ?? document.activeElement;
-    host.closeMenu();
-    root.showModal();
-    if (host.platform === "android") {
-      history.pushState({ ...history.state, athenaOlympus: true }, "");
-      androidHistory = true;
-    }
-    key = built = moodKey = answerKey = "";
-    asked = false;
-    refresh();
-    look = CORE_LOOKS[mood.state];
-    draw();
-    root.scrollTop = 0;
-    $("title").focus({ preventScroll: true });
+  /** Escape: put away one thing, nearest first. */
+  function dismiss() {
+    if (selected) { const row = rows.get(selected); clearSelection(); syncSelection(); draw(); row?.focus({ preventScroll: true }); }
+    else if (!talk.hidden) showTalk(false);
   }
 
-  function close({ restoreFocus = true, navigate = true } = {}) {
-    if (!root.open) return;
-    ticket++;
-    root.close();
-    if (androidHistory && navigate) history.back();
-    androidHistory = false;
-    if (restoreFocus) returnFocus?.focus?.();
-    sync();
-  }
+  const choose = kind => $(kind + "-input").click();
 
   function pick(event) {
-    const added = [...event.target.files], names = new Set(added.map(file => file.name));
+    const nameOf = file => file.webkitRelativePath || file.name;
+    const all = [...event.target.files], added = all.slice(0, FOLDER_FILES), names = new Set(added.map(nameOf));
     event.target.value = "";
     if (!added.length) return;
     const before = live.withheld;
     // Choosing a file again replaces its old handle, so a moved file recovers.
-    picked = [...picked.filter(file => !names.has(file.name)), ...added];
+    picked = [...picked.filter(file => !names.has(nameOf(file))), ...added];
     key = "";
     refresh();
-    say("Your choices stay on this device and clear when the app closes.");
+    say(all.length > added.length ? `The first ${added.length} of ${all.length} files are shown. Choose a smaller folder to see the rest.`
+      : "Your choices stay on this device and clear when the app closes.");
     if (live.withheld > before) raiseBlock("Aegis withheld a chosen file because its name looks like a credential. It was not opened.");
   }
 
-  $("close").addEventListener("click", () => close());
-  $("add-files").addEventListener("click", () => $("file-input").click());
-  $("add-photos").addEventListener("click", () => $("photo-input").click());
-  $("file-input").addEventListener("change", pick);
-  $("photo-input").addEventListener("change", pick);
+  $("add-files").addEventListener("click", () => choose("file"));
+  $("add-photos").addEventListener("click", () => choose("photo"));
+  for (const kind of ["file", "folder", "photo"]) $(kind + "-input").addEventListener("change", pick);
   search.addEventListener("input", () => { ticket++; render(); });
   zoom.addEventListener("input", draw);
   pause.addEventListener("click", () => {
@@ -537,34 +532,36 @@ export function createOlympus(root, host) {
     pause.textContent = paused ? "Resume orbit" : "Pause orbit";
     sync();
   });
-  ask.addEventListener("submit", event => {
-    event.preventDefault();
-    if (send.disabled || send.hidden) return;
-    asked = true;
-    earlier = host.answer().message;
-    act(host.ask);
+  $("talk-close").addEventListener("click", () => { showTalk(false); talkOpen.focus({ preventScroll: true }); });
+  $("talk-new").addEventListener("click", host.startConversation);
+  talkOpen.addEventListener("click", () => { showTalk(); $("talk-close").focus({ preventScroll: true }); });
+  talkSize.addEventListener("click", () => {
+    const tall = talkSize.getAttribute("aria-pressed") !== "true";
+    talkSize.setAttribute("aria-pressed", String(tall));
+    talkSize.textContent = tall ? "Shrink" : "Expand";
+    renderTalk();
   });
-  input.addEventListener("input", () => host.setDraft(input.value));
-  input.addEventListener("keydown", event => {
-    if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
-    event.preventDefault();
-    ask.requestSubmit();
+  // The + menu closes once something in it is chosen, or on a press elsewhere.
+  const more = $("more");
+  document.addEventListener("click", event => {
+    if (more.open && !event.target.closest(".oly-more > summary")) more.open = false;
   });
-  stop.addEventListener("click", () => host.stop());
-  $("mic").addEventListener("click", () => { asked = true; earlier = host.answer().message; act(host.toggleMic); });
-  $("answer-close").addEventListener("click", () => { asked = false; answer.hidden = true; input.focus(); });
-  $("answer-listen").addEventListener("click", () => host.listen(host.answer().message));
+  more.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || !more.open) return;
+    event.preventDefault();
+    more.open = false;
+    more.querySelector("summary").focus();
+  });
   $("reset").addEventListener("click", () => { view = { ...HOME }; zoom.value = "100"; draw(); });
-  root.addEventListener("cancel", event => { event.preventDefault(); close(); });
-  window.addEventListener("popstate", () => {
-    if (!root.open || !androidHistory) return;
-    androidHistory = false;
-    close({ navigate: false });
-  });
   reduced.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
-  new ResizeObserver(draw).observe(stage);
+  const fit = new ResizeObserver(() => { if (!frame) dock = dockSize(); draw(); });
+  fit.observe(stage);
+  fit.observe(consoleBox);
 
-  return { open, close, refresh, sync, beat, get isOpen() { return root.open; } };
+  dock = dockSize();
+  refresh();
+  sync();
+  return { refresh, sync, beat, showTalk, dismiss, choose };
 }

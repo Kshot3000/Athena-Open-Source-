@@ -11,7 +11,7 @@ import { FIGURE_ANCHORS, LIVING_LIMITS, blinkAmount, blinkSchedule, heroFrameRat
 
 const src = readFileSync(new URL("../ui/goddess-living.mjs", import.meta.url), "utf8");
 const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-const css = readFileSync(new URL("../ui/obelisk.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../ui/olympus.css", import.meta.url), "utf8");
 const pkg = readFileSync(new URL("../package.json", import.meta.url), "utf8");
 const ci = readFileSync(new URL("../../../.github/workflows/tests.yml", import.meta.url), "utf8");
 
@@ -33,7 +33,7 @@ test("motion stays serene: a goddess, not a puppet", () => {
 });
 
 test("the still figure is the source and the fallback", () => {
-  assert.ok(/startLivingGoddess\(\$\("hero-portrait"\), hero, \{ reducedMotion: matchMedia\("\(prefers-reduced-motion: reduce\)"\) \}\)/.test(app),
+  assert.ok(/startLivingGoddess\(el\.portrait, hero, \{ reducedMotion: reduceMotion \}\)/.test(app),
     "the app does not start the living layer over the hero portrait");
   // #155: the guard now bails before any canvas/WebGL exists and wires a
   // change listener, so re-enabling motion resumes the layer without
@@ -49,7 +49,7 @@ test("the still figure is the source and the fallback", () => {
   assert.ok(/return \(\)=>\{ reducedMotion\.removeEventListener\?\.\("change",resume\);stop\?\.\(\); \};/.test(src),
     "the reduced-motion path leaks its listener");
   assert.ok(/if \(!gl\) return null;/.test(src), "no WebGL does not fall back to the still");
-  assert.ok(/body\.mode-athena \.hero\.goddess-living #hero-portrait\{visibility:hidden\}/.test(css),
+  assert.ok(/\.oly-portrait\.goddess-living img\{visibility:hidden\}/.test(css),
     "the still is hidden without the living layer actually drawing");
   assert.ok(/stage\.dataset\.live === "true"/.test(src), "rendering ignores the stage pause");
 });

@@ -39,7 +39,7 @@ class CrossPlatformAppTests(unittest.TestCase):
         parser.feed(html)
         for item in ("composer",
                      "prompt", "send-button", "cancel-chat",
-                     "runtime-banner", "threads", "new-chat", "hero-portrait"):
+                     "olympus", "oly-aegis", "oly-fault", "threads", "new-chat", "hero-portrait"):
             self.assertIn(item, parser.ids)
         for item in ("switch-athena", "switch-aegis"):
             self.assertNotIn(item, parser.ids)

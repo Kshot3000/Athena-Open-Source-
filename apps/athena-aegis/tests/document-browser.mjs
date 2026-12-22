@@ -1,14 +1,20 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
-const browser = await chromium.launch({channel:"chrome",headless:true});
+// Photos, text, skills and folders sit behind the "+" beside the prompt.
+const addMenu = async (page,name) => {
+  await page.locator("#oly-more summary").click();
+  await page.getByRole("button",{name,exact:true}).click();
+};
+const browser = await chromium.launch({headless:true});
 try {
   for (const viewport of [{width:320,height:568},{width:360,height:800},{width:1280,height:800}]) {
     const {width,height} = viewport;
     const page=await browser.newPage({viewport,reducedMotion:"reduce"});
+    page.setDefaultTimeout(8000);
     await page.goto("http://127.0.0.1:8854/");
     await page.locator("#prompt").fill("What is the revised date?");
-    await page.getByRole("button",{name:"Add text"}).click();
+    await addMenu(page,"Add text");
     await page.locator("#document-file").setInputFiles({
       name:"dispatch.md",mimeType:"text/plain",buffer:Buffer.from("Old: Monday\nRevised: Friday")
     });
@@ -18,7 +24,7 @@ try {
     const draft=await page.locator("#prompt").inputValue();
     assert.match(draft,/revised date/); assert.match(draft,/dispatch.md/);
     assert.match(draft,/L2 \| Revised: Friday/); assert.doesNotMatch(draft,/Monday/);
-    await page.getByRole("button",{name:"Add text"}).click();
+    await addMenu(page,"Add text");
     assert.equal(await page.getByLabel("Source text").inputValue(),"");
     await page.getByLabel("Source text").fill("Unsaved scratch");
     await page.getByRole("button",{name:"Cancel",exact:true}).click();
@@ -28,12 +34,12 @@ try {
       window.reasoningRequests = [];
       window.failNext = false;
       window.deferNext = false;
-      window.__TAURI__ = { core: { invoke: async (command, args) => {
+      window.__TAURI__ = { core: { Channel: class {}, invoke: async (command, args) => {
         if (command === "qwen_status") return {
           state:"ready",platform:"windows",model:"Qwen3.8-27B",
           ...(dev ? {runtime_source:"local_server",description:"Connected to the local Qwen server serving the PC model."} : {})
         };
-        if (command === "qwen_chat") {
+        if (command === "qwen_chat_stream") {
           window.requests.push(args.request.messages);
           window.reasoningRequests.push(args.request.reasoning);
           if (window.failNext) {
@@ -49,11 +55,9 @@ try {
       } } };
     }, width === 1280);
     await page.reload();
-    if (width === 1280) {
-      await page.getByText("Connected to the local Qwen server serving the PC model.").waitFor({state:"attached"});
-    }
-    // APP-INSPECTOR-RUNTIME-1: once Qwen is ready the Inspector offers no dead "Start Qwen".
-    await page.waitForFunction(() => document.getElementById("inspector-start").hidden);
+    // Once Qwen is ready nothing offers to load it.
+    await page.waitForFunction(() => /Ready/.test(document.getElementById("sidebar-model").textContent));
+    assert.equal(await page.getByRole("button",{name:"Load her model"}).count(),0);
     const openNavigation = async () => {
       const menu = page.locator("#mobile-menu");
       if (await menu.isVisible()) await menu.click();
@@ -64,35 +68,33 @@ try {
     if (await menu.isVisible()) {
       assert.equal(await page.locator("#workspace-menu").isVisible(),false);
       await openNavigation();
-      // The drawer starts at the visible workspace links, not New chat
-      // below the model list.
-      assert.equal(await page.locator("#nav-all-objects").evaluate(button => button === document.activeElement),true);
+      assert.equal(await page.locator("#menu-close").evaluate(button => button === document.activeElement),true);
       assert.equal(await page.locator("#workspace-menu").evaluate(menu => menu.scrollTop),0);
-      assert.equal(await page.locator("#workspace").evaluate(workspace => workspace.inert),true);
+      assert.equal(await page.locator("#olympus").evaluate(workspace => workspace.inert),true);
       await page.keyboard.press("Escape");
       assert.equal(await menu.evaluate(button => button === document.activeElement),true);
       await openNavigation();
-      await page.locator("#menu-backdrop").click({position:{x:width-10,y:25}});
+      await page.locator("#menu-backdrop").click({position:{x:8,y:height/2}});
       assert.equal(await menu.getAttribute("aria-expanded"),"false");
-      assert.equal(await page.locator("#workspace").evaluate(workspace => workspace.inert),false);
+      assert.equal(await page.locator("#olympus").evaluate(workspace => workspace.inert),false);
     }
     const submit = async text => {
       await prompt.fill(text);
       await send.click();
-      await page.waitForFunction(() => !document.getElementById("prompt").disabled);
+      await page.waitForFunction(() => document.getElementById("cancel-chat").hidden && !document.getElementById("prompt").disabled);
     };
 
     await openNavigation();
     const reasoning = page.getByRole("combobox",{name:/Reasoning/});
-    assert.equal(await reasoning.inputValue(),"default");
-    await reasoning.selectOption("low");
+    assert.equal(await reasoning.inputValue(),"low");
+    await reasoning.selectOption("high");
     await page.reload();
     await openNavigation();
-    assert.equal(await reasoning.inputValue(),"low");
-    if (await menu.isVisible()) await page.keyboard.press("Escape");
+    assert.equal(await reasoning.inputValue(),"high");
+    await page.keyboard.press("Escape");
 
     await submit("First chat");
-    assert.equal(await page.evaluate(() => window.reasoningRequests[0]),"low");
+    assert.equal(await page.evaluate(() => window.reasoningRequests[0]),"high");
     await prompt.fill("Draft for the first chat");
     await openNavigation();
     await page.getByRole("button",{name:"New conversation"}).click();
@@ -129,9 +131,9 @@ try {
     await workspace.evaluate(scroller => { scroller.scrollTop = 0; });
     await latestButton.waitFor();
     const layout = await page.evaluate(() => {
-      const frame = document.querySelector(".app-shell").getBoundingClientRect();
+      const frame = document.querySelector("#olympus").getBoundingClientRect();
       const composer = document.querySelector("#composer").getBoundingClientRect();
-      const header = document.querySelector(".topbar").getBoundingClientRect();
+      const header = document.querySelector(".oly-header").getBoundingClientRect();
       return {composerBottom:composer.bottom, headerTop:header.top,
         documentWidth:document.documentElement.scrollWidth, frameHeight:frame.height};
     });
@@ -150,7 +152,7 @@ try {
     console.log("Passed conversation drafts, retry and 18-turn history at", width);
 
     const find = page.getByRole("button",{name:"Find conversations"});
-    const search = page.getByRole("dialog",{name:"Find conversations"});
+    const search = page.getByRole("dialog",{name:"Sessions"});
     const query = search.getByRole("searchbox");
     const openSearch = async () => {
       await openNavigation();
@@ -210,7 +212,7 @@ try {
     assert.equal(await page.evaluate(()=>window.requests.length),0);
     console.log("Passed skills selection, import, local storage and explicit draft application at",width);
 
-    await page.getByRole("button",{name:"Add skill",exact:true}).click();
+    await addMenu(page,"Add skill");
     await skills.getByRole("button",{name:"Close",exact:true}).click();
     // APP-AEGIS-NO-TAB-1: no persona tabs exist; the hero stays Athena's.
     assert.equal(await page.locator("#switch-aegis").count(),0);

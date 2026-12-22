@@ -12,12 +12,9 @@ import { PERMISSIONS, TOOLS, TOOL_IDS, loadToolPermissions, saveToolPermissions 
 import { activeModelIdFor, catalogView } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
-import { createObelisk } from "./obelisk.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
-import { goddessFormPlan } from "./goddess-presence.mjs";
-import { setupPortrait } from "./universe.mjs";
 import { startLivingGoddess, heroFrameRate } from "./goddess-living.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
@@ -49,62 +46,21 @@ const $ = id => document.getElementById(id);
 const body = document.body;
 const el = {
   portrait: $("hero-portrait"),
-  name: $("workspace-name"), eyebrow: $("workspace-eyebrow"),
-  statusTitle: $("runtime-title"), statusDescription: $("runtime-description"),
-  statusBanner: $("runtime-banner"), statusAction: $("start-model"),
   panel: $("workspace-menu"), sidebarModel: $("sidebar-model"),
   composerModel: $("composer-model"), prompt: $("prompt"), send: $("send-button"),
   cancel: $("cancel-chat"), clear: $("clear-prompt"), form: $("composer"),
   workspace: $("workspace-body"), messages: $("messages"), threads: $("threads"),
-  jumpLatest: $("jump-latest"), backdrop: $("menu-backdrop"), main: $("workspace"),
+  jumpLatest: $("jump-latest"), backdrop: $("menu-backdrop"), main: $("olympus"),
   historyCount: $("history-count"),
   dialog: $("about-dialog"), aboutModel: $("about-model"), menu: $("mobile-menu"),
   find: $("find-conversations"), searchDialog: $("search-dialog"), searchQuery: $("search-query"),
   searchStatus: $("search-status"), searchResults: $("search-results"),
 };
+// Messages kept from before Athena became the only persona may still carry
+// mode "aegis"; they keep his mark.
 const portraits = Object.freeze({
-  athena: {
-    title: 'Your intelligence.<br><em>Your workspace.</em>', kicker:"ATHENA OBELISK",
-    description:"Explore your files, models and tools in a living workspace. Ask Athena to plan, write and reason with Qwen on your device.",
-    name:"Athena · Local intelligence", eyebrow:"THE DIGITAL ACROPOLIS",
-    image:"./assets/goddess/athena-launch.webp?v=235de49a",
-    placeholder:"Ask Athena anything…", glyph:"Α",
-    suggestions:[
-      ["Plan a project","Help me plan a new software project from idea to first release."],
-      ["Think it through","Analyze the tradeoffs in a difficult decision and give me a practical recommendation."],
-      ["Draft a message","Help me write a clear professional message for a business partner."]
-    ]
-  },
-  aegis: {
-    title:'Review with<br><em>Aegis.</em>', kicker:"THE SPARTAN CITADEL",
-    description:"Review risks, test assumptions, and strengthen a plan on your device.",
-    name:"Aegis · Defense and risk", eyebrow:"THE SPARTAN CITADEL",
-    image:"./assets/aegis-flaming-shield.webp?v=1ea345a2",
-    placeholder:"Ask Aegis to review a risk…", glyph:"⛨",
-    suggestions:[
-      ["Review a threat","Threat-model a typical customer support AI agent and suggest practical mitigations."],
-      ["Audit a workflow","Help me create a security review checklist for deploying a local AI assistant."],
-      ["Challenge a plan","Identify weak assumptions and propose safeguards for a new software launch."]
-    ]
-  }
-});
-// ── APP-UI-GOTO-1 · GUI_LABELS ─────────────────────────────────
-// Kyle's canonical GO-TO GUI (docs/GUI_BASE_DESIGN.md) fixes the
-// DESIGN exactly; Kyle ruled 2026-12-07 15:09 that the label
-// strings stay TRUTHFUL — the real model and its real load state,
-// the real systems line and editions, a truthful stage caption
-// and composer subline — in the same slots, same typography.
-// Every label the canonical design carries lives in this ONE
-// block, so a wording change is a single edit here.
-const GUI_LABELS = Object.freeze({
-  // Top-bar model block, line 1: last resort only — the live name
-  // wins, then the standard bundle (4B; Lite status names its 0.8B), so
-  // this stays platform-neutral rather than naming the wrong model.
-  modelNameFallback: "Qwen",
-  // Stage caption chip, bottom-left of the stage.
-  stageCaption: "Admitted objects only · The model runs on this device",
-  // Footer strip, left: the real systems line.
-  footerSystems: "ATHENA AEGIS SYSTEMS · LOCAL INTELLIGENCE",
+  athena: { image:"./assets/goddess/athena-launch.webp?v=235de49a", placeholder:"Ask Athena", glyph:"Α" },
+  aegis: { glyph:"⛨" },
 });
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 const mobileLayout = matchMedia("(max-width: 820px)");
@@ -162,55 +118,6 @@ const state = {
 const voiceAvailable=()=>state.neuralVoice.available;
 let neuralPlayer=null;
 const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(c,a)=>globalThis.__TAURI__.core.invoke(c,a)});
-const obelisk = createObelisk($("obelisk"), {
-  platform,
-  state: () => ({
-    model: state.model, registry: state.registry, busy: state.busy, speaking: !!state.speaking,
-    permissions: state.toolPermissions, hasDialog: () => !!document.querySelector("dialog[open]"), voiceOn: state.voice.autoSpeak, voiceAvailable: voiceAvailable(),
-  }),
-  getDraft: () => el.prompt.value,
-  setDraft: text => { el.prompt.value = text; scheduleDraftSave(); renderComposer(); },
-  closeMenu,
-  selectModel: id => runModelActionFromUi("select", id),
-  toggleVoice: () => $("nav-voice").click(),
-  playVerdict: () => playClip("aegisBlocked"),
-  send: async (text, preservedDraft) => {
-    if (state.busy || state.model.state !== "ready") return;
-    // An open edit ends first; its pre-edit stash is the draft to
-    // preserve when the Obelisk caller preserved none of its own.
-    const stash = state.editing ? state.editing.stash : undefined;
-    if(state.editing)cancelEdit(false);
-    const keep = preservedDraft || stash;
-    el.prompt.value = text;
-    const thread = current();
-    const response = sendMessage();
-    if (keep && thread) {
-      thread.draft = keep;
-      if (current() === thread) el.prompt.value = keep;
-    }
-    await response;
-    if (keep && thread) {
-      thread.draft = keep;
-      if (current() === thread) {
-        el.prompt.value = keep;
-        renderComposer();
-      }
-    }
-    $("conversation").focus({ preventScroll: true });
-  },
-  openSurface: ({ id, kind }) => {
-    const surfaces = {
-      runtime: "nav-model", readiness: "nav-diagnostics", voice: "voice-select", updates: "nav-updates",
-      conversations: "find-conversations", documents: "document-open", license: "nav-license",
-    };
-    const target = kind === "skill" ? "nav-skills" : kind === "tool" ? "tool-permissions" : surfaces[id];
-    if (target === "tool-permissions" || target === "voice-select") {
-      if (mobileLayout.matches && !body.classList.contains("menu-open")) el.menu.click();
-      const control = target === "tool-permissions" ? $(target).querySelector("select") : $(target);
-      control?.focus();
-    } else if (target) $(target).click();
-  },
-});
 // ATHENA-WORLD-1: the World globe. She opens it herself when asked what is
 // going on in the world, and speaks only through her own Kokoro voice.
 const world = createWorld($("world"), {
@@ -259,7 +166,6 @@ const world = createWorld($("world"), {
       thread.messages.push({ role: "user", content: "Brief me on the world.", mode: "athena", ts: new Date() },
         { role: "assistant", content: text, mode: "athena", ts: new Date(), source: "world" });
       if (thread.title === "New conversation") thread.title = "Brief me on the world";
-      if (!heroEntered) { heroEntered = true; syncGoddessForm(); }
     }
     worldReply = null;
     persistConversations(); renderAll(); scrollToLatest();
@@ -267,22 +173,6 @@ const world = createWorld($("world"), {
 });
 let worldReply = null;
 $("nav-world").addEventListener("click", () => { closeMenu(); void world.open(); });
-for (const id of ["nav-all-objects", "open-obelisk"])
-  $(id).addEventListener("click", event => obelisk.open(event.currentTarget));
-// APP-UI-OVERALL-1: the still's rail names the Obelisk's scopes
-// directly — Files and Folders open the Obelisk and go straight
-// to the matching scope picker, exactly like Choose files does.
-$("nav-files").addEventListener("click", event => {
-  closeMenu();
-  obelisk.open(event.currentTarget);
-  if (obelisk.isOpen) $("ob-file-input").click();
-});
-$("nav-folders").addEventListener("click", event => {
-  closeMenu();
-  obelisk.open(event.currentTarget);
-  if (obelisk.isOpen) $("ob-folder-input").click();
-});
-
 const hero = $("hero");
 let heroVisible = false;
 // Sound-reactive motion is local and separate from speech recognition.
@@ -295,8 +185,9 @@ const mic=micMotion({
   update(mode,level,note){
     const on=mode!=="off";
     const label=!on?"Mic motion":mode==="pending"?"Cancel mic":mode==="hearing"?"Hearing · Stop":"Mic on · Stop";
-    if(micButton.textContent!==label){
-      micButton.textContent=label;
+    const words=micButton.querySelector(".sidebar-link-label");
+    if(words.textContent!==label){
+      words.textContent=label;
       micButton.setAttribute("aria-pressed",String(on));
     }
     hero.dataset.hearing=String(level);
@@ -323,7 +214,7 @@ $("mic-start").addEventListener("click",()=>{
   if(!$("mic-confirm").open)return;
   $("mic-confirm").close();
   if(state.busy||state.speaking||clipPlaying||document.hidden||reduceMotion.matches||
-    !document.hasFocus()||!(heroVisible||olympus.isOpen)||document.documentElement.dataset.motion!=="running"){
+    !document.hasFocus()||document.documentElement.dataset.motion!=="running"){
     info("Return to Athena with motion enabled to use mic motion.");return;
   }
   void mic.start();
@@ -332,26 +223,10 @@ window.addEventListener("pagehide",()=>{stopMic();stopTalking();});
 document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTalking();});
 reduceMotion.addEventListener("change",stopMic);
 new MutationObserver(()=>{
-  // The constellation shows the same reaction, so the microphone may stay on there.
-  const watched=hero.dataset.live==="true"||(olympus.isOpen&&!document.hidden&&document.hasFocus());
-  if(!watched||document.documentElement.dataset.motion!=="running")stopMic();
+  if(document.hidden||!document.hasFocus()||document.documentElement.dataset.motion!=="running")stopMic();
 }).observe(hero,{attributes:true,attributeFilter:["data-live"]});
 
-// APP-FACE-7 slice 3: the hero uses the LAUNCH asset (full
-// figure, sun-ray crown, hero texture held) until the owner's first
-// sent message performs the entry transition; from then the plan is
-// the CONVERSATION form and the full-figure hero texture is marked
-// released (kept out of the conversation texture set, per the
-// design). Data wiring only — no visual change in this slice.
-let heroEntered = false;
 let presence = null; // ATHENA-ALIVE-2: last stamped presence (syncPresence)
-function syncGoddessForm() {
-  const plan = goddessFormPlan({ entered: heroEntered });
-  hero.dataset.goddessForm = plan.form;
-  hero.dataset.goddessCrown = plan.crown;
-  hero.dataset.goddessHeroTexture = plan.heroTexture;
-}
-syncGoddessForm();
 function syncHeroMotion() {
   if(state.busy||body.classList.contains("menu-open"))stopMic();
   // PHONE-SPEED-1: while the phone model generates, ambient motion
@@ -364,22 +239,20 @@ function syncHeroMotion() {
 new IntersectionObserver(([entry]) => {
   heroVisible = entry.isIntersecting;
   syncHeroMotion();
-}, { root: el.workspace }).observe(hero);
+}).observe(hero);
 new MutationObserver(syncHeroMotion).observe(body, {
   subtree: true, attributes: true, attributeFilter: ["open", "class"],
 });
 window.addEventListener("focus", syncHeroMotion);
 // APP-GODDESS-LIVING-1: the launch figure comes to life over her own
 // pixels (goddess-living.mjs); the still <img> stays as the fallback.
-setupPortrait(hero, () =>
-  startLivingGoddess($("hero-portrait"), hero, { reducedMotion: matchMedia("(prefers-reduced-motion: reduce)") }));
+startLivingGoddess(el.portrait, hero, { reducedMotion: reduceMotion });
 window.addEventListener("blur", syncHeroMotion);
 document.addEventListener("visibilitychange", syncHeroMotion);
 
 
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
-// Notices also reach the constellation, which covers the composer hint.
 let syncOlympus=()=>{};
 const info = message => { $("composer-hint").textContent = message; syncOlympus(); };
 const nearLatest = () => el.workspace.scrollHeight-el.workspace.clientHeight-el.workspace.scrollTop<=32;
@@ -393,7 +266,7 @@ function scrollToLatest(){
 
 function renderThreads(){
   el.threads.replaceChildren();
-  el.historyCount.textContent=state.threads.length + (state.threads.length===1?" CHAT":" CHATS");
+  el.historyCount.textContent=state.threads.length + (state.threads.length===1?" chat":" chats");
   for(const t of state.threads){
     const button=document.createElement("button");
     button.type="button";
@@ -416,6 +289,7 @@ function openSearchResult({thread,messageIndex}){
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
   if(current()!==thread) selectConversation(thread);
+  olympus.showTalk();
   if(!el.searchQuery.value.trim()){
     $("conversation").focus({preventScroll:true});
     updateLatestControl();
@@ -605,39 +479,14 @@ function renderPanel(){
   el.panel.dataset.persona=mode;
   el.panel.dataset.modelState=model.state;
   el.panel.dataset.activity=activity;
-  const label=busy?"Thinking…":loading?"Loading…":model.state==="ready"?"Ready":
-    model.state==="error"?"Unavailable":model.state==="disconnected"?"Disconnected":
-    model.state==="preview"?"Native app required":"Not running";
-  const status=model.model+" · "+label;
-  // APP-UI-GOTO-1: the top bar's model block is the canonical
-  // design's two-line status — the model's name in gold over a
-  // truthful "Default · <load state>" line (Kyle's 15:09 ruling:
-  // exact design, honest words; see GUI_LABELS). The Inspector's
-  // runtime card keeps the full status string from this same
-  // render, so the surfaces can never disagree about the model.
   const nameEl=$("sidebar-model-name");
-  const modelName=model.model||modelForPlatform(platform)||GUI_LABELS.modelNameFallback;
+  const modelName=model.model||modelForPlatform(platform)||"Qwen";
   if(nameEl&&nameEl.textContent!==modelName) nameEl.textContent=modelName;
   const loadWord=model.state==="ready"?"Ready":loading?"Loading…":
     model.state==="error"?"Unavailable":model.state==="disconnected"?"Disconnected":"Not loaded";
   const blockLine=(model.model===modelForPlatform(platform)?"Default":"Selected")+" · "+loadWord;
   if(el.sidebarModel.textContent!==blockLine) el.sidebarModel.textContent=blockLine;
-  const inspRuntime=$("inspector-runtime");
-  if(inspRuntime&&inspRuntime.textContent!==status) inspRuntime.textContent=status;
-  // APP-UI-OVERALL-2: Aegis gets a card in the Inspector only while
-  // a block is live (Kyle's no-tab rule — he appears on a security
-  // event, never as furniture). state.aegisBlock is stamped by the
-  // send path when Aegis denies a message, cleared by Dismiss or
-  // by the next successful send.
-  const inspAegis=$("inspector-aegis");
-  if(inspAegis) inspAegis.hidden=!state.aegisBlock;
-  // APP-UI-GOTO-1: the blocked state also raises the denied strip
-  // under the stage and rings the halo red (body.aegis-blocked) —
-  // the canonical still IS the blocked state, element for element.
-  const strip=$("denied-strip");
-  if(strip) strip.hidden=!state.aegisBlock;
   body.classList.toggle("aegis-blocked",!!state.aegisBlock);
-  obelisk.refresh();
   olympus.refresh();
   syncPresence();
 }
@@ -732,10 +581,7 @@ function resolveApproval(ok){
   const pending=state.approval;if(!pending)return;
   state.approval=null;pending.resolve(ok);syncOlympus();
 }
-// The stage caption says what Athena is actually doing, then returns
-// to the truthful default (GUI_LABELS.stageCaption).
 function setActivity(text){
-  $("stage-caption").textContent=text||GUI_LABELS.stageCaption;
   body.dataset.athenaActivity=text?"working":"idle";
 }
 async function refreshShared(){
@@ -971,14 +817,6 @@ function renderComposer(){
 }
 function renderPersona(){
   const p=portraits[state.mode];
-  // APP-UI-OVERALL-2 (Kyle, 2026-12-07 14:19): the home's center is
-  // the sanctuary stage itself — the bust hero card (headline,
-  // kicker, description, product entry) is gone at Kyle's verdict
-  // ("It still doesnt look like this image exactly"). The persona
-  // still names the workspace chip, the stage figure and the
-  // composer placeholder; the suggestions live on as the
-  // conversation's empty-state row under the stage.
-  el.name.textContent=p.name;el.eyebrow.textContent=p.eyebrow;
   el.portrait.src=p.image;
   el.prompt.placeholder=state.editing?EDIT_LABELS.promptHint:p.placeholder;
   // APP-AEGIS-NO-TAB-1: Athena is the only persona a conversation can
@@ -988,39 +826,15 @@ function renderPersona(){
   // name in renderMessages; nothing new can be stamped that way.
   body.classList.add("mode-athena");
   syncHeroMotion();
-  const suggestions=$("suggestions");suggestions.replaceChildren();
-  for(const [title,value] of p.suggestions){
-    const b=document.createElement("button");b.type="button";b.className="suggestion";
-    b.dataset.prompt=value;b.textContent=title+" ↗";suggestions.append(b);
-  }
   renderComposer();
 }
 function renderStatus(){
   renderGreeting();
   const m=state.model,ready=m.state==="ready",starting=state.startingModel||m.state==="starting",preview=m.state==="preview";
   const server=m.runtime_source==="local_server";
-  el.statusBanner.classList.toggle("ready",ready);
-  el.statusBanner.classList.toggle("error",m.state==="error");
   el.aboutModel.textContent=m.model+" · "+m.platform.toUpperCase();
   el.composerModel.textContent=m.model+" · "+(ready?"on-device ready":"on-device not ready")
     +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
-  el.statusTitle.textContent=ready?"Local Qwen is ready":starting?(server?"Checking local Qwen":"Loading the on-device Qwen model"):
-    preview?"Native Qwen application required":server?"Local Qwen server is disconnected":m.state==="error"?"Qwen could not start":"Qwen model and runtime required";
-  el.statusDescription.textContent=state.startingModel
-    ? (server?"Verifying the selected local Qwen connection…":"Preparing the bundled Qwen runtime…")
-    : m.description||"Only the bundled Qwen model can power this app.";
-  el.statusAction.textContent=ready?"Ready":starting?"Loading…":preview?"Native app required":server?"Check local Qwen":"Start local Qwen";
-  el.statusAction.disabled=ready||starting||preview||!nativeAvailable()||state.loading;
-  el.statusAction.hidden=ready;
-  // APP-INSPECTOR-RUNTIME-1: the Inspector's runtime button only forwards a
-  // click to #start-model, so it must say and allow exactly what that does
-  // (it used to read "Start Qwen" while the model was Ready or in preview).
-  const inspStart=$("inspector-start");
-  if(inspStart){
-    inspStart.textContent=starting?"Loading…":preview?"Native app required":server?"Check local Qwen":"Start Qwen";
-    inspStart.disabled=el.statusAction.disabled;
-    inspStart.hidden=ready;
-  }
   $("about-runtime").textContent=server
     ?"This PC app uses the local Qwen server from its launch environment. Run athena doctor if the connection fails."
     :"The Windows installer requires a verified Qwen3.5-4B bundle; Android standard requires the verified 4B on Hexagon, Lite the verified Qwen3.5-0.8B on CPU.";
@@ -1055,24 +869,10 @@ function renderVoice(){
 // yet — the engine is chosen only by ADDON-VOICE-EVAL-1 verdicts
 // (Hermes' measurements), so with no passing verdict the toggle
 // refuses to start and says why instead of pretending to listen.
-const VOICE_IN_LABELS = Object.freeze({
-  off: "Off", listening: "Listening", hearing: "Listening",
-  transcribing: "Listening", blocked: "Blocked", error: "Unavailable",
-});
-// Keep the composer useful when the native input engines are absent.
-// Playback, local photo preview and mic motion are distinct capabilities.
+// One place to stop her voice. Whether answers are read aloud is set in the menu.
 function renderPlaybackControl(){
   const button=$("read-aloud");
-  const speaking=state.speechStream==="speaking";
-  button.hidden=(!$("voice-in").hidden&&!speaking)||(!speaking&&!voiceAvailable()&&!state.voice.autoSpeak);
-  $("read-aloud-state").textContent=speaking?"Stop":state.voice.autoSpeak?"On":"Off";
-  if(speaking){
-    button.removeAttribute("aria-pressed");
-    button.setAttribute("aria-label","Stop reading this answer");
-  }else{
-    button.setAttribute("aria-pressed",String(state.voice.autoSpeak));
-    button.setAttribute("aria-label","Read answers aloud");
-  }
+  button.hidden=state.speechStream!=="speaking"||!el.cancel.hidden;
 }
 function renderVoiceIn(){
   const button=$("voice-in");
@@ -1080,7 +880,7 @@ function renderVoiceIn(){
   renderPlaybackControl();
   button.dataset.voiceInState=state.voiceIn;
   button.setAttribute("aria-pressed",String(state.voiceIn!=="off"));
-  $("voice-in-state").textContent=VOICE_IN_LABELS[state.voiceIn];
+  button.textContent=talking()?"Stop listening":"Talk";
   el.form.dataset.voiceIn=state.voiceIn;
   el.form.dataset.goddessPresence=voiceInPresenceActivity(state.voiceIn);
   syncPresence();
@@ -1325,7 +1125,7 @@ function failSpeechStream(reason){
   state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
   state.voiceError=reason;
   info(reason);
-  renderSpeechStream();renderMessages();obelisk.refresh();
+  renderSpeechStream();renderMessages();
 }
 function speakNextChunk(){
   const m=state.speechMessage;
@@ -1334,7 +1134,7 @@ function speakNextChunk(){
   if(!chunk){
     state.speechStream=speechStreamTransition(state.speechStream,"queue_end");
     state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
-    renderSpeechStream();renderMessages();obelisk.refresh();
+    renderSpeechStream();renderMessages();
     return;
   }
   if(voiceEngineFor({status:state.neuralVoice,persona:"athena",failed:state.neuralFailed})!=="neural"){
@@ -1375,7 +1175,7 @@ function startSpeechStream(m){
   state.neuralFailed=false;state.voiceError="";
   state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;
   state.speechStream=speechStreamTransition(state.speechStream,replay?"owner_replay":"start");
-  renderSpeechStream();renderMessages();obelisk.refresh();
+  renderSpeechStream();renderMessages();
   speakNextChunk();
   // Unavailable Kokoro already ended the stream (with its reason
   // shown) inside speakNextChunk; say so instead of claiming speech.
@@ -1396,13 +1196,13 @@ function interruptSpeech(event){
   state.speechStream=speechStreamTransition(state.speechStream,event);
   if(event!=="barge_in"){state.speechMessage=null;}
   info(decision.reason);
-  renderSpeechStream();renderMessages();obelisk.refresh();
+  renderSpeechStream();renderMessages();
   return m;
 }
 function toggleSpeak(m){
   if(state.speaking===m){
     if(state.speechStream==="speaking"&&state.speechMessage===m){interruptSpeech("barge_in");return;}
-    neuralPlayer?.stop();state.speaking=null;renderMessages();obelisk.refresh();return;
+    neuralPlayer?.stop();state.speaking=null;renderMessages();return;
   }
   if(m.mode!=="athena"){
     // Aegis (or any non-Athena mode) has no text-reading voice:
@@ -1507,7 +1307,6 @@ function renderToolPermissions(){
     select.addEventListener("change",event=>{
       state.toolPermissions=saveToolPermissions({...state.toolPermissions,[id]:event.target.value});
       renderToolPermissions();
-      obelisk.refresh();
     });
     row.append(label,select);box.appendChild(row);
   }
@@ -1529,7 +1328,6 @@ async function runModelActionFromUi(action,targetId){
   if(plan.action==="select"&&state.model.state==="not_installed"&&state.model.description) info(state.model.description);
   void refreshStatus(true);
   renderModels();
-  obelisk.refresh();
 }
 function renderModels(){
   // HARNESS-GAP-MODELS-2 sidebar UI + HARNESS-GAP-MODELS-3 execution:
@@ -1612,7 +1410,6 @@ async function loadRegistry(){
     const response=await fetch("./model-registry.json");
     if(!response.ok) return;
     state.registry=await response.json();
-    obelisk.refresh();
   }catch{ /* preview hosts without the asset keep the loading note */ }
   if(platform==="windows") try{state.pcModels=await listPcModels();}catch{state.pcModels=[];}
   renderModels();
@@ -1683,7 +1480,7 @@ function renderMemory(){
   }
   $("reminder-empty").hidden=state.reminders.length>0;
   $("memory-forget-all").disabled=state.memory.length===0;
-  $("history-heading").textContent=state.keepConversations?"CHATS":"THIS SESSION";
+  $("history-heading").textContent=state.keepConversations?"Conversations":"This session";
   el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
   $("storage-disclosure").textContent=state.keepConversations
     ?"Chat history is saved on this device. Drafts stay in this session."
@@ -1833,7 +1630,6 @@ function handleMemoryCommand(command,content,t,options={}){
     const plan=planForgetAll(state.memory);state.memory=plan.notes;reply=plan.reply;
   }else reply=recallReply(state.memory);
   state.aegisBlock=0;
-  if(!heroEntered){heroEntered=true;syncGoddessForm();}
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
   t.messages.push(message);
@@ -1858,7 +1654,6 @@ function handleReminderCommand(command,content,t,options={}){
     const plan=planCancelAll(state.reminders);state.reminders=plan.reminders;reply=plan.reply;
   }else reply=listReply(state.reminders,now);
   state.aegisBlock=0;
-  if(!heroEntered){heroEntered=true;syncGoddessForm();}
   t.messages.push({role:"user",content,mode,ts:now});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"reminder"};
   t.messages.push(message);
@@ -1883,7 +1678,6 @@ function handleTaskCommand(command,content,t,options={}){
   }else reply=command.action==="show"?taskReply(command.task)
     :command.action==="unknown"?unknownTaskReply(state.tasks,command.name):taskListReply(state.tasks);
   state.aegisBlock=0;
-  if(!heroEntered){heroEntered=true;syncGoddessForm();}
   t.messages.push({role:"user",content,mode:"athena",ts:now});
   const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"task"};
   t.messages.push(message);
@@ -1951,7 +1745,6 @@ function startTaughtTask(task){
 }
 function handleWorldRequest(request,content,t,draft=""){
   state.aegisBlock=0;stopSpeech();
-  if(!heroEntered){heroEntered=true;syncGoddessForm();}
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
   const message={role:"assistant",content:request.action==="open"?"World view is open.":"I'm opening World view to check the live sources.",mode:"athena",ts:new Date(),source:"world"};
   t.messages.push(message);
@@ -1971,7 +1764,6 @@ function deliverDueReminders(){
   const {due,waiting}=takeDue(state.reminders,now);
   if(!due.length)return;
   const t=current();if(!t)return;
-  if(!heroEntered){heroEntered=true;syncGoddessForm();}
   let first=null;
   for(const reminder of due){
     const message={role:"assistant",content:deliveryReply(reminder,now),mode:"athena",ts:now,source:"reminder"};
@@ -2000,7 +1792,7 @@ const speakInView=text=>{
 };
 const draftFromView=text=>{
   el.prompt.value=text;scheduleDraftSave();renderComposer();syncOlympus();
-  (olympus.isOpen?$("oly-input"):el.prompt).focus();
+  el.prompt.focus();
 };
 const voiceInView=()=>state.speechStream==="speaking"&&neuralPlayer?mouthOpenness(neuralPlayer.sound().rms):0;
 // LAST30-APP-1: "what's been happening with X in the last 30 days"
@@ -2047,7 +1839,6 @@ function handlePulseRequest(topic,content,t,options={}){
   message.content=outcome==="searching"?`Looking up the last 30 days on ${topic}…`
     :outcome==="asked"?`I opened Last 30 days for ${topic}. Press Search there to look it up on 8 public sites.`
     :`I opened Last 30 days, but nothing was searched for ${topic}. The view says why.`;
-  if(!heroEntered){heroEntered=true;syncGoddessForm();}
   t.messages.push({role:"user",content,mode:"athena",ts:now},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -2068,7 +1859,6 @@ const sky=createSky($("sky"),{
 $("nav-sky").addEventListener("click",()=>{closeMenu();sky.open();});
 function handleSkyRequest(request,content,t,options={}){
   const now=new Date(),reply=sky.open(request,{tell:true});
-  if(!heroEntered){heroEntered=true;syncGoddessForm();}
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"sky"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -2086,10 +1876,10 @@ function closeMenu(restoreFocus=false){
   const wasOpen=body.classList.contains("menu-open");
   body.classList.remove("menu-open");
   el.menu.setAttribute("aria-expanded","false");
-  el.menu.setAttribute("aria-label","Open workspace menu");
+
   el.backdrop.hidden=true;
   el.main.inert=false;
-  if(wasOpen&&restoreFocus&&mobileLayout.matches) el.menu.focus();
+  if(wasOpen&&restoreFocus) el.menu.focus();
 }
 function selectConversation(thread){
   stopSpeech();
@@ -2231,7 +2021,6 @@ async function sendMessage(options={}){
     try{await state.recapping;}catch{}
     state.busy=false;
   }
-  if(!heroEntered){heroEntered=true;syncGoddessForm();}
   const mode=state.mode;
   // An edit-send (replaceTail) builds its context from the kept prefix
   // only: the old pair is still in the transcript, but it is not part
@@ -2426,10 +2215,6 @@ function refreshRecap(t){
 }
 
 $("new-chat").addEventListener("click",()=>newConversation());
-$("suggestions").addEventListener("click",event=>{
-  const btn=event.target.closest("[data-prompt]");if(!btn)return;
-  el.prompt.value=btn.dataset.prompt;scheduleDraftSave();renderComposer();el.prompt.focus();
-});
 el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();});
 el.prompt.addEventListener("focus",()=>syncPresence());
 el.prompt.addEventListener("blur",()=>syncPresence());
@@ -2451,8 +2236,6 @@ el.cancel.addEventListener("click",async()=>{
   catch(error){info(String(error));}
   finally{el.cancel.disabled=false;}
 });
-el.statusAction.addEventListener("click",()=>void startModel());
-$("nav-conversations").addEventListener("click",()=>{closeMenu();$("conversation").focus();});
 el.find.addEventListener("click",openSearch);
 $("session-new").addEventListener("click",()=>{
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
@@ -2468,10 +2251,9 @@ el.searchQuery.addEventListener("keydown",event=>{
   }
 });
 $("open-photos").addEventListener("click",()=>$("nav-photos").click());
-$("read-aloud").addEventListener("click",()=>{
-  if(state.speechStream==="speaking"){interruptSpeech("barge_in");return;}
-  $("nav-voice").click();
-});
+$("nav-files").addEventListener("click",()=>{closeMenu();olympus.choose("file");});
+$("nav-folders").addEventListener("click",()=>{closeMenu();olympus.choose("folder");});
+$("read-aloud").addEventListener("click",()=>interruptSpeech("barge_in"));
 $("voice-in").addEventListener("click",toggleVoiceIn);
 $("vision-look").addEventListener("click",invokeVisionLook);
 $("nav-voice").addEventListener("click",()=>{
@@ -2494,7 +2276,6 @@ $("nav-voice").addEventListener("click",()=>{
     const clip=playClip("athenaVoiceOn",{onError:()=>info(clipNotice)});
     if(!clip.ok) info(clipNotice);
   }else{stopSpeech();renderMessages();}
-  obelisk.refresh();
 });
 $("reasoning-select").addEventListener("change",event=>{
   state.reasoning=saveReasoningSettings({level:event.target.value});
@@ -2504,29 +2285,31 @@ $("reasoning-select").addEventListener("change",event=>{
     :"Reasoning: "+REASONING_LABELS[state.reasoning.level]+" — applies to your next message.");
 });
 $("nav-model").addEventListener("click",()=>{closeMenu();el.dialog.showModal();});
-$("info-button").addEventListener("click",()=>el.dialog.showModal());
+$("info-button").addEventListener("click",()=>$("nav-model").click());
 $("dialog-close").addEventListener("click",()=>el.dialog.close());
 $("about-done").addEventListener("click",()=>el.dialog.close());
 el.menu.addEventListener("click",()=>{
-  if(!mobileLayout.matches) return;
   if(body.classList.contains("menu-open")){closeMenu(true);return;}
   body.classList.add("menu-open");
   el.menu.setAttribute("aria-expanded","true");
-  el.menu.setAttribute("aria-label","Close workspace menu");
   el.backdrop.hidden=false;
   el.main.inert=true;
   // New chat is below the model list. Start at the visible workspace links.
   $("workspace-menu").scrollTop=0;
-  $("nav-all-objects").focus({preventScroll:true});
+  $("menu-close").focus({preventScroll:true});
 });
-el.backdrop.addEventListener("click",()=>closeMenu(true));
+for(const node of [el.backdrop,$("menu-close")])node.addEventListener("click",()=>closeMenu(true));
+// Every screen opens over the constellation, so the menu goes first, and
+// closing the screen puts the focus back on the menu button.
+$("workspace-menu").addEventListener("click",event=>{
+  if(event.target.closest('[aria-haspopup="dialog"],#nav-model,#nav-diagnostics,#nav-updates'))closeMenu(true);
+},true);
 el.workspace.addEventListener("scroll",updateLatestControl,{passive:true});
 el.jumpLatest.addEventListener("click",()=>{
   $("conversation").focus({preventScroll:true});
   scrollToLatest();
 });
 window.addEventListener("resize",updateLatestControl);
-mobileLayout.addEventListener("change",()=>closeMenu());
 document.addEventListener("keydown",event=>{
   if(event.defaultPrevented||event.isComposing||document.querySelector("dialog[open]")) return;
   if((event.ctrlKey||event.metaKey)&&!event.altKey){
@@ -2547,27 +2330,23 @@ document.addEventListener("keydown",event=>{
     if(state.pendingSend){event.preventDefault();el.cancel.click();return;}
     // Esc stops an answer while it is being written.
     if(state.busy&&!el.cancel.hidden&&!el.cancel.disabled){event.preventDefault();el.cancel.click();}
-    closeMenu(true);
+    if(body.classList.contains("menu-open"))closeMenu(true);
+    else olympus.dismiss();
   }
 });
-// APP-UI-OVERALL-1: the top bar's Pause button is the owner's own
-// motion switch (the still's Pause) — it holds every ambient
-// animation until resumed, and focus/visibility pausing composes
-// with it instead of overriding it.
+// The owner's own motion switch holds every ambient animation until
+// resumed; focus and visibility pausing add to it.
 let motionHeld=false;
 function syncMotion(focused=document.hasFocus()){
   if(motionHeld||document.hidden||!focused)stopMic();
   document.documentElement.dataset.motion=motionHeld||document.hidden||!focused||(platform==="android"&&state.busy)?"paused":"running";
 }
-$("motion-pause").addEventListener("click",event=>{
+$("drawer-motion").addEventListener("click",event=>{
   motionHeld=!motionHeld;
-  event.currentTarget.textContent=motionHeld?"Resume":"Pause";
+  event.currentTarget.querySelector(".sidebar-link-label").textContent=motionHeld?"Resume motion":"Pause motion";
   event.currentTarget.setAttribute("aria-pressed",String(motionHeld));
-  $("drawer-motion").textContent=motionHeld?"Resume motion":"Pause motion";
-  $("drawer-motion").setAttribute("aria-pressed",String(motionHeld));
   syncMotion();
 });
-$("drawer-motion").addEventListener("click",()=>$("motion-pause").click());
 window.addEventListener("focus",()=>syncMotion(true));
 window.addEventListener("blur",()=>syncMotion(false));
 document.addEventListener("visibilitychange",()=>{
@@ -2593,7 +2372,7 @@ const showManual=manualDialog({
 function openAppTarget(id){
   const target=$(id);
   if(id==="tool-permissions"||id==="reasoning-select"){
-    if(mobileLayout.matches&&!body.classList.contains("menu-open"))el.menu.click();
+    if(!body.classList.contains("menu-open"))el.menu.click();
     (target.querySelector("select")||target).focus();
   }else target.click();
 }
@@ -2624,25 +2403,13 @@ const olympus=createOlympus($("olympus"),{
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
   retryModel:()=>void startModel(),
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
-  toggleMic:()=>$("voice-in").hidden?micButton.click():toggleVoiceIn(),
-  // The bar at the bottom is the chat composer seen from here: one draft,
-  // one Ask, one Stop, and the same Aegis checks on every message.
-  composer:()=>({draft:el.prompt.value,locked:el.prompt.disabled,canAsk:!el.send.disabled&&!el.send.hidden,
-    mic:$("voice-in").hidden?{label:micButton.textContent,on:mic.active}:{label:talking()?"Stop listening":"Talk",on:talking()},
-    stop:el.cancel.hidden?"":el.cancel.textContent,speaking:state.speechStream==="speaking",notice:$("composer-hint").textContent}),
-  ask:()=>submitPrompt(),
-  stop:()=>{if(!el.cancel.hidden)el.cancel.click();else if(state.speechStream==="speaking")interruptSpeech("barge_in");},
-  // Only text that already passed the Aegis output gate reaches a draft or a message.
-  answer:()=>{
-    if(state.progress)return{text:state.progress.threadId===state.selectedId?state.progress.draft||"":"",live:true};
-    const last=current()?.messages.at(-1);
-    return{text:last?.role==="assistant"?last.content:"",live:false,message:last};
-  },
-  listen:message=>toggleSpeak(message),
+  // The open conversation, for its panel: which one, how long, and whether
+  // an answer is being written.
+  talk:()=>({id:state.selectedId,title:current()?.title,count:current()?.messages.length??0,live:!!state.progress}),
   permissions:()=>state.toolPermissions,
   playVerdict:()=>{if(state.voice.autoSpeak)playClip("aegisBlocked");},
   sources:()=>({
-    files:obelisk.pickedFiles,folders:state.shared,threads:state.threads,permissions:state.toolPermissions,
+    folders:state.shared,threads:state.threads,permissions:state.toolPermissions,
     tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
     apps:READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden),
     notes:state.memory,
@@ -2652,8 +2419,8 @@ const olympus=createOlympus($("olympus"),{
   setDraft:text=>{el.prompt.value=text;scheduleDraftSave();renderComposer();},
   blocked:ref=>answering()?"Stop the current answer before opening this."
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
-  openSession:thread=>{if(current()!==thread)selectConversation(thread);$("conversation").focus({preventScroll:true});},
-  startConversation:()=>newConversation(),
+  openSession:thread=>{if(current()!==thread)selectConversation(thread);},
+  startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
   openApp:app=>openAppTarget(app.target),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
   openPhoto:(file,approved)=>photos.open(file,approved),
@@ -2662,7 +2429,6 @@ const olympus=createOlympus($("olympus"),{
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
 syncOlympus=()=>olympus.sync();
-$("nav-constellation").addEventListener("click",event=>olympus.open(event.currentTarget));
 const library=$("tool-library-dialog");
 const readyList=$("tool-library-ready");
 const plannedList=$("tool-library-planned");
@@ -2736,30 +2502,15 @@ $("nav-tools").addEventListener("click",()=>{
   library.scrollTop=0;
 });
 $("tool-library-close").addEventListener("click",()=>library.close());
-
-// APP-UI-OVERALL-1: Inspector card actions route to the real
-// surfaces they name, and the top bar's edition chip reports the
-// platform this client is actually running on.
-$("insp-review-tools").addEventListener("click",()=>$("nav-tools").click());
-$("insp-open-obelisk").addEventListener("click",event=>obelisk.open(event.currentTarget));
-$("inspector-start").addEventListener("click",()=>$("start-model").click());
-function dismissAegisNotice(){
-  state.aegisBlock=0;
-  renderPanel();
-  el.prompt.focus({preventScroll:true});
+// On Windows she can shrink to a small launcher that stays on the desktop.
+// Clicking it brings this window back and puts the launcher away.
+if(nativeAvailable()&&platform==="windows"){
+  $("float-athena").hidden=false;
+  $("float-athena").addEventListener("click",()=>{
+    closeMenu();
+    void globalThis.__TAURI__.core.invoke("show_obelisk_launcher").catch(()=>info("The floating launcher could not be opened."));
+  });
 }
-$("inspector-aegis-dismiss").addEventListener("click",dismissAegisNotice);
-$("dismiss-denial").addEventListener("click",dismissAegisNotice);
-{
-  const ua=navigator.userAgent||"";
-  $("edition-chip").textContent=/Android/i.test(ua)?"Android":/Windows/i.test(ua)?"Windows":"Desktop";
-}
-
-// APP-UI-GOTO-1: the canonical design's truthful labels are
-// applied from the one GUI_LABELS block (the HTML carries the
-// same strings as its no-JS default).
-$("stage-caption").textContent=GUI_LABELS.stageCaption;
-$("footer-systems").textContent=GUI_LABELS.footerSystems;
 
 syncMotion();
 // ATHENA-ALIVE-1: restore kept conversations (opt-in), then open a
@@ -2811,7 +2562,7 @@ if(nativeAvailable()){
   globalThis.__TAURI__.core.invoke("athena_voice_status")
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
-    .finally(()=>{renderVoice();obelisk.refresh();});
+    .finally(()=>{renderVoice();});
   globalThis.__TAURI__.core.invoke("athena_hearing_status")
     .then(raw=>{
       const reason=typeof raw?.reason==="string"?raw.reason:"Speech recognition is unavailable on this device.";

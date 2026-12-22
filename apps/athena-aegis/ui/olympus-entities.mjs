@@ -32,6 +32,19 @@ export const OLYMPUS_TYPES = Object.freeze({
 });
 export const OLYMPUS_TYPE_IDS = Object.freeze(Object.keys(OLYMPUS_TYPES));
 
+// Each app screen and tool has its own mark; anything new falls back to its
+// kind's mark until one is drawn (assets/olympus/app-*.svg).
+const MARKS = Object.freeze({
+  "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",
+  "nav-folders": "folders", "document-open": "document", "nav-skills": "skills", "nav-memory": "memory",
+  "nav-pulse": "pulse", "nav-world": "world", "nav-sky": "sky", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",
+  "reasoning-select": "reasoning", "nav-diagnostics": "readiness", "nav-updates": "updates",
+  get_weather: "weather", web_fetch: "web", list_folder: "list", read_file: "read", search_files: "search",
+  watch_recording: "recording", write_file: "write",
+});
+/** The entity's own mark, or "" for its kind's. */
+export const olympusMark = ({ ref }) => MARKS[ref.app?.target ?? ref.tool?.runner] ?? (ref.kind === "folder" ? "folders" : "");
+
 /** Orbs drawn at once. The stationary list always holds every match. */
 export const OLYMPUS_MAX_ORBS = 48;
 
@@ -188,12 +201,12 @@ export function olympusOrbits(entities) {
  * Perspective projection of a phase on an orbit. depth runs from 0 (far) to
  * 1 (near) and scale is the size factor at that depth.
  */
-export function projectOrbit(orbit, phase, { yaw, pitch, roll = 0, radius, time = 0 }) {
+export function projectOrbit(orbit, phase, { yaw, pitch, roll = 0, radius, stretch = 1, time = 0 }) {
   const turn = phase + yaw + time * orbit.speed, open = pitch + orbit.lean, lie = orbit.roll + roll;
   const across = Math.cos(turn) * orbit.radius, along = Math.sin(turn) * orbit.radius;
   // Open the flat orbit towards the viewer, then roll it in the picture plane.
   const rise = along * Math.sin(open), z = along * Math.cos(open);
   const x = across * Math.cos(lie) - rise * Math.sin(lie), y = across * Math.sin(lie) + rise * Math.cos(lie);
   const scale = 2.7 / (2.7 - z);
-  return { x: x * radius * scale, y: y * radius * scale, scale, depth: (z + 1) / 2 };
+  return { x: x * radius * stretch * scale, y: y * radius * scale, scale, depth: (z + 1) / 2 };
 }

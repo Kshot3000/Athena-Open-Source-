@@ -1,4 +1,47 @@
-# THE BASE GUI — Kyle's canonical design (2026-12-07)
+# Athena's screen — the Constellation
+
+**The Constellation is Athena's only view.** Owner's ruling, 2026-12-22:
+"This should be her only viewing mode", and graphical and functional work
+builds on it as the baseline. The baseline picture is
+[`desktop-constellation.jpg`](../council/reviews/athena-hears-1/desktop-constellation.jpg);
+the current screens are in
+[`council/reviews/athena-one-view-1/`](../council/reviews/athena-one-view-1/).
+
+How it is put together:
+
+- The app opens straight into it. It is the page itself, so there is no home
+  to go back to and no close button.
+- Left: search, filters by kind, and a list that mirrors every orb.
+- Center: the living core, with the owner's real files, folders, sessions,
+  tools, apps, memories and photos on their orbits. No Greek-key rings.
+- Right: Athena, close-up and alive, with her true state. Approvals, refusals
+  and faults appear on a card under her.
+- Foot: one Ask bar with a "+" menu (photos, text, skills, folders) and Talk.
+  The conversation opens as a panel over the foot of the stage, and the
+  orbits move up to make room. On a phone the panel is a sheet.
+- The menu button at the top right holds conversations, settings and system
+  screens. Every screen opens over the Constellation and closes back to it.
+
+**New features open from here.** Add an entry to `READY_TOOLS` in
+`ui/tool-library.mjs` and it becomes an orb; give it a mark in
+`ui/assets/olympus/app-<name>.svg` and a line in `MARKS` in
+`ui/olympus-entities.mjs`. Do not add a second home.
+
+Words stay truthful: no invented entities, model states or telemetry.
+Listening shows only while the microphone is capturing, and the Aegis shield
+only on a real Aegis event. Owner's design rules for motion and accessibility
+are in [CONSTELLATION_LAYOUT.md](CONSTELLATION_LAYOUT.md).
+
+Proof: `node tests/olympus-browser.mjs <folder>` in `apps/athena-aegis`
+drives the page in Chromium and files captures.
+
+---
+
+# History: the 2026-12-07 base GUI (retired 2026-12-22)
+
+Everything below describes the earlier home screen and is kept as a record.
+
+## THE BASE GUI — Kyle's canonical design (2026-12-07)
 
 **The single source of truth for the application's graphical user
 interface is the reference image
