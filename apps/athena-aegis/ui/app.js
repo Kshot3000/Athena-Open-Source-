@@ -2382,7 +2382,7 @@ let lastTouch=Date.now();
 for(const kind of ["pointerdown","keydown","wheel"])addEventListener(kind,()=>{lastTouch=Date.now();},{capture:true,passive:true});
 const openDialogs=()=>[...document.querySelectorAll("dialog[open]")];
 const askedIn=chat=>chat.messages.filter(m=>m.role==="user").length;
-const LOOKING=/^(?:Looking that up…|One moment, I am [^.]{1,40}\.)$/;
+const LOOKING=/^(?:Looking that up…|One moment(?:…|, I am [^.]{1,40}\.))$/;
 const routineRunner=createRoutineRunner({
   now:()=>new Date(),wait:ms=>new Promise(done=>setTimeout(done,ms)),
   routines:()=>state.routines,
