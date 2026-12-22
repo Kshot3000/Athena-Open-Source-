@@ -32,7 +32,7 @@ export const SETTINGS = Object.freeze([
   // Whether she may recall from chats, and the numbers of chats she may not
   // bring up again. Never any words from them.
   "athena.earlierChats.v1",
-  "athena.access.v1", "athena.backup.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.wake-word.v1", "athena.reasoning.settings.v1",
+  "athena.access.v1", "athena.backup.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.wake-word.v1", "athena.translator.pair.v1", "athena.reasoning.settings.v1",
   "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v3",
   "athena.music.scene.v1", "athena.obelisk-launcher.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
 ]);
