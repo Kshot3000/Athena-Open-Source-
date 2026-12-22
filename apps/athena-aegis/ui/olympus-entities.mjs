@@ -84,6 +84,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
  * @param {object[]} [s.apps]        app screens ({name, description, target})
  * @param {object[]} [s.notes]       remembered notes ({text})
  * @param {object[]} [s.reminders]   reminders ({text, when})
+ * @param {object[]} [s.routines]    what she does by herself ({text, when})
  * @param {object[]} [s.helpers]     helpers out on a long job ({key, name, detail, job, checks})
  * @param {object}   [s.permissions] the owner's tool permissions
  * @returns {{entities: object[], withheld: number, disabled: number}}
@@ -91,7 +92,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
  *   hidden because the owner turned file reading off.
  */
 export function olympusEntities({ files = [], folders = [], threads = [], tools = [], apps = [],
-  notes = [], reminders = [], helpers = [], permissions } = {}) {
+  notes = [], reminders = [], routines = [], helpers = [], permissions } = {}) {
   const entities = [], seen = new Set();
   let withheld = 0, disabled = 0;
   const add = (type, key, name, detail, ref, group = null) => {
@@ -131,6 +132,8 @@ export function olympusEntities({ files = [], folders = [], threads = [], tools 
   for (const note of notes) add("memory", `note/${note.text}`, note.text, "Remembered note", Object.freeze({ kind: "memory" }));
   for (const item of reminders)
     add("memory", `reminder/${item.when}/${item.text}`, item.text, `Reminder · ${item.when}`, Object.freeze({ kind: "memory" }));
+  for (const item of routines)
+    add("memory", `routine/${item.when}/${item.text}`, item.text, `Routine · ${item.when}`, Object.freeze({ kind: "memory" }));
   return Object.freeze({ entities: Object.freeze(entities), withheld, disabled });
 }
 

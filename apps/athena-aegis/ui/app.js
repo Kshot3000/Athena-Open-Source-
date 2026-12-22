@@ -41,6 +41,8 @@ import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
+import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, loadRoutines, saveRoutines } from "./routines.mjs";
+import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
@@ -167,6 +169,8 @@ try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being
 const initialMemory=loadMemory(deviceStorage(),screenInput);
 // ATHENA-PROACTIVE-1: owner-set reminders, re-screened on load like notes.
 const initialReminders=loadReminders(deviceStorage(),screenInput);
+// ROUTINE-1: what she does by herself at a set time, checked again on load.
+const initialRoutines=loadRoutines();
 // TEACH-ONCE-APP-1: tasks the owner taught her, checked again on load.
 const initialTasks=loadTasks();
 const state = {
@@ -200,6 +204,7 @@ const state = {
   declinedProposals:new Set(),
   reminders:initialReminders.reminders,
   tasks:initialTasks.tasks,
+  routines:initialRoutines.routines,
   reminderNotices:loadNoticeSetting(),noticesScheduled:null,noticesPermission:null,noticesClosed:false,
   keepConversations:keepConversationsEnabled(),
   historyProblem:null,
@@ -518,6 +523,10 @@ function renderMessages(){
     if(m.source==="reminder"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Reminder · on this device";heading.append(tag);
+    }
+    if(m.source==="routine"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Your routine · on this device";heading.append(tag);
     }
     if(m.source==="exact"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -959,7 +968,7 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){info(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const isLocalCommandText=text=>Boolean(parseMemoryCommand(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));
+const isLocalCommandText=text=>Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
 // Obelisk and voice transcripts — always go to Qwen as written.
@@ -1126,7 +1135,7 @@ function renderComposer(){
   // refusal instead of leaving a silently dead button.
   const draft=el.prompt.value.trim();
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
-    (draft && (parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
+    (draft && (parseRoutineCommand(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
       (!state.editing&&(matchOwnerTool(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
@@ -1943,6 +1952,16 @@ function renderMemory(){
     li.append(text,cancel);reminderList.append(li);
   }
   $("reminder-empty").hidden=state.reminders.length>0;
+  const routineList=$("routine-list");routineList.replaceChildren();
+  for(const routine of state.routines){
+    const li=document.createElement("li");
+    const text=document.createElement("span");text.textContent=routineLine(routine);
+    const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";
+    cancel.setAttribute("aria-label","Cancel routine: "+routineLine(routine));
+    cancel.addEventListener("click",()=>dropRoutines([routine]));
+    li.append(text,cancel);routineList.append(li);
+  }
+  $("routine-empty").hidden=state.routines.length>0;
   $("memory-forget-all").disabled=state.memory.length===0;
   $("history-heading").textContent=state.keepConversations?"Conversations":"This session";
   el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
@@ -2006,7 +2025,10 @@ function persistReminders(){
 function syncReminderNotices(){
   if(!nativeAvailable())return Promise.resolve();
   const notices=noticeSchedule(state.reminders,{enabled:state.reminderNotices,now:new Date()});
-  if(state.reminderNotices&&!childHere)notices.push(...eventNotices(book.events(),{now:new Date(),lead:book.settings.lead}));
+  // One-time reminders always have their place; the soonest of the rest fill
+  // the 32 the native side holds.
+  if(state.reminderNotices)notices.push(...[...routineNotices(state.routines,new Date()),...(childHere?[]:eventNotices(book.events(),{now:new Date(),lead:book.settings.lead}))]
+    .sort((a,b)=>a.dueMs-b.dueMs).slice(0,32-notices.length));
   // The opt-in is recorded natively first: the schedule command alone
   // never turns notices on.
   return setReminderNoticesEnabled(state.reminderNotices)
@@ -2157,9 +2179,19 @@ function handleReminderCommand(command,content,t,options={}){
     state.reminders=plan.reminders;reply=plan.reply;
   }else if(command.action==="cancel"){
     const plan=planCancel(state.reminders,command.query,now);state.reminders=plan.reminders;reply=plan.reply;
+    const repeating=plan.reason==="not_found"?pickRoutine(state.routines,{query:command.query,only:"say"}).routine:null;
+    if(repeating){dropRoutines([repeating]);reply=`Cancelled. I will no longer remind you ${whenWords(repeating)}: ${repeating.text}.`;}
   }else if(command.action==="cancel_all"){
-    const plan=planCancelAll(state.reminders);state.reminders=plan.reminders;reply=plan.reply;
-  }else reply=listReply(state.reminders,now);
+    const plan=planCancelAll(state.reminders),repeating=state.routines.filter(r=>r.kind==="say");state.reminders=plan.reminders;reply=plan.reply;
+    if(repeating.length){
+      reply=`${plan.reply.startsWith("Cancelled")?plan.reply+" ":""}I will no longer repeat ${repeating.map(whatWords).join("; ")}.`;
+      dropRoutines(repeating);
+    }
+  }else{
+    const repeating=state.routines.filter(r=>r.kind==="say");
+    reply=state.reminders.length||!repeating.length?listReply(state.reminders,now):"";
+    if(repeating.length)reply+=`${reply?"\n\n":""}These repeat:\n${repeating.map(r=>`- ${routineLine(r)}`).join("\n")}`;
+  }
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:now});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"reminder"};
@@ -2289,6 +2321,118 @@ function deliverDueReminders(){
   if(state.voice.autoSpeak&&first) startSpeechStream(first);
   renderAll();scrollToLatest();
 }
+// ROUTINE-1: "every weekday at 7:30 tell me the weather, my calendar and the
+// news". Kept and read by the app itself; docs/ROUTINES.md.
+function persistRoutines(){
+  if(!saveRoutines(state.routines))info("Routine changes are temporary. Previously saved routines may return when you reopen Athena.");
+  renderMemory();
+  return syncReminderNotices();
+}
+function dropRoutines(gone){
+  if(gone.includes(routineRunner.running))routineRunner.stop();
+  state.routines=state.routines.filter(routine=>!gone.includes(routine));
+  void persistRoutines();
+}
+function handleRoutineCommand(command,content,t,options={}){
+  let reply,made=false,start=null;const reach=reminderReach();
+  if(command.action==="add"){
+    if(childHere&&command.steps?.some(step=>closedToChild(step.ask))){answerLocally(t,content,CHILD_ANSWER,"profile",options);return;}
+    const plan=planRoutine(state.routines,command,{now:new Date(),reach});
+    if(!plan.ok&&(plan.reason==="aegis"||plan.reason==="secret"))return rejectLocalCommand(plan,t,options);
+    reply=plan.reply;made=plan.ok;state.routines=plan.routines;
+  }else if(command.action==="list")reply=routineListReply(state.routines);
+  else if(command.action==="cancel_all"){
+    reply=state.routines.length?`Cancelled all your routines (${state.routines.length}).`:"You have no routines to cancel.";dropRoutines([...state.routines]);
+  }else{
+    const {routine,reply:which}=pickRoutine(state.routines,command);
+    if(!routine&&command.only==="say"){
+      const plan=planCancel(state.reminders,command.query,new Date());
+      reply=plan.ok||plan.reason==="ambiguous"?plan.reply:"I hold no reminder like that.";
+      if(plan.ok){state.reminders=plan.reminders;persistReminders();}
+    }else if(!routine)reply=which;
+    else if(command.action==="cancel"){dropRoutines([routine]);reply=`Cancelled. I will no longer ${routine.kind==="say"?"remind you":"do this"} ${whenWords(routine)}: ${whatWords(routine)}.`;}
+    else if(routine.kind==="say")reply=`That one is a reminder, ${whenWords(routine)}: ${routine.text}.`;
+    else{start=routine;reply=`Here is your routine: ${whatWords(routine)}.`;}
+  }
+  state.aegisBlock=0;
+  const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"routine"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  if(made)void persistRoutines().then(()=>{
+    if(reminderReach()===reach||!message.content.includes(reach))return;
+    message.content=message.content.replace(reach,reminderReach());persistConversations();renderAll();
+  });
+  persistConversations();
+  if(!start&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
+  renderAll();scrollToLatest();
+  if(start)void routineRunner.run(start);
+}
+// The owner comes first: a routine waits while they type, talk or use a
+// screen. A view that only shows something may be put away once nobody has
+// touched it for ten minutes.
+const ROUTINE_CHAT="Your routines",AMBIENT=["world","now","sky","solar","places","body","molecules","graphs","pulse"];
+let lastTouch=Date.now();
+for(const kind of ["pointerdown","keydown","wheel"])addEventListener(kind,()=>{lastTouch=Date.now();},{capture:true,passive:true});
+const openDialogs=()=>[...document.querySelectorAll("dialog[open]")];
+const askedIn=chat=>chat.messages.filter(m=>m.role==="user").length;
+const LOOKING=/^(?:Looking that up…|One moment, I am reading your calendar\.)$/;
+const routineRunner=createRoutineRunner({
+  now:()=>new Date(),wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  routines:()=>state.routines,
+  save:routines=>{state.routines=routines;void persistRoutines();},
+  canTell:()=>!state.busy&&!!current(),
+  canStart:()=>{
+    const still=Date.now()-lastTouch,open=openDialogs();
+    return !document.hidden&&!answering()&&!state.editing&&!state.approval&&!state.readingDocument&&!talking()&&!speakingAloud()&&!modelLoading()&&!meeting.live&&
+      still>8000&&(!open.length||still>600000&&open.every(dialog=>AMBIENT.includes(dialog.id)));
+  },
+  tell(text){
+    const t=current(),message={role:"assistant",content:text,mode:"athena",ts:new Date(),source:"reminder"};
+    t.messages.push(message);
+    if(t.title==="New conversation")t.title="Reminder";
+    persistConversations();
+    if(state.voice.autoSpeak)startSpeechStream(message);
+    renderAll();scrollToLatest();
+  },
+  begin(asked){
+    state.agentCancelled=false;
+    if(asked)return current();
+    for(const dialog of openDialogs())dialog.close();
+    // One chat for them all, so a daily routine never pushes out older chats.
+    const kept=state.threads.find(thread=>thread.title===ROUTINE_CHAT);
+    if(kept){if(kept!==current())selectConversation(kept);}
+    else{if(current()?.messages.length!==0)newConversation(false);current().title=ROUTINE_CHAT;}
+    return current();
+  },
+  async open(chat,text){
+    chat.messages.push({role:"assistant",content:text,mode:"athena",ts:new Date(),source:"routine"});
+    persistConversations();renderAll();scrollToLatest();olympus.showTalk();
+    if(state.voice.autoSpeak)await speakInView(text);
+  },
+  asked:askedIn,
+  async ask(chat,text){
+    const kept=el.prompt.value,before=askedIn(chat);
+    el.prompt.value=text;
+    try{await sendMessage({keepDraft:kept});}
+    finally{if(el.prompt.value===text){el.prompt.value=kept;syncComposerDraft();renderComposer();}}
+    if(askedIn(chat)<=before)return false;
+    // The words are the routine's, so the chat does not claim they were typed now.
+    const words=chat.messages.findLast(m=>m.role==="user");
+    if(words.content===text){words.source="routine";persistConversations();renderAll();}
+    return true;
+  },
+  working:()=>!!answering()||speakingAloud()||!!state.looking||!!worldReply||LOOKING.test(current()?.messages.at(-1)?.content??""),
+  deciding:()=>!!state.approval,
+  answer:chat=>chat.messages.at(-1)?.content??"",
+  spoke:()=>state.voice.autoSpeak,
+  mine:(chat,count)=>current()===chat&&askedIn(chat)===count&&!state.agentCancelled&&!state.editing&&!talking()&&openDialogs().every(dialog=>dialog.id==="world"||dialog.classList.contains("pulse")),
+  clear(){for(const dialog of openDialogs())dialog.close();},
+  failed(chat,step){
+    chat.messages.push({role:"assistant",content:`I could not do this part: ${step.label}.${state.model.state==="ready"?"":" My model is not loaded."}`,mode:"athena",ts:new Date(),source:"routine"});
+    persistConversations();renderAll();scrollToLatest();
+  },
+});
 // Speech and drafts for the full-screen views. Resolves "done" when she
 // finished, "stopped" when the owner stopped her, "silent" when Kokoro
 // could not speak it.
@@ -2881,6 +3025,7 @@ const forgetKept={
     newConversation(false);renderMemory();renderAll();
   },
   reminders(){state.reminders=[];persistReminders();},
+  routines(){dropRoutines([...state.routines]);},
   calendar(){book.forget();},
   tasks(){state.tasks=[];saveTasks(state.tasks);olympus.refresh();},
   jobs(){
@@ -3484,6 +3629,9 @@ async function sendMessage(options={}){
   const taskCommand=parseTaskCommand(content,state.tasks);
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
+  // Before one-time reminders, which would only say that they can't repeat.
+  const routineCommand=!task&&parseRoutineCommand(content);
+  if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
   const reminderCommand=!task&&parseReminderCommand(content,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(content,new Date()):null;
@@ -4176,6 +4324,7 @@ const olympus=createOlympus($("olympus"),{
     apps:[...addons.installed.map(addon=>({name:addon.name,description:addon.about,target:addonButton(addon.id)})),...READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden)],
     notes:state.memory,
     reminders:state.reminders.map(({text,due})=>({text,when:dueLabel(new Date(due),new Date())})),
+    routines:state.routines.map(routine=>({text:whatWords(routine),when:whenWords(routine)})),
   }),
   getDraft:()=>el.prompt.value,
   setDraft:text=>{el.prompt.value=text;scheduleDraftSave();renderComposer();},
@@ -4288,6 +4437,8 @@ if(initialMemory.problem)
   info("Some remembered notes could not be read and were left out.");
 if(initialTasks.problem)
   info("Some tasks you taught Athena could not be read and were left out.");
+if(initialRoutines.problem)
+  info("Some routines could not be read and were left out.");
 if(initialReminders.problem)
   info("Some reminders could not be read and were left out.");
 $("nav-memory").addEventListener("click",()=>{closeMenu();renderMemory();$("memory-dialog").showModal();});
@@ -4349,6 +4500,7 @@ newConversation(false);
 deliverDueReminders();
 syncReminderNotices();
 setInterval(deliverDueReminders,15000);
+setInterval(()=>void routineRunner.tick(),5000);
 // Linked calendars are read when she opens and every half hour after that.
 if(!childHere){void book.open().catch(()=>{});setInterval(()=>{tellComing();calendar.tick();},20000);setInterval(()=>{if(book.links.length)void book.refresh().catch(()=>{});},30*60000);}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)deliverDueReminders();});
