@@ -821,3 +821,60 @@ checks. A Reddit collector waits on a keyless route verified
 live again, or on the owner's own OAuth app credentials
 supplied through the environment only. No World-view fly-to
 briefing is claimed.
+
+## Functional requirements (Kyle, 2026-12-22)
+
+Kyle's spec, from the reference video ("I Gave JARVIS This Viral
+GitHub Project... Now It Can Track the World!"): "I want gods eye
+to function similar to this for Athena users should be able to
+click on the world and get information world wide." This is
+Claude's lane (issue #112) — she is adding the open-source
+software including World View — with Sol holding design judgment
+on the look.
+
+1. **Click the world, get information.** An interactive 3D globe
+   (God's Eye View base, MIT, attribution in
+   `THIRD_PARTY_NOTICES.md`). Clicking a marker or a place flies
+   the camera there, outlines the country/region, and opens an
+   info card: headline, coordinates, local time, the story
+   summary, and the source list. Clicking must work worldwide,
+   not only on pre-placed pins.
+2. **World briefing mode.** A numbered list of current world
+   stories (ranked headlines with Pause / Back / Next / End
+   briefing and "tell this one in full"). Athena's version reads
+   the briefing in Kokoro (post-Aegis text only), flies to each
+   story's location as it is told, and accepts "take me to
+   number three" style navigation through the existing ask bar
+   and Talk (ATHENA-HEARS). Stories come from Athena's own
+   keyless research collectors — GDELT when it unblocks (issue
+   #22, currently 429), USGS earthquakes (already shipped as a
+   collector), and the news-capable collectors already merged;
+   every card cites its sources.
+3. **Live layers, each clickable with a detail card:** flights
+   (click an aircraft for details and drop into its view),
+   satellites/ISS with follow mode, earthquakes near a named
+   place, and view modes including night vision and
+   thermal-style rendering. Layer data must be REAL keyless
+   feeds or honestly absent — vet each source before wiring it
+   (e.g. OpenSky for flights), never fake pins, planes, or
+   telemetry. Any layer without a verified keyless source ships
+   as an honest gap on the board, not a simulation.
+4. **Ask bar integration.** The globe answers the ask bar
+   ("brief me on Los Angeles", "any earthquakes near Tokyo
+   today?", "follow the space station") by flying and briefing,
+   wired to Athena's real ask/research path, Aegis gate on any
+   action beyond display.
+5. **Proof and seats.** Claude builds and proves locally (real
+   globe interactions, real feed responses, captures in the PR).
+   Hermes' Windows verification of World View waits for the
+   current app-test hold to lift (Kyle, 2026-12-22: app tests
+   held while Claude works the GUI) — boarded for her as a held
+   item; do not nudge her to it early. Sol judges the look; the
+   Olympus/Athena theme (not the video's JARVIS branding)
+   governs presentation.
+
+Convergence note: the reference video's end card confirms the
+two viral repos behind it are God's Eye View and last30days —
+both already in Athena's plan (WORLD-1 and RESEARCH-1). The
+globe is where Last30Days-style worldwide information becomes
+clickable.
