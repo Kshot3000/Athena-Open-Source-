@@ -1,0 +1,68 @@
+/* OFFLINE-2: Maps. The bar, panels and buttons are pulse.css. */
+.streets {background:radial-gradient(ellipse 60% 60% at 50% 30%,#12395a,#071827 62%,#040a14)}
+.streets h2:focus {outline:none}
+.streets [hidden] {display:none!important}
+.streets-canvas {position:absolute;inset:0;overflow:hidden}
+.streets-canvas .maplibregl-canvas-container {position:absolute;inset:0;touch-action:none;cursor:grab}
+.streets-canvas .maplibregl-canvas-container:active {cursor:grabbing}
+.streets-canvas .maplibregl-canvas {position:absolute;left:0;top:0;outline-offset:-4px}
+.streets-canvas .maplibregl-control-container {display:none}
+.streets-canvas .maplibregl-marker {position:absolute;left:0;top:0;will-change:transform}
+.streets[data-stage=get] :is(.streets-canvas,.streets-moves,.streets-credit) {visibility:hidden}
+.streets .pulse-close {margin-left:auto}
+.streets[data-stage=map]::before {content:"";position:absolute;inset:0 0 auto;height:130px;z-index:1;pointer-events:none;background:linear-gradient(#040a14e6,#040a14a6 45%,#040a1400)}
+.streets .pulse-form input,.streets .pulse-bar>button {background-color:#071829f2}
+.streets-status {position:absolute;left:50%;top:78px;transform:translateX(-50%);z-index:2;margin:0;max-width:min(560px,86vw);padding:8px 18px;border-radius:14px;background:#071321d6;font-size:14px;line-height:1.5;text-align:center;color:#dce8f0;font-variant-numeric:tabular-nums}
+.streets-status:empty {display:none}
+.streets-status[data-tone=error] {color:#ffd7a0}
+.streets-get {position:absolute;inset:112px 0 0;overflow-y:auto;display:grid;align-content:center;justify-items:center;gap:18px;padding:12px 18px 12vh;text-align:center}
+.streets:not([data-stage=get]) .streets-get {display:none}
+.streets-get h3 {margin:0;font:500 clamp(24px,3.4vw,40px)/1.2 "Cinzel",Georgia,serif;color:#f6e8c8;text-wrap:balance}
+.streets-get p {margin:0;max-width:54ch;font-size:16px;line-height:1.6;color:#cfe0ea;text-wrap:pretty}
+.streets-get .streets-note {font-size:13px;color:#a9c0cf}
+.streets-get .pulse-form {order:0;flex:none;width:min(480px,100%);margin:0}
+.streets-get progress {width:min(420px,80vw);height:8px;accent-color:#e9cd8d}
+.streets-sizes {display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.streets .streets-sizes button {min-width:140px;padding:10px 16px;border-radius:14px}
+.streets-sizes :is(strong,small) {display:block}
+.streets-sizes small {margin-top:2px;font-size:13px;font-weight:400;color:#a9c0cf}
+.streets .streets-sizes [aria-pressed=true] {border-color:#f0d9a6;background:#f0d9a61f}
+.streets .streets-gold {min-width:210px;min-height:52px;font-size:17px;background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.streets button:disabled {opacity:.45}
+.streets .pulse-side {max-height:calc(100dvh - 130px);width:300px;z-index:1}
+.streets-head {display:flex;align-items:center;justify-content:space-between;padding:10px 12px 4px 18px;min-height:44px}
+.streets-head h3 {margin:0;font-size:14px;font-weight:600;color:#f3e3c0}
+.streets .streets-head button {padding:6px 12px;font-size:13px;min-height:36px}
+.streets .pulse-story {padding-left:14px}.streets .pulse-story::before {content:none}
+.streets .pulse-story[data-mark] {padding-left:46px}
+.streets .pulse-story[data-mark]::before {content:attr(data-mark);left:10px;top:11px;width:26px;height:26px;border-radius:50%;background:#0e2438;border:1px solid #f0d9a6;color:#f6e8c8;display:grid;place-items:center;font-size:13px}
+.streets .map-gone {margin:0 0 8px 14px;min-height:32px;padding:4px 12px;font-size:13px;font-weight:400}
+.streets-card {left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(420px,calc(100vw - 28px));padding:16px 20px;z-index:1}
+.streets-card h3 {margin:0;font:500 22px/1.25 "Cinzel",Georgia,serif;color:#f6e8c8;overflow-wrap:anywhere}
+.streets-card p {margin:4px 0 0;font-size:14px;color:#cfe0ea}.streets-card small {font-size:13px;color:#a9c0cf;font-variant-numeric:tabular-nums}
+.streets-card .pulse-tools {margin-top:12px}
+.streets-moves {position:absolute;right:18px;bottom:max(46px,env(safe-area-inset-bottom));display:grid;gap:8px;z-index:1}
+.streets .streets-moves button {width:44px;padding:0;font-size:22px;font-weight:400;display:grid;place-items:center;background:#0b1f31e6}
+.streets-moves svg {width:24px;height:24px}
+.streets-moves [data-map=north] svg {transform:rotate(var(--turn,0deg))}
+.streets-credit {position:absolute;right:18px;bottom:12px;margin:0;font-size:12px;color:#c3d5e0;text-shadow:0 0 4px #020812,0 0 8px #020812;pointer-events:none}
+.map-pin {width:34px;height:44px;cursor:pointer;display:grid;justify-items:center;filter:drop-shadow(0 0 7px #62e5ffa6)}
+.map-pin::before {content:"";grid-area:1/1;width:32px;height:32px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);margin-top:3px;background:#0e2f47;border:2px solid #9fe9ff}
+.map-pin span {grid-area:1/1;margin-top:11px;font-size:14px;line-height:16px;font-weight:700;color:#fff;z-index:1}
+.map-pin[data-on] {z-index:3;filter:drop-shadow(0 0 12px #f0d9a6)}
+.map-pin[data-on]::before {background:linear-gradient(135deg,#f6e3b4,#c5a66b);border-color:#fff3d6}.map-pin[data-on] span {color:#101a26}
+.streets [data-map=browse] {display:none}
+@media (max-width:860px) {
+ .streets .pulse-bar {display:grid;grid-template-columns:1fr auto auto auto;gap:10px}
+ .streets .pulse-bar .pulse-form {grid-column:1/-1;grid-row:2;width:100%;max-width:none}
+ .streets .pulse-bar>button:not(.pulse-close) {padding:8px 12px;font-size:13px}
+ .streets:not([data-stage=get]) [data-map=browse] {display:block}
+ .streets .pulse-side {display:none;left:14px;right:14px;top:132px;width:auto;max-height:calc(100dvh - 160px);z-index:3}
+ .streets[data-browse] .pulse-side {display:flex}
+ .streets[data-stage=map]::before {height:190px}
+ .streets[data-stage=get] .pulse-close {grid-column:4}
+ .streets-status {top:132px;width:max-content}.streets[data-stage=get] .streets-status {top:78px}
+ .streets:has(.streets-card:not([hidden])) .streets-moves {bottom:230px}
+ .streets-card {bottom:max(34px,env(safe-area-inset-bottom))}
+ .streets .streets-sizes button {min-width:0;flex:1 1 96px;padding:10px 8px}
+}

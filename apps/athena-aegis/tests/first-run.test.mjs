@@ -45,3 +45,14 @@ test("a short drive is caught before the download, as the native side does", () 
   assert.equal(spaceShort(null, 3e9), 0);
   assert.equal(spaceShort({ free: 0 }, 0), 0);
 });
+
+test("a phone hears about its one brain, and nothing about graphics cards", () => {
+  const phone = (memory, id) => advise(readPc({ memory_bytes: Math.round(memory * GIB), free_bytes: 90e9, cards: null }), packs().filter(p => p.kind !== "model" || p.id === id), "phone");
+  const standard = phone(11.2, "qwen3.5-4b");
+  assert.deepEqual(standard.facts, [["Memory (RAM)", "12 GB"], ["Free space", "90.0 GB"]]);
+  assert.match(standard.words, /thinks on this phone/); assert.equal(standard.bigger, null);
+  assert.match(phone(5.5, "qwen3.5-4b").words, /little memory.*Lite app/);
+  assert.match(phone(5.5, "qwen3.5-0.8b").words, /gets more facts wrong\.$/);
+  assert.match(phone(11.2, "qwen3.5-0.8b").words, /standard app, which answers better/);
+  assert.match(advise(null, packs().filter(p => p.id === "qwen3.5-4b"), "phone").words, /thinks on this phone/);
+});

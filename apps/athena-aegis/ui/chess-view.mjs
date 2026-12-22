@@ -4,6 +4,7 @@
  */
 import { PIECES, STORE_KEY, STRENGTHS, afterMine, bookMove, captured, ending, hintWords, moveWords, newGame, openingName, readMove, readSaved, strength, whoIsAhead } from "./chess-source.mjs";
 import { createChessScene } from "./chess-scene.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 export function createChess(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
@@ -23,7 +24,7 @@ export function createChess(root, host) {
     const id = ++asks, worker = helper; return new Promise((done, fail) => { const over = () => { worker.removeEventListener("message", heard); worker.removeEventListener("error", broke); }, heard = ({ data }) => { if (data.id !== id) return; over(); data.error ? fail(new Error(data.error)) : done(data.move); }, broke = () => { over(); if (helper === worker) helper = false; worker.terminate(); direct().then(done, fail); }; worker.addEventListener("message", heard); worker.addEventListener("error", broke); worker.postMessage({ id, ...options }); });
   }
 
-  function openScene() { pending ??= createChessScene(ui.canvas, { phone: host.phone, onSquare: tap }).then(made => { scene = made; panels(); lay(); wake(); }).catch(() => { root.dataset.scene = "off"; }); }
+  function openScene() { pending ??= takeBack(ui.canvas).then(() => createChessScene(ui.canvas, { phone: host.phone, onSquare: tap })).then(made => { scene = made; panels(); lay(); if (above) scene.look(true); wake(); }).catch(() => { root.dataset.scene = "off"; }); }
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel }); }
   function panels() { const wide = root.clientWidth > 760; scene?.setPanels(wide ? { left: 20, right: root.querySelector(".pulse-info").offsetWidth + 30, top: 84, bottom: 84 } : { left: 0, right: 0, top: 4, bottom: 4 }); }
   function lay() { scene?.sit(you); scene?.set(position(), captured(game)); lights(); }
@@ -83,5 +84,6 @@ export function createChess(root, host) {
   addEventListener("resize", panels);
   /** Put the pieces back, before the kept game is deleted. */
   function forget() { stopThinking(); game = newGame(); lay(); render(); }
+  restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
   return Object.freeze({ open, close, tap, forget, get isOpen() { return root.open; }, get game() { return game; }, get scene() { return scene; }, get thinking() { return thinking; } });
 }

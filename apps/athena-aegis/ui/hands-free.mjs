@@ -40,7 +40,9 @@ export function withoutName(text) {
 
 const STOP = /^(?:(?:ok|okay|please|now|no) )*(?:stop|stop it|stop talking|stop speaking|stop listening|be quiet|quiet|hush|shush|shut up|enough|thats enough|thats all|never ?mind|cancel|cancel that|goodbye|bye)(?: (?:please|now|thanks|thank you|stop))*$/;
 /** True when the owner only wants her to stop. */
-export const isStop = text => STOP.test(words(text).join(" "));
+// LANG-1: the same in the languages of her menus.
+const STOP_ELSEWHERE = /^(?:(?:athena|por favor|s il vous plaît|bitte|per favore) )*(?:para|para ya|basta|silencio|cállate|detente|arrête|arrêtez|silence|tais toi|ça suffit|stopp|hör auf|genug|ruhe|ferma|fermati|silenzio|pare|chega|silêncio)(?: (?:athena|por favor|s il vous plaît|bitte|per favore))*$/u;
+export const isStop = text => STOP.test(words(text).join(" ")) || STOP_ELSEWHERE.test((String(text).toLowerCase().normalize("NFC").match(/\p{L}+/gu) ?? []).join(" "));
 
 const all = (said, list) => said.every(word => list.has(word));
 const list = text => new Set(text.split(" "));

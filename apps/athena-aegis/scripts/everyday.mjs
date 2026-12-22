@@ -3,6 +3,7 @@
 //   ATHENA_EVERYDAY_OUT=/tmp/body.json cargo test --lib everyday_request -- --ignored
 //   node scripts/everyday.mjs /tmp/body.json http://127.0.0.1:9911 out.jsonl [filter]
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import { notOnGlobe } from "../ui/view-tool.mjs";
 import { requests, routeOf } from "../tests/everyday/route.mjs";
 
 const [bodyFile, server, out, filter = ""] = process.argv.slice(2);
@@ -15,6 +16,9 @@ export function placeOf(call) {
   let args = {};
   try { args = JSON.parse(call.arguments); } catch { return "unreadable"; }
   if (call.name === "show_view") return VIEWS[args.view] ?? "unreadable";
+  // The app sends a planet asked of the globe to the view that holds it.
+  const elsewhere = call.name === "show_on_globe" && notOnGlobe(args.what ?? "");
+  if (elsewhere) return VIEWS[elsewhere.view];
   return { show_on_globe: "world", get_weather: "now", web_fetch: "web" }[call.name] ?? call.name;
 }
 async function ask(text) {

@@ -158,6 +158,6 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick }) {
     start(options) { ({ motion, voice } = options); if (live) return; live = true; dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); },
     stop() { live = false; cancelAnimationFrame(frame); },
     get arrived() { return arrive >= 1; },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); clear(); renderer.dispose(); },
+    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); clear(); tag.remove(); renderer.dispose(); },
   });
 }

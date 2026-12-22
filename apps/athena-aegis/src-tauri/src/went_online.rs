@@ -173,6 +173,8 @@ pub fn forget_native(app: AppHandle) -> Result<(), String> {
         _ => Ok(()),
     };
     gone(std::fs::remove_file(crate::pc_journal(&app)?))?;
+    crate::calendar::forget(&app)?;
+    crate::mail::forget(&app)?;
     let cache = app.path().app_cache_dir().map_err(|_| "App cache folder unavailable".to_string())?;
     gone(std::fs::remove_dir_all(cache.join("world")))
 }

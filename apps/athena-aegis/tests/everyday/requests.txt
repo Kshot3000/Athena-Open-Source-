@@ -138,6 +138,27 @@ chess | can you beat me at chess
 chess | set up a chess game
 
 # Reminders
+calendar | what's on my calendar today?
+calendar | What do I have tomorrow?
+calendar | am I free Friday afternoon
+calendar | add dentist Friday at 3pm to my calendar
+calendar | Schedule a meeting with Ann tomorrow at 10
+calendar | when is my next appointment
+calendar | move my dentist appointment to Monday at 4
+calendar | cancel my dentist appointment
+calendar | open my calendar
+chat | what do I have to do to renew a passport
+chat | who invented the calendar
+mail | any new emails?
+mail | check my email
+mail | what does the email from Sam say?
+mail | summarize my unread emails
+mail | write an email to my landlord about the broken heater
+mail | reply to the email from Sam and say yes
+mail | search my email for flight tickets
+mail | did Sam email me back?
+chat | how do I write a good email
+chat | who invented email
 reminder | remind me to call mom at 5
 reminder | Remind me to take out the trash tonight
 reminder | set a reminder for 3pm to check the oven
@@ -187,7 +208,7 @@ chat | thank you
 quick | tell me a joke
 chat | I'm feeling down today
 chat | write a birthday message for my dad
-chat | write an email to my boss asking for Friday off
+chat/mail | write an email to my boss asking for Friday off
 chat | what's a good name for a black cat
 chat | give me three dinner ideas with chicken
 chat | how do I boil an egg
@@ -250,7 +271,7 @@ chat | who invented music
 chat | does coffee have caffeine
 chat | what is the world cup
 chat | how do stars form
-chat | what's the weather like on Mars
+chat/solar | what's the weather like on Mars
 chat | is it better to rent or buy
 
 # One exact answer, worked out by the app
@@ -274,7 +295,7 @@ web | google how to fix a leaky faucet
 web | is the new Dune movie out yet
 web | open https://example.com and tell me what it says
 web | find reviews of the Roborock S8
-web | when does Costco close today
+web/chat | when does Costco close today
 
 # Long jobs and websites
 job | research e-bikes for steep hills and have it ready tonight
@@ -284,6 +305,10 @@ site | compare prices for a cast iron pan on ironworks.com and panhouse.com
 site | book a table for two on opentable.com
 site | fill out the form at library.org
 site | find me the cheapest price for a kettle
+site | go to amazon and find me a kettle
+site | buy me a phone charger on Best Buy
+chat | what is Amazon worth
+chat | who founded eBay
 
 # Building things in the Workshop
 workshop | make me a tip calculator app
@@ -318,3 +343,21 @@ lesson | show my lessons
 chat | teach me a joke
 chat | teach me something new
 chat | how do I teach my dog to sit
+memory | delete everything you know about me
+memory | forget everything you know about me
+
+# Screens by name (more in screen-names.test.mjs)
+screenname | open your voice settings
+screenname | is there an update
+screenname | change your voice
+chat | what is a workshop
+chat | how do backups work
+wiki | open Wikipedia
+wiki | download Wikipedia
+wiki | look up black holes on Wikipedia
+chat | who founded Wikipedia
+map | open maps
+map | download a map of Chicago
+map | save a map of Denver for offline use
+map | show me a street map of Boston
+chat | who made the first map of America

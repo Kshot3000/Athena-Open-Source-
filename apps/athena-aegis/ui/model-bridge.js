@@ -7,6 +7,7 @@
  * restricted to the edition's approved local Qwen runtime.
  */
 
+import { replyLanguage } from "./language.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { executeModelAction } from "./model-manage.mjs";
 import { isReasoningLevel, MAX_OUTPUT_TOKENS } from "./reasoning.mjs";
@@ -160,11 +161,11 @@ export const RUNTIME_CONTEXT_TOKENS = 4096;
 // history instead. The source-parity test fails on any base or phone
 // prompt that outgrows this reserve, so prompt growth still forces an
 // explicit budget review.
-// RELIABLE-1 review: 416 -> 608. The lines that keep a 4B model short,
+// RELIABLE-1 review: 416 -> 640. The lines that keep a 4B model short,
 // complete on a how-to and honest about what it has saved bring the base
-// prompt to 563 (about 593 on a phone). History gives up 192 est tokens at
+// prompt to about 590 (about 620 on a phone). History gives up 224 est tokens at
 // the 4,096 base, and shorter answers fill it more slowly.
-export const SYSTEM_PROMPT_RESERVE_TOKENS = 608;
+export const SYSTEM_PROMPT_RESERVE_TOKENS = 640;
 // ATHENA-ALIVE-1: room for the continuity block persona.rs appends to
 // the system prompt (owner memory notes, at most 900 bytes, plus the
 // local-time line and the framing sentence).
@@ -520,9 +521,12 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false, said = "" } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity, long ? MAX_LONG_BYTES : undefined);
   screenRequest(request);
+  // LANG-1: `said` is what the owner wrote. Prompts the app makes leave it out.
+  const language = replyLanguage(said);
+  if (language) request.language = language;
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
   if (tools && views) request.views = true;
@@ -613,6 +617,12 @@ export const addonFetch = url => nativeCall("addon_fetch", { url });
 /** HOME-1: the smart home (src-tauri/src/home.rs). */
 export const homeCall = (command, args = {}) => ["status", "link", "unlink", "things", "do"].includes(command)
   ? nativeCall(`home_${command}`, args) : Promise.reject(new Error("Unknown home command."));
+/** CALENDAR-1: the linked calendars (src-tauri/src/calendar.rs). */
+export const calendarCall = (command, args = {}) => ["links", "link", "unlink", "events", "save", "remove"].includes(command)
+  ? nativeCall(`calendar_${command}`, args) : Promise.reject(new Error("Unknown calendar command."));
+/** MAIL-1: the owner's email (src-tauri/src/mail.rs). */
+export const mailCall = (command, args = {}) => ["accounts", "link", "unlink", "list", "read", "mark", "send"].includes(command)
+  ? nativeCall(`mail_${command}`, args) : Promise.reject(new Error("Unknown mail command."));
 /** CONNECT-1: one command of the connections (src-tauri/src/mcp.rs). */
 export const connectionCall = (command, args = {}) => ["list", "add", "remove", "tools", "call", "sign_in", "sign_out", "stop"].includes(command)
   ? nativeCall(`connection_${command}`, args) : Promise.reject(new Error("Unknown connection command."));

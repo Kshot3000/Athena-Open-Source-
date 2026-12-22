@@ -27,7 +27,8 @@ pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha
 #[derive(Deserialize)]
 pub struct Pack {
     pub id: String,
-    /// "model", "voice", "hearing", "meaning", "languages", "vision" or "pictures".
+    /// "model", "voice", "hearing", "meaning", "languages", "vision", "pictures" or
+    /// "encyclopedia".
     pub kind: String,
     pub title: String,
     /// The PC model this pack is, or belongs to (a vision file fits one model).
@@ -67,7 +68,7 @@ fn offered(pack: &Pack, phone_brain: Option<&str>) -> bool {
         None => !pack.phone_only,
         Some(brain) => match pack.kind.as_str() {
             "model" => pack.files.iter().any(|f| f.sha256 == brain),
-            "voice" | "hearing" | "meaning" | "languages" => true,
+            "voice" | "hearing" | "meaning" | "languages" | "encyclopedia" => true,
             // The phone app cannot see photos or paint yet.
             _ => false,
         },
@@ -358,7 +359,7 @@ async fn fetch(client: &reqwest::Client, folder: &Path, file: &PackFile, cancel:
 }
 
 /// Room for what is still to come, and some for the device to breathe.
-fn check_space(folder: &Path, needed: u64) -> Result<(), String> {
+pub(crate) fn check_space(folder: &Path, needed: u64) -> Result<(), String> {
     const SPARE: u64 = 1024 * 1024 * 1024;
     let Ok(free) = fs4::available_space(folder) else { return Ok(()) };
     if free >= needed + SPARE { return Ok(()); }
@@ -462,6 +463,7 @@ pub fn pack_pause(downloads: State<'_, Downloads>) {
 pub fn pack_remove(app: AppHandle, downloads: State<'_, Downloads>, id: String) -> Result<PackView, String> {
     let pack = find(&id)?;
     if downloads.active().as_deref() == Some(pack.id.as_str()) { return Err("Pause the download first.".into()); }
+    if pack.kind == "encyclopedia" { crate::encyclopedia_shelf::close(&app); }
     remove(&root(&app)?, pack)?;
     view(&app, pack, false)
 }
@@ -676,8 +678,8 @@ mod tests {
         use crate::phone_variant::PhoneVariant::{Lite, Standard};
         let ids = |brain| packs().iter().filter(|p| offered(p, brain)).map(|p| p.id.as_str()).collect::<Vec<_>>();
         assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b"));
-        assert_eq!(ids(Some(Standard.pin().model_sha256)), ["qwen3.5-4b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small"]);
-        assert_eq!(ids(Some(Lite.pin().model_sha256)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small"]);
+        assert_eq!(ids(Some(Standard.pin().model_sha256)), ["qwen3.5-4b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
+        assert_eq!(ids(Some(Lite.pin().model_sha256)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
         assert_eq!(find("qwen3.5-0.8b").unwrap().bytes(), Lite.pin().model_bytes);
     }
 
@@ -698,8 +700,8 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures"].contains(&p.folder.as_str()));
-            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "voice/languages", "meaning", "pictures", "wikipedia"].contains(&p.folder.as_str()));
+            assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()) || p.kind == "encyclopedia" && p.license == "CC BY-SA 3.0");
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
                 assert_eq!(url.scheme(), "https");
@@ -711,7 +713,7 @@ mod tests {
                 }
                 assert_eq!(url.host_str(), Some("huggingface.co"));
                 // A branch name could change under us; a commit cannot.
-                let revision = url.path_segments().unwrap().nth(3).unwrap().to_string();
+                let revision = url.path_segments().unwrap().nth(if p.kind == "encyclopedia" { 4 } else { 3 }).unwrap().to_string();
                 assert!(revision.len() == 40 && revision.chars().all(|c| c.is_ascii_hexdigit()), "{}", f.url);
             }
         }

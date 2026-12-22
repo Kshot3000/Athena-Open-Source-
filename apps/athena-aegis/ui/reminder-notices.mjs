@@ -31,7 +31,7 @@ export function noticeHint({ enabled = false, native = false, scheduled = null, 
   if (permission === "denied") return "On, but this device is blocking Athena's notifications, so reminders appear in the chat only until notifications are allowed for Athena.";
   if (permission === "unknown") return "On, but Athena could not confirm this device will show notifications, so a reminder may appear in the chat only.";
   const count = Number.isInteger(scheduled)
-    ? ` ${scheduled} ${scheduled === 1 ? "reminder is" : "reminders are"} waiting.`
+    ? ` ${scheduled} ${scheduled === 1 ? "notice is" : "notices are"} waiting.`
     : "";
   const reach = whenClosed
     ? "she sends a system notification, also when she is closed. If the device is off or asleep then, she tells you when you next open her."

@@ -18,15 +18,10 @@ owner's request to make it the most impressive screen there is):
   the living core before her. All of her is light: face, hair, crown, owl and
   gown. She looks at the tool she is using, the orb he points to or his
   pointer, she blinks, and her lips move only with the voice that is really
-  playing. Her face is the one in her painting, drawn four times finer
-  and turned to light (ATHENA-HOLOGRAM-3, owner 2026-12-22: "making her
-  original face look better and a hologram"; `ui/athena-head.mjs`,
-  `release/derive_athena_face.py`). Do not swap in another head: a sculpted one
-  was tried and rejected. The same face blinks, looks, speaks and has eight
-  expressions; toward its sides the skin thins to clear light with her stars
-  showing in it. Her face
-  fits what she is saying (`toneOf`), her gown moves, a veil of light hangs
-  behind her, and her hands open as she speaks or reach to the tool she is
+  playing. Her face is gathered from her own painting with the rest of her,
+  in one light. Two replacements were tried on 2026-12-22 and the owner
+  rejected both, so show him pictures before changing it. Her gown moves, a
+  veil of light hangs behind her, and her hands open as she speaks or reach to the tool she is
   using (`gestureOf`). Light rises from below her and rays from her crown swell with
   sound. No Greek-key rings. `ui/statue.mjs` gathers her stars from her own
   painting and a relief sculpted from it (`release/derive_athena_relief.py`);
@@ -40,6 +35,17 @@ owner's request to make it the most impressive screen there is):
   and it is lit by the core. Without WebGL 2 the glass orbs stand in.
 - **Orbits are streams of light** (`drawOrbit` in `ui/olympus-sky.mjs`). Every
   orb leaves a glowing wake along its own ring.
+- **Smooth, and light on graphics memory** (SMOOTH-1). She takes roughly 60 MB
+  of graphics memory on a full HD PC screen (estimated from what is allocated,
+  not measured on a card). An open 3D view adds roughly 30 to 220 MB. Twenty
+  seconds after a view closes it gives that back (`restWhenClosed` in
+  `ui/rest.mjs`; every new 3D view must call it, `tests/rest.test.mjs` checks).
+  Under a full-screen view she is not drawn; behind an open panel she is drawn
+  30 times a second, and also after two minutes with nobody there.
+- **A new layer never waits for the driver** (SMOOTH-2). Hand its shaders over
+  with `kindle`, wait for them with `burning`, and give it back after a lost
+  graphics chip with `rekindle` (all in `ui/kindle.mjs`). When a model takes all
+  of the chip's memory her painting stands in, and she returns by herself.
 - When the app opens, the stars of the sky stream together and form her. With
   motion off she is simply there.
 - Her stars move with real sound: her voice travels out from her heart, the
