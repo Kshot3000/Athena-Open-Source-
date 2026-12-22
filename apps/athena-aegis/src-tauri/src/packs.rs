@@ -214,7 +214,9 @@ async fn fetch(client: &reqwest::Client, folder: &Path, file: &PackFile, cancel:
     let mut have = std::fs::metadata(&part).map_or(0, |m| m.len());
     if have > file.bytes { std::fs::remove_file(&part).map_err(disk)?; have = 0; }
     if have < file.bytes {
-        let mut request = client.get(&file.url);
+        let address = reqwest::Url::parse(&file.url).map_err(|_| Stop::Failed("The download list is damaged.".into()))?;
+        crate::went_online::leaving(&address).map_err(Stop::Failed)?;
+        let mut request = client.get(address);
         if have > 0 { request = request.header("Range", format!("bytes={have}-")); }
         let sent = tokio::select! {
             _ = cancel.cancelled() => return Err(Stop::Paused),

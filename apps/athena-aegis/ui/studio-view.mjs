@@ -19,6 +19,8 @@ export function createStudio(root, host) {
 
   const keep = () => { if (!saveWorks(works, host.storage())) say("This device would not keep your work. Save it as a file before closing.", "error"); };
   function say(text, kind = "") { status = text; ui.status.textContent = text; ui.status.dataset.tone = kind; }
+  /** Drop every work. False while she is writing one. */
+  function forget() { if (busy) return false; works = []; work = null; at = 0; if (root.open) render(); return true; }
   const pieces = () => work?.kind === "slides" ? work.pieces.length + 1 : work?.pieces.length ?? 0;
   const current = () => work && (work.kind === "slides" ? work.pieces[at - 1] : work.pieces[at]);
 
@@ -330,5 +332,5 @@ export function createStudio(root, host) {
     if (by && !(e.key === " " && e.target.localName === "button")) { e.preventDefault(); showing ? step(by) : pick(at + by); }
   });
   render();
-  return Object.freeze({ open, close, stop, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
+  return Object.freeze({ open, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
 }
