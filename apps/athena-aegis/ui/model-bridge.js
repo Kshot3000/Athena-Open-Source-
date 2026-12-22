@@ -528,6 +528,10 @@ export async function unshareFolders() { return sharedList(await nativeCall("uns
 export function researchFeed(source, topic) {
   return nativeCall("research_feed", { source, topic });
 }
+/** LIVE-NOW-1: one approved lookup and one short word; no URL ever crosses. */
+export function nowFeed(kind, query, latitude, longitude) {
+  return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
+}
 export function agentInvoke(command, args) {
   if (!["tool_list_folder", "tool_read_file", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
     return Promise.reject(new Error("Not an agent tool"));

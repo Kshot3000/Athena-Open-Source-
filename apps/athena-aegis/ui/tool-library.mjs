@@ -6,6 +6,11 @@
 import { availabilityNote } from "./bundle-manifest.mjs";
 export const READY_TOOLS = Object.freeze([
   {
+    "name": "Right now",
+    "description": "Live weather, scores, stocks, crypto, politics and war news",
+    "target": "nav-now"
+  },
+  {
     "name": "World",
     "description": "See live events on the globe and hear a briefing",
     "target": "nav-world"
