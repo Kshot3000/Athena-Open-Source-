@@ -8,7 +8,7 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   SIZES, geometryVerdict, missingLayoutFiles, parseArgs,
-  referencedLocalFiles, resolveBrowser, summarize,
+  referencedLocalFiles, resolveBrowser, splitPathList, summarize,
 } from "../scripts/check-launch-ui-cdp.mjs";
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "..", "scripts", "check-launch-ui-cdp.mjs");
@@ -61,14 +61,35 @@ test("P4-10 explicit missing browser is never silently replaced", () => {
   assert.equal(found.path, null);
   assert.match(found.reason, /browser-missing: \/nope\/chrome/);
   assert.equal(resolveBrowser({ env: { CHROMIUM_PATH: "/opt/chrome" }, exists: () => true }).path, "/opt/chrome");
-  assert.equal(resolveBrowser({ env: { PATH: "/usr/bin" }, exists: p => p === "/usr/bin/chromium" }).source, "PATH");
+  // join() uses "\" on Windows; compare separator-normalized paths.
+  const norm = p => p.replace(/\\/g, "/");
+  assert.equal(resolveBrowser({ env: { PATH: "/usr/bin" }, exists: p => norm(p) === "/usr/bin/chromium" }).source, "PATH");
   const cache = resolveBrowser({
     env: { PATH: "" }, home: "/home/x",
-    exists: p => p.endsWith("chrome-headless-shell-linux64/chrome-headless-shell"),
+    exists: p => norm(p).endsWith("chrome-headless-shell-linux64/chrome-headless-shell"),
     list: () => ["linux-1"],
   });
   assert.equal(cache.source, "puppeteer-cache");
   assert.equal(resolveBrowser({ env: { PATH: "" }, exists: () => false, list: () => { throw new Error("none"); } }).path, null);
+});
+
+test("P4-10 Windows-shaped PATH keeps drive-letter entries intact", () => {
+  // Regression: splitting PATH on /[:;]/ turned "C:\\Windows;C:\\Tools"
+  // into ["C", "\\Windows", "C", "\\Tools"], so a browser at
+  // "C:\\Tools\\chrome" could never be found on a real Windows machine.
+  // The test must pass on POSIX CI too, so the splitter cannot rely on
+  // path.delimiter alone (":" on Linux).
+  assert.deepEqual(splitPathList("C:\\Windows;C:\\Tools"), ["C:\\Windows", "C:\\Tools"]);
+  assert.deepEqual(splitPathList("C:/Windows;C:/Tools"), ["C:/Windows", "C:/Tools"]);
+  assert.deepEqual(splitPathList("/usr/bin:/bin"), ["/usr/bin", "/bin"]);
+  assert.deepEqual(splitPathList(""), []);
+  assert.deepEqual(splitPathList(undefined), []);
+  const norm = p => p.replace(/\\/g, "/");
+  const found = resolveBrowser({
+    env: { PATH: "C:\\Windows;C:\\Tools" },
+    exists: p => norm(p) === "C:/Tools/chrome",
+  });
+  assert.deepEqual({ path: norm(found.path), source: found.source }, { path: "C:/Tools/chrome", source: "PATH" });
 });
 
 test("P4-10 layout check names missing referenced files, skips externals", () => {

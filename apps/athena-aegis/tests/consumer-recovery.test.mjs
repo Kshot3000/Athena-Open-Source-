@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-const src=readFileSync(new URL('../ui/app.js',import.meta.url),'utf8');
+// app.js is CRLF on Windows checkouts; normalize so the LF-only slice
+// markers below (e.g. the visibilitychange handler) match on every platform.
+const src=readFileSync(new URL('../ui/app.js',import.meta.url),'utf8').replace(/\r\n/g, '\n');
 function harness(){
   const thread={}, state={pendingSend:{thread,draft:'hello'},model:{state:'starting'},lastStatusAt:Date.now()};
   let resume, sent=0, timer;
