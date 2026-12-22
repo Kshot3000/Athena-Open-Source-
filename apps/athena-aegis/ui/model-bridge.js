@@ -11,6 +11,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { executeModelAction } from "./model-manage.mjs";
 import { isReasoningLevel, MAX_OUTPUT_TOKENS } from "./reasoning.mjs";
 import { MEMORY_LIMITS, looksSecret } from "./athena-memory.mjs";
+import { EARLIER_LIMITS } from "./earlier-chats.mjs";
 import { noticeOutcome } from "./reminder-notices.mjs";
 
 export const MODES = Object.freeze(["athena", "aegis"]);
@@ -248,6 +249,16 @@ function validateContinuity(continuity) {
       throw new Error("Athena's memory notes are malformed");
     }
     if (notes.length) out.memory = [...notes];
+  }
+  if (continuity.earlier !== undefined) {
+    // ATHENA-MEANING-1: re-validated natively (src-tauri/src/persona.rs).
+    const earlier = continuity.earlier;
+    if (!Array.isArray(earlier) || earlier.length > EARLIER_LIMITS.prompt
+        || earlier.some(e => typeof e?.text !== "string" || !e.text.trim() || e.text.length > EARLIER_LIMITS.chars
+          || !/^\d{1,2} [A-Z][a-z]{2,8} \d{4}$/.test(e.date))) {
+      throw new Error("What Athena recalled from earlier chats is malformed");
+    }
+    if (earlier.length) out.earlier = earlier.map(({ date, text }) => ({ date, text }));
   }
   if (continuity.moment !== undefined) {
     if (typeof continuity.moment !== "string" || !/^[A-Za-z0-9 ,:()-]{1,64}$/.test(continuity.moment)) {
@@ -589,6 +600,11 @@ export function nowFeed(kind, query, latitude, longitude) {
 /** The website window (SITE-USE-1): open, look, one act, show, close. */
 export const siteCall = (command, args = {}) => ["open", "look", "act", "show", "close"].includes(command)
   ? nativeCall(`site_${command}`, args) : Promise.reject(new Error("Not a website step"));
+/** PRIVACY-1: the native list of what went online, and the off switch. */
+export const onlineVisits = () => nativeCall("online_visits");
+export const clearOnlineVisits = () => nativeCall("online_clear");
+export const stayOffline = offline => nativeCall("stay_offline", { offline });
+export const forgetNative = () => nativeCall("forget_native");
 export function agentInvoke(command, args) {
   if (!["tool_list_folder", "tool_read_file", "tool_read_document", "tool_search_files", "tool_read_recording", "tool_file_write", "tool_web_fetch", "tool_get_weather",
     "tool_find_files", "pc_plan_tidy", "pc_plan_undo", "pc_plan_open", "pc_move", "pc_open"].includes(command))

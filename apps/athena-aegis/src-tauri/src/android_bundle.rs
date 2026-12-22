@@ -125,6 +125,14 @@ pub fn prepare_hearing() -> Result<PathBuf, String> {
     extract_pinned(private_dir()?.join("voice/hearing"), "assets/athena-hearing/", &files)
 }
 
+/// ATHENA-MEANING-1: the recall by meaning files, pinned in
+/// meaning/model.json. An APK packed without them reports that plainly.
+pub fn prepare_meaning() -> Result<PathBuf, String> {
+    let files: Vec<_> = super::meaning::files().iter()
+        .map(|f| (f.name.as_str(), f.bytes, f.sha256.as_str())).collect();
+    extract_pinned(private_dir()?.join("meaning"), "assets/athena-meaning/", &files)
+}
+
 /// Copy pinned APK assets into private storage, verifying every file
 /// against its size and SHA-256. Idempotent: when all are already present
 /// at their pinned sizes this is a metadata check only.

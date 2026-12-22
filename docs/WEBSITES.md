@@ -29,6 +29,10 @@ her words.
 location, and no access to Athena's own commands. It has its own cookies. You
 can sign in there, and "Forget sign-ins and cookies" clears it.
 
+**Privacy.** Every page the window opens is listed on the Privacy page, and none
+opens while she is set to stay offline. "Forget sign-ins and cookies" and
+"Delete everything" both clear the window's own cookies.
+
 **Limits.** PC only. 4 sites and 30 steps a site. A page script can read or
 fake what happens inside its own page, so treat a site you do not trust as you
 would in any browser. Some sites refuse automated clicks.

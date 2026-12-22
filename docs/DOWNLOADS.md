@@ -9,11 +9,12 @@ an app update never downloads them again.
 | Qwen3.5 4B, the everyday brain | 2.7 GB | `models/` |
 | Athena's voice (Kokoro) | 366 MB | `voice/kokoro/` |
 | Hearing (Whisper base.en) | 161 MB | `voice/hearing/` |
+| Remembering by meaning (all-MiniLM-L6-v2) | 91 MB | `meaning/` |
 | Seeing photos, with Qwen3.5 4B | 672 MB | `models/` |
 | Qwen3.8 27B | 16.6 GB | `models/` |
 | Qwen4 35B-A3B, two files | 35.2 GB | `models/` |
 
-The first three are what a new installation needs. The folder on Windows is
+The first four are what a new installation needs. The folder on Windows is
 `%LOCALAPPDATA%\com.kshot.athenaaegissystems`.
 
 ## Rules

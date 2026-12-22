@@ -11,7 +11,8 @@ use serde::Deserialize;
 use serde_json::{json, Value};
 use tauri::{webview::{NewWindowResponse, PermissionResponse}, AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
-pub const LABEL: &str = "site";
+pub const PROFILE: &str = "site-window";
+const LABEL: &str = "site";
 const PAGE_SCRIPT: &str = include_str!("site_page.js");
 static OPENING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -70,9 +71,16 @@ async fn run(app: &AppHandle, command: Value) -> Result<Value, String> {
     if value.is_object() { Ok(value) } else { Err("The page is still loading.".into()) }
 }
 
+/// Every page the window goes to is on the Privacy page's list, and none is
+/// opened while she is offline (PRIVACY-1).
+fn may_go(url: &Url) -> bool {
+    may_visit(url) && (url.scheme() != "https" || crate::went_online::leaving(url).is_ok())
+}
+
 #[tauri::command]
 pub async fn site_open(app: AppHandle, window: WebviewWindow, url: String) -> Result<(), String> {
     only_main(&window)?;
+    crate::went_online::allowed()?;
     let planned = crate::tool_runner::screen_fetch_url(&url)?.to_owned();
     let (url, ..) = tokio::task::spawn_blocking(move || crate::tool_runner::plan_fetch(&planned))
         .await.map_err(|_| "The page could not be opened.".to_string())??;
@@ -83,12 +91,12 @@ pub async fn site_open(app: AppHandle, window: WebviewWindow, url: String) -> Re
         open.navigate(url).map_err(|error| error.to_string())?;
         return open.show().map_err(|error| error.to_string());
     }
-    let (follow, profile) = (app.clone(), app.path().app_local_data_dir().map_err(|error| error.to_string())?.join("site-window"));
+    let (follow, profile) = (app.clone(), app.path().app_local_data_dir().map_err(|error| error.to_string())?.join(PROFILE));
     WebviewWindowBuilder::new(&app, LABEL, WebviewUrl::External(url))
         .title("Athena is using this website")
         .inner_size(1120.0, 820.0)
         .data_directory(profile)
-        .on_navigation(may_visit)
+        .on_navigation(may_go)
         // A page that asks for a new window gets this one.
         .on_new_window(move |url, _| {
             if may_visit(&url) { if let Ok(open) = site(&follow) { let _ = open.navigate(url); } }
@@ -128,7 +136,14 @@ pub fn site_show(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
 #[tauri::command]
 pub async fn site_close(app: AppHandle, window: WebviewWindow, forget: bool) -> Result<(), String> {
     only_main(&window)?;
-    let Ok(open) = site(&app) else { return if forget { Err("Open a website first, then clear it.".into()) } else { Ok(()) } };
+    let Ok(open) = site(&app) else {
+        let profile = app.path().app_local_data_dir().map_err(|error| error.to_string())?.join(PROFILE);
+        if !forget { return Ok(()); }
+        return match std::fs::remove_dir_all(profile) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err("Its cookies are still in use. Close Athena, open her again and try once more.".into()),
+            _ => Ok(()),
+        };
+    };
     if forget { open.clear_all_browsing_data().map_err(|error| error.to_string())?; }
     open.destroy().map_err(|error| error.to_string())
 }

@@ -51,13 +51,16 @@ mod pc_models;
 mod made_file;
 mod pc_open;
 mod packs;
+mod went_online;
 mod speech_lexicon;
+mod meaning;
 mod vision;
 mod speech_in;
 mod speech_out;
 mod reminder_notice;
 #[cfg(desktop)]
 mod site_window;
+mod memory_share;
 #[cfg(target_os = "windows")]
 mod obelisk_window;
 #[cfg(target_os = "windows")]
@@ -829,6 +832,9 @@ struct ChatRequest {
     // owner's local time of day. Both optional and re-validated natively.
     #[serde(default)]
     memory: Option<Vec<String>>,
+    // ATHENA-MEANING-1: what the owner said in earlier chats.
+    #[serde(default)]
+    earlier: Option<Vec<persona::Earlier>>,
     #[serde(default)]
     moment: Option<String>,
     // ATHENA-RECAP-1 (src/recap.rs): her recap of earlier turns that no
@@ -1393,7 +1399,7 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
     // re-validated) onto the trusted base BEFORE the agent block, so
     // every check below still applies to the whole request unchanged.
     let base = persona::compose_system_prompt(
-        &trusted_prompt(&request.mode)?, request.memory.as_deref(), request.moment.as_deref(),
+        &trusted_prompt(&request.mode)?, request.memory.as_deref(), request.earlier.as_deref(), request.moment.as_deref(),
         request.recap.as_deref())?;
     let reasoning = reasoning_controls(request.reasoning.as_deref())?;
     // PHOTO-SEE-1: words in a photo must never be able to steer a tool, so a
@@ -2249,7 +2255,7 @@ fn prepare_quick(request: &ChatRequest) -> Result<Vec<Value>, String> {
     }
     let (mut messages, _, _) = prepare_chat(request, &[], &[], LOCAL_CONTEXT_TOKENS)?;
     messages[0]["content"] = json!(persona::compose_system_prompt(
-        quick_lane::QUICK_PROMPT, request.memory.as_deref(), request.moment.as_deref(), None)?);
+        quick_lane::QUICK_PROMPT, request.memory.as_deref(), None, request.moment.as_deref(), None)?);
     Ok(messages)
 }
 
@@ -2579,6 +2585,10 @@ pub fn run() {
         .manage(reminder_notice::NoticeSchedule::default())
         .manage(packs::Downloads::default())
         .setup(|app| {
+            // PRIVACY-1: the off switch is read before anything can be sent.
+            if let Ok(config) = app.path().app_config_dir() { went_online::open(config); }
+            // MEMORY-SHARE-1: opens nothing until the owner connects a device.
+            memory_share::manage(app.handle());
             // Production Windows builds alone can check/install signed updates.
             // Development and Android builds stay offline from update servers.
             // APP-PC-MODELS-1: wake on the brain the owner chose last time.
@@ -2607,13 +2617,18 @@ pub fn run() {
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
+            went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
+            meaning::athena_meaning_status, meaning::athena_meaning,
             made_file::save_made_file,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
+            memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,
+            memory_share::memory_share_join, memory_share::memory_share_set_notes, memory_share::memory_share_now,
+            memory_share::memory_share_remove,
             reminder_notice::job_ready_notice,
             #[cfg(desktop)]
             site_window::site_open,

@@ -458,6 +458,30 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   includes them must also include the MIT license text and OpenAI's
   copyright notice.
 
+## all-MiniLM-L6-v2 and candle (recall by meaning, ATHENA-MEANING-1)
+
+- Model: all-MiniLM-L6-v2, by the sentence-transformers project
+  (https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+- License: Apache-2.0
+- Use: the exact files pinned in
+  `apps/athena-aegis/src-tauri/meaning/model.json`, unchanged. The files are
+  not in this repository. A package that includes them must also include the
+  Apache-2.0 license text.
+- Libraries: candle and tokenizers, by Hugging Face, compiled into the app.
+  candle is MIT or Apache-2.0; tokenizers is Apache-2.0.
+
+## Memory sharing (MEMORY-SHARE-1)
+
+Rust libraries compiled into the app, unmodified:
+
+- snow 0.10, https://github.com/mcginty/snow, Apache-2.0 or MIT: the Noise
+  protocol. No formal security audit.
+- pbkdf2 0.12, https://github.com/RustCrypto/password-hashes, MIT or
+  Apache-2.0.
+- if-addrs 0.13, https://github.com/messense/if-addrs, MIT or BSD-3-Clause.
+- getrandom 0.3, https://github.com/rust-random/getrandom, MIT or
+  Apache-2.0.
+
 ## llama.cpp and its libraries (Windows installer, INSTALL-1)
 
 The small Windows installer carries the official llama.cpp b13171 Vulkan build
