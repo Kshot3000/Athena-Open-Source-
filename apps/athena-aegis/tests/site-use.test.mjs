@@ -11,7 +11,7 @@ test("a request names a site and something to do there", () => {
     ["use https://trains.example.co.uk/times to find the last train home", undefined, ["https://trains.example.co.uk/times"]],
     ["open panhouse.example", "", ["https://panhouse.example/"]], ["/site renew my library card at library.org", undefined, ["https://library.org/"]],
   ]) { const got = parseSiteRequest(said); assert.equal(got?.action, "start", said); assert.deepEqual(got.sites, sites, said); if (task !== undefined) assert.equal(got.task, task); }
-  for (const said of ["What is example.com?", "email kim@example.com to book a table", "book a table", "compare apples and pears", "I use node.js at work", "find the file report.co in my folder", ""]) assert.equal(parseSiteRequest(said), null, said);
+  for (const said of ["What is example.com?", "email kim@example.com to book a table", "book a table", "compare apples and pears", "I use node.js at work", "find the file report.co in my folder", "open https://example.com and tell me what it says", ""]) assert.equal(parseSiteRequest(said), null, said);
   assert.deepEqual(["https://shop.example.co.uk/a", "https://www.example.com", "nope"].map(siteOf), ["example.co.uk", "example.com", ""]);
   for (const bad of ["ftp://a.com", "https://127.0.0.1/", "https://a:b@c.com", "localhost", "https://a.com:81/", "two words", "javascript:alert(1)"]) assert.equal(siteAddress(bad), "", bad);
   assert.match(taskProblem({ task: "log in", details: "password: hunter2222", sites: ["https://a.com/"] }), /Aegis/);
