@@ -69,7 +69,7 @@ async function run(label, options) {
   assert.match(await part("go").textContent(), /^Download 4\.\d GB and wake her$/);
   assert.equal(await page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false, "nothing downloads by itself");
   await dialog.locator("label", { hasText: "Glimmer" }).click();
-  assert.match(await part("go").textContent(), /^Download 2\d\.\d GB and wake her$/);
+  assert.match(await part("go").textContent(), /^Download 19\.\d GB and wake her$/);
   await dialog.locator("label", { hasText: "Glimmer" }).click();
   await fits();
   await shot("start");
