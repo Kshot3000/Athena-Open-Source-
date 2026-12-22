@@ -762,4 +762,26 @@ mod tests {
             fetch(&client().unwrap(), &dir.0, f, &CancellationToken::new(), |_, _| {}).await.unwrap();
         }
     }
+
+    /// What the Lite phone app downloads first, from the real addresses, with a
+    /// pause on the way: ATHENA_PHONE_SET=<empty folder>, 1.2 GB.
+    #[tokio::test]
+    async fn the_lite_phones_set_arrives_whole() {
+        let Some(root) = std::env::var_os("ATHENA_PHONE_SET").map(PathBuf::from) else { return };
+        let brain = crate::phone_variant::PhoneVariant::Lite.pin().model_sha256;
+        let set: Vec<_> = packs().iter().filter(|p| offered(p, Some(brain)) && (p.starter || p.phone_only)).collect();
+        assert_eq!(set.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm"]);
+        for pack in &set {
+            let half = CancellationToken::new();
+            let paused = download(&client().unwrap(), &root, pack, &half, |r| if r.bytes_done > pack.bytes() / 2 { half.cancel() }).await;
+            assert_eq!(paused, Err(Stop::Paused), "{}", pack.id);
+            let kept = bytes_done(&root, pack);
+            assert!(kept > pack.bytes() / 3 && !ready(&root, pack));
+            download(&client().unwrap(), &root, pack, &CancellationToken::new(), |_| {}).await.unwrap();
+            assert!(ready(&root, pack));
+            for f in &pack.files { crate::verify_file(&root.join(&pack.folder).join(&f.name), &f.sha256).unwrap(); }
+            println!("{}: paused at {kept} of {}, then whole", pack.id, pack.bytes());
+        }
+        assert!(model_with_hash(&root, brain).is_some());
+    }
 }
