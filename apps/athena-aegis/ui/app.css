@@ -144,7 +144,7 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .sidebar-link>span:first-child{flex:none}
 @media(min-width:821px) and (max-width:1500px){#find-conversations .shortcut{display:none}}
 .sidebar-link:hover,.thread:hover{color:#fff;background:#ffffff08}
-.sidebar-link.selected,.thread.selected{background:linear-gradient(105deg,#f3d489,#dfb95e);border-color:var(--gold);color:#231909;font-weight:700}
+.sidebar-link.selected,#nav-wake[aria-pressed=true],.thread.selected{background:linear-gradient(105deg,#f3d489,#dfb95e);border-color:var(--gold);color:#231909;font-weight:700}
 .reasoning-row{display:grid;gap:7px;padding:12px 13px 4px}
 .reasoning-row label{display:flex;align-items:center;gap:12px;color:#aabed0;font-size:13px}
 .reasoning-row label span{font-size:18px}

@@ -195,7 +195,7 @@ test("layers, native feeds and the page agree", () => {
 
 test("her microphone waits while she briefs, and speech steers World while it is open", () => {
   const app = read("../ui/app.js"), view = read("../ui/world-view.mjs");
-  assert.match(app, /const herTurn=.*\|\|world\.talking;/);
+  assert.match(app, /return state\.busy\|\|state\.pendingSend\|\|world\.talking\?byName:"turn";/);
   assert.match(app, /if\(world\.isOpen\)\{world\.hear\(plan\.text\)/);
   assert.ok(app.indexOf("world.hear(plan.text)") > app.indexOf('if(plan.action==="block")'), "only words Aegis passed");
   assert.match(view, /brief = 0; turn\(\);/);

@@ -283,10 +283,12 @@ async function coreStates(label, options, phone) {
   console.log(`${label}: heard ${seconds.toFixed(1)} s as "${words}"`);
   assert.equal(await page.evaluate(() => [...document.querySelectorAll("#messages .message-user .message-content")].at(-1).textContent.trim()), words);
   assert.equal(await page.evaluate(() => rig.openMics()), 0, "the microphone is closed while she thinks");
+  // The test microphone repeats its sound. From here it is only noise.
+  await page.evaluate(() => { rig.words = ""; });
   await page.evaluate(() => rig.release("reply"));
   await page.evaluate(() => rig.release("finish"));
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "speaking");
-  assert.equal(await page.evaluate(() => rig.openMics()), 0, "and while she speaks");
+  await page.waitForFunction(() => rig.openMics() === 1); // so the owner can cut in
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "listening", null, { timeout: 20000 });
   await page.click("#voice-in");
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "standby");

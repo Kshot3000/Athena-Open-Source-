@@ -54,7 +54,7 @@ fn missing_files(dir: &Path) -> Vec<&'static str> {
 
 /// The utterance as raw bytes, or as a JSON byte array where the platform's
 /// IPC cannot carry raw bytes (Android).
-fn body_bytes(body: &InvokeBody) -> Result<Vec<u8>, String> {
+pub fn body_bytes(body: &InvokeBody) -> Result<Vec<u8>, String> {
     match body {
         InvokeBody::Raw(bytes) => Ok(bytes.clone()),
         InvokeBody::Json(value) => serde_json::from_value(value.clone()).map_err(|_| "The recording was unreadable.".into()),
@@ -62,10 +62,15 @@ fn body_bytes(body: &InvokeBody) -> Result<Vec<u8>, String> {
 }
 
 fn samples(pcm: &[u8]) -> Result<Vec<f32>, String> {
+    pcm_samples(pcm, MIN_SAMPLES, MAX_SECONDS * SAMPLE_RATE)
+}
+
+/// 16-bit little-endian PCM within the given bounds, as the engines want it.
+pub fn pcm_samples(pcm: &[u8], min: usize, max: usize) -> Result<Vec<f32>, String> {
     if pcm.len() % 2 != 0 { return Err("The recording was unreadable.".into()); }
     let count = pcm.len() / 2;
-    if count < MIN_SAMPLES { return Err("That was too short to hear.".into()); }
-    if count > MAX_SECONDS * SAMPLE_RATE { return Err("That was too long to hear in one go.".into()); }
+    if count < min { return Err("That was too short to hear.".into()); }
+    if count > max { return Err("That was too long to hear in one go.".into()); }
     Ok(pcm.chunks_exact(2).map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32768.0).collect())
 }
 
@@ -86,6 +91,14 @@ fn spoken_words(text: &str) -> String {
     }
     if !out.chars().any(char::is_alphanumeric) { return String::new(); }
     out.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Whisper sometimes gets stuck on a short clip and writes one word over and
+/// over. True for the same word four times in a row.
+fn stuck(text: &str) -> bool {
+    let words: Vec<String> = text.split_whitespace()
+        .map(|word| word.chars().filter(|c| c.is_alphanumeric()).collect::<String>().to_lowercase()).collect();
+    words.windows(4).any(|run| run.iter().all(|word| !word.is_empty() && *word == run[0]))
 }
 
 #[cfg(feature = "neural-voice")]
@@ -120,6 +133,15 @@ mod engine {
         warm(dir)?;
         let guard = ENGINE.lock().map_err(|_| "Speech recognition stopped working. Restart Athena.")?;
         let engine = guard.as_ref().ok_or("Speech recognition is not loaded.")?;
+        let text = decode(engine, samples)?;
+        if !stuck(&text) { return Ok(text); }
+        // Half a second of silence first is enough to free it. If it is not,
+        // nothing is better than words nobody said.
+        let text = decode(engine, &[&[0.0; SAMPLE_RATE / 2], samples].concat())?;
+        Ok(if stuck(&text) { String::new() } else { text })
+    }
+
+    fn decode(engine: &OfflineRecognizer, samples: &[f32]) -> Result<String, String> {
         let stream = engine.create_stream();
         // The default of 6 tokens a second can cut off a fast talker.
         stream.set_option("max_tokens_per_second", "12");
@@ -178,6 +200,18 @@ pub async fn athena_hear(app: AppHandle, request: tauri::ipc::Request<'_>) -> Re
     }
 }
 
+/// Athena's own 24 kHz speech at the recognizers' 16 kHz. The average of each
+/// step is enough for speech.
+#[cfg(all(test, feature = "neural-voice"))]
+pub fn to_16k_for_test(wav: &[u8]) -> Vec<f32> {
+    let speech: Vec<f32> = wav[44..].chunks_exact(2).map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32768.0).collect();
+    (0..speech.len() * 2 / 3).map(|i| {
+        let at = i as f32 * 1.5;
+        let (low, share) = (at as usize, at.fract());
+        speech[low] * (1.0 - share) + speech.get(low + 1).copied().unwrap_or(0.0) * share
+    }).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,6 +249,12 @@ mod tests {
         assert_eq!(spoken_words(" (door)  Open my\nfiles. "), "Open my files.");
     }
 
+    #[test]
+    fn a_stuck_recognizer_is_noticed() {
+        assert!(stuck("Athena Athena, Athena athena Athena"));
+        for fine in ["", "No, no, no.", "Athena, stop.", "very very good, very very bad"] { assert!(!stuck(fine), "{fine}"); }
+    }
+
     /// Athena's own voice speaks and the recognizer writes it down. Runs
     /// only where both model folders are present (ATHENA_VOICE_DIR,
     /// ATHENA_HEARING_DIR).
@@ -225,13 +265,7 @@ mod tests {
         let hearing = PathBuf::from(hearing);
         assert!(missing_files(&hearing).is_empty());
         let wav = crate::speech_out::synthesize_for_test(Path::new(&voice), "What is the weather in Chicago tomorrow morning?").unwrap();
-        let speech: Vec<f32> = wav[44..].chunks_exact(2).map(|b| f32::from(i16::from_le_bytes([b[0], b[1]])) / 32768.0).collect();
-        // 24 kHz to 16 kHz: the average of each step is enough for speech.
-        let heard: Vec<f32> = (0..speech.len() * 2 / 3).map(|i| {
-            let at = i as f32 * 1.5;
-            let (low, share) = (at as usize, at.fract());
-            speech[low] * (1.0 - share) + speech.get(low + 1).copied().unwrap_or(0.0) * share
-        }).collect();
+        let heard = to_16k_for_test(&wav);
         let text = engine::transcribe(&hearing, &heard).unwrap();
         assert_eq!(text.to_lowercase().trim_end_matches(['?', '.']), "what is the weather in chicago tomorrow morning");
         assert_eq!(engine::transcribe(&hearing, &vec![0.0; SAMPLE_RATE * 2]).unwrap(), "", "silence has no words");
