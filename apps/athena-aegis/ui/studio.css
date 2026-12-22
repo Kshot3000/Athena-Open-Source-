@@ -75,12 +75,13 @@
 .studio .studio-themes button[aria-pressed=true] {outline:2px solid var(--energy);outline-offset:1px}
 .studio .pulse-foot {display:flex;justify-content:center;left:272px;right:320px}
 .studio .pulse-tools {flex-wrap:wrap;justify-content:center}
-.studio-welcome {position:absolute;inset:126px 60px 40px 272px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.studio-welcome {position:absolute;inset:126px 60px 40px 272px;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;text-align:center;gap:10px}
 .studio-welcome img {width:132px;height:132px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--olympian),0 0 44px #62e5ff50}
 .studio-welcome h3 {margin:12px 0 0;font:500 30px/1.2 "Cinzel",Georgia,serif;color:#f3e3c0}
 .studio-welcome p {margin:0;max-width:46ch;line-height:1.55;color:#c3d5e0}
 .studio-welcome .pulse-actions {justify-content:center;max-width:680px}
 .studio-welcome button {font-weight:400}
+@media (max-height:560px) {.studio-welcome img {display:none}}
 .studio [data-studio=browse] {display:none}
 .studio[data-show] :is(.pulse-bar,.pulse-side,.studio-status) {display:none}
 .studio[data-show] .studio-stage {inset:0 0 72px;background:#02060c}

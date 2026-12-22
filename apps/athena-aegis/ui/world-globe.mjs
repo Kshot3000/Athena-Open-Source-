@@ -456,6 +456,14 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       });
     },
     stopFlight() { camera.cancelFlight(); },
+    /** Turn or approach with the keyboard, slower when close to the ground. */
+    nudge(x, y, closer) {
+      const height = camera.positionCartographic.height, turn = Math.min(0.12, height / 60_000_000);
+      camera.cancelFlight(); touched = performance.now();
+      if (x) camera.rotateRight(-x * turn); if (y) camera.rotateUp(-y * turn);
+      if (closer > 0) camera.zoomIn(height * 0.25); else if (closer < 0 && height < FAR * 1.5) camera.zoomOut(height * 0.33);
+      draw();
+    },
     home(lon = 0) { held = false; camera.cancelFlight(); camera.setView({ destination: at(18, lon, FAR) }); draw(); },
     release() { held = false; },
     centre() {
