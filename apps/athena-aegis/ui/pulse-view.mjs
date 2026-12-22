@@ -1,0 +1,301 @@
+/**
+ * LAST30-APP-1: the "Last 30 days" view.
+ *
+ * Runs one search across the approved sources, shows what came back in
+ * the tunnel (pulse-scene.mjs) and in a plain list that always works,
+ * and lets Athena talk through it. Every word shown is counted from the
+ * results, quoted from a screened headline, or her model's own read,
+ * labelled as that. A source that fails is named with its reason.
+ */
+import { PULSE_SOURCES, WINDOW_DAYS, admitFeed, briefPrompt, dateText, engagementText, parseBrief, pulseSource, rankPulse, tourScript } from "./pulse-rank.mjs";
+import { screenInput } from "./aegis-screen.mjs";
+import { createPulseScene } from "./pulse-scene.mjs";
+
+/** Reading time for a caption nobody is speaking. */
+export const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
+
+/** Decide a search before anything leaves the device. */
+export function planPulse(topic, { permission, native }) {
+  const words = String(topic ?? "").trim().replace(/\s+/g, " ");
+  if (!words) return { ok: false, reason: "Name a topic to look up." };
+  if (words.length > 120) return { ok: false, reason: "Keep the topic under 120 characters." };
+  if (screenInput(words).length) return { ok: false, aegis: true, reason: "Aegis blocked this search. The topic was not sent anywhere." };
+  if (permission === "deny") return { ok: false, reason: "Web access is set to Deny in Tool permissions, so nothing was searched." };
+  if (!native) return { ok: false, reason: "This browser preview cannot search. Open the installed Athena app." };
+  return { ok: true, topic: words, ask: permission !== "allow" };
+}
+
+/** Collect every source at once. One that fails never hides the rest. */
+export async function collectPulse(topic, { feed, onUpdate = () => {}, stale = () => false }) {
+  const statuses = PULSE_SOURCES.map(source => ({ id: source.id, state: "searching", count: 0, reason: "" }));
+  const items = [];
+  let withheld = 0, today = "";
+  await Promise.all(statuses.map(async status => {
+    try {
+      const found = admitFeed(status.id, await feed(status.id, topic));
+      status.state = "done"; status.count = found.items.length;
+      items.push(...found.items); withheld += found.withheld;
+      if (found.to > today) today = found.to;
+    } catch (error) {
+      status.state = "failed";
+      status.reason = String(error?.message ?? error).slice(0, 200);
+    }
+    if (!stale()) onUpdate({ statuses, items, withheld, today });
+  }));
+  // Arrival order must not change the ranking.
+  const order = new Map(PULSE_SOURCES.map((source, index) => [source.id, index]));
+  items.sort((a, b) => order.get(a.source) - order.get(b.source));
+  return { statuses, items, withheld, today };
+}
+
+/** What stays in the conversation, so she can be asked about it later. */
+export function pulseSummary(topic, stories, statuses) {
+  const failed = statuses.filter(status => status.state === "failed").map(status => pulseSource(status.id).label);
+  const missing = failed.length ? ` No answer from ${failed.join(", ")}.` : "";
+  if (!stories.length)
+    return failed.length === statuses.length
+      ? `I could not search the last 30 days on ${topic}. None of the ${statuses.length} sources answered. Check the internet connection and try again.`
+      : `I found nothing public about ${topic} in the last 30 days.${missing}`;
+  const safe = text => text.replace(/([\\`*_[\]<>|~])/g, "\\$1");
+  const lines = stories.slice(0, 8).map((story, index) => {
+    const lead = story.items[0];
+    const facts = [pulseSource(lead.source).label, lead.live ? "live market" : dateText(lead.date), engagementText(lead)].filter(Boolean).join(", ");
+    return `${index + 1}. ${safe(lead.title)} (${facts})`;
+  });
+  const total = stories.reduce((n, story) => n + story.items.length, 0);
+  return `The last 30 days on ${topic}: ${total} public ${total === 1 ? "item" : "items"} in ${stories.length} ${stories.length === 1 ? "story" : "stories"}, strongest first. These are unverified headlines.\n\n${lines.join("\n")}${missing ? `\n\n${missing.trim()}` : ""}`;
+}
+
+export function createPulse(root, host) {
+  const $ = name => root.querySelector(`[data-pulse="${name}"]`);
+  const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const ui = Object.fromEntries(["canvas", "labels", "form", "topic", "go", "disclosure", "status", "sources", "list", "detail", "read", "days", "caption", "line", "tour", "whole", "close", "count"].map(name => [name, $(name)]));
+  let run = 0, tour = 0, scene = null, scenePending = null, stories = [], today = "", selected = null, topic = "", searching = false, touring = false, statuses = [], read = null, reading = false;
+
+  // On a narrow screen her read heads the list instead of floating.
+  const narrow = matchMedia("(max-width: 760px)");
+  const placeRead = () => narrow.matches ? ui.list.before(ui.read) : ui.detail.before(ui.read);
+  narrow.addEventListener("change", placeRead); placeRead();
+
+  const names = PULSE_SOURCES.map(source => source.label);
+  ui.disclosure.textContent = `Your topic is sent to ${names.slice(0, -1).join(", ")} and ${names.at(-1)}. No account, no key, nothing else about you.`;
+
+  function openScene() {
+    scenePending ??= createPulseScene(ui.canvas, {
+      labels: ui.labels, phone: host.phone,
+      onPick: entry => select(entry ? entry.story.id : null, { byOwner: true }),
+      onDay: paintDay,
+    }).then(made => { scene = made; if (today) scene.setWindow(today); scene.setStories(stories); wake(); return made; })
+      .catch(() => { root.dataset.scene = "off"; });
+  }
+  function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel }); }
+
+  function renderSources() {
+    ui.sources.replaceChildren(...PULSE_SOURCES.map(source => {
+      const status = statuses.find(s => s.id === source.id), chip = make("li", "pulse-source");
+      chip.style.setProperty("--source", source.color);
+      chip.dataset.state = status?.state ?? "idle";
+      const note = !status ? "" : status.state === "searching" ? "…" : status.state === "failed" ? "no answer" : String(status.count);
+      chip.append(make("span", "", source.label), make("small", "", note));
+      if (status?.reason) { chip.title = status.reason; chip.append(make("span", "sr-only", status.reason)); }
+      return chip;
+    }));
+  }
+  function renderList() {
+    ui.count.textContent = stories.length ? `${stories.length} ${stories.length === 1 ? "story" : "stories"}` : "";
+    ui.list.replaceChildren(...stories.map(story => {
+      const lead = story.items[0], row = make("li"), button = make("button", "pulse-story");
+      button.type = "button"; button.dataset.story = String(story.id);
+      button.setAttribute("aria-pressed", String(selected === story.id));
+      button.style.setProperty("--source", pulseSource(lead.source).color);
+      const facts = [pulseSource(lead.source).label, lead.live ? "Live" : dateText(lead.date), engagementText(lead)];
+      if (story.items.length > 1) facts.push(`${story.items.length} posts`);
+      button.append(make("strong", "", lead.title), make("small", "", facts.filter(Boolean).join(" · ")));
+      button.addEventListener("click", () => select(story.id, { byOwner: true }));
+      row.append(button);
+      return row;
+    }));
+  }
+  function renderDays() {
+    const perDay = new Array(WINDOW_DAYS).fill(0);
+    for (const story of stories) for (const item of story.items) if (!item.live) perDay[Math.min(WINDOW_DAYS - 1, item.age)]++;
+    const most = Math.max(1, ...perDay);
+    ui.days.replaceChildren(...(today ? perDay.map((n, age) => {
+      const day = new Date(Date.parse(`${today}T00:00:00Z`) - age * 86400000).toISOString().slice(0, 10);
+      const bar = make("button", "pulse-day"); bar.type = "button"; bar.dataset.age = String(age);
+      bar.style.setProperty("--n", (n / most).toFixed(3));
+      bar.setAttribute("aria-label", `${dateText(day, true)}, ${n} ${n === 1 ? "item" : "items"}`);
+      bar.title = `${dateText(day)} · ${n}`;
+      bar.addEventListener("click", () => { endTour(); select(null); scene?.goToDay(age); });
+      return bar;
+    }).reverse() : []));
+  }
+  function paintDay(age) {
+    for (const bar of ui.days.children) bar.toggleAttribute("data-here", Number(bar.dataset.age) === age);
+  }
+  function renderDetail() {
+    const story = stories.find(s => s.id === selected);
+    ui.detail.hidden = !story;
+    ui.read.hidden = !!story || !(read || reading);
+    ui.whole.hidden = !story;
+    if (!story) return;
+    const lead = story.items[0], actions = make("div", "pulse-actions");
+    const copy = make("button", "", "Copy link"), ask = make("button", "", "Ask Athena about this");
+    copy.type = ask.type = "button";
+    copy.addEventListener("click", () => host.copy(lead.url, copy));
+    ask.addEventListener("click", () => { close(); host.draft(`About "${lead.title}" (${pulseSource(lead.source).label}, ${lead.live ? "live market" : dateText(lead.date)}): `); });
+    actions.append(ask, copy);
+    const posts = make("ul", "pulse-posts");
+    for (const item of story.items) {
+      const row = make("li"); row.style.setProperty("--source", pulseSource(item.source).color);
+      row.append(make("small", "", [pulseSource(item.source).label, item.live ? "Live now" : dateText(item.date), engagementText(item)].filter(Boolean).join(" · ")));
+      if (item !== lead) row.append(make("p", "", item.title));
+      if (item.text) row.append(make("p", "pulse-text", item.text));
+      row.append(make("code", "", new URL(item.url).host));
+      posts.append(row);
+    }
+    ui.detail.replaceChildren(make("h3", "", story.title), posts, actions, make("p", "pulse-note", "Public post, not verified."));
+  }
+  function renderRead() {
+    ui.read.replaceChildren(make("h3", "", "Athena's read"));
+    if (reading && !read) ui.read.append(make("p", "pulse-note", "Reading the strongest posts on this device…"));
+    if (read) {
+      const body = make("p");
+      for (const part of read.parts) {
+        if (part.text) { body.append(part.text); continue; }
+        const cite = make("button", "pulse-cite", String(part.cite)); cite.type = "button";
+        cite.setAttribute("aria-label", `Go to story ${part.cite}`);
+        cite.addEventListener("click", () => select(part.cite, { byOwner: true }));
+        body.append(cite);
+      }
+      ui.read.append(body, make("p", "pulse-note", `Written by the model on this device from unverified posts.${read.cited ? "" : " It cited no source, so check the list."}${read.invented ? " A citation to a post that does not exist was removed." : ""}`));
+    }
+    ui.read.hidden = selected !== null || !(read || reading);
+  }
+  function renderBar() {
+    ui.go.disabled = searching;
+    ui.go.textContent = searching ? "Searching…" : "Search";
+    ui.tour.hidden = !stories.length || searching;
+    ui.tour.textContent = touring ? "Stop" : "Talk me through it";
+    root.dataset.state = searching ? "searching" : stories.length ? "ready" : "empty";
+  }
+  const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
+  const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; };
+
+  function select(id, { byOwner = false } = {}) {
+    if (byOwner) endTour();
+    selected = id;
+    for (const button of ui.list.querySelectorAll("button")) {
+      const on = Number(button.dataset.story) === id;
+      button.setAttribute("aria-pressed", String(on));
+      if (on) button.scrollIntoView({ block: "nearest" });
+    }
+    scene?.focus(id, { instant: !host.motion() });
+    renderDetail();
+  }
+
+  function endTour() {
+    if (!touring) return;
+    tour++; touring = false;
+    host.hush(); caption(""); renderBar();
+  }
+  /** She flies to each story and says what it is. Without her voice the
+   * same words are captions, held long enough to read. */
+  async function startTour({ aloud }) {
+    endTour();
+    const mine = ++tour, script = tourScript(topic, stories, statuses);
+    if (!script.length) return;
+    touring = true; renderBar();
+    let speaking = aloud;
+    for (const stop of script) {
+      if (mine !== tour) return;
+      select(stop.story);
+      caption(stop.text);
+      const spoken = speaking ? await host.speak(stop.text) : "silent";
+      if (mine !== tour) return;
+      if (spoken === "stopped") break;
+      if (spoken === "silent") { speaking = false; await host.wait(readingTime(stop.text)); }
+    }
+    if (mine !== tour) return;
+    touring = false; caption(""); select(null); renderBar();
+  }
+
+  async function writeRead(mine) {
+    if (!host.modelReady()) return;
+    reading = true; read = null; renderRead();
+    const answer = await host.ask(briefPrompt(topic, stories)).catch(() => null);
+    if (mine !== run) return;
+    reading = false;
+    if (answer) read = parseBrief(answer, stories);
+    renderRead();
+  }
+
+  async function search(raw, { aloud = host.autoSpeak(), done = () => {} } = {}) {
+    const plan = planPulse(raw, { permission: host.permission(), native: host.native() });
+    if (!plan.ok) { say(plan.reason, plan.aegis ? "aegis" : "error"); return; }
+    endTour(); host.stopAsking();
+    const mine = ++run;
+    topic = plan.topic; ui.topic.value = topic;
+    searching = true; stories = []; selected = null; read = null; reading = false;
+    statuses = PULSE_SOURCES.map(source => ({ id: source.id, state: "searching", count: 0, reason: "" }));
+    const paint = found => {
+      statuses = found.statuses;
+      if (found.today && found.today !== today) { today = found.today; scene?.setWindow(today); }
+      stories = today ? rankPulse(topic, found.items, today) : [];
+      scene?.setStories(stories);
+      renderSources(); renderList(); renderDays(); renderDetail(); renderRead(); renderBar();
+    };
+    paint({ statuses, items: [], today });
+    scene?.focus(null);
+    say(`Searching 8 public sources for ${topic}…`);
+    const found = await collectPulse(topic, { feed: host.feed, stale: () => mine !== run, onUpdate: paint });
+    if (mine !== run) return;
+    searching = false; paint(found);
+    const failed = statuses.filter(s => s.state === "failed").length;
+    done(pulseSummary(topic, stories, statuses));
+    if (!stories.length) {
+      say(failed === statuses.length ? "None of the sources answered. Check the internet connection, then search again." : `Nothing public matched ${topic} in the last 30 days. Try fewer or broader words.`, "error");
+      return;
+    }
+    const total = stories.reduce((n, story) => n + story.items.length, 0);
+    say([`${total} ${total === 1 ? "item" : "items"} about ${topic}, strongest first.`,
+      failed ? `${failed} of ${statuses.length} sources did not answer.` : "",
+      found.withheld ? `Aegis withheld ${found.withheld}.` : ""].filter(Boolean).join(" "));
+    if (!root.open) return;
+    if (host.phone) { await startTour({ aloud }); if (mine === run && root.open) void writeRead(mine); }
+    else { void writeRead(mine); void startTour({ aloud }); }
+  }
+
+  function open(raw = "", options = {}) {
+    if (!root.open) root.showModal();
+    openScene(); wake(); renderSources(); renderBar();
+    if (!raw) { ui.topic.focus(); if (!stories.length) say("What should Athena look up?"); return "open"; }
+    ui.topic.value = raw;
+    const plan = planPulse(raw, { permission: host.permission(), native: host.native() });
+    if (plan.ok && plan.ask && !options.approved) {
+      pendingDone = options.done;
+      say(`Press Search to look up ${plan.topic} on 8 public sources.`); ui.go.focus();
+      return "asked";
+    }
+    void search(raw, options);
+    return plan.ok ? "searching" : "refused";
+  }
+  let pendingDone;
+  function close() { if (root.open) root.close(); }
+
+  ui.form.addEventListener("submit", event => {
+    event.preventDefault();
+    // Pressing Search beside the disclosure is the owner's approval.
+    const done = pendingDone; pendingDone = undefined;
+    void search(ui.topic.value, { done });
+  });
+  ui.tour.addEventListener("click", () => touring ? endTour() : void startTour({ aloud: true }));
+  ui.whole.addEventListener("click", () => select(null, { byOwner: true }));
+  ui.close.addEventListener("click", close);
+  root.addEventListener("cancel", event => { if (selected !== null || touring) { event.preventDefault(); select(null, { byOwner: true }); } });
+  root.addEventListener("close", () => {
+    endTour(); host.stopAsking(); scene?.stop(); pendingDone = undefined;
+    // The search itself finishes, so the conversation still gets its answer.
+  });
+  return Object.freeze({ open, close, get isOpen() { return root.open; }, get stories() { return stories; }, get scene() { return scene; } });
+}

@@ -524,6 +524,10 @@ export async function writableFolders() {
 }
 export async function shareFolderForWriting() { return sharedList(await nativeCall("share_folder_for_writing")); }
 export async function unshareFolders() { return sharedList(await nativeCall("unshare_folders")); }
+/** LAST30-APP-1: one approved source, one topic; no URL ever crosses. */
+export function researchFeed(source, topic) {
+  return nativeCall("research_feed", { source, topic });
+}
 export function agentInvoke(command, args) {
   if (!["tool_list_folder", "tool_read_file", "tool_search_files", "tool_file_write", "tool_web_fetch", "tool_get_weather"].includes(command))
     return Promise.reject(new Error("Not an agent tool"));
