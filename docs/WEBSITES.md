@@ -37,4 +37,4 @@ Code: `src-tauri/src/site_window.rs` and `site_page.js` (window, page script),
 `ui/site-rules.mjs` (what may happen), `ui/site-runner.mjs` (the steps),
 `ui/sites-view.mjs`. Proof: `tests/site-use.test.mjs`, and
 `node tests/site-use-browser.mjs <folder>` with test shops and scripted replies.
-Not yet proven: the real model, real shops, WebView2 on Windows.
+The page script also ran once in a real Linux web view window. Not yet proven: the real model, real shops, WebView2 on Windows.

@@ -64,7 +64,7 @@ async fn run(app: &AppHandle, command: Value) -> Result<Value, String> {
     site(app)?.eval_with_callback(script(&command), move |reply| {
         if let Some(send) = send.lock().ok().and_then(|mut slot| slot.take()) { let _ = send.send(reply); }
     }).map_err(|error| error.to_string())?;
-    let reply = tokio::time::timeout(std::time::Duration::from_secs(12), answer).await
+    let reply = tokio::time::timeout(std::time::Duration::from_secs(8), answer).await
         .map_err(|_| "The page did not answer.".to_string())?.map_err(|_| "The page went away.".to_string())?;
     let value: Value = serde_json::from_str(&reply).map_err(|_| "The page could not be read.".to_string())?;
     if value.is_object() { Ok(value) } else { Err("The page is still loading.".into()) }
