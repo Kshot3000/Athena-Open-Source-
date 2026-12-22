@@ -701,6 +701,43 @@ package_search answered HTTP 404, and the ChemRxiv
 public API answered HTTP 403; GDELT was also re-probed
 first for this slot and answered HTTP 429 again (issue
 #22's revisit bar still unmet).
+The thirtieth live collector also exists
+(RESEARCH-COLLECT-EDGAR-1, `python -m athena
+research-collect edgar <query>`): SEC EDGAR full-text
+filing search via the keyless search API, one request
+per collect (verified live on 2026-12-21: HTTP 200
+keyless in ~2 seconds, the query honoured — 10,000+
+hits for a test phrase — and an empty hits list for a
+no-match query); the API offers no trusted date window
+or sort for this contract, so no server window or sort
+is claimed: the exact window is re-checked client-side
+against each filing's file_date — the date the filing
+was filed with the SEC — with the in-window items
+sorted newest-first client-side; a hit whose file_date
+is missing or not a full date is skipped, because it
+cannot be windowed honestly; the item title is the
+filing form plus the filer's public EDGAR display name
+(the trailing CIK parenthetical is removed, because the
+CIK already rides in the item URL), the item text is
+the hit's file_description when present and honestly
+empty otherwise (the search response carries no filing
+text), the item URL is the Archives filing URL built
+only from a validated accession number, a validated
+CIK and the hit's own filename from its _id (a hit
+whose identifiers do not validate is skipped, because
+it has no honest link), and engagement is honestly 0
+because the response returns no engagement metric; the
+response's biz_locations, biz_states and inc_states
+fields are never read, stored or briefed. Probed and
+dropped first for this slot (live, 2026-12-21):
+Semantic Scholar answered HTTP 429 again, MusicBrainz
+answered HTTP 503 again, OpenAlex answered HTTP 429
+(its keyless budget is shared per network IP and was
+exhausted), and the NuGet and Docker Hub searches
+answered HTTP 200 but carry no date field, so their
+items cannot be windowed honestly; GDELT was also
+re-probed first for this slot and answered HTTP 429
+again (issue #22's revisit bar still unmet).
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for

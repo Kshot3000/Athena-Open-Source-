@@ -510,6 +510,10 @@ __all__ = [
     "dataverse_search_url",
     "parse_dataverse_items",
     "collect_dataverse",
+    "ED_SOURCE",
+    "edgar_search_url",
+    "parse_edgar_items",
+    "collect_edgar",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -5048,10 +5052,210 @@ def collect_dataverse(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-EDGAR-1: SEC EDGAR --------------------
+#
+# The thirtieth keyless collector: SEC EDGAR full-text
+# search (``efts.sec.gov/LATEST/search-index``, no key, no
+# account; verified live 2026-12-21: HTTP 200 in ~2s, the
+# query honoured — 10,000+ hits for a test phrase — and an
+# empty hits list for a no-match query). Probed and
+# dropped first for this slot: Semantic Scholar answered
+# HTTP 429 again, GDELT answered HTTP 429 again (issue
+# #22's revisit bar still unmet), MusicBrainz answered
+# HTTP 503 again, catalog.data.gov package_search
+# answered HTTP 404 again, OpenAlex answered HTTP 429
+# (its keyless budget is shared per network IP and was
+# exhausted), and the NuGet and Docker Hub searches
+# answered HTTP 200 but carry no date field, so their
+# items cannot be windowed honestly. The contract
+# differences, stated plainly:
+#
+# - the item date is the filing's ``file_date`` — the
+#   date the filing was filed with the SEC, a full
+#   calendar date. A hit whose ``file_date`` is missing
+#   or not a full date is skipped: it cannot be windowed
+#   honestly,
+# - the API offers no trusted date window or sort for
+#   this contract, so no server window or sort is
+#   claimed: ``collect_edgar`` re-checks the exact
+#   ``days`` days up to ``reference`` (inclusive)
+#   client-side and sorts the in-window items
+#   newest-first client-side (the Dataverse precedent;
+#   the brief re-checks the window anyway). One request
+#   per collect and no second page is fetched: one page
+#   is the slice this source honestly offers,
+# - the item title is the filing's ``form`` plus the
+#   filer's public EDGAR display name — the first of
+#   ``display_names``, with the trailing ``(CIK ...)``
+#   parenthetical removed, because the CIK already rides
+#   in the item URL. A hit with no form or no display
+#   name is skipped: it cannot be titled honestly,
+# - the item text is the hit's ``file_description`` when
+#   present, honestly empty otherwise — the search
+#   response carries no filing text and none is invented,
+# - the item URL is the Archives filing URL built only
+#   from a validated accession number (``adsh``, the
+#   ``NNNNNNNNNN-NN-NNNNNN`` shape), a validated CIK
+#   (``ciks[0]``, digits only, leading zeros removed for
+#   the Archives path) and the hit's own filename taken
+#   from its ``_id`` — whose prefix must equal the
+#   ``adsh`` and whose filename must be a plain file
+#   name. A hit whose identifiers do not validate has
+#   no honest link and is skipped,
+# - engagement is honestly 0: the response returns no
+#   engagement metric,
+# - the response's location and state fields
+#   (``biz_locations``, ``biz_states``, ``inc_states``)
+#   and every other address-shaped field are never read,
+#   stored or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+ED_SOURCE = "SEC EDGAR"
+_ED_SEARCH = "https://efts.sec.gov/LATEST/search-index"
+_ED_LIMIT_MAX = 50
+_ED_ADSH_RE = re.compile(r"^\d{10}-\d{2}-\d{6}$")
+_ED_CIK_RE = re.compile(r"^\d{1,10}$")
+_ED_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_ED_CIK_SUFFIX_RE = re.compile(r"\s*\(CIK\s+\d+\)\s*$")
+
+
+def edgar_search_url(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50) -> str:
+    """The SEC EDGAR full-text search URL for ``query``.
+    The API offers no trusted date-window or sort for
+    this contract, so the URL carries only the query
+    text; ``collect_edgar`` re-checks the exact ``days``
+    days up to ``reference`` (inclusive) client-side on
+    each filing's ``file_date`` and sorts newest-first
+    client-side. ``limit`` is the client-side take after
+    that sort, not a page size (1..50, the shared cap)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _ED_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_ED_LIMIT_MAX}: {limit!r}")
+    params = urllib.parse.urlencode({"q": query.strip()})
+    return f"{_ED_SEARCH}?{params}"
+
+
+def parse_edgar_items(text: str) -> list:
+    """SEC EDGAR full-text search response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail loud,
+    never brief a guessed parse. The response's
+    ``biz_locations``, ``biz_states`` and ``inc_states``
+    fields are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"SEC EDGAR response is not JSON: {e}") \
+            from None
+    payload = data.get("hits") if isinstance(data, dict) else None
+    rows = payload.get("hits") if isinstance(payload, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("SEC EDGAR response holds no 'hits' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        src = row.get("_source")
+        if not isinstance(src, dict):
+            continue
+        form = " ".join(str(src.get("form") or "").split())
+        names = src.get("display_names")
+        name = ""
+        if isinstance(names, list) and names and \
+                isinstance(names[0], str):
+            name = _ED_CIK_SUFFIX_RE.sub(
+                "", " ".join(names[0].split())).strip()
+        if not form or not name:
+            continue  # no form or filer name: no honest title
+        raw = src.get("file_date")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip()
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        adsh = src.get("adsh")
+        if not isinstance(adsh, str) or not _ED_ADSH_RE.match(adsh):
+            continue  # no valid accession number: no honest link
+        ciks = src.get("ciks")
+        cik = None
+        if isinstance(ciks, list) and ciks and \
+                isinstance(ciks[0], str) and \
+                _ED_CIK_RE.match(ciks[0].strip()):
+            cik = str(int(ciks[0].strip()))
+        if cik is None:
+            continue  # no valid CIK: no honest link
+        hit_id = row.get("_id")
+        filename = None
+        if isinstance(hit_id, str) and ":" in hit_id:
+            prefix, _, tail = hit_id.partition(":")
+            if prefix == adsh and _ED_FILE_RE.match(tail):
+                filename = tail
+        if filename is None:
+            continue  # id does not name this filing: no honest link
+        description = " ".join(
+            str(src.get("file_description") or "").split())
+        items.append({
+            "source": ED_SOURCE,
+            "date": stamp.isoformat(),
+            "title": f"{form} — {name}",
+            "text": description,
+            "url": (f"https://www.sec.gov/Archives/edgar/data/"
+                    f"{cik}/{adsh.replace('-', '')}/{filename}"),
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_edgar(query: str, days: int = 30,
+                  reference: date | None = None,
+                  limit: int = 50,
+                  fetcher=None) -> list:
+    """Collect SEC EDGAR filings for ``query``: the search
+    returns one page in relevance order, ``collect_edgar``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) on each filing's ``file_date``, sorts
+    newest-first client-side and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default
+    fetcher is the only code path in this module that
+    touches the network, and this collector makes exactly
+    one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = edgar_search_url(query, days=days,
+                           reference=reference,
+                           limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("SEC EDGAR fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_edgar_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not twenty-nine separate runs. ``collect_all`` runs each collector
+# not thirty separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -5073,7 +5277,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "datacite", "gitlab", "inspire", "clinicaltrials",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
-            "wikipedia", "ntrs", "dataverse")
+            "wikipedia", "ntrs", "dataverse", "edgar")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -5105,6 +5309,7 @@ _COLLECTORS = {
     "wikipedia": (WP_SOURCE, collect_wikipedia),
     "ntrs": (NTRS_SOURCE, collect_ntrs),
     "dataverse": (DV_SOURCE, collect_dataverse),
+    "edgar": (ED_SOURCE, collect_edgar),
 }
 
 
