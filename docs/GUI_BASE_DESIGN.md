@@ -25,6 +25,12 @@ owner's request to make it the most impressive screen there is):
 - Her stars move with real sound: her voice travels out from her heart, the
   owner's travels in. Silence sends nothing.
 - While a tool runs, some of her own stars fly to its orb and back.
+- **Answers are scenes** (ANSWER-SCENES-1). Ask for the weather or a price and
+  she steps aside: the answer floats beside her, her own stars draw its line,
+  and a forecast changes the sky. `ui/answer-scene.mjs` turns a finished lookup
+  into a plain scene; add a kind to `sceneOf` and it appears the same way.
+  Only one of the conversation and a scene is open at a time. Every number has
+  its source and time, and a lookup that still needs permission asks first.
 - While she works, light runs from the core to every orb the running tool call
   really touches (`ui/light-trails.mjs`) and comes back with the answer. A
   failed step sends nothing back. A new memory gets one pulse of light.

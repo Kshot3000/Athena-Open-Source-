@@ -303,8 +303,7 @@ export function createNow(root, host) {
     if (mine !== run) return done("I moved on to another lookup before this one finished.");
     const first = cards[0], spoken = first.data ? first.card.say(first.data) : `I couldn't get that. ${first.error}`;
     say(spoken, first.data ? "" : "error"); status(spoken);
-    const source = first.data && first.card.kind !== "news" ? ` Source: ${[...new Set(first.data.items.map(i => i.source))].filter(Boolean).join(", ") || (first.card.kind === "weather" ? "Open-Meteo" : "ESPN")}${first.data.stale ? `, an older copy from ${stamp(first.data.at)}` : ""}.` : "";
-    done(first.data ? `${(first.card.write ?? first.card.say)(first.data)}${first.card.write && first.card.kind === "games" ? "" : source}` : spoken);
+    done(written(first));
     if (root.open && (aloud ?? host.autoSpeak())) void host.speak(spoken);
   }
   async function refresh(quiet = false) {
@@ -333,6 +332,22 @@ export function createNow(root, host) {
     stopTalking();
   }
 
+  /** What goes in the conversation once a lookup has finished. */
+  function written({ card, data, error }) {
+    if (!data) return `I couldn't get that. ${error}`;
+    const source = card.kind !== "news" ? ` Source: ${[...new Set(data.items.map(i => i.source))].filter(Boolean).join(", ") || (card.kind === "weather" ? "Open-Meteo" : "ESPN")}${data.stale ? `, an older copy from ${stamp(data.at)}` : ""}.` : "";
+    return `${(card.write ?? card.say)(data)}${card.write && card.kind === "games" ? "" : source}`;
+  }
+  // ANSWER-SCENES-1: her own screen can show one answer as a scene. It needs
+  // the same permission, and anything that must be asked first opens here.
+  const canAnswer = next => (["weather", "coin", "quote", "company"].includes(next.kind) || next.topic === "weather") &&
+    (gate => gate.ok && !gate.ask)(planNow(wordsOf(next), { permission: host.permission(), native: host.native() }));
+  async function answer(next) {
+    const [card] = planCards(next, look, next.kind === "weather" && next.place ? () => look.place(next.place) : homePlace).cards;
+    try { const data = await card.load(); return { kind: card.kind, data, spoken: card.say(data), text: written({ card, data }) }; }
+    catch (error) { const text = written({ card, error: reasonOf(error) }); return { kind: card.kind, data: null, spoken: text, text }; }
+  }
+
   const wordsOf = next => next.query ?? next.name ?? next.place ?? "";
   /** One lookup from any door: chat, a chip, a row or the box. */
   function ask(next, options = {}) {
@@ -355,5 +370,5 @@ export function createNow(root, host) {
   root.addEventListener("cancel", event => { if (talking) { event.preventDefault(); stopTalking(); } });
   root.addEventListener("close", () => { stopTalking(); host.hush(); clearInterval(timer); cancelAnimationFrame(frame); frame = 0; pending = null; });
   $("sources").textContent = `Athena will ask ${SOURCES} from this device. Your question, or the city for the weather, goes to the source that answers it. No account or key is used.`;
-  return Object.freeze({ open, close, get isOpen() { return root.open; } });
+  return Object.freeze({ open, close, canAnswer, answer, get isOpen() { return root.open; } });
 }
