@@ -55,6 +55,8 @@ mod pc_files;
 mod pc_models;
 mod backup;
 mod profiles;
+#[cfg(target_os = "windows")]
+mod leash;
 mod made_file;
 mod pictures;
 mod screen_look;
@@ -571,11 +573,14 @@ fn spawn_runner(runtime: &Path, args: &[String], log: Option<PathBuf>) -> Result
     let out = log.as_ref().and_then(|f| f.try_clone().ok())
         .map(Stdio::from).unwrap_or_else(Stdio::null);
     let err = log.map(Stdio::from).unwrap_or_else(Stdio::null);
-    command.args(args)
+    let child = command.args(args)
         .stdin(Stdio::null())
         .stdout(out)
         .stderr(err)
-        .spawn().map_err(|_| "Bundled Qwen runtime could not start".into())
+        .spawn().map_err(|_| "Bundled Qwen runtime could not start")?;
+    #[cfg(target_os = "windows")]
+    leash::hold(std::os::windows::io::AsRawHandle::as_raw_handle(&child));
+    Ok(child)
 }
 
 /// RELIABLE-1: llama.cpp takes every core of a small PC, and then the app's
