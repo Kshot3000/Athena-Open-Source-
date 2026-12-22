@@ -493,6 +493,38 @@ honestly 0, because the response returns no engagement
 metric. The response's links image renditions,
 description_508, and photographer / location fields are
 deliberately never read, stored or briefed.
+The twenty-fourth live collector also exists
+(RESEARCH-COLLECT-CRATES-1, `python -m athena
+research-collect crates <query>`): crates.io crates via
+the keyless crates.io API, one request per collect
+(verified live on 2026-12-21: HTTP 200 keyless in about a
+second, well inside the shared fetcher timeout; the
+shared fetcher's User-Agent is all the API policy asks of
+anonymous clients); the API offers no date-window
+parameter, so the request carries the server-side
+recent-updates sort and the exact window is re-checked
+client-side against each crate's updated_at — the
+crate's most recent update (a new version or a metadata
+change), named as what it is; per_page is fixed at 100,
+the API's verified cap (a larger page size is HTTP 400,
+verified live), and no second page is fetched, so a
+narrow window over the freshest slice can honestly yield
+few items; an item whose updated_at is missing or not a
+full date is skipped, because it cannot be windowed
+honestly; the item title is the crate name, the item text
+is its description (honestly empty when a crate carries
+none), the item URL is the human detail page
+https://crates.io/crates/<name> built only from a name
+matching the crates.io naming rule (an item whose name
+fails the rule is skipped, because it has no honest link;
+the response's homepage / repository / documentation
+fields are never used as the link and are never read),
+and engagement is the downloads count the response
+itself returns. GDELT was re-probed first for this slot
+and answered HTTP 429 again (issue #22's revisit bar
+still unmet), and openFDA was probed and dropped (its
+drug-event search answered 404 no-matches for a plain
+date-range query).
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
