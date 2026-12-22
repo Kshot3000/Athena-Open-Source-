@@ -1,0 +1,58 @@
+Planet, moon and ring pictures for the Solar system view.
+
+The files are copied unchanged from the npm package
+@johnmorrisdotca/wakusei-planets 1.4.0. Its code and packaging are under the
+MIT License, Copyright (c) 2026 John Morris (full text below). The pictures
+keep the terms of the people who made them:
+
+  sun, neptune        Solar System Scope (solarsystemscope.com), CC BY 4.0
+  mercury             Shady Tex and Solar System Scope, CC BY 4.0
+  jupiter, uranus     Nestaeric (Sketchfab), CC BY 4.0
+  saturn              Solar System Scope, polar caps by Nestaeric, CC BY 4.0
+  saturn-ring         NASA/JPL/Space Science Institute (Cassini), public domain
+  venus               NASA/JPL, Magellan radar map, public domain
+  earth               NASA Earth Observatory, Blue Marble, public domain
+  moon                NASA Scientific Visualization Studio, LRO, public domain
+  mars                NASA/JPL/USGS, Viking, public domain
+  io, europa,
+  ganymede, callisto  NASA/JPL/USGS, Voyager and Galileo, public domain
+  pluto               NASA/JHUAPL/SwRI, New Horizons, public domain
+
+Sources: "Mercury Realistic 8K" by Shady Tex
+  https://sketchfab.com/3d-models/mercury-realistic-8k-215f364627054d25ae03bcd72afda714
+"Jupiter" by Nestaeric
+  https://sketchfab.com/3d-models/jupiter-6380860bdb4247b98b30643615c3afab
+"Uranus" by Nestaeric
+  https://sketchfab.com/3d-models/uranus-0009a69dbace44608c0bd09af9ba20db
+"Saturn" by Nestaeric
+  https://sketchfab.com/3d-models/saturn-c09a1970148c43ad99db134a9d6d00b5
+Solar System Scope: https://www.solarsystemscope.com/textures/
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Changes: the package resized and converted the pictures. Parts of io, europa,
+ganymede, callisto and pluto that no spacecraft has photographed well were
+filled in there by an image model. While drawing, Athena blends uranus and
+neptune toward a paler blue. NASA and the others named here do not endorse
+Athena.
+
+MIT License
+
+Copyright (c) 2026 John Morris
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

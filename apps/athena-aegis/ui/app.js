@@ -3,6 +3,7 @@ import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos } from "./photo-view.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
+import { createPacks, mountPacks, packReady } from "./packs.mjs";
 import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
@@ -15,7 +16,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
-import { startLivingGoddess, heroFrameRate } from "./goddess-living.mjs";
+import { startLivingGoddess, heroFrameRate, SLOW_FPS } from "./goddess-living.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
@@ -55,6 +56,8 @@ import { parseGraphRequest } from "./graph-source.mjs";
 import { createGraphs } from "./graph-view.mjs";
 import { parseChessRequest } from "./chess-source.mjs";
 import { createChess } from "./chess-view.mjs";
+import { parseSolarRequest } from "./solar-source.mjs";
+import { createSolarSystem } from "./solar-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
@@ -469,7 +472,7 @@ function renderMessages(){
   // ungated text is never rendered. The final screened answer
   // replaces the draft when chatWithQwenStream resolves.
   if(state.progress&&state.progress.threadId===thread.id){
-    const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase);
+    const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase,state.progress.step);
     const node=document.createElement("article");
     node.className="message message-"+state.progress.mode+" message-pending";
     const avatar=document.createElement("span");
@@ -526,11 +529,12 @@ function renderPanel(){
 }
 function tickProgress(){
   if(!state.progress)return;
-  const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase);
+  const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase,state.progress.step);
   const label=document.getElementById("chat-progress-label");
   const clock=document.getElementById("chat-progress-elapsed");
   if(label)label.textContent=p.label;
   if(clock)clock.textContent=p.elapsed;
+  olympus.progress(state.progress.draft?null:p.share);
 }
 function startProgress(thread,mode){
   stopProgress();
@@ -540,7 +544,7 @@ function startProgress(thread,mode){
 function stopProgress(){
   if(state.progressTimer)clearInterval(state.progressTimer);
   if(state.progressFrame)cancelAnimationFrame(state.progressFrame);
-  state.progressTimer=0;state.progressFrame=0;state.progress=null;
+  state.progressTimer=0;state.progressFrame=0;state.progress=null;olympus.progress(null);
 }
 // APP-STREAM-1: the streaming draft, formatted like a finished answer,
 // with a caret while text is still arriving.
@@ -554,6 +558,7 @@ function fillStreamingDraft(text){
 function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
   if(event.kind==="reasoning"){state.progress.reasoning=true;return;}
+  if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
   if(event.kind==="reset"){state.progress.draft="";}
   else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();}
   if(state.progressFrame)return;
@@ -2103,7 +2108,7 @@ function handleGraphRequest(request,content,t,options={}){
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
-  :openView(args,{sky,molecules,graphs,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+  :openView(args,{sky,solar,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
@@ -2123,6 +2128,25 @@ function handleChessRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// SOLAR-1: "take me to Saturn" flies there, with every planet where it is
+// at this moment. Worked out on this device, without the model.
+const solar=createSolarSystem($("solar"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  draft:draftFromView,
+});
+$("nav-solar").addEventListener("click",()=>{closeMenu();solar.open();});
+function handleSolarRequest(request,content,t,options={}){
+  const now=new Date(),reply=solar.open(request,{tell:true});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"solar"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
 // DIAGRAM-1: a finished diagram in any answer is drawn where it stands.
 createDiagrams({
   document,getComputedStyle:node=>getComputedStyle(node),copy:copyText,draft:draftFromView,speak:speakInView,
@@ -2132,8 +2156,9 @@ createDiagrams({
 });
 // PHONE-SPEED-1: pace the living figure (goddess-living.mjs) so the
 // phone's CPU, GPU and thermal budget go to Qwen while she answers.
+let slowDrawing=false;
 function syncHeroPace(){
-  const fps=heroFrameRate({platform,busy:state.busy});
+  const fps=slowDrawing&&state.busy?SLOW_FPS:heroFrameRate({platform,busy:state.busy});
   if(fps){if(hero.dataset.fps!==String(fps))hero.dataset.fps=String(fps);}
   else if("fps" in hero.dataset)delete hero.dataset.fps;
 }
@@ -2268,6 +2293,9 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  // "Take me to Saturn" is a planet; the globe would look for a town.
+  const solarRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(content):null;
+  if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
@@ -2716,6 +2744,8 @@ const olympus=createOlympus($("olympus"),{
     step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
     model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
+  pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
+  strained:()=>{slowDrawing=true;syncHeroPace();},
   soundLevel:()=>ear.active?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
@@ -2877,7 +2907,7 @@ $("reminder-notices").addEventListener("change",event=>{
   syncReminderNotices();renderNoticeHint();
 });
 // ATHENA-VOICE-1: ask the native core whether her own voice is installed.
-if(nativeAvailable()){
+function readVoiceParts(){
   globalThis.__TAURI__.core.invoke("athena_voice_status")
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
@@ -2889,7 +2919,9 @@ if(nativeAvailable()){
     })
     .catch(()=>{state.hearing={available:false,reason:"This app version does not include speech recognition."};})
     .finally(renderVoiceIn);
-}else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
+}
+if(nativeAvailable())readVoiceParts();
+else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
 saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});
@@ -2931,3 +2963,12 @@ $("share-folder-writing").addEventListener("click",async()=>{
   renderShared();
 });
 void loadRegistry();
+// PACKS-1: the small installer downloads her brain, voice and hearing once.
+const packApi=createPacks();
+if(packApi.available&&platform==="windows"){
+  const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
+    if(pack.kind==="voice"||pack.kind==="hearing")readVoiceParts();
+    if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
+  }});
+  void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
+}
