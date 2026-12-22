@@ -20,11 +20,12 @@ import { parsePlacesRequest } from "./places-source.mjs";
 import { parseBodyRequest } from "./body-source.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
+import { parseRoomRequest } from "./room-source.mjs";
 import { planPulse } from "./pulse-view.mjs";
 
 /** Name for the model to the name the owner knows. Same list as VIEW_NAMES in src-tauri/src/agent_tools.rs. */
 export const VIEWS = Object.freeze({ __proto__: null,
-  night_sky: "Night sky", solar_system: "Solar system", real_place: "Real places", human_body: "Human body", living_water: "Living water", physics: "Physics playground", molecule: "Molecules", graph: "Graphs", chess: "Chess", music: "Music", last_30_days: "Last 30 days" });
+  night_sky: "Night sky", solar_system: "Solar system", real_place: "Real places", human_body: "Human body", living_water: "Living water", physics: "Physics playground", in_your_room: "In your room", molecule: "Molecules", graph: "Graphs", chess: "Chess", music: "Music", last_30_days: "Last 30 days" });
 export const isView = name => typeof name === "string" && name in VIEWS;
 /** Views whose subject leaves the device. */
 export const isOnlineView = name => name === "last_30_days";
@@ -77,7 +78,7 @@ function graphRequest(subject) {
  * nothing has opened. `late` is set when the answer is still on its way: the
  * caller gives it the finished chat message to fill in.
  */
-export function openView({ view, subject = "" }, { sky, solar, places, anatomy, water, physics, molecules, graphs, chess, music, pulse, hushMic = () => {}, aloud, permission }) {
+export function openView({ view, subject = "" }, { sky, solar, places, anatomy, water, physics, room, molecules, graphs, chess, music, pulse, hushMic = () => {}, aloud, permission }) {
   const about = String(subject).replace(/\s+/g, " ").trim(), tour = { tell: true, aloud };
   const opened = (text, summary) => ({ summary, target: VIEWS[view],
     text: `${VIEWS[view]} is open on the owner's screen and you are pointing this out there:\n${text}\nNow answer the owner's question in a few sentences. Do not call another tool.` , answer: text });
@@ -88,6 +89,7 @@ export function openView({ view, subject = "" }, { sky, solar, places, anatomy, 
     case "human_body": return opened(anatomy.open(parseBodyRequest(`/body ${about}`) ?? { look: "whole" }, tour), "Opened Human body");
     case "living_water": return opened(water.open(parseWaterRequest(`/${about ? "breathe" : "water"} ${about}`) ?? {}, tour), "Opened Living water");
     case "physics": return opened(physics.open(parsePhysicsRequest(`/physics ${about}`) ?? {}, tour), "Opened Physics playground");
+    case "in_your_room": return opened(room.open(parseRoomRequest(`/room ${about}`) ?? {}), "Opened In your room");
     case "chess": return opened(chess.open(), "Opened Chess");
     case "molecule": return opened(molecules.open(moleculeRequest(about), tour), "Opened Molecules");
     case "graph": return opened(graphs.open(graphRequest(about), tour), "Opened Graphs");
