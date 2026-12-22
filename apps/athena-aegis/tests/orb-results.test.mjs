@@ -1,14 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { listOrbRows } from "../ui/orb-graph.mjs";
 import {
-  admittedOrbItems, diffOrbItems, normalizeOrbPath, orbGraphFromResults,
-  orbOrreryFromResults, orbPathId, orbScopeCounts,
+  admittedOrbItems, diffOrbItems, normalizeOrbPath,
+  orbPathId, orbScopeCounts,
 } from "../ui/orb-results.mjs";
-import { orbStageState } from "../ui/orb-stage.mjs";
 
-const LIVE_STAGE = orbStageState({});
-const HELD_STAGE = orbStageState({ focusSurface: "inspector" });
 
 const ENTRIES = [
   { path: "docs", kind: "folder", decision: "allow" },
@@ -77,14 +73,6 @@ test("malformed rows fail loudly", () => {
   assert.throws(() => admittedOrbItems([{ path: " ", kind: "file", decision: "allow" }], []), /usable string/);
 });
 
-test("the bridge feeds buildOrbGraph: Map/List parity over admitted results only", () => {
-  const graph = orbGraphFromResults(ENTRIES, SURFACES);
-  const rows = listOrbRows(graph);
-  assert.deepEqual(rows.map(r => r.id).sort(), [
-    "file:docs/notes.md", "file:photo.png", "folder:docs", "obelisk", "sys:model", "sys:runtime",
-  ]);
-});
-
 test("diffOrbItems reports added, removed, and changed orb ids", () => {
   const before = admittedOrbItems(ENTRIES, SURFACES).items;
   const after = admittedOrbItems([
@@ -104,53 +92,4 @@ test("a revoked scope diffs as removals, never as edits", () => {
   const diff = diffOrbItems(before, revoked);
   assert.deepEqual(diff.removed, ["file:docs/notes.md", "folder:docs"]);
   assert.deepEqual(diff.changed, []);
-});
-
-test("orrery from results: orbiters are exactly the admitted items, obelisk is the core", () => {
-  const plan = orbOrreryFromResults(ENTRIES, SURFACES, { stage: LIVE_STAGE });
-  assert.equal(plan.core.id, "obelisk");
-  assert.deepEqual(plan.orbs.map(o => o.id), [
-    "folder:docs", "file:photo.png", "file:docs/notes.md", "sys:runtime", "sys:model",
-  ]);
-  assert.deepEqual(plan.orbs.map(o => o.kind), ["folder", "file", "file", "system", "system"]);
-});
-
-test("orrery from results: ask, deny, and denied-branch entries never orbit, not even as text", () => {
-  const plan = orbOrreryFromResults(ENTRIES, SURFACES, { stage: LIVE_STAGE });
-  const text = JSON.stringify(plan);
-  assert.equal(text.includes("secrets"), false);
-  assert.equal(text.includes("key.txt"), false);
-  assert.equal(text.includes("draft"), false);
-  assert.equal(plan.orbs.length, 5);
-});
-
-test("orrery from results: names are dropped at the bridge - palette labels only", () => {
-  const named = ENTRIES.map(e => e.path === "photo.png" ? { ...e, name: "Quarterly Secrets Report" } : e);
-  const plan = orbOrreryFromResults(named, SURFACES, { stage: LIVE_STAGE });
-  const text = JSON.stringify(plan);
-  assert.equal(text.includes("Quarterly Secrets Report"), false);
-  assert.equal(text.includes("Qwen runtime"), false);
-  assert.equal(text.includes("Qwen3.8-27B"), false);
-  assert.ok(plan.orbs.every(o => typeof o.label === "string" && o.label.length > 0));
-});
-
-test("orrery from results: stage, angle and centre pass through unchanged", () => {
-  const held = orbOrreryFromResults(ENTRIES, [], { stage: HELD_STAGE, angle: 1.25, elapsedMs: 5000 });
-  assert.equal(held.angle, 1.25); // held stage: elapsed time does not advance the angle
-  assert.equal(held.rotating, false);
-  const centred = orbOrreryFromResults(ENTRIES, [], { stage: LIVE_STAGE, centre: { x: 40, y: 9 } });
-  assert.equal(centred.core.x, 40);
-  assert.equal(centred.core.y, 9);
-});
-
-test("orrery from results: an empty listing is a coreless-free resting presence - core only, no orbs", () => {
-  const plan = orbOrreryFromResults([], [], { stage: LIVE_STAGE });
-  assert.equal(plan.core.id, "obelisk");
-  assert.deepEqual(plan.orbs, []);
-});
-
-test("orrery from results: malformed entries and a missing stage throw", () => {
-  assert.throws(() => orbOrreryFromResults([{ path: "x.txt", kind: "file", decision: "maybe" }], [], { stage: LIVE_STAGE }), TypeError);
-  assert.throws(() => orbOrreryFromResults(ENTRIES, SURFACES, {}), TypeError);
-  assert.throws(() => orbOrreryFromResults(ENTRIES, [{ id: "sys:a", name: "A", serves: "sys:missing" }], { stage: LIVE_STAGE }), TypeError);
 });

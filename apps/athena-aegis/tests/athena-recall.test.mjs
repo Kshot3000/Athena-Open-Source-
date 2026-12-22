@@ -53,7 +53,9 @@ test("the chat request passes the owner's message and the last four turns to rec
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   // A turn is an owner/assistant exchange: the last four turns are the
   // last eight messages, not the last four messages.
-  assert.match(app, /memoryPromptNotes\(state\.memory,\{query:content,context:baseMessages\.slice\(-8\)/);
+  // A taught task asks the owner's original question again (TEACH-ONCE-APP-1).
+  assert.match(app, /const question=task\?task\.ask:content;/);
+  assert.match(app, /memoryPromptNotes\(state\.memory,\{query:question,context:baseMessages\.slice\(-8\)/);
 });
 
 test("context alone can never crowd out a note the message itself matches", () => {

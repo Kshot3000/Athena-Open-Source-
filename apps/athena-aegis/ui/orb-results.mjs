@@ -1,9 +1,9 @@
-// Athena Obelisk — admitted-results bridge (APP-ORB-1, step 3 of
+// Admitted-results bridge for picked files (APP-ORB-1, step 3 of
 // council/reviews/design_orb_files.md, pure-logic layer). No DOM, no file
 // system, no clock: the native runners own real listing/search; this
 // module owns the rule that decides what may become an orb at all:
 //
-// - The Map and List views consume ONLY admitted metadata. A file or
+// - The constellation and its list consume ONLY admitted metadata. A file or
 //   folder enters the graph only when the gate decision recorded for
 //   its listing is "allow". "ask" and "deny" entries are excluded
 //   entirely — protected names stay out of the graph, the counts, and
@@ -21,12 +21,6 @@
 //   claim between two known surfaces — never invented links.
 // - diffOrbItems compares two admitted item sets so a completed change
 //   or a revoked scope refreshes only the affected branches.
-// - orbOrreryFromResults is the presence's admission path (APP-ORB-4
-//   step 19): the orrery's orbiters come from this same gate, never
-//   from a raw listing, and names are dropped at the bridge.
-
-import { buildOrbGraph } from "./orb-graph.mjs";
-import { orbOrreryState } from "./orb-orrery.mjs";
 
 export const ORB_DECISIONS = Object.freeze(["allow", "ask", "deny"]);
 
@@ -116,11 +110,6 @@ export function admittedOrbItems(entries = [], surfaces = []) {
   return Object.freeze({ items: Object.freeze(items), relations: Object.freeze(relations) });
 }
 
-export function orbGraphFromResults(entries = [], surfaces = []) {
-  const { items, relations } = admittedOrbItems(entries, surfaces);
-  return buildOrbGraph(items, relations);
-}
-
 // Counts of what the graph may show — admitted items only, so a denied
 // branch cannot leak even as a number.
 export function orbScopeCounts(items = []) {
@@ -130,28 +119,6 @@ export function orbScopeCounts(items = []) {
     counts.total += 1;
   }
   return Object.freeze(counts);
-}
-
-// The presence's ONE admission-to-orrery path (APP-ORB-4, step 19):
-// the same gate that decides what may become an orb at all decides
-// what orbits the holographic orrery. Entries and surfaces pass
-// through orbGraphFromResults unchanged — allow-decided entries only,
-// a denied folder's branch excluded with it, "ask" never admitted —
-// and the admitted graph's nodes are stripped to {id, kind} before
-// the orrery sees them: the orrery plan carries no names (palette
-// kind labels only, per orb-orrery), and dropping names at this
-// bridge means no name can reach the presence even by accident.
-// The obelisk node the graph adds becomes the orrery core; every
-// other admitted node becomes an orbiter in graph order. Stage,
-// angle, elapsed time and centre pass to orbOrreryState unchanged,
-// so the presence obeys orb-stage exactly like the scene's orrery.
-// Malformed entries, surfaces, or stage throw via the existing
-// validators — an orrery built from a guessed listing would show
-// orbs the gate never admitted.
-export function orbOrreryFromResults(entries = [], surfaces = [], { stage, angle = 0, elapsedMs = 0, centre = { x: 0, y: 0 } } = {}) {
-  const graph = orbGraphFromResults(entries, surfaces);
-  const nodes = [...graph.nodes.values()].map(node => Object.freeze({ id: node.id, kind: node.kind }));
-  return orbOrreryState({ nodes, stage, angle, elapsedMs, centre });
 }
 
 const itemKey = item => [item.kind, item.name, item.parentId ?? "", item.status ?? ""].join("\u0001");

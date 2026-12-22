@@ -27,7 +27,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Files",
-    "description": "Choose files for the object map",
+    "description": "Choose files for your constellation",
     "target": "nav-files"
   },
   {
@@ -36,14 +36,14 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-folders"
   },
   {
-    "name": "Object map",
-    "description": "Find approved files, conversations and tools",
-    "target": "nav-all-objects"
-  },
-  {
     "name": "Last 30 days",
     "description": "Fly through what people posted about a topic this month",
     "target": "nav-pulse"
+  },
+  {
+    "name": "Night sky",
+    "description": "See the stars, planets and Moon above you, with Athena as guide",
+    "target": "nav-sky"
   },
   {
     "name": "Document excerpts",

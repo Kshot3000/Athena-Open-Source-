@@ -204,39 +204,6 @@ test("motion not allowed collapses the pull to an immediate dock", () => {
   assert.throws(() => goddessPullPlan({ ids: ["a"], revoked: true }), TypeError);
 });
 
-test("the pull CSS keyframes stay in parity with the plan's phase timeline", () => {
-  // Slice 5: obelisk.css animates the docked orb with hand-written
-  // keyframe stops; they must remain the GODDESS_PULL_PHASES
-  // fractions of the plan total, gated on the animated flag and
-  // driven by the renderer's --orb-pull-ms / --orb-pull-scale
-  // stamps, or the visual silently drifts from the storyboard.
-  const css = readFileSync(new URL("../ui/obelisk.css", import.meta.url), "utf8");
-  const total = goddessPullPlan({ ids: ["a"], selectedId: "a" }).totalMs;
-  const block = css.match(/@keyframes ob-goddess-pull\{([\s\S]*?)\}\}/);
-  assert.ok(block, "obelisk.css carries the ob-goddess-pull keyframes");
-  const stops = [...block[1].matchAll(/([\d.]+)%\{transform:scale\(1\)\}/g)]
-    .map(m => Number(m[1]));
-  const expected = GODDESS_PULL_PHASES
-    .filter(p => p.orbScale === 1 && p.endsMs > 0 && p.endsMs < total)
-    .map(p => Math.round((p.endsMs / total) * 1000) / 10);
-  assert.deepEqual(stops.slice(1), expected);
-  assert.match(css, /\[data-goddess-animated=true\] \.ob-node\[data-goddess-pull=pull\] \.ob-orb\{animation:ob-goddess-pull var\(--orb-pull-ms/);
-  assert.match(css, /\.ob-node\[data-goddess-pull=pull\] \.ob-orb\{transform:scale\(var\(--orb-pull-scale/);
-});
-
-test("the return CSS animates the settle the plan promises (slice 6)", () => {
-  // The Return is the plan's 180 ms settle: obelisk.css must run
-  // ob-goddess-return over the renderer's --orb-return-ms stamp,
-  // from the dock scale back to the seated scale(1), gated on the
-  // animated flag like the Pull — or the two silently drift.
-  const css = readFileSync(new URL("../ui/obelisk.css", import.meta.url), "utf8");
-  const plan = goddessPullPlan({ ids: ["a"], selectedId: null });
-  assert.equal(plan.returnSettleMs, 180);
-  assert.match(css, /\[data-goddess-animated=true\] \.ob-node\[data-goddess-pull=return\] \.ob-orb\{animation:ob-goddess-return var\(--orb-return-ms,180ms\)/);
-  assert.match(css, /@keyframes ob-goddess-return\{0%\{transform:scale\(var\(--orb-pull-scale,1\.18\)\)\}100%\{transform:scale\(1\)\}\}/,
-    "obelisk.css carries the ob-goddess-return keyframes, dock scale -> seated scale");
-});
-
 test("the form plan refuses a non-boolean entry flag instead of guessing", () => {
   assert.throws(() => goddessFormPlan({ entered: "yes" }), TypeError);
   assert.throws(() => goddessFormPlan({ entered: 1 }), TypeError);

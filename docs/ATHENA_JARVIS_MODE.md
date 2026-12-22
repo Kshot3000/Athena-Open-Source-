@@ -108,8 +108,19 @@ render or speak.
   measured. Decoding a video/call recording
   into such a transcript (vision + audio transcription) does not
   exist yet, and no coaching claim is made on top of the index.
-- **Teach-once is unbuilt.** The playbook substrate exists; the
-  record-by-showing flow and the guarded runner do not.
+- **Teach-once works for Athena's own tools only** (TEACH-ONCE-APP-1,
+  `ui/taught-tasks.mjs`). The owner asks, she does it, and "learn that
+  as morning check" keeps the exact steps that finished as a numbered
+  version on the device. "Run morning check", or its orb in the
+  Constellation, shows every step on one approval card, gates each step
+  again, and stops at the first one that is refused, fails or is
+  withheld. The local model writes the answer from the results and is
+  offered no further step. A task is up to four look-ups (folders,
+  files, transcripts, web pages, weather); one that creates a file is
+  refused, because the file would already be there next time. Shared
+  folders last one session, so a task that reads files needs the folder
+  shared again after a restart. **Still unbuilt:** learning by watching
+  the screen, and clicking or typing in other programs.
 - PC Kokoro first listen is still owed — spoken output is not
   claimed proven on PC until a human hears a long answer in the
   real app.

@@ -62,7 +62,7 @@ const sendBody = app.match(/async function sendMessage\(options=\{\}\)\{[\s\S]*?
 
 test("submitPrompt refuses command edits plainly and keeps the edit open", () => {
   assert.match(submitBody, /editInvolvesCommand\(edit,plan\.content,isLocalCommandText\)/);
-  assert.match(submitBody, /Edits can't start or replace a memory or reminder command/);
+  assert.match(submitBody, /Edits can't start or replace a memory, reminder or task command/);
   // The refusal returns before the transcript or the editing state changes.
   const refuseAt = submitBody.indexOf("Edits can't start or replace");
   assert.ok(refuseAt > 0 && submitBody.indexOf("state.editing=null") > refuseAt);
@@ -79,7 +79,7 @@ test("the old pair stays in the transcript until the new answer lands", () => {
   assert.match(submitBody, /sendMessage\(\{replaceTail:\{index:edit\.index,count:plan\.removed\.length\},keepDraft:edit\.stash,failureDraft:plan\.content,retitle\}\)/);
   // The model context is built from the kept prefix only.
   assert.match(sendBody, /const baseMessages=options\.replaceTail\?t\.messages\.slice\(0,options\.replaceTail\.index\):t\.messages;/);
-  assert.match(sendBody, /prepareRecentMessages\(baseMessages,content/);
+  assert.match(sendBody, /prepareRecentMessages\(baseMessages,question/);
   assert.match(sendBody, /validRecap\(baseMessages,t\.recap\)/);
   // Success removes the old pair only after the reply exists.
   assert.match(sendBody, /t\.messages\.push\(reply\);\s*if\(options\.replaceTail\)\{t\.messages\.splice\(options\.replaceTail\.index,options\.replaceTail\.count\);tailReplaced=true;\}/);
@@ -119,12 +119,7 @@ test("regenerate itself refuses an app-answered tail, like its button does", () 
   assert.match(regenBody, /if\(last\?\.source\)return;/);
 });
 
-test("direct sends never strand an open edit or its pre-edit stash", () => {
-  // The Obelisk ends the edit and preserves the stash as the draft
-  // when its caller preserved none of its own.
-  const obeliskSend = app.match(/send: async \(text, preservedDraft\) => \{[\s\S]*?await response;/)?.[0] ?? "";
-  assert.match(obeliskSend, /const stash = state\.editing \? state\.editing\.stash : undefined;\s*if\(state\.editing\)cancelEdit\(false\);\s*const keep = preservedDraft \|\| stash;/);
-  assert.match(obeliskSend, /thread\.draft = keep;/);
+test("a voice message never strands an open edit or its pre-edit stash", () => {
   // A voice final is refused plainly while an edit is open, before
   // the composer is touched, so the edit and its stash stay intact.
   const voiceBody = app.match(/function receiveVoiceTranscript\(text,isFinal\)\{[\s\S]*?\n\}/)?.[0] ?? "";

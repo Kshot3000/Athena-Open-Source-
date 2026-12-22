@@ -129,7 +129,6 @@ test("no engine is bound until a measurement passes; a fail never wins", () => {
 test("slice 2 wiring: the composer carries an owner-started Voice-in control", () => {
   const html = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8");
   assert.ok(html.includes('id="voice-in"'), "index.html has no voice-in button");
-  assert.ok(html.includes('id="voice-in-state"'), "index.html has no voice-in state label");
   assert.ok(html.includes('aria-pressed="false"'), "voice-in must start unpressed (mic off)");
 });
 

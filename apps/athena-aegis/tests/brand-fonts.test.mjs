@@ -26,7 +26,7 @@ test("display text uses Cinzel and the body uses DM Sans", async () => {
   assert.match(app, /#athena-greeting-line\{font:[^;]*"Cinzel",Georgia/);
   assert.match(app, /\.hero h1\{font:[^;]*"Cinzel",Georgia/);
   assert.match(app, /\.md-heading\{font-family:"Cinzel",Georgia/);
-  for (const name of ["app.css", "update-center.css", "diagnostics-center.css", "obelisk.css"]) {
+  for (const name of ["app.css", "update-center.css", "diagnostics-center.css", "olympus.css"]) {
     const css = strip(await read(name));
     const bare = css.split("}").filter(rule => /[\s,:]Georgia/.test(rule) && !/Cinzel/.test(rule) && !/\.info-button\{/.test(rule));
     assert.deepEqual(bare, [], `${name} still falls back to bare Georgia`);

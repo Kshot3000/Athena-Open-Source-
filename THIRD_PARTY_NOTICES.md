@@ -71,7 +71,7 @@ and Al Jazeera. World names the source beside every item.
 
 - Project: three.js r188 — https://github.com/mrdoob/three.js
 - License: MIT
-- Use: the 3D scene of the Last 30 days view. A tree-shaken build is
+- Use: the 3D scenes of the Last 30 days and Night sky views. A tree-shaken build is
   vendored at `apps/athena-aegis/ui/vendor/three/three-pulse.min.js`
   (built from `apps/athena-aegis/scripts/three-pulse.entry.mjs`).
 
@@ -96,6 +96,58 @@ and Al Jazeera. World names the source beside every item.
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
     THE SOFTWARE.
+
+## astronomy-engine
+
+- Project: Astronomy Engine 2.1.19 — https://github.com/cosinekitty/astronomy
+- License: MIT
+- Use: Sun, Moon, planet, rise, set and eclipse calculations in the Night sky
+  view. A tree-shaken build is vendored at
+  `apps/athena-aegis/ui/vendor/sky/astronomy.min.js`.
+
+    MIT License
+
+    Copyright (c) 2019-2023 Don Cross
+
+    Permission is hereby granted, free of charge, to any person obtaining a copy
+    of this software and associated documentation files (the "Software"), to deal
+    in the Software without restriction, including without limitation the rights
+    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+    copies of the Software, and to permit persons to whom the Software is
+    furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included in all
+    copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+    SOFTWARE.
+
+## d3-celestial (star data)
+
+- Project: d3-celestial 0.7.35 — https://github.com/ofrohn/d3-celestial
+- License: BSD-3-Clause
+- Use: its star catalogue to magnitude 6, star names and constellation figures,
+  repacked into `apps/athena-aegis/ui/vendor/sky/sky-data.mjs` by
+  `apps/athena-aegis/scripts/build-sky-data.mjs`. None of its code is used.
+  The city list in the same file is the public domain IANA tz database.
+
+    Copyright (c) 2015, Olaf Frohn
+    All rights reserved.
+
+    Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+    1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+    2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+    3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+    THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 

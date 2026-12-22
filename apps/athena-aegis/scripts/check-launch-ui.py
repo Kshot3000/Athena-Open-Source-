@@ -26,34 +26,30 @@ def exercise(browser, url, width, height):
     page.set_default_timeout(6000)
     page.goto(url)
     page.evaluate("document.fonts.ready")
-    page.wait_for_selector(".star-shortcut")
-    if height >= 560:
-        assert page.evaluate("""() => [...document.querySelectorAll('.star-shortcut,#mic-motion')]
-          .every(e => {
-            const r = e.getBoundingClientRect();
-            return e.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
-          })"""), "A shortcut is obscured"
-    if width <= 820:
-        page.click("#mobile-menu")
-        assert page.evaluate("""document.activeElement.id === 'nav-all-objects' &&
-          document.querySelector('#workspace-menu').scrollTop === 0""")
-        page.keyboard.press("Escape")
-        assert page.evaluate("document.activeElement.id === 'mobile-menu'")
-    for star, dialog in [
-        ("Tools", "tool-library-dialog"), ("Sessions", "search-dialog"),
-        ("Photos", "photo-dialog"), ("Memory", "memory-dialog"),
-        ("Skills", "skill-dialog"), ("Files", "obelisk"),
+    page.wait_for_selector(".oly-orb")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "The page scrolls sideways"
+    assert page.evaluate("""() => ['mobile-menu', 'prompt', 'send-button'].every(id => {
+        const e = document.getElementById(id), r = e.getBoundingClientRect();
+        return r.bottom <= innerHeight && e.contains(document.elementFromPoint(r.x+r.width/2, r.y+r.height/2));
+      })"""), "The menu or the Ask bar is covered or off screen"
+    page.click("#mobile-menu")
+    assert page.evaluate("document.activeElement.id === 'menu-close' && document.querySelector('#workspace-menu').scrollTop === 0")
+    page.keyboard.press("Escape")
+    assert page.evaluate("document.activeElement.id === 'mobile-menu'")
+    for button, dialog in [
+        ("nav-tools", "tool-library-dialog"), ("find-conversations", "search-dialog"),
+        ("nav-photos", "photo-dialog"), ("nav-memory", "memory-dialog"),
+        ("nav-skills", "skill-dialog"), ("nav-pulse", "pulse"),
     ]:
-        target = page.locator(f'.star-shortcut[title="{star}"]')
-        if star == "Files":
-            with page.expect_file_chooser() as picker:
-                target.click()
-            picker.value.set_files([])
-        else:
-            target.click()
+        page.click("#mobile-menu")
+        page.click(f"#{button}")
         page.wait_for_selector(f"#{dialog}[open]")
         page.keyboard.press("Escape")
         page.wait_for_selector("dialog[open]", state="detached")
+    page.click("#mobile-menu")
+    with page.expect_file_chooser() as picker:
+        page.click("#nav-files")
+    picker.value.set_files([])
 
     page.fill("#prompt", "Ordinary chat")
     assert page.is_disabled("#send-button")
@@ -67,7 +63,7 @@ def exercise(browser, url, width, height):
       localStorage.setItem('athena.conversations.v1','{"v":99}');
     }""")
     page.reload()
-    page.wait_for_selector(".star-shortcut")
+    page.wait_for_selector(".oly-orb")
     page.evaluate("window.dispatchEvent(new Event('pagehide'))")
     assert page.evaluate("localStorage.getItem('athena.conversations.v1')") == '{"v":99}'
     assert not errors, errors

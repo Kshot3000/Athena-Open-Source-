@@ -67,7 +67,8 @@ export function olympusState(s = {}) {
   if (words(s.hearingError)) return result("error", "She can't hear you", words(s.hearingError), ["dismiss-error"]);
   if (words(s.voiceError)) return result("error", "Her voice stopped", words(s.voiceError), ["dismiss-error"]);
   if (model.state === "ready") return result("standby", "Standing by");
-  if (model.state === "disconnected") return result("standby", "Asleep", "Her model isn't loaded.", ["retry-model"]);
+  if (model.state === "disconnected" || model.state === "not_installed")
+    return result("standby", "Asleep", (model.state === "not_installed" && description) || "Her model isn't loaded.", ["retry-model"]);
   return result("standby", "Standing by", description);
 }
 

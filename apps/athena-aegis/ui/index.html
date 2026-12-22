@@ -11,9 +11,6 @@
 <link rel="stylesheet" href="./app.css">
 <link rel="stylesheet" href="./update-center.css">
 <link rel="stylesheet" href="./diagnostics-center.css">
-<link rel="stylesheet" href="./orrery.css">
-<link rel="stylesheet" href="./olympus.css">
-<link rel="stylesheet" href="./obelisk.css">
 <link rel="stylesheet" href="./chrome-materials.css">
 <script src="./app.js" type="module"></script>
 <script src="./update-center.js" type="module"></script>
@@ -24,293 +21,182 @@
 <link rel="stylesheet" href="./work-tools.css">
 <link rel="stylesheet" href="./world.css">
 <link rel="stylesheet" href="./pulse.css">
-<link rel="stylesheet" href="./universe.css">
+<link rel="stylesheet" href="./sky.css">
+<link rel="stylesheet" href="./olympus.css">
 </head>
 <body class="mode-athena">
-<a href="#conversation" class="skip-link">Skip to conversation</a>
-<div class="ambient-bg" aria-hidden="true"><span class="ambient-light"></span></div>
-<div class="app-shell" id="app">
-  <header class="topbar">
-    <button id="mobile-menu" type="button" class="menu-button" aria-label="Open workspace menu" aria-expanded="false" aria-controls="workspace-menu">☰</button>
-    <div class="brand">
-      <span class="brand-mark product-mark" aria-hidden="true"><img src="./assets/emblem.webp?v=a7639353" alt="" width="45" height="45"></span>
-      <span class="brand-type product-wordmark"><strong>ATHENA</strong><small>LOCAL INTELLIGENCE</small></span>
-    </div>
-    <span id="edition-chip" class="edition-chip">Desktop</span>
-    <div class="model-status"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div>
-    <button id="open-obelisk" type="button" class="info-button" aria-label="Open Obelisk" title="Open Obelisk">◈</button>
-    <button id="info-button" type="button" class="info-button" aria-label="View model and privacy information" title="About this model">i</button>
-    <button id="motion-pause" type="button" class="pause-button" aria-pressed="false">Pause</button>
+<a href="#prompt" class="skip-link">Skip to Ask Athena</a>
+<main id="olympus" class="olympus" aria-labelledby="oly-title">
+  <header class="oly-header">
+    <h1 id="oly-title" tabindex="-1">Constellation</h1>
+    <span id="oly-count"></span>
+    <button id="mobile-menu" type="button" class="oly-round" aria-label="Open menu" aria-expanded="false" aria-controls="workspace-menu">☰</button>
   </header>
-  <div class="shell-main">
-  <aside class="sidebar" id="workspace-menu" aria-label="Workspace navigation"
-    data-persona="athena" data-model-state="preview" data-activity="idle">
-    <div class="sidebar-group">
-      <p class="sidebar-label">YOUR WORKSPACE</p>
-      <nav class="sidebar-links" aria-label="Workspace views">
-        <button type="button" id="nav-all-objects" class="sidebar-link selected" aria-current="page"><span aria-hidden="true">◈</span> All objects</button>
-        <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span aria-hidden="true">◍</span> World</button>
-        <button type="button" id="nav-constellation" class="sidebar-link" aria-haspopup="dialog" aria-controls="olympus"><span aria-hidden="true">⁂</span> Constellation</button>
-        <button type="button" id="nav-conversations" class="sidebar-link"><span aria-hidden="true">◉</span> Conversations</button>
-        <button type="button" id="nav-files" class="sidebar-link"><span aria-hidden="true">▤</span> Files</button>
-        <button type="button" id="nav-photos" class="sidebar-link" aria-haspopup="dialog" aria-controls="photo-dialog"><span aria-hidden="true">▧</span> Photos</button>
-        <button type="button" id="nav-folders" class="sidebar-link"><span aria-hidden="true">▱</span> Folders</button>
-        <button type="button" id="nav-model" class="sidebar-link"><span aria-hidden="true">⬡</span> Models</button>
-        <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span aria-hidden="true">✦</span> Skills</button>
-        <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span aria-hidden="true">✧</span> Tools</button>
-        <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span aria-hidden="true">◎</span> Last 30 days</button>
-      </nav>
-    </div>
-    <div class="sidebar-group">
-      <p class="sidebar-label">SYSTEM</p>
-      <nav class="sidebar-links" aria-label="System views">
-        <button type="button" id="find-conversations" class="sidebar-link" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+F Meta+F"><span aria-hidden="true">⌕</span> <span class="sidebar-link-label">Find conversations</span> <small class="shortcut" aria-hidden="true">Ctrl F</small></button>
-        <button type="button" id="nav-updates" class="sidebar-link"><span aria-hidden="true">↻</span> <span class="sidebar-link-label">Updates &amp; versions</span> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></button>
-        <button type="button" id="nav-diagnostics" class="sidebar-link"><span aria-hidden="true">◈</span> System readiness</button>
-        <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span aria-hidden="true">⚿</span> License</button>
-        <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span aria-hidden="true">❦</span> Memory <small id="memory-count">0</small></button>
-        <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false">Pause motion</button>
-        <button type="button" id="nav-voice" class="sidebar-link"><span aria-hidden="true">♪</span> Voice <small id="voice-state">Off</small></button>
-      </nav>
-    </div>
-    <div class="sidebar-group">
-      <p class="sidebar-label">PREFERENCES</p>
-      <div class="reasoning-row voice-row">
-        <label for="voice-select"><span aria-hidden="true">♪</span> Speaking voice</label>
-        <select id="voice-select" aria-describedby="voice-hint"></select>
-        <small id="voice-hint">Checking for Athena's Kokoro voice…</small>
+  <div class="oly-workspace">
+    <section class="oly-controls" aria-label="Find and filter">
+      <label class="sr-only" for="oly-search">Search your constellation</label>
+      <input id="oly-search" type="search" placeholder="Search your constellation" autocomplete="off" maxlength="120">
+      <div id="oly-filters" class="oly-filters" role="group" aria-label="Show one kind"></div>
+      <div class="oly-tools">
+        <button id="oly-add-files" type="button" class="oly-button">Choose files</button>
+        <button id="oly-add-photos" type="button" class="oly-button">Choose photos</button>
+        <input id="oly-file-input" type="file" multiple hidden>
+        <input id="oly-folder-input" type="file" webkitdirectory multiple hidden>
+        <input id="oly-photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden>
       </div>
-      <div class="reasoning-row">
-        <label for="reasoning-select"><span aria-hidden="true">◐</span> Reasoning</label>
-        <select id="reasoning-select" aria-describedby="reasoning-hint">
-          <option value="default">Model default</option>
-          <option value="off">Off</option>
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
-        <small id="reasoning-hint">How long Qwen thinks before answering. Chat only — routing and checks are unchanged.</small>
+      <div class="oly-tools">
+        <button id="oly-pause" type="button" class="oly-button" aria-pressed="false">Pause orbit</button>
+        <button id="oly-reset" type="button" class="oly-button">Reset view</button>
       </div>
-      <div class="tool-settings">
-        <p class="sidebar-label">TOOL PERMISSIONS</p>
-        <div id="tool-permissions"></div>
-        <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, fetch a web page and get US weather. Set Fetch a web page to Allow for automatic public searches. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather and file writes still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
+      <label class="oly-zoom">Orbit size <input id="oly-zoom" type="range" min="60" max="130" step="5" value="100"></label>
+    </section>
+    <section id="oly-stage" class="oly-stage" aria-label="Orbiting items. Use the arrow keys to move between orbs.">
+      <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
+      <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas><img src="./assets/olympus/aegis.svg" alt="" width="480" height="480"></div>
+      <div id="oly-nodes" class="oly-nodes"></div>
+      <div id="oly-empty" class="oly-empty" hidden></div>
+    </section>
+    <aside class="oly-presence" aria-label="Athena">
+      <div id="hero" class="oly-portrait" data-framing="close" aria-hidden="true">
+        <span class="oly-halo"></span>
+        <img id="hero-portrait" src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536" fetchpriority="high">
       </div>
-      <div class="tool-settings model-settings">
-        <p class="sidebar-label">MODELS</p>
-        <div id="model-catalog"></div>
-        <small id="model-catalog-hint">Installed and registered models appear here. Available actions depend on your device and runtime; disabled actions explain their limitations. Default model promotion remains evaluation-gated.</small>
-      </div>
-    </div>
-    <div class="sidebar-group history-group">
-      <div class="history-heading"><p class="sidebar-label" id="history-heading">THIS SESSION</p><span class="history-tools"><span id="history-count">1 CHAT</span><button id="new-chat" type="button" class="new-chat-mini" aria-label="New conversation" title="New conversation (Ctrl N)">+ New</button></span></div>
-      <nav id="threads" aria-label="Temporary conversations" class="threads"></nav>
-    </div>
-    <div class="sidebar-bottom">
-      <p class="scope-note"><strong>Workspace scope</strong><span>Only the objects you admit appear.</span></p>
-      <p class="side-disclosure" id="license-row">Checking this device for a license…</p>
-      <p class="side-disclosure" id="storage-disclosure">Conversations are cleared when the app closes.</p>
-    </div>
-  </aside>
-  <button id="menu-backdrop" class="menu-backdrop" type="button" aria-label="Close workspace menu" tabindex="-1" hidden></button>
-
-  <main class="workspace" id="workspace">
-    <div class="workspace-body" id="workspace-body" role="region" aria-label="Conversation workspace" tabindex="0">
-      <section class="hero" id="hero" data-visual="portrait" data-framing="close" aria-labelledby="hero-title">
-        <div class="workspace-title"><span class="eyebrow" id="workspace-eyebrow">THE DIGITAL ACROPOLIS</span><strong id="workspace-name">Athena · Local intelligence</strong></div>
-        <div class="hero-architecture" aria-hidden="true"></div>
-        <div class="hero-art" aria-hidden="true">
-          <img class="hero-stage-backdrop" src="./assets/goddess/sanctuary-stage.webp?v=4e28fce3" alt="" width="1920" height="1080">
-          <img class="hero-column hero-column-left" src="./assets/goddess/column-left-cut.webp?v=5d68974f" alt="" width="196" height="1090">
-          <img class="hero-column hero-column-right" src="./assets/goddess/column-right-cut.webp?v=c4c1b968" alt="" width="196" height="1090">
-          <div class="hero-water-flow"><i style="background-image:url('./assets/goddess/water-flow.webp?v=7f24ee88')"></i><i style="background-image:url('./assets/goddess/water-flow.webp?v=7f24ee88')"></i></div>
-          <div class="hero-aura"></div>
-          <div class="hero-halo"><img class="hero-halo-ring" src="./assets/constellation-meander.webp?v=4c5fbebc" alt="" width="512" height="512"></div>
-          <img id="hero-portrait" src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536" fetchpriority="high">
-          <div class="hero-tracks hero-tracks-back">
-            <div class="hero-track hero-track-1"><i style="--p:.1"></i><i style="--p:.58"></i></div>
-            <div class="hero-track hero-track-2"><i style="--p:.32"></i><i style="--p:.84"></i></div>
-            <div class="hero-track hero-track-3"><i style="--p:.16"></i><i style="--p:.62"></i><i style="--p:.94"></i></div>
-          </div>
-          <div class="hero-portrait-light"></div>
-          <img class="hero-plinth" src="./assets/constellation-pedestal.webp?v=918a7aca" alt="" width="600" height="324">
-          <div class="hero-tracks">
-            <div class="hero-track hero-track-1"><i style="--p:.1"></i><i style="--p:.58"></i></div>
-            <div class="hero-track hero-track-2"><i style="--p:.32"></i><i style="--p:.84"></i></div>
-            <div class="hero-track hero-track-3"><i style="--p:.16"></i><i style="--p:.62"></i><i style="--p:.94"></i></div>
-          </div>
-          <div class="portrait-veil"></div>
-          <div class="hero-motes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <p class="hero-caption" id="stage-caption">Admitted objects only · The model runs on this device</p>
-        </div>
-        <button id="mic-motion" type="button" aria-pressed="false" aria-describedby="mic-explain">Mic motion</button>
-        <span id="mic-explain" class="sr-only">React to sound locally for one minute. No recording or transcription.</span>
-        <h2 id="hero-title" class="sr-only">Athena — your local intelligence, present in her sanctuary</h2>
+      <h2>Athena</h2>
+      <p id="oly-presence" role="status">Standing by</p>
+      <div id="oly-calm" class="oly-calm" hidden><p></p><div class="oly-actions"></div></div>
+      <div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p><ul id="athena-follow-ups" class="athena-follow-ups"></ul></div></div>
+      <section id="oly-aegis" class="oly-aegis" role="alert" hidden>
+        <img src="./assets/olympus/aegis.svg" alt="Aegis, a Spartan shield" width="120" height="120">
+        <h3></h3>
+        <p id="oly-aegis-reason"></p>
+        <div id="oly-aegis-preview" class="oly-preview"></div>
+        <div class="oly-actions"></div>
       </section>
-
-      <div id="runtime-banner" class="runtime-banner" role="status" aria-live="polite">
-        <div class="runtime-banner-icon" aria-hidden="true">⬡</div>
-        <div class="runtime-banner-copy"><strong id="runtime-title">Checking local Qwen installation</strong><p id="runtime-description">Your device needs the bundled Qwen model and native inference engine. No cloud fallback will be used.</p></div>
-        <button type="button" class="runtime-action" id="start-model">Start Qwen</button>
-      </div>
-
-      <section class="conversation" id="conversation" role="log" aria-label="Chat messages" aria-live="polite" aria-relevant="additions" tabindex="-1">
-        <div class="hero-actions" id="suggestions">
-          <button type="button" class="suggestion" data-prompt="Help me plan a new software project from idea to first release.">Plan a project <span aria-hidden="true">↗</span></button>
-          <button type="button" class="suggestion" data-prompt="Analyze the tradeoffs in a difficult decision and give me a practical recommendation.">Think it through <span aria-hidden="true">↗</span></button>
-          <button type="button" class="suggestion" data-prompt="Help me write a clear professional message for a business partner.">Draft a message <span aria-hidden="true">↗</span></button>
+      <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
+      <section id="oly-card" class="oly-card" aria-label="Selected item" hidden></section>
+    </aside>
+    <section class="oly-list" aria-labelledby="oly-list-title">
+      <h2 id="oly-list-title">Everything in view</h2>
+      <p id="oly-withheld" class="oly-withheld" hidden></p>
+      <ul id="oly-matches"></ul>
+    </section>
+    <section class="oly-console" aria-label="Talk with Athena">
+      <section id="oly-talk" class="oly-talk" aria-labelledby="oly-talk-title" hidden>
+        <header class="oly-talk-head">
+          <h2 id="oly-talk-title">Conversation</h2>
+          <button id="oly-talk-new" type="button" class="oly-button">New</button>
+          <button id="oly-talk-size" type="button" class="oly-button" aria-pressed="false">Expand</button>
+          <button id="oly-talk-close" type="button" class="oly-round" aria-label="Hide conversation">×</button>
+        </header>
+        <div class="workspace-body" id="workspace-body">
+          <section class="conversation" id="conversation" role="log" aria-label="Chat messages" aria-live="polite" aria-relevant="additions" tabindex="-1">
+            <div id="messages" class="messages"></div>
+          </section>
         </div>
-        <div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p><ul id="athena-follow-ups" class="athena-follow-ups"></ul></div></div>
-        <div id="messages" class="messages"></div>
+        <button id="jump-latest" class="jump-latest" type="button" hidden>Latest message <span aria-hidden="true">↓</span></button>
       </section>
-    </div>
-
-    <div id="denied-strip" class="denied-strip" role="alert" hidden>
-      <span class="denied-icon" aria-hidden="true">◆</span>
-      <div class="denied-copy"><strong>Aegis · Access denied</strong><small>Message · Content withheld. No action was performed.</small></div>
-      <button type="button" id="dismiss-denial" aria-label="Dismiss Aegis notice">Dismiss</button>
-    </div>
-
-    <div class="composer-wrap">
-      <button id="jump-latest" class="jump-latest" type="button" hidden>Latest message <span aria-hidden="true">↓</span></button>
-      <form id="composer" class="composer" aria-label="Send message to local Qwen">
-        <label for="prompt" class="sr-only">Message Athena</label>
-        <textarea id="prompt" rows="1" maxlength="12000" placeholder="Ask Athena anything…" aria-describedby="composer-hint"></textarea>
-        <div class="composer-buttons">
-          <button id="voice-in" hidden class="composer-tool" type="button" aria-pressed="false" aria-describedby="composer-hint">Talk <small id="voice-in-state">Off</small></button>
-          <button id="vision-look" hidden class="composer-tool" type="button" aria-pressed="false" aria-describedby="composer-hint">Look <small id="vision-look-state">Off</small></button>
-          <button id="read-aloud" class="composer-tool" type="button" hidden aria-pressed="false" aria-describedby="voice-hint">Voice <small id="read-aloud-state">Off</small></button>
-          <button id="open-photos" class="composer-tool" type="button" aria-haspopup="dialog" aria-controls="photo-dialog">Photos</button>
-          <button id="cancel-chat" class="cancel-button" type="button" hidden>Stop</button>
-          <button id="send-button" class="send-button" type="submit" disabled><span>Ask</span></button>
-        </div>
-      </form>
+      <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Show conversation</button>
       <div id="shared-folders" class="shared-folders" aria-label="Folders Athena can read" hidden></div>
-      <div class="composer-meta">
-        <p class="composer-note"><span id="composer-model">Local Qwen</span><span id="composer-hint" role="status"></span></p>
-        <div class="composer-tools">
-          <button id="share-folder" class="composer-tool ghost" type="button" title="Let Athena read a folder you choose (read-only)" hidden>Share a folder</button>
-          <button id="share-folder-writing" class="composer-tool ghost" type="button" title="Let Athena create new text files in a folder you choose (new files only, each approved by you)" hidden>Share a folder for writing</button>
-          <button id="document-open" class="composer-tool ghost" type="button" aria-haspopup="dialog" aria-controls="document-dialog">Add text</button>
-          <button id="skill-open" class="composer-tool ghost" type="button" aria-haspopup="dialog" aria-controls="skill-dialog">Add skill</button>
-          <button id="clear-prompt" class="clear-button" type="button" aria-label="Clear draft" title="Clear draft">×</button>
-        </div>
-      </div>
-    </div>
-  </main>
-  <aside class="inspector" aria-label="Inspector">
-    <p class="inspector-label">INSPECTOR</p>
-    <section class="insp-card insp-aegis" id="inspector-aegis" hidden>
-      <div class="insp-aegis-head"><h3>Aegis · Blocked</h3><img src="./assets/aegis-flaming-shield.webp?v=1ea345a2" alt="Aegis, a bronze Spartan shield wreathed in flames" width="96" height="96"></div>
-      <p><strong>Message · Content withheld.</strong> The attempted message was denied by Aegis and nothing was sent. Your draft was restored.</p>
-      <button type="button" id="inspector-aegis-dismiss" class="insp-button">Dismiss</button>
-    </section>
-    <section class="insp-card">
-      <p class="insp-eyebrow">AEGIS</p>
-      <h3>Reviewable actions</h3>
-      <p>Consequential changes require the app's own admission and confirmation checks before anything runs. Aegis denies destructive and credential-shaped actions under every setting.</p>
-      <button type="button" id="insp-review-tools" class="insp-button">Review tools</button>
-      <button type="button" id="insp-open-obelisk" class="insp-button">Open Obelisk</button>
-    </section>
-    <section class="insp-card">
-      <h3 class="insp-title-caps">Local runtime</h3>
-      <p id="inspector-runtime">Checking local Qwen installation…</p>
-      <button type="button" id="inspector-start" class="insp-button">Start Qwen</button>
-    </section>
-  </aside>
-  </div>
-  <footer class="app-footer">
-    <span id="footer-systems">ATHENA AEGIS SYSTEMS · LOCAL INTELLIGENCE</span>
-    <span id="footer-editions">Windows · Android</span>
-  </footer>
-</div>
-
-<dialog id="obelisk" class="obelisk" aria-labelledby="obelisk-title">
-  <header class="ob-header">
-    <img class="ob-brand-mark" src="./assets/emblem.webp?v=a7639353" alt="" width="38" height="38">
-    <div class="ob-brand" aria-label="Athena Aegis Systems"><b><span class="wm-athena">ATHENA</span><span class="brand-dot">.</span><span class="wm-aegis">AEGIS</span></b><small class="wm-systems">SYSTEMS</small></div>
-    <div class="ob-searchbar">
-      <button id="ob-scope" type="button" popovertarget="ob-scope-menu">App workspace</button>
-      <div id="ob-scope-menu" class="ob-popover" popover>
-        <button id="ob-pick-files" type="button">Choose files</button>
-        <button id="ob-pick-folder" type="button">Choose folder</button>
-        <button id="ob-clear" type="button">Clear file scope</button>
-      </div>
-      <input id="ob-file-input" type="file" multiple hidden>
-      <input id="ob-folder-input" type="file" webkitdirectory multiple hidden>
-      <input id="ob-search" type="search" placeholder="Search this scope" aria-label="Search this scope" autocomplete="off">
-      <div class="ob-tabs" aria-label="Workspace view">
-        <button id="ob-map-tab" type="button" aria-pressed="true">Map</button>
-        <button id="ob-list-tab" type="button" aria-pressed="false">List</button>
-      </div>
-    </div>
-    <button id="ob-close" type="button" aria-label="Close Obelisk">×</button>
-  </header>
-  <div class="ob-workspace">
-    <div class="ob-water" aria-hidden="true"></div>
-    <div id="ob-map" class="ob-map" tabindex="-1" role="region" aria-label="Constellation map">
-      <div class="ob-orrery-reflect" aria-hidden="true"></div>
-      <img class="ob-column ob-column-left" src="./assets/goddess/column-left-cut.webp?v=5d68974f" alt="" width="196" height="1090">
-      <img class="ob-column ob-column-right" src="./assets/goddess/column-right-cut.webp?v=c4c1b968" alt="" width="196" height="1090">
-      <div class="ob-orrery" aria-hidden="true"></div>
-      <canvas class="universe-map" aria-hidden="true"></canvas>
-      <div class="ob-nodes-back"></div>
-      <div class="ob-stage-halo" aria-hidden="true"><img class="ob-stage-halo-ring" src="./assets/constellation-meander.webp?v=4c5fbebc" alt="" width="512" height="512"></div>
-      <img class="ob-stage-goddess" src="./assets/goddess/athena-launch.webp?v=235de49a" alt="">
-      <div class="ob-pedestal-wrap">
-        <img class="ob-pedestal" src="./assets/constellation-pedestal.webp?v=918a7aca" alt="">
-      </div>
-      <div class="ob-orrery-front" aria-hidden="true"></div>
-      <div class="ob-projection"><svg aria-hidden="true"></svg><div class="ob-nodes"></div></div>
-    </div>
-    <div id="ob-list" class="ob-list" aria-label="Workspace items" hidden></div>
-    <div class="ob-titleplate"><h1 id="obelisk-title">Obelisk</h1><span id="ob-count"></span></div>
-    <div class="ob-rail">
-      <section id="ob-aegis-card" class="ob-plate ob-aegis-card" aria-label="Aegis decision" hidden>
-        <div class="ob-aegis-head"><h2>Aegis · Blocked</h2><img src="./assets/aegis-flaming-shield.webp?v=1ea345a2" alt="Aegis, a bronze Spartan shield wreathed in flames" width="96" height="96"></div>
-        <p>The attempted action was denied. No file information or contents are shown.</p>
-        <button id="ob-aegis-dismiss" type="button">Dismiss</button>
-      </section>
-      <details class="ob-plate ob-filters" open>
-        <summary>Map filters</summary>
-        <div id="ob-kinds"></div>
-      </details>
-      <details class="ob-plate ob-presence" open>
-        <summary>Athena presence</summary>
-        <div class="ob-presence-face" aria-hidden="true">
-          <div class="ob-goddess">
-            <img class="ob-goddess-layer ob-goddess-water" src="./assets/goddess/sanctuary-water.webp" alt="">
-            <img class="ob-goddess-layer ob-goddess-arm" src="./assets/goddess/presenting-arm.svg" alt="">
-            <img class="ob-goddess-layer ob-goddess-torso" src="./assets/goddess/torso.svg" alt="">
-            <img class="ob-goddess-layer ob-goddess-head" src="./assets/goddess/head.svg" alt="">
-            <img class="ob-goddess-layer ob-goddess-owl" src="./assets/goddess/owl.svg" alt="">
-            <img class="ob-goddess-layer ob-goddess-portrait" src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+      <form id="composer" class="oly-ask" aria-label="Message Athena">
+        <details id="oly-more" class="oly-more">
+          <summary class="oly-button" aria-label="Add something">+</summary>
+          <div class="oly-more-list">
+            <button id="open-photos" type="button" aria-haspopup="dialog" aria-controls="photo-dialog">Photos</button>
+            <button id="document-open" type="button" aria-haspopup="dialog" aria-controls="document-dialog">Add text</button>
+            <button id="skill-open" type="button" aria-haspopup="dialog" aria-controls="skill-dialog">Add skill</button>
+            <button id="share-folder" type="button" title="Let Athena read a folder you choose (read-only)" hidden>Share a folder</button>
+            <button id="share-folder-writing" type="button" title="Let Athena create new text files in a folder you choose (new files only, each approved by you)" hidden>Share a folder for writing</button>
+            <button id="vision-look" type="button" aria-pressed="false" aria-describedby="composer-hint" hidden>Look <small id="vision-look-state">Off</small></button>
+            <button id="clear-prompt" type="button">Clear draft</button>
           </div>
-          <i class="ob-state-light"></i>
-        </div>
-        <p id="ob-presence-state">Idle</p>
-        <button id="ob-model" type="button" aria-expanded="false" aria-controls="ob-models">Loading model catalog…</button>
-        <div id="ob-models" hidden></div>
-        <div id="ob-toggles"></div>
-      </details>
+        </details>
+        <label for="prompt" class="sr-only">Ask Athena</label>
+        <textarea id="prompt" rows="1" maxlength="12000" placeholder="Ask Athena" aria-describedby="composer-hint" autocomplete="off"></textarea>
+        <button id="voice-in" type="button" class="oly-button" aria-pressed="false" aria-describedby="composer-hint" hidden>Talk</button>
+        <button id="read-aloud" type="button" class="oly-button" hidden>Stop speaking</button>
+        <button id="cancel-chat" type="button" class="oly-button oly-send" hidden>Stop</button>
+        <button id="send-button" type="submit" class="oly-button oly-send" disabled>Ask</button>
+      </form>
+      <p class="oly-note"><span id="composer-model">Local Qwen</span> <span id="composer-hint" role="status"></span></p>
+    </section>
+  </div>
+  <p id="oly-status" class="oly-status" role="status"></p>
+</main>
+<aside class="sidebar" id="workspace-menu" aria-label="Menu"
+  data-persona="athena" data-model-state="preview" data-activity="idle">
+  <header class="oly-drawer-head">
+    <div class="model-status"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div>
+    <button id="info-button" type="button" class="oly-button" title="About this model">About</button>
+    <button id="menu-close" type="button" class="oly-round" aria-label="Close menu">×</button>
+  </header>
+  <div class="sidebar-group history-group">
+    <div class="history-heading"><p class="sidebar-label" id="history-heading">Conversations</p><span class="history-tools"><span id="history-count">1 chat</span><button id="new-chat" type="button" class="new-chat-mini" aria-label="New conversation" title="New conversation (Ctrl N)">+ New</button></span></div>
+    <nav id="threads" aria-label="Temporary conversations" class="threads"></nav>
+  </div>
+  <div class="sidebar-group">
+    <p class="sidebar-label">Your workspace</p>
+    <nav class="sidebar-links" aria-label="Workspace views">
+      <button type="button" id="nav-files" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span> Files</button>
+      <button type="button" id="nav-photos" class="sidebar-link" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span> Photos</button>
+      <button type="button" id="nav-folders" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span> Folders</button>
+      <button type="button" id="nav-model" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-models.svg)" aria-hidden="true"></span> Models</button>
+      <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span> Skills</button>
+      <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
+      <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
+      <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
+      <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
+    </nav>
+  </div>
+  <div class="sidebar-group">
+    <p class="sidebar-label">System</p>
+    <nav class="sidebar-links" aria-label="System views">
+      <button type="button" id="find-conversations" class="sidebar-link" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+F Meta+F"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Find conversations</span> <small class="shortcut" aria-hidden="true">Ctrl F</small></button>
+      <button type="button" id="nav-updates" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-updates.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Updates &amp; versions</span> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></button>
+      <button type="button" id="nav-diagnostics" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-readiness.svg)" aria-hidden="true"></span> System readiness</button>
+      <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span> License</button>
+      <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
+      <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
+      <button type="button" id="nav-voice" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span> Voice <small id="voice-state">Off</small></button>
+      <button type="button" id="mic-motion" class="sidebar-link" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mic motion</span></button>
+      <button type="button" id="float-athena" class="sidebar-link" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-float.svg)" aria-hidden="true"></span> Float on the desktop</button>
+      <span id="mic-explain" class="sr-only">React to sound locally for one minute. No recording or transcription.</span>
+    </nav>
+  </div>
+  <div class="sidebar-group">
+    <p class="sidebar-label">Preferences</p>
+    <div class="reasoning-row voice-row">
+      <label for="voice-select"><span aria-hidden="true">♪</span> Speaking voice</label>
+      <select id="voice-select" aria-describedby="voice-hint"></select>
+      <small id="voice-hint">Checking for Athena's Kokoro voice…</small>
     </div>
-    <section id="ob-inspector" class="ob-plate ob-inspector" aria-label="Inspector" tabindex="-1" hidden></section>
-    <section id="ob-verdict" class="ob-plate ob-verdict" aria-label="Aegis decision" tabindex="-1" hidden></section>
-    <div class="ob-map-controls">
-      <button id="ob-fit" type="button">Fit</button>
-      <button id="ob-zoom-out" type="button" aria-label="Zoom out">−</button>
-      <button id="ob-zoom-in" type="button" aria-label="Zoom in">+</button>
-      <button id="ob-collapse" type="button" hidden>Collapse to desktop</button>
-      <span id="ob-held"></span>
+    <div class="reasoning-row">
+      <label for="reasoning-select"><span aria-hidden="true">◐</span> Reasoning</label>
+      <select id="reasoning-select" aria-describedby="reasoning-hint">
+        <option value="default">Model default</option>
+        <option value="off">Off</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+      </select>
+      <small id="reasoning-hint">How long Qwen thinks before answering. Chat only — routing and checks are unchanged.</small>
+    </div>
+    <div class="tool-settings">
+      <p class="sidebar-label">Tool permissions</p>
+      <div id="tool-permissions"></div>
+      <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, fetch a web page and get US weather. Set Fetch a web page to Allow for automatic public searches. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather and file writes still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
+    </div>
+    <div class="tool-settings model-settings">
+      <p class="sidebar-label">Models</p>
+      <div id="model-catalog"></div>
+      <small id="model-catalog-hint">Installed and registered models appear here. Available actions depend on your device and runtime; disabled actions explain their limitations. Default model promotion remains evaluation-gated.</small>
     </div>
   </div>
-  <form id="ob-ask" class="ob-ask">
-    <label class="ob-sr" for="ob-prompt">Ask Athena anything</label>
-    <input id="ob-prompt" placeholder="Ask Athena anything…" maxlength="12000" autocomplete="off">
-    <button id="ob-send" type="submit" disabled>Send</button>
-    <span id="ob-message" role="status" aria-live="polite"></span>
-  </form>
-</dialog>
+  <div class="sidebar-bottom">
+    <p class="side-disclosure" id="license-row">Checking this device for a license…</p>
+    <p class="side-disclosure" id="storage-disclosure">Conversations are cleared when the app closes.</p>
+  </div>
+</aside>
+<button id="menu-backdrop" class="menu-backdrop" type="button" aria-label="Close workspace menu" tabindex="-1" hidden></button>
 
 <dialog id="world" class="world" aria-labelledby="world-title" data-briefing="false" data-panel="">
   <div class="w-globe" data-w="globe"></div>
@@ -385,76 +271,58 @@
   </footer>
 </dialog>
 
-<dialog id="olympus" class="olympus" aria-labelledby="oly-title">
-  <header class="oly-header">
-    <h1 id="oly-title" tabindex="-1">Constellation</h1>
-    <span id="oly-count"></span>
-    <button id="oly-close" type="button" aria-label="Close constellation">×</button>
+<dialog id="sky" class="pulse sky" aria-labelledby="sky-title">
+  <canvas data-sky="canvas" aria-hidden="true"></canvas>
+  <div class="sky-labels" data-sky="labels" aria-hidden="true"></div>
+  <header class="pulse-bar">
+    <h2 id="sky-title" tabindex="-1" autofocus>Night sky</h2>
+    <form class="pulse-form" data-sky="form">
+      <label class="sr-only" for="sky-find">Find in the sky</label>
+      <input id="sky-find" data-sky="find" list="sky-names" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A planet, star or constellation">
+      <datalist id="sky-names" data-sky="names"></datalist>
+      <button type="submit">Find</button>
+    </form>
+    <button type="button" class="pulse-close" data-sky="close" aria-label="Close night sky">×</button>
   </header>
-  <div class="oly-workspace">
-    <section class="oly-controls" aria-label="Find and filter">
-      <label class="sr-only" for="oly-search">Search your constellation</label>
-      <input id="oly-search" type="search" placeholder="Search your constellation" autocomplete="off" maxlength="120">
-      <div id="oly-filters" class="oly-filters" role="group" aria-label="Show one kind"></div>
-      <div class="oly-tools">
-        <button id="oly-add-files" type="button" class="oly-button">Choose files</button>
-        <button id="oly-add-photos" type="button" class="oly-button">Choose photos</button>
-        <input id="oly-file-input" type="file" multiple hidden>
-        <input id="oly-photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden>
-      </div>
-      <div class="oly-tools">
-        <button id="oly-pause" type="button" class="oly-button" aria-pressed="false">Pause orbit</button>
-        <button id="oly-reset" type="button" class="oly-button">Reset view</button>
-      </div>
-      <label class="oly-zoom">Orbit size <input id="oly-zoom" type="range" min="60" max="130" step="5" value="100"></label>
-    </section>
-    <section id="oly-stage" class="oly-stage" aria-label="Orbiting items. Use the arrow keys to move between orbs.">
-      <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
-      <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas><img src="./assets/olympus/aegis.svg" alt="" width="480" height="480"></div>
-      <div id="oly-nodes" class="oly-nodes"></div>
-      <div id="oly-empty" class="oly-empty" hidden></div>
-    </section>
-    <aside class="oly-presence" aria-label="Athena">
-      <div class="oly-portrait" aria-hidden="true">
-        <span class="oly-halo"></span>
-        <img src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536">
-      </div>
-      <h2>Athena</h2>
-      <p id="oly-presence" role="status">Standing by</p>
-      <div id="oly-calm" class="oly-calm" hidden><p></p><div class="oly-actions"></div></div>
-      <section id="oly-aegis" class="oly-aegis" role="alert" hidden>
-        <img src="./assets/olympus/aegis.svg" alt="Aegis, a Spartan shield" width="120" height="120">
-        <h3></h3>
-        <p id="oly-aegis-reason"></p>
-        <div id="oly-aegis-preview" class="oly-preview"></div>
-        <div class="oly-actions"></div>
-      </section>
-      <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
-      <section id="oly-card" class="oly-card" aria-label="Selected item" hidden></section>
-    </aside>
-    <section class="oly-list" aria-labelledby="oly-list-title">
-      <h2 id="oly-list-title">Everything in view</h2>
-      <p id="oly-withheld" class="oly-withheld" hidden></p>
-      <ul id="oly-matches"></ul>
-    </section>
-    <section class="oly-console" aria-label="Ask Athena">
-      <article id="oly-answer" class="oly-answer" aria-label="Her answer" hidden>
-        <div id="oly-answer-text" class="message-content md" tabindex="0"></div>
-        <div class="oly-actions">
-          <button id="oly-answer-listen" type="button" class="oly-button">Listen</button>
-          <button id="oly-answer-close" type="button" class="oly-button">Hide answer</button>
-        </div>
-      </article>
-      <form id="oly-ask" class="oly-ask">
-        <label class="sr-only" for="oly-input">Ask Athena</label>
-        <textarea id="oly-input" rows="1" placeholder="Ask Athena" autocomplete="off"></textarea>
-        <button id="oly-mic" type="button" class="oly-button" aria-pressed="false">Mic motion</button>
-        <button id="oly-send" type="submit" class="oly-button oly-send">Ask</button>
-        <button id="oly-stop" type="button" class="oly-button oly-send" hidden>Stop</button>
-      </form>
-    </section>
+  <section class="pulse-panel pulse-side" aria-label="What is up">
+    <div class="pulse-head">
+      <p data-sky="status" role="status" aria-live="polite"></p>
+      <details>
+        <summary data-sky="place"></summary>
+        <form class="sky-placeform" data-sky="placeform">
+          <label class="sr-only" for="sky-city">City or coordinates</label>
+          <input id="sky-city" data-sky="city" list="sky-cities" maxlength="60" autocomplete="off" spellcheck="false" placeholder="City or 41.9, -87.6">
+          <datalist id="sky-cities" data-sky="cities"></datalist>
+          <button type="submit">Set</button>
+        </form>
+        <p class="sky-note">Your place stays on this device. Nothing here uses the internet.</p>
+      </details>
+    </div>
+    <div class="sky-scroll">
+      <h3 class="sky-section">Up at this time</h3>
+      <ul class="pulse-list" data-sky="list"></ul>
+      <h3 class="sky-section">Coming up</h3>
+      <ul class="pulse-list" data-sky="events"></ul>
+    </div>
+  </section>
+  <section class="pulse-panel pulse-info" data-sky="detail" aria-label="Selected" hidden></section>
+  <div class="pulse-panel pulse-caption" data-sky="caption" hidden>
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-sky="line"></p>
   </div>
-  <p id="oly-status" class="oly-status" role="status"></p>
+  <footer class="pulse-foot">
+    <div class="sky-time">
+      <p><strong data-sky="stamp"></strong><span data-sky="facing"></span></p>
+      <div class="sky-bar"><div class="sky-track" data-sky="track"></div><input type="range" min="0" step="1" data-sky="time" aria-label="Time of night"></div>
+    </div>
+    <div class="pulse-tools">
+      <button type="button" data-sky="back" hidden>Whole sky</button>
+      <button type="button" data-sky="now">Now</button>
+      <button type="button" data-sky="play" aria-pressed="false">Run the night</button>
+      <button type="button" data-sky="figures" aria-pressed="true">Figures</button>
+      <button type="button" data-sky="tour">Talk me through it</button>
+    </div>
+  </footer>
 </dialog>
 
 <dialog id="search-dialog" class="about-dialog search-dialog" aria-labelledby="search-title">
