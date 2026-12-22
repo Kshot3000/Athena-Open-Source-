@@ -57,6 +57,12 @@ test("the calendar hears a day described, and an appointment told with its time"
   const told = look("I have a dentist appointment on Monday at 2"); assert.equal(told.do, "add"); assert.equal(told.when.start.getHours(), 14);
 });
 
+test("a view opens on the way the model words its subject", () => {
+  const opened = [], view = { open: request => opened.push(request) }, open = (name, subject) => openView({ view: name, subject }, { graphs: view, solar: view });
+  open("graph", "graph: y = x^3 - 3x"); open("solar_system", "Jupiter Great Red Spot");
+  assert.equal(opened[0].formula, "y = x^3 - 3x"); assert.equal(opened[1].body, "jupiter");
+});
+
 const now = Date.UTC(2026, 11, 22, 12), hour = 3_600_000;
 const event = (kind, title, hours, more = {}) => ({ kind, title, time: now - hours * hour, source: "NASA EONET", ...more });
 test("a kind of event is read from the live layers, never searched for as a town", () => {
