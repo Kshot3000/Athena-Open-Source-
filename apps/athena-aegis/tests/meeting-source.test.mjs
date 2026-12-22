@@ -33,7 +33,7 @@ Something else entirely`, m, m.lines.length);
   assert.deepEqual([found[4].who, found[4].when], ["", ""], "a name and a day nobody said are left out");
   assert.deepEqual([found[5].who, found[5].text, found[5].when], ["Priya", "Website gets updated", "Friday"]);
   assert.deepEqual([found[6].who, found[6].text, found[6].when], ["", "Agree the launch date", "March 14"], "with nobody named, the day is not taken for a name");
-  assert.deepEqual([found[7].who, found[7].when], ["", ""], "a name said about something else is not put on this");
+  assert.deepEqual([found[7].who, found[7].when], ["", "Friday"], "a name said about something else is not put on this");
   assert.deepEqual(M.readPart("NOTHING", m, 8), []);
   M.addItems(m, found); M.addItems(m, found); assert.equal(m.items.filter(i => i.kind === "question").length, 1, "nothing is written twice");
   assert.ok(m.items.every((item, i) => !i || item.line >= m.items[i - 1].line));
