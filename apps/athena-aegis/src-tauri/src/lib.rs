@@ -1841,6 +1841,13 @@ async fn world_feed(app: AppHandle, id: String, latitude: Option<f64>, longitude
     world_feeds::read(&id, latitude, longitude, name.as_deref(), dir).await
 }
 
+/// ATHENA-WIND-1: the wind forecast at one of two fixed levels.
+#[tauri::command]
+async fn world_wind(app: AppHandle, level: String) -> Result<tauri::ipc::Response, String> {
+    let dir = app.path().app_cache_dir().map_err(|_| "App cache folder unavailable".to_string())?.join("world");
+    world_feeds::wind(&level, dir).await.map(tauri::ipc::Response::new)
+}
+
 /// ATHENA-WORLD-2: one satellite picture tile, by number.
 #[tauri::command]
 async fn world_tile(z: u32, x: u32, y: u32) -> Result<tauri::ipc::Response, String> {
@@ -2036,7 +2043,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_search_files, tool_read_recording,
-            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, tool_shell, research_feed, now_feed, stop_qwen, local_diagnostics,
+            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, research_feed, now_feed, stop_qwen, local_diagnostics,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
