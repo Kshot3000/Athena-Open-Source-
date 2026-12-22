@@ -1,10 +1,11 @@
 import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
-import { mountPhotos } from "./photo-view.mjs";
+import { mountPhotos, photoAccess } from "./photo-view.mjs";
+import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -36,7 +37,8 @@ import { renderMarkdown } from "./markdown.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
-import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
+import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
+import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { openView } from "./view-tool.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
@@ -100,7 +102,7 @@ const state = {
   mode:"athena",
   model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
   loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
-  progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],approval:null,agentCancelled:false,recapping:null,
+  progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],pcFolders:[],approval:null,agentCancelled:false,recapping:null,
   aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:"",
   // APP-CHAT-EDIT-1: the owner's newest message being edited, or null.
   editing:null,
@@ -415,6 +417,10 @@ function renderMessages(){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Right now · public sources";heading.append(tag);
     }
+    if(m.source==="pc"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="On this PC";heading.append(tag);
+    }
     if(m.source==="job"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Long job · on this device";heading.append(tag);
@@ -443,6 +449,10 @@ function renderMessages(){
     if(m.role==="user") text.textContent=m.content;
     else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText}));}
     right.append(heading);
+    if(m.photo){
+      const image=document.createElement("img");image.src=m.photo.url;image.className="message-photo";image.alt="Your photo: "+m.photo.name;
+      right.append(image);
+    }
     if(m.steps?.length) right.append(renderSteps(m.steps,true));
     right.append(text);
     // JARVIS-WATCH-CHAT-1: the lines she read, on the recording's timeline.
@@ -450,6 +460,8 @@ function renderMessages(){
       const cards=m.recordings.map(recording=>({recording,...recordingCard(document,recording,m.content,m.recordings)}));
       linkTimes(document,text,cards);right.append(...cards.map(c=>c.card));
     }
+    // PC-WORK-1: the files she found, each with an Open button.
+    if(m.found?.length)right.append(foundCard(document,m.found,openFound));
     if(m.job&&jobRunner.jobs.some(job=>job.id===m.job)){
       const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent="Open the report";
       read.addEventListener("click",()=>jobsView.open(m.job));right.append(read);
@@ -625,6 +637,7 @@ function setActivity(text){
 async function refreshShared(){
   state.shared=await sharedFolders();
   state.writeShared=await writableFolders();
+  state.pcFolders=await pcFolders();
   renderShared();
 }
 function renderShared(){
@@ -637,9 +650,9 @@ function renderShared(){
   box.hidden=!(state.shared.length||state.writeShared.length);
   if(box.hidden)return;
   if(state.shared.length){
-    const label=document.createElement("span");label.textContent="Athena can read:";
+    const label=document.createElement("span");label.textContent=state.pcFolders.length?"Athena can use:":"Athena can read:";
     box.append(label);
-    for(const f of state.shared){const chip=document.createElement("span");chip.className="shared-chip";chip.textContent=f.name;chip.title=f.path+" (read-only)";box.append(chip);}
+    for(const f of state.shared){const chip=document.createElement("span");chip.className="shared-chip";chip.textContent=f.name;const works=state.pcFolders.some(p=>p.path===f.path);chip.title=f.path+(works?" (she can find, tidy and open files here, and asks first)":" (read-only)");box.append(chip);}
   }
   if(state.writeShared.length){
     const label=document.createElement("span");label.textContent="Athena can create text files in:";
@@ -648,7 +661,7 @@ function renderShared(){
   }
   const stop=document.createElement("button");stop.type="button";stop.className="clear-button shared-stop";stop.textContent="Stop sharing";
   stop.disabled=state.busy;
-  stop.addEventListener("click",async()=>{try{state.shared=await unshareFolders();state.writeShared=[];info("Athena no longer has any shared folders.");}catch(error){info(String(error));}renderShared();});
+  stop.addEventListener("click",async()=>{try{state.shared=await unshareFolders();state.writeShared=[];state.pcFolders=[];info("Athena no longer has any shared folders.");}catch(error){info(String(error));}renderShared();});
   box.append(stop);
 }
 async function copyText(text,button){
@@ -826,11 +839,12 @@ function queuedDraftMatches(){
   return state.pendingSend && state.pendingSend.thread===current() &&
     state.pendingSend.draft===el.prompt.value && !state.editing;
 }
-// DOCS-READ-1: one document per conversation. It is held in memory with the
-// conversation and is never written to the kept ones.
+// DOCS-READ-1 and PHOTO-SEE-1: one document or photo per conversation. It is
+// held in memory with the conversation and is never written to the kept ones.
 function renderAttached(){
-  const box=$("attached-document"),t=current(),doc=t?.document,reading=state.readingDocument;
-  $("attach-document").disabled=state.busy||!!reading;
+  const box=$("attached-document"),t=current(),photo=t?.photo,doc=t?.document??photo,reading=state.readingDocument;
+  $("attach-document").disabled=$("attach-photo").disabled=state.busy||!!reading;
+  $("attach-photo").hidden=!state.model.vision;
   box.hidden=!doc&&reading?.thread!==t;
   const label=reading&&reading.thread===t?`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
   const shown=label&&`${label}/${state.busy}`;
@@ -838,13 +852,38 @@ function renderAttached(){
   state.attachedShown=shown;
   box.replaceChildren();
   if(!label)return;
-  const name=document.createElement("strong");name.textContent=label;box.append(name);
+  const name=document.createElement("strong");name.textContent=label;
+  if(photo&&doc===photo)box.append(photoThumb(photo));
+  box.append(name);
   if(!doc||reading&&reading.thread===t)return;
-  const detail=document.createElement("span");detail.textContent=describeDocument(doc);
+  const detail=document.createElement("span");detail.textContent=doc===photo?"No tools until removed":describeDocument(doc);
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
-  remove.addEventListener("click",()=>{delete t.document;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
+  remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
   box.append(detail,remove);
+}
+function photoThumb(photo){
+  const image=document.createElement("img");image.src=photo.url;image.alt="";image.className="photo-thumb";
+  return image;
+}
+// PHOTO-SEE-1. Returns why the photo was not taken, or "".
+function attachPhoto(photo){
+  const t=current();
+  if(!t||!state.model.vision)return PHOTO_BLIND;
+  if(answering()||state.readingDocument)return "Wait for the current step to finish, then add the photo.";
+  delete t.document;t.photo=photo;renderComposer();el.prompt.focus();
+  info("Ask anything about this photo. It stays on this device.");
+  return "";
+}
+async function attachPhotoFile(file){
+  if(!file)return;
+  const t=current();
+  try{
+    photoAccess(file,state.toolPermissions);
+    const photo=await readPhoto(file);
+    if(current()!==t)return;
+    const refusal=attachPhoto(photo);if(refusal)info(refusal);
+  }catch(error){info(error?.message||String(error));}
 }
 async function attachDocument(file){
   if(!file)return;
@@ -857,7 +896,7 @@ async function attachDocument(file){
   try{
     if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
     const doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();}});
-    t.document=doc;
+    t.document=doc;delete t.photo;
     info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
@@ -1369,6 +1408,7 @@ function renderToolPermissions(){
   if(!box) return;
   box.replaceChildren();
   for(const id of TOOL_IDS){
+    if(["file-move","app-open"].includes(id)&&platform!=="windows")continue;
     const row=document.createElement("div");row.className="reasoning-row tool-row";
     const label=document.createElement("label");
     label.htmlFor=`tool-perm-${id}`;label.textContent=TOOLS[id].label;
@@ -2050,6 +2090,127 @@ function handleNowRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   return true;
 }
+// PC-WORK-1: find a file, tidy a folder, open an app. The native side plans
+// each step, the card shows that plan, and only an approved plan runs.
+const onPc=()=>nativeAvailable()&&platform==="windows";
+function pcContext(){
+  const last=current()?.messages.findLast(m=>m.role==="assistant");
+  return {folders:state.pcFolders.map(f=>f.name),found:last?.found??[],tidied:last?.source==="pc"&&last.tidied===true};
+}
+async function handlePcRequest(request,content,t,keepDraft=""){
+  if(screenInput(content).length)return false;
+  if(state.recapping){state.busy=true;try{await cancelQwen();}catch{}try{await state.recapping;}catch{}state.busy=false;}
+  const id=++state.requestSeq,live=()=>id===state.requestSeq&&!state.agentCancelled;
+  const userMessage={role:"user",content,mode:"athena",ts:new Date()},steps=[];
+  let shown=false,extra={},reply="";
+  const show=()=>{
+    if(shown)return;
+    shown=true;
+    stopSpeech();
+    t.messages.push(userMessage);
+    if(t.title==="New conversation")t.title=conversationTitle(content);
+    el.prompt.value=keepDraft;t.draft=keepDraft;
+    startProgress(t,"athena");state.progress.steps=steps;
+    renderAll();scrollToLatest();
+  };
+  state.busy=true;state.agentCancelled=false;state.turnError="";syncHeroMotion();syncMotion();
+  try{
+    // "open the window" may be ordinary chat, so nothing shows until it fits.
+    if(request.action!=="open"||request.sure)show();
+    const needs=request.action==="open"?false:request.action==="find"?!state.shared.length:!state.pcFolders.length;
+    if(needs){
+      setActivity("Waiting for you to allow your folders");
+      state.pcFolders=await allowPcFolders();state.shared=await sharedFolders();renderShared();
+    }
+    if(needs&&!state.pcFolders.length)reply="I need your OK to look in your folders first. Ask me again when you want to allow it.";
+    else{
+      const planned=request.action==="undo"?planUndoTidy(state.toolPermissions):planAgentToolCall(pcCall(request),state.toolPermissions);
+      const plan=await prepareAgentStep(agentInvoke,planned,state.toolPermissions);
+      if(!shown&&plan.ok&&plan.outcome&&!plan.outcome.ok&&/^I could not find/.test(plan.outcome.text))return false;
+      if(!shown&&!live())return true;
+      show();
+      const entry={label:plan.label||"Work on this PC",state:"running"};
+      steps.push(entry);
+      if(!plan.ok){entry.state=plan.denied?"denied":"refused";entry.summary=plan.reason;reply=plan.reason;}
+      else{
+        let approved=false;
+        if(plan.decision==="ask"&&live()){
+          entry.state="ask";setActivity("Waiting for your approval");
+          if(world.isOpen)world.close();
+          approved=await askApproval(entry,plan.preview);
+        }
+        if(!live())reply="";
+        else if(plan.decision==="ask"&&!approved){entry.state="declined";reply=request.action==="open"?"All right, I did not open it.":"All right, I moved nothing.";}
+        else{
+          entry.state="running";setActivity(entry.label);renderMessages();
+          const outcome=await runAgentTool(agentInvoke,plan,approved,state.toolPermissions);
+          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
+          if(outcome.found){reply=findReply(outcome.found);extra={found:outcome.found.files};}
+          else reply=outcome.said??outcome.text;
+          if(outcome.ok&&request.action==="tidy")extra.tidied=true;
+        }
+      }
+    }
+    // Stopped before anything ran: the words go back to the composer. A step
+    // that did run is always reported, even if Stop was pressed meanwhile.
+    if(!reply){
+      if(t.messages.at(-1)===userMessage)t.messages.pop();
+      el.prompt.value=t.draft=content;info("Stopped. Nothing was moved or opened.");
+    }
+  }catch(error){show();reply=String(error?.message??error);}
+  finally{
+    stopProgress();if(state.approval)resolveApproval(false);
+    setActivity("");state.busy=false;syncHeroMotion();syncMotion();
+    if(shown&&reply){
+      const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"pc",...(steps.length?{steps}:{}),...extra};
+      t.messages.push(message);persistConversations();
+      if(state.voice.autoSpeak||talking())startSpeechStream(message);
+    }
+    if(shown){renderAll();scrollToLatest();}
+    deliverDueReminders();
+    clearTimeout(state.poll);void refreshStatus(true);
+  }
+  return true;
+}
+// Pressing Open beside one named file is the owner's yes for that file.
+async function openFound(file){
+  if(answering()){info("Wait for the current step to finish.");return;}
+  try{
+    const plan=planAgentToolCall(pcCall({action:"open",what:file.path}),state.toolPermissions);
+    if(!plan.ok){info(plan.reason);return;}
+    const step=await planPcStep(agentInvoke,"open_on_pc",{what:file.path});
+    if(step.kind!=="file"||step.name!==file.name){info("That file has moved. Ask me to find it again.");return;}
+    info(doneText(await agentInvoke("pc_open",{ticket:step.ticket})));
+  }catch(error){info(String(error?.message??error));}
+}
+// The same requests from a small panel, for anyone who would rather press.
+const pcDialog=$("pc-dialog");
+function renderPcDialog(){
+  const names=state.pcFolders.map(f=>f.name),picker=$("pc-tidy-folder"),kept=picker.value;
+  picker.replaceChildren(...(names.length?names:["Downloads","Desktop","Documents"]).map(name=>new Option(name,name)));
+  const first=[kept,"Downloads"].find(name=>[...picker.options].some(o=>o.value===name));
+  if(first)picker.value=first;
+  $("pc-access").textContent=names.length?`She can work in ${names.join(", ")} until you close Athena.`:"She cannot look in any folder yet. The first time you ask, Windows shows a question from Athena.";
+  $("pc-allow").hidden=names.length>1;
+}
+function startPc(request,words){
+  if(answering()){$("pc-access").textContent="Wait for the current step to finish.";return;}
+  if(state.editing){$("pc-access").textContent="Finish or cancel your edit first.";return;}
+  const t=current();if(!t)return;
+  pcDialog.close();
+  void handlePcRequest(request,words,t,el.prompt.value).then(done=>{if(!done)info("I could not find an app or a file by that name.");});
+}
+$("nav-pc").hidden=!onPc();
+$("nav-pc").addEventListener("click",()=>{closeMenu();renderPcDialog();pcDialog.showModal();});
+$("pc-close").addEventListener("click",()=>pcDialog.close());
+$("pc-find").addEventListener("submit",event=>{event.preventDefault();const text=$("pc-find-text").value.trim();if(text)startPc({action:"find",description:text},`Find ${text}`);});
+$("pc-open").addEventListener("submit",event=>{event.preventDefault();const text=$("pc-open-text").value.trim();if(text)startPc({action:"open",what:text},`Open ${text}`);});
+$("pc-tidy").addEventListener("submit",event=>{event.preventDefault();const folder=$("pc-tidy-folder").value,how=$("pc-tidy-how").value;startPc({action:"tidy",folder,how},`Tidy ${folder} by ${how}`);});
+$("pc-undo").addEventListener("click",()=>startPc({action:"undo"},"Undo that tidy"));
+for(const [id,pick] of [["pc-allow",false],["pc-pick",true]])$(id).addEventListener("click",async()=>{
+  try{state.pcFolders=await allowPcFolders(pick);state.shared=await sharedFolders();renderShared();renderPcDialog();}
+  catch(error){$("pc-access").textContent=String(error?.message??error);}
+});
 // MOLECULE-1: "show me caffeine" opens it in 3D and she points out its
 // parts. The shapes ship with the app, so there is no network and no model.
 const molecules=createMolecules($("molecules"),{
@@ -2243,6 +2404,13 @@ async function startModel(){
   if(state.model.state==="error"){state.poll=setTimeout(()=>void refreshStatus(),IDLE_POLL_MS);flushPendingSend();}
   else await refreshStatus(true);
 }
+async function restartForPhotos(){
+  if(state.model.state!=="ready")return;
+  if(answering()){info("Her photo file is ready. She can look at photos the next time you open Athena.");return;}
+  info("Her photo file is ready. She is starting again so she can use it.");
+  try{await stopQwen();state.model={...state.model,state:"not_installed"};}catch(error){info(String(error));return;}
+  await startModel();
+}
 // Explicit owner shortcuts only (ported from PR #176). Opening a dialog
 // never approves a request; runner tools still go through manual review.
 function openOwnerTool(content){
@@ -2298,31 +2466,36 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  // PHOTO-SEE-1: the first question after adding a photo is about the photo.
+  const seeing=!!current()?.photo&&!current().photo.message;
   // "Take me to Saturn" is a planet; the globe would look for a town.
-  const solarRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(content):null;
+  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(content):null;
   if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
-  const worldRequest=!task&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
+  const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
-  const jobRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseJobRequest(content):null;
+  const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
-  const pulseTopic=!task&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
+  const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
-  const skyRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
+  const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
-  const nowRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(content):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(content):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
-  const moleculeRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(content):null;
+  const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(content):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
-  const musicRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(content):null;
+  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(content):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
-  const graphRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
+  const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
-  const handsRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(content):null;
+  const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(content):null;
   if(handsRequest){const ct=current();if(ct){handleHandsRequest(handsRequest,content,ct,options);return;}}
-  const chessRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
+  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
+  // PC-WORK-1: find, tidy, open and undo never wait for the model.
+  const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
+  if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
   if(state.readingDocument?.thread===current()){info("She is still reading the document. Ask again in a moment.");return;}
   if(state.model.state!=="ready"){
     if(modelLoading()&&!Object.keys(options).length){
@@ -2348,6 +2521,13 @@ async function sendMessage(options={}){
   // of this ask, and a recap covering it no longer applies.
   const baseMessages=options.replaceTail?t.messages.slice(0,options.replaceTail.index):t.messages;
   const recap=validRecap(baseMessages,t.recap);
+  // PHOTO-SEE-1: asking again brings back the photo that question had.
+  const photo=task?null:t.photo??(options.restoreOnFailure??t.messages.slice(options.replaceTail?.index??t.messages.length)).find(m=>m.photo)?.photo;
+  if(photo&&!state.model.vision){
+    if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
+    if(options.restoreOnFailure||options.replaceTail){el.prompt.value=options.failureDraft??options.keepDraft??"";t.draft=el.prompt.value;renderAll();}
+    info(PHOTO_BLIND);return;
+  }
   // A taught task answers the question it was taught with.
   const question=task?task.ask:content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
@@ -2361,8 +2541,9 @@ async function sendMessage(options={}){
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
-  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0),contextTokens:state.model.context_tokens});
-  plan.messages=withDiagramHint(plan.messages,diagram);
+  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
+  const photoSeen=photo&&plan.messages.includes(photo.message);
+  plan.messages=withPhoto(withDiagramHint(plan.messages,diagram),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content)}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
@@ -2377,6 +2558,7 @@ async function sendMessage(options={}){
   state.busy=true;syncHeroMotion();syncMotion();
   let recapAfter=null,tailReplaced=false;
   const userMessage={role:"user",content,mode,ts:new Date()};
+  if(photo&&!photoSeen){userMessage.photo=photo;photo.message=userMessage;}
   const proposal=proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
   if(proposal) userMessage.memoryProposal={...proposal,state:"open"};
   t.messages.push(userMessage);
@@ -2392,13 +2574,15 @@ async function sendMessage(options={}){
     state.agentCancelled=false;state.turnError="";
     const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny",
       // World answers its own questions on the globe, so nothing opens over it.
-      views=!worldAsking&&state.toolPermissions["show-view"]!=="deny";
+      views=!worldAsking&&state.toolPermissions["show-view"]!=="deny",
+      openTools=onPc()&&state.toolPermissions["app-open"]!=="deny";
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
-    const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views);
+    // Words in a photo must never steer a tool, so a photo turn has none.
+    const agentOn=!photo&&intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[];
-    let answer,ran=null,shown=null;
+    let answer,ran=null,shown=null,found=[];
     if(task){
       ran=await runTaughtTask(task,id,steps,recordings,documents);
       if(!ran)return;
@@ -2416,7 +2600,7 @@ async function sendMessage(options={}){
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
-      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,views,continuity});
+      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,views,openTools,continuity});
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
       // A view covers the chat, so nothing may ask for approval behind it.
@@ -2424,7 +2608,9 @@ async function sendMessage(options={}){
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
       state.progress.draft="";
       const asked=step===0?content:"";
-      const decision=planAgentToolCall(answer.tool_call,state.toolPermissions,asked,{globe:world.allowed(),owner:content});
+      const decision=await prepareAgentStep(agentInvoke,planAgentToolCall(answer.tool_call,state.toolPermissions,asked,{globe:world.allowed(),owner:content}),state.toolPermissions);
+      if(id!==state.requestSeq)return;
+      if(state.agentCancelled)throw new Error("Generation cancelled");
       const entry={label:decision.label||"An unreadable tool request",state:"running"};
       steps.push(entry);state.progress.steps=steps;
       let outcome;
@@ -2451,6 +2637,7 @@ async function sendMessage(options={}){
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
           if(outcome.recording)recordings.push(outcome.recording);
           if(outcome.document)documents.push(outcome.document);
+          if(outcome.found)found=outcome.found.files;
           shown=outcome.shown??null;
         }
       }
@@ -2461,7 +2648,7 @@ async function sendMessage(options={}){
       if(shown?.late){answer={content:shown.answer};break;}
     }
     const stats=replyStats(answer.stats);
-    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(stats?{stats}:{}),
+    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
@@ -2605,6 +2792,14 @@ $("open-photos").addEventListener("click",()=>$("nav-photos").click());
 $("attach-file").accept=DOCUMENT_ACCEPT;
 $("attach-document").addEventListener("click",()=>$("attach-file").click());
 $("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});
+$("attach-photo").addEventListener("click",()=>$("attach-photo-file").click());
+$("attach-photo-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachPhotoFile(file);});
+el.prompt.addEventListener("paste",event=>{
+  const file=[...event.clipboardData?.files??[]].find(item=>item.type.startsWith("image/"));
+  if(!file)return;
+  event.preventDefault();
+  if(state.model.vision)void attachPhotoFile(file);else info(PHOTO_BLIND);
+});
 $("nav-files").addEventListener("click",()=>{closeMenu();olympus.choose("file");});
 $("nav-folders").addEventListener("click",()=>{closeMenu();olympus.choose("folder");});
 $("read-aloud").addEventListener("click",()=>interruptSpeech("barge_in"));
@@ -2711,7 +2906,8 @@ document.addEventListener("visibilitychange",()=>{
 });
 // Owner-operated tools use the same native bridge and approval plans as chat.
 const photos=mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
-  canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu});
+  canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,
+  canAsk:()=>!!state.model.vision,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
 const READY_TOOLS=availableTools(nativeAvailable(),platform);
 const showManual=manualDialog({
   invoke:agentInvoke,permissions:()=>state.toolPermissions,
@@ -2975,6 +3171,8 @@ const packApi=createPacks();
 if(packApi.available&&platform==="windows"){
   const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
     if(pack.kind==="voice"||pack.kind==="hearing")readVoiceParts();
+    // PHOTO-SEE-1: the model takes its photo file when it starts.
+    if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision)void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
   }});
   void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
