@@ -48,15 +48,18 @@ pub struct ToolSet {
     pub read: bool,
     pub write: bool,
     pub web: bool,
+    /// SHOW-VIEW-1: opening the app's own views. The renderer runs it.
+    pub view: bool,
 }
 
 impl ToolSet {
-    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web }
+    pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web && !self.view }
     pub fn names(self) -> Vec<&'static str> {
         let mut names = Vec::new();
         if self.read { names.extend(["list_folder", "read_file", "search_files", "watch_recording"]); }
         if self.write { names.push("write_file"); }
         if self.web { names.extend(["web_fetch", "get_weather"]); }
+        if self.view { names.push("show_view"); }
         names
     }
     pub fn contains(self, name: &str) -> bool { self.names().contains(&name) }
@@ -118,12 +121,25 @@ pub fn tool_schemas(set: ToolSet) -> Value {
             "parameters":{"type":"object","properties":{
                 "url":{"type":"string","description":"Full https:// URL of the page"}},"required":["url"]}}}));
     }
+    if set.view {
+        // Last 30 days searches public sites, so it goes with web access.
+        let views: Vec<&str> = VIEW_NAMES.into_iter().filter(|name| set.web || *name != "last_30_days").collect();
+        tools.push(json!({"type":"function","function":{
+            "name":"show_view",
+            "description":"Open one of your own views on the owner's screen and get back what it shows. night_sky: the real sky above the owner. molecule: a molecule in 3D. graph: curves and surfaces from a formula. music: the music player. last_30_days: what people posted about a topic this month.",
+            "parameters":{"type":"object","properties":{
+                "view":{"type":"string","enum":views},
+                "subject":{"type":"string","description":"What to show. night_sky: a planet, star, constellation, or \"full moon\"; empty for the whole sky. molecule: its name, such as caffeine. graph: a formula in x, such as 4x - x^2, or z = x^2 - y^2 for a surface. music: play, or empty. last_30_days: the topic."}},
+                "required":["view"]}}}));
+    }
     Value::Array(tools)
 }
 
 /// Every model tool name Athena has ever offered (transcript check).
 /// What one turn may actually call is its ToolSet, checked separately.
-pub const TOOL_NAMES: [&str; 7] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather"];
+pub const TOOL_NAMES: [&str; 8] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather", "show_view"];
+/// The views show_view may name. Same list as VIEWS in ui/view-tool.mjs.
+pub const VIEW_NAMES: [&str; 5] = ["night_sky", "molecule", "graph", "music", "last_30_days"];
 
 /// Credential-shaped names (lowercase). Any matching path component is
 /// refused. Mirrors the sensitive-path denial in ui/tool-layer.mjs.
@@ -689,8 +705,14 @@ mod tests {
         assert_eq!(names(ToolSet { write: true, ..Default::default() }), ["write_file"]);
         // Weather needs no shared folder: that gate was the whole bug.
         assert_eq!(names(ToolSet { web: true, ..Default::default() }), ["get_weather", "web_fetch"]);
-        let all = ToolSet { read: true, write: true, web: true };
-        assert_eq!(all.count(), 7);
+        let views = |set: ToolSet| tool_schemas(set).as_array().unwrap().iter()
+            .find(|t| t["function"]["name"] == "show_view").map(|t| t["function"]["parameters"]["properties"]["view"]["enum"].clone());
+        assert_eq!(names(ToolSet { view: true, ..Default::default() }), ["show_view"]);
+        assert_eq!(views(ToolSet { view: true, web: true, ..Default::default() }), Some(json!(VIEW_NAMES)));
+        assert_eq!(views(ToolSet { view: true, ..Default::default() }), Some(json!(["night_sky", "molecule", "graph", "music"])),
+            "with web access off, a view that searches is not offered");
+        let all = ToolSet { read: true, write: true, web: true, view: true };
+        assert_eq!(all.count(), 8);
         assert!(names(all).iter().all(|n| TOOL_NAMES.contains(&n.as_str())));
         assert!(!names(all).iter().any(|n| n.contains("shell")));
         assert!(all.contains("get_weather") && !ToolSet { read: true, ..Default::default() }.contains("get_weather"));

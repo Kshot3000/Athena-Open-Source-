@@ -33,6 +33,7 @@ import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, crea
 import { renderMarkdown } from "./markdown.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
+import { openView } from "./view-tool.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
@@ -1926,6 +1927,11 @@ function handleGraphRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// SHOW-VIEW-1: a view the model chose. It runs here because the views do;
+// every other tool goes to the native side.
+const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
+  :openView(args,{sky,molecules,graphs,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+    aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // DIAGRAM-1: a finished diagram in any answer is drawn where it stands.
 createDiagrams({
   document,getComputedStyle:node=>getComputedStyle(node),copy:copyText,draft:draftFromView,speak:speakInView,
@@ -2135,13 +2141,13 @@ async function sendMessage(options={}){
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
     state.agentCancelled=false;state.turnError="";
-    const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny";
+    const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny",views=state.toolPermissions["show-view"]!=="deny";
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
-    const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools);
+    const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views);
     const exchanges=[],steps=[],recordings=[],calls=[];
-    let answer,ran=null;
+    let answer,ran=null,shown=null;
     if(task){
       ran=await runTaughtTask(task,id,steps,recordings);
       if(!ran)return;
@@ -2159,9 +2165,11 @@ async function sendMessage(options={}){
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
-      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,continuity});
+      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,views,continuity});
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
+      // A view covers the chat, so nothing may ask for approval behind it.
+      if(shown){answer={content:shown.answer};break;}
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
       state.progress.draft="";
       const asked=step===0?content:"";
@@ -2184,21 +2192,23 @@ async function sendMessage(options={}){
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
           state.activeTool=answer.tool_call.name;syncOlympus();
-          outcome=await runAgentTool(agentInvoke,decision,approved,state.toolPermissions,asked);
+          outcome=await runAgentTool(agentRun,decision,approved,state.toolPermissions,asked);
           state.activeTool="";
           if(id!==state.requestSeq)return;
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
           if(outcome.recording)recordings.push(outcome.recording);
+          shown=outcome.shown??null;
         }
       }
       renderMessages();scrollToLatest();
       if(!AGENT_TOOL_NAMES.includes(answer.tool_call.name))throw new Error(decision.reason);
       exchanges.push({call:answer.tool_call,text:outcome.text,state:entry.state});
       if(decision.ok)calls.push({name:decision.name,args:decision.args,state:entry.state});
+      if(shown?.late){answer={content:shown.answer};break;}
     }
     const stats=replyStats(answer.stats);
     const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(stats?{stats}:{}),
-      ...(task?{source:"task"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
+      ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     state.aegisBlock=0;
@@ -2207,19 +2217,24 @@ async function sendMessage(options={}){
     const followLatest=nearLatest();
     renderAll();
     if(followLatest) scrollToLatest();
-    const teachable=!task&&!state.tasks.length&&calls.filter(call=>call.state==="done").length>1&&"To have me do this again, say “learn that as” and a name.";
+    const teachable=!task&&!shown&&!state.tasks.length&&calls.filter(call=>call.state==="done").length>1&&"To have me do this again, say “learn that as” and a name.";
     info([notice,formatTurnTimings(answer.timings),saveNotice,teachable].filter(Boolean).join(" "));
     // Auto-speak is Athena-only: Aegis is never spoken unbidden
     // (docs/VOICE.md — Aegis speaks verdicts, and stays visual here).
     // It starts after the timings notice so a Kokoro silence reason
     // is the notice left standing, never overwritten by it.
     // Someone who spoke to her is answered out loud.
-    if(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable()){
+    // A view she opened does its own talking; on a phone it stays quiet
+    // while she is still writing, so there she reads the answer.
+    if(shown&&(shown.late||platform!=="android")){/* The view speaks. */}
+    else if(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable()){
       // APP-FACE-2 slice 2: auto-speak streams through the same
       // speech-stream plan as Listen (startSpeechStream above).
       startSpeechStream(reply);
     }
     recapAfter=t;
+    // Its search asks the model too, so it starts once this turn is over.
+    if(shown?.late)setTimeout(()=>shown.late(reply,()=>{persistConversations();renderAll();}));
   }catch(error){
     if(id!==state.requestSeq)return;
     if(t.messages.at(-1)===userMessage)t.messages.pop();

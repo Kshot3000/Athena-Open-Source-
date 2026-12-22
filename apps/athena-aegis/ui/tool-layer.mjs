@@ -73,6 +73,13 @@ export const TOOLS = Object.freeze({
     risk: "network",
     defaultPermission: "ask",
   }),
+  // Opens one of Athena's own screens. It changes nothing on the device; a
+  // view that would send its topic out also needs web-fetch (agent-tools.mjs).
+  "show-view": Object.freeze({
+    label: "Open a view",
+    risk: "display",
+    defaultPermission: "allow",
+  }),
 });
 
 export const TOOL_IDS = Object.freeze(Object.keys(TOOLS));
@@ -362,6 +369,8 @@ export function describeToolCall(toolId, args = {}) {
       return `fetch ${args.url ?? ""}`;
     case "weather":
       return `weather ${args.place ?? ""} ${args.latitude ?? ""},${args.longitude ?? ""}`;
+    case "show-view":
+      return `show ${args.view ?? ""} ${args.subject ?? ""}`;
     default:
       return "";
   }
