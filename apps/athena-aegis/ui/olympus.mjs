@@ -52,7 +52,7 @@ export function createOlympus(root, host) {
   let sound = 0, pulse = 0, heat = 0, working = null;
   // The conversation panel over the stage: open, tucked away or tall.
   const talk = $("talk"), talkOpen = $("talk-open"), talkSize = $("talk-size");
-  let talking = "", talkShown = false;
+  let talking = "", talkShown = false, noticed = false;
   // On a wide screen the console floats over the foot of the stage, so the
   // orbits glide up to stay clear of it. On a phone it covers the page.
   const consoleBox = talk.parentElement;
@@ -196,6 +196,7 @@ export function createOlympus(root, host) {
   function renderMood(signals) {
     mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
     const request = mood.actions.includes("allow") ? signals.approval : null;
+    root.dataset.asks = String(Boolean(request));
     working = orbs.has(`tool:${signals.tool}`) ? `tool:${signals.tool}` : null;
     const next = JSON.stringify([mood, request?.preview]);
     if (next === moodKey) return;
@@ -235,6 +236,11 @@ export function createOlympus(root, host) {
       if (filled && talking && (before !== id || writing || count > Number(seen))) talkShown = true;
       talking = next;
     }
+    // A phone has room for one of them: a refusal or a fault takes the
+    // conversation's place until he opens it again. Approvals are asked in it.
+    const notice = narrow.matches && root.dataset.asks !== "true" && !($("aegis").hidden && $("fault").hidden);
+    if (notice && !noticed) talkShown = false;
+    noticed = notice;
     talk.hidden = !filled || !talkShown;
     talkOpen.hidden = !filled || talkShown;
     root.dataset.talk = talk.hidden ? "closed" : talkSize.getAttribute("aria-pressed") === "true" ? "tall" : "open";
@@ -296,7 +302,7 @@ export function createOlympus(root, host) {
     if (ref.kind === "session" || ref.kind === "app") {
       const refusal = host.blocked(ref);
       if (refusal) { showCard(entity, refusal); return; }
-      if (ref.kind === "session") { host.openSession(ref.thread); showTalk(); } else host.openApp(ref.app);
+      if (ref.kind === "session") { $("card").hidden = true; host.openSession(ref.thread); showTalk(); } else host.openApp(ref.app);
       return;
     }
     const refusal = ref.kind === "photo" ? host.openPhoto(ref.file, approved)

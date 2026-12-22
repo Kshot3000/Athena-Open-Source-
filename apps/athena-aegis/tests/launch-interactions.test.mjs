@@ -198,9 +198,10 @@ test("the composer offers real playback and photo review while native inputs are
   };
   const state={voice:{autoSpeak:false},voiceIn:"off",visionLook:"off",speechStream:"idle"};
   let supported=false;
-  const controls=bind({$,state,el:{form:{dataset:{}}},voiceAvailable:()=>supported,
+  const cancel={hidden:true};
+  const controls=bind({$,state,el:{form:{dataset:{}},cancel},talking:()=>state.voiceIn!=="off",voiceAvailable:()=>supported,
     voiceInEngineChoice:()=>({engine:null}),voiceInPresenceActivity:()=>"idle",visionLookPresenceActivity:()=>"idle",
-    syncPresence(){}},section("const VOICE_IN_LABELS","function toggleVoiceIn(")+
+    syncPresence(){}},section("function renderPlaybackControl(","function toggleVoiceIn(")+
     section("const VISION_LOOK_LABELS","function invokeVisionLook(")+
     "return {renderVoiceIn,renderVisionLook,renderPlaybackControl}");
   controls.renderVoiceIn();controls.renderVisionLook();
@@ -210,10 +211,11 @@ test("the composer offers real playback and photo review while native inputs are
   assert.equal($("read-aloud").hidden,true);
   supported=true;
   controls.renderPlaybackControl();
-  assert.equal($("read-aloud").hidden,false);
-  assert.equal($("read-aloud")["aria-pressed"],"false");
+  assert.equal($("read-aloud").hidden,true,"nothing is playing, so there is nothing to stop");
   state.speechStream="speaking";
   controls.renderPlaybackControl();
-  assert.equal($("read-aloud-state").textContent,"Stop");
-  assert.equal($("read-aloud")["aria-pressed"],undefined);
+  assert.equal($("read-aloud").hidden,false);
+  cancel.hidden=false;
+  controls.renderPlaybackControl();
+  assert.equal($("read-aloud").hidden,true,"one Stop button at a time");
 });

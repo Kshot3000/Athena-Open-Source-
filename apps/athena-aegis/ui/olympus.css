@@ -148,8 +148,10 @@
 .oly-presence:has(>:is(.oly-card,.oly-aegis,.oly-fault):not([hidden])) .athena-greeting{display:none}
 
 /* Talk with her here. */
-.oly-console{grid-area:stage;align-self:end;justify-self:center;position:relative;z-index:4;width:min(780px,100%);display:grid;gap:8px;pointer-events:none}
-.oly-console>*{pointer-events:auto;min-width:0}
+.oly-console{grid-area:stage;align-self:end;justify-self:center;position:relative;z-index:4;width:min(780px,100%);max-height:calc(100dvh - 76px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.oly-console>*{flex:none;pointer-events:auto;min-width:0}
+/* A long draft takes its room from the conversation, never the header. */
+.oly-console>.oly-talk{flex:0 1 auto;min-height:0}
 .oly-ask{display:flex;gap:8px;align-items:center;padding:7px;border-radius:18px;background:#07131fe0;border:1px solid var(--edge);box-shadow:0 0 34px color-mix(in srgb,var(--state) 16%,transparent);transition:border-color .4s,box-shadow .4s}
 .oly-ask:focus-within{border-color:var(--state)}
 .oly-ask textarea{flex:1;min-width:0;min-height:44px;max-height:120px;padding:11px 8px;border:0;outline:none;background:none;color:var(--marble);font:inherit;resize:none;field-sizing:content}
@@ -157,7 +159,7 @@
 .oly-ask #voice-in[aria-pressed=true]{border-color:var(--olympian);background:#0d2234cc;color:#f0dcb4;box-shadow:none}
 .oly-send{background:#17506a;border-color:var(--energy)}
 .oly-send:disabled{opacity:1;background:none;border-color:var(--edge);color:var(--soft);cursor:default}
-.oly-note{justify-self:center;color:var(--soft);font-size:12.5px;text-align:center}
+.oly-note{align-self:center;color:var(--soft);font-size:12.5px;text-align:center}
 .olympus .shared-folders{margin:0;justify-content:center}
 .oly-more{position:relative}
 .oly-more summary{display:grid;place-items:center;width:44px;padding:0;font-size:22px;font-weight:400;list-style:none}
@@ -176,7 +178,7 @@
 .oly-talk-head .oly-round{width:36px;height:36px;background:none}
 .oly-talk .workspace-body{container:none;display:block;scrollbar-width:thin}
 .oly-talk .conversation{padding:16px 18px 18px}
-.oly-talk-open{justify-self:center;border-radius:999px;background:#0a1a2ae0}
+.oly-talk-open{align-self:center;border-radius:999px;background:#0a1a2ae0}
 .olympus .jump-latest{bottom:12px;background:#0d2234;border-color:var(--energy)}
 
 /* Her words read as text on the glass; yours sit in a quiet bubble. */
@@ -239,8 +241,9 @@ body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s;bo
  .oly-card{position:fixed;inset:auto 0 0;z-index:320;max-height:62dvh;overflow:auto;margin:0;padding-bottom:24px;border-radius:20px 20px 0 0;background:#0a1a2af7}
  :is(.oly-aegis,.oly-fault,.oly-calm,.athena-greeting){grid-column:1/-1}
  .olympus .athena-greeting{text-align:left}
+ .olympus[data-asks=true]:not([data-talk=closed]) .oly-aegis{display:none}
  .oly-calm{justify-items:start}
- .oly-console{position:fixed;inset:auto 0 0;z-index:310;width:auto;justify-self:stretch;padding:14px 10px max(8px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#050b14 26%)}
+ .oly-console{position:fixed;inset:auto 0 0;z-index:310;width:auto;justify-self:stretch;max-height:calc(100dvh - 60px);padding:14px 10px max(8px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#050b14 26%)}
  .oly-ask .oly-button{padding-inline:12px}
  .oly-more summary.oly-button{padding:0}
  .oly-talk{max-height:min(56dvh,560px);background:#0a1a2af7;backdrop-filter:none}

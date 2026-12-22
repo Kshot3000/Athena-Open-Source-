@@ -105,5 +105,8 @@ test("the view ships without samples, and its art is local and script-free", () 
   for (const name of readdirSync(folder).filter(name => name.endsWith(".svg")))
     assert.doesNotMatch(readFileSync(new URL(name, folder), "utf8"), /<script|on\w+=|href=|<image/i, name);
   for (const type of OLYMPUS_TYPE_IDS) assert.ok(readdirSync(folder).includes(`icon-${type}.svg`));
-  assert.match(read("../ui/index.html"), /<dialog id="olympus"/);
+  // It is the page itself: nothing opens it, and nothing can close it.
+  const page = read("../ui/index.html");
+  assert.match(page, /<main id="olympus" class="olympus"/);
+  assert.doesNotMatch(page, /id="(oly-close|nav-constellation|obelisk|open-obelisk)"/);
 });

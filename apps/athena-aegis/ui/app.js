@@ -2083,6 +2083,11 @@ el.menu.addEventListener("click",()=>{
   $("menu-close").focus({preventScroll:true});
 });
 for(const node of [el.backdrop,$("menu-close")])node.addEventListener("click",()=>closeMenu(true));
+// Every screen opens over the constellation, so the menu goes first, and
+// closing the screen puts the focus back on the menu button.
+$("workspace-menu").addEventListener("click",event=>{
+  if(event.target.closest('[aria-haspopup="dialog"],#nav-model,#nav-diagnostics,#nav-updates'))closeMenu(true);
+},true);
 el.workspace.addEventListener("scroll",updateLatestControl,{passive:true});
 el.jumpLatest.addEventListener("click",()=>{
   $("conversation").focus({preventScroll:true});
@@ -2274,6 +2279,15 @@ $("nav-tools").addEventListener("click",()=>{
   library.scrollTop=0;
 });
 $("tool-library-close").addEventListener("click",()=>library.close());
+// On Windows she can shrink to a small launcher that stays on the desktop.
+// Clicking it brings this window back and puts the launcher away.
+if(nativeAvailable()&&platform==="windows"){
+  $("float-athena").hidden=false;
+  $("float-athena").addEventListener("click",()=>{
+    closeMenu();
+    void globalThis.__TAURI__.core.invoke("show_obelisk_launcher").catch(()=>info("The floating launcher could not be opened."));
+  });
+}
 
 syncMotion();
 // ATHENA-ALIVE-1: restore kept conversations (opt-in), then open a
