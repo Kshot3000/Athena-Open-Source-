@@ -17,6 +17,9 @@ things of the person who makes it.
 - Nothing goes online: `went_online::leaving` and `allowed` refuse.
 - The bundled Qwen3.5 4B answers, whatever brain the grown-ups chose. Meta says
   Glimmer is not meant for anyone under 18.
+  Before each message the app checks again which brain the running engine was
+  started with, and refuses any other. A phone with the small 0.8B brain cannot
+  have a child's profile.
 - No tools, folders, files, pictures, photos, screen, other apps or websites.
 - `CHILD_PROMPT` in `src-tauri/src/profiles.rs`: simple words, nothing unfit for
   a child, no personal questions, no secrets from the family, and in danger go
