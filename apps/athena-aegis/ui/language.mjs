@@ -1,0 +1,211 @@
+/**
+ * LANG-1: the language of her menus and of her answers.
+ *
+ * The app is written in English. A pack (ui/lang/<code>.mjs) maps whole
+ * English texts to one other language, and `{}` in a text stands for a name or
+ * a number. The page is translated as it is drawn, so no screen needs to know
+ * about languages; a text without a translation stays in English.
+ */
+import { deviceStorage } from "./device-storage.mjs";
+
+export const LANGUAGE_KEY = "athena.language.v1";
+/** `english` is what native code is told; it knows the same codes (persona.rs). */
+export const LANGUAGES = Object.freeze([
+  { code: "en", name: "English" }, { code: "es", name: "Español" }, { code: "fr", name: "Français" },
+  { code: "de", name: "Deutsch" }, { code: "it", name: "Italiano" }, { code: "pt", name: "Português (Brasil)" },
+].map(Object.freeze));
+const known = code => LANGUAGES.some(l => l.code === code);
+
+/** "auto" follows the device; anything unknown is English. */
+export function pickLanguage(saved, device = []) {
+  if (known(saved)) return saved;
+  const first = String(device[0] ?? "").toLowerCase().split("-")[0];
+  return known(first) ? first : "en";
+}
+export function savedLanguage(storage = deviceStorage()) { try { const kept = storage?.getItem(LANGUAGE_KEY); return known(kept) ? kept : "auto"; } catch { return "auto"; } }
+export function saveLanguage(code, storage = deviceStorage()) { try { if (known(code)) storage.setItem(LANGUAGE_KEY, code); else storage.removeItem(LANGUAGE_KEY); return true; } catch { return false; } }
+
+const flat = text => text.replace(/\s+/g, " ").trim(), LONGEST = 600;
+/** A function from English to the pack's language; null when there is no translation. */
+export function makeTranslator(pack) {
+  const exact = new Map(), forms = [];
+  for (const [from, to] of Object.entries(pack)) {
+    if (!from.includes("{}")) { exact.set(from, to); continue; }
+    const parts = from.split("{}").map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    forms.push([new RegExp(`^${parts.join("(.{1,240}?)")}$`, "u"), to, from.replaceAll("{}", "").length]);
+  }
+  // The most particular form wins.
+  forms.sort((a, b) => b[2] - a[2]);
+  const filled = text => {
+    for (const [form, to] of forms) {
+      const found = form.exec(text);
+      // A gap may hold a known text itself, such as the name of a planet.
+      if (found) { let next = 1; return to.replace(/\{\}/g, () => { const words = found[next++]; return exact.get(words) ?? words; }); }
+    }
+    return null;
+  };
+  return raw => {
+    const text = flat(String(raw ?? ""));
+    if (!text || text.length > LONGEST || !/\p{L}/u.test(text)) return null;
+    if (exact.has(text)) return exact.get(text);
+    // Several sentences, each known: "Good evening, Kim. Welcome back."
+    const sentences = text.split(/(?<=[.?!]) (?=\p{Lu})/u);
+    // They go first, so the gap for a name never swallows the next sentence.
+    if (sentences.length > 1) {
+      const all = sentences.map(s => exact.get(s) ?? filled(s));
+      if (all.every(s => s !== null)) return all.join(" ");
+    }
+    return filled(text);
+  };
+}
+
+/** What people and models wrote stays as they wrote it. */
+const LEAVE = "[translate=no],textarea,script,style,[contenteditable=true],.message-content:not(.progress-content,[data-local]),code,pre,svg";
+const ATTRIBUTES = ["aria-label", "title", "placeholder", "alt", "aria-roledescription", "aria-valuetext", "data-label"];
+
+export function translatePage(root, translate, { missing } = {}) {
+  const written = new WeakMap();
+  const text = node => {
+    const from = node.data;
+    if (written.get(node) === from || !from.trim() || node.parentElement?.closest(LEAVE)) return;
+    const to = translate(from);
+    if (to === null) return void missing?.(flat(from));
+    const [, before, after] = /^(\s*)[\s\S]*?(\s*)$/.exec(from), next = before + to + after;
+    written.set(node, next); if (next !== from) node.data = next;
+  };
+  const attributes = (element, names = ATTRIBUTES) => {
+    if (element.closest("[translate=no]")) return;
+    for (const name of names) {
+      const from = element.getAttribute(name); if (!from) continue;
+      const kept = written.get(element) ?? {}; if (kept[name] === from) continue;
+      const to = translate(from); if (to === null) { missing?.(flat(from)); continue; }
+      written.set(element, { ...kept, [name]: to }); if (to !== from) element.setAttribute(name, to);
+    }
+  };
+  const all = top => {
+    if (top.nodeType === 3) return text(top);
+    if (top.nodeType !== 1) return;
+    attributes(top);
+    const walk = document.createTreeWalker(top, 5 /* elements and text */);
+    while (walk.nextNode()) walk.currentNode.nodeType === 3 ? text(walk.currentNode) : attributes(walk.currentNode);
+  };
+  all(root);
+  // Runs before the next frame is painted, so English never flashes by.
+  new MutationObserver(changes => {
+    for (const change of changes) {
+      if (change.type === "characterData") text(change.target);
+      else if (change.type === "attributes") attributes(change.target, [change.attributeName]);
+      else change.addedNodes.forEach(all);
+    }
+  }).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES });
+}
+
+/**
+ * Write words only when they changed. A screen that redraws many times a
+ * second must compare with what it wrote, not with what is on the page now.
+ */
+const last = new WeakMap();
+export function setWords(node, words) { if (last.get(node) === words) return false; last.set(node, words); node.textContent = words; return true; }
+
+export const language = pickLanguage(savedLanguage(), globalThis.navigator?.languages ?? []);
+let translator = null;
+/** One text in the chosen language, for what is spoken or kept rather than drawn. */
+export const inLanguage = text => translator?.(text) ?? text;
+export async function startLanguage(root = document.body) {
+  if (language === "en") return;
+  try { translator = makeTranslator((await import(`./lang/${language}.mjs`)).default); } catch { return; }
+  document.documentElement.lang = language;
+  translatePage(root, translator);
+}
+
+const OPEN = {
+  en: "open|show(?: me)?", es: "abre|abrir|muéstrame|muestra", fr: "ouvre|ouvrez|ouvrir|montre-moi|montrez-moi|affiche|affichez", de: "öffne|zeig(?:e)?(?: mir)?",
+  it: "apri|aprire|mostrami|mostra", pt: "abra|abre|abrir|mostre|mostra",
+};
+/**
+ * "Abre el ajedrez": the menu target of a screen asked for by its name in the
+ * chosen language. English has its own, richer commands.
+ */
+export function openByName(content, tools, translate = inLanguage, code = language) {
+  if (code === "en" || !OPEN[code]) return null;
+  const plain = text => text.toLowerCase().normalize("NFC").replace(/[.!?¡¿«»“”„"]/gu, "").replace(/\s+/g, " ").trim();
+  const said = new RegExp(`^(?:athena,? )?(?:${OPEN[code]}) (.{2,40})$`, "u").exec(plain(content));
+  if (!said) return null;
+  const name = said[1].replace(/^(?:el|la|los|las|le|les|l['’]|die|der|das|den|dem|il|lo|gli|i|o|a|os|as) ?(?=\p{L}{3})/u, "");
+  return tools.find(tool => [name, said[1]].includes(plain(translate(tool.name) ?? tool.name)))?.target ?? null;
+}
+
+// Short words that are common in one of these languages and rare in the others.
+const TELLS = Object.entries({
+  en: "the and is are you your of to for with this that it was have not what from they will can i",
+  es: "el los las una es y que de con por para está son muy pero más su lo te esto eres hola qué cómo sí",
+  fr: "le les des une est et que dans avec pour vous je pas sur ce cette sont mais plus votre qui au du bonjour où très",
+  de: "der die das und ist ein eine nicht ich du mit für auf von den dem zu sind es im auch wie hallo sie",
+  it: "il gli una è e che di con per non sono della ma più anche questo questa come nel ciao tuo sei",
+  pt: "o os uma é e que de com para não são mais mas você em no na seu isso como olá está um do da",
+}).map(([code, words]) => [code, new Set(words.split(" "))]);
+/** Which language a text is written in, or `fallback` when it is too short to tell. */
+export function languageOf(text, fallback = language) {
+  const words = String(text).toLowerCase().match(/\p{L}+/gu) ?? [];
+  const scores = TELLS.map(([code, tells]) => [words.filter(word => tells.has(word)).length, code]).sort((a, b) => b[0] - a[0]);
+  return scores[0][0] >= 2 && scores[0][0] > scores[1][0] ? scores[0][1] : fallback;
+}
+
+/** The language to ask an answer in: the menus', or none when the owner wrote in another. */
+export const replyLanguage = (said = "", code = language) => code === "en" || languageOf(said, code) !== code ? null : code;
+
+/** Her ears and her voice in more than English, on the translator's native half. */
+export function createTongues(invoke, code = language) {
+  const own = LANGUAGES.find(l => l.code === code)?.name;
+  return Object.freeze({
+    /** What the voice player calls: the same words, said in the language they are written in. */
+    speak(command, args) {
+      const said = command === "athena_speak" ? languageOf(args.text, code) : "en";
+      if (said === "en") return invoke(command, args);
+      if (said === "de") return Promise.reject(new Error("She cannot speak German aloud yet. Her answer is on the screen."));
+      return invoke("athena_speak_in", { text: args.text, lang: said });
+    },
+    /** One recording in, its words out. English keeps its smaller, faster ears. */
+    async hear(audio, pack) {
+      if (code === "en") return invoke("athena_hear", audio);
+      const can = await invoke("athena_languages");
+      if (!can?.ready) throw new Error(`To understand ${own}, she needs “Other languages” from Downloads.`);
+      return (await invoke("athena_hear_in", pack([code, "en"], audio)))?.text ?? "";
+    },
+    warm: () => code === "en" ? invoke("athena_hearing_warm") : invoke("athena_languages_warm", { on: true }),
+    async about() {
+      if (code === "en") return { text: "", missing: false };
+      const can = await invoke("athena_languages");
+      return can?.ready ? { text: can.speaks?.includes(code) ? "She understands your voice in this language and answers aloud in it." : "She understands your voice in this language. She cannot speak it aloud yet, so her answers are on the screen.", missing: false }
+        : { text: "To understand your voice in this language she needs one more download: Other languages, 375 MB.", missing: true };
+    },
+  });
+}
+
+export function createLanguagePage(root, host) {
+  const part = Object.fromEntries([...root.querySelectorAll("[data-language]")].map(node => [node.dataset.language, node]));
+  const draw = () => {
+    const chosen = savedLanguage();
+    part.list.replaceChildren(...["auto", ...LANGUAGES.map(l => l.code)].map(code => {
+      const label = document.createElement("label"), pick = document.createElement("input"), name = document.createElement("span");
+      pick.type = "radio"; pick.name = "athena-language"; pick.value = code; pick.checked = code === chosen;
+      name.textContent = code === "auto" ? "Same as this device" : LANGUAGES.find(l => l.code === code).name;
+      if (code !== "auto") { name.lang = code; name.translate = false; }
+      pick.addEventListener("change", () => {
+        const busy = host.busy(); if (busy) { host.notify("Finish what she is doing first."); return draw(); }
+        const before = language;
+        if (!saveLanguage(code)) { host.notify("This device would not save that choice. It lasts until the app closes."); return draw(); }
+        if (pickLanguage(savedLanguage(), navigator.languages) !== before) host.restart();
+      });
+      label.append(pick, name); return label;
+    }));
+  };
+  part.close.addEventListener("click", () => root.close());
+  part.get.addEventListener("click", () => { root.close(); host.downloads(); });
+  return Object.freeze({
+    open() {
+      if (!root.open) root.showModal(); draw();
+      void Promise.resolve(host.voice?.()).then(about => { part.voice.textContent = about?.text ?? ""; part.get.hidden = !about?.missing; }, () => {});
+    },
+  });
+}

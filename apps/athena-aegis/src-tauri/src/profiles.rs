@@ -32,6 +32,7 @@ const FREE_TRIES: u32 = 5;
 const CHILD_MAY: &[&str] = &[
     "qwen_status", "start_qwen", "stop_qwen", "qwen_chat", "qwen_chat_stream", "qwen_recap", "qwen_prepare", "cancel_generation",
     "set_text_size", "athena_voice_status", "athena_speak", "athena_hearing_status", "athena_hearing_warm", "athena_hear",
+    "athena_languages", "athena_languages_warm", "athena_speak_in", "athena_hear_in",
     "athena_wake_start", "athena_wake_hear", "athena_meaning_status", "athena_meaning",
     "schedule_reminder_notices", "set_reminder_notices_enabled",
 ];

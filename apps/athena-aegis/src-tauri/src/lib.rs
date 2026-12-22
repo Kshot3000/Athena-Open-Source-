@@ -903,6 +903,9 @@ struct ChatRequest {
     earlier: Option<Vec<persona::Earlier>>,
     #[serde(default)]
     moment: Option<String>,
+    /// LANG-1: the language her menus are in; only codes persona.rs knows.
+    #[serde(default)]
+    language: Option<String>,
     // ATHENA-RECAP-1 (src/recap.rs): her recap of earlier turns that no
     // longer fit the window. Optional and re-validated natively.
     #[serde(default)]
@@ -1518,7 +1521,7 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
     // every check below still applies to the whole request unchanged.
     let base = if request.long { LONG_PROMPT.to_owned() } else { persona::compose_system_prompt(
         &trusted_prompt(&request.mode)?, request.memory.as_deref(), request.earlier.as_deref(), request.moment.as_deref(),
-        request.recap.as_deref())? };
+        request.recap.as_deref())? + &persona::language_line(request.language.as_deref())? };
     let reasoning = if request.long { thinking_off_controls() } else { reasoning_controls(request.reasoning.as_deref())? };
     // PHOTO-SEE-1: words in a photo must never be able to steer a tool, so a
     // conversation that carries one is answered without any.
@@ -2398,7 +2401,8 @@ fn prepare_quick(request: &ChatRequest) -> Result<Vec<Value>, String> {
     let (mut messages, _, _) = prepare_chat(request, &[], &[], LOCAL_CONTEXT_TOKENS)?;
     let base = if profiles::child() { format!("{}{}", quick_lane::QUICK_PROMPT, profiles::CHILD_PROMPT) } else { quick_lane::QUICK_PROMPT.to_string() };
     messages[0]["content"] = json!(persona::compose_system_prompt(
-        &base, request.memory.as_deref(), None, request.moment.as_deref(), None)?);
+        &base, request.memory.as_deref(), None, request.moment.as_deref(), None)?
+        + &persona::language_line(request.language.as_deref())?);
     Ok(messages)
 }
 
