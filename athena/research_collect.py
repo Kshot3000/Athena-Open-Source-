@@ -554,6 +554,10 @@ __all__ = [
     "musicbrainz_search_url",
     "parse_musicbrainz_items",
     "collect_musicbrainz",
+    "OAX_SOURCE",
+    "openalex_search_url",
+    "parse_openalex_items",
+    "collect_openalex",
     "LM_SOURCE",
     "lemmy_search_url",
     "parse_lemmy_items",
@@ -7235,9 +7239,209 @@ def collect_musicbrainz(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-OPENALEX-1: OpenAlex work search ---
+
+# The forty-first keyless collector: OpenAlex work search via
+# the public API (``api.openalex.org``; no API key, no
+# account — the keyless free daily budget is shared per IP,
+# which is why this slot was dropped on 429s on 2026-12-21
+# and re-probed successfully, HTTP 200 with the ``search``
+# honoured and a no-match query returning ``count: 0``, on
+# 2026-12-22). The contract differences, stated plainly:
+#
+# - the item date is the work's ``publication_date``, served
+#   as an exact ``YYYY-MM-DD`` calendar date (full
+#   precision, windowable honestly) — the date the work was
+#   published, named as what it is. A row whose
+#   ``publication_date`` is missing or not an exact calendar
+#   date is skipped: it cannot be windowed honestly,
+# - the window is applied server-side with the
+#   ``from_publication_date`` / ``to_publication_date``
+#   filter AND re-checked client-side by
+#   ``collect_openalex`` against the exact ``days`` days up
+#   to ``reference`` (inclusive) — the server filter is a
+#   hint, never trusted alone; results are sorted
+#   newest-first client-side and capped at ``limit``,
+# - the item title is the served ``title`` cleaned (entities
+#   unescaped, whitespace normalised). A row with no title
+#   is skipped. The item text is the abstract reconstructed
+#   from the served ``abstract_inverted_index`` (word ->
+#   word positions) in position order; honestly empty when
+#   the response carries no abstract,
+# - the item URL is the served ``id`` only when it matches
+#   the canonical ``https://openalex.org/W<digits>`` shape —
+#   no other served link field (``doi``,
+#   ``primary_location.landing_page_url``) is ever used,
+# - engagement is the work's ``cited_by_count`` the API
+#   itself returns; a missing or malformed count is honestly
+#   0,
+# - the response's authorship / primary-location fields are
+#   never read, stored or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+OAX_SOURCE = "OpenAlex"
+_OAX_SEARCH = "https://api.openalex.org/works"
+_OAX_LIMIT_MAX = 50
+_OAX_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_OAX_ID = re.compile(r"https://openalex\.org/W\d+")
+_OAX_FIELDS = ("id,title,publication_date,cited_by_count,"
+              "abstract_inverted_index")
+
+
+def _oa_clean(value) -> str:
+    """Title text -> plain text: entities unescaped,
+    whitespace normalised."""
+    return " ".join(html.unescape(str(value or "")).split())
+
+
+def _oa_date(value):
+    """A ``publication_date`` value -> its calendar date, or
+    None when the value is not an exact YYYY-MM-DD date."""
+    if not isinstance(value, str) \
+            or _OAX_DATE.fullmatch(value.strip()) is None:
+        return None
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return None
+
+
+def _oa_abstract(index) -> str:
+    """``abstract_inverted_index`` (word -> positions) -> the
+    abstract in word-position order; empty when the index is
+    absent, malformed, or carries no usable positions."""
+    if not isinstance(index, dict):
+        return ""
+    placed = []
+    for word, positions in index.items():
+        if not isinstance(word, str) or not word:
+            continue
+        if not isinstance(positions, list):
+            continue
+        for pos in positions:
+            if isinstance(pos, bool) or not isinstance(pos, int) \
+                    or pos < 0:
+                continue
+            placed.append((pos, word))
+    placed.sort(key=lambda pair: pair[0])
+    return " ".join(word for _pos, word in placed)
+
+
+def openalex_search_url(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50) -> str:
+    """The OpenAlex work search URL for ``query``. The URL
+    carries the search text, a ``per-page`` page size of
+    ``limit`` and a ``from_publication_date`` /
+    ``to_publication_date`` filter for the exact ``days``
+    days up to ``reference`` (inclusive); ``select`` pins
+    only the fields the parser reads. ``collect_openalex``
+    still re-checks the window client-side. No API key is
+    ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _OAX_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_OAX_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "search": query.strip(),
+        "per-page": limit,
+        "filter": (f"from_publication_date:{start.isoformat()},"
+                   f"to_publication_date:{reference.isoformat()}"),
+        "select": _OAX_FIELDS,
+    })
+    return f"{_OAX_SEARCH}?{params}"
+
+
+def parse_openalex_items(text: str) -> list:
+    """OpenAlex work search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented envelope shape — a collector must fail loud,
+    never brief a guessed parse. Only the canonical-shape
+    ``id`` is used as a link, and authorship /
+    primary-location fields are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"OpenAlex response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or not isinstance(data.get("results"), list):
+        raise ValueError("OpenAlex response is not a results envelope")
+    items = []
+    for row in data["results"]:
+        if not isinstance(row, dict):
+            continue
+        title = _oa_clean(row.get("title"))
+        if not title:
+            continue  # no title: no honest item
+        url = row.get("id")
+        if not isinstance(url, str) \
+                or _OAX_ID.fullmatch(url) is None:
+            continue  # served id is not the canonical shape: skip
+        stamp = _oa_date(row.get("publication_date"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        count = row.get("cited_by_count")
+        if isinstance(count, bool) \
+                or not isinstance(count, int) or count < 0:
+            count = 0
+        items.append({
+            "source": OAX_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": _oa_abstract(row.get("abstract_inverted_index")),
+            "url": url,
+            "engagement": count,
+        })
+    return items
+
+
+def collect_openalex(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50,
+                     fetcher=None) -> list:
+    """Collect OpenAlex works for ``query``: the API returns
+    its matches in relevance order inside the server-side
+    date filter, ``collect_openalex`` re-checks the exact
+    ``days`` days up to ``reference`` (inclusive) on each
+    work's ``publication_date``, sorts newest-first
+    client-side and caps at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _OAX_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_OAX_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = openalex_search_url(query, days=days,
+                              reference=reference,
+                              limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("OpenAlex fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_openalex_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
+
+
 # --- RESEARCH-COLLECT-LEMMY-1: Lemmy post search ---------------
 #
-# RESEARCH-COLLECT-LEMMY-1 adds the forty-first keyless
+# RESEARCH-COLLECT-LEMMY-1 adds the forty-second keyless
 # collector: Lemmy post search via the public search API on
 # the lemmy.world instance (``lemmy.world/api/v3/search``;
 # no API key, no account), at the end of this module under
@@ -7295,7 +7499,7 @@ def collect_musicbrainz(query: str, days: int = 30,
 #   at the brief door.
 #
 # Probed and dropped for this slot (live, 2026-12-22):
-# OpenAlex and Semantic Scholar (HTTP 429 again), DBLP
+# Semantic Scholar (HTTP 429 again), DBLP
 # (bot-check page), Codeberg (HTTP 429), Bitbucket
 # repository search (HTTP 404), RubyGems and NuGet search
 # (no date field in the search response — cannot window
@@ -7444,7 +7648,7 @@ def collect_lemmy(query: str, days: int = 30,
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-one separate runs. ``collect_all`` runs each collector
+# not forty-two separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -7468,7 +7672,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
-            "dailymotion", "tvmaze", "musicbrainz", "lemmy")
+            "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -7511,6 +7715,7 @@ _COLLECTORS = {
     "dailymotion": (DM_SOURCE, collect_dailymotion),
     "tvmaze": (TV_SOURCE, collect_tvmaze),
     "musicbrainz": (MB_SOURCE, collect_musicbrainz),
+    "openalex": (OAX_SOURCE, collect_openalex),
     "lemmy": (LM_SOURCE, collect_lemmy),
 }
 
