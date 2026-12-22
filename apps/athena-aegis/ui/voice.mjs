@@ -17,7 +17,7 @@ export const VOICE_SETTINGS_KEY = "athena.voice.settings.v1";
 export const MAX_SPEECH_CHARS = 1500;
 
 function defaultStorage() {
-  try { return globalThis.localStorage; } catch { return undefined; }
+  return deviceStorage() ?? undefined;
 }
 
 // Settings keep their v1 shape (autoSpeak / rate / voiceURI) so a
@@ -76,6 +76,7 @@ function clampRate(rate) {
 // ("done:" / "not done:"), and struck-through text is marked
 // ("struck through:") instead of being read as current. Inline code
 // stays literal, tildes and all.
+import { deviceStorage } from "./device-storage.mjs";
 import { parseMarkdown } from "./markdown.mjs";
 
 // parseInline is flat, so a span's text can still carry nested

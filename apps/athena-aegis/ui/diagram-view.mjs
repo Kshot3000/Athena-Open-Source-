@@ -170,7 +170,7 @@ export function createDiagrams(host) {
       const bar = make("header", "pulse-bar"), shut = button("×", () => root.close()); shut.className = "pulse-close"; shut.setAttribute("aria-label", "Close diagram");
       title = make("h2", "", "Diagram"); title.tabIndex = -1; title.autofocus = true; bar.append(title, make("span", "dg-gap"), shut);
       stage = make("div", "dg-stage"); caption = make("div", "pulse-panel pulse-caption"); caption.hidden = true;
-      const face = make("img"); face.src = "./assets/goddess/athena-face-owl.webp"; face.alt = ""; line = make("p"); caption.append(face, line);
+      const face = make("img"); face.src = "./assets/goddess/athena-hologram-face.webp"; face.alt = ""; line = make("p"); caption.append(face, line);
       const foot = make("footer", "pulse-foot dg-foot"), tools = make("div", "pulse-tools");
       ask = button("", () => { const label = picked.label; root.close(); host.draft(`In that diagram, tell me more about "${label}".`); }); ask.className = "dg-ask"; ask.hidden = true;
       walk = button("Walk me through it", () => touring ? stopWalk() : void startWalk());

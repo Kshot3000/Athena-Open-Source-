@@ -7,6 +7,7 @@
  * network call here and no location permission. The place starts as the
  * city of the device's time zone and says so.
  */
+import { deviceStorage } from "./device-storage.mjs";
 import { PLACE_NAMES, admitPlace, bestTime, comingUp, eventText, facts, findPlace, findTarget, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
 import { LORE } from "./sky-lore.mjs";
 import { PLANET_COLORS, createSkyScene } from "./sky-scene.mjs";
@@ -60,7 +61,7 @@ export function createSky(root, host) {
 
   const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
   function loadPlace() {
-    try { const kept = admitPlace(JSON.parse(localStorage.getItem(SKY_PLACE_KEY))); if (kept) return kept; } catch { /* Start from the time zone. */ }
+    try { const kept = admitPlace(JSON.parse(deviceStorage().getItem(SKY_PLACE_KEY))); if (kept) return kept; } catch { /* Start from the time zone. */ }
     return placeFromZone(zone());
   }
   function openScene() {
@@ -188,7 +189,7 @@ export function createSky(root, host) {
 
   function usePlace(next, { save = true } = {}) {
     place = next; start = null;
-    if (save) try { localStorage.setItem(SKY_PLACE_KEY, JSON.stringify(admitPlace(next))); } catch { /* It lasts until the app closes. */ }
+    if (save) try { deviceStorage().setItem(SKY_PLACE_KEY, JSON.stringify(admitPlace(next))); } catch { /* It lasts until the app closes. */ }
     renderPlace(); renderEvents();
   }
   /** Open on a request from parseSkyRequest; returns the words that stay
