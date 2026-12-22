@@ -19,7 +19,7 @@ decision or a licence only the owner can give.
 | 0.1 | Owner | Accept Microsoft's Build Tools licence on the PC, if it has no compiler yet | `cl` and `cargo` run |
 | 0.2 | Agent | Close Hermes, LM Studio and games | Graphics memory is free: two programs holding a 16 GB model will not fit |
 | 0.3 | Agent | Clean clone of `main`, then the native tests: `cargo test --lib --features neural-voice` | All pass. This is the first full build with the voice on Windows |
-| 0.4 | Agent | `python release/build_easy_installer.py` | One installer, about 35 MB |
+| 0.4 | Agent | `python release/build_easy_installer.py` | One installer, about 85 MB |
 
 ## 1. Install and first five minutes
 
