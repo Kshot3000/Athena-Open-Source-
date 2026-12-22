@@ -1,0 +1,40 @@
+# Languages
+
+Athena's menus, buttons and answers work in English, Spanish, French, German, Italian and Brazilian Portuguese. She follows the language of the device until you open **Language** and choose one.
+
+## What changes
+
+| | |
+| --- | --- |
+| Menus and buttons | Change at once, in the whole app |
+| Her answers | In that language. If you write to her in another one, she answers in the one you wrote |
+| Lessons, slides, documents and sheets | Written in that language |
+| Opening a screen | "Abre el ajedrez", "Ouvre le ciel nocturne", "Zeig mir das Sonnensystem" |
+| Her hearing | Needs one download, "Other languages" (375 MB). It understands your language and English |
+| Her voice | Spanish, French, Italian and Portuguese, with the same download. **She cannot speak German aloud yet**; her answer is on the screen |
+
+Hearing and speaking use the translator's native half: see [TRANSLATOR.md](TRANSLATOR.md).
+
+## What stays in English
+
+- Long explanations, some ready-made answers, picture credits, and the add-on, connection and smart home screens beyond their main texts.
+- Typed commands such as "remember that" and "remind me to".
+- The screen that asks for a profile's PIN before the app opens.
+- Whatever you or she wrote. Names, chats, notes and files are never translated.
+
+The translations were made by an AI. No native speaker has read them yet; corrections are welcome in `ui/lang/`.
+
+## How it works
+
+- `ui/lang/<code>.mjs` maps each English text to its translation. `{}` is a gap for a name or number.
+- `ui/language.mjs` translates texts as they appear on the page, before they are drawn. A text it does not know stays English, so a new screen works at once and can be translated later.
+- Words of the owner or of other people, such as an email or a calendar event, go in a node with `translate = false`.
+- To add a text, add the same English line to all five files. `tests/language.test.mjs` checks that the files match and that no gap is lost.
+- Code that redraws a text many times a second uses `setWords(node, words)`, so the page is not translated over and over.
+- The app sends the model a language code only. The sentence that tells her which language to use is written in `src-tauri/src/persona.rs`.
+
+## Checks
+
+`node --test tests/language.test.mjs`, and `NODE_PATH=$(npm root -g) node tests/language-browser.mjs es-ES` opens every screen at two sizes, lists what is still English, and fails where a longer word makes a screen too wide.
+
+The real 4B model was asked for a lesson, a quiz question, slides and a sheet in Spanish, German and French, and the app could read all of them. It makes more language mistakes than in English. Nothing here was tried yet on Windows, on a phone, or with a real microphone.

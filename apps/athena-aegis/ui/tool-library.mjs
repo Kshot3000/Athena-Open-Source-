@@ -51,6 +51,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-access"
   },
   {
+    "name": "Language",
+    "description": "Choose the language of her menus and her answers",
+    "target": "nav-language"
+  },
+  {
     "name": "Profiles",
     "description": "Give each person their own notes and chats, or a child a safe profile",
     "target": "nav-profiles"

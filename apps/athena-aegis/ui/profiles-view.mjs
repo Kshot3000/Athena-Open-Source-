@@ -3,7 +3,7 @@ import { OWNER, drawPeople, erasePerson, readPeople } from "./who.mjs";
 
 /** Menu buttons a child keeps. A new screen stays closed until it is added here. */
 export const CHILD_SCREENS = Object.freeze(["nav-studio", "nav-lessons", "nav-sky", "nav-molecules", "nav-music", "nav-graphs", "nav-chess", "nav-solar", "nav-physics", "nav-places", "nav-water",
-  "find-conversations", "new-chat", "nav-memory", "nav-access", "nav-profiles", "nav-voice", "nav-wake", "mic-motion", "drawer-motion", "drawer-sounds"]);
+  "find-conversations", "new-chat", "nav-memory", "nav-access", "nav-language", "nav-profiles", "nav-voice", "nav-wake", "mic-motion", "drawer-motion", "drawer-sounds"]);
 /** Windows inside those screens that are not opened from the menu. */
 const CHILD_WINDOWS = Object.freeze(["mic-confirm", "about-dialog"]);
 export const CHILD_ANSWER = "I leave that to grown-ups. Shall we look at the stars, play chess or make a story instead?";
@@ -37,11 +37,11 @@ export function createProfiles(root, host) {
     drawPeople(ui.list, state, async (id, pin) => { const busy = host.busy(); if (busy) throw new Error(busy); host.settle(); await host.call("profile_switch", { id, pin }); host.restart(); }, {
       more(person) {
         if (!owner() || person.id === OWNER) return [];
-        const remove = document.createElement("button"); remove.type = "button"; remove.className = "who-remove";
+        const remove = document.createElement("button"); remove.type = "button"; remove.className = "who-remove"; if (sure === person.id) remove.dataset.sure = "true";
         remove.textContent = sure === person.id ? "Delete for good?" : "Remove"; remove.setAttribute("aria-label", sure === person.id ? `Delete ${person.name} and everything Athena keeps for them` : `Remove ${person.name}`);
         remove.addEventListener("click", () => {
           clearTimeout(timer);
-          if (sure !== person.id) { sure = person.id; timer = setTimeout(() => { sure = ""; draw(); }, 5000); draw(); [...ui.list.querySelectorAll(".who-remove")].find(b => b.textContent !== "Remove")?.focus(); return; }
+          if (sure !== person.id) { sure = person.id; timer = setTimeout(() => { sure = ""; draw(); }, 5000); draw(); [...ui.list.querySelectorAll(".who-remove")].find(b => b.dataset.sure)?.focus(); return; }
           sure = "";
           void ask("profile_remove", { id: person.id }, () => { erasePerson(host.storage(), person.id); say(`${person.name}'s profile, notes and chats are gone.`); ui.title.focus(); });
         });

@@ -17,6 +17,8 @@ export function createMailView(root, host) {
   const document = root.ownerDocument, now = () => host.now();
   const ui = Object.fromEntries([...root.querySelectorAll("[data-mail]")].map(node => [node.dataset.mail, node]));
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  // Somebody's own words: the page translation leaves them alone.
+  const own = node => { node.translate = false; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const field = (label, node, note) => { const box = make("label", "sites-field"); box.append(make("span", "", label), node); if (note) box.append(make("small", "", note)); return box; };
   const input = (type, value, more = {}) => Object.assign(make("input"), { type, value, autocomplete: "off", ...more });
@@ -41,7 +43,7 @@ export function createMailView(root, host) {
     ui.accounts.replaceChildren(...accounts.length > 1 ? accounts.map(a => { const pick = button(a.address, () => { account = a; heads = []; close(); render(); void refresh({}); }, "mail-pick"); pick.setAttribute("aria-pressed", String(a === account)); return pick; }) : []);
     ui.letters.replaceChildren(...heads.map(head => {
       const row = make("li"), pick = button("", () => void show(head), "mail-row"), top = make("span", "mail-top"); pick.dataset.unread = String(head.unread); pick.setAttribute("aria-current", String(!!open && open.uid === head.uid && open.folder === head.folder));
-      top.append(make("strong", "", whoWords(head.from[0])), make("time", "", whenWords(head.when, now()))); pick.append(top, make("span", "mail-subject", head.subject || "No subject")); if (sums.has(key(head))) pick.append(make("span", "mail-sum", sums.get(key(head)))); if (head.unread) pick.append(make("span", "sr-only", "Unread")); row.append(pick); return row;
+      top.append(own(make("strong", "", whoWords(head.from[0]))), make("time", "", whenWords(head.when, now()))); pick.append(top, head.subject ? own(make("span", "mail-subject", head.subject)) : make("span", "mail-subject", "No subject")); if (sums.has(key(head))) pick.append(own(make("span", "mail-sum", sums.get(key(head))))); if (head.unread) pick.append(make("span", "sr-only", "Unread")); row.append(pick); return row;
     }));
     ui.more.hidden = !more; ui.none.hidden = !account || heads.length > 0; ui.none.textContent = find.from || find.words ? "No letter fits that." : "No letters here.";
   }
@@ -62,13 +64,13 @@ export function createMailView(root, host) {
   const everyone = list => list.map(p => p.name ? `${p.name} (${p.address})` : p.address).join(", ");
   function paint(letter, head) {
     const page = make("article", "mail-letter"), from = letter.from[0], first = make("header"), sum = make("p", "mail-said"), to = answerTo(letter), tools = make("div", "pulse-actions");
-    first.append(make("h3", "", letter.subject || "No subject"), make("p", "mail-from", from ? from.name || from.address : "Unknown sender")); if (from?.name) first.append(make("small", "", from.address));
+    first.append(letter.subject ? own(make("h3", "", letter.subject)) : make("h3", "", "No subject"), from ? own(make("p", "mail-from", from.name || from.address)) : make("p", "mail-from", "Unknown sender")); if (from?.name) first.append(make("small", "", from.address));
     first.append(make("small", "", `${new Date(letter.when * 1000).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" })} · to ${everyone([...letter.to, ...letter.cc]) || "you"}`));
     for (const warning of [from && falseName(from) ? `The name shown is an address, but this letter came from ${from.address}.` : "", to.odd]) if (warning) first.append(make("p", "mail-warn", warning));
-    sum.hidden = !sums.has(key(head)); sum.textContent = sums.get(key(head)) ?? ""; sum.setAttribute("role", "status");
-    const summing = button("Sum it up", async () => { summing.disabled = true; sum.hidden = false; sum.dataset.busy = "true"; sum.textContent = "She is reading it."; try { sum.textContent = await sumUp(letter, head); render(); } catch (error) { sum.textContent = String(error?.message ?? error); } delete sum.dataset.busy; summing.disabled = false; });
+    sum.hidden = !sums.has(key(head)); sum.textContent = sums.get(key(head)) ?? ""; sum.translate = sum.hidden; sum.setAttribute("role", "status");
+    const summing = button("Sum it up", async () => { summing.disabled = true; sum.hidden = false; sum.dataset.busy = "true"; sum.translate = true; sum.textContent = "She is reading it."; try { const said = await sumUp(letter, head); own(sum).textContent = said; render(); } catch (error) { sum.textContent = String(error?.message ?? error); } delete sum.dataset.busy; summing.disabled = false; });
     tools.append(button("Reply", () => reply(letter), "jobs-main"), summing, button("Mark unread", async () => { try { await host.call("mark", { account: account.id, folder: head.folder, uid: head.uid, seen: false }); head.unread = true; close(); } catch (error) { wrong(error); } }));
-    const text = make("div", "mail-words", letter.text || "This letter has no words in it.");
+    const text = letter.text ? own(make("div", "mail-words", letter.text)) : make("div", "mail-words", "This letter has no words in it.");
     page.append(first, sum, text); if (letter.files.length) page.append(make("p", "mail-files", `${letter.files.length === 1 ? "One file came" : `${letter.files.length} files came`} with it: ${letter.files.join(", ")}. Open ${letter.files.length === 1 ? "it" : "them"} in your mail app.`)); if (letter.cut) page.append(make("p", "mail-files", "This letter is longer than what is shown here."));
     sheet(back(), page, tools);
   }

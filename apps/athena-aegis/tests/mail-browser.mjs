@@ -62,4 +62,11 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await say("write an email to Gwen saying hello"); await page.waitForSelector("#mail .mail-people:not([hidden])"); assert.match(await page.textContent("#mail .mail-people"), /no address for “Gwen”/); assert.equal(await page.locator("#mail .mail-card input").nth(0).inputValue(), ""); await wait(llm ? 30_000 : 300); await page.keyboard.press("Escape"); await wait(200); assert.ok(await page.isVisible("#mail")); await click("Accounts"); await click("Unlink"); await click("Yes, unlink"); await wait(300); assert.equal(linked, false);
   assert.deepEqual(errors, []); console.log(`${label}: linked, read, summed up, warned, written, held back, sent once, unlinked`);
 }
+{ // In Spanish the screen changes and a letter does not, even where its words are ones the menus know.
+  const real = LETTERS[0]; LETTERS[0] = { ...real, subject: "Send this?", text: "Not now" }; linked = true; seen = new Set();
+  const { page, errors, shot } = await app.open({ ...DESKTOP, locale: "es-ES" }); await page.evaluate(() => document.getElementById("nav-mail").click()); await page.waitForSelector("#mail .mail-row");
+  assert.equal(await page.textContent("#mail [data-mail=write]"), "Escribir"); assert.equal(await page.locator("#mail .mail-subject").first().textContent(), "Send this?");
+  await page.locator("#mail .mail-row").first().click(); await page.waitForSelector("#mail .mail-words"); await page.waitForTimeout(200); assert.equal(await page.textContent("#mail .mail-letter h3"), "Send this?"); assert.equal(await page.textContent("#mail .mail-words"), "Not now");
+  assert.equal(await page.locator("#mail .mail-sheet .jobs-main").textContent(), "Responder"); await shot("spanish"); LETTERS[0] = real; assert.deepEqual(errors, []); console.log("spanish: menus change, letters do not");
+}
 await app.close(); console.log("Email: every check passed.");
