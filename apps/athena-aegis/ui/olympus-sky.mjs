@@ -1,6 +1,7 @@
 // OLYMPUS-APP-1: everything behind the orbs. Stars and orbit light are drawn
-// on one 2D canvas, back half first; the core is a small WebGL canvas so the
-// shader never runs over the whole window. Drawing only: this module knows
+// on two 2D canvases, one behind Athena and one in front, so the orbits truly
+// go round her; the core is a small WebGL canvas so the shader never runs over
+// the whole window. Drawing only: this module knows
 // nothing about entities, the model or Aegis.
 
 import { OLYMPUS_TYPES, projectOrbit } from "./olympus-entities.mjs";
@@ -21,17 +22,19 @@ function starField(count) {
   });
 }
 
-export function createSky(canvas) {
-  const pen = canvas.getContext("2d");
-  const stars = starField(2800);
+export function createSky(canvas, near) {
+  const pen = canvas.getContext("2d"), front = near.getContext("2d");
+  const far = pen, stars = starField(2800);
   let width = 0, height = 0, ratio = 1, cx = 0, cy = 0;
 
-  function resize(w, h) {
-    const next = Math.min(2, globalThis.devicePixelRatio || 1);
+  function resize(w, h, sharpness) {
+    const next = Math.min(1.75, globalThis.devicePixelRatio || 1) * sharpness;
     if (w === width && h === height && next === ratio) return;
     width = w; height = h; ratio = next;
-    canvas.width = Math.round(w * ratio);
-    canvas.height = Math.round(h * ratio);
+    for (const page of [canvas, near]) {
+      page.width = Math.round(w * ratio);
+      page.height = Math.round(h * ratio);
+    }
   }
 
   function drawStars({ yaw, pitch }, time) {
@@ -75,25 +78,26 @@ export function createSky(canvas) {
     pen.stroke();
   }
 
-  // Each orbit is a hoop of light: faint behind the core, bright in front,
+  // Each orbit is a hoop of light: faint behind Athena, bright in front,
   // with a brighter arc running along it.
   function drawOrbit(orbit, camera, lit) {
     const color = OLYMPUS_TYPES[orbit.type].color;
     const spots = Array.from({ length: STEPS + 1 }, (_, i) => projectOrbit(orbit, 2 * Math.PI * i / STEPS + orbit.lean * 9, camera));
-    pen.strokeStyle = color;
-    for (const [wide, strength] of [[7, .05], [1.2, .95]]) for (let i = 0; i < STEPS; i++) {
-      const a = spots[i], b = spots[i + 1], head = (STEPS - i) / STEPS;
-      pen.globalAlpha = strength * (.12 + .88 * a.depth ** 1.6) * (.35 + .65 * (1 - head) ** 2) * (lit ? 1.7 : 1);
-      pen.lineWidth = wide * a.scale;
-      pen.beginPath();
-      pen.moveTo(cx + a.x, cy + a.y);
-      pen.lineTo(cx + b.x, cy + b.y);
-      pen.stroke();
+    pen.strokeStyle = front.strokeStyle = color;
+    for (const [wide, strength] of [[7, .05], [1.2, .8]]) for (let i = 0; i < STEPS; i++) {
+      const a = spots[i], b = spots[i + 1], head = (STEPS - i) / STEPS, page = a.depth < .5 ? pen : front;
+      page.globalAlpha = Math.min(1, strength * (.12 + .88 * a.depth ** 1.6) * (.25 + .75 * (1 - head) ** 2) * (lit ? 1.7 : 1));
+      page.lineWidth = wide * a.scale;
+      page.beginPath();
+      page.moveTo(cx + a.x, cy + a.y);
+      page.lineTo(cx + b.x, cy + b.y);
+      page.stroke();
     }
   }
 
   // The core reaches for the chosen orb.
-  function drawBeam({ x, y, color, flow }) {
+  function drawBeam({ x, y, color, flow, behind }) {
+    const pen = behind ? far : front;
     const light = pen.createLinearGradient(cx, cy, x, y);
     light.addColorStop(0, "transparent");
     light.addColorStop(.25, ENERGY);
@@ -120,12 +124,14 @@ export function createSky(canvas) {
   }
 
   return {
-    draw({ width: w, height: h, x = w / 2, y = h / 2, camera, seconds = 0, orbits, litOrbit = -1, links = [], beam = null }) {
-      resize(w, h);
+    draw({ width: w, height: h, x = w / 2, y = h / 2, camera, seconds = 0, orbits, litOrbit = -1, links = [], beam = null, sharpness = 1 }) {
+      resize(w, h, sharpness);
       cx = x; cy = y;
-      pen.setTransform(ratio, 0, 0, ratio, 0, 0);
-      pen.clearRect(0, 0, w, h);
-      pen.globalCompositeOperation = "lighter";
+      for (const page of [pen, front]) {
+        page.setTransform(ratio, 0, 0, ratio, 0, 0);
+        page.clearRect(0, 0, w, h);
+        page.globalCompositeOperation = "lighter";
+      }
       drawStars(camera, camera.time);
       if (seconds) drawMeteor(seconds);
       orbits.forEach((orbit, index) => drawOrbit(orbit, camera, index === litOrbit));
@@ -140,8 +146,6 @@ export function createSky(canvas) {
         pen.stroke();
       }
       if (beam) drawBeam(beam);
-      pen.globalAlpha = 1;
-      pen.globalCompositeOperation = "source-over";
     },
   };
 }
@@ -169,13 +173,13 @@ void main(){
   float veins=pow(1.-abs(2.*fbm(s*3.1+w*1.9+heat)-1.),7.);
   float deep=fbm(s*1.4-vec3(time*.07));
   float rim=pow(1.-z,2.6);
-  c=tint*(.10+.34*deep*deep)+mix(tint,marble,.45)*veins*(.75+1.1*energy)*(1.-.75*fault);
+  c=tint*(.06+.30*deep*deep)+mix(tint,marble,.45)*veins*(.75+1.1*energy)*(1.-.75*fault);
   float crack=pow(1.-abs(2.*noise(n*3.4+vec3(4.,1.,2.))-1.),22.);
   c=mix(c,c*.55,fault)+marble*crack*fault*.8;
-  c+=marble*pow(max(0.,1.-r/(R*.55)),2.4)*(.42+.9*energy);
+  c+=marble*pow(max(0.,1.-r/(R*.8)),2.2)*(.8+.9*energy);
   c+=mix(tint,marble,.35)*rim*1.25;
   c+=marble*pow(max(0.,dot(n,normalize(vec3(-.45,.6,.66)))),42.)*.7;
-  a=clamp(.72+rim,0.,1.)*smoothstep(R,R-.012,r);c*=smoothstep(R,R-.012,r);
+  a=clamp(.9+rim,0.,1.)*smoothstep(R,R-.012,r);c*=smoothstep(R,R-.012,r);
  }
  float d=max(0.,r-R),angle=atan(q.y,q.x);
  float wisps=fbm(vec3(cos(angle)*2.2,sin(angle)*2.2,r*3.4-time*.28));
@@ -226,9 +230,9 @@ export function createCore(canvas) {
   let lost = false;
   canvas.addEventListener("webglcontextlost", () => { lost = true; canvas.hidden = true; });
   return {
-    draw({ size, seconds, level, color, ...values }) {
+    draw({ size, seconds, level, color, sharpness = 1, ...values }) {
       if (lost) return;
-      const pixels = Math.min(640, Math.round(size * Math.min(2, globalThis.devicePixelRatio || 1)));
+      const pixels = Math.min(640, Math.round(size * Math.min(2, globalThis.devicePixelRatio || 1) * sharpness));
       if (canvas.width !== pixels) { canvas.width = canvas.height = pixels; gl.viewport(0, 0, pixels, pixels); }
       gl.uniform1f(time, seconds);
       gl.uniform1f(energy, level);

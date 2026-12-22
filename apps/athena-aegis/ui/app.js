@@ -15,7 +15,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
-import { startLivingGoddess, heroFrameRate } from "./goddess-living.mjs";
+import { heroFrameRate } from "./statue.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
@@ -257,9 +257,6 @@ new MutationObserver(syncHeroMotion).observe(body, {
   subtree: true, attributes: true, attributeFilter: ["open", "class"],
 });
 window.addEventListener("focus", syncHeroMotion);
-// APP-GODDESS-LIVING-1: the launch figure comes to life over her own
-// pixels (goddess-living.mjs); the still <img> stays as the fallback.
-startLivingGoddess(el.portrait, hero, { reducedMotion: reduceMotion });
 window.addEventListener("blur", syncHeroMotion);
 document.addEventListener("visibilitychange", syncHeroMotion);
 
@@ -1991,7 +1988,7 @@ createDiagrams({
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
 });
-// PHONE-SPEED-1: pace the living figure (goddess-living.mjs) so the
+// PHONE-SPEED-1: pace the statue (statue.mjs) so the
 // phone's CPU, GPU and thermal budget go to Qwen while she answers.
 function syncHeroPace(){
   const fps=heroFrameRate({platform,busy:state.busy});

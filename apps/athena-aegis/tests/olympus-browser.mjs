@@ -71,12 +71,18 @@ async function constellation(label, options, phone) {
   await settled(page);
   assert.equal(await page.isVisible("#olympus"), true, "the app opens straight into the constellation");
   assert.equal(await page.locator("dialog[open]").count(), 0);
+  assert.equal(await page.isVisible("#oly-panel"), false, "the list is put away until he asks for it");
+  await page.waitForFunction(() => !document.querySelector("#oly-statue").hidden);
   await shot("fresh-install");
+  await page.click("#oly-find");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "oly-search");
   await page.click('.oly-filter[data-type="file"]');
   assert.match(await page.textContent("#oly-empty"), /No files yet/);
   assert.equal(await page.locator(".oly-orb").count(), 0, "an empty kind draws no orbs");
   await shot("empty-files");
   await page.click('.oly-filter[data-type="all"]');
+  await page.keyboard.press("Escape");
+  assert.deepEqual(await page.evaluate(() => [document.querySelector("#oly-panel").hidden, document.activeElement.id]), [true, "oly-find"]);
 
   // Every screen opens over the constellation and closes back to it.
   for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], ["#nav-tools", "#tool-library-dialog", "#tool-library-close"],
@@ -120,6 +126,9 @@ async function constellation(label, options, phone) {
   await page.setInputFiles("#oly-photo-input", { name: "Harbour.png", mimeType: "image/png", buffer: PNG });
   await page.waitForTimeout(500);
   await shot("everything");
+  await page.click("#oly-find");
+  await page.waitForTimeout(900);
+  await shot("find");
 
   // Orb and list always agree, whichever one is used.
   const id = "file:Launch plan.md";
@@ -145,6 +154,7 @@ async function constellation(label, options, phone) {
   await page.click("#photo-close");
   assert.ok(await page.isVisible("#olympus"), "closing the photo returns to the constellation");
   await page.click('.oly-row[data-type="session"]');
+  await page.click("#oly-panel-close");
   assert.ok(await page.isVisible("#oly-talk"), "a session orb opens its conversation here");
   assert.ok((await page.textContent("#messages")).includes("short updates"), "and it is the real chat");
   await page.click("#oly-talk-size");
