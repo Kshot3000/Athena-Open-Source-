@@ -355,9 +355,9 @@ export function pageText(raw) {
 }
 
 // Parse only the approved search response. Never mount remote markup.
-function searchResults(raw, address) {
-  const unavailable = "No readable search results. Search may be blocked or incomplete. Say you could not verify the answer.";
-  if (typeof document === "undefined") return unavailable;
+/** The results of one web search: {url, title, snippet}, best first. */
+export function searchHits(raw, address, most = 5) {
+  if (typeof document === "undefined") return [];
   const template = document.createElement("template");
   template.innerHTML = raw;
   const doc = template.content;
@@ -381,12 +381,17 @@ function searchResults(raw, address) {
       if (url.protocol !== "https:" || url.username || url.password || url.href.length > 500 ||
           /(^|\.)duckduckgo\.com$/.test(url.hostname) || !clean(link)) continue;
       const snippet = clean(link.closest(".result")?.querySelector(".result__snippet"));
-      results.set(url.href, [url.href, wholeCharacters(clean(link).slice(0, 110)), wholeCharacters(snippet.slice(0, 180))].join("\n"));
-      if (results.size === 5) break;
+      results.set(url.href, { url: url.href, title: wholeCharacters(clean(link).slice(0, 110)), snippet: wholeCharacters(snippet.slice(0, 300)) });
+      if (results.size === most) break;
     } catch { continue; }
   }
-  return results.size ? "Search snippets only. Cite the listed URLs as snippets, never as pages you opened.\n" +
-    [...results.values()].join("\n\n") : unavailable;
+  return [...results.values()];
+}
+function searchResults(raw, address) {
+  const hits = searchHits(raw, address);
+  return hits.length ? "Search snippets only. Cite the listed URLs as snippets, never as pages you opened.\n" +
+    hits.map(({ url, title, snippet }) => [url, title, wholeCharacters(snippet.slice(0, 180))].join("\n")).join("\n\n")
+    : "No readable search results. Search may be blocked or incomplete. Say you could not verify the answer.";
 }
 
 function searchQuery(address) {

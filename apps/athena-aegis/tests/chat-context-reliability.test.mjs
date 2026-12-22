@@ -34,3 +34,12 @@ test("Aegis screen still refuses malicious request before native invoke",async()
     assert.equal(calls,1);
   }finally{delete globalThis.__TAURI__}
 });
+
+test("something she said unasked stays part of the exchange it followed",()=>{
+  const talk=[...pair(0),{role:"assistant",content:"Your report is ready."}];
+  const p=prepareRecentMessages(talk,"tell me more");
+  assert.deepEqual(p.messages.map(m=>m.role),["user","assistant","user"]);
+  assert.match(p.messages[1].content,/Your report is ready\.$/);
+  assert.equal(p.omittedMessages,0);
+  assert.equal(prepareRecentMessages([{role:"assistant",content:"Reminder"},...pair(1)],"x").omittedMessages,1);
+});
