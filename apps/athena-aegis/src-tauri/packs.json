@@ -21,7 +21,7 @@
     {
       "id": "qwen3.5-0.8b",
       "kind": "model",
-      "title": "Qwen3.5 0.8B, the brain for slower phones",
+      "title": "Qwen3.5 0.8B, for slower phones. It gets more facts wrong than the 4B",
       "phone_only": true,
       "starter": false,
       "folder": "models",

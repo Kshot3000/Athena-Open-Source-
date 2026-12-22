@@ -37,6 +37,7 @@
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./privacy.css">
+<link rel="stylesheet" href="./locked-backup.css">
 <link rel="stylesheet" href="./olympus.css">
 <link rel="stylesheet" href="./access.css">
 </head>
@@ -201,6 +202,7 @@
       <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span> License</button>
       <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
       <button type="button" id="nav-privacy" class="sidebar-link" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span> Privacy <small id="privacy-state"></small></button>
+      <button type="button" id="nav-backup" class="sidebar-link" aria-haspopup="dialog" aria-controls="backup"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span> Backup</button>
       <button type="button" id="nav-access" class="sidebar-link" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-access.svg)" aria-hidden="true"></span> Accessibility</button>
       <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
       <button type="button" id="drawer-sounds" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mute sounds</span></button>
@@ -707,6 +709,33 @@
   </footer>
 </dialog>
 
+<dialog id="backup" class="about-dialog access-dialog backup" aria-labelledby="backup-title">
+  <div class="dialog-head"><h2 id="backup-title">Backup</h2><button type="button" data-backup="close" aria-label="Close backup">×</button></div>
+  <p data-backup="status" role="status"></p>
+  <h3>Make a backup</h3>
+  <p>One file with everything she keeps for you: notes, chats, reminders, tasks, the things she made, and your settings. It is locked on this device before it is saved.</p>
+  <p data-backup="chats" hidden>Conversations are not kept on this device, so they will not be in it.</p>
+  <form data-backup="make" class="backup-two">
+    <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200"></label>
+    <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200"></label>
+    <button type="submit" data-backup="save">Save a backup</button>
+  </form>
+  <p class="backup-warn">Write the password down. Nobody can open the file without it, and nobody can reset it.</p>
+  <p data-backup="last"></p>
+  <h3>Put a backup back</h3>
+  <form data-backup="unlock" class="backup-two">
+    <label>Backup file<input type="file" data-backup="file"></label>
+    <label>Its password<input type="password" data-backup="key" autocomplete="off" maxlength="200"></label>
+    <button type="submit" data-backup="open">Open the backup</button>
+  </form>
+  <section data-backup="found" aria-labelledby="backup-when" hidden>
+    <h4 id="backup-when" data-backup="when" tabindex="-1"></h4>
+    <ul data-backup="list"></ul>
+    <button type="button" data-backup="restore">Put it back</button>
+  </section>
+  <label class="backup-show"><input type="checkbox" data-backup="show">Show the passwords</label>
+  <p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices and website sign-ins. Set those up again on a new device.</p>
+</dialog>
 <dialog id="access" class="about-dialog access-dialog" aria-labelledby="access-title">
   <div class="dialog-head"><h2 id="access-title" tabindex="-1" autofocus>Accessibility</h2><button type="button" data-access="close" aria-label="Close accessibility">×</button></div>
   <div class="access-row" data-access="sizes"><div><strong>Text size</strong><span data-access="hint">Everything grows with it. Ctrl and plus or minus works on every screen.</span></div>
