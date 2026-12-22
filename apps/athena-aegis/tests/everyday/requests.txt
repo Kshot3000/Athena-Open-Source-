@@ -285,6 +285,24 @@ site | book a table for two on opentable.com
 site | fill out the form at library.org
 site | find me the cheapest price for a kettle
 
+# Building things in the Workshop
+workshop | make me a tip calculator app
+workshop | build a memory card game
+workshop | write a python script that renames my photos by date
+workshop | can you create a simple website for my bakery
+workshop | make a tic-tac-toe game
+workshop | code me a unit converter
+
+# Connections to other tools (a named one is proved in connections.test.mjs)
+home | open my smart home
+home | show me my smart home
+connection | open my connections
+connection | show me my connections
+
+# Add-ons (a named one is proved in addons.test.mjs)
+addon | open my add-ons
+addon | show me add-ons
+
 # Lessons she teaches and remembers
 lesson | teach me about black holes
 lesson | can you teach me how to read music

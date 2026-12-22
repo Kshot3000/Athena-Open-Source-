@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Focus timer</title>
+<script type="application/json" id="athena-addon">
+{
+  "id": "focus-timer",
+  "name": "Focus timer",
+  "version": "1.0.0",
+  "author": "Athena project",
+  "license": "Apache-2.0",
+  "about": "Work in rounds with short breaks, and see how many you finished today",
+  "say": ["pomodoro", "pomodoro timer"],
+  "uses": {}
+}
+</script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:22px;padding:20px;background:radial-gradient(circle at 50% 38%,#123a52,#071523 60%,#040b14);color:#e8f4fb;font:16px/1.5 system-ui,sans-serif}
+.ring{position:relative;width:min(300px,68vw,52vh);aspect-ratio:1}
+svg{overflow:visible;width:100%;height:100%;transform:rotate(-90deg)}
+circle{fill:none;stroke-width:7}
+.track{stroke:#ffffff14}
+#arc{stroke:#e9c987;stroke-linecap:round;filter:drop-shadow(0 0 8px #e9c98788);transition:stroke .4s}
+.rest #arc{stroke:#62e5ff;filter:drop-shadow(0 0 8px #62e5ff88)}
+.face{position:absolute;inset:0;display:grid;place-content:center;justify-items:center}
+#time{font-size:clamp(44px,13vw,68px);font-weight:300;font-variant-numeric:tabular-nums;line-height:1}
+#what{margin-top:8px;color:#a9c0cf}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+button,select{min-height:46px;padding:0 20px;border-radius:14px;border:1px solid #62e5ff3a;background:#0c2233;color:#e8f4fb;font:inherit;cursor:pointer}
+#go{min-width:130px;background:linear-gradient(#f1dba9,#cda765);border:0;color:#1a1408;font-weight:600}
+:is(button,select):focus-visible{outline:3px solid #62e5ff;outline-offset:2px}
+label{display:flex;align-items:center;gap:8px;color:#a9c0cf}
+#today{margin:0;color:#c3d5e0}
+</style>
+</head>
+<body>
+<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="track" cx="60" cy="60" r="55"/><circle id="arc" cx="60" cy="60" r="55" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/></svg>
+<div class="face"><div id="time" role="timer">25:00</div><div id="what" aria-live="polite">Focus</div></div></div>
+<div class="row"><button id="go" type="button">Start</button><button id="skip" type="button">Skip</button></div>
+<div class="row"><label>Focus <select id="focus"><option>15</option><option selected>25</option><option>45</option><option>60</option></select></label><label>Break <select id="pause"><option selected>5</option><option>10</option><option>15</option></select></label></div>
+<p id="today"></p>
+<script>
+const $ = id => document.getElementById(id), day = new Date().toDateString();
+let kept = JSON.parse(localStorage.getItem("focus") || "{}"), resting = false, ends = 0, left = 0, tick = 0;
+if (kept.day !== day) kept = { ...kept, day, done: 0 };
+if (kept.focus) $("focus").value = kept.focus;
+if (kept.pause) $("pause").value = kept.pause;
+const keep = () => localStorage.setItem("focus", JSON.stringify({ ...kept, focus: $("focus").value, pause: $("pause").value }));
+const whole = () => Number((resting ? $("pause") : $("focus")).value) * 60000;
+function chime() {
+  try { const sound = new AudioContext(); [523, 659, 784].forEach((pitch, at) => { const tone = sound.createOscillator(), level = sound.createGain(), from = sound.currentTime + at * .18; tone.frequency.value = pitch; level.gain.setValueAtTime(0, from); level.gain.linearRampToValueAtTime(.12, from + .03); level.gain.exponentialRampToValueAtTime(.001, from + 1.1); tone.connect(level).connect(sound.destination); tone.start(from); tone.stop(from + 1.2); }); } catch {}
+}
+function draw() {
+  const now = tick ? Math.max(0, ends - Date.now()) : left, seconds = Math.ceil(now / 1000);
+  $("time").textContent = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  $("arc").setAttribute("stroke-dashoffset", 100 - now / whole() * 100);
+  $("what").textContent = resting ? "Break" : "Focus"; document.body.className = resting ? "rest" : "";
+  $("go").textContent = tick ? "Pause" : left < whole() ? "Go on" : "Start";
+  $("today").textContent = kept.done ? `${kept.done} ${kept.done === 1 ? "round" : "rounds"} finished today` : "No rounds finished yet today";
+  return now;
+}
+function stop() { left = Math.max(0, ends - Date.now()); clearInterval(tick); tick = 0; }
+function next(finished) { clearInterval(tick); tick = 0; if (finished) { chime(); if (!resting) kept.done = (kept.done || 0) + 1; } resting = !resting; left = whole(); keep(); draw(); if (finished) start(); }
+function start() { ends = Date.now() + left; tick = setInterval(() => { if (draw() <= 0) next(true); }, 200); draw(); }
+$("go").onclick = () => { if (tick) stop(); else start(); draw(); };
+$("skip").onclick = () => next(false);
+for (const id of ["focus", "pause"]) $(id).onchange = () => { keep(); if (!tick) { left = whole(); draw(); } };
+left = whole(); draw();
+</script>
+</body>
+</html>

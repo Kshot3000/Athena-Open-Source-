@@ -15,6 +15,8 @@ export const KEPT = Object.freeze([
   { id: "tasks", label: "Tasks you taught her", keys: ["athena.tasks.v1"], one: "task", many: "tasks" },
   { id: "jobs", label: "Long jobs and their reports", keys: ["athena.jobs.v1"], one: "job", many: "jobs", open: "nav-jobs" },
   { id: "sites", label: "Websites you sent her to", keys: ["athena.sites.v1"], one: "task", many: "tasks", open: "nav-sites" },
+  { id: "workshop", label: "Apps and scripts she built", keys: ["athena.workshop.v1"], one: "one", many: "of them", open: "nav-workshop" },
+  { id: "addons", label: "Add-ons and what they saved", keys: ["athena.addons.v1"], one: "add-on", many: "add-ons", open: "nav-addons" },
   { id: "studio", label: "Slides, documents and sheets she made", keys: ["athena.studio.works.v1"], one: "work", many: "works", open: "nav-studio" },
   { id: "lessons", label: "Lessons, and how you did in them", keys: ["athena.lessons.v1"], one: "lesson", many: "lessons", open: "nav-lessons" },
   { id: "meetings", label: "Meetings she took notes of", keys: ["athena.meetings.v1"], one: "meeting", many: "meetings", open: "nav-meeting" },
@@ -26,6 +28,8 @@ export const KEPT = Object.freeze([
 
 /** Choices about how she works. They say nothing about the owner and stay when memories are deleted. */
 export const SETTINGS = Object.freeze([
+  // What each tool of a connection may do without asking.
+  "athena.connections.v1",
   // Numbers and times of forgotten notes, never their words. Connected
   // devices need them, or the other one would hand a deleted note back.
   "athena.memory.forgotten.v1",

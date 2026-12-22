@@ -196,6 +196,19 @@ fn launch(_what: &str) -> Result<(), String> {
     Err("Opening files and apps works in the Windows app only.".into())
 }
 
+/// CONNECT-1: show a sign-in page in the owner's own browser. Only a web
+/// address gets here, so it can't start a program.
+pub(crate) fn open_web(address: &str) -> Result<(), String> {
+    let url = reqwest::Url::parse(address).map_err(|_| "That is not a web address.".to_string())?;
+    if !["https", "http"].contains(&url.scheme()) { return Err("That is not a web address.".into()); }
+    #[cfg(target_os = "linux")]
+    { std::process::Command::new("xdg-open").arg(url.as_str()).spawn().map(|_| ()).map_err(|_| "The browser could not be opened.".into()) }
+    #[cfg(target_os = "android")]
+    { Err("Signing in works in the Windows app. On a phone, add an access token instead.".into()) }
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    { launch(url.as_str()) }
+}
+
 /// Ask Windows for the Start menu's own list. No request text is in here.
 #[cfg(windows)]
 pub fn installed() -> Vec<App> {
