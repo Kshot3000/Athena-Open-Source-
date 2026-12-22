@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-eaches of the thirty-seven collectors, exactly one request each), the
+eaches of the thirty-eight collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -241,6 +241,13 @@ HEX = json.dumps([
      "downloads": {"all": 60, "day": 999, "week": 888, "recent": 777},
      "releases": [{"version": "1.0.0",
                    "url": "https://example.invalid/never-used"}]}])
+DM = json.dumps({"page": 1, "limit": 50, "total": 1, "has_more": False,
+                 "list": [{"id": "xabc123", "title": "A Video",
+                           "description": "A description.",
+                           "created_time": 1797742800,
+                           "views_total": 0,
+                           "url": "https://www.dailymotion.com/video/xabc123",
+                           "owner": {"username": "never-read"}}]})
 NV = json.dumps({"totalResults": 1, "vulnerabilities": [
     {"cve": {"id": "CVE-2026-00042",
              "published": "2026-12-20T05:00:00.000",
@@ -263,7 +270,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
             "dataverse": DV, "edgar": ED, "govuk": GOV,
-            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV}
+            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM}
 
 
 def good_fetchers(calls):
@@ -287,8 +294,8 @@ class TestCollectAll(unittest.TestCase):
         self.assertEqual(
             sorted(i["source"] for i in items),
             ["Apple Podcasts",
-             "ClinicalTrials.gov", "Crossref", "DOAJ", "DataCite",
-             "Dryad",
+             "ClinicalTrials.gov", "Crossref", "DOAJ", "Dailymotion",
+             "DataCite", "Dryad",
              "Europe PMC", "Federal Register", "GOV.UK", "GitHub",
              "GitLab", "Google News", "HAL",
              "Hacker News", "Harvard Dataverse", "Hex.pm", "Hugging Face",
@@ -301,7 +308,7 @@ class TestCollectAll(unittest.TestCase):
              "Stack Overflow", "Wikipedia", "WordPress Plugins",
              "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 37)
+        self.assertEqual(len(items), 38)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -313,7 +320,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 36)
+        self.assertEqual(len(items), 37)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -322,7 +329,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 36)
+        self.assertEqual(len(items), 37)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -340,7 +347,7 @@ class TestCollectAll(unittest.TestCase):
                      "Spaceflight News", "NASA Images", "crates.io",
                      "npm", "Maven Central", "Wikipedia", "NASA NTRS", "NIST NVD",
                      "Harvard Dataverse", "SEC EDGAR", "GOV.UK",
-                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD"):
+                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD", "Dailymotion"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)
