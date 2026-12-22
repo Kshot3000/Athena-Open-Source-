@@ -82,6 +82,11 @@ export const READY_TOOLS = Object.freeze([
     "platform": "windows"
   },
   {
+    "name": "Solar system",
+    "description": "Fly to the planets and moons where they are right now",
+    "target": "nav-solar"
+  },
+  {
     "name": "Document excerpts",
     "description": "Review text and add selected lines to a draft",
     "target": "document-open"
