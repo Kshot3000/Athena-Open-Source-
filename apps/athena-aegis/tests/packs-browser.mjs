@@ -31,10 +31,12 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
       calls.push(command);
       const pack = list.find(p => p.id === args?.id);
       if (command === "pack_list") return structuredClone(list);
+      if (command === "pc_model_list") return [{ id: "glimmer-30b", model: "Muse Glimmer 1.5 30B", bundled: false, active: false,
+        source: list.find(p => p.id === "glimmer-30b").state === "ready" ? "owner_file" : "missing", expected_file: "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf" }];
       if (command === "pack_pause") { pause?.(); return null; }
       if (command === "pack_remove") { Object.assign(pack, { state: "missing", bytes_done: 0 }); return { ...pack }; }
       if (command === "pack_download") {
-        if (pack.id === "hearing-whisper") throw "This drive has 0.4 GB free and Athena needs 1.2 GB. Free some space and start again.";
+        if (pack.id === "hearing-whisper") throw "This device has 0.4 GB free and Athena needs 1.2 GB. Free some space and start again.";
         const say = (phase, part) => args.onProgress.onmessage({ id: pack.id, phase, bytes_done: Math.ceil(pack.bytes_total * part), bytes_total: pack.bytes_total });
         say("downloading", .4);
         if (pack.id === "qwen3.5-4b" && pack.state === "missing") {
@@ -67,6 +69,12 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await row("everyday brain").getByRole("button", { name: /Carry on/ }).click();
   await page.waitForFunction(() => /On this PC · 2\.7 GB/.test(document.querySelector("#pack-list").textContent));
   assert.ok(await page.evaluate(() => athenaCalls.includes("start_qwen")), "she wakes when her brain arrives");
+  // GLIMMER-APP-1: the big brain is fetched from its own card, with one press.
+  const glimmer = page.locator(".model-row", { hasText: "RECOMMENDED BIG BRAIN" });
+  assert.match(await glimmer.textContent(), /not for anyone under 18/);
+  await glimmer.getByRole("button", { name: /^Download/ }).click();
+  await page.waitForFunction(() => /On this PC · 15\.7 GB/.test(document.querySelector("#pack-list").textContent));
+  await glimmer.getByRole("button", { name: /^Download/ }).waitFor({ state: "detached" });
   await page.locator("#pack-settings").scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(out, `${label}-done.png`) });
   assert.deepEqual(errors, []);

@@ -34,7 +34,7 @@ tauri-plugin-updater = { version = "2", optional = true }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
-tokio = { version = "1", features = ["sync", "macros", "rt", "time", "net", "io-util"] }
+tokio = { version = "1", features = ["sync", "macros", "rt", "time", "process", "net", "io-util"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 uuid = { version = "1", features = ["v4"] }
 sha2 = "0.10"
@@ -62,6 +62,12 @@ pbkdf2 = { version = "0.12", default-features = false, features = ["hmac"] }
 getrandom = "0.3"
 if-addrs = "0.13"
 sherpa-onnx = { version = "=2.0.3", optional = true }
+# BACKUP-1: the backup file's lock. Argon2id makes guessing the password
+# slow; chacha20poly1305 is the cipher snow already brings in.
+argon2 = { version = "0.5", default-features = false, features = ["alloc"] }
+chacha20poly1305 = "0.11"
+flate2 = "1"
+zeroize = "1"
 # PC-WORK-1: read the words inside Office files when finding a file by
 # description (docx, xlsx, pptx and odt are zip archives).
 zip = { version = "4", default-features = false, features = ["deflate"] }
@@ -73,6 +79,10 @@ tauri-plugin-notification = "2"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 # APP-AGENT-1: the native folder picker for sharing a folder with Athena.
 tauri-plugin-dialog = "2"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+# SCREEN-SEE-1: one picture of the screen when the owner asks.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"

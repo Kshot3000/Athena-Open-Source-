@@ -38,7 +38,7 @@ export function advise(pc, packs) {
   else words = "Start with her everyday brain. It is the smallest.";
   // The file has to sit in the card's own memory, or for the one built to be
   // split, across the card and plenty of ordinary memory.
-  const extra = video >= 22 * GIB ? bigger("qwen3.8-27b") : video >= 11 * GIB && memory >= 60 * GIB ? bigger("qwen4-35b-a3b") : null;
+  const extra = video >= 22 * GIB ? bigger("glimmer-30b") : video >= 11 * GIB && memory >= 60 * GIB ? bigger("qwen4-35b-a3b") : null;
   return { facts, words, bigger: extra };
 }
 
@@ -101,7 +101,7 @@ export function mountFirstRun(dialog, { api, check, changed = () => {}, finished
         row.append(box);
       } else row.append(make("span", undefined, "first-dot"));
       const words = make("span", pack.title);
-      if (!pack.starter) words.append(make("small", "Extra. Deeper answers, slower to load, and no photos. Pick it in the menu under Models."));
+      if (!pack.starter) words.append(make("small", `Extra. Deeper answers, slower to load, and no photos.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""} Pick it in the menu under Models.`));
       row.append(words, make("span", packReady(pack) ? "Ready" : pack.done ? `${percent(pack.done, pack.total)}% of ${sizeText(pack.total)}` : sizeText(pack.total), "first-size"));
       return row;
     });

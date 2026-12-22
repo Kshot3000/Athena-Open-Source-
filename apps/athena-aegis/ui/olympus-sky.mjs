@@ -7,7 +7,7 @@
 import { OLYMPUS_TYPES, projectOrbit } from "./olympus-entities.mjs";
 
 const ENERGY = "#62e5ff", MARBLE = "#dce8f0", OLYMPIAN = "#c5a66b";
-const STEPS = 96, BENDS = 22;
+const STEPS = 96, SPARKS = 54, BENDS = 22;
 const METEOR = { every: 9, lasts: .9 };   // seconds
 
 // A fixed sky: the same stars in the same places on every launch.
@@ -78,20 +78,49 @@ export function createSky(canvas, near) {
     pen.stroke();
   }
 
-  // Each orbit is a hoop of light: faint behind Athena, bright in front,
-  // with a brighter arc running along it.
-  function drawOrbit(orbit, camera, lit) {
-    const color = OLYMPUS_TYPES[orbit.type].color;
-    const spots = Array.from({ length: STEPS + 1 }, (_, i) => projectOrbit(orbit, 2 * Math.PI * i / STEPS + orbit.lean * 9, camera));
-    pen.strokeStyle = front.strokeStyle = color;
-    for (const [wide, strength] of [[7, .05], [1.2, .8]]) for (let i = 0; i < STEPS; i++) {
-      const a = spots[i], b = spots[i + 1], head = (STEPS - i) / STEPS, page = a.depth < .5 ? pen : front;
-      page.globalAlpha = Math.min(1, strength * (.12 + .88 * a.depth ** 1.6) * (.25 + .75 * (1 - head) ** 2) * (lit ? 1.7 : 1));
-      page.lineWidth = wide * a.scale;
+  // Each orbit is a stream of light that carries its orbs: a fine bright line,
+  // two loose strands winding round it and sparks running along it. Behind
+  // every orb the stream still glows from its passing.
+  function drawOrbit(orbit, index, camera, lit, wakes, seconds, quick) {
+    const color = OLYMPUS_TYPES[orbit.type].color, full = 2 * Math.PI, lift = lit ? 1.7 : 1;
+    const wake = phase => wakes.reduce((most, orb) => Math.max(most, Math.exp(-((orb - phase) % full + full) % full * 2.3)), 0);
+    const strand = (wide, strength, side, tint) => {
+      let from = null;
+      for (const page of [pen, front]) page.strokeStyle = tint;
+      for (let i = 0; i <= STEPS; i++) {
+        const phase = full * i / STEPS;
+        const loose = side ? 1 + side * (.016 * Math.sin(phase * 9 - seconds * .9 + index) + .010 * Math.sin(phase * 4 + seconds * .5)) : 1;
+        const to = projectOrbit(side ? { ...orbit, radius: orbit.radius * loose } : orbit, phase, camera);
+        if (from) {
+          const page = from.depth < .5 ? pen : front;
+          page.globalAlpha = Math.min(1, strength * lift * (.16 + .84 * from.depth ** 1.5) * (.26 + 1.1 * glows[i - 1]));
+          page.lineWidth = wide * from.scale;
+          page.beginPath();
+          page.moveTo(cx + from.x, cy + from.y);
+          page.lineTo(cx + to.x, cy + to.y);
+          page.stroke();
+        }
+        from = to;
+      }
+    };
+    const glows = Array.from({ length: STEPS }, (_, i) => wake(full * (i + .5) / STEPS));
+    strand(15, .065, 0, color);
+    strand(1.5, .8, 0, color);
+    if (quick) return;
+    strand(5, .17, 0, color);
+    strand(.9, .5, 1, color);
+    strand(.9, .5, -1, ENERGY);
+    // Sparks run a little faster than the orbs.
+    for (let i = 0; i < SPARKS; i++) {
+      const chance = salt => { const n = Math.sin((i + index * 31) * 127.1 + salt * 311.7) * 43758.5453; return n - Math.floor(n); };
+      const phase = (chance(1) * full + seconds * (.05 + .07 * chance(2))) % full, spread = 1 + (chance(3) - .5) * .06;
+      const { x, y, depth, scale } = projectOrbit({ ...orbit, radius: orbit.radius * spread }, phase, camera), page = depth < .5 ? pen : front;
+      const size = (.5 + 1.1 * chance(4) ** 3) * scale;
+      page.fillStyle = chance(5) > .6 ? MARBLE : color;
+      page.globalAlpha = Math.min(1, lift * (.2 + .8 * depth) * (.35 + .65 * wake(phase)) * (.55 + .45 * Math.sin(seconds * (1 + 2 * chance(6)) + i)));
       page.beginPath();
-      page.moveTo(cx + a.x, cy + a.y);
-      page.lineTo(cx + b.x, cy + b.y);
-      page.stroke();
+      page.arc(cx + x, cy + y, size, 0, 7);
+      page.fill();
     }
   }
 
@@ -138,7 +167,7 @@ export function createSky(canvas, near) {
   }
 
   return {
-    draw({ width: w, height: h, x = w / 2, y = h / 2, camera, seconds = 0, orbits, litOrbit = -1, links = [], beams = [], sharpness = 1 }) {
+    draw({ width: w, height: h, x = w / 2, y = h / 2, camera, seconds = 0, orbits, litOrbit = -1, links = [], beams = [], worlds = [], lay = null, starry = true, wakes = [], quick = false, sharpness = 1 }) {
       resize(w, h, sharpness);
       cx = x; cy = y;
       for (const page of [pen, front]) {
@@ -146,9 +175,9 @@ export function createSky(canvas, near) {
         page.clearRect(0, 0, w, h);
         page.globalCompositeOperation = "lighter";
       }
-      drawStars(camera, camera.time);
+      if (starry) drawStars(camera, camera.time);
       if (seconds) drawMeteor(seconds);
-      orbits.forEach((orbit, index) => drawOrbit(orbit, camera, index === litOrbit));
+      orbits.forEach((orbit, index) => drawOrbit(orbit, index, camera, index === litOrbit, wakes[index] ?? [], seconds, quick));
       pen.lineWidth = 1;
       for (const { a, b, color } of links) {
         pen.globalAlpha = .55;
@@ -160,6 +189,9 @@ export function createSky(canvas, near) {
         pen.stroke();
       }
       for (const beam of beams) drawBeam(beam, seconds);
+      // The orbs themselves, furthest first, over their own orbits.
+      if (lay) for (const page of [pen, front]) page.globalCompositeOperation = "source-over";
+      if (lay) for (const world of [...worlds].sort((a, b) => a.depth - b.depth)) lay(world.behind ? pen : front, world.index, world.x, world.y, world.wide, world.alpha);
     },
   };
 }

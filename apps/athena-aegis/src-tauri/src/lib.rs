@@ -9,7 +9,7 @@
 //! provides the server key (the test rig serves the PC model itself).
 //!
 //! APP-PC-MODELS-1 (Kyle, 2026-12-08): on Windows the owner chooses the
-//! brain: the bundled Qwen3.5-4B (default), or Qwen3.8-27B / Qwen4-35B-A3B
+//! brain: the bundled Qwen3.5-4B (default), or Muse Glimmer 1.5 30B, Qwen3.8-27B / Qwen4-35B-A3B
 //! from an owner-supplied GGUF (see src/pc_models.rs).
 //!
 //! Android (PHONE-LINEUP-1, Kyle 2026-12-12 13:41-13:42 CST): one
@@ -49,7 +49,10 @@ mod recap;
 mod pc_check;
 mod pc_files;
 mod pc_models;
+mod backup;
 mod made_file;
+mod pictures;
+mod screen_look;
 mod pc_open;
 mod packs;
 mod went_online;
@@ -57,6 +60,7 @@ mod speech_lexicon;
 mod meaning;
 mod vision;
 mod speech_in;
+mod wake_word;
 mod speech_out;
 mod reminder_notice;
 #[cfg(desktop)]
@@ -698,6 +702,11 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     if already_running {
         return qwen_status(state).await;
     }
+    // PHONE-SMALL-1: the small phone app has no brain until it is downloaded.
+    #[cfg(target_os = "android")]
+    if android_bundle::variant().is_ok() && !android_bundle::has_model() {
+        return Err("Athena's brain is not on this phone yet. Download it first.".into());
+    }
     // Android standard is Hexagon-or-error, and the probe runs before
     // the expensive model hashing/reconstruction below. Lite skips it
     // entirely and reaches the proven CPU child spawn; a missing or
@@ -762,8 +771,12 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
 
     let mut inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?;
     if !inner.running() {
+        #[cfg(target_os = "android")]
+        let window = context;
+        #[cfg(not(target_os = "android"))]
+        let window = context + thinking_room(pc_models::active().id);
         let args = runner_args(model.to_str().ok_or("Invalid model path")?,
-            port, &key, context, cfg!(target_os = "android"), std::thread::available_parallelism().map_or(8, |n| n.get()),
+            port, &key, window, cfg!(target_os = "android"), std::thread::available_parallelism().map_or(8, |n| n.get()),
             eyes.as_deref().and_then(Path::to_str));
         let child = spawn_runner(&runtime, &args, runner_log_path())?;
         inner.child = Some(child);
@@ -873,6 +886,33 @@ const MAX_OUTPUT_TOKENS: i64 = 768;
 /// conservative; this only stops a phone reply rambling to 768.
 const PHONE_MAX_OUTPUT_TOKENS: i64 = 384;
 const ANSWER_RESERVE_TOKENS: i64 = 256;
+
+/// GLIMMER-APP-1: Muse Glimmer has no thinking switch. Its template takes
+/// only an effort and falls back to the longest one, and neither
+/// enable_thinking nor reasoning_budget_tokens stops it (checked with the
+/// real model on b13171). So Off means its shortest thinking, and every
+/// level gets room to think on top of the answer's own cap.
+fn is_glimmer(model: &str) -> bool { model.to_ascii_lowercase().contains("glimmer") }
+
+fn glimmer_effort(controls: &ReasoningControls) -> (&'static str, i64) {
+    match controls.effort {
+        Some("medium") => ("medium", 1_024),
+        Some("high") => ("high", GLIMMER_MAX_THINKING_TOKENS),
+        _ => ("low", GLIMMER_LOW_THINKING_TOKENS),
+    }
+}
+/// The cap for a short reply with thinking off: Glimmer still thinks a little.
+fn short_cap(model: &str, answer: i64) -> i64 {
+    answer + if is_glimmer(model) { GLIMMER_LOW_THINKING_TOKENS } else { 0 }
+}
+const GLIMMER_LOW_THINKING_TOKENS: i64 = 512;
+const GLIMMER_MAX_THINKING_TOKENS: i64 = 3_072;
+/// Added to the window Glimmer is served with, so its thinking never takes
+/// the room input_token_budget leaves for the conversation and the answer.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+fn thinking_room(model_id: &str) -> usize {
+    if model_id == pc_models::GLIMMER_ID { GLIMMER_MAX_THINKING_TOKENS as usize } else { 0 }
+}
 
 /// The request-side controls one UI reasoning level maps to, for
 /// both serving paths (mirrors ui/reasoning.mjs, whose node tests
@@ -1113,7 +1153,8 @@ async fn qwen_connection(state: &AppState) -> Result<QwenConnection, String> {
     let port = inner.port.ok_or("Missing local Qwen port")?;
     Ok(QwenConnection {
         endpoint: format!("http://127.0.0.1:{port}/v1"),
-        model: "qwen-local".into(),
+        // The server has one model and takes any name; ours says how it thinks.
+        model: if is_glimmer(current_model()) { "glimmer-local" } else { "qwen-local" }.into(),
         api_key: Some(inner.api_key.clone().ok_or("Missing runtime session key")?),
     })
 }
@@ -1170,6 +1211,12 @@ fn chat_request_body_for(
         // The bundled llama.cpp server only: reuse the slot's KV
         // cache for the common prefix (its default, said out loud).
         body["cache_prompt"] = json!(true);
+    }
+    if is_glimmer(model) {
+        let (effort, room) = glimmer_effort(reasoning);
+        body["chat_template_kwargs"] = json!({"reasoning_effort": effort});
+        body["max_tokens"] = json!(max_tokens + room);
+        return body;
     }
     // APP-REASONING-1: an explicit user level wins on both serving
     // paths (endpoint + bundled). CYCLE 2026-12-06: with no explicit
@@ -1662,7 +1709,7 @@ async fn qwen_recap(request: RecapRequest, state: State<'_, AppState>) -> Result
     with_cancel(state, async {
         let connection = qwen_connection(state).await?;
         let mut body = chat_request_body(&connection.model, "athena", &messages, &thinking_off_controls());
-        body["max_tokens"] = json!(recap::RECAP_MAX_TOKENS);
+        body["max_tokens"] = json!(short_cap(&connection.model, recap::RECAP_MAX_TOKENS));
         body["temperature"] = json!(0.2);
         let url = format!("{}/chat/completions", connection.endpoint);
         let response = connection.authorize(state.client.post(url)).json(&body)
@@ -2275,7 +2322,7 @@ fn prepare_quick(request: &ChatRequest) -> Result<Vec<Value>, String> {
 
 fn quick_body(model: &str, messages: &[Value]) -> Value {
     let mut body = chat_request_body(model, "athena", messages, &thinking_off_controls());
-    body["max_tokens"] = json!(quick_lane::QUICK_MAX_TOKENS);
+    body["max_tokens"] = json!(short_cap(model, quick_lane::QUICK_MAX_TOKENS));
     body["temperature"] = json!(quick_lane::QUICK_TEMPERATURE);
     body
 }
@@ -2529,7 +2576,7 @@ fn pc_model_list(app: AppHandle) -> Result<Vec<pc_models::PcModelView>, String> 
     }
 }
 
-/// Switch the PC to one of the three chosen models: stop the running
+/// Switch the PC to one of the chosen models: stop the running
 /// one, remember the choice, and start loading the new one when its
 /// file is on this PC.
 #[tauri::command]
@@ -2588,6 +2635,13 @@ async fn pc_choose_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc
     }
 }
 
+/// ACCESS-1: the webview's own zoom. Every screen lays itself out again, as
+/// in a smaller window. Android has no such zoom and follows its own setting.
+#[tauri::command]
+fn set_text_size(window: tauri::WebviewWindow, percent: u32) -> Result<(), String> {
+    window.set_zoom(f64::from(percent.clamp(100, 200)) / 100.0).map_err(|_| "This device would not change the text size.".into())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let context = tauri::generate_context!();
@@ -2640,13 +2694,17 @@ pub fn run() {
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
+            set_text_size,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
-            meaning::athena_meaning_status, meaning::athena_meaning,
             made_file::save_made_file,
+            backup::backup_save, backup::backup_open, screen_look::look_at_screen,
+            pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
+            wake_word::athena_wake_start, wake_word::athena_wake_hear,
+            meaning::athena_meaning_status, meaning::athena_meaning,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,
@@ -3307,11 +3365,33 @@ mod tests {
             "mode": "athena", "messages": [{"role": "user", "content": "@@ASK@@"}], "reasoning": "low",
             "tools": true, "web_tools": true, "views": true, "moment": "Tuesday 22 December 2026, afternoon"})).unwrap();
         let (messages, controls, tools) = prepare_chat(&request, &[], &[], LOCAL_CONTEXT_TOKENS).unwrap();
-        let mut body = chat_request_body("qwen-local", "athena", &messages, &controls);
+        let model = std::env::var("ATHENA_EVERYDAY_MODEL").unwrap_or_else(|_| "qwen-local".into());
+        let mut body = chat_request_body(&model, "athena", &messages, &controls);
         body["tools"] = agent_tools::tool_schemas(tools);
         body["tool_choice"] = json!("auto");
         body["parallel_tool_calls"] = json!(false);
         std::fs::write(std::env::var("ATHENA_EVERYDAY_OUT").unwrap(), body.to_string()).unwrap();
+    }
+
+    #[test]
+    fn glimmer_gets_an_effort_and_room_to_think() {
+        let messages = [json!({"role": "user", "content": "hi"})];
+        for (level, effort, cap) in [(None, "low", 1_280), (Some("off"), "low", 1_280), (Some("low"), "low", 1_280),
+            (Some("medium"), "medium", 1_792), (Some("high"), "high", 3_840)] {
+            for model in ["glimmer-local", "Muse-Glimmer-1.5-30B-INT4-Q4_K"] {
+                let body = chat_request_body(model, "athena", &messages, &reasoning_controls(level).unwrap());
+                // Any other key, or a missing effort, would mean its longest thinking.
+                assert_eq!(body["chat_template_kwargs"], json!({"reasoning_effort": effort}));
+                assert_eq!(body["max_tokens"], json!(cap));
+                assert!(body.get("reasoning_budget_tokens").is_none());
+                // The largest prompt, the thinking and the answer fit the window it is served with.
+                let window = context_plan::PC_CONTEXT_TOKENS + thinking_room(pc_models::GLIMMER_ID);
+                assert!(input_token_budget(context_plan::PC_CONTEXT_TOKENS) + cap <= window);
+            }
+        }
+        assert_eq!(quick_body("glimmer-local", &messages)["max_tokens"], json!(712));
+        assert_eq!(quick_body("qwen-local", &messages)["max_tokens"], json!(200));
+        assert_eq!(thinking_room("qwen3.5-4b"), 0);
     }
 
     #[test]

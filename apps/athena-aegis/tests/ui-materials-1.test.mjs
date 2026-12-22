@@ -11,7 +11,8 @@ const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
 test("the constellation has the last word over the materials sheet", () => {
   const links = [...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)].map(m => m[1]);
   assert.ok(links.indexOf("chrome-materials.css") > links.indexOf("app.css"));
-  assert.equal(links.at(-1), "olympus.css");
+  // Only the high contrast rules come after it.
+  assert.deepEqual(links.slice(-2), ["olympus.css", "access.css"]);
 });
 
 test("materials sheet changes no spacing, size, type size or layout", () => {

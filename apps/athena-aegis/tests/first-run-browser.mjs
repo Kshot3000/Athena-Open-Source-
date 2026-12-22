@@ -68,9 +68,9 @@ async function run(label, options) {
   assert.match(await part("facts").textContent(), /Memory32 GBGraphics cardNVIDIA GeForce RTX 4090, 24 GBFree space412\.0 GB/);
   assert.match(await part("go").textContent(), /^Download 4\.\d GB and wake her$/);
   assert.equal(await page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false, "nothing downloads by itself");
-  await dialog.locator("label", { hasText: "Qwen3.8 27B" }).click();
+  await dialog.locator("label", { hasText: "Glimmer" }).click();
   assert.match(await part("go").textContent(), /^Download 2\d\.\d GB and wake her$/);
-  await dialog.locator("label", { hasText: "Qwen3.8 27B" }).click();
+  await dialog.locator("label", { hasText: "Glimmer" }).click();
   await fits();
   await shot("start");
 

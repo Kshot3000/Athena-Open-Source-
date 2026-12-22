@@ -12,11 +12,11 @@ const pc = (memory, ...cards) => readPc({ memory_bytes: Math.round(memory * GIB)
 test("the advice names only what fits", () => {
   const bigger = (...args) => advise(pc(...args), packs()).bigger?.model ?? null;
   assert.equal(bigger(15.8, ["RTX 3060", 12]), null);
-  assert.equal(bigger(31.8, ["RTX 4090", 23.99]), "qwen3.8-27b");
+  assert.equal(bigger(31.8, ["RTX 4090", 23.99]), "glimmer-30b");
   assert.equal(bigger(63.7, ["RTX 4070", 11.99]), "qwen4-35b-a3b");
   assert.equal(bigger(63.7), null);
   assert.equal(bigger(63.7, ["Intel UHD", 31, false]), null, "built-in graphics share the PC's memory");
-  assert.equal(advise(pc(31.8, ["RTX 4090", 24]), packs(["qwen3.8-27b"])).bigger, null, "already here");
+  assert.equal(advise(pc(31.8, ["RTX 4090", 24]), packs(["glimmer-30b"])).bigger, null, "already here");
   assert.match(advise(pc(5.8), packs()).words, /little memory/);
   assert.match(advise(pc(15.8), packs()).words, /on the processor/);
   assert.match(advise(pc(15.8, ["RTX 3060", 12]), packs()).words, /should run well/);
@@ -31,8 +31,8 @@ test("the facts are shown as sold, and a failed check says so", () => {
 
 test("her brain comes first and extras only when ticked", () => {
   assert.deepEqual(setupOrder(packs()).map(p => p.kind), ["model", "voice", "hearing", "vision", "meaning"]);
-  const extras = ["qwen3.8-27b"];
-  assert.deepEqual(setupOrder(packs(["qwen3.5-4b"]), extras).map(p => p.id), ["voice-kokoro", "hearing-whisper", "vision-qwen3.5-4b", "meaning-minilm", "qwen3.8-27b"]);
+  const extras = ["glimmer-30b"];
+  assert.deepEqual(setupOrder(packs(["qwen3.5-4b"]), extras).map(p => p.id), ["voice-kokoro", "hearing-whisper", "vision-qwen3.5-4b", "meaning-minilm", "glimmer-30b"]);
   assert.equal(brainMissing(packs()), true);
   assert.equal(brainMissing(packs(["qwen3.5-4b"])), false);
   assert.equal(brainMissing([]), false, "an app that cannot download offers nothing");

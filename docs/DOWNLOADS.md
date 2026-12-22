@@ -1,20 +1,23 @@
 # Athena's downloads (PACKS-1)
 
-The small Windows installer carries the app and the llama.cpp runtime. The
-large files come afterwards, once, and stay in the app's local data folder, so
-an app update never downloads them again.
+The small Windows installer and the small phone app carry the app and the
+llama.cpp runtime. The large files come afterwards, once, and stay in the app's
+local data folder, so an app update never downloads them again.
 
 | Pack | Size | Where it goes |
 | --- | --- | --- |
 | Qwen3.5 4B, the everyday brain | 2.7 GB | `models/` |
+| Qwen3.5 0.8B, only in the app for slower phones | 533 MB | `models/` |
 | Athena's voice (Kokoro) | 366 MB | `voice/kokoro/` |
 | Hearing (Whisper base.en) | 161 MB | `voice/hearing/` |
 | Remembering by meaning (all-MiniLM-L6-v2) | 91 MB | `meaning/` |
 | Seeing photos, with Qwen3.5 4B | 672 MB | `models/` |
+| Painting pictures: the painter program, FLUX.2 klein, its reader and finisher | 5.2 GB | `pictures/` |
+| Muse Glimmer 1.5 30B, the recommended big brain | 15.7 GB | `models/` |
 | Qwen3.8 27B | 16.6 GB | `models/` |
 | Qwen4 35B-A3B, two files | 35.2 GB | `models/` |
 
-The first five, 4 GB together, are what a new installation needs. The folder on Windows is
+Her everyday brain, voice, hearing, memory and eyes, 4 GB together, are what a new Windows installation needs. The folder on Windows is
 `%LOCALAPPDATA%\com.kshot.athenaaegissystems`.
 
 ## Rules
@@ -22,53 +25,49 @@ The first five, 4 GB together, are what a new installation needs. The folder on 
 - **The list is compiled in.** `src-tauri/packs.json` holds the address, size
   and SHA-256 of every file. The screen can only name a pack by its id.
 - **Addresses are pinned to a commit** on Hugging Face, never to a branch.
-  HTTPS only, and a redirect may only go to Hugging Face's own hosts.
+  HTTPS only, and a redirect may only go to Hugging Face's own hosts. The one
+  exception is the painter program, from its release on GitHub; its hash is
+  checked again before it is unpacked.
 - **A file gets its real name only after its size and hash match.** Until then
   it is `<name>.part`. A wrong file is deleted, never used.
 - **It resumes** after a pause, a dropped connection or a restart.
 - One download at a time. It checks for free space first.
 - Nothing starts by itself. The owner presses the button.
 
-A full offline installer or an APK that already carries a pack shows it as
-"Came with Athena", and the app uses that copy.
+A large brain that Hermes, LM Studio or the Hugging Face cache already holds on
+this PC is used where it is, if its name and size are exactly the pinned ones.
+It shows as "Already on this PC from another app". Athena only reads it, and
+if the other app deletes it, she offers the download again.
 
-## Two ways to get Athena (BUNDLE-1)
+## Getting Athena
 
-1. **The small installer** is the main download. Everything above comes from
-   inside the app.
-2. **The full download** is for a PC without internet, or for having it all at
-   once. It is one disc image, 4.4 GB, that Windows 10 and 11 open with a
-   double-click. "Install Athena" inside is the same small installer. It puts
-   every starter pack in place, each checked against its pinned hash, and adds
-   Microsoft's WebView2 if the PC lacks it. Nothing is downloaded, and later
-   updates stay small.
+Both downloads are small, and everything above comes from inside the app, once.
 
-   ```
-   pip install pycdlib
-   python release/build_easy_installer.py
-   python release/build_full_download.py release/staged/easy/Athena-<version>-windows-x64-setup.exe
-   ```
+- **Windows:** the small installer (`release/build_easy_installer.py`).
+- **Android (PHONE-SMALL-1):** a small APK (`build_android.py pack --small`).
+  The phone offers only what it uses: its one brain, voice, hearing and
+  remembering by meaning, 3.4 GB together. The Lite app for slower phones has
+  Qwen3.5 0.8B instead of the 4B, 1.2 GB together. They go to the app's private
+  folder, which Android does not back up. The screen stays on while a download
+  runs, because Android stops an app's work soon after it goes dark. If it is
+  cut off anyway, it carries on from the same place.
 
-   `--with-pack <id>` adds a bigger brain from `packs.json`. A new starter pack
-   is included by itself. Needs that much free space twice while installing.
-
-Why an image and not one program: Windows does not run a program of 4 GB or
-more. The Android package already carries everything the phone app uses. An
-Android package cannot pass 4 GB either; it is about 3.5 GB now.
-
-**Where to put it is open.** A GitHub release takes files under 2 GB each, so
-the image does not fit there in one piece. Publishing is the owner's step.
+There is no public package with the large files inside (the owner's decision,
+2026-12-22). Two builders for one remain in the repository, unused: `build_android.py
+pack` without `--small`, and `release/build_full_download.py`, a disc image for
+a PC without internet. The app still shows a file that came with it as "Came
+with Athena" and uses that copy.
 
 ## The first five minutes (FIRST-RUN-1)
 
 After the small installer, a window opens on the first launch and gets the
-rest. After the full download nothing is missing, so it only checks the PC, says
-hello and offers three things to ask. It is also under Downloads in the menu.
+rest. When nothing is missing, it only checks the PC, says hello and offers three
+things to ask. It is also under Downloads in the menu.
 
 1. It looks at the PC: total memory, free space, and the graphics cards the
    shipped runtime lists (`llama-server --list-devices`). `pc_check` in
    `src-tauri/src/pc_check.rs` reads these. They are not kept or sent.
-2. It says what suits the PC. Everyone starts with Qwen3.5 4B. Qwen3.8 27B is
+2. It says what suits the PC. Everyone starts with Qwen3.5 4B. Glimmer 30B is
    offered with 24 GB of video memory, Qwen4 35B-A3B with 12 GB of video
    memory and 64 GB of memory. These rules come from file sizes, not from
    speed tests.
@@ -91,10 +90,13 @@ with a stand-in. Not yet proven: the check and a full set-up on Windows.
 
 ## Proof
 
-The full download: `tests/full_download_smoke.sh` installs from the real image
+The disc image: `tests/full_download_smoke.sh` installs from the real image
 in Wine and checks every file. Not yet opened on a real Windows PC.
 
 `cargo test packs` runs the engine against a server that drops connections,
 ignores ranges and sends wrong bytes. `node tests/packs-browser.mjs` drives the
 list in the real page over a stand-in. Not yet proven: a full download by the
-app itself on a Windows PC.
+app itself on a Windows PC. The phone side
+compiles for Android and `tests/test_phone_small.py` packs a small APK with
+stand-in signing tools. Not yet proven: a real small APK, or a download on a
+phone.
