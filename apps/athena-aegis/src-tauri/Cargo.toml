@@ -74,6 +74,10 @@ tauri-plugin-notification = "2"
 # APP-AGENT-1: the native folder picker for sharing a folder with Athena.
 tauri-plugin-dialog = "2"
 
+[target.'cfg(target_os = "windows")'.dependencies]
+# SCREEN-SEE-1: one picture of the screen when the owner asks.
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+
 [target.'cfg(target_os = "android")'.dependencies]
 jni = "0.21"
 tempfile = "3"
