@@ -8521,10 +8521,218 @@ def collect_ghsa(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-USGS-1: USGS earthquake search ------------
+#
+# RESEARCH-COLLECT-USGS-1 adds the forty-seventh keyless
+# collector: USGS Earthquake Catalog search via the FDSN
+# event API (``earthquake.usgs.gov/fdsnws/event/1/query``;
+# no API key, no account), at the end of this module under
+# the same contract.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless, the ``starttime``/``endtime``
+# window was honoured server-side (a 2020-01-01 to
+# 2020-01-03 range returned events dated 2020-01-02, the
+# newest day in that range), ``orderby=time`` returned
+# events newest-first, and ``limit=7`` returned exactly
+# 7 features.
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the window rides server-side as ``starttime`` /
+#   ``endtime`` assembled from validated date objects
+#   only, never from user text; the FDSN ``endtime`` is
+#   an exclusive bound, so it is set to the day after
+#   ``reference`` and the reference day is fully included.
+#   ``collect_usgs`` still re-checks the exact ``days``
+#   days up to ``reference`` (inclusive) client-side on
+#   each event's UTC calendar date,
+# - ``eventtype=earthquake`` rides server-side, and a
+#   feature whose ``type`` is not ``earthquake`` (a quarry
+#   blast, an explosion) or whose ``status`` is
+#   ``deleted`` is still skipped in the parser,
+# - the endpoint offers no text search at all, so the
+#   query text is never sent to the server; instead
+#   ``collect_usgs`` re-checks the query client-side —
+#   every query term must appear among the tokens of the
+#   event's title (the MetaCPAN / GHSA re-check
+#   precedent) — and an event that does not mention the
+#   query is never briefed,
+# - the item date is the UTC calendar date of the
+#   event's ``time`` (epoch milliseconds). An event whose
+#   time is missing or not an integer is skipped: a
+#   partial date cannot be windowed honestly,
+# - the item title is the event's ``title`` with
+#   whitespace normalised (it carries the magnitude and
+#   the place, e.g. "M 3.4 - 28 km WNW of Ferndale, CA").
+#   An event with no title is skipped. The item text is
+#   honestly empty: the response carries no description
+#   field for an event,
+# - the item URL is the canonical event page
+#   ``https://earthquake.usgs.gov/earthquakes/eventpage/<id>``,
+#   built only when the feature's ``id`` is a plain
+#   alphanumeric event id — no served URL field is ever
+#   used,
+# - engagement is honestly 0: the response's magnitude
+#   and ``sig`` figures are severity and significance
+#   metrics, not engagement (the NVD precedent: CVSS is
+#   severity), so none is claimed,
+# - the feature's ``place``, coordinate and ``url`` /
+#   ``detail`` fields are never read, stored or briefed
+#   beyond the place text the title itself carries,
+# - an error response is not the documented GeoJSON
+#   FeatureCollection shape, so the parser fails loud
+#   and ``collect_all`` isolates this source by name,
+# - nothing is screened here either — Aegis still
+#   screens at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# bioRxiv's details API (answered HTTP 200 keyless and
+# honoured its interval window server-side, but returns
+# its first page oldest-first with no sort parameter —
+# a wide window would only ever scan its first day, too
+# weak to brief honestly).
+
+UG_SOURCE = "USGS Earthquakes"
+_UG_SEARCH = "https://earthquake.usgs.gov/fdsnws/event/1/query"
+_UG_PAGE = "https://earthquake.usgs.gov/earthquakes/eventpage/"
+_UG_LIMIT_MAX = 50
+_UG_ID = re.compile(r"[A-Za-z0-9]+")
+
+
+def usgs_search_url(query: str, days: int = 30,
+                    reference: date | None = None,
+                    limit: int = 50) -> str:
+    """The USGS Earthquake Catalog search URL. The URL
+    carries only the GeoJSON format, a ``starttime`` /
+    ``endtime`` range spanning the window (``endtime`` is
+    the FDSN exclusive bound, so it is the day after
+    ``reference``), the newest-first time sort, the
+    earthquake event type and the page size — the
+    endpoint offers no text search, so the query itself
+    is never sent; ``collect_usgs`` re-checks it
+    client-side against each event's title. No API key
+    is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _UG_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_UG_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    end = reference + timedelta(days=1)
+    params = {"format": "geojson",
+              "starttime": start.isoformat(),
+              "endtime": end.isoformat(),
+              "orderby": "time",
+              "eventtype": "earthquake",
+              "limit": str(limit)}
+    return f"{_UG_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def parse_usgs_items(text: str) -> list:
+    """USGS Earthquake Catalog response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented GeoJSON FeatureCollection shape —
+    a collector must fail loud, never brief a guessed
+    parse. The item URL is built only from a validated
+    alphanumeric event id, non-earthquake and deleted
+    features are skipped, and no ``place``, coordinate,
+    ``url`` or ``detail`` field is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"USGS Earthquakes response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or data.get("type") != "FeatureCollection" \
+            or not isinstance(data.get("features"), list):
+        raise ValueError("USGS Earthquakes response is not a FeatureCollection")
+    items = []
+    for feature in data["features"]:
+        if not isinstance(feature, dict):
+            continue
+        props = feature.get("properties")
+        if not isinstance(props, dict):
+            continue
+        if props.get("type") != "earthquake":
+            continue  # not an earthquake: not briefed
+        if props.get("status") == "deleted":
+            continue  # deleted event: no longer a live event
+        event_id = feature.get("id")
+        if not isinstance(event_id, str) \
+                or _UG_ID.fullmatch(event_id) is None:
+            continue  # no validated event id: no honest link
+        title = " ".join(str(props.get("title") or "").split())
+        if not title:
+            continue  # no title: no honest item
+        raw = props.get("time")
+        if not isinstance(raw, int) or isinstance(raw, bool):
+            continue  # missing/non-integer time: cannot window honestly
+        stamp = datetime.fromtimestamp(raw / 1000, tz=timezone.utc).date()
+        items.append({
+            "source": UG_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": "",
+            "url": f"{_UG_PAGE}{event_id}",
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_usgs(query: str, days: int = 30,
+                 reference: date | None = None,
+                 limit: int = 50,
+                 fetcher=None) -> list:
+    """Collect USGS earthquake events for ``query``: the
+    API returns the window's earthquakes newest-first,
+    ``collect_usgs`` re-checks the exact ``days`` days up
+    to ``reference`` (inclusive) on each event's UTC
+    calendar date and re-checks the query itself — every
+    query term must appear among the title tokens,
+    because the endpoint offers no text search — then
+    sorts newest-first client-side (stable, so the
+    server's time order survives inside a day) and caps
+    at ``limit``. ``fetcher`` is injectable for tests;
+    the default fetcher is the only code path in this
+    module that touches the network, and this collector
+    makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _UG_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_UG_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = usgs_search_url(query, days=days,
+                          reference=reference,
+                          limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("USGS Earthquakes fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_usgs_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    terms = set(re.findall(r"[a-z0-9]+", query.lower()))
+    if terms:
+        in_window = [item for item in in_window
+                     if terms <= set(re.findall(
+                         r"[a-z0-9]+", item["title"].lower()))]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-six separate runs. ``collect_all`` runs each collector
+# not forty-seven separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -8549,7 +8757,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
             "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
-            "metacpan", "openlibrary", "gbif", "ghsa")
+            "metacpan", "openlibrary", "gbif", "ghsa", "usgs")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -8598,6 +8806,7 @@ _COLLECTORS = {
     "openlibrary": (OL_SOURCE, collect_openlibrary),
     "gbif": (GB_SOURCE, collect_gbif),
     "ghsa": (GHA_SOURCE, collect_ghsa),
+    "usgs": (UG_SOURCE, collect_usgs),
 }
 
 
