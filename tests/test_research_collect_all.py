@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-each of the twenty-eight collectors, exactly one request each), the
+each of the twenty-nine collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -129,6 +129,15 @@ NTRS = json.dumps({"stats": {"total": 1, "took": 39}, "results": [
      "downloads": [{"name": "never-read.pdf"}],
      "authorAffiliations": [
          {"meta": {"author": {"name": "Never Read"}}}]}]})
+DV = json.dumps({"status": "OK", "data": {
+    "q": "athena", "total_count": 1, "start": 0, "items": [
+        {"name": "A Dataverse Dataset", "type": "dataset",
+         "global_id": "doi:10.7910/DVN/ABC42",
+         "published_at": "2026-12-20T10:00:00Z",
+         "createdAt": "2026-12-19T10:00:00Z",
+         "description": "A dataset.", "fileCount": 3,
+         "authors": [{"name": "Never Read"}],
+         "contacts": [{"email": "never@example.invalid"}]}]}})
 MVN = json.dumps({"response": {"numFound": 1, "docs": [
     {"id": "com.example:athena-core", "g": "com.example",
      "a": "athena-core", "latestVersion": "1.0.0",
@@ -179,7 +188,8 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "gitlab": GL, "inspire": IN, "clinicaltrials": CT,
             "federalregister": FR, "dryad": DR, "applepodcasts": AP,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
-            "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS}
+            "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
+            "dataverse": DV}
 
 
 def good_fetchers(calls):
@@ -207,13 +217,14 @@ class TestCollectAll(unittest.TestCase):
              "Dryad",
              "Europe PMC", "Federal Register", "GitHub",
              "GitLab", "HAL",
-             "Hacker News", "Hugging Face", "INSPIRE",
+             "Hacker News", "Harvard Dataverse", "Hugging Face",
+             "INSPIRE",
              "Internet Archive", "Maven Central", "NASA Images",
              "NASA NTRS",
              "OpenAIRE", "PLOS", "Polymarket", "Spaceflight News",
              "Stack Overflow", "Wikipedia", "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 28)
+        self.assertEqual(len(items), 29)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -225,7 +236,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 27)
+        self.assertEqual(len(items), 28)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -234,7 +245,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 27)
+        self.assertEqual(len(items), 28)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -250,7 +261,8 @@ class TestCollectAll(unittest.TestCase):
                      "INSPIRE", "ClinicalTrials.gov",
                      "Federal Register", "Dryad", "Apple Podcasts",
                      "Spaceflight News", "NASA Images", "crates.io",
-                     "npm", "Maven Central", "Wikipedia", "NASA NTRS"):
+                     "npm", "Maven Central", "Wikipedia", "NASA NTRS",
+                     "Harvard Dataverse"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)

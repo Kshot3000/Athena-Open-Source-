@@ -652,6 +652,54 @@ GDELT was re-probed first for this slot and answered HTTP
 429 again (issue #22's revisit bar still unmet), OpenAlex
 answered HTTP 429, MusicBrainz answered HTTP 503, and the
 World Bank documents API route probed answered 404.
+The twenty-ninth live collector also exists
+(RESEARCH-COLLECT-DATAVERSE-1, `python -m athena
+research-collect dataverse <query>`): Harvard Dataverse
+datasets via the keyless search API, restricted to
+datasets (type=dataset), one request per collect
+(verified live on 2026-12-21: HTTP 200 keyless in ~1
+second, the query honoured — 382 datasets for a test
+query and an empty items list for a no-match query — and
+per_page=50 returned a full 50-item page); the API offers
+no trusted date window or sort for this contract, so no
+server window or sort is claimed: per_page is fixed at
+50, no second page is fetched, and the exact window is
+re-checked client-side against each dataset's
+published_at — when this Dataverse published the
+dataset, named as what it is, not the record's createdAt
+or updatedAt — with the in-window items sorted
+newest-first client-side; a dataset whose published_at
+is missing or not a full date is skipped, because it
+cannot be windowed honestly; the item title is the
+dataset name, the item text is the dataset description
+with HTML markup stripped and entities unescaped (an
+absent description is honestly empty text), the item URL
+is https://doi.org/<doi> built only from a validated
+global_id DOI (a record whose global_id is not a plain
+DOI is skipped, because it has no honest link; the
+response's own url field is never trusted as the link),
+and engagement is honestly 0 because the response
+returns no engagement metric (fileCount is a count of
+files in the dataset, not engagement, and is never
+presented as one); the response's authors, citation,
+citationHtml and contacts fields — which carry author
+names and contact details — are never read, stored or
+briefed. Probed and dropped first for this slot (live,
+2026-12-21): Codeberg repo search answered HTTP 429,
+Bitbucket repository search answered HTTP 404, Semantic
+Scholar answered HTTP 429, OSF search answered HTTP
+400/404, MetaCPAN search answered HTTP 500, OpenAlex
+answered HTTP 429 again, MusicBrainz answered HTTP 503
+again, the World Bank documents route answered 404
+again, the Library of Congress search timed out,
+Lobsters search answered HTTP 404, Bluesky public search
+answered HTTP 403, Wikimedia Commons search returned a
+too-busy error payload, CourtListener search now
+requires authentication (HTTP 401), catalog.data.gov
+package_search answered HTTP 404, and the ChemRxiv
+public API answered HTTP 403; GDELT was also re-probed
+first for this slot and answered HTTP 429 again (issue
+#22's revisit bar still unmet).
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
