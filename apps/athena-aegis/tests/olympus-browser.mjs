@@ -98,13 +98,16 @@ async function constellation(label, options, phone) {
   }
   // A view is flown into through its orb and back out again, and nothing is left behind.
   // A PC that cannot keep up opens it at once instead, and says so on the page.
-  const flights = () => page.evaluate(() => ["#solar", "#oly-stage"].map(id => document.querySelector(id).getAnimations().length > 0 || document.querySelector("#olympus").dataset.strained === "true"));
+  // Flights are counted as they start: without a graphics chip one can be over
+  // before the test gets to look.
+  await page.evaluate(() => { window.flights = 0; const fly = Element.prototype.animate; Element.prototype.animate = function (...how) { if (this.id === "solar" || this.id === "oly-stage") window.flights++; return fly.apply(this, how); }; });
+  const flights = async () => { await page.waitForTimeout(100); return page.evaluate(() => { const seen = window.flights; window.flights = 0; return seen === 2 || document.querySelector("#olympus").dataset.strained === "true"; }); };
   await page.click("#mobile-menu");
   await page.click("#nav-solar");
-  assert.deepEqual(await flights(), [true, true], "opening a view is a flight");
+  assert.equal(await flights(), true, "opening a view is a flight");
   await page.waitForFunction(() => !document.querySelector(".flying"));
   await page.click("#solar [data-solar=close]");
-  assert.deepEqual(await flights(), [true, true], "so is coming back");
+  assert.equal(await flights(), true, "so is coming back");
   await page.waitForFunction(() => !document.querySelector(".flying,.leaving"));
   assert.deepEqual(await page.evaluate(() => [document.querySelector("#solar").getAnimations().length, getComputedStyle(document.querySelector("#oly-stage")).transform]), [0, "none"]);
   assert.equal(await page.isVisible("#solar"), false);
