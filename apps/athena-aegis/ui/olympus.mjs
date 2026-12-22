@@ -9,6 +9,7 @@
 import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen,
   olympusCounts, olympusEntities, frontYaw, olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "./olympus-entities.mjs";
 import { createCore, createSky } from "./olympus-sky.mjs";
+import { createPace } from "./goddess-living.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 
@@ -62,6 +63,7 @@ export function createOlympus(root, host) {
   // The camera glides to one orb and keeps it in front: the tool she is
   // using, or the item picked from the list. Turning the stage lets go.
   let chase = null;
+  const pace = createPace();
   const pointer = { x: 0, y: 0 }, sway = { x: 0, y: 0 };
 
   for (const id of ["all", ...OLYMPUS_TYPE_IDS]) {
@@ -422,7 +424,10 @@ export function createOlympus(root, host) {
   function step(now) {
     frame = 0;
     if (!running()) return;
-    const elapsed = Math.min(50, now - last);
+    const { fps, busy } = host.pace();
+    if (!pace.due(now, fps, busy)) { frame = requestAnimationFrame(step); return; }
+    if (pace.strained && !root.dataset.strained) { root.dataset.strained = "true"; host.strained(); }
+    const elapsed = Math.min(pace.strained ? 160 : 50, now - last);
     last = now;
     // A full-screen view needs the graphics chip; the orbits wait under it.
     if (document.querySelector("#world[open],#pulse[open],#sky[open]")) { frame = requestAnimationFrame(step); return; }
@@ -459,6 +464,11 @@ export function createOlympus(root, host) {
     if (!on && before !== mood.state + working) { look = CORE_LOOKS[mood.state]; sound = pulse = 0; draw(); }
   }
 
+  /** How far her wait has come, 0 to 1, or null when nothing reports it. */
+  function progress(share) {
+    $("core").style.setProperty("--share", share ?? 0);
+    $("core").dataset.share = String(share !== null);
+  }
   /** One piece of her answer arrived. */
   function beat() { if (frame) pulse = Math.min(1, pulse + .3); }
 
@@ -582,5 +592,5 @@ export function createOlympus(root, host) {
   dock = dockSize();
   refresh();
   sync();
-  return { refresh, sync, beat, showTalk, dismiss, choose };
+  return { refresh, sync, beat, progress, showTalk, dismiss, choose };
 }

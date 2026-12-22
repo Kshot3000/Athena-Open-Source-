@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FIGURE_ANCHORS, LIVING_LIMITS, blinkAmount, blinkSchedule, heroFrameRate, frameDue } from "../ui/goddess-living.mjs";
+import { FIGURE_ANCHORS, LIVING_LIMITS, blinkAmount, blinkSchedule, heroFrameRate, frameDue, createPace, SLOW_FPS } from "../ui/goddess-living.mjs";
 
 const src = readFileSync(new URL("../ui/goddess-living.mjs", import.meta.url), "utf8");
 const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
@@ -82,4 +82,23 @@ test("frame pacing draws on schedule and never stalls", () => {
   assert.ok(/frameDue\(now, lastDrawn, Number\(stage\.dataset\.fps\)\)/.test(src), "the draw loop ignores data-fps");
   assert.ok(/frame = requestAnimationFrame\(draw\); return; \}/.test(src), "a skipped frame stops the loop");
   assert.ok(/function renderAll\(\)\{syncHeroPace\(\);/.test(app), "the app never sets her pace");
+});
+
+// RELIABLE-1: full-rate drawing on a PC without a graphics chip starved Qwen.
+test("drawing slows down only while she answers on a machine that can't keep up", () => {
+  const run = (pace, from, count, gap, busy) => { let drawn = 0; for (let i = 1; i <= count; i++) drawn += pace.due(from + i * gap, busy ? 30 : 0, busy); return drawn; };
+  const fast = createPace();
+  run(fast, 0, 600, 1000 / 60, true);
+  assert.equal(fast.strained, false, "a machine that keeps up is never slowed");
+  const slow = createPace();
+  run(slow, 0, 40, 90, false);
+  assert.equal(slow.strained, false, "an idle machine is not judged");
+  run(slow, 4000, 20, 90, true);
+  assert.equal(slow.strained, true);
+  const drawn = run(slow, 10000, 120, 1000 / 60, true);
+  assert.ok(drawn <= 2 * SLOW_FPS + 1 && drawn >= SLOW_FPS, `${drawn} frames in two seconds`);
+  assert.equal(run(slow, 20000, 60, 1000 / 60, false), 60, "full motion returns when she is done");
+  const paused = createPace();
+  run(paused, 0, 20, 5000, true);
+  assert.equal(paused.strained, false, "a hidden window is not a slow machine");
 });

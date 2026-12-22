@@ -207,6 +207,8 @@ function scriptedNative() {
     async qwen_chat_stream({ onEvent }) {
       const reply = rig.replies.shift();
       if (reply.error) throw new Error(reply.error);
+      onEvent.onmessage({ kind: "progress", phase: "reading", done: 50, total: 100 });
+      window.__ring = [document.querySelector("#oly-core").dataset.share, document.querySelector("#oly-core").style.getPropertyValue("--share"), document.querySelector("#chat-progress-label").textContent];
       onEvent.onmessage({ kind: "reasoning" });
       await hold("reply");
       for (const text of reply.content.match(/\S+\s*/g) ?? []) onEvent.onmessage({ kind: "delta", text });
