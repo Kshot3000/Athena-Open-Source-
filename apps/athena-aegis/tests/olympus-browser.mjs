@@ -268,8 +268,11 @@ async function coreStates(label, options, phone) {
   await allow.click();
   await reaches("thinking");
   assert.match(await page.textContent("#oly-calm"), /Chicago/, "the running step is named");
+  const lit = () => page.$$eval(".oly-orb[data-working=true]", orbs => orbs.map(orb => orb.dataset.entity));
+  assert.deepEqual(await lit(), ["tool:get_weather"], "her light is on the tool she is using, and only there");
   await shot("tool-running");
   await page.evaluate(() => rig.release("weather"));
+  await page.waitForFunction(() => !document.querySelector(".oly-orb[data-working=true]"));
   await page.evaluate(() => rig.release("reply"));
   await page.waitForFunction(() => document.querySelector("#messages").textContent.includes("Dress warmly"));
   await page.evaluate(() => rig.release("finish"));

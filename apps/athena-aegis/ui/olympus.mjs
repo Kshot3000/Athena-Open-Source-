@@ -11,6 +11,7 @@ import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateO
 import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, statuePlace, statuePose } from "./statue.mjs";
+import { createTrails } from "./light-trails.mjs";
 import { createDetail, createPace } from "./pace.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
@@ -54,7 +55,9 @@ export function createOlympus(root, host) {
   $("core").dataset.still = String(!core);
   // The core: the state decided in olympus-state.mjs, eased on screen.
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
-  let sound = 0, pulse = 0, heat = 0, working = null;
+  let sound = 0, pulse = 0, heat = 0, working = [];
+  // Light to whatever she is really using (light-trails.mjs).
+  const trails = createTrails();
   // The conversation panel over the stage: open, tucked away or tall.
   const talk = $("talk"), talkOpen = $("talk-open"), talkSize = $("talk-size");
   let talking = "", talkShown = false, noticed = false;
@@ -85,9 +88,16 @@ export function createOlympus(root, host) {
   // ── Data ────────────────────────────────────────────────────
   function refresh() {
     const sources = host.sources();
-    live = olympusEntities({ ...sources, files: picked });
-    const next = JSON.stringify([live.entities.map(({ id, name, detail }) => [id, name, detail]), live.withheld, live.disabled]);
-    if (next !== key) { key = next; render(); }
+    const found = olympusEntities({ ...sources, files: picked });
+    const next = JSON.stringify([found.entities.map(({ id, name, detail }) => [id, name, detail]), found.withheld, found.disabled]);
+    if (next === key) return;
+    // Something she has just written down gets a pulse of light from her.
+    const known = key && new Set(live.entities.map(entity => entity.id));
+    live = found; key = next;
+    render();
+    if (!known) return;
+    const made = live.entities.filter(entity => entity.type === "memory" && !known.has(entity.id));
+    if (made.length < 3) for (const { id } of made) trails.give(id, performance.now());
   }
 
   function render() {
@@ -209,7 +219,9 @@ export function createOlympus(root, host) {
     mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
     const request = mood.actions.includes("allow") ? signals.approval : null;
     root.dataset.asks = String(Boolean(request));
-    working = orbs.has(`tool:${signals.tool}`) ? `tool:${signals.tool}` : null;
+    working = signals.working.filter(id => orbs.has(id));
+    trails.work(working, performance.now(), signals.worked);
+    for (const [id, orb] of orbs) orb.dataset.working = String(working.includes(id));
     const next = JSON.stringify([mood, request?.preview]);
     if (next === moodKey) return;
     moodKey = next;
@@ -432,12 +444,20 @@ export function createOlympus(root, host) {
     placeNames(names, [{ x: middle.x, top: middle.y - 10, half: heart, tall: heart + 10 },
       { x: middle.x, top: stand.top + stand.tall * .11, half: stand.tall * .06, tall: stand.tall * .1 }]);
     // While a tool runs, the core reaches for that tool's own orb.
-    const focus = aimed ?? working ?? selected, spot = places.get(focus);
+    const focus = aimed ?? working[0] ?? selected;
+    let light;
+    if (frame) {
+      const seen = trails.look(performance.now());
+      light = seen.trails;
+      // An answer that reaches her lifts her light.
+      if (seen.arrived) pulse = 1;
+    } else light = trails.still();
+    if (focus && !light.some(trail => trail.id === focus)) light = [...light, { id: focus, light: .6 }];
     sky.draw({
       width: stage.clientWidth, height: stage.clientHeight, x: middle.x, y: middle.y, camera, seconds, orbits, sharpness: detail.sharpness,
       litOrbit: seats.get(focus)?.orbit,
       links: links.map(([from, to]) => ({ a: places.get(from), b: places.get(to), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
-      beam: spot && { ...spot, color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color, flow: focus === working ? seconds : null },
+      beams: light.filter(({ id }) => places.has(id)).map(trail => ({ ...trail, ...places.get(trail.id), color: OLYMPUS_TYPES[orbs.get(trail.id).dataset.type].color })),
     });
     const size = Math.min(width, height) * (tall ? .5 : .42);
     $("core").style.width = $("core").style.height = size.toFixed(0) + "px";
@@ -504,7 +524,7 @@ export function createOlympus(root, host) {
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!resting()) time += elapsed * SPIN;
-    const seat = seats.get(working ?? (chase === selected ? chase : null));
+    const seat = seats.get(working[0] ?? (chase === selected ? chase : null));
     if (seat && !drag) {
       const turn = frontYaw(orbits[seat.orbit], seat.phase, time) - view.yaw;
       view.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-elapsed / GLIDE));

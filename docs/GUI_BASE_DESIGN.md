@@ -21,6 +21,9 @@ owner's request to make it the most impressive screen there is):
   stands in when WebGL 2 is missing.
 - The light in the marble is real sound: her voice travels out from her heart,
   the owner's travels in. Silence sends nothing.
+- While she works, light runs from the core to every orb the running tool call
+  really touches (`ui/light-trails.mjs`) and comes back with the answer. A
+  failed step sends nothing back. A new memory gets one pulse of light.
 - Top left: her name, her true state and her greeting. Top right: **Find** and
   the menu. Nothing else is on screen until it is needed.
 - **Find** opens everything as a list with search, filters and view controls.
