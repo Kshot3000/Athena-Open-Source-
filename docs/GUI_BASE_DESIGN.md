@@ -41,7 +41,11 @@ owner's request to make it the most impressive screen there is):
   seconds after a view closes it gives that back (`restWhenClosed` in
   `ui/rest.mjs`; every new 3D view must call it, `tests/rest.test.mjs` checks).
   Under a full-screen view she is not drawn; behind an open panel she is drawn
-  30 times a second.
+  30 times a second, and also after two minutes with nobody there.
+- **A new layer never waits for the driver** (SMOOTH-2). Hand its shaders over
+  with `kindle`, wait for them with `burning`, and give it back after a lost
+  graphics chip with `rekindle` (all in `ui/kindle.mjs`). When a model takes all
+  of the chip's memory her painting stands in, and she returns by herself.
 - When the app opens, the stars of the sky stream together and form her. With
   motion off she is simply there.
 - Her stars move with real sound: her voice travels out from her heart, the
