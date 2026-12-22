@@ -60,8 +60,8 @@ export function createWater(canvas, { phone = false } = {}) {
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, to?.frame ?? null); gl.viewport(0, 0, to?.w ?? canvas.width, to?.h ?? canvas.height); gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
-  function resize() {
-    const scale = Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale); if (!w || !h || canvas.width === w && canvas.height === h && dye) return;
+  function resize(sharpness = 1) {
+    const scale = sharpness * Math.min(devicePixelRatio || 1, phone ? 1.25 : 1.5), w = Math.round(canvas.clientWidth * scale), h = Math.round(canvas.clientHeight * scale); if (!w || !h || canvas.width === w && canvas.height === h && dye) return;
     canvas.width = w; canvas.height = h; const small = gridFor(w, h, phone ? 96 : 128), fine = gridFor(w, h, phone ? 420 : 720), was = dye;
     drop(flow, push, gap, curl, ...glow); flow = pair(...small); push = pair(...small, false); gap = sheet(...small, false); curl = sheet(...small, false); dye = pair(...fine);
     if (was) { run("scale", dye.now, { base: was.now, by: 1 }); drop(was); }

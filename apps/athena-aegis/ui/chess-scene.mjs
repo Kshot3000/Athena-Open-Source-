@@ -4,6 +4,7 @@
  * knows no rules.
  */
 import { TALL, makePieces } from "./chess-pieces.mjs";
+import { createViewPace } from "./pace.mjs";
 
 const spot = square => ({ x: square.charCodeAt(0) - 97 - 3.5, z: 3.5 - (Number(square[1]) - 1) }), name = (x, z) => { const file = Math.round(x + 3.5), rank = Math.round(3.5 - z); return file >= 0 && file < 8 && rank >= 0 && rank < 8 && Math.abs(x) < 4 && Math.abs(z) < 4 ? "abcdefgh"[file] + (rank + 1) : null; };
 /** Board top, painted once: veined marble, obsidian, and letters each player can read. */
@@ -61,8 +62,9 @@ export async function createChessScene(canvas, { phone, onSquare }) {
     const far = Math.max((4.6 * Math.sin(pitch) + 0.75 + turned) / half / h1, (across + turned) / half / camera.aspect / w1) / zoom + 4.2 * Math.cos(pitch); const a = yaw + (side === "b" ? Math.PI : 0); camera.position.set(Math.sin(a) * Math.cos(pitch) * far, Math.sin(pitch) * far, Math.cos(a) * Math.cos(pitch) * far); camera.lookAt(0, 0.15, 0);
     camera.setViewOffset(wide, tall, (free.right - free.left) / 2, (free.bottom - free.top) / 2, wide, tall); camera.updateMatrixWorld(); const beat = thinking ? 0.5 + 0.5 * Math.sin(last / 260) : 0; rim.intensity = 1.6 + voice() * 6 + beat * 2.4; renderer.render(scene, camera);
   }
-  function loop(now) { if (!live) return; frame = requestAnimationFrame(loop); const gone = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; const ease = motion() ? 1 - Math.exp(-gone * 7) : 1; if (acts.length) { act(gone); dirty = true; } if (Math.abs(wantYaw - yaw) + Math.abs(wantPitch - pitch) > 0.0005) { yaw += (wantYaw - yaw) * ease; pitch += (wantPitch - pitch) * ease; dirty = true; } if (thinking && motion() || voice() > 0.02) dirty = true; if (!dirty) return; dirty = false; draw(); }
-  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.updateProjectionMatrix(); dirty = true; }
+  const pace = createViewPace(() => resize());
+  function loop(now) { if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; const ease = motion() ? 1 - Math.exp(-gone * 7) : 1; if (acts.length) { act(gone); dirty = true; } if (Math.abs(wantYaw - yaw) + Math.abs(wantPitch - pitch) > 0.0005) { yaw += (wantYaw - yaw) * ease; pitch += (wantPitch - pitch) * ease; dirty = true; } if (thinking && motion() || voice() > 0.02) dirty = true; if (!dirty) return; dirty = false; draw(); }
+  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; renderer.setPixelRatio(pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.updateProjectionMatrix(); dirty = true; }
   /** The square under a point. Tall pieces count where they are seen, so a
    * tap on a king's crown means the king, not the square behind it. */
   function squareAt(px, py) {

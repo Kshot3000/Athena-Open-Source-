@@ -26,7 +26,7 @@ import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
 import { orbsOf } from "./light-trails.mjs";
-import { heroFrameRate } from "./pace.mjs";
+import { heroFrameRate, paceViews, viewFrameRate } from "./pace.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
@@ -4416,6 +4416,7 @@ function olympusSignals(){return{
   model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready"},loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
+paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
 const olympus=createOlympus($("olympus"),{
   tone:name=>tones.play(name),
   platform,closeMenu,

@@ -13,6 +13,7 @@
  */
 import { STARS } from "./vendor/sky/sky-data.mjs";
 import { STAR_COUNT, TARGETS, catalogueVector, compass } from "./sky-math.mjs";
+import { createViewPace } from "./pace.mjs";
 
 const RAD = Math.PI / 180;
 const FIGURES = TARGETS.filter(target => target.kind === "constellation");
@@ -250,9 +251,10 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     composer.render(); placeLabels(); onLook({ az: (yaw + 360) % 360, facing: compass((yaw + 360) % 360) });
   }
   let motion = () => true, voice = () => 0, step = () => false;
+  const pace = createViewPace(() => resize());
   function loop(now) {
     if (!live) return;
-    frame = requestAnimationFrame(loop);
+    frame = requestAnimationFrame(loop); if (!pace.due(now)) return;
     const moving = motion(), stepped = step(now);
     if (!sky || !moving && !dirty && !stepped) return;
     dirty = false; draw(now, moving, voice());
@@ -260,7 +262,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const ratio = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
+    const ratio = pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
     renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setSize(w, h);
     uniforms.uPixel.value = ratio; camera.aspect = w / h; if (!target) goal.fov = Math.min(goal.fov, widest()); dirty = true;
   }

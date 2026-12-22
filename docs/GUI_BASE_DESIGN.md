@@ -45,7 +45,10 @@ owner's request to make it the most impressive screen there is):
   of graphics memory on a full HD PC screen (estimated from what is allocated,
   not measured on a card). An open 3D view adds roughly 30 to 220 MB. Twenty
   seconds after a view closes it gives that back (`restWhenClosed` in
-  `ui/rest.mjs`; every new 3D view must call it, `tests/rest.test.mjs` checks).
+  `ui/rest.mjs`; every new 3D view must call it, `tests/rest.test.mjs` checks). Its loop asks
+  `createViewPace` in `ui/pace.mjs` before it draws, so fast screens skip
+  frames, slow PCs get fewer pixels, and it gives way while she answers.
+  `tests/views-browser.mjs` opens them all and prints how much each one draws.
   Under a full-screen view she is not drawn; behind an open panel she is drawn
   30 times a second, and also after two minutes with nobody there.
 - **A new layer never waits for the driver** (SMOOTH-2). Hand its shaders over

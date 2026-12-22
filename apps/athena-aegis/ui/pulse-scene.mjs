@@ -12,6 +12,7 @@
  * vendored in ui/vendor/three and loaded the first time the view opens.
  */
 import { PULSE_SOURCES, WINDOW_DAYS, dateText } from "./pulse-rank.mjs";
+import { createViewPace } from "./pace.mjs";
 
 export const DAY_DEPTH = 6;
 const LANE = new Map(PULSE_SOURCES.map((source, index) => [source.id, { index, color: source.color }]));
@@ -99,7 +100,7 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
-    const ratio = Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
+    const ratio = pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.5 : 2);
     renderer.setPixelRatio(ratio); composer.setPixelRatio(ratio);
     renderer.setSize(w, h, false); composer.setSize(w, h);
     camera.aspect = w / h; camera.fov = w < h ? 66 : 52; camera.updateProjectionMatrix();
@@ -237,9 +238,10 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
     if (day !== lastDay) { lastDay = day; onDay(day); }
   }
   let motion = () => true, voice = () => 0;
+  const pace = createViewPace(() => resize());
   function loop(now) {
     if (!live) return;
-    frame = requestAnimationFrame(loop);
+    frame = requestAnimationFrame(loop); if (!pace.due(now)) return;
     const moving = motion();
     if (!moving && !dirty) return;
     dirty = false;

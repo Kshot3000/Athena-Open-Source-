@@ -6,6 +6,7 @@
 import { CARE, MINUTES, PATTERNS, WORDS, breathAt, breathsIn, doneWords, patternById, waterAnswer } from "./water-source.mjs";
 import { LIGHTS, createWater } from "./water-sim.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
+import { createViewPace } from "./pace.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 
@@ -47,10 +48,11 @@ export function createWaterView(root, host) {
   function stop() { talk++; if (session?.aloud) host.hush(); session = null; root.removeAttribute("data-counting"); ui.word.textContent = ui.count.textContent = ui.status.textContent = ""; ui.ring.style.removeProperty("--full"); mark(); }
   function finish() { const { breaths, aloud } = session, words = doneWords(breaths); stop(); root.setAttribute("data-counting", ""); ui.status.textContent = ui.word.textContent = words; const mine = talk; if (aloud) void host.speak(words); void host.wait(readingTime(words) + 2500).then(() => { if (mine === talk) { ui.word.textContent = ""; root.removeAttribute("data-counting"); } }); }
 
+  const pace = createViewPace();
   function loop(now) {
-    if (!root.open) return; frame = requestAnimationFrame(loop); const gone = Math.min(0.25, (now - last) / 1000 || 0); last = now; clock += gone;
+    if (!root.open) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.25, (now - last) / 1000 || 0); last = now; clock += gone;
     const at = breathe(), moving = host.motion(), voice = host.voiceLevel(); if (at) ui.ring.style.setProperty("--full", at.full.toFixed(3)); seaAt(at ? at.step === "out" ? 1 - Math.abs(at.full - 0.5) : at.full * 0.3 : 0.4 + 0.3 * Math.sin(clock * 0.7));
-    if (!water || water.lost) return; let busy = moving; water.resize();
+    if (!water || water.lost) return; let busy = moving; water.resize(pace.sharpness);
     for (const [id, t] of touches) { if (t.dx || t.dy) { water.stir(t.x, t.y, t.dx * 5200, t.dy * 5200, light(t.light, t.down ? 0.55 : 0.26), t.down ? 0.0026 : 0.0014); t.dx = t.dy = 0; quiet = clock; busy = true; } if (clock - t.at > 4 && !t.down) touches.delete(id); }
     if (moving) {
       quiet = Math.min(quiet, clock); const beat = Math.floor(clock * 6) !== Math.floor((clock - gone) * 6);
@@ -64,7 +66,7 @@ export function createWaterView(root, host) {
   async function wake() {
     await takeBack(ui.canvas); if (!root.open) return;
     if (!water && !failed) { try { water = createWater(ui.canvas, { phone: host.phone }); } catch { failed = true; root.dataset.scene = "off"; } }
-    drawn = 0; if (water) { water.resize(); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.12 + i * 0.03; water.stir(0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, Math.cos(a + 1.7) * 900, Math.sin(a + 1.7) * 900, light(i, 0.7), 0.004); } if (!host.motion()) for (let i = 0; i < 40; i++) water.step(0.0167); }
+    drawn = 0; if (water) { water.resize(pace.sharpness); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.12 + i * 0.03; water.stir(0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, Math.cos(a + 1.7) * 900, Math.sin(a + 1.7) * 900, light(i, 0.7), 0.004); } if (!host.motion()) for (let i = 0; i < 40; i++) water.step(0.0167); }
     cancelAnimationFrame(frame); last = performance.now(); frame = requestAnimationFrame(loop);
   }
   /** Open on a request from parseWaterRequest; returns the words that stay
