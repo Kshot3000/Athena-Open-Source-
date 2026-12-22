@@ -538,6 +538,10 @@ __all__ = [
     "hex_search_url",
     "parse_hex_items",
     "collect_hex",
+    "NV_SOURCE",
+    "nvd_search_url",
+    "parse_nvd_items",
+    "collect_nvd",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -6424,10 +6428,233 @@ def collect_hex(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-NVD-1: NVD CVE search ---
+#
+# The thirty-seventh keyless collector: NIST National
+# Vulnerability Database (NVD) CVE search via the public
+# NVD API 2.0 (``services.nvd.nist.gov``; no API key, no
+# account; verified live 2026-12-22: HTTP 200, the keyword
+# query honoured, the ``pubStartDate`` / ``pubEndDate``
+# window honoured, and a no-match query returning
+# ``totalResults`` 0 with an empty ``vulnerabilities``
+# list). The contract differences, stated plainly:
+#
+# - the item date is the calendar date of the CVE's
+#   ``published`` timestamp, served in the shape
+#   ``YYYY-MM-DDTHH:MM:SS.mmm`` — when NVD published the
+#   record, named as what it is. The ``lastModified``
+#   timestamp is never used: it is not the publication
+#   date. A record whose ``published`` is missing or not
+#   in the served full shape is skipped: it cannot be
+#   windowed honestly,
+# - the request windows server-side on the publication
+#   date (``pubStartDate`` / ``pubEndDate``) and asks for
+#   one page of 50, but no server window is trusted:
+#   ``collect_nvd`` re-checks the exact ``days`` days up
+#   to ``reference`` (inclusive) client-side and sorts
+#   the in-window items newest-first client-side (the
+#   WordPress / Maven precedent; the brief re-checks the
+#   window anyway). No second page is fetched: one page
+#   is the slice this source honestly offers, so a narrow
+#   window can honestly yield few items,
+# - the item title is the CVE ``id`` itself, used only
+#   when it matches the canonical shape (``CVE-`` plus a
+#   four-digit year plus a sequence of at least four
+#   digits). The item URL is rebuilt as
+#   ``https://nvd.nist.gov/vuln/detail/<id>`` from that
+#   validated id only — no served link field (the
+#   ``references`` URLs are third-party links supplied by
+#   submitters) is ever used,
+# - the item text is the record's English description —
+#   the ``descriptions`` entry whose ``lang`` is ``en`` —
+#   with markup stripped, entities unescaped and
+#   whitespace normalised; honestly empty when the record
+#   serves no English description. A non-English
+#   description is never briefed in its place,
+# - a record whose ``vulnStatus`` is ``Rejected`` is
+#   skipped: it is a withdrawn record, not a live
+#   vulnerability,
+# - engagement is honestly 0: the response's CVSS
+#   ``metrics`` are severity scores, not engagement, and
+#   are never presented as engagement,
+# - the response's ``sourceIdentifier`` field — which
+#   carries submitter email addresses — is never read,
+#   stored or briefed, and neither are ``references``,
+#   ``affected``, ``configurations`` or ``weaknesses``,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+#
+# Probed and dropped first for this slot (live,
+# 2026-12-22): PubMed answers keyless but needs two
+# requests (esearch + esummary), which breaks the
+# one-request-per-source collect-all contract; Open
+# Library's ``publish_date`` is a messy multi-value list
+# whose entries disagree, and Google Books and the
+# Library of Congress search timed out from this network;
+# Bitbucket repository search answered 404, MusicBrainz
+# answered 503 busy, Packagist search carries no date
+# field at all, and Lobsters' ``search.json`` answered
+# 404 — none of them can be windowed honestly from one
+# keyless request.
+
+NV_SOURCE = "NIST NVD"
+_NVD_SEARCH = "https://services.nvd.nist.gov/rest/json/cves/2.0"
+_NVD_PAGE_SIZE = 50
+_NVD_LIMIT_MAX = 50
+_NVD_STAMP = re.compile(
+    r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})"
+    r"(?:\.\d{1,6})?$")
+_NVD_ID = re.compile(r"^CVE-\d{4}-\d{4,}$")
+_NVD_TAG = re.compile(r"<[^>]+>")
+
+
+def _nvd_clean(value) -> str:
+    """Description text -> plain text: markup stripped,
+    entities unescaped, whitespace normalised."""
+    text = _NVD_TAG.sub(" ", str(value or ""))
+    return " ".join(html.unescape(text).split())
+
+
+def _nvd_date(value):
+    """A ``published`` value -> its calendar date, or None
+    when the value is not the served full timestamp shape."""
+    if not isinstance(value, str):
+        return None
+    match = _NVD_STAMP.match(value.strip())
+    if match is None:
+        return None
+    try:
+        stamp = date(int(match.group(1)), int(match.group(2)),
+                     int(match.group(3)))
+    except ValueError:
+        return None
+    hour, minute, second = (int(match.group(4)),
+                            int(match.group(5)),
+                            int(match.group(6)))
+    if hour > 23 or minute > 59 or second > 59:
+        return None  # not the served shape: cannot window honestly
+    return stamp
+
+
+def nvd_search_url(query: str, days: int = 30,
+                   reference: date | None = None,
+                   limit: int = 50) -> str:
+    """The NVD CVE search URL for ``query``. The URL carries
+    the keyword query, the fixed page size of 50 and the
+    publication-date window (``pubStartDate`` /
+    ``pubEndDate``); ``collect_nvd`` still re-checks the
+    exact ``days`` days up to ``reference`` (inclusive)
+    client-side on each record's ``published`` date and
+    sorts newest-first client-side, because no server
+    window or sort is trusted. ``limit`` is the client-side
+    take after that sort, not a page size (1..50, the
+    shared cap). No API key is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _NVD_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_NVD_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = urllib.parse.urlencode({
+        "keywordSearch": query.strip(),
+        "resultsPerPage": str(_NVD_PAGE_SIZE),
+        "pubStartDate": f"{start.isoformat()}T00:00:00.000",
+        "pubEndDate": f"{reference.isoformat()}T23:59:59.999",
+    })
+    return f"{_NVD_SEARCH}?{params}"
+
+
+def parse_nvd_items(text: str) -> list:
+    """NVD CVE search response text -> research item dicts.
+    Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``sourceIdentifier`` field
+    is never read, and no served link field is ever used:
+    the item URL is rebuilt from the validated CVE id."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"NVD response is not JSON: {e}") from None
+    rows = data.get("vulnerabilities") if isinstance(data, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError("NVD response holds no 'vulnerabilities' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        cve = row.get("cve")
+        if not isinstance(cve, dict):
+            continue
+        if cve.get("vulnStatus") == "Rejected":
+            continue  # withdrawn record: not a live vulnerability
+        cve_id = cve.get("id")
+        if not isinstance(cve_id, str) \
+                or _NVD_ID.fullmatch(cve_id.strip()) is None:
+            continue  # no canonical CVE id: no honest link
+        cve_id = cve_id.strip()
+        stamp = _nvd_date(cve.get("published"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        text_en = ""
+        descriptions = cve.get("descriptions")
+        if isinstance(descriptions, list):
+            for entry in descriptions:
+                if isinstance(entry, dict) and entry.get("lang") == "en":
+                    text_en = _nvd_clean(entry.get("value"))
+                    break
+        items.append({
+            "source": NV_SOURCE,
+            "date": stamp.isoformat(),
+            "title": cve_id,
+            "text": text_en,
+            "url": f"https://nvd.nist.gov/vuln/detail/{cve_id}",
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_nvd(query: str, days: int = 30,
+                reference: date | None = None,
+                limit: int = 50,
+                fetcher=None) -> list:
+    """Collect NVD CVE records for ``query``: the API returns
+    one publication-windowed page, ``collect_nvd`` re-checks
+    the exact ``days`` days up to ``reference`` (inclusive)
+    on each record's ``published`` date, sorts newest-first
+    client-side and caps at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _NVD_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_NVD_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = nvd_search_url(query, days=days,
+                         reference=reference,
+                         limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("NVD fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_nvd_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty-six separate runs. ``collect_all`` runs each collector
+# not thirty-seven separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -6450,7 +6677,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "federalregister", "dryad", "applepodcasts",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
-            "wordpress", "mixcloud", "googlenews", "peertube", "hex")
+            "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -6489,6 +6716,7 @@ _COLLECTORS = {
     "googlenews": (GN_SOURCE, collect_googlenews),
     "peertube": (PT_SOURCE, collect_peertube),
     "hex": (HEX_SOURCE, collect_hex),
+    "nvd": (NV_SOURCE, collect_nvd),
 }
 
 
