@@ -1,0 +1,63 @@
+# LAST30-APP-1 — Last 30 days in the app
+
+Ask Athena what people have been saying about a topic and she opens
+this view herself, searches, and flies you through what she found.
+
+## Asking
+
+- In chat: "what's been happening with fusion energy in the last 30
+  days?", "what are people saying about Rust?", "last 30 days: local
+  AI", or `/last30 local AI`.
+- From the menu or the tool library: **Last 30 days**.
+
+A topic must be named. "What's going on in the world" belongs to World
+view (`docs/ATHENA_WORLD.md`) and is left to it.
+
+## What it searches
+
+Eight public sources, all without an account or key: Hacker News,
+Lemmy, Google News, Polymarket, GitHub (repositories created in the
+window), Stack Overflow, Apple Podcasts and Dailymotion. The request
+follows the **Fetch a web page** permission: Deny searches nothing, Ask
+waits for the owner to press Search beside the list of sources, Allow
+searches at once.
+
+`src-tauri/src/research_feed.rs` builds every request. The renderer
+names a source from the fixed list and a topic, never a URL. Author,
+creator and uploader fields are never read. Items with no title, usable
+date or https link are dropped, and items with a credential-shaped
+value are dropped and counted. `ui/pulse-rank.mjs` then puts every item
+through the Aegis input screen before it is shown, spoken or given to
+the model.
+
+## What it shows
+
+- **Depth is time.** The gold ring is today; the last ring is 29 days
+  ago. Weekly rings carry their date. A ring is brighter the more was
+  found that day.
+- **Size is engagement** the source itself reported, on one log scale.
+  **Colour and direction are the source.** A thread joins posts about
+  the same story.
+- The list beside it holds the same stories and stays in sync. With no
+  WebGL the list, days and detail still work.
+- **Talk me through it** flies to the strongest stories. She speaks in
+  Kokoro only; without it the same words are captions.
+- **Athena's read** is written by the local model from the numbered
+  headlines, labelled as such. Each number jumps to its story, and a
+  number that matches no story is removed and said so.
+
+Paused or reduced motion replaces flights with cuts. A source that
+fails is named with its reason; if all fail the view says so and shows
+nothing in their place.
+
+## Limits
+
+Posts are public and unverified, and the view says so. Reddit, X,
+YouTube and TikTok are not searched: none offers a keyless route.
+Prediction markets are placed at today because they are live, not
+because something happened today.
+
+## Upstream
+
+Ranking and clustering are ported from last30days-skill (MIT) and the
+scene is drawn with three.js (MIT). See `THIRD_PARTY_NOTICES.md`.

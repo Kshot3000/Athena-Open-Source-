@@ -22,6 +22,7 @@
 <script src="./license-dialog.js" type="module"></script>
 <script src="./diagnostics-center.js" type="module"></script>
 <link rel="stylesheet" href="./work-tools.css">
+<link rel="stylesheet" href="./pulse.css">
 <link rel="stylesheet" href="./universe.css">
 </head>
 <body class="mode-athena">
@@ -55,6 +56,7 @@
         <button type="button" id="nav-model" class="sidebar-link"><span aria-hidden="true">⬡</span> Models</button>
         <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span aria-hidden="true">✦</span> Skills</button>
         <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span aria-hidden="true">✧</span> Tools</button>
+        <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span aria-hidden="true">◎</span> Last 30 days</button>
       </nav>
     </div>
     <div class="sidebar-group">
@@ -306,6 +308,42 @@
     <button id="ob-send" type="submit" disabled>Send</button>
     <span id="ob-message" role="status" aria-live="polite"></span>
   </form>
+</dialog>
+
+<dialog id="pulse" class="pulse" aria-labelledby="pulse-title" data-state="empty">
+  <canvas data-pulse="canvas" aria-hidden="true"></canvas>
+  <div class="pulse-labels" data-pulse="labels" aria-hidden="true"></div>
+  <header class="pulse-bar">
+    <h2 id="pulse-title">Last 30 days</h2>
+    <form class="pulse-form" data-pulse="form">
+      <label class="sr-only" for="pulse-topic">Topic</label>
+      <input id="pulse-topic" data-pulse="topic" maxlength="120" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="A topic, company or place">
+      <button type="submit" data-pulse="go">Search</button>
+    </form>
+    <button type="button" class="pulse-close" data-pulse="close" aria-label="Close last 30 days">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Stories">
+    <div class="pulse-head">
+      <p data-pulse="status" role="status" aria-live="polite"></p>
+      <p class="pulse-disclosure" data-pulse="disclosure"></p>
+      <ul class="pulse-sources" data-pulse="sources" aria-label="Sources"></ul>
+      <span class="sr-only" data-pulse="count"></span>
+    </div>
+    <ol class="pulse-list" data-pulse="list" aria-label="Stories, strongest first"></ol>
+  </section>
+  <section class="pulse-panel pulse-info" data-pulse="read" aria-label="Athena's read" hidden></section>
+  <section class="pulse-panel pulse-info" data-pulse="detail" aria-label="Selected story" hidden></section>
+  <div class="pulse-panel pulse-caption" data-pulse="caption" hidden>
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-pulse="line"></p>
+  </div>
+  <footer class="pulse-foot">
+    <div class="pulse-days" data-pulse="days" role="group" aria-label="Items found each day, oldest first"></div>
+    <div class="pulse-tools">
+      <button type="button" data-pulse="whole" hidden>Whole month</button>
+      <button type="button" data-pulse="tour" hidden>Talk me through it</button>
+    </div>
+  </footer>
 </dialog>
 
 <dialog id="olympus" class="olympus" aria-labelledby="oly-title">
