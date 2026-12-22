@@ -118,5 +118,5 @@ connection, a pause and a power cut. On 2026-12-22 it ended with all 12 files
 downloads for the Lite phone app, with a pause in each. Not yet proven: the app
 window, the graphics card and the speed on a real Windows PC. The phone side
 compiles for Android and `tests/test_phone_small.py` packs a small APK with
-stand-in signing tools. Not yet proven: a real small APK, or a download on a
-phone.
+stand-in signing tools. On 2026-12-22 a real small APK was built and signed with
+a throwaway key: 168 MB. Not yet proven: that APK, or a download, on a phone.
