@@ -17,7 +17,8 @@ import { createOlympus } from "./olympus.mjs";
 import { goddessFormPlan } from "./goddess-presence.mjs";
 import { setupPortrait } from "./universe.mjs";
 import { startLivingGoddess, heroFrameRate } from "./goddess-living.mjs";
-import { voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
+import { createEar } from "./voice-capture.mjs";
+import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { screenInput } from "./aegis-screen.mjs";
@@ -110,7 +111,7 @@ const state = {
   model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
   loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
   progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],approval:null,agentCancelled:false,recapping:null,
-  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",activeTool:"",
+  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:"",
   // APP-CHAT-EDIT-1: the owner's newest message being edited, or null.
   editing:null,
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
@@ -140,6 +141,8 @@ const state = {
   // this launch records today) and follow-ups the owner dismissed.
   lastBriefDay:loadBriefDay(),followUpsDismissed:loadDismissed(),
   // ATHENA-VOICE-1: her own neural voice, when the native side has it.
+  // ATHENA-HEARS-1: whether this device can turn speech into words.
+  hearing:{available:false,reason:"Checking for speech recognition on this device…"},
   neuralVoice:{available:false,reason:"Checking for Athena's Kokoro voice… She stays silent until it is ready."},neuralFailed:false
 };
 // Kyle's rule (2026-12-12): Kokoro-82M bf_isabella is the only
@@ -234,7 +237,7 @@ const mic=micMotion({
       hero.dataset.voiceDriven=String(on);
       body.style.setProperty("--athena-voice",String(level));
     }
-    olympus.micLabel(label,on);
+    syncOlympus();
     if(hearing!==(mode==="hearing")){ hearing=mode==="hearing"; syncPresence(); }
     if(note) info(note);
   }
@@ -242,6 +245,7 @@ const mic=micMotion({
 function stopMic(){ if(mic.active)mic.stop(); }
 micButton.addEventListener("click",()=>{
   if(mic.active)return stopMic();
+  stopTalking();
   if(state.busy||state.speaking||clipPlaying)return info("Wait for Athena to finish before turning on mic motion.");
   if(reduceMotion.matches||document.documentElement.dataset.motion!=="running")return info("Enable motion to use microphone reactions.");
   if(!navigator.mediaDevices?.getUserMedia)return info("Microphone access is unavailable in this build.");
@@ -257,7 +261,8 @@ $("mic-start").addEventListener("click",()=>{
   }
   void mic.start();
 });
-window.addEventListener("pagehide",stopMic);
+window.addEventListener("pagehide",()=>{stopMic();stopTalking();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopTalking();});
 reduceMotion.addEventListener("change",stopMic);
 new MutationObserver(()=>{
   // The constellation shows the same reaction, so the microphone may stay on there.
@@ -875,7 +880,7 @@ function renderComposer(){
   el.clear.disabled=state.busy||!el.prompt.value;
   $("document-open").disabled=state.busy;
   $("skill-open").disabled=state.busy;
-  $("voice-in").disabled=state.busy;
+  $("voice-in").disabled=state.busy&&state.voiceIn==="off";
   el.find.disabled=state.busy||!!state.pendingSend;
   syncOlympus();
 }
@@ -974,7 +979,7 @@ const VOICE_IN_LABELS = Object.freeze({
 function renderPlaybackControl(){
   const button=$("read-aloud");
   const speaking=state.speechStream==="speaking";
-  button.hidden=!$("voice-in").hidden||(!speaking&&!voiceAvailable()&&!state.voice.autoSpeak);
+  button.hidden=(!$("voice-in").hidden&&!speaking)||(!speaking&&!voiceAvailable()&&!state.voice.autoSpeak);
   $("read-aloud-state").textContent=speaking?"Stop":state.voice.autoSpeak?"On":"Off";
   if(speaking){
     button.removeAttribute("aria-pressed");
@@ -986,7 +991,7 @@ function renderPlaybackControl(){
 }
 function renderVoiceIn(){
   const button=$("voice-in");
-  button.hidden=!voiceInEngineChoice([]).engine;
+  button.hidden=!(state.hearing?.available&&voiceInEngineChoice(VOICE_IN_MEASUREMENTS).engine);
   renderPlaybackControl();
   button.dataset.voiceInState=state.voiceIn;
   button.setAttribute("aria-pressed",String(state.voiceIn!=="off"));
@@ -996,33 +1001,96 @@ function renderVoiceIn(){
   syncPresence();
 }
 function toggleVoiceIn(){
-  if(state.voiceIn==="off"||state.voiceIn==="blocked"||state.voiceIn==="error"){
-    const choice=voiceInEngineChoice([]);
-    if(!choice.engine){info(choice.reason+" Mic motion reacts to sound without transcribing it.");renderVoiceIn();return;}
+  if(!talking()){
+    const choice=voiceInEngineChoice(VOICE_IN_MEASUREMENTS);
+    if(!choice.engine||!state.hearing.available){
+      info((choice.engine?state.hearing.reason:choice.reason)+" Mic motion reacts to sound without transcribing it.");
+      renderVoiceIn();return;
+    }
+    if(!navigator.mediaDevices?.getUserMedia){info("Microphone access is unavailable in this build.");return;}
     // APP-FACE-2 slice 2 barge-in hook: the owner starting to speak
     // while Athena is speaking interrupts her first (see
     // interruptSpeech) — she never talks over the owner.
     if(state.speechStream==="speaking"&&state.speechMessage) interruptSpeech("barge_in");
+    stopMic();
+    voiceSession++;
+    state.aegisBlock=0;state.turnError="";state.hearingError="";
+    // Loading her hearing now keeps the first answer quick.
+    void globalThis.__TAURI__.core.invoke("athena_hearing_warm").catch(()=>{});
     state.voiceIn=voiceInSessionPlan({ownerStarted:true}).state;
-    info("Listening — speak, and Athena will screen the transcript before it is sent.");
+    info("Go ahead. Your voice stays on this device and isn't saved.");
+    renderVoiceIn();
   }else{
-    state.voiceIn=voiceInTransition(state.voiceIn,"owner_stop");
+    stopTalking();
     info("Microphone off.");
   }
+}
+// ATHENA-HEARS-1: one press starts a spoken conversation and one press ends
+// it. The microphone is open only while it is the owner's turn: it closes
+// while she works out the words, thinks and speaks, then opens again.
+const talking=()=>!["off","blocked","error"].includes(state.voiceIn);
+const ear=createEar({
+  speech(){state.voiceIn=voiceInTransition(state.voiceIn,"vad_speech");renderVoiceIn();},
+  timeout(){
+    state.voiceIn=voiceInTransition(state.voiceIn,"session_timeout");
+    info("Microphone off. Nobody spoke for a while.");renderVoiceIn();
+  },
+  failed:message=>failHearing(message),
+  utterance:audio=>void hearUtterance(audio),
+});
+function failHearing(message){
+  ear.close();
+  state.voiceIn=voiceInTransition(state.voiceIn,"stt_error");
+  state.hearingError=message;
+  info(message);renderVoiceIn();
+}
+async function hearUtterance(audio){
+  const session=voiceSession;
+  state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
+  renderVoiceIn();
+  let text;
+  try{text=await globalThis.__TAURI__.core.invoke("athena_hear",audio);}
+  catch(error){if(session===voiceSession)failHearing(String(error));return;}
+  // Stopped while the words were being worked out: they are dropped.
+  if(session!==voiceSession||state.voiceIn!=="transcribing")return;
+  receiveVoiceTranscript(text,true);
+}
+let voiceSession=0;
+function stopTalking(){
+  if(!talking())return;
+  voiceSession++;
+  ear.close();
+  state.voiceIn=voiceInTransition(state.voiceIn,"owner_stop");
   renderVoiceIn();
 }
-// The transcript entry point the capture layer will call once an
-// engine is bound. Partials preview in the hint only; a final is
+// Open the microphone when it is the owner's turn, close it when it is not.
+function syncEar(){
+  if(state.voiceIn!=="listening"&&state.voiceIn!=="hearing")return;
+  if(state.aegisBlock||state.turnError)return stopTalking();
+  const herTurn=state.busy||state.pendingSend||state.speechStream==="speaking"||clipPlaying;
+  if(!herTurn){if(!ear.active)void ear.open();return;}
+  ear.close();
+  state.voiceIn="listening";
+}
+// The transcript entry point the capture layer calls. Partials preview in the hint only; a final is
 // screened by Aegis (screenInput) and enters exactly as typed input
 // (prompt + sendMessage) only when the screen passes it; a flagged
 // final blocks the session and is never submitted or echoed back.
 function receiveVoiceTranscript(text,isFinal){
   const plan=voiceInTranscript({text,final:isFinal,findings:screenInput(text)});
   if(plan.action==="preview"){info(`Listening… ${plan.text}`);return plan;}
-  if(plan.action==="discard")return plan;
+  if(plan.action==="discard"){
+    if(state.voiceIn==="transcribing")state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");
+    renderVoiceIn();
+    return plan;
+  }
   if(plan.action==="block"){
     state.voiceIn=state.voiceIn==="transcribing"
       ?voiceInTransition(state.voiceIn,"stt_final_blocked"):"blocked";
+    state.aegisBlock=Date.now();
+    state.aegisReason=`Aegis blocked those words (${plan.ruleIds.join(", ")}). It was not sent.`;
+    if(state.voice.autoSpeak)playClip("aegisBlocked");
+    renderPanel();
     info(plan.reason);
     renderVoiceIn();
     return plan;
@@ -1030,13 +1098,21 @@ function receiveVoiceTranscript(text,isFinal){
   // A voice final is a new message; while an edit is open it would
   // have to overwrite the edit text and strand the pre-edit stash,
   // so it is refused plainly and the edit is left exactly as it was.
+  if(state.editing)stopTalking();
   if(state.editing){info("Finish or cancel the edit before sending a voice message.");return plan;}
   if(state.voiceIn==="transcribing")
     state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");
+  // Words typed but not sent are kept, whatever happens to the spoken ones.
+  const typed=el.prompt.value,before=current()?.messages.length;
   el.prompt.value=plan.text;
   renderComposer();
+  void sendMessage(typed.trim()?{keepDraft:typed}:{});
+  if(!state.busy&&!state.pendingSend&&current()?.messages.length===before){
+    // Not accepted, and the notice says why. Leave it ready to send.
+    el.prompt.value=typed.trim()?typed+"\n"+plan.text:plan.text;
+    stopTalking();renderComposer();
+  }
   renderVoiceIn();
-  void sendMessage();
   return plan;
 }
 // APP-FACE-3 slice 2: the composer Look control, wired to the
@@ -1137,8 +1213,10 @@ function renderSpeechStream(){
 // from the real signals (ui/athena-presence.mjs). Called by every
 // renderer whose state feeds it; a no-op when nothing changed.
 function syncPresence(){
+  syncEar();
   const next=resolvePresence({
-    busy:state.busy, speechStream:clipPlaying?"speaking":state.speechStream, voiceIn:hearing?"hearing":state.voiceIn,
+    busy:state.busy, speechStream:clipPlaying?"speaking":state.speechStream,
+    voiceIn:hearing?"hearing":ear.active||state.voiceIn==="transcribing"?state.voiceIn:"off",
     visionLook:state.visionLook, aegisBlocked:!!state.aegisBlock,
     composing:document.activeElement===el.prompt&&!!el.prompt.value.trim(),
   });
@@ -1675,7 +1753,7 @@ function handleMemoryCommand(command,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
-  if(state.voice.autoSpeak) startSpeechStream(message);
+  if(state.voice.autoSpeak||talking()) startSpeechStream(message);
   renderAll();scrollToLatest();
 }
 // ATHENA-PROACTIVE-1: reminder commands are answered by the app's own
@@ -1700,7 +1778,7 @@ function handleReminderCommand(command,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistReminders();persistConversations();
-  if(state.voice.autoSpeak) startSpeechStream(message);
+  if(state.voice.autoSpeak||talking()) startSpeechStream(message);
   renderAll();scrollToLatest();
 }
 // Her first unprompted act: when a reminder comes due she speaks up in
@@ -1968,7 +2046,8 @@ async function sendMessage(options={}){
     // (docs/VOICE.md — Aegis speaks verdicts, and stays visual here).
     // It starts after the timings notice so a Kokoro silence reason
     // is the notice left standing, never overwritten by it.
-    if(state.voice.autoSpeak&&mode==="athena"){
+    // Someone who spoke to her is answered out loud.
+    if(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable()){
       // APP-FACE-2 slice 2: auto-speak streams through the same
       // speech-stream plan as Listen (startSpeechStream above).
       startSpeechStream(reply);
@@ -2063,6 +2142,7 @@ el.prompt.addEventListener("keydown",event=>{
 el.form.addEventListener("submit",event=>{event.preventDefault();submitPrompt();});
 el.clear.addEventListener("click",()=>{el.prompt.value="";scheduleDraftSave();renderComposer();el.prompt.focus();});
 el.cancel.addEventListener("click",async()=>{
+  stopTalking();
   if(state.pendingSend){cancelQueuedAsk();renderComposer();el.prompt.focus();return;}
   el.cancel.disabled=true;
   state.agentCancelled=true;
@@ -2227,19 +2307,21 @@ const olympus=createOlympus($("olympus"),{
   signals:()=>({
     activity:presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
     approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
+    voiceIn:talking()?state.voiceIn:"off",
     step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
-    model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,
+    model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
-  soundLevel:()=>hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
+  soundLevel:()=>ear.active?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
-  dismissError:()=>{state.turnError="";state.voiceError="";syncOlympus();},
+  dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
   retryModel:()=>void startModel(),
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
-  toggleMic:()=>micButton.click(),
+  toggleMic:()=>$("voice-in").hidden?micButton.click():toggleVoiceIn(),
   // The bar at the bottom is the chat composer seen from here: one draft,
   // one Ask, one Stop, and the same Aegis checks on every message.
   composer:()=>({draft:el.prompt.value,locked:el.prompt.disabled,canAsk:!el.send.disabled&&!el.send.hidden,
+    mic:$("voice-in").hidden?{label:micButton.textContent,on:mic.active}:{label:talking()?"Stop listening":"Talk",on:talking()},
     stop:el.cancel.hidden?"":el.cancel.textContent,speaking:state.speechStream==="speaking",notice:$("composer-hint").textContent}),
   ask:()=>submitPrompt(),
   stop:()=>{if(!el.cancel.hidden)el.cancel.click();else if(state.speechStream==="speaking")interruptSpeech("barge_in");},
@@ -2421,6 +2503,13 @@ if(nativeAvailable()){
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
     .finally(()=>{renderVoice();obelisk.refresh();});
+  globalThis.__TAURI__.core.invoke("athena_hearing_status")
+    .then(raw=>{
+      const reason=typeof raw?.reason==="string"?raw.reason:"Speech recognition is unavailable on this device.";
+      state.hearing={available:raw?.available===true,reason};
+    })
+    .catch(()=>{state.hearing={available:false,reason:"This app version does not include speech recognition."};})
+    .finally(renderVoiceIn);
 }else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
 saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));

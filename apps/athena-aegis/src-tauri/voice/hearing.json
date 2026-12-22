@@ -1,0 +1,11 @@
+{
+  "engine": "sherpa-onnx",
+  "model": "whisper-base.en-int8",
+  "license": "MIT",
+  "source": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-base.en.tar.bz2",
+  "files": [
+    { "name": "base.en-encoder.int8.onnx", "bytes": 29120534, "sha256": "ef6b936f4c9b1d90a3b68634b60c4ed8576b26172b33c2535ec0e933c9edb823" },
+    { "name": "base.en-decoder.int8.onnx", "bytes": 130669978, "sha256": "f7162ad6db2dbef16cfaeaa7f945b9d7dd9c1b8d472f6aca82f2273d185e4d41" },
+    { "name": "base.en-tokens.txt", "bytes": 835554, "sha256": "306cd27f03c1a714eca7108e03d66b7dc042abe8c258b44c199a7ed9838dd930" }
+  ]
+}

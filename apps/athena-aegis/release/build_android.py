@@ -7,12 +7,16 @@ from pathlib import Path
 import shutil
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 import urllib.request
 import zipfile
 from unittest.mock import patch
 from zipfile import ZIP_STORED, ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hearing_files import HEARING_FILES, check_hearing_dir  # noqa: E402
 
 APP = Path(__file__).resolve().parents[1]
 PROJECT = APP / "src-tauri/gen/android"
@@ -81,6 +85,7 @@ RUNNER = "lib/arm64-v8a/libathena_runner.so"
 # the features (android_bundle.rs), so older phones never SIGILL.
 RUNNER_FAST = "lib/arm64-v8a/libathena_runner_fast.so"
 VOICE_PREFIX = "assets/athena-voice/"
+HEARING_ASSETS = "assets/athena-hearing/"
 # PHONE-VOICE-BUNDLE-1: the five Kokoro files (sherpa-onnx
 # kokoro-multi-lang-v1_0), pinned by size and SHA-256. The same pins
 # live in src-tauri/src/android_bundle.rs (VOICE_FILES), which
@@ -411,6 +416,8 @@ def pack(args):
     if not getattr(args, "voice", None):
         raise ValueError("Kokoro voice is required: supply --voice with the five pinned kokoro-multi-lang-v1_0 files (both variants; there is no system-voice APK)")
     voice_files = check_voice_dir(args.voice)
+    hearing = getattr(args, "hearing", None)
+    hearing_files = check_hearing_dir(hearing) if hearing else {}
     if args.out.exists():
         raise ValueError("Choose a new output filename")
     args.out.parent.mkdir(parents=True,exist_ok=True)
@@ -466,7 +473,7 @@ def pack(args):
                 name = entry.filename
                 if name.startswith(PREFIX):
                     raise ValueError("Base already contains a Qwen bundle")
-                if name.startswith(VOICE_PREFIX):
+                if name.startswith((VOICE_PREFIX, HEARING_ASSETS)):
                     raise ValueError("Base already contains a voice bundle")
                 if name.upper().startswith("META-INF/") and name.upper().endswith((".RSA",".EC",".SF",".DSA","/MANIFEST.MF")):
                     continue
@@ -476,6 +483,8 @@ def pack(args):
                     shutil.copyfileobj(src,dst,1024*1024)
             for name, path in voice_files.items():
                 out.write(path, VOICE_PREFIX+name, compress_type=ZIP_STORED)
+            for name, path in hearing_files.items():
+                out.write(path, HEARING_ASSETS+name, compress_type=ZIP_STORED)
             out.writestr(PREFIX+"phone-variant",variant+"\n",compress_type=ZIP_STORED)
             if hexagon_list:
                 out.writestr(PREFIX+"hexagon.sha256",hexagon_list,compress_type=ZIP_STORED)
@@ -517,6 +526,10 @@ def pack(args):
                 with part:
                     if sha(part) != expected:
                         raise ValueError(f"Signed APK did not preserve the verified voice file: {name}")
+            for name in hearing_files:
+                with final.open(HEARING_ASSETS+name) as part:
+                    if sha(part) != HEARING_FILES[name][1]:
+                        raise ValueError(f"Signed APK did not preserve the speech recognition file: {name}")
             if check_voice_libs(final, "Signed APK") != voice_libs:
                 raise ValueError("Signed APK did not preserve the Kokoro native libraries")
             if UNUSED_SHERPA_JNI in final.namelist():
@@ -524,6 +537,7 @@ def pack(args):
         with signed.open("rb") as f:
             receipt={"apk_sha256":sha(f),"variant":variant,"model_sha256":pin["sha"],"runtime_sha256":runtime_hash,"runtime_fast_sha256":runtime_fast_hash,
                      "voice_sha256":{n: d for n, (_, d) in VOICE_FILES.items()},
+                     "hearing_sha256":{n: HEARING_FILES[n][1] for n in hearing_files},
                      "voice_native_lib_sha256":voice_libs}
         signed.replace(args.out)
         print(json.dumps(receipt))
@@ -543,6 +557,8 @@ def main(argv=None):
             command.add_argument("--base",type=Path,required=True)
         command.add_argument("--voice",type=Path,required=True,
                              help="Directory holding the five pinned Kokoro voice files; required for both variants")
+        command.add_argument("--hearing",type=Path,
+                             help="Directory holding the pinned speech recognition files (src-tauri/voice/hearing.json); optional")
         command.add_argument("--runtime-fast",type=Path,required=False,default=None)
         command.add_argument("--variant",choices=sorted(VARIANTS),default="standard")
         command.add_argument("--alias",required=True)
@@ -554,6 +570,8 @@ def main(argv=None):
         if args.action=="build":
             # Refuse a bad voice directory before the long native build.
             check_voice_dir(args.voice)
+            if args.hearing:
+                check_hearing_dir(args.hearing)
             cli = APP/"node_modules/.bin"/("tauri.cmd" if os.name=="nt" else "tauri")
             if not PROJECT.exists():
                 subprocess.run([str(cli),"android","init","--ci"],cwd=APP,check=True)

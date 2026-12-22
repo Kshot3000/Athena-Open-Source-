@@ -221,7 +221,10 @@ export function createOlympus(root, host) {
     send.hidden = !!now.stop;
     stop.hidden = !now.stop && !now.speaking;
     if (!stop.hidden) send.hidden = true;
-    $("mic").hidden = !stop.hidden;
+    const talk = $("mic");
+    talk.hidden = !stop.hidden;
+    if (talk.textContent !== now.mic.label) talk.textContent = now.mic.label;
+    talk.setAttribute("aria-pressed", String(now.mic.on));
     stop.textContent = now.stop || "Stop speaking";
     // Only an answer to something asked from here, never an older one.
     const reply = host.answer(), showing = asked && !!reply.text && (reply.live || reply.message !== earlier);
@@ -548,7 +551,7 @@ export function createOlympus(root, host) {
     ask.requestSubmit();
   });
   stop.addEventListener("click", () => host.stop());
-  $("mic").addEventListener("click", () => act(host.toggleMic));
+  $("mic").addEventListener("click", () => { asked = true; earlier = host.answer().message; act(host.toggleMic); });
   $("answer-close").addEventListener("click", () => { asked = false; answer.hidden = true; input.focus(); });
   $("answer-listen").addEventListener("click", () => host.listen(host.answer().message));
   $("reset").addEventListener("click", () => { view = { ...HOME }; zoom.value = "100"; draw(); });
@@ -563,11 +566,5 @@ export function createOlympus(root, host) {
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["data-motion"] });
   new ResizeObserver(draw).observe(stage);
 
-  function micLabel(label, on) {
-    if ($("mic").textContent === label) return;
-    $("mic").textContent = label;
-    $("mic").setAttribute("aria-pressed", String(on));
-  }
-
-  return { open, close, refresh, sync, beat, micLabel, get isOpen() { return root.open; } };
+  return { open, close, refresh, sync, beat, get isOpen() { return root.open; } };
 }

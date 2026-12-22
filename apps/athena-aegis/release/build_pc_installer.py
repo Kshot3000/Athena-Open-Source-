@@ -15,6 +15,9 @@ from pathlib import Path, PureWindowsPath
 from urllib.parse import urlsplit
 from xml.sax.saxutils import quoteattr
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hearing_files import HEARING_FILES, HEARING_PREFIX  # noqa: E402
+
 APP = Path(__file__).resolve().parents[1]
 TARGET = "x86_64-pc-windows-msvc"
 MODEL = "models/athena.gguf"
@@ -86,14 +89,18 @@ def reviewed_inputs(app: Path, inventory: Path) -> dict[str, tuple[Path, str]]:
     destinations = {name.casefold() for name in inputs}
     for entry in entries:
         name = entry["destination"]
-        if not isinstance(name, str) or not name.startswith(("runtime/", "notices/", VOICE_PREFIX)):
-            raise ValueError("Additional files must install under runtime/, notices/ or voice/kokoro/")
+        if not isinstance(name, str) or not name.startswith(("runtime/", "notices/", VOICE_PREFIX, HEARING_PREFIX)):
+            raise ValueError("Additional files must install under runtime/, notices/ or voice/kokoro/ (or voice/hearing/)")
         if name.startswith(VOICE_PREFIX):
             voice_name = name[len(VOICE_PREFIX):]
             if voice_name not in VOICE_FILES:
                 raise ValueError(f"Not a pinned voice file: {name}")
             if not isinstance(entry["sha256"], str) or entry["sha256"].lower() != VOICE_FILES[voice_name][1]:
                 raise ValueError(f"Voice file is not at its pinned SHA-256: {name}")
+        if name.startswith(HEARING_PREFIX):
+            pin = HEARING_FILES.get(name[len(HEARING_PREFIX):])
+            if pin is None or str(entry["sha256"]).lower() != pin[1]:
+                raise ValueError(f"Not a pinned speech recognition file: {name}")
         parts = name.split("/")
         if any(not re.fullmatch(r"[a-zA-Z0-9_+(). -]+", part) or part.endswith((" ", "."))
                or PureWindowsPath(part).is_reserved() for part in parts):
@@ -106,6 +113,9 @@ def reviewed_inputs(app: Path, inventory: Path) -> dict[str, tuple[Path, str]]:
     staged_voice = {name[len(VOICE_PREFIX):] for name in inputs if name.startswith(VOICE_PREFIX)}
     if staged_voice != set(VOICE_FILES):
         raise ValueError("Kokoro is required: the voice ships as all five pinned files under voice/kokoro/ (prepare_reference_pc.py --voice writes them into the inventory)")
+    staged_hearing = {name[len(HEARING_PREFIX):] for name in inputs if name.startswith(HEARING_PREFIX)}
+    if staged_hearing not in (set(), set(HEARING_FILES)):
+        raise ValueError("Speech recognition ships as all of its pinned files or none of them")
     if not any(name.startswith("notices/") for name in inputs):
         raise ValueError("Include the redistribution notices for the selected artifacts")
     for name, (path, expected) in inputs.items():

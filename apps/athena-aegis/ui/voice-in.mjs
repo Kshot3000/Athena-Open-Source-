@@ -19,11 +19,10 @@
 // - The state machine feeds the goddess presence layer
 //   (goddess-presence.mjs): listening/hearing/transcribing all
 //   present as "listening"; blocked presents as "blocked".
-// - NO ENGINE IS CHOSEN HERE. The board's engine decision
-//   (sherpa-onnx first candidate, whisper.cpp the comparative
-//   fallback) is made by the ADDON-VOICE-EVAL-1 measurements,
-//   not by preference: voiceInEngineChoice returns no engine
-//   until a measurement with a passing verdict exists.
+// - THE ENGINE IS CHOSEN BY MEASUREMENT, not by preference:
+//   voiceInEngineChoice returns no engine without a passing
+//   verdict. VOICE_IN_MEASUREMENTS records the ones taken
+//   (council/reviews/athena-hears-1/).
 // - Malformed input throws: a voice-in plan that guesses would
 //   misstate whether Athena is listening.
 
@@ -168,12 +167,16 @@ export function voiceInTranscript({ text, final = false, findings = [] } = {}) {
   return Object.freeze({ action: "submit", submits: true, text: clean, as: "user-input", presence: "listening" });
 }
 
-// The board's engine candidates, in evaluation order. Status is
-// honest: both are candidates awaiting the ADDON-VOICE-EVAL-1
-// bake-off; neither is "the engine" until measurements say so.
+// The board's engine candidates, in evaluation order.
 export const VOICE_IN_ENGINES = Object.freeze([
-  Object.freeze({ id: "sherpa-onnx", role: "first candidate", license: "Apache-2.0", status: "unevaluated" }),
+  Object.freeze({ id: "sherpa-onnx", role: "first candidate", license: "Apache-2.0", status: "measured" }),
   Object.freeze({ id: "whisper.cpp", role: "comparative fallback", license: "MIT", status: "unevaluated" }),
+]);
+
+// ATHENA-HEARS-1, 2026-12-22: sherpa-onnx running Whisper base.en was
+// measured against five other models on the same sentences.
+export const VOICE_IN_MEASUREMENTS = Object.freeze([
+  Object.freeze({ engine: "sherpa-onnx", verdict: "pass" }),
 ]);
 
 // The engine choice, from measurement verdicts only. A verdict is

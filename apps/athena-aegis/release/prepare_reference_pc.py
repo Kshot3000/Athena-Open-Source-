@@ -15,6 +15,7 @@ import tempfile
 from zipfile import BadZipFile, ZipFile
 
 from prepare_windows import APP, check_voice_dir, stage_windows
+from hearing_files import HEARING_PREFIX, check_hearing_dir
 
 MODEL_HASH="00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
 RUNTIME_HASH="9ce11d38104c119d039120c219ad521be765e681ac19145e39bd45fe08ead816"
@@ -45,7 +46,7 @@ def extract_reviewed(archive, expected, root, inventory):
                 if name.lower()!="llama-server.exe":
                     inventory.append({"source":name,"destination":"runtime/"+name,"sha256":digest(target)})
 
-def prepare(model, runtime, cuda, notices, voice, reviewed):
+def prepare(model, runtime, cuda, notices, voice, reviewed, hearing=None):
     if not reviewed:
         raise ValueError("Supply reviewed redistribution notices and confirm the selected licenses")
     parent=APP/"release/private"
@@ -66,14 +67,17 @@ def prepare(model, runtime, cuda, notices, voice, reviewed):
             files.append({"source":name,"destination":"notices/"+name,"sha256":digest(staged/name)})
         server=staged/"llama-server.exe"
         voice_files=check_voice_dir(voice)
-        stage_windows(model,server,MODEL_HASH,digest(server),True,voice=voice)
-        for name,src in voice_files.items():
-            target=staged/"voice/kokoro"/name
+        hearing_files=check_hearing_dir(hearing) if hearing else {}
+        stage_windows(model,server,MODEL_HASH,digest(server),True,voice=voice,hearing=hearing)
+        packed={"voice/kokoro/"+name:src for name,src in voice_files.items()}
+        packed.update({HEARING_PREFIX+name:src for name,src in hearing_files.items()})
+        for name,src in packed.items():
+            target=staged/name
             target.parent.mkdir(parents=True,exist_ok=True)
             shutil.copyfile(src,target)
             if digest(target)!=digest(src):
                 raise ValueError(f"Staged voice file changed during copying: {name}")
-            files.append({"source":"voice/kokoro/"+name,"destination":"voice/kokoro/"+name,"sha256":digest(target)})
+            files.append({"source":name,"destination":name,"sha256":digest(target)})
         (staged/"inventory.json").write_text(json.dumps({"files":files},indent=2)+"\n",encoding="utf-8")
         staged.rename(directory)
     return directory/"inventory.json"
@@ -83,11 +87,12 @@ def main(argv=None):
     for arg in ("model","runtime","cuda","voice"):
         parser.add_argument("--"+arg,type=Path,required=True,
                             help="Directory holding the five pinned Kokoro voice files (kokoro-multi-lang-v1_0); required" if arg=="voice" else None)
+    parser.add_argument("--hearing",type=Path,help="Directory holding the pinned speech recognition files; optional")
     parser.add_argument("--notice",type=Path,action="append",required=True)
     parser.add_argument("--license-reviewed",action="store_true")
     args=parser.parse_args(argv)
     try:
-        result=prepare(args.model,args.runtime,args.cuda,args.notice,args.voice,args.license_reviewed)
+        result=prepare(args.model,args.runtime,args.cuda,args.notice,args.voice,args.license_reviewed,args.hearing)
     except (ValueError,OSError,EOFError,RuntimeError,BadZipFile) as exc:
         parser.exit(2,f"Refusing reference bundle: {exc}\n")
     print(result)
