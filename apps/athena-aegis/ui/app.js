@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -34,7 +34,7 @@ import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, spe
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote } from "./athena-memory.mjs";
+import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, promptBytes, saveEarlierSettings, statementDate } from "./earlier-chats.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
@@ -109,6 +109,8 @@ import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
+import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
+import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
@@ -547,6 +549,10 @@ function renderMessages(){
     if(m.source==="studio"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Studio · on this device";heading.append(tag);
+    }
+    if(m.source==="mail"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Your email";heading.append(tag);
     }
     if(m.source==="calendar"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -2376,7 +2382,7 @@ let lastTouch=Date.now();
 for(const kind of ["pointerdown","keydown","wheel"])addEventListener(kind,()=>{lastTouch=Date.now();},{capture:true,passive:true});
 const openDialogs=()=>[...document.querySelectorAll("dialog[open]")];
 const askedIn=chat=>chat.messages.filter(m=>m.role==="user").length;
-const LOOKING=/^(?:Looking that up…|One moment, I am reading your calendar\.)$/;
+const LOOKING=/^(?:Looking that up…|One moment, I am [^.]{1,40}\.)$/;
 const routineRunner=createRoutineRunner({
   now:()=>new Date(),wait:ms=>new Promise(done=>setTimeout(done,ms)),
   routines:()=>state.routines,
@@ -3387,13 +3393,13 @@ const book=createCalendarBook({storage:deviceStorage,now:()=>new Date(),id:()=>c
   changed(){calendar.render();clearTimeout(calendarSettle);calendarSettle=setTimeout(()=>{void syncReminderNotices();renderGreeting();},400);}});
 let calendarSettle=0;
 const calendar=createCalendarView($("calendar"),{book:()=>book,now:()=>new Date(),native:nativeAvailable,
-  answered(done){const waiting=calendarWaiting;calendarWaiting=null;if(waiting)finishCalendarReply(waiting,done??"I left your calendar as it was.");}});
+  answered(done){const waiting=calendarWaiting;calendarWaiting=null;if(waiting)finishLater(waiting,done??"I left your calendar as it was.");}});
 $("nav-calendar").addEventListener("click",()=>{closeMenu();calendar.open();});
 function agendaToday(now){
   const found=book.events(dayStart(now),dayStart(now,1)).filter(e=>e.allDay||e.end>now),shown=found.slice(0,4).map(e=>e.allDay?e.title:`${e.title} at ${clockWords(e.start)}`);
   return found.length?`On your calendar: ${shown.join("; ")}${found.length>4?`; and ${found.length-4} more`:""}.`:"";
 }
-function finishCalendarReply(message,reply){
+function finishLater(message,reply){
   message.content=reply;persistConversations();
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
   renderAll();scrollToLatest();
@@ -3404,10 +3410,10 @@ function handleCalendarRequest(request,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
-  void calendarReply(request,message).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishCalendarReply(message,reply);});
+  void calendarReply(request,message).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
 async function calendarReply(request,message){
-  const now=new Date(),wait=(change,say)=>{if(calendarWaiting)finishCalendarReply(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
+  const now=new Date(),wait=(change,say)=>{if(calendarWaiting)finishLater(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
   if(request.do==="open"){calendar.open();return "Your calendar is open.";}
   if(request.do==="add"){
     if(!request.title)return "What should I put on your calendar? Say it like “add dentist Friday at 3 pm to my calendar”.";
@@ -3432,6 +3438,50 @@ async function calendarReply(request,message){
   const event=found[0],fixed=fixedReason(event);if(fixed)return `${event.title} can't be changed here. ${fixed}`;
   if(request.do==="drop")return wait({kind:"drop",event},"Should I remove this? It stays until you press Remove it.");
   return wait({kind:"move",event,when:movedTo(event,request.when)},"Is this the new time? It changes when you press Save the change.");
+}
+// MAIL-1: her answers about email. A letter is a stranger's words, so none of
+// them join what the model reads in later turns, when it has its tools.
+const withoutLetters=messages=>messages.some(m=>m.source==="mail")?messages.map(m=>m.source==="mail"&&m.role==="assistant"?{...m,content:"(I answered this from the owner's email. The letters themselves are not kept here.)"}:m):messages;
+let mailWaiting=null;
+const mail=createMailView($("mail"),{now:()=>new Date(),native:nativeAvailable,call:mailCall,ask:askAside,wait:ms=>new Promise(done=>setTimeout(done,ms)),modelReady:()=>state.model.state==="ready",
+  secret:text=>holdsSecret(text)||looksSecret(text),ownerName:()=>ownerNameFromNotes(state.memory)??"",
+  answered(done){const waiting=mailWaiting;mailWaiting=null;if(waiting)finishLater(waiting,done??"I did not send it.");}});
+$("nav-mail").addEventListener("click",()=>{closeMenu();void mail.open();});
+function handleMailRequest(request,content,t,options={}){
+  const message={role:"assistant",content:"One moment, I am looking at your email.",mode:"athena",ts:new Date(),source:"mail"};
+  state.aegisBlock=0;t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  void mailReply(request,message).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishLater(message,reply);});
+}
+async function mailReply(request,message){
+  const now=new Date(),show=text=>{message.content=text;persistConversations();renderAll();};
+  if(!nativeAvailable())return "Email needs the installed Athena app.";
+  if(!mail.account){void mail.open();return "No email is linked yet. Pick your service and I will show you how.";}
+  const wait=text=>{if(mailWaiting)finishLater(mailWaiting,"I did not send it.");show(text);mailWaiting=message;return null;};
+  if(request.do==="open"){void mail.open();return "Your email is open.";}
+  if(request.do==="write"){wait(request.brief?"I am writing it. Nothing is sent until you press Send.":"Fill in the letter. Nothing is sent until you press Send.");try{await mail.write(request);}catch(error){mailWaiting=null;throw error;}return null;}
+  const asked=request.from?{from:request.from}:request.words?{words:request.words}:request.do==="sum"||request.do==="new"?{unread:true}:{};
+  const got=await mail.fetch(asked),who=request.from??request.words;
+  if(!got.heads.length)return who?`I found no letter ${request.from?"from":"about"} “${who}”.`:"You have no unread email.";
+  if(request.do==="reply"){wait("I am opening the answer. Nothing is sent until you press Send.");try{await mail.reply(got.heads[0],request.brief);}catch(error){mailWaiting=null;throw error;}return null;}
+  if(request.do==="read"){
+    const letter=await mail.letterOf(got.heads[0]),own=ownWords(letter.text),line=headLine(got.heads[0],now);
+    if(!own)return `${line}\n\nIt has no words in it.`;
+    if(own.length<=MAIL_LIMITS.quote)return `${line}\n\n${own.replace(/([\\`*_[\]<>#|~])/g,"\\$1").replace(/https?:\/\/\S+/gi,"(a link)").replace(/^/gm,"> ")}`;
+    show(`${line}\n\nShe is reading it.`.replace("She is","I am"));return `${line}\n\n${await mail.sumUp(letter,got.heads[0])}`;
+  }
+  if(request.do==="sum"){
+    const lines=[],heads=got.heads.slice(0,MAIL_LIMITS.sum),rest=got.heads.length-heads.length;
+    for(const [i,head] of heads.entries()){
+      show(`${lines.join("\n")}\n\nReading ${i+1} of ${heads.length}.`.trim());
+      lines.push(`- ${headLine(head,now)}: ${await mail.letterOf(head).then(letter=>mail.sumUp(letter,head)).catch(error=>`(not read: ${String(error?.message??error)})`)}`);
+    }
+    return `${lines.join("\n")}${rest?`\n\nThere ${rest===1?"is one more":`are ${got.more?"many":rest} more`} unread.`:""}`;
+  }
+  const list=got.heads.slice(0,8).map(head=>`- ${headLine(head,now)}`).join("\n"),n=got.heads.length;
+  return `${request.do==="new"?`You have ${got.unread===1?"one unread letter":`${got.unread} unread letters`}:`:request.do==="from"?`Yes, ${n===1&&!got.more?"one letter":`${n}${got.more?" or more":""} letters`}:`:`I found ${n===1?"one letter":`${n}${got.more?" or more":""}`}:`}\n${list}${n>8?"\n\nOpen Email to see the rest.":""}`;
 }
 /** Something about to start, said in the chat while the owner is here. */
 function tellComing(){
@@ -3636,6 +3686,9 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(content,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
+  // Without a linked account she still writes one here in the chat.
+  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(content):null;
+  if(mailRequest&&(mail.account||!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
   const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){
     const mt=current();if(!mt)return;
@@ -3754,7 +3807,7 @@ async function sendMessage(options={}){
   // An edit-send (replaceTail) builds its context from the kept prefix
   // only: the old pair is still in the transcript, but it is not part
   // of this ask, and a recap covering it no longer applies.
-  const baseMessages=options.replaceTail?t.messages.slice(0,options.replaceTail.index):t.messages;
+  const baseMessages=withoutLetters(options.replaceTail?t.messages.slice(0,options.replaceTail.index):t.messages);
   const recap=validRecap(baseMessages,t.recap);
   // PHOTO-SEE-1: asking again brings back the photo that question had.
   const photo=task?null:t.photo??(options.restoreOnFailure??t.messages.slice(options.replaceTail?.index??t.messages.length)).find(m=>m.photo)?.photo;
@@ -3992,12 +4045,12 @@ async function sendMessage(options={}){
 // quietly while the owner reads; a new message cancels it.
 function refreshRecap(t){
   if(state.recapping||jobThinking||state.busy||!nativeAvailable()||state.model.state!=="ready")return;
-  const omitted=prepareRecentMessages(t.messages,"",{reserveTokens:RECAP_RESERVE_TOKENS,contextTokens:state.model.context_tokens}).omittedMessages;
-  const plan=recapPlan(t.messages,t.recap,omitted);
+  const omitted=prepareRecentMessages(withoutLetters(t.messages),"",{reserveTokens:RECAP_RESERVE_TOKENS,contextTokens:state.model.context_tokens}).omittedMessages;
+  const plan=recapPlan(withoutLetters(t.messages),t.recap,omitted);
   if(!plan)return;
   state.recapping=(async()=>{
     try{
-      const next=applyRecap(t.messages,plan,await recapConversation(plan.previous,plan.messages));
+      const next=applyRecap(withoutLetters(t.messages),plan,await recapConversation(plan.previous,plan.messages));
       if(next) t.recap=next;
     }catch{
       // Cancelled, refused or failed: the chat keeps working on its
@@ -4189,7 +4242,7 @@ function closedToChild(content){
   if(parsePackRequest(content,knownPacks))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
     ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
-    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
+    ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||!!parseCalendarRequest(content,new Date())||!!parseMailRequest(content)||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
 }
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
@@ -4502,7 +4555,7 @@ syncReminderNotices();
 setInterval(deliverDueReminders,15000);
 setInterval(()=>void routineRunner.tick(),5000);
 // Linked calendars are read when she opens and every half hour after that.
-if(!childHere){void book.open().catch(()=>{});setInterval(()=>{tellComing();calendar.tick();},20000);setInterval(()=>{if(book.links.length)void book.refresh().catch(()=>{});},30*60000);}
+if(!childHere){void mail.load().catch(()=>{});void book.open().catch(()=>{});setInterval(()=>{tellComing();calendar.tick();},20000);setInterval(()=>{if(book.links.length)void book.refresh().catch(()=>{});},30*60000);}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)deliverDueReminders();});
 // APP-AUTOLOAD-1: the installed app exists to run its bundled model, so
 // it loads Qwen as soon as it opens instead of waiting for a click on

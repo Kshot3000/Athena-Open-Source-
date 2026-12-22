@@ -70,6 +70,7 @@ const part = (words, label, ask) => ({ test: new RegExp(`^${FILL}(?:${words})${T
 const PARTS = [
   part("weather(?: forecast| report)?|forecast", "the weather", "What's the weather today?"),
   part("calendar|schedule|agenda|appointments?|meetings", "your calendar", "What's on my calendar today?"),
+  part("(?:new |unread )?e-?mails?|inbox", "your new email", "Do I have any new email?"),
   part("reminders", "your reminders", "What are my reminders?"),
   part("(?:top |latest |morning |evening )?(?:news|headlines|top stories)", "the news", "What's in the news?"),
   part("world news|world events", "world events", "What's going on in the world today?"),

@@ -28,6 +28,7 @@ The translations were made by an AI. No native speaker has read them yet; correc
 
 - `ui/lang/<code>.mjs` maps each English text to its translation. `{}` is a gap for a name or number.
 - `ui/language.mjs` translates texts as they appear on the page, before they are drawn. A text it does not know stays English, so a new screen works at once and can be translated later.
+- Words of the owner or of other people, such as an email or a calendar event, go in a node with `translate = false`.
 - To add a text, add the same English line to all five files. `tests/language.test.mjs` checks that the files match and that no gap is lost.
 - Code that redraws a text many times a second uses `setWords(node, words)`, so the page is not translated over and over.
 - The app sends the model a language code only. The sentence that tells her which language to use is written in `src-tauri/src/persona.rs`.

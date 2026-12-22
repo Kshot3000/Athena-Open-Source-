@@ -15,6 +15,7 @@ test("everyday ways to ask for a routine are read exactly", () => {
     "catch me up every morning": "ask | every day at 8:00 am | the weather, your calendar and the news",
     "run morning check every Friday at 4": "ask | every Friday at 4:00 pm | run morning check",
     "every day at 5 tell me the weather then play some music": "ask | every day at 5:00 pm | the weather and play some music",
+    "every weekday at 8 read me my email and my calendar": "ask | every weekday at 8:00 am | your new email and your calendar",
     "daily at noon tell me a joke": "ask | every day at 12:00 pm | a joke",
     "remind me every day at 8 to take my pills": "say | every day at 8:00 am | take my pills",
     "remind me to take my pills every day at 8am and 8pm": "say | every day at 8:00 am and 8:00 pm | take my pills",
