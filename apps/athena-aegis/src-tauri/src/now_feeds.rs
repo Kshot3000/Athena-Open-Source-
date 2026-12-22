@@ -167,7 +167,8 @@ fn output(text: String, at: SystemTime, stale: bool, note: String) -> FeedOutput
 
 /// What the owner reads. The page runner's own words are written for the model.
 fn plain(host: &str, error: &str) -> String {
-    if error.contains("HTTP 429") { format!("{host} is limiting requests. Try again in a minute.") }
+    if error == crate::went_online::OFFLINE { error.to_owned() }
+    else if error.contains("HTTP 429") { format!("{host} is limiting requests. Try again in a minute.") }
     else if error.contains("HTTP ") { format!("{host} refused this lookup.") }
     else { format!("{host} did not answer. Check the internet connection.") }
 }

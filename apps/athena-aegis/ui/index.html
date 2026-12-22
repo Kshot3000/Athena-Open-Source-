@@ -33,6 +33,7 @@
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./hands.css">
+<link rel="stylesheet" href="./privacy.css">
 <link rel="stylesheet" href="./olympus.css">
 </head>
 <body class="mode-athena">
@@ -187,6 +188,7 @@
       <button type="button" id="nav-diagnostics" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-readiness.svg)" aria-hidden="true"></span> System readiness</button>
       <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span> License</button>
       <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
+      <button type="button" id="nav-privacy" class="sidebar-link" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span> Privacy <small id="privacy-state"></small></button>
       <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
       <button type="button" id="nav-voice" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span> Voice <small id="voice-state">Off</small></button>
       <button type="button" id="mic-motion" class="sidebar-link" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mic motion</span></button>
@@ -602,6 +604,34 @@
   </footer>
 </dialog>
 
+<dialog id="privacy" class="pulse privacy" aria-labelledby="privacy-title" data-offline="false">
+  <header class="pulse-bar">
+    <h2 id="privacy-title" tabindex="-1" autofocus>Privacy</h2>
+    <p data-privacy="status" role="status"></p>
+    <button type="button" class="pulse-close" data-privacy="close" aria-label="Close privacy">×</button>
+  </header>
+  <div class="privacy-switch">
+    <svg class="privacy-shield" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l7.2 2.6v5.4c0 4.7-3 7.9-7.2 9.6-4.2-1.7-7.2-4.9-7.2-9.6V5.8Z"/><path class="privacy-lock" d="M9 11.5h6v4.3H9zM10.2 11.5V9.9a1.8 1.8 0 0 1 3.6 0v1.6"/></svg>
+    <div><strong id="privacy-offline-label">Stay offline</strong><p id="privacy-offline-state" data-privacy="state"></p></div>
+    <button type="button" role="switch" aria-checked="false" aria-labelledby="privacy-offline-label" aria-describedby="privacy-offline-state" data-privacy="offline"><i></i></button>
+  </div>
+  <div class="privacy-body">
+    <section aria-labelledby="privacy-kept-title">
+      <header><h3 id="privacy-kept-title" tabindex="-1" data-privacy="keptHeading">What she remembers</h3></header>
+      <p>All of it is stored on this device. Her thinking, hearing and speaking happen here too, so your chats, voice and files are not sent to anyone to be processed.</p>
+      <ul class="privacy-list privacy-kept" data-privacy="kept"></ul>
+      <p class="privacy-empty" data-privacy="empty"></p>
+      <div class="privacy-foot" data-privacy="everything"></div>
+    </section>
+    <section aria-labelledby="privacy-online-title">
+      <header><h3 id="privacy-online-title" tabindex="-1" data-privacy="onlineHeading">What went online</h3><span data-privacy="clear"></span></header>
+      <p>Every request Athena made, newest first, for 30 days. Open a line to read the exact address, including any words she searched for. Windows and Android make their own connections, which she cannot see or stop.</p>
+      <p data-privacy="none"></p>
+      <ul class="privacy-list privacy-online" data-privacy="online"></ul>
+      <div class="privacy-foot"><button type="button" data-privacy="more">Show more</button></div>
+    </section>
+  </div>
+</dialog>
 <dialog id="search-dialog" class="about-dialog search-dialog" aria-labelledby="search-title">
   <div class="dialog-head">
     <h2 id="search-title">Sessions</h2>
@@ -619,7 +649,7 @@
     <h2 id="memory-title">What Athena remembers</h2>
     <button type="button" id="memory-close" aria-label="Close memory">×</button>
   </div>
-  <p>Athena keeps only what you ask her to: start a message with <strong>remember that</strong>. Say <strong>forget that</strong> to remove a note, or use Forget below. Notes stay on this device, and on any device you connect below. They are refused if they look like a password, key or card number.</p>
+  <p>Athena keeps only the notes you ask her to: start a message with <strong>remember that</strong>. Say <strong>forget that</strong> to remove a note, or use Forget below. Notes stay on this device, and on any device you connect below. They are refused if they look like a password, key or card number.</p>
   <ul id="memory-list" class="memory-list" aria-label="Remembered notes"></ul>
   <p id="memory-empty">Nothing remembered yet.</p>
   <section id="memory-share" class="memory-share" aria-labelledby="memory-share-title">
@@ -656,6 +686,8 @@
   <p id="memory-keep-hint" class="memory-hint">Off: conversations are cleared when the app closes.</p>
   <p id="unsavable-chat-hint" class="memory-hint" role="status" hidden></p>
   <button type="button" id="unsavable-chat-memory-only" class="runtime-action" hidden>Keep in memory only</button>
+  <label class="memory-keep"><input type="checkbox" id="earlier-chats"> Use what I said in earlier chats when it helps</label>
+  <p id="earlier-chats-hint" class="memory-hint"></p>
   <div class="memory-actions"><button type="button" id="memory-forget-all" class="runtime-action">Forget all notes</button></div>
 </dialog>
 

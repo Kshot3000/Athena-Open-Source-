@@ -1,0 +1,106 @@
+/**
+ * PRIVACY-1: what Athena keeps, what went online, and the off switch.
+ *
+ * The list of requests is written by native code right before each one
+ * leaves (src-tauri/src/went_online.rs), so this page shows it and cannot
+ * add to it. The switch is held there too: it refuses every request, not
+ * only the ones this window knows about.
+ */
+
+/** What she keeps about the owner, by storage key. `open` is the menu button of its own screen. */
+export const KEPT = Object.freeze([
+  { id: "notes", label: "Things you asked her to remember", keys: ["athena.memory.v1"], one: "note", many: "notes", open: "nav-memory" },
+  { id: "chats", label: "Conversations", keys: ["athena.conversations.v1"], one: "conversation", many: "conversations", open: "find-conversations" },
+  { id: "reminders", label: "Reminders", keys: ["athena.reminders.v1"], one: "reminder", many: "reminders", open: "nav-memory" },
+  { id: "tasks", label: "Tasks you taught her", keys: ["athena.tasks.v1"], one: "task", many: "tasks" },
+  { id: "jobs", label: "Long jobs and their reports", keys: ["athena.jobs.v1"], one: "job", many: "jobs", open: "nav-jobs" },
+  { id: "studio", label: "Slides, documents and sheets she made", keys: ["athena.studio.works.v1"], one: "work", many: "works", open: "nav-studio" },
+  { id: "skills", label: "Skills you saved", keys: ["athena.custom-skills.v1"], one: "skill", many: "skills", open: "nav-skills" },
+  { id: "places", label: "Places you typed", keys: ["athena.now.place.v1", "athena.sky.place.v1"], one: "place", many: "places" },
+  { id: "chess", label: "Your chess game", keys: ["athena.chess.v1"], one: "game", many: "games", open: "nav-chess" },
+  { id: "visits", label: "When you last opened her", keys: ["athena.lastSeenAt", "athena.briefDay", "athena.followUpsDismissed.v1"], one: "date", many: "dates" },
+].map(Object.freeze));
+
+/** Choices about how she works. They say nothing about the owner and stay when memories are deleted. */
+export const SETTINGS = Object.freeze([
+  // Numbers and times of forgotten notes, never their words. Connected
+  // devices need them, or the other one would hand a deleted note back.
+  "athena.memory.forgotten.v1",
+  // Whether she may recall from chats, and the numbers of chats she may not
+  // bring up again. Never any words from them.
+  "athena.earlierChats.v1",
+  "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.reasoning.settings.v1",
+  "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v3",
+  "athena.music.scene.v1", "athena.obelisk-launcher.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
+]);
+
+const FORGETTING = "athena.forgetting";
+const read = (storage, key) => { try { return storage?.getItem(key) ?? null; } catch { return null; } };
+
+/** How many of one kind are stored on this device right now. */
+export function countKept(kind, storage) {
+  return kind.keys.reduce((total, key) => {
+    const raw = read(storage, key);
+    if (raw === null) return total;
+    let value; try { value = JSON.parse(raw); } catch { return total + 1; }
+    if (kind.id === "chess" || kind.id === "places" || value === null || typeof value !== "object") return total + 1;
+    const list = Array.isArray(value) ? value : Object.values(value).find(Array.isArray);
+    return total + (list ? list.length : 1);
+  }, 0);
+}
+
+function erase(storage) { for (const { keys } of KEPT) for (const key of keys) storage?.removeItem(key); }
+
+/** Erase every kept thing, and again when the window has reloaded: closing it can save once more. */
+export function beginForgetting(storage, session) { session.setItem(FORGETTING, "1"); erase(storage); }
+/** Run before anything is loaded from storage. */
+export function finishForgetting(storage, session) {
+  if (read(session, FORGETTING) === null) return false;
+  erase(storage); session.removeItem(FORGETTING);
+  return true;
+}
+
+// Who answers at each address, in words. An unknown one is a page she read.
+const SITES = Object.freeze({ __proto__: null,
+  "html.duckduckgo.com": ["DuckDuckGo", "Web search"], "www.google.com": ["Google", "Web search"], "news.google.com": ["Google News", "Headlines"],
+  "huggingface.co": ["Hugging Face", "Download of her brain, voice, hearing or eyes"], "github.com": ["GitHub", "Check for a newer Athena"],
+  "api.weather.gov": ["US National Weather Service", "Weather"], "api.open-meteo.com": ["Open-Meteo", "Weather"], "geocoding-api.open-meteo.com": ["Open-Meteo", "Finding a place"],
+  "site.api.espn.com": ["ESPN", "Scores"], "query1.finance.yahoo.com": ["Yahoo Finance", "Stock prices"], "api.coingecko.com": ["CoinGecko", "Crypto prices"], "api.coinbase.com": ["Coinbase", "Crypto prices"],
+  "tiles.maps.eox.at": ["EOX maps", "Satellite pictures"], "noaa-gfs-bdp-pds.s3.amazonaws.com": ["NOAA", "Wind on the globe"], "services.swpc.noaa.gov": ["NOAA", "Space weather"],
+  "earthquake.usgs.gov": ["US Geological Survey", "Earthquakes"], "eonet.gsfc.nasa.gov": ["NASA", "Natural events"], "www.gdacs.org": ["GDACS", "Disaster alerts"],
+  "api.adsb.lol": ["adsb.lol", "Aircraft"], "celestrak.org": ["CelesTrak", "Satellites"], "www.cisa.gov": ["CISA", "Security alerts"],
+  "news.un.org": ["UN News", "World news"], "feeds.bbci.co.uk": ["BBC News", "World news"], "www.aljazeera.com": ["Al Jazeera", "World news"], "en.wikipedia.org": ["Wikipedia", "Reading about a subject"],
+  "hn.algolia.com": ["Hacker News", "What people posted"], "lemmy.world": ["Lemmy", "What people posted"], "gamma-api.polymarket.com": ["Polymarket", "What people posted"],
+  "api.github.com": ["GitHub", "What people posted"], "api.stackexchange.com": ["Stack Exchange", "What people posted"], "itunes.apple.com": ["Apple Podcasts", "What people posted"], "api.dailymotion.com": ["Dailymotion", "What people posted"],
+});
+const WORDS = ["q", "query", "name", "search", "term", "titles", "srsearch", "gsrsearch", "intitle"];
+
+/** One line of the list: who, why, and any words of the owner's that went along. */
+export function describeVisit({ host, address, first, last, times }) {
+  const [site, why] = SITES[host] ?? [host.replace(/^www\./, ""), "A page she opened"];
+  let words = "";
+  try { const asked = new URL(address).searchParams; words = WORDS.map(key => asked.get(key)).find(Boolean) ?? ""; } catch { /* The address still shows. */ }
+  return { site, why, words: words.trim().slice(0, 200), address, first, last, times };
+}
+
+/** Check what native code reports before it is drawn. */
+export function admitOnline(raw) {
+  const visits = (Array.isArray(raw?.visits) ? raw.visits : []).filter(v => typeof v?.host === "string" && typeof v.address === "string" && Number.isFinite(v.first) && Number.isFinite(v.last) && v.times > 0);
+  return { offline: raw?.offline === true, visits, keepDays: Number(raw?.keep_days) || 30 };
+}
+
+/** "Go offline", "what went online?", "open privacy". Whole sentences only. */
+export function parsePrivacyRequest(content) {
+  const text = String(content).trim().toLowerCase().replace(/[’]/g, "'").replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you )+/, "").replace(/ please$/, "");
+  if (/^(?:go|stay|be|work)(?: completely| fully)? offline(?: now| for now| from now on)?$|^(?:turn|switch) on offline mode$|^(?:turn|switch) off (?:the|your) internet$|^disconnect from the internet$/.test(text)) return { action: "offline" };
+  if (/^(?:go|come|get)(?: back)? online(?: again| now)?$|^(?:turn|switch) off offline mode$|^(?:turn|switch) (?:the|your) internet back on$|^(?:turn|switch) on (?:the|your) internet$/.test(text)) return { action: "online" };
+  if (/^what (?:went|goes|did you send|have you sent) (?:online|over the internet|to the internet)$|^(?:what|which) (?:sites|websites|servers) (?:did you|have you) (?:contact|contacted|visit|visited)$|^(?:open|show)(?: me)?(?: my| the| your)? privacy(?: page| settings| view)?$|^\/privacy$/.test(text)) return { action: "open" };
+  return null;
+}
+
+export function onlineAnswer({ offline, visits, keepDays }) {
+  const sites = [...new Set(visits.map(v => describeVisit(v).site))], state = offline ? "I am offline now. " : "";
+  if (!sites.length) return `${state}Nothing went online in the last ${keepDays} days.`;
+  const shown = sites.slice(0, 5), more = sites.length - shown.length;
+  return `${state}In the last ${keepDays} days I contacted ${sites.length === 1 ? "one site" : `${sites.length} sites`}: ${shown.join(", ")}${more ? `, and ${more} more` : ""}. The Privacy page shows each address and what I asked for.`;
+}

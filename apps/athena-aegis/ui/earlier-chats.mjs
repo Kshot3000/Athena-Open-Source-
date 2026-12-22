@@ -1,0 +1,137 @@
+// ATHENA-MEANING-1: what the owner told her in earlier chats.
+//
+// Her notes hold what the owner asked her to keep. This finds the other
+// things they mentioned along the way, in chats that are still on this
+// device, when a question is about one of them. Pure logic, no DOM.
+//
+// - Only the owner's own statements about their life count: a sentence
+//   with "I", "my", "we" or "our", never a question or a request, and
+//   never anything from Aegis mode, a command or one of her answers.
+// - Every statement passes the Aegis input screen and the credential
+//   check, here and again natively (src-tauri/src/persona.rs).
+// - No words are stored again. The chats are the only copy, so turning
+//   off "Keep conversations" removes these too. When the owner says
+//   "forget ...", the chats that mention it are put aside by id and never
+//   looked at for this again.
+// - Found by meaning only. Without the sentence model this stays quiet.
+
+import { looksSecret } from "./athena-memory.mjs";
+import { deviceStorage } from "./device-storage.mjs";
+
+export const EARLIER_LIMITS = Object.freeze({
+  /** Higher than for notes: nobody asked her to keep these. */
+  near: 0.32,
+  /** Statements read from the chats, newest first. */
+  statements: 600,
+  /** Sent with one question. */
+  prompt: 3,
+  promptBytes: 420,
+  chars: 200,
+  /** Longer messages are usually pasted text, not the owner talking. */
+  messageChars: 1500,
+});
+/** Room for the sentence that introduces them in her prompt. */
+export const EARLIER_RESERVE_TOKENS = 70;
+
+const utf8 = new TextEncoder();
+const FIRST_PERSON = /(?:^|[^\p{L}])(?:i|i'm|i've|i'd|i'll|my|mine|we|we're|we've|we'll|our|ours)(?![\p{L}'])/iu;
+const REQUEST = /^(?:(?:hey|hi|hello|ok|okay|so|and|also|now|then|please|athena)[,:]?\s+)*(?:can|could|would|will|please|help|tell|show|write|make|give|find|explain|open|play|draw|list|search|look|check|read|fix|change|add|set|remind|remember|forget|stop|start|run|translate|summari[sz]e|compare|suggest|recommend|let's|what|what's|who|who's|when|where|which|why|how|is|are|am|do|does|did|should|i want you|i need you|i'd like you|i would like you)(?![\p{L}'])/iu;
+
+const flatten = text => String(text ?? "").replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim();
+
+/** One message as statements of at most 200 characters. Sentences that
+ *  follow each other stay together, so "My sister is Maya. She flies on
+ *  the 14th." is one memory and "she" keeps its meaning. */
+export function statementsIn(message) {
+  const raw = String(message ?? "");
+  if (raw.length > EARLIER_LIMITS.messageChars || raw.includes("```")) return [];
+  const out = [];
+  let open = "";
+  const close = () => { if (open.length >= 12 && FIRST_PERSON.test(open)) out.push(open); open = ""; };
+  for (const part of raw.split(/(?<=[.!?])\s+|\n+/)) {
+    const sentence = flatten(part);
+    if (!sentence) continue;
+    if (sentence.endsWith("?") || REQUEST.test(sentence) || sentence.length > EARLIER_LIMITS.chars) { close(); continue; }
+    if (open && open.length + 1 + sentence.length > EARLIER_LIMITS.chars) close();
+    open = open ? `${open} ${sentence}` : sentence;
+  }
+  close();
+  return out;
+}
+
+/** Every statement in the owner's chats, newest first, each text once. */
+export function earlierStatements(threads, screen = () => [], { aside = new Set() } = {}) {
+  const all = [];
+  for (const thread of threads) if (!aside.has(thread.id)) for (const message of thread.messages) {
+    if (message.role !== "user" || message.mode === "aegis") continue;
+    for (const text of statementsIn(message.content)) all.push({ text, ts: new Date(message.ts), threadId: thread.id, title: thread.title, message });
+  }
+  all.sort((a, b) => b.ts - a.ts);
+  const seen = new Set(), out = [];
+  for (const item of all) {
+    const key = item.text.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    if (looksSecret(item.text) || screen(item.text).length) continue;
+    out.push(item);
+    if (out.length === EARLIER_LIMITS.statements) break;
+  }
+  return out;
+}
+
+export const statementDate = ts => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(ts);
+
+/**
+ * The few statements that bear on this question, closest first.
+ * `score` comes from meaning.mjs; null means no model, so nothing.
+ * The open chat is left out (she can already see it), and so is
+ * anything her notes already say.
+ */
+export function pickEarlier(statements, score, { threadId, notes = [] } = {}) {
+  if (!score) return [];
+  const held = new Set(notes.map(n => flatten(n.text).toLowerCase().replace(/[.!]+$/, "")));
+  const ranked = statements
+    .filter(s => s.threadId !== threadId && !held.has(s.text.toLowerCase().replace(/[.!]+$/, "")))
+    .map(s => ({ ...s, near: score(s.text) }))
+    .filter(s => s.near >= EARLIER_LIMITS.near)
+    .sort((a, b) => b.near - a.near || b.ts - a.ts);
+  const picked = [];
+  let used = 0;
+  for (const s of ranked) {
+    const price = promptBytes(s);
+    if (picked.length === EARLIER_LIMITS.prompt) break;
+    if (used + price > EARLIER_LIMITS.promptBytes) continue;
+    picked.push(s);
+    used += price;
+  }
+  return picked;
+}
+
+/** What one statement costs in her prompt ("\n- 3 December 2026: text"). */
+export const promptBytes = s => utf8.encode(`\n- ${statementDate(s.ts)}: ${s.text}`).length;
+
+/** Ids of the chats where the owner said what she is now asked to forget. */
+export function chatsMentioning(threads, query) {
+  const q = flatten(query).toLowerCase().replace(/[.!?]+$/, "");
+  if (q.length < 3) return [];
+  return threads.filter(t => t.messages.some(m => m.role === "user"
+    && statementsIn(m.content).some(text => text.toLowerCase().includes(q)))).map(t => t.id);
+}
+
+const SETTINGS_KEY = "athena.earlierChats.v1";
+/** {on, aside}: whether she looks back at all, and the chats put aside.
+ *  Settings that cannot be read mean off: a chat she was told to forget
+ *  must not come back because a file was damaged. */
+export function loadEarlierSettings(storage = deviceStorage()) {
+  try {
+    const raw = storage.getItem(SETTINGS_KEY);
+    if (raw == null) return { on: true, aside: new Set() };
+    const data = JSON.parse(raw);
+    if (typeof data?.on !== "boolean" || !Array.isArray(data.aside)) return { on: false, aside: new Set() };
+    return { on: data.on, aside: new Set(data.aside.filter(id => typeof id === "string" && id.length <= 64)) };
+  } catch { return { on: false, aside: new Set() }; }
+}
+export function saveEarlierSettings({ on, aside }, storage = deviceStorage()) {
+  try { storage.setItem(SETTINGS_KEY, JSON.stringify({ on, aside: [...aside] })); return true; }
+  catch { return false; }
+}

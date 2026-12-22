@@ -18,6 +18,7 @@ function load() {
   catch { return []; }
 }
 let custom = load();
+dialog.addEventListener("athena-forgot", () => { custom = []; });
 let importVersion = 0, importing = false;
 const apply = byId("skill-apply"), saveButton = byId("skill-save"), cancelImport=byId("skill-cancel-import");
 function setImporting(value){

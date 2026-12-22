@@ -473,6 +473,18 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   includes them must also include the MIT license text and OpenAI's
   copyright notice.
 
+## all-MiniLM-L6-v2 and candle (recall by meaning, ATHENA-MEANING-1)
+
+- Model: all-MiniLM-L6-v2, by the sentence-transformers project
+  (https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+- License: Apache-2.0
+- Use: the exact files pinned in
+  `apps/athena-aegis/src-tauri/meaning/model.json`, unchanged. The files are
+  not in this repository. A package that includes them must also include the
+  Apache-2.0 license text.
+- Libraries: candle and tokenizers, by Hugging Face, compiled into the app.
+  candle is MIT or Apache-2.0; tokenizers is Apache-2.0.
+
 ## Memory sharing (MEMORY-SHARE-1)
 
 Rust libraries compiled into the app, unmodified:
