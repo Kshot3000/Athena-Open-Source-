@@ -1,12 +1,15 @@
 //! APP-PC-MODELS-1 (Kyle, 2026-12-08): the Windows PC app lets the owner
-//! choose which local Qwen brain Athena runs on:
+//! choose which local brain Athena runs on:
 //!
 //!   * Qwen3.5-4B    — bundled with the app, SHA-256 pinned by the release
 //!                     manifest (the default, and the only Android model).
+//!   * Muse Glimmer 1.5 30B — the recommended big brain (~16 GB, for a
+//!                     24 GB graphics card), downloaded or owner-supplied
+//!                     (GLIMMER-APP-1; docs/MODEL_POLICY.md, 2026-12-21).
 //!   * Qwen3.8-27B   — owner-supplied GGUF (~17 GB, not in the installer).
 //!   * Qwen4-35B-A3B — owner-supplied GGUF (~20 GB, not in the installer).
 //!
-//! The two larger editions are not bundled, so they carry no pinned hash:
+//! The larger editions are not bundled, so they carry no pinned hash:
 //! the app loads them only from a file the owner picked through the
 //! native file dialog (the renderer can never supply a path) or from the
 //! app's own models folder, and only after the file proves to be a GGUF.
@@ -37,9 +40,13 @@ pub struct PcModel {
     pub bundled: bool,
 }
 
+/// Its thinking works differently from Qwen's (lib.rs chat_request_body_for).
+pub const GLIMMER_ID: &str = "glimmer-30b";
+
 /// Index 0 is the default and the bundled model.
-pub const PC_MODELS: [PcModel; 3] = [
+pub const PC_MODELS: [PcModel; 4] = [
     PcModel { id: "qwen3.5-4b", display: super::WINDOWS_MODEL, file_name: "athena.gguf", bundled: true },
+    PcModel { id: GLIMMER_ID, display: "Muse Glimmer 1.5 30B", file_name: "Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf", bundled: false },
     PcModel { id: "qwen3.8-27b", display: "Qwen3.8-27B", file_name: "Qwen3.8-27B-UD-Q4_K_M.gguf", bundled: false },
     PcModel { id: "qwen4-35b-a3b", display: "Qwen4-35B-A3B", file_name: "Qwen4-35B-A3B-UD-Q4_K_M.gguf", bundled: false },
 ];
@@ -107,13 +114,14 @@ pub fn check_gguf(path: &Path) -> Result<(), String> {
 }
 
 /// Where an owner-file model is loaded from: the owner's picked file
-/// first, then `<models_dir>/<file_name>`, then a finished download
-/// (packs.rs). None when none of them exists.
+/// first, then `<models_dir>/<file_name>`, then a finished download,
+/// then a copy another app on this PC downloaded (packs.rs). None when none of them exists.
 pub fn owner_file(model: &PcModel, choice: &Choice, models_dir: &Path) -> Option<PathBuf> {
     if model.bundled { return None; }
     let picked = choice.files.get(model.id).map(PathBuf::from).filter(|p| p.is_file());
     picked.or_else(|| Some(models_dir.join(model.file_name)).filter(|p| p.is_file()))
         .or_else(|| super::packs::model_in(models_dir, model.id))
+        .or_else(|| super::packs::from_other_app(model.id))
 }
 
 #[derive(Serialize)]
@@ -165,13 +173,13 @@ mod tests {
     }
 
     #[test]
-    fn the_three_pc_models_are_the_ones_kyle_chose() {
+    fn the_pc_models_are_the_ones_kyle_chose() {
         let ids: Vec<_> = PC_MODELS.iter().map(|m| m.id).collect();
-        assert_eq!(ids, ["qwen3.5-4b", "qwen3.8-27b", "qwen4-35b-a3b"]);
+        assert_eq!(ids, ["qwen3.5-4b", "glimmer-30b", "qwen3.8-27b", "qwen4-35b-a3b"]);
         // Only the 4B ships in the installer; it is the default.
         assert!(PC_MODELS[0].bundled && PC_MODELS.iter().filter(|m| m.bundled).count() == 1);
-        assert_eq!(find("QWEN4-35B-A3B"), Some(2));
-        assert_eq!(find("glimmer-30b"), None);
+        assert_eq!(find("QWEN4-35B-A3B"), Some(3));
+        assert_eq!(find("unknown-30b"), None);
     }
 
     #[test]

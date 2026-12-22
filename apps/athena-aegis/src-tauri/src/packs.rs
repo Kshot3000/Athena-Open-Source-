@@ -132,6 +132,41 @@ pub fn model_in(models_dir: &Path, model: &str) -> Option<PathBuf> {
     pack.files.iter().all(done).then(|| models_dir.join(&pack.files[0].name))
 }
 
+fn large_pack(model: &str) -> Option<&'static Pack> {
+    packs().iter().find(|p| p.kind == "model" && !p.starter && !p.phone_only && p.model.as_deref() == Some(model))
+}
+
+/// Folders where other local-AI apps on this PC keep a model file:
+/// Hermes, LM Studio and the Hugging Face cache.
+fn other_apps(home: &Path, local: &Path, file: &PackFile) -> Vec<PathBuf> {
+    let parts: Vec<_> = file.url.split('/').collect();
+    let [_, _, _, owner, repo, _, revision, ..] = parts[..] else { return Vec::new() };
+    vec![
+        local.join("hermes/models"),
+        home.join(".lmstudio/models").join(owner).join(repo),
+        home.join(".cache/huggingface/hub").join(format!("models--{owner}--{repo}")).join("snapshots").join(revision),
+    ]
+}
+
+fn copy_in(home: &Path, local: &Path, pack: &Pack) -> Option<PathBuf> {
+    let first = pack.files.first()?;
+    other_apps(home, local, first).into_iter()
+        .find(|dir| pack.files.iter().all(|f| std::fs::metadata(dir.join(&f.name)).is_ok_and(|m| m.is_file() && m.len() == f.bytes)))
+        .map(|dir| dir.join(&first.name))
+}
+
+/// GLIMMER-APP-1: a large model another app already downloaded, so the
+/// owner need not fetch it twice. Only the exact name and size count, and
+/// the file is only ever read. The bundled brain is never taken from there.
+pub fn from_other_app(model: &str) -> Option<PathBuf> {
+    if cfg!(target_os = "android") { return None; }
+    let pack = large_pack(model)?;
+    let dir = |name: &str| std::env::var_os(name).map(PathBuf::from).filter(|p| p.is_absolute());
+    let home = dir("USERPROFILE").or_else(|| dir("HOME"))?;
+    let local = dir("LOCALAPPDATA").unwrap_or_else(|| home.join(".local/share"));
+    copy_in(&home, &local, pack)
+}
+
 /// The finished vision file for this model with its pinned hash, or None.
 #[cfg_attr(target_os = "android", allow(dead_code))]
 pub fn vision_file(app: &AppHandle, model: &str) -> Option<(PathBuf, &'static str)> {
@@ -167,7 +202,8 @@ pub struct PackView {
     pub model: Option<&'static str>,
     pub starter: bool,
     pub license: &'static str,
-    /// "installed" (came with the app), "ready", "partial" or "missing".
+    /// "installed" (came with the app), "ready", "found" (another app on
+    /// this PC has it), "partial" or "missing".
     pub state: &'static str,
     pub bytes_done: u64,
     pub bytes_total: u64,
@@ -181,11 +217,12 @@ fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, 
     let done = bytes_done(&root, pack);
     let state = if comes_with_app(app, pack) { "installed" }
         else if ready(&root, pack) { "ready" }
+        else if pack.kind == "model" && pack.model.as_deref().and_then(from_other_app).is_some() { "found" }
         else if done > 0 { "partial" } else { "missing" };
     Ok(PackView {
         id: &pack.id, kind: &pack.kind, title: &pack.title, model: pack.model.as_deref(),
         starter: pack.starter || pack.phone_only, license: &pack.license, state,
-        bytes_done: if state == "installed" { total } else { done }, bytes_total: total, active,
+        bytes_done: if state == "installed" || state == "found" { total } else { done }, bytes_total: total, active,
     })
 }
 
@@ -609,6 +646,23 @@ mod tests {
         let dir = Dir::new();
         let p = pack("http://127.0.0.1:1/x", b"abc", None);
         assert!(matches!(download(&reqwest::Client::new(), &dir.0, p, &CancellationToken::new(), |_| {}).await, Err(Stop::Network(_))));
+    }
+
+    #[test]
+    fn a_model_another_app_downloaded_is_used_where_it_is() {
+        let dir = Dir::new();
+        let p = pack("https://huggingface.co/o/r/resolve/c0/f.gguf", b"abc", None);
+        let name = &p.files[0].name;
+        let (home, local) = (dir.0.join("home"), dir.0.join("local"));
+        assert_eq!(copy_in(&home, &local, p), None);
+        for folder in [local.join("hermes/models"), home.join(".lmstudio/models/o/r"), home.join(".cache/huggingface/hub/models--o--r/snapshots/c0")] {
+            std::fs::create_dir_all(&folder).unwrap();
+            std::fs::write(folder.join(name), b"half").unwrap();
+            assert_eq!(copy_in(&home, &local, p), None, "another size is another file");
+            std::fs::write(folder.join(name), b"abc").unwrap();
+            assert_eq!(copy_in(&home, &local, p), Some(folder.join(name)));
+            std::fs::remove_file(folder.join(name)).unwrap();
+        }
     }
 
     #[test]
