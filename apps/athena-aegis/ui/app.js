@@ -110,7 +110,7 @@ const state = {
   model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
   loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
   progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],approval:null,agentCancelled:false,recapping:null,
-  aegisBlock:0,
+  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",activeTool:"",
   // APP-CHAT-EDIT-1: the owner's newest message being edited, or null.
   editing:null,
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
@@ -234,6 +234,7 @@ const mic=micMotion({
       hero.dataset.voiceDriven=String(on);
       body.style.setProperty("--athena-voice",String(level));
     }
+    olympus.micLabel(label,on);
     if(hearing!==(mode==="hearing")){ hearing=mode==="hearing"; syncPresence(); }
     if(note) info(note);
   }
@@ -251,7 +252,7 @@ $("mic-start").addEventListener("click",()=>{
   if(!$("mic-confirm").open)return;
   $("mic-confirm").close();
   if(state.busy||state.speaking||clipPlaying||document.hidden||reduceMotion.matches||
-    !document.hasFocus()||!heroVisible||document.documentElement.dataset.motion!=="running"){
+    !document.hasFocus()||!(heroVisible||olympus.isOpen)||document.documentElement.dataset.motion!=="running"){
     info("Return to Athena with motion enabled to use mic motion.");return;
   }
   void mic.start();
@@ -259,7 +260,9 @@ $("mic-start").addEventListener("click",()=>{
 window.addEventListener("pagehide",stopMic);
 reduceMotion.addEventListener("change",stopMic);
 new MutationObserver(()=>{
-  if(hero.dataset.live!=="true"||document.documentElement.dataset.motion!=="running")stopMic();
+  // The constellation shows the same reaction, so the microphone may stay on there.
+  const watched=hero.dataset.live==="true"||(olympus.isOpen&&!document.hidden&&document.hasFocus());
+  if(!watched||document.documentElement.dataset.motion!=="running")stopMic();
 }).observe(hero,{attributes:true,attributeFilter:["data-live"]});
 
 // APP-FACE-7 slice 3: the hero uses the LAUNCH asset (full
@@ -304,7 +307,9 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
-const info = message => { $("composer-hint").textContent = message; };
+// Notices also reach the constellation, which covers the composer hint.
+let syncOlympus=()=>{};
+const info = message => { $("composer-hint").textContent = message; syncOlympus(); };
 const nearLatest = () => el.workspace.scrollHeight-el.workspace.clientHeight-el.workspace.scrollTop<=32;
 function updateLatestControl(){
   el.jumpLatest.hidden=!el.messages.children.length||nearLatest();
@@ -578,12 +583,13 @@ function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
   if(event.kind==="reasoning"){state.progress.reasoning=true;return;}
   if(event.kind==="reset"){state.progress.draft="";}
-  else if(event.kind==="delta"){state.progress.draft+=event.text;}
+  else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();}
   if(state.progressFrame)return;
   // Coalesce token bursts into one paint per frame.
   state.progressFrame=requestAnimationFrame(()=>{
     state.progressFrame=0;
     if(!state.progress||current()!==thread)return;
+    syncOlympus();
     const followLatest=nearLatest();
     const text=document.getElementById("chat-progress-content");
     if(text&&state.progress.draft&&text.closest(".message-streaming")) fillStreamingDraft(text);
@@ -631,11 +637,11 @@ function renderSteps(steps,finished){
   return box;
 }
 function askApproval(step,preview=null){
-  return new Promise(resolve=>{state.approval={step,preview,resolve};renderMessages();scrollToLatest();});
+  return new Promise(resolve=>{state.approval={step,preview,resolve};renderMessages();scrollToLatest();syncOlympus();});
 }
 function resolveApproval(ok){
   const pending=state.approval;if(!pending)return;
-  state.approval=null;pending.resolve(ok);
+  state.approval=null;pending.resolve(ok);syncOlympus();
 }
 // The stage caption says what Athena is actually doing, then returns
 // to the truthful default (GUI_LABELS.stageCaption).
@@ -871,6 +877,7 @@ function renderComposer(){
   $("skill-open").disabled=state.busy;
   $("voice-in").disabled=state.busy;
   el.find.disabled=state.busy||!!state.pendingSend;
+  syncOlympus();
 }
 function renderPersona(){
   const p=portraits[state.mode];
@@ -1135,12 +1142,12 @@ function syncPresence(){
     visionLook:state.visionLook, aegisBlocked:!!state.aegisBlock,
     composing:document.activeElement===el.prompt&&!!el.prompt.value.trim(),
   });
-  if(!presenceChanged(presence,next))return;
+  if(!presenceChanged(presence,next)){syncOlympus();return;}
   presence=next;
   hero.dataset.presence=next.activity;
   hero.dataset.attentive=String(next.attentive);
   body.dataset.athenaPresence=next.activity;
-  olympus.sync();
+  syncOlympus();
 }
 // Kokoro unavailable or failed: the stream ends through the
 // machine's playback_error (speaking -> error, and error -> start
@@ -1151,6 +1158,7 @@ function failSpeechStream(reason){
   neuralPlayer?.stop();
   if(state.speechStream==="speaking") state.speechStream=speechStreamTransition(state.speechStream,"playback_error");
   state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
+  state.voiceError=reason;
   info(reason);
   renderSpeechStream();renderMessages();obelisk.refresh();
 }
@@ -1199,7 +1207,7 @@ function startSpeechStream(m){
   }
   const plan=speechChunkPlan({text:m.content,gatePassed:true,persona:"athena"});
   if(!plan.speakable){info(plan.reason);return false;}
-  state.neuralFailed=false;
+  state.neuralFailed=false;state.voiceError="";
   state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;
   state.speechStream=speechStreamTransition(state.speechStream,replay?"owner_replay":"start");
   renderSpeechStream();renderMessages();obelisk.refresh();
@@ -1243,6 +1251,8 @@ function toggleSpeak(m){
 // One signal drives lips, crown, filaments, halo and all six stars.
 // Clip playback and the live Kokoro queue never share a stale meter.
 let voiceLevelFrame=0, clipMeter=null;
+// The one loudness reading of whatever is really playing, 0 in silence.
+const playingSound=()=>state.speechStream==="speaking"&&neuralPlayer?neuralPlayer.sound():clipMeter?.();
 function clearVoiceLevel(){
   cancelAnimationFrame(voiceLevelFrame);
   voiceLevelFrame=0;
@@ -1639,7 +1649,7 @@ function rejectLocalCommand(plan,t,options){
   t.draft=el.prompt.value;
   if(plan.reason==="aegis"||plan.reason==="secret"){
     stopSpeech();
-    state.aegisBlock=Date.now();
+    state.aegisBlock=Date.now();state.aegisReason=plan.reply;
     if(state.voice.autoSpeak)playClip("aegisBlocked");
   }
   renderAll();
@@ -1895,7 +1905,7 @@ async function sendMessage(options={}){
   try{
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
-    state.agentCancelled=false;
+    state.agentCancelled=false;state.turnError="";
     const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny";
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
@@ -1932,7 +1942,9 @@ async function sendMessage(options={}){
           entry.state="declined";
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
+          state.activeTool=answer.tool_call.name;syncOlympus();
           outcome=await runAgentTool(agentInvoke,decision,approved,state.toolPermissions,question);
+          state.activeTool="";
           if(id!==state.requestSeq)return;
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
         }
@@ -1987,12 +1999,12 @@ async function sendMessage(options={}){
     const message=String(error);
     // Aegis delivers his own verdict, in his own cast voice, when
     // the user has voice on. The words stay laconic by design.
-    if(message.includes("Aegis blocked this message")){
+    if(message.includes("Aegis blocked this message")||/^(?:Error: )?Aegis (?:withheld|refused)/.test(message)){
       // APP-UI-OVERALL-2: the block also raises his card in the
       // Inspector (the still's blocked layout) until dismissed.
-      state.aegisBlock=Date.now();
+      state.aegisBlock=Date.now();state.aegisReason=message;
       if(state.voice.autoSpeak) playClip("aegisBlocked");
-    }
+    }else if(!state.agentCancelled) state.turnError=message;
     info(message+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
     if(/Qwen did not respond|not started|could not start/i.test(message)){
       state.model={...state.model,state:"error",description:message};
@@ -2000,7 +2012,7 @@ async function sendMessage(options={}){
   }finally{
     stopProgress();
     if(state.approval)resolveApproval(false);
-    setActivity("");
+    setActivity("");state.activeTool="";
     state.busy=false;syncHeroMotion();syncMotion();
     deliverDueReminders();
     const followLatest=nearLatest();
@@ -2211,8 +2223,34 @@ function openAppTarget(id){
 const answering=()=>state.busy||state.pendingSend;
 const olympus=createOlympus($("olympus"),{
   platform,closeMenu,toolIdFor:permissionIdFor,
+  // OLYMPUS-STATE-1: the real signals behind the core's state.
+  signals:()=>({
+    activity:presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
+    approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
+    step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
+    model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,
+  }),
+  soundLevel:()=>hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
+  decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
+  dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
+  dismissError:()=>{state.turnError="";state.voiceError="";syncOlympus();},
+  retryModel:()=>void startModel(),
+  openDiagnostics:()=>openAppTarget("nav-diagnostics"),
+  toggleMic:()=>micButton.click(),
+  // The bar at the bottom is the chat composer seen from here: one draft,
+  // one Ask, one Stop, and the same Aegis checks on every message.
+  composer:()=>({draft:el.prompt.value,locked:el.prompt.disabled,canAsk:!el.send.disabled&&!el.send.hidden,
+    stop:el.cancel.hidden?"":el.cancel.textContent,speaking:state.speechStream==="speaking",notice:$("composer-hint").textContent}),
+  ask:()=>submitPrompt(),
+  stop:()=>{if(!el.cancel.hidden)el.cancel.click();else if(state.speechStream==="speaking")interruptSpeech("barge_in");},
+  // Only text that already passed the Aegis output gate reaches a draft or a message.
+  answer:()=>{
+    if(state.progress)return{text:state.progress.threadId===state.selectedId?state.progress.draft||"":"",live:true};
+    const last=current()?.messages.at(-1);
+    return{text:last?.role==="assistant"?last.content:"",live:false,message:last};
+  },
+  listen:message=>toggleSpeak(message),
   permissions:()=>state.toolPermissions,
-  presence:()=>presence??{activity:"idle",label:"Idle"},
   playVerdict:()=>{if(state.voice.autoSpeak)playClip("aegisBlocked");},
   sources:()=>({
     files:obelisk.pickedFiles,folders:state.shared,threads:state.threads,permissions:state.toolPermissions,
@@ -2234,6 +2272,7 @@ const olympus=createOlympus($("olympus"),{
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
+syncOlympus=()=>olympus.sync();
 $("nav-constellation").addEventListener("click",event=>olympus.open(event.currentTarget));
 const library=$("tool-library-dialog");
 const readyList=$("tool-library-ready");

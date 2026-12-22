@@ -47,7 +47,7 @@ test("loading queue sends once and never sends a different draft or session",()=
     let active=thread;
     const state={busy:false,model:{state:"starting"},pendingSend:{thread,draft:"first"}};
     const el={send:{},cancel:{},prompt:{value:"first"},clear:{},find:{}};
-    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},document:{hidden:false},parseReminderCommand,parseMemoryCommand,sendComposerMessage:()=>sent.push(el.prompt.value)},
+    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},document:{hidden:false},parseReminderCommand,parseMemoryCommand,sendComposerMessage:()=>sent.push(el.prompt.value)},
       section("const modelLoading=","function renderPersona(")+
       section("function flushPendingSend(","async function refreshStatus(")+
       section("function matchOwnerTool","async function sendMessage(")+
@@ -71,7 +71,7 @@ test("loading queue sends once and never sends a different draft or session",()=
 test("Ask matches Enter offline: local commands and edits reach the handler, ordinary chat waits for Qwen",()=>{
   const state={busy:false,model:{state:"error"},pendingSend:false,editing:null};
   const el={send:{},cancel:{},prompt:{value:""},clear:{},find:{}};
-  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},parseReminderCommand,parseMemoryCommand},
+  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},parseReminderCommand,parseMemoryCommand},
     section("const modelLoading=","function renderPersona(")+
     section("function matchOwnerTool","async function sendMessage(")+"return {renderComposer}");
   const ask=(model,draft,editing=null,busy=false)=>{

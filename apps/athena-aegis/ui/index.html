@@ -333,7 +333,7 @@
     </section>
     <section id="oly-stage" class="oly-stage" aria-label="Orbiting items. Use the arrow keys to move between orbs.">
       <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
-      <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas></div>
+      <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas><img src="./assets/olympus/aegis.svg" alt="" width="480" height="480"></div>
       <div id="oly-nodes" class="oly-nodes"></div>
       <div id="oly-empty" class="oly-empty" hidden></div>
     </section>
@@ -343,19 +343,38 @@
         <img src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536">
       </div>
       <h2>Athena</h2>
-      <p id="oly-presence">Idle</p>
+      <p id="oly-presence" role="status">Standing by</p>
+      <div id="oly-calm" class="oly-calm" hidden><p></p><div class="oly-actions"></div></div>
       <section id="oly-aegis" class="oly-aegis" role="alert" hidden>
         <img src="./assets/olympus/aegis.svg" alt="Aegis, a Spartan shield" width="120" height="120">
-        <h3>Aegis refused this</h3>
+        <h3></h3>
         <p id="oly-aegis-reason"></p>
-        <button id="oly-aegis-dismiss" type="button" class="oly-button">Dismiss</button>
+        <div id="oly-aegis-preview" class="oly-preview"></div>
+        <div class="oly-actions"></div>
       </section>
+      <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
       <section id="oly-card" class="oly-card" aria-label="Selected item" hidden></section>
     </aside>
     <section class="oly-list" aria-labelledby="oly-list-title">
       <h2 id="oly-list-title">Everything in view</h2>
       <p id="oly-withheld" class="oly-withheld" hidden></p>
       <ul id="oly-matches"></ul>
+    </section>
+    <section class="oly-console" aria-label="Ask Athena">
+      <article id="oly-answer" class="oly-answer" aria-label="Her answer" hidden>
+        <div id="oly-answer-text" class="message-content md" tabindex="0"></div>
+        <div class="oly-actions">
+          <button id="oly-answer-listen" type="button" class="oly-button">Listen</button>
+          <button id="oly-answer-close" type="button" class="oly-button">Hide answer</button>
+        </div>
+      </article>
+      <form id="oly-ask" class="oly-ask">
+        <label class="sr-only" for="oly-input">Ask Athena</label>
+        <textarea id="oly-input" rows="1" placeholder="Ask Athena" autocomplete="off"></textarea>
+        <button id="oly-mic" type="button" class="oly-button" aria-pressed="false">Mic motion</button>
+        <button id="oly-send" type="submit" class="oly-button oly-send">Ask</button>
+        <button id="oly-stop" type="button" class="oly-button oly-send" hidden>Stop</button>
+      </form>
     </section>
   </div>
   <p id="oly-status" class="oly-status" role="status"></p>

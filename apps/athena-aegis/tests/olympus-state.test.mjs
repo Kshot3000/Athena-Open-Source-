@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { CORE_LOOKS, CORE_STATES, OLYMPUS_STATE_CONTRACT, blendLook, olympusState } from "../ui/olympus-state.mjs";
+import { resolvePresence } from "../ui/athena-presence.mjs";
+
+const ready = { state: "ready" };
+const stateOf = signals => olympusState(signals).state;
+
+test("the contract is versioned and names the six core states", () => {
+  assert.equal(OLYMPUS_STATE_CONTRACT, 1);
+  assert.deepEqual([...CORE_STATES].sort(), ["aegis", "error", "listening", "speaking", "standby", "thinking"]);
+});
+
+test("nothing reported means standby, never a livelier state", () => {
+  for (const signals of [undefined, {}, { activity: "idle", model: ready }, { activity: "dancing", model: ready }, { activity: "constructor" }])
+    assert.equal(stateOf(signals), "standby");
+});
+
+test("each live state follows the app's one presence signal", () => {
+  const activity = signals => ({ activity: resolvePresence(signals).activity, model: ready });
+  assert.equal(stateOf(activity({ busy: true })), "thinking");
+  assert.equal(stateOf(activity({ speechStream: "speaking", busy: true })), "speaking");
+  assert.equal(stateOf(activity({ voiceIn: "hearing" })), "listening");
+  assert.equal(stateOf(activity({ voiceIn: "off" })), "standby");
+});
+
+test("Aegis shows only with a reason or a waiting approval, above everything else", () => {
+  assert.equal(stateOf({ activity: "blocked", model: ready }), "standby", "a block with no reason is not dressed up");
+  const refused = olympusState({ refusal: "Error: Aegis blocked this message (x)", approval: { label: "Read" }, activity: "speaking" });
+  assert.deepEqual([refused.state, refused.detail, refused.actions], ["aegis", "Aegis blocked this message (x)", ["dismiss-aegis"]]);
+  const waiting = olympusState({ approval: { label: "Read notes.md" }, activity: "thinking" });
+  assert.deepEqual([waiting.state, waiting.detail, waiting.actions], ["aegis", "Read notes.md", ["allow", "deny"]]);
+});
+
+test("every error says what failed and offers a next step", () => {
+  const cases = [{ model: { state: "error", description: "Qwen did not respond" }, turnError: "older" },
+    { model: { state: "error" } }, { model: ready, turnError: "Error: timed out" }, { model: ready, voiceError: "Kokoro is missing" }];
+  const shown = cases.map(olympusState);
+  assert.deepEqual(shown.map(item => item.detail), ["Qwen did not respond", "The app gave no reason.", "timed out", "Kokoro is missing"]);
+  for (const item of shown) { assert.equal(item.state, "error"); assert.ok(item.actions.length); }
+  assert.equal(stateOf({ ...cases[2], activity: "thinking" }), "thinking", "a new request replaces an old failure");
+});
+
+test("a model that is loading or not loaded is not called an error", () => {
+  assert.equal(olympusState({ model: { state: "starting" } }).label, "Waking up");
+  assert.deepEqual(olympusState({ model: { state: "disconnected" } }).actions, ["retry-model"]);
+  assert.equal(olympusState({ model: { state: "preview", description: "UI preview only." } }).detail, "UI preview only.");
+});
+
+test("looks ease between states and only sound states react to sound", () => {
+  const { standby, aegis } = CORE_LOOKS;
+  assert.deepEqual(blendLook(standby, aegis, 0), { ...standby });
+  assert.deepEqual(blendLook(standby, aegis, 1), { ...aegis });
+  assert.equal(blendLook(standby, aegis, .5).ward, .5);
+  for (const quiet of ["standby", "thinking", "error"]) assert.equal(CORE_LOOKS[quiet].voice, 0, quiet);
+});
