@@ -41,8 +41,8 @@ listed on the Privacy page and deleted from there or from the lesson itself.
 - The words come from the model on this device and can be wrong. Every lesson
   says so. The second reading catches a wrong key, not a wrong lesson.
 - A lesson from a document needs that document until every step is written.
-- On a PC without a graphics card a step takes a minute or more to write. She
-  writes ahead while you read.
+- On a PC without a graphics card a step and its question took about 45 seconds with
+  the bundled 4B model (four cores). She writes ahead while you read.
 
 Proof: `NODE_PATH=$(npm root -g) node tests/lessons-browser.mjs <folder>` in
 `apps/athena-aegis`.

@@ -56,9 +56,9 @@ const from = source => source ? `\n\nTeach only from this material, and add no f
 const OPTION_LINES = "A) an option\nB) an option\nC) an option";
 
 export const planPrompt = ({ brief, count, source = "" }) => `Plan a short lesson of ${count || DEFAULT_STEPS} steps for someone who asked: "teach me ${squeeze(brief).replace(/"/g, "'")}".
-Each step teaches one idea and builds on the step before. Start from what a beginner knows.
+The learner is a beginner. Step 1 says what the subject is, in everyday words. Each later step teaches one new idea and builds on the step before.
 Reply with only the plan, in exactly this layout:
-Title: the lesson's title, under 7 words
+Title: the plain name of the subject, under 7 words
 1. step heading, under 7 words | the one idea it teaches, under 18 words
 2. step heading, under 7 words | the one idea it teaches, under 18 words
 ${source ? "" : HONEST}${from(source)}`;
@@ -70,7 +70,7 @@ const words = step => step.text.join("\n\n");
 
 export const stepPrompt = (lesson, index, { source = "" } = {}) => `${place(lesson, index)}
 Teach step ${index + 1} now, ${quote(lesson.steps[index].heading)}. Its one idea: ${lesson.steps[index].covers || lesson.steps[index].heading}.
-Write two short paragraphs in plain, warm words, speaking to the learner as "you". Explain any new word the first time you use it. Then write one line that starts with "Example:" and gives one concrete example. Under 150 words in all. No headings, no lists, no question at the end. ${source ? "" : HONEST}${from(source)}`;
+Write two short paragraphs the way a friendly teacher explains something to a beginner: full sentences, everyday words, and why it works that way. Explain any new word the first time you use it. Then write one line that starts with "Example:" and gives one concrete example. Under 150 words in all. No headings, no lists, no question at the end. ${source ? "" : HONEST}${from(source)}`;
 
 export const againPrompt = (lesson, index) => `${place(lesson, index)}
 The learner did not follow step ${index + 1}, ${quote(lesson.steps[index].heading)}, which said:
@@ -123,7 +123,7 @@ export const newStep = ({ heading = "", covers = "" } = {}) => ({ heading, cover
 export function readText(text) {
   const out = [];
   for (const line of lines(text)) {
-    if (/^#{1,6}\s|^[-*_]{3,}$/.test(line)) continue;
+    if (/^#{1,6}\s|^[-*_]{3,}$|^[*_]*note[*_]*:/i.test(line)) continue; // A note is to the app, not the learner.
     const words = plain(line.replace(/^(?:[-*•]|\d{1,2}[.)])\s+/, ""));
     if (/[\p{L}]/u.test(words)) out.push(words);
   }
@@ -142,8 +142,8 @@ export function readQuestion(text) {
   const key = /^[*_\s]*answer[*_]*\s*:[*_\s]*\(?([A-C])\b/im.exec(String(text ?? ""))?.[1];
   if (!question || !key || options.length !== 3 || new Set(options.map(o => o.toLowerCase())).size !== 3) return null;
   // The options are shown in a new order each time, so a "why" may not name a letter.
-  const why = clip(labelled(text, "Why"), LIMITS.why);
-  return { question, options, answer: "ABC".indexOf(key), why: /\b(?:[Oo]ption|[Aa]nswer|[Cc]hoice)s? \(?[A-C]\b|^\(?[A-C]\)? (?:is|was|because)\b/.test(why) ? "" : why };
+  const why = clip(labelled(text, "Why").replace(/^the (?:provided |given )?(?:text|lesson|passage|step) (?:\w+ly )?(?:states|says|explains|mentions|notes) that /i, "").replace(/^\p{Ll}/u, c => c.toUpperCase()), LIMITS.why);
+  return { question: question.replace(/,? (?:according to|based on|in) the (?:text|lesson|passage)(?=\?$)/i, ""), options, answer: "ABC".indexOf(key), why: /\b(?:[Oo]ption|[Aa]nswer|[Cc]hoice)s? \(?[A-C]\b|^\(?[A-C]\)? (?:is|was|because)\b/.test(why) ? "" : why };
 }
 /** The option the second reading picked: an index into `check.options`, or -1. */
 export function readLetter(text, order) {

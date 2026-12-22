@@ -31,10 +31,13 @@ test("a plan, an explanation and a question are read, or refused", () => {
   assert.equal(readPlan("Here is your lesson."), null);
   assert.equal(readPlan("Title: One\n1. Only step | x"), null);
   assert.deepEqual(readText("## Heading\nGravity pulls on **everything**, even light.\n\nExample: a ball falls."), ["Gravity pulls on everything, even light.", "Example: a ball falls."]);
+  assert.deepEqual(readText("Massive stars fall in when their fuel runs out.\nNote: I cannot verify limits."), ["Massive stars fall in when their fuel runs out."]);
   assert.equal(readText("Sure!"), null);
   assert.ok(readText("word ".repeat(2000)).join("").length <= LIMITS.text);
   const text = "Question: What bends light?\nA) Gravity\nB) Sound\n**C)** Paint\nAnswer: A\nWhy: Gravity bends it.";
   assert.deepEqual(readQuestion(text), { ...CHECK, why: "Gravity bends it." });
+  const wordy = readQuestion(text.replace("light?", "light according to the lesson?").replace("Gravity bends it.", "The text explicitly states that gravity bends it."));
+  assert.deepEqual([wordy.question, wordy.why], [CHECK.question, "Gravity bends it."]);
   assert.equal(readQuestion(text.replace("Answer: A", "")), null, "no key");
   assert.equal(readQuestion(text.replace("Sound", "gravity")), null, "two options the same");
   assert.equal(readQuestion(text.replace("**C)** Paint\n", "")), null, "an option missing");
