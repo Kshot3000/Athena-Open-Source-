@@ -5,6 +5,8 @@
 import { deviceStorage } from "./device-storage.mjs";
 import { LYRE_NAME, clock, createPlayer, musicAnswer, songName } from "./music-source.mjs";
 import { SCENES, sceneById } from "./music-scenes.mjs";
+import { createViewPace } from "./pace.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 const SCENE_KEY = "athena.music.scene.v1", TURN = 28000, REST = 4200;
 
@@ -20,20 +22,21 @@ export function createMusic(root, host) {
   const keep = id => { try { if (id) deviceStorage().setItem(SCENE_KEY, id); else deviceStorage().removeItem(SCENE_KEY); } catch { /* It lasts until the app closes. */ } };
 
   function openEngine() {
-    return pending ??= import("./vendor/butterchurn/butterchurn.min.js").then(({ default: library }) => {
+    return pending ??= Promise.all([import("./vendor/butterchurn/butterchurn.min.js"), takeBack(ui.canvas)]).then(([{ default: library }]) => {
       engine = library.createVisualizer(player.context, ui.canvas, { width: 800, height: 600, pixelRatio: 1, textureRatio: 1, meshWidth: host.phone ? 32 : 48, meshHeight: host.phone ? 24 : 36 });
       engine.connectAudio(player.tap); engine.loadPreset(scene.preset, 0); fit(); turned = performance.now(); drawn = false;
     }).catch(() => { root.dataset.scene = "off"; ui.status.textContent = "This device cannot draw the visuals. The music still plays."; });
   }
   function fit() {
-    if (!engine) return; const ratio = Math.min(devicePixelRatio || 1, host.phone ? 1 : 1.5), w = Math.round(ui.canvas.clientWidth * ratio), h = Math.round(ui.canvas.clientHeight * ratio);
+    if (!engine) return; const ratio = pace.sharpness * Math.min(devicePixelRatio || 1, host.phone ? 1 : 1.5), w = Math.round(ui.canvas.clientWidth * ratio), h = Math.round(ui.canvas.clientHeight * ratio);
     if (!w || !h || ui.canvas.width === w && ui.canvas.height === h) return; ui.canvas.width = w; ui.canvas.height = h; engine.setRendererSize(w, h); drawn = false;
   }
   function use(next) { scene = next; turned = performance.now(); engine?.loadPreset(scene.preset, host.motion() ? 2.6 : 0); drawn = false; render(); }
+  const pace = createViewPace(() => fit());
   function loop(now) {
     frame = requestAnimationFrame(loop); player.duck(host.voiceLevel() > 0.02);
     if (Math.floor(player.time) !== shown) renderTime();
-    if (!engine) return; const moving = host.motion() && player.playing;
+    if (!engine || !pace.due(now)) return; const moving = host.motion() && player.playing;
     if (moving && auto && now - turned > TURN) use(SCENES[(SCENES.indexOf(scene) + 1) % SCENES.length]);
     if (moving || !drawn) { engine.render(); drawn = true; }
   }
@@ -61,7 +64,7 @@ export function createMusic(root, host) {
   }
   const lyre = () => void start(() => player.lyre());
   function open(request = { play: false }) {
-    if (!root.open) root.showModal(); cancelAnimationFrame(frame); frame = requestAnimationFrame(loop); render(); stir();
+    if (!root.open) root.showModal(); cancelAnimationFrame(frame); frame = requestAnimationFrame(loop); render(); stir(); if (player.song) void openEngine();
     if (request.play) lyre(); return musicAnswer(request);
   }
   function close() { if (root.open) root.close(); }
@@ -81,6 +84,7 @@ export function createMusic(root, host) {
   root.addEventListener("keydown", e => { if (e.key === " " && !/^(?:BUTTON|INPUT)$/.test(e.target.tagName)) { player.toggle(); e.preventDefault(); } });
   root.addEventListener("dragover", e => { e.preventDefault(); }); root.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer?.files.length) choose(e.dataTransfer.files); });
   root.addEventListener("close", () => { cancelAnimationFrame(frame); clearTimeout(rest); player.stop(); ui.status.textContent = ""; });
+  restWhenClosed(root, ui.canvas, () => { if (!engine) return false; engine.disconnectAudio(player.tap); engine = pending = null; return true; });
   new ResizeObserver(fit).observe(ui.canvas); render();
   return Object.freeze({ open, close, choose, use: id => use(sceneById(id)), player, get isOpen() { return root.open; }, get scene() { return scene; }, get engine() { return engine; } });
 }

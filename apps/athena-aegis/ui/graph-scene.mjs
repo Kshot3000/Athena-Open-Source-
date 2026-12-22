@@ -4,6 +4,7 @@
  * reports where the owner has moved the view. It works nothing out.
  */
 import { leaps, mend, number, ticks } from "./graph-source.mjs";
+import { createViewPace } from "./pace.mjs";
 
 /** Told apart by eye, by common colour blindness, and by their dashes. */
 export const INKS = Object.freeze(["#18a8b8", "#c9902c", "#d45f8a", "#4a78e0"]);
@@ -81,8 +82,9 @@ export function createPlane(canvas, { onView, phone }) {
   }
   function dot(x, y, r, ink) { if (y < -20 || y > height + 20) return; pen.fillStyle = "#071a2c"; pen.beginPath(); pen.arc(x, y, r + 2, 0, 7); pen.fill(); pen.fillStyle = ink; pen.beginPath(); pen.arc(x, y, r, 0, 7); pen.fill(); }
 
+  const pace = createViewPace();
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); const gone = Math.min(0.5, (now - last) / 1000 || 0.016); last = now;
+    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.5, (now - last) / 1000 || 0.016); last = now;
     if (drawn < 1) { drawn = motion() ? Math.min(1, drawn + gone / 1.1) : 1; dirty = true; } const level = voice(); if (level > 0.02) dirty = true;
     if (!dirty) return; dirty = level > 0.02; draw(level);
   }
@@ -201,13 +203,14 @@ export async function createSurface(canvas, { labels, phone }) {
     rim.intensity = 1.6 + voice() * 5; renderer.render(scene, camera); placeTags();
     if (picked && pin.visible) { const p = screen(pin.position.x, pin.position.y * lift.value, pin.position.z); readings({ at: p, x: picked.x, y: picked.y, z: graph.f(picked.x, picked.y, values), width: w }); } else readings(null);
   }
+  const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); if (!graph) return; const gone = Math.min(0.5, (now - last) / 1000 || 0.016); last = now; const moving = motion();
+    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; if (!graph) return; const gone = Math.min(0.5, (now - last) / 1000 || 0.016); last = now; const moving = motion();
     if (grown < 1) { grown = moving ? Math.min(1, grown + gone / 1.2) : 1; dirty = true; }
     if (moving && !picked) { idle += gone; const drift = Math.min(1, Math.max(0, idle - 1)) * 0.12; if (drift) { yaw += drift * Math.min(0.05, gone); dirty = true; } }
     if (stale) { build(true); dirty = true; } if (!dirty) return; dirty = false; draw();
   }
-  function resize() { const { clientWidth: w, clientHeight: h } = canvas; if (!w || !h) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true; }
+  function resize() { const { clientWidth: w, clientHeight: h } = canvas; if (!w || !h) return; renderer.setPixelRatio(pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true; }
   /** The nearest point of the sheet under a tap. */
   function touch(at) {
     picked = null; if (at && graph) { let best = null; const met = new Set(faces.subarray(0, used)); for (const k of met) { if (Math.abs(spots[k * 3 + 1]) > 2.29) continue; const p = screen(spots[k * 3], spots[k * 3 + 1], spots[k * 3 + 2]), depth = v.z, d = Math.hypot(p.x - at.x, p.y - at.y); if (d < 9 && (!best || depth < best.depth - 0.002 || Math.abs(depth - best.depth) <= 0.002 && d < best.d)) best = { k, depth, d }; } if (best) picked = { x: slid[best.k * 2], y: slid[best.k * 2 + 1] }; }
