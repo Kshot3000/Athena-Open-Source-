@@ -405,6 +405,15 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
     POSSIBILITY OF SUCH DAMAGE.
 
+## PptxGenJS, docx, write-excel-file, JSZip and fflate
+
+- Projects: https://github.com/gitbrent/PptxGenJS (4.0.1), https://github.com/dolanmiu/docx (9.19.0),
+  https://gitlab.com/catamphetamine/write-excel-file (4.1.23), https://github.com/Stuk/jszip (3.10.2),
+  https://github.com/101arrowz/fflate (0.8.4)
+- License: MIT (JSZip is used under its MIT option)
+- Use: `apps/athena-aegis/ui/vendor/studio/` writes the PowerPoint, Word and Excel files the Studio saves.
+  The full license texts are in `apps/athena-aegis/ui/vendor/studio/LICENSE`.
+
 ## js-chess-engine
 
 - Project: https://github.com/josefjadrny/js-chess-engine (2.4.6)

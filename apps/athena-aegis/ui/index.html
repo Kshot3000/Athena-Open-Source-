@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="./jobs.css">
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./diagram.css">
+<link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./olympus.css">
 </head>
@@ -165,6 +166,7 @@
       <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
+      <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
       <button type="button" id="nav-molecules" class="sidebar-link" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span> Molecules</button>
@@ -432,6 +434,36 @@
     <div class="pulse-tools" data-mol="looks" role="group" aria-label="How it is drawn"></div>
     <div class="pulse-tools"><button type="button" data-mol="browse" aria-pressed="false">Browse</button><button type="button" data-mol="tour">Talk me through it</button></div>
   </footer>
+</dialog>
+
+<dialog id="studio" class="pulse studio" aria-labelledby="studio-title">
+  <header class="pulse-bar">
+    <h2 id="studio-title" tabindex="-1">Studio</h2>
+    <form class="pulse-form" data-studio="form">
+      <label class="sr-only" for="studio-kind">What to make</label>
+      <select id="studio-kind" data-studio="kind"><option value="slides">Slides</option><option value="document">Document</option><option value="sheet">Spreadsheet</option></select>
+      <label class="sr-only" for="studio-ask">What it is about</label>
+      <input id="studio-ask" data-studio="ask" maxlength="900" autocomplete="off" enterkeyhint="go" placeholder="What is it about?">
+      <button type="submit" data-studio="make">Make</button>
+    </form>
+    <button type="button" data-studio="browse" aria-pressed="false">Your work</button>
+    <button type="button" class="pulse-close" data-studio="close" aria-label="Close Studio">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Your work">
+    <h3>Your work</h3>
+    <ul class="pulse-list" data-studio="list"></ul>
+    <p data-studio="none">What you make is kept here, on this device, until you delete it.</p>
+  </section>
+  <p class="studio-status"><span data-studio="status" role="status" aria-live="polite"></span><button type="button" data-studio="stop" hidden>Stop</button></p>
+  <section class="studio-welcome" data-studio="welcome">
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <h3>What shall we make?</h3>
+    <p>Tell me what it is about. I plan it, write it piece by piece, and you can change any word before you save it.</p>
+    <div class="pulse-actions"><button type="button" data-example="how the seasons work, for ten-year-olds" data-kind="slides">Slides on how the seasons work</button><button type="button" data-example="a guide to getting a new puppy settled at home" data-kind="document">A guide to settling a new puppy</button><button type="button" data-example="a monthly household budget, planned and actual" data-kind="sheet">A monthly budget</button></div>
+  </section>
+  <section class="studio-stage" data-studio="stage" aria-label="What you are making" hidden></section>
+  <section class="pulse-panel pulse-info" data-studio="side" aria-label="Change it" hidden></section>
+  <footer class="pulse-foot" data-studio="foot" hidden><div class="pulse-tools" data-studio="tools"></div></footer>
 </dialog>
 
 <dialog id="music" class="pulse music" aria-labelledby="music-title">
