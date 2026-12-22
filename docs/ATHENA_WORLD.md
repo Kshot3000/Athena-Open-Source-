@@ -404,6 +404,25 @@ no engagement signal. PubMed's E-utilities were also
 probed for this slot and not used: its search returns only
 IDs, so an honest collect needs two requests, breaking the
 one-request-per-collect contract the other collectors keep.
+The twentieth live collector also exists
+(RESEARCH-COLLECT-DRYAD-1, `python -m athena research-collect
+dryad <query>`): Dryad datasets via the keyless search API,
+one request per collect; the API offers no server-side date
+window and no sort parameter this collector can trust (sort
+probes were ignored live on 2026-12-21), so the window is
+re-checked client-side on each dataset's publicationDate
+and a collect briefs only in-window datasets among the
+returned relevance page; a dataset whose date is not a full
+date is skipped, because it cannot be windowed honestly;
+the item title is the dataset's title, the item text is its
+abstract with HTML markup stripped (honestly empty when a
+dataset carries none), the item URL is the DOI resolver
+link built from the dataset's identifier (a dataset with
+no DOI-shaped identifier is skipped, because it has no
+honest link), and engagement is the citation count the
+response itself returns. The response's authors field
+carries author emails and is deliberately never read,
+stored or briefed.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for

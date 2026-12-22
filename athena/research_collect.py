@@ -237,6 +237,20 @@ only — cannot be windowed honestly), and the World Bank
 WDS API (one term matched 175,008 documents and a
 date-sorted page held zero in-window items).
 
+RESEARCH-COLLECT-DRYAD-1 adds the twentieth: Dryad dataset
+search, at the end of this module under the same contract,
+with the differences stated plainly in its section note —
+Dryad offers no server-side date window and no sort
+parameter this collector can trust (sort probes were
+ignored live, 2026-12-21), so that collector windows
+client-side on each dataset's ``publicationDate`` (the
+Polymarket / Hugging Face precedent; the brief re-checks
+the window anyway), the item URL is the DOI resolver link
+built from the dataset's identifier, engagement is the
+``metrics.citations`` count the response itself returns,
+and the response's ``authors`` field — which carries
+author emails — is never read, stored or briefed.
+
 RESEARCH-COLLECT-ALL-1 adds no new source: ``collect_all``
 at the end of this module runs every collector above for one
 query and returns the combined items plus the names of any
@@ -337,6 +351,10 @@ __all__ = [
     "federalregister_search_url",
     "parse_federalregister_items",
     "collect_federalregister",
+    "DR_SOURCE",
+    "dryad_search_url",
+    "parse_dryad_items",
+    "collect_dryad",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -3238,10 +3256,167 @@ def collect_federalregister(query: str, days: int = 30,
             if start <= date.fromisoformat(item["date"]) <= reference]
 
 
+# --- RESEARCH-COLLECT-DRYAD-1: twentieth keyless collector ----
+#
+# Dryad dataset search (datadryad.org/api/v2/search) needs no
+# key, login or token. Same contract as the collectors above,
+# with the differences stated plainly:
+#
+# - the API offers no server-side date window and no sort
+#   parameter this collector can trust: sort / sortBy /
+#   orderBy probes were all ignored live 2026-12-21 (identical
+#   relevance order returned), so no window or sort rides in
+#   the URL and ``collect_dryad`` windows client-side on each
+#   dataset's ``publicationDate`` (the Polymarket / Hugging
+#   Face precedent; the brief re-checks the window anyway).
+#   A collect briefs only in-window datasets among the
+#   returned relevance page,
+# - the item date is the dataset's ``publicationDate``. A
+#   dataset whose date is not a full YYYY-MM-DD date is
+#   skipped: a partial date cannot be windowed honestly,
+# - the item title is the dataset's title; a dataset with
+#   no title is skipped,
+# - the item text is the dataset's abstract with HTML
+#   markup stripped, honestly empty when a dataset carries
+#   none,
+# - the item URL is the DOI resolver link built from the
+#   dataset's ``identifier`` (``doi:10.…``); a dataset with
+#   no DOI-shaped identifier is skipped, because it has no
+#   honest link (a returned DOI was verified live to resolve
+#   on 2026-12-21),
+# - engagement is the ``metrics.citations`` count the
+#   response itself returns; an invalid or negative count
+#   is honestly 0,
+# - the response's ``authors`` field carries author emails
+#   and is deliberately never read, stored or briefed — no
+#   personal information rides into a brief,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+DR_SOURCE = "Dryad"
+_DRYAD_SEARCH = "https://datadryad.org/api/v2/search"
+_DRYAD_LIMIT_MAX = 100
+
+
+def dryad_search_url(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50) -> str:
+    """The Dryad dataset-search URL for ``query``. Dryad
+    offers no server-side date window or sort this collector
+    can trust, so the URL carries only the plain query and
+    the page size; ``collect_dryad`` windows client-side on
+    each dataset's ``publicationDate``. ``days`` and
+    ``reference`` are validated here so a bad window fails
+    before any fetch, exactly as in the other collectors.
+    ``limit`` is a page size this collector actually serves
+    (1..100; ``per_page=100`` was served live 2026-12-21)."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _DRYAD_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_DRYAD_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "per_page": str(limit),
+    })
+    return f"{_DRYAD_SEARCH}?{params}"
+
+
+def parse_dryad_items(text: str) -> list:
+    """Dryad dataset-search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. The ``authors`` field is never
+    read: it carries author emails."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Dryad response is not JSON: {e}") from None
+    embedded = data.get("_embedded") if isinstance(data, dict) else None
+    rows = embedded.get("stash:datasets") \
+        if isinstance(embedded, dict) else None
+    if not isinstance(rows, list):
+        raise ValueError(
+            "Dryad response holds no 'stash:datasets' list")
+    items = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        title = " ".join(str(row.get("title") or "").split())
+        if not title:
+            continue  # a dataset without a title is not a result
+        raw = row.get("publicationDate")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            try:
+                stamp = date.fromisoformat(raw.strip())
+            except ValueError:
+                stamp = None
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        identifier = str(row.get("identifier") or "").strip()
+        doi = identifier[4:] if identifier.startswith("doi:") else ""
+        if not doi.startswith("10.") or "/" not in doi:
+            continue  # no DOI-shaped identifier: no honest link
+        abstract = str(row.get("abstract") or "")
+        abstract = " ".join(html.unescape(
+            re.sub(r"<[^>]+>", " ", abstract)).split())
+        metrics = row.get("metrics")
+        citations = metrics.get("citations") \
+            if isinstance(metrics, dict) else None
+        if isinstance(citations, bool) \
+                or not isinstance(citations, (int, float)) \
+                or citations < 0:
+            citations = 0
+        items.append({
+            "source": DR_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": abstract,
+            "url": f"https://doi.org/{doi}",
+            "engagement": citations,
+        })
+    return items
+
+
+def collect_dryad(query: str, days: int = 30,
+                  reference: date | None = None,
+                  limit: int = 50,
+                  fetcher=None) -> list:
+    """Collect Dryad dataset items for ``query``, windowed
+    client-side on each dataset's ``publicationDate`` against
+    the ``days`` days up to ``reference`` (inclusive) — the
+    API offers no server-side window — and re-checked by the
+    brief anyway. ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module
+    that touches the network, and this collector makes
+    exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0:
+        raise ValueError(f"research limit must be positive: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = dryad_search_url(query, days=days,
+                           reference=reference,
+                           limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Dryad fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    return [item for item in parse_dryad_items(text)
+            if start <= date.fromisoformat(item["date"]) <= reference]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief --
 #
 # The research spec asks for one brief across the public sources,
-# not nineteen separate runs. ``collect_all`` runs each collector
+# not twenty separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -3261,7 +3436,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "europepmc", "stackoverflow", "plos", "hal", "openaire",
             "huggingface", "zenodo", "doaj", "internetarchive",
             "datacite", "gitlab", "inspire", "clinicaltrials",
-            "federalregister")
+            "federalregister", "dryad")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -3283,6 +3458,7 @@ _COLLECTORS = {
     "inspire": (IN_SOURCE, collect_inspire),
     "clinicaltrials": (CT_SOURCE, collect_clinicaltrials),
     "federalregister": (FR_SOURCE, collect_federalregister),
+    "dryad": (DR_SOURCE, collect_dryad),
 }
 
 
