@@ -81,6 +81,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-chess"
   },
   {
+    "name": "Hand control",
+    "description": "Turn, zoom and open things in the air, through your camera",
+    "target": "nav-hands"
+  },
+  {
     "name": "Your PC",
     "description": "Find a file, tidy a folder or open an app. She asks first",
     "target": "nav-pc",

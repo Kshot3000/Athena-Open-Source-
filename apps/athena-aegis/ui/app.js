@@ -59,6 +59,8 @@ import { parseGraphRequest } from "./graph-source.mjs";
 import { createGraphs } from "./graph-view.mjs";
 import { parseChessRequest } from "./chess-source.mjs";
 import { createChess } from "./chess-view.mjs";
+import { parseHandsRequest } from "./hand-source.mjs";
+import { createHands } from "./hand-view.mjs";
 import { parseSolarRequest } from "./solar-source.mjs";
 import { createSolarSystem } from "./solar-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
@@ -2306,6 +2308,20 @@ function handleSolarRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// HANDS-1: turn, zoom and open things with bare hands. The camera waits for
+// "Turn on camera", and a request in chat only brings that question up.
+const hands=createHands({badge:$("hands"),confirm:$("hands-confirm"),button:$("nav-hands")},{info,closeMenu:()=>closeMenu()});
+function handleHandsRequest(request,content,t,options={}){
+  const was=hands.on;
+  if(request.on)hands.ask();else hands.stop();
+  const reply=request.on?was?"Hand control is already on. Pinch to grab, and move to turn."
+    :"Press Turn on camera when you are ready. Then hold up a hand and pinch to grab. The picture stays on this device."
+    :was?"Hand control is off, and so is the camera.":"Hand control was already off.";
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"hands"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
 // DIAGRAM-1: a finished diagram in any answer is drawn where it stands.
 createDiagrams({
   document,getComputedStyle:node=>getComputedStyle(node),copy:copyText,draft:draftFromView,speak:speakInView,
@@ -2474,6 +2490,8 @@ async function sendMessage(options={}){
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
   const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
+  const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(content):null;
+  if(handsRequest){const ct=current();if(ct){handleHandsRequest(handsRequest,content,ct,options);return;}}
   const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
