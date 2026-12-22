@@ -544,7 +544,7 @@ Rust libraries compiled into the app, unmodified:
 
 ## llama.cpp and its libraries (Windows installer, INSTALL-1)
 
-The small Windows installer carries the official llama.cpp b13171 Vulkan build
+The small Windows installer carries the official llama.cpp b13636 Vulkan build
 (https://github.com/ggml-org/llama.cpp), unchanged and pinned file by file in
 `apps/athena-aegis/src-tauri/runtime.json`. Its OpenMP library carries its own
 license beside it, `runtime/LICENSE-LLVM-OpenMP`. `msvcp140.dll`,

@@ -14,6 +14,7 @@ local data folder, so an app update never downloads them again.
 | Seeing photos, with Qwen3.5 4B | 672 MB | `models/` |
 | Painting pictures: the painter program, FLUX.2 klein, its reader and finisher | 5.2 GB | `pictures/` |
 | Muse Glimmer 1.5 30B, the recommended big brain | 15.7 GB | `models/` |
+| Seeing photos, with Muse Glimmer | 1.7 GB | `models/` |
 | Qwen3.8 27B | 16.6 GB | `models/` |
 | Qwen4 35B-A3B, two files | 35.2 GB | `models/` |
 
