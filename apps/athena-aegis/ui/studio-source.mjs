@@ -1,0 +1,279 @@
+/**
+ * MAKE-1: the words behind the Studio. Pure: no DOM, no files, no model.
+ *
+ * Recognises "make slides about X", writes the prompts for one small piece
+ * at a time (a local model writes a good slide, not a good deck in one go),
+ * and reads what comes back. Reading only ever keeps or trims the model's
+ * own words. A piece it cannot read is reported as failed, never filled in.
+ */
+export const KINDS = Object.freeze({
+  slides: Object.freeze({ name: "Slides", one: "slide", many: "slides", file: "PowerPoint", ext: "pptx", count: 6, max: 14 }),
+  document: Object.freeze({ name: "Document", one: "section", many: "sections", file: "Word", ext: "docx", count: 5, max: 12 }),
+  sheet: Object.freeze({ name: "Spreadsheet", one: "table", many: "tables", file: "Excel", ext: "xlsx", count: 1, max: 1 }),
+});
+export const LAYOUTS = Object.freeze(["points", "steps", "compare", "table", "idea"]);
+export const LIMITS = Object.freeze({ brief: 900, heading: 90, line: 260, paragraph: 1600, notes: 700, points: 6, columns: 8, rows: 60, cell: 120, works: 12 });
+
+const squeeze = text => String(text ?? "").replace(/\s+/g, " ").trim();
+/** Drop Markdown marks the model adds. The words stay. */
+export const plain = text => squeeze(text).replace(/(\*\*|__)(.+?)\1/g, "$2").replace(/(^|[\s(])[*_]([^*_\s][^*_]*?)[*_](?=$|[\s).,;:!?])/g, "$1$2").replace(/`([^`]+)`/g, "$1").replace(/^#+\s*/, "").replace(/\s*\*\*$/, "").trim();
+const clip = (text, limit) => { const words = plain(text); if (words.length <= limit) return words; const cut = words.slice(0, limit - 1); return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), limit - 30)).trimEnd()}…`; };
+
+// ── What was asked for ────────────────────────────────────────
+const NOUNS = [
+  ["slides", "(?:power ?point|slide)s?(?: (?:deck|presentation|show|slides?))?|(?:slide|pitch) ?decks?|deck|presentation|slideshow"],
+  ["sheet", "(?:excel )?(?:spreadsheet|worksheet|workbook)|excel (?:file|sheet|table)|budget (?:sheet|table)|budget"],
+  ["document", "(?:word )?document|word (?:file|doc)|report|essay|article|(?:business |project |grant )?proposal|(?:user |study |how-?to |travel )?guide|handbook|white ?paper|one-?pager|(?:business|lesson|marketing|study) plan|cover letter|fact ?sheet"],
+].map(([kind, words]) => [kind, new RegExp(`^(?:${words})(?![\\w-])`, "i")]);
+const LEAD = /^(?:(?:hey |ok |okay )?athena[,:]? )?(?:(?:can|could|would|will) you (?:please )?|please |i (?:want|need) you to |i(?:'d| would) like you to |let's |help me )?(?:make|create|build|write|draft|prepare|generate|produce|put together|design|turn (?:this|that|it|my (?:notes|document|file|report)) into|i (?:need|want|would like)|i'd like|give me|\/studio)(?: me| us| up)? /i;
+const COUNT = /^(?:(?:a|an|the|some|my|our)\b ?)?(?:(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)[- ]?(?:slides?|pages?|sections?)?[- ]?)?(?:(?:short|quick|simple|brief|detailed|long|full|nice|good|great|beautiful|professional|new|clean|fun|basic|monthly|weekly|yearly|household|family|personal|persuasive|formal|friendly|small|one-page|school) )*/i;
+const NUMBERS = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
+
+/** {kind, brief, count} for a request to make something, else null. */
+export function parseStudioRequest(content) {
+  const raw = String(content ?? "").replace(/[’]/g, "'").trim();
+  if (/^\/studio$/i.test(raw) || /^(?:open|show(?: me)?) (?:the |your )?studio[.!]?$/i.test(raw)) return Object.freeze({ kind: null, brief: "", count: 0 });
+  if (!raw || raw.length > LIMITS.brief) return null;
+  const lead = LEAD.exec(raw);
+  if (!lead) return null;
+  const rest = raw.slice(lead[0].length), counted = COUNT.exec(rest), thing = rest.slice(counted[0].length);
+  // "slides" straight after a number was eaten with it: "make 8 slides about".
+  const named = /\bslides?[- ]?$/i.test(counted[0]) ? ["slides"] : NOUNS.find(([, words]) => words.test(thing));
+  if (!named) return null;
+  const tail = named.length === 1 ? thing : thing.replace(named[1], "");
+  // A named file or folder is the file tool's job, and code is not an essay.
+  if (/\b[\w-]+\.(?:txt|md|csv|json|html?|docx?|xlsx?|pptx?|pdf)\b/i.test(raw) || /^\s*(?:called|named)\b/i.test(tail) || /\b(?:in|into|to) (?:my|the|a) (?:\w+ )?folder\b/i.test(raw)) return null;
+  if (/^\s*(?:template )?(?:in|with|using) (?:python|javascript|html|react|latex|java|c\+\+|code)\b/i.test(tail) || /^\s*(?:function|class|component|app|generator|parser|script|theme|viewer)\b/i.test(tail)) return null;
+  const kind = named[0], asked = Number(counted[1]) || NUMBERS[counted[1]?.toLowerCase()] || 0;
+  if (!/[\p{L}\p{N}]/u.test(tail) && kind !== "sheet" && !/\b(?:this|that|it|my notes)\b/i.test(lead[0])) return Object.freeze({ kind, brief: "", count: asked });
+  return Object.freeze({ kind, brief: raw, count: asked ? Math.min(KINDS[kind].max, Math.max(kind === "sheet" ? 1 : 2, asked)) : 0 });
+}
+
+// ── Prompts ───────────────────────────────────────────────────
+const quote = text => `"${squeeze(text).replace(/"/g, "'").slice(0, LIMITS.brief)}"`;
+const HONEST = "Use only facts you are sure of. Do not make up figures, quotes, names or sources; leave out what you do not know.";
+const from = source => source ? `\n\nUse this material, and nothing that contradicts it:\n${source}` : "";
+const GROUNDED = "Take every fact from the material below. Do not add facts of your own.";
+const honest = source => source ? GROUNDED : HONEST;
+
+export function planPrompt({ kind, brief, count, source = "" }) {
+  const n = count || KINDS[kind].count;
+  if (kind === "slides") return `Plan a deck of ${n} slides for this request: ${quote(brief)}
+Reply with only the plan, in exactly this layout:
+Title: the deck's title, under 8 words
+Subtitle: one line, under 12 words
+1. slide heading | layout | what the slide covers, under 15 words
+2. slide heading | layout | what the slide covers, under 15 words
+Choose the layout that fits each slide: points (a few facts), steps (things in order), compare (two sides), table (rows and columns), idea (one strong sentence). Use at least three different layouts. The deck already has a title slide, so do not plan one. ${honest(source)}${from(source)}`;
+  return `Plan a document of ${n} sections for this request: ${quote(brief)}
+Reply with only the plan, in exactly this layout:
+Title: the document's title, under 10 words
+Subtitle: one line, under 14 words
+1. section heading | what the section covers, under 15 words
+2. section heading | what the section covers, under 15 words
+The sections must not repeat each other. ${honest(source)}${from(source)}`;
+}
+const FORMS = {
+  points: "- a point, under 14 words\n- a point, under 14 words\nWrite 3 to 5 points.",
+  steps: "- Short name: what happens, under 12 words\n- Short name: what happens, under 12 words\nWrite 3 to 5 steps in order.",
+  compare: "Left: name of the first side\n- a point, under 10 words\n- a point, under 10 words\nRight: name of the second side\n- a point, under 10 words\n- a point, under 10 words\nWrite 3 points for each side, about the same things.",
+  table: "| What | One quality | Another quality |\n|---|---|---|\n| first thing | its value | its value |\n| second thing | its value | its value |\nThe first line names the columns. Each later line is one thing. Write 2 to 4 columns and 3 to 5 rows, with cells under 6 words.",
+  idea: "Idea: one strong sentence, under 18 words",
+};
+export function piecePrompt(work, index, { change = "", source = "" } = {}) {
+  const piece = work.pieces[index], others = work.pieces.map((p, i) => `${i + 1}. ${p.heading}`).join("\n");
+  const again = change ? `\nIt was written before like this:\n${pieceText(piece)}\nChange it this way: ${quote(change)}` : "";
+  if (work.kind === "slides") return `You are writing slide ${index + 1} of a deck called ${quote(work.title)}, made for this request: ${quote(work.brief)}
+All the slides:
+${others}
+Write slide ${index + 1}, ${quote(piece.heading)}. It covers: ${piece.covers || piece.heading}.${again}
+Reply in exactly this layout, with no heading and no other text:
+${FORMS[piece.layout]}
+Then end with one line that starts with "Notes:" and gives two or three sentences for the speaker to say aloud. ${honest(source)}${from(source)}`;
+  return `You are writing section ${index + 1} of a document called ${quote(work.title)}, made for this request: ${quote(work.brief)}
+All the sections:
+${others}
+Write section ${index + 1}, ${quote(piece.heading)}. It covers: ${piece.covers || piece.heading}.${again}
+Write two to four short paragraphs, under 220 words in all. Use a short bulleted list only if it helps. Do not write the heading, and do not write the other sections. ${honest(source)}${from(source)}`;
+}
+export function sheetPrompt({ brief, change = "", before = "", source = "" }) {
+  return `Design a spreadsheet for this request: ${quote(brief)}${change ? `\nThe table so far:\n${before}\nChange it this way: ${quote(change)}` : ""}
+Reply with only this, in exactly this layout:
+Title: name of the spreadsheet, under 8 words
+| Column | Column | Column |
+|---|---|---|
+| cell | cell | cell |
+Formula: Column = Column * Column
+Write 2 to 7 columns and 5 to 14 rows. A budget needs planned and actual columns; a list of things to buy needs quantity, unit price and a cost column. Write numbers as plain digits with no currency signs or units; put the unit in the column name. If a figure was not given to you, leave that cell empty for the owner to fill in. Write a Formula line only for a column that is worked out from two other columns with +, -, * or /, and leave that column's cells empty. Do not write a total row: totals are added for you. ${source ? GROUNDED : ""}${from(source)}`;
+}
+
+// ── Reading what came back ────────────────────────────────────
+const lines = text => String(text ?? "").replace(/\r/g, "").split("\n").map(line => line.trim());
+const labelled = (text, label) => plain(new RegExp(`^[*_#\\s]*${label}[*_]*\\s*:[*_]*\\s*(.+)$`, "im").exec(String(text ?? ""))?.[1] ?? "");
+const bullet = line => /^(?:[-*•–]|\d{1,2}[.)])\s+(.+)$/.exec(line)?.[1];
+
+export function readPlan(kind, text, { count = 0 } = {}) {
+  const pieces = [];
+  for (const line of lines(text)) {
+    const row = /^(?:\*\*)?(\d{1,2})[.)]\s*(.+)$/.exec(line);
+    if (!row) continue;
+    const parts = row[2].split("|").map(plain).filter(Boolean);
+    const layout = parts.slice(1).map(p => p.toLowerCase().replace(/[^a-z]/g, "")).find(p => LAYOUTS.includes(p));
+    const covers = parts.slice(1).filter(p => p.toLowerCase().replace(/[^a-z]/g, "") !== layout).join(". ");
+    const heading = clip(parts[0] ?? "", LIMITS.heading);
+    if (heading) pieces.push(newPiece({ heading, covers: clip(covers, 200), ...(kind === "slides" ? { layout: layout ?? "points" } : {}) }));
+  }
+  const title = clip(labelled(text, "Title"), LIMITS.heading);
+  if (!title || pieces.length < 2) return null;
+  return { title, subtitle: clip(labelled(text, "Subtitle"), 140), pieces: pieces.slice(0, count || KINDS[kind].max) };
+}
+export const newPiece = ({ heading = "", covers = "", ...rest } = {}) => ({ heading, covers, state: "waiting", ...rest });
+
+/** Rows of a Markdown table, all the same width, or null. */
+export function readTable(text) {
+  const rows = lines(text).filter(line => /^\|.*\|?$/.test(line) && line.length > 2)
+    .map(line => line.replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map(cell => clip(cell.replace(/\\\|/g, "|"), LIMITS.cell)));
+  const body = rows.filter(row => !row.every(cell => /^:?-{2,}:?$|^$/.test(cell)));
+  if (body.length < 2 || body[0].length < 2) return null;
+  const width = Math.min(body[0].length, LIMITS.columns);
+  return body.slice(0, LIMITS.rows + 1).map(row => Array.from({ length: width }, (_, i) => row[i] ?? ""));
+}
+
+/** Content for one slide, or null when nothing usable came back. */
+export function readSlide(layout, text) {
+  const all = String(text ?? "").replace(/\r/g, ""), mark = /^[*_\s-]*(?:speaker )?notes?[*_]*\s*:[*_]*/im.exec(all);
+  const before = mark ? all.slice(0, mark.index) : all, after = mark ? all.slice(mark.index + mark[0].length) : "";
+  const notes = clip(after, LIMITS.notes), shown = lines(before).filter(Boolean);
+  const points = shown.map(bullet).filter(Boolean).map(line => clip(line, LIMITS.line)).slice(0, LIMITS.points);
+  if (layout === "table") { const rows = readTable(before); if (rows) return { layout, rows: rows.slice(0, 7).map(row => row.slice(0, 5)), notes }; }
+  if (layout === "idea") { const line = clip(labelled(before, "Idea") || (points.length ? "" : shown[0]), LIMITS.line); if (line) return { layout, line, notes }; }
+  if (layout === "compare") {
+    const sides = [], label = /^[*_#\s]*(left|right)[*_]*\s*:[*_]*\s*(.+)$/i;
+    for (const line of shown) {
+      const name = label.exec(line), point = bullet(line);
+      if (name) sides.push({ name: clip(name[2], 60), points: [] });
+      else if (point && sides.length && sides.at(-1).points.length < 5) sides.at(-1).points.push(clip(point, LIMITS.line));
+    }
+    if (sides.length >= 2 && sides[0].points.length && sides[1].points.length) return { layout, left: sides[0], right: sides[1], notes };
+  }
+  // The words are fine but not in the layout asked for: show them as points.
+  return points.length ? { layout: layout === "steps" ? "steps" : "points", points, notes } : null;
+}
+
+/** Paragraphs, list items and tables of one document section. */
+export function readSection(heading, text) {
+  const blocks = [];
+  let paragraph = [], table = [];
+  const flush = () => {
+    if (paragraph.length) blocks.push({ type: "p", text: clip(paragraph.join(" "), LIMITS.paragraph) });
+    if (table.length) { const rows = readTable(table.join("\n")); if (rows) blocks.push({ type: "table", rows }); }
+    paragraph = []; table = [];
+  };
+  const same = plain(heading).toLowerCase();
+  for (const line of lines(text)) {
+    if (line.startsWith("|")) { if (paragraph.length) flush(); table.push(line); continue; }
+    if (table.length) flush();
+    const item = bullet(line);
+    if (!line || /^[-*_]{3,}$/.test(line)) flush();
+    else if (item) { flush(); blocks.push({ type: /^\d/.test(line) ? "ol" : "ul", text: clip(item, LIMITS.paragraph) }); }
+    else if (/^#{1,6}\s/.test(line) || /^\*\*[^*]+\*\*:?$/.test(line)) { flush(); const words = clip(line.replace(/:$/, ""), LIMITS.heading).replace(/^(?:section )?\d+[.:)]\s*/i, ""); if (words.toLowerCase() !== same) blocks.push({ type: "h", text: words }); }
+    else paragraph.push(line);
+  }
+  flush();
+  return blocks.some(block => block.text || block.rows) ? { blocks: blocks.filter(block => block.text || block.rows).slice(0, 40) } : null;
+}
+
+const numeric = cell => /^-?\d{1,3}(?:,\d{3})+(?:\.\d+)?$|^-?\d+(?:\.\d+)?$/.test(cell) ? Number(cell.replace(/,/g, "")) : null;
+export const cellNumber = cell => numeric(String(cell ?? "").trim().replace(/^[$€£]\s*/, ""));
+/** {title, rows, formulas:[{column, left, op, right}]} or null. */
+export function readSheet(text) {
+  const rows = readTable(text);
+  if (!rows) return null;
+  const names = rows[0].map(name => name.toLowerCase()), find = name => names.indexOf(plain(name).toLowerCase()), formulas = [];
+  for (const line of lines(text)) {
+    const got = /^[*_\s]*formula[*_]*\s*:[*_]*\s*(?:(.+?)\s*=\s*)?(.+?)\s*([-+*/×÷])\s*(.+?)[*_\s]*$/i.exec(line);
+    if (!got) continue;
+    const left = find(got[2]), right = find(got[4]);
+    let column = got[1] ? find(got[1]) : -1;
+    if (left < 0 || right < 0 || left === right || column === left || column === right) continue;
+    if (column < 0) {
+      // The sum is asked for but its column was left out of the table.
+      if (rows[0].length >= LIMITS.columns) continue;
+      column = rows[0].length;
+      rows.forEach((row, r) => row.push(r ? "" : clip(got[1] || "Total", 40))); names.push(rows[0][column].toLowerCase());
+    }
+    if (column > 0 && !formulas.some(f => f.column === column || f.column === left || f.column === right))
+      formulas.push({ column, left, op: { "×": "*", "÷": "/" }[got[3]] ?? got[3], right });
+  }
+  // A total the model wrote anyway would be counted twice by ours.
+  const body = rows.slice(1).filter(row => !/^(?:grand |sub-? ?|net )?totals?\b(?! (?:of|for)\b)|^net (?:balance|total|income)$/i.test(row[0]) && row.some(Boolean));
+  if (!body.length) return null;
+  return { title: clip(labelled(text, "Title"), LIMITS.heading), rows: [rows[0], ...body], formulas };
+}
+const letter = i => String.fromCharCode(65 + i);
+/**
+ * Every cell of a sheet as shown and as saved: {value} or {formula, value}.
+ * Row 1 is the header. The last row adds up the number columns.
+ */
+export function sheetCells({ rows, formulas = [] }) {
+  const [head, ...body] = rows, worked = new Map(formulas.map(f => [f.column, f]));
+  const apply = (a, op, b) => a === null || b === null || op === "/" && b === 0 ? null : op === "+" ? a + b : op === "-" ? a - b : op === "*" ? a * b : a / b;
+  const cells = body.map((row, r) => head.map((_, c) => {
+    const f = worked.get(c);
+    if (!f) { const n = cellNumber(row[c]); return { value: n ?? row[c] ?? "" }; }
+    const a = `${letter(f.left)}${r + 2}`, b = `${letter(f.right)}${r + 2}`;
+    return { formula: `IF(COUNT(${a},${b})=2,${a}${f.op}${b},"")`, value: apply(cellNumber(row[f.left]), f.op, cellNumber(row[f.right])) ?? "" };
+  }));
+  // Prices per piece, years and rates do not add up to anything.
+  const adds = head.map((name, c) => c > 0 && !/\b(?:year|date|day|month|price|quantity|qty|rate|percent|unit cost|each|age|score|rank|no\.?|number|id|phone|zip|temperature|average)\b|%/i.test(name)
+    && (worked.has(c) ? worked.get(c).op !== "/" : /\b(?:cost|amount|total|spent|budget|actual|planned|paid|income|expenses?|savings?|hours)\b/i.test(name) || cells.some(row => typeof row[c].value === "number"))
+    && cells.every(row => row[c].formula || row[c].value === "" || typeof row[c].value === "number"));
+  if (!adds.some(Boolean)) return { head, cells, total: null };
+  const total = head.map((_, c) => !c ? { value: "Total" } : !adds[c] ? { value: "" }
+    : { formula: `SUM(${letter(c)}2:${letter(c)}${body.length + 1})`, value: cells.reduce((sum, row) => sum + (Number(row[c].value) || 0), 0) });
+  return { head, cells, total };
+}
+
+// ── Words out ─────────────────────────────────────────────────
+const tableText = rows => rows.map((row, i) => `| ${row.map(cell => String(cell).replace(/\|/g, "\\|")).join(" | ")} |${i ? "" : `\n|${row.map(() => "---").join("|")}|`}`).join("\n");
+export function pieceText(piece) {
+  if (piece.blocks) return piece.blocks.map((b, i) => (b.type === "table" ? tableText(b.rows) : b.type === "h" ? `### ${b.text}` : b.type === "p" ? b.text : `${b.type === "ol" ? "1." : "-"} ${b.text}`) + (["ul", "ol"].includes(b.type) && piece.blocks[i + 1]?.type === b.type ? "" : "\n")).join("\n").trim();
+  if (piece.sheet) return tableText(piece.sheet.rows);
+  const side = s => `${s.name}\n${s.points.map(p => `- ${p}`).join("\n")}`;
+  const main = piece.rows ? tableText(piece.rows) : piece.line ? piece.line : piece.left ? `${side(piece.left)}\n\n${side(piece.right)}` : (piece.points ?? []).map(p => `- ${p}`).join("\n");
+  return piece.notes ? `${main}\n\nNotes: ${piece.notes}` : main;
+}
+export function workMarkdown(work) {
+  return [`# ${work.title}`, ...(work.subtitle ? [work.subtitle] : []), ...work.pieces.filter(p => p.state === "done").flatMap(p => [...(work.kind === "sheet" ? [] : [`## ${p.heading}`]), pieceText(p)])].join("\n\n") + "\n";
+}
+export const fileName = (work, ext = KINDS[work.kind].ext) => `${(work.title || KINDS[work.kind].name).replace(/[<>:"/\\|?*\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80) || "Athena"}.${ext}`;
+
+// ── Kept on this device ───────────────────────────────────────
+const KEY = "athena.studio.works.v1";
+const text = (value, limit) => typeof value === "string" ? value.slice(0, limit) : "";
+const grid = rows => Array.isArray(rows) && rows.length > 1 && rows.every(Array.isArray) ? rows.slice(0, LIMITS.rows + 1).map(row => row.slice(0, LIMITS.columns).map(cell => text(cell, LIMITS.cell))) : null;
+const list = points => Array.isArray(points) ? points.slice(0, 8).map(p => text(p, LIMITS.line)) : [];
+function keptPiece(kind, p) {
+  if (!p || typeof p !== "object") return null;
+  const base = { heading: text(p.heading, LIMITS.heading), covers: text(p.covers, 200), state: p.state === "done" ? "done" : "waiting", ...(kind === "slides" ? { layout: LAYOUTS.includes(p.layout) ? p.layout : "points", notes: text(p.notes, LIMITS.notes) } : {}) };
+  if (base.state !== "done") return base;
+  if (kind === "document") return Array.isArray(p.blocks) ? { ...base, blocks: p.blocks.slice(0, 40).map(b => b?.type === "table" ? { type: "table", rows: grid(b.rows) } : { type: ["p", "h", "ul", "ol"].includes(b?.type) ? b.type : "p", text: text(b?.text, LIMITS.paragraph) }).filter(b => b.text || b.rows) } : null;
+  if (kind === "sheet") { const rows = grid(p.sheet?.rows); return rows && { ...base, sheet: { rows, formulas: (Array.isArray(p.sheet.formulas) ? p.sheet.formulas : []).filter(f => [f?.column, f?.left, f?.right].every(n => Number.isInteger(n) && n >= 0 && n < rows[0].length) && ["+", "-", "*", "/"].includes(f.op)).map(({ column, left, op, right }) => ({ column, left, op, right })) } }; }
+  if (base.layout === "table") { const rows = grid(p.rows); return rows && { ...base, rows }; }
+  if (base.layout === "idea") return { ...base, line: text(p.line, LIMITS.line) };
+  if (base.layout === "compare") return { ...base, left: { name: text(p.left?.name, 60), points: list(p.left?.points) }, right: { name: text(p.right?.name, 60), points: list(p.right?.points) } };
+  return { ...base, points: list(p.points) };
+}
+export function loadWorks(storage) {
+  let kept;
+  try { kept = JSON.parse(storage?.getItem(KEY) ?? "[]"); } catch { return []; }
+  return (Array.isArray(kept) ? kept : []).slice(0, LIMITS.works).flatMap(w => {
+    if (!w || !Object.hasOwn(KINDS, w.kind) || !Array.isArray(w.pieces)) return [];
+    const pieces = w.pieces.slice(0, 20).map(p => keptPiece(w.kind, p)).filter(Boolean);
+    return pieces.length ? [{ id: text(w.id, 40) || String(w.at), kind: w.kind, brief: text(w.brief, LIMITS.brief), title: text(w.title, LIMITS.heading), subtitle: text(w.subtitle, 140), theme: text(w.theme, 20), source: text(w.source, 120), at: Number(w.at) || 0, pieces }] : [];
+  });
+}
+/** Newest first. False when this device would not keep them. */
+export function saveWorks(works, storage) {
+  try { storage.setItem(KEY, JSON.stringify(works.filter(w => w.pieces.some(p => p.state === "done")).slice(0, LIMITS.works))); return true; } catch { return false; }
+}

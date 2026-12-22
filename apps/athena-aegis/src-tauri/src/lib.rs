@@ -48,6 +48,7 @@ mod context_plan;
 mod recap;
 mod pc_files;
 mod pc_models;
+mod made_file;
 mod pc_open;
 mod packs;
 mod speech_lexicon;
@@ -2600,6 +2601,7 @@ pub fn run() {
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
+            made_file::save_made_file,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,
