@@ -10,6 +10,7 @@ import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectio
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
+import { createLanguagePage, createTongues, inLanguage, openByName, setWords, startLanguage } from "./language.mjs";
 import { CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -99,7 +100,7 @@ import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
 import { createMeeting } from "./meeting-view.mjs";
-import { parseTranslateRequest } from "./translate-source.mjs";
+import { packSound, parseTranslateRequest } from "./translate-source.mjs";
 import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
@@ -150,6 +151,8 @@ const portraits = Object.freeze({
   athena: { image:"./assets/goddess/athena-launch.webp?v=235de49a", placeholder:"Ask Athena", glyph:"Α" },
   aegis: { glyph:"⛨" },
 });
+// LANG-1: from here on every text the page shows is translated as it is drawn.
+await startLanguage();
 // PROFILE-1: a child is using her; see profiles-view.mjs.
 const childHere = who.active.child;
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
@@ -216,7 +219,9 @@ const state = {
 // silence with the reason shown — never another voice.
 const voiceAvailable=()=>state.neuralVoice.available;
 let neuralPlayer=null;
-const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(c,a)=>globalThis.__TAURI__.core.invoke(c,a)});
+const tongues=createTongues((name,args)=>globalThis.__TAURI__.core.invoke(name,args));
+const hearWords=audio=>tongues.hear(audio,packSound);
+const player=()=>neuralPlayer??=createNeuralPlayer({invoke:tongues.speak});
 // ATHENA-MEANING-1: recall by meaning, read by a small model in the app.
 const meaning=createMeaning((c,a)=>globalThis.__TAURI__.core.invoke(c,a),{busy:()=>state.busy});
 let meaningTimer=0;
@@ -315,8 +320,7 @@ const mic=micMotion({
     const on=mode!=="off";
     const label=!on?"Mic motion":mode==="pending"?"Cancel mic":mode==="hearing"?"Hearing · Stop":"Mic on · Stop";
     const words=micButton.querySelector(".sidebar-link-label");
-    if(words.textContent!==label){
-      words.textContent=label;
+    if(setWords(words,label)){
       micButton.setAttribute("aria-pressed",String(on));
     }
     hero.dataset.hearing=String(level);
@@ -595,6 +599,8 @@ function renderMessages(){
       heading.append(listen);
     }
     const text=document.createElement("div");text.className="message-content";
+    // LANG-1: ready-made answers may be translated; what a model or a person wrote never is.
+    if(m.source&&m.role!=="user")text.dataset.local="true";
     // APP-CHAT-MD-1: answers are formatted from Markdown with
     // createElement/textContent only (ui/markdown.mjs); user text stays
     // literal. Nothing is ever interpreted as HTML.
@@ -686,7 +692,7 @@ function renderPanel(){
   const loadWord=model.state==="ready"?"Ready":loading?"Loading…":
     model.state==="error"?"Unavailable":model.state==="disconnected"?"Disconnected":"Not loaded";
   const blockLine=(model.model===modelForPlatform(platform)?"Default":"Selected")+" · "+loadWord;
-  if(el.sidebarModel.textContent!==blockLine) el.sidebarModel.textContent=blockLine;
+  setWords(el.sidebarModel,blockLine);
   body.classList.toggle("aegis-blocked",!!state.aegisBlock);
   olympus.refresh();
   syncPresence();
@@ -1226,7 +1232,7 @@ function toggleVoiceIn(){
     voiceSession++;wokenByName=false;
     state.aegisBlock=0;state.turnError="";state.hearingError="";
     // Loading her hearing now keeps the first answer quick.
-    void globalThis.__TAURI__.core.invoke("athena_hearing_warm").catch(()=>{});
+    void tongues.warm().catch(()=>{});
     state.voiceIn=voiceInSessionPlan({ownerStarted:true}).state;
     info("Go ahead. Your voice stays on this device and isn't saved.");
     renderVoiceIn();
@@ -1260,7 +1266,7 @@ let wokenByName=false,floorSession=0,spokenAsk=null;
 const handsFree=createHandsFree({
   listen:audio=>state.wakeReady?nativeInvoke("athena_wake_hear",audio):null,
   restart:()=>state.wakeReady?nativeInvoke("athena_wake_start"):null,
-  transcribe:audio=>nativeInvoke("athena_hear",audio),
+  transcribe:hearWords,
   keepLast:ms=>ear.keepLast(ms),echo:()=>ear.ignoreThisLoud(),
   saying:()=>worldSaying||(state.speechStream==="speaking"&&state.speechPlan
     ?state.speechPlan.chunks.slice(Math.max(0,state.speechIndex-1),state.speechIndex+2).map(chunk=>chunk.text).join(" "):""),
@@ -1331,7 +1337,7 @@ async function startWake(announce=false){
     if(!state.wake)return;
     state.wakeReady=true;
     // Her hearing is loaded now, so the first answer is quick.
-    void nativeInvoke("athena_hearing_warm").catch(()=>{});
+    void tongues.warm().catch(()=>{});
     if(announce)info(platform==="android"?"Say “Athena” any time this app is open. Your voice never leaves this device."
       :"Say “Athena” any time, even from another window. Your voice never leaves this device.");
   }catch(error){state.wakeReady=false;info(String(error?.message??error));}
@@ -1350,8 +1356,8 @@ async function hearUtterance(audio){
   state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
   renderVoiceIn();
   let text;
-  try{text=await globalThis.__TAURI__.core.invoke("athena_hear",audio);}
-  catch(error){if(session===voiceSession)failHearing(String(error));return;}
+  try{text=await hearWords(audio);}
+  catch(error){if(session===voiceSession)failHearing(String(error?.message??error));return;}
   // Stopped while the words were being worked out: they are dropped.
   if(session!==voiceSession||state.voiceIn!=="transcribing")return;
   text=withoutName(text);
@@ -3132,7 +3138,7 @@ const meeting=createMeeting($("meeting"),$("meeting-badge"),{
     const meetingEar=createEar(on,{button:"Start",request:()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true},video:false})});
     void meetingEar.open("name");return meetingEar;
   },
-  warm:()=>nativeInvoke("athena_hearing_warm").catch(()=>{}),transcribe:audio=>nativeInvoke("athena_hear",audio),
+  warm:()=>tongues.warm().catch(()=>{}),transcribe:hearWords,
   quiet(){stopTalking();stopMic();ear.close();},speaking:speakingAloud,changed:()=>queueMicrotask(syncEar),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),info,copy:copyText,save:saveMadeFile,
@@ -3201,7 +3207,7 @@ const translator=createTranslator($("translate"),{
   },
   hush(){translateStop++;translatePlayer.stop();},voiceLevel:()=>mouthOpenness(translatePlayer.sound().rms),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
-  downloads(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});},
+  downloads:openDownloads,
   screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),save:saveMadeFile,
 });
 $("nav-translate").addEventListener("click",()=>{closeMenu();translator.open();});
@@ -3453,6 +3459,10 @@ async function sendMessage(options={}){
   let content=draft.trim();
   if(!content||state.busy||state.pendingSend)return;
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
+  if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
+    const target=openByName(content,READY_TOOLS),ct=current(),button=target&&$(target);
+    if(ct&&button&&!button.disabled){answerLocally(ct,content,"That is open.","access",options);button.click();return;}
+  }
   if(childHere&&closedToChild(content)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(content)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(content,state.tasks);
@@ -3653,7 +3663,7 @@ async function sendMessage(options={}){
       if(ran.reply)answer={content:ran.reply};
       else{
         setActivity("Writing her answer from what she read");
-        answer=await chatWithQwenStream(mode,taskWindow(plan.messages,ran.exchanges),state.reasoning.level,event=>onStreamEvent(t,id,event),{continuity});
+        answer=await chatWithQwenStream(mode,taskWindow(plan.messages,ran.exchanges),state.reasoning.level,event=>onStreamEvent(t,id,event),{said:content,continuity});
         if(id!==state.requestSeq)return;
         if(answer.tool_call)throw new Error("Athena asked for a step that is not in this task, so she stopped.");
       }
@@ -3663,7 +3673,7 @@ async function sendMessage(options={}){
     let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
-      try{answer=await chatWithQwenStream(mode,[{role:"user",content}],"off",event=>onStreamEvent(t,id,event),{continuity:own,quick:true});}
+      try{answer=await chatWithQwenStream(mode,[{role:"user",content}],"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
       catch(error){
         if(state.agentCancelled||quickLaneStops(error))throw error;
         quick=false;
@@ -3676,7 +3686,7 @@ async function sendMessage(options={}){
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
-      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{tools:offer,webTools,views,openTools,continuity});
+      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{said:content,tools:offer,webTools,views,openTools,continuity});
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
       // A view covers the chat, so nothing may ask for approval behind it.
@@ -3989,6 +3999,10 @@ function syncMotion(focused=document.hasFocus()){
   if(motionHeld||document.hidden||!focused)stopMic();
   document.documentElement.dataset.motion=motionHeld||document.hidden||!focused||(platform==="android"&&state.busy)?"paused":"running";
 }
+function openDownloads(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});}
+const languagePage=createLanguagePage($("language"),{
+  voice:()=>nativeAvailable()?tongues.about():null,downloads:openDownloads,busy:forgetBusy,notify:info,restart(){syncComposerDraft();persistConversations();location.reload();}});
+$("nav-language").addEventListener("click",()=>{closeMenu();languagePage.open();});
 // PROFILE-1: a page for the people, and what a child's profile leaves out.
 // Native code refuses the same things; this keeps them from being offered.
 const profiles=createProfiles($("profiles"),{
@@ -4013,7 +4027,7 @@ function closedToChild(content){
 }
 /** An answer that needs no model, kept in the chat like any other. */
 function answerLocally(t,content,reply,source,options={}){
-  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source});
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},{role:"assistant",content:inLanguage(reply),mode:"athena",ts:new Date(),source});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
