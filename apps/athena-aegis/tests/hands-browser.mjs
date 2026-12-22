@@ -133,4 +133,7 @@ try {
   if (part("desktop")) await drawn("desktop", { viewport: { width: 1440, height: 900 } });
   if (part("phone")) await drawn("phone", { viewport: { width: 390, height: 844 }, hasTouch: true });
   console.log("hands proof passed");
+} catch (error) {
+  for (const page of browser.contexts().flatMap(context => context.pages())) await page.screenshot({ path: join(out, "failed.png") }).catch(() => {});
+  throw error;
 } finally { await browser.close(); }

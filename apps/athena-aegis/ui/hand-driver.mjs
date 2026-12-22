@@ -8,7 +8,7 @@
  */
 export const HAND_POINTER = 9001;
 const SLOP = 20;            // pixels a held hand may tremble and still be picking
-const LONG = 900;           // milliseconds after which a still hold is not a pick, slow frames counted short
+const LONG = 1200;           // milliseconds after which a still hold is not a pick, slow frames counted short
 const BEFORE = 110;         // aim from just before the fingers closed
 const FOLLOW = 38;          // milliseconds the light takes to reach the hand
 const THROW = 520, COAST = 300, REST = 45;  // pixels per second, milliseconds, pixels per second
@@ -76,11 +76,11 @@ export function createHandDriver({ size, pick, send }) {
     update(next) { hands = next; },
     /** One screen frame. Returns what to draw: each light, and what they are doing. */
     frame(now) {
-      const dt = Math.max(1, Math.min(60, now - (last || now - 16))), { width, height } = size(); last = now;
+      const gone = Math.max(1, now - (last || now - 16)), dt = Math.min(60, gone), { width, height } = size(); last = now;
       for (const id of lights.keys()) if (!hands.some(hand => hand.id === id)) lights.delete(id);
       for (const hand of hands) {
         const x = hand.x * width, y = hand.y * height, light = lights.get(hand.id) ?? { id: hand.id, x, y, trail: [] };
-        const share = 1 - Math.exp(-dt / FOLLOW);
+        const share = 1 - Math.exp(-gone / FOLLOW);
         light.x += (x - light.x) * share; light.y += (y - light.y) * share; light.hold = hand.hold; light.points = hand.points;
         light.trail.push({ x: light.x, y: light.y, at: now }); while (now - light.trail[0].at > 400) light.trail.shift();
         lights.set(hand.id, light);

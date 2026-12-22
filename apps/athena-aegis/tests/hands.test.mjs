@@ -75,7 +75,7 @@ test("a short pinch with a trembling hand opens an orb, and a long one does not"
   assert.equal(short.run([[1, .5, .5, false]]).doing, "ready");
   short.run([[1, .505, .5, true]], 8); short.run([[1, .5, .505, false]], 4);
   assert.deepEqual(short.sent.filter(item => ["pointerdown", "pointerup", "click"].includes(item.kind)).map(item => item.kind), ["pointerdown", "pointerup", "click"]);
-  const long = rig(() => orb); long.run([[1, .5, .5, true]], 80); long.run([[1, .5, .5, false]], 4);
+  const long = rig(() => orb); long.run([[1, .5, .5, true]], 100); long.run([[1, .5, .5, false]], 4);
   assert.ok(!long.sent.some(item => item.kind === "click")); assert.ok(long.sent.some(item => item.kind === "pointercancel"));
 });
 
