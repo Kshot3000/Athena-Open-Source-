@@ -498,6 +498,16 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   includes them must also include the MIT license text and OpenAI's
   copyright notice.
 
+## Whisper small (other languages, TRANSLATE-1)
+
+- Project: Whisper, by OpenAI (https://github.com/openai/whisper)
+- License: MIT
+- Use: hearing the 15 languages of the translator. The int8 ONNX files, as
+  exported by the sherpa-onnx project, are not in this repository. The owner
+  downloads them from the addresses pinned in
+  `apps/athena-aegis/src-tauri/packs.json`. A package that includes them must
+  also include the MIT license text and OpenAI's copyright notice.
+
 ## stable-diffusion.cpp, FLUX.2 klein 4B and Qwen3 4B (pictures)
 
 - Projects: https://github.com/leejet/stable-diffusion.cpp (release
