@@ -18,7 +18,7 @@ const plain = text => text.toLowerCase().replace(/[’]/g, "'").trim();
 const namesOf = pack => [...(NAMES[pack.id] ?? []), plain(pack.title.split(",")[0])];
 
 /** { action: "list" } or { action: "get", pack }, or null when it is about something else. */
-export function parsePackRequest(content, packs) {
+export function parsePackRequest(content, packs = []) {
   const text = plain(String(content)).replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you |i want you to |i want to )+/, "").replace(/,? please$/, "");
   if (!packs.length) return null;
   if (/^(?:what (?:else )?can (?:you|i|we) download|what (?:downloads|extras) (?:are there|do you have)|(?:show|open)(?: me)?(?: the| your)? (?:downloads|extras))$/.test(text)) return { action: "list" };
