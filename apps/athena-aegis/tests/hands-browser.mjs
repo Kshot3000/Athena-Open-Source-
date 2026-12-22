@@ -85,7 +85,8 @@ async function drawn(label, options) {
   const after = await orbs(), moved = after.filter((orb, i) => Math.hypot(orb.x - before[i].x, orb.y - before[i].y) > 25).length;
   assert.ok(moved > after.length / 2, `${moved} of ${after.length} orbs moved`);
   const zoom = () => page.evaluate(() => Number(document.querySelector("#oly-zoom").value)), was = await zoom();
-  await show([["pinch", mid[0] - 60, mid[1]], ["pinch", mid[0] + 60, mid[1]]]); await show([["pinch", mid[0] - reach * .7, mid[1]], ["pinch", mid[0] + reach * .7, mid[1]]], 700);
+  await show([]); await until("none"); // the first hand leaves, so no hand has to jump across the picture
+  await show([["pinch", mid[0] - 60, mid[1]], ["pinch", mid[0] + 60, mid[1]]]); await until("zoom"); await show([["pinch", mid[0] - reach * .7, mid[1]], ["pinch", mid[0] + reach * .7, mid[1]]], 700);
   await shot(`${label}-zoom`); assert.ok(await zoom() > was, "two hands zoom in"); await show([]);
   await page.evaluate(() => document.querySelector("#oly-reset")?.click());
 
@@ -111,7 +112,7 @@ async function drawn(label, options) {
     const still = await sight(view); await show([["pinch", ...centre]]); await until("hold"); await glide("pinch", centre, [centre[0] + reach, centre[1] + 30]); await until("turn");
     await shot(`${label}-${view.slice(1)}`); await show([]); await page.waitForTimeout(300); assert.ok(!still.equals(await sight(view)), `${name} turns`);
     const small = await sight(view), pair = far => [["pinch", centre[0] - far, centre[1]], ["pinch", centre[0] + far, centre[1]]];
-    await show(pair(50)); await show(pair(reach * .8), 600); await until("zoom"); await show([]); await page.waitForTimeout(300); assert.ok(!small.equals(await sight(view)), `${name} zooms`);
+    await show(pair(50)); await until("zoom"); await show(pair(reach * .8), 600); await until("zoom"); await show([]); await page.waitForTimeout(300); assert.ok(!small.equals(await sight(view)), `${name} zooms`);
     await closeView(view);
   }
 
