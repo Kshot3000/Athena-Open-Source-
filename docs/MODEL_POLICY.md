@@ -273,7 +273,8 @@ where the PC has room for both.
   switch and `reasoning_budget_tokens` 0 did not stop it. So Off and Low both
   send low, and thinking gets its own room on top of the 768-token answer
   (`glimmer_effort` in `lib.rs`) and of the window.
-- **No photos yet:** its 1.5 vision file needs a newer llama.cpp than b13171.
+- **Photos (GLIMMER-SEE-1):** with its own vision file, 1.7 GB, and llama.cpp
+  b13636, which the small installer now carries. b13171 lacks its 1.5 projector.
 - **Not for under-18s:** Meta's model card and usage policy say so. The Models
   panel tells the owner, and a children's profile must not use it.
 - Scores in the registry stay `null` until issue #116 is done.

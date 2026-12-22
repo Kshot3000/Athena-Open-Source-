@@ -377,7 +377,7 @@ async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
                 inner.context_tokens = None;
                 if std::mem::take(&mut inner.vision) {
                     inner.vision_failed = true;
-                    return Ok(view("error", "Qwen stopped while it had its photo file loaded, which needs about 1 GB more memory. Start Qwen again to run it without photos."));
+                    return Ok(view("error", "Athena's brain stopped while it had its photo file loaded, which needs 1 to 2 GB more memory. Start it again to run without photos."));
                 }
                 return Ok(view("error", "Local Qwen process exited. Verify model files and compatibility."));
             }
@@ -733,7 +733,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
             verify_engine(&runtime)?;
             // PHOTO-SEE-1: a vision file fits one model. A copy that is
             // missing or altered never stops the model from starting.
-            let eyes = Some(pc_models::active()).filter(|m| try_vision && m.bundled)
+            let eyes = Some(pc_models::active()).filter(|_| try_vision)
                 .and_then(|m| packs::vision_file(&app, m.id))
                 .filter(|(path, sha256)| verify_file(path, sha256).is_ok())
                 .map(|(path, _)| path);
