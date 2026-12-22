@@ -273,8 +273,8 @@ the absence of browser-network diagnostics. Rust tests verify readiness
 requires both the model and native runtime. Actual performance benchmarking
 is a separate future release gate.
 
-### Obelisk workspace
+### The Constellation
 
-Use **Obelisk** in the workspace navigation or the diamond button in the header. Choose files to add a read-only scope, search and switch between Map and List. On Windows, **Collapse to desktop** opens the floating orrery. Drag it or move it with the arrow keys. Hide returns to the main app. On Android, select an orb to open the inspector sheet. The Windows PC app and Android use the same bundled interface.
+Athena opens straight into the Constellation, her only view. Your files, folders, sessions, tools, apps, memories and photos orbit the core, and a searchable list mirrors them. Type or talk in the Ask bar; the conversation opens over the foot of the stage. The menu button holds conversations, settings and system screens. On Windows, **Float on the desktop** in the menu opens a small launcher that stays on the desktop. The Windows PC app and Android use the same bundled interface. See [docs/GUI_BASE_DESIGN.md](../../docs/GUI_BASE_DESIGN.md).
 
-Only picked, gate-admitted items enter the file graph. Open reads a bounded UTF-8 excerpt. Summarize sends the admitted excerpt through Athena’s normal local conversation. File change cards show the proposed action. Execution requires the separate native runner. Motion follows the app’s stage and OS preferences.
+Only files you pick and Aegis admits appear. Opening one reads a bounded UTF-8 excerpt. Motion follows the app and your system's reduced-motion setting.

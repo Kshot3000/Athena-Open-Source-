@@ -10,8 +10,7 @@ timeline, state, entity, class and pie.
 
 ## In the app
 
-- A diagram draws itself in place of its text, in the chat and in the
-  constellation's answer panel. **Copy text** copies what the model wrote.
+- A diagram draws itself in place of its text, in the chat. **Copy text** copies what the model wrote.
 - **Open** shows it full screen: drag to move, wheel or pinch to zoom, tap a
   box to ask about it. A flowchart is turned to suit the screen.
 - **Walk me through it** lights each step and reads it out. The words come

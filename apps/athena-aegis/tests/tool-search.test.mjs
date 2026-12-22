@@ -16,7 +16,7 @@ test("search controls filter actual catalog rows and clear restores all",()=>{
  for(const id of ["tool-library-clear","tool-library-search","tool-library-count","tool-library-availability"])assert.ok(html.includes('id="'+id+'"'));
  const source=readFileSync(new URL("../ui/app.js",import.meta.url),"utf8");
  const start=source.indexOf('const library=$("tool-library-dialog");');
- const end=source.indexOf("// APP-UI-OVERALL-1:",start);
+ const end=source.indexOf("// On Windows she can shrink",start);
  assert.ok(start>=0&&end>start);
  const nodes=new Map(),details={open:false};
  const element=()=>({value:"",children:[],listeners:{},append(...v){this.children.push(...v)},addEventListener(k,fn){this.listeners[k]=fn},closest(){return details},focus(){},showModal(){},close(){}});

@@ -5,7 +5,7 @@ on:
     paths:
       - 'apps/athena-aegis/ui/**'
       - 'apps/athena-aegis/tests/document*'
-      - 'apps/athena-aegis/tests/living-visuals-browser.mjs'
+      - 'apps/athena-aegis/tests/olympus-browser.mjs'
       - '.github/workflows/document-workflows.yml'
 permissions:
   contents: read
@@ -28,17 +28,18 @@ jobs:
           ATHENA_ALIVE_CAPTURES: ${{ runner.temp }}/athena-visuals
         run: |
           npm install --no-save --no-package-lock --ignore-scripts playwright@1.56.1
+          npx playwright install --with-deps chromium
           python -m http.server 8854 --directory ui --bind 127.0.0.1 &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://127.0.0.1:8854/ -o /dev/null
           node --test tests/document-source.test.mjs
           node tests/document-browser.mjs
-          node tests/living-visuals-browser.mjs
-      - name: Attach Athena and Aegis desktop captures
+          node tests/olympus-browser.mjs "$ATHENA_ALIVE_CAPTURES"
+      - name: Attach constellation captures
         uses: actions/upload-artifact@v4
         with:
           name: athena-pc-visuals
-          path: ${{ runner.temp }}/athena-visuals/*.jpg
+          path: ${{ runner.temp }}/athena-visuals/*.png
           retention-days: 14
           if-no-files-found: error

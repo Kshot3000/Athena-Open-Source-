@@ -8,7 +8,7 @@ Obsidian #050B14; Aegean #142B40; Energy #62E5FF; Marble #DCE8F0; Olympian #C5A6
 
 ## Interface
 
-Central living intelligence core with dimensional concentric rings, Greek-key detailing, translucent glass shortcuts, particles and restrained reactive light. Contextual workspaces for files, browser, coding, conversations and system controls. Voice-first with accessible text fallback. Aegis appears as a Spartan shield during actual security events, not as a separate persona.
+The Constellation is the app's only view ([how it is put together](GUI_BASE_DESIGN.md)). Central living intelligence core with dimensional orbits (no Greek-key rings), translucent glass shortcuts, particles and restrained reactive light. Contextual workspaces for files, browser, coding, conversations and system controls. Voice-first with accessible text fallback. Aegis appears as a Spartan shield during actual security events, not as a separate persona.
 
 ## Motion and states
 
