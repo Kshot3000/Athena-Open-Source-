@@ -18,8 +18,9 @@ use std::{
 use tauri::{AppHandle, Manager, State};
 
 pub const OFFLINE: &str = "Athena is set to stay offline. Turn that off in Privacy to use the internet.";
-const LOG: &str = "went-online.json";
-const SWITCH: &str = "stay-offline";
+pub const LOG: &str = "went-online.json";
+pub const SWITCH: &str = "stay-offline";
+const CHILD: &str = "Athena stays offline in a child's profile.";
 const DAY: u64 = 86_400_000;
 const KEEP_DAYS: u64 = 30;
 const MAX_VISITS: usize = 1000;
@@ -40,9 +41,9 @@ pub struct Visit {
 }
 
 #[derive(Default)]
-struct Journal { folder: Option<PathBuf>, offline: bool, visits: Vec<Visit>, saved: Option<Instant> }
+struct Journal { folder: Option<PathBuf>, log: String, switch: String, offline: bool, visits: Vec<Visit>, saved: Option<Instant> }
 
-static JOURNAL: Mutex<Journal> = Mutex::new(Journal { folder: None, offline: false, visits: Vec::new(), saved: None });
+static JOURNAL: Mutex<Journal> = Mutex::new(Journal { folder: None, log: String::new(), switch: String::new(), offline: false, visits: Vec::new(), saved: None });
 
 /// Two addresses that differ only by numbers in the path, like the squares
 /// of one map. What was searched for is never folded away.
@@ -62,12 +63,12 @@ fn write(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 }
 
 impl Journal {
-    fn open(folder: PathBuf, now: u64) -> Self {
-        let visits = std::fs::read(folder.join(LOG)).ok()
+    fn open(folder: PathBuf, log: String, switch: String, now: u64) -> Self {
+        let visits = std::fs::read(folder.join(&log)).ok()
             .and_then(|bytes| serde_json::from_slice(&bytes).ok()).unwrap_or_default();
         // When the switch cannot be read, staying offline is the safe answer.
-        let offline = folder.join(SWITCH).try_exists().unwrap_or(true);
-        let mut journal = Self { folder: Some(folder), offline, visits, saved: None };
+        let offline = folder.join(&switch).try_exists().unwrap_or(true);
+        let mut journal = Self { folder: Some(folder), log, switch, offline, visits, saved: None };
         journal.trim(now);
         journal
     }
@@ -94,12 +95,12 @@ impl Journal {
     fn save(&mut self) -> Result<(), String> {
         let Some(folder) = &self.folder else { return Ok(()) };
         let bytes = serde_json::to_vec(&self.visits).map_err(|_| "The list could not be saved.")?;
-        write(&folder.join(LOG), &bytes).map_err(|_| "The list could not be saved on this device.")?;
+        write(&folder.join(&self.log), &bytes).map_err(|_| "The list could not be saved on this device.")?;
         self.saved = Some(Instant::now());
         Ok(())
     }
     fn set_offline(&mut self, offline: bool) -> Result<(), String> {
-        let path = self.folder.as_ref().ok_or("Athena's settings folder is unavailable.")?.join(SWITCH);
+        let path = self.folder.as_ref().ok_or("Athena's settings folder is unavailable.")?.join(&self.switch);
         if offline {
             // Stop first: a full disk must not keep her online.
             self.offline = true;
@@ -121,15 +122,17 @@ fn now() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.a
 
 fn journal() -> std::sync::MutexGuard<'static, Journal> { JOURNAL.lock().unwrap_or_else(|broken| broken.into_inner()) }
 
-/// Read the switch and the list once, before anything can be sent.
-pub fn open(folder: PathBuf) { *journal() = Journal::open(folder, now()); }
+/// Read the switch and the list of the person who is using her, before
+/// anything can be sent.
+pub fn open(folder: PathBuf) { *journal() = Journal::open(folder, crate::profiles::own(LOG), crate::profiles::own(SWITCH), now()); }
 
 /// Refuse while the owner wants her offline. For steps that touch the
 /// network before the request itself, such as looking up a site's address.
-pub fn allowed() -> Result<(), String> { if journal().offline { Err(OFFLINE.into()) } else { Ok(()) } }
+pub fn allowed() -> Result<(), String> { if crate::profiles::child() { return Err(CHILD.into()); } if journal().offline { Err(OFFLINE.into()) } else { Ok(()) } }
 
 /// Call right before sending. Lists the address, or refuses.
 pub fn leaving(url: &reqwest::Url) -> Result<(), String> {
+    if crate::profiles::child() { return Err(CHILD.into()); }
     journal().note(url.host_str().unwrap_or("unknown"), url.as_str(), now())
 }
 
@@ -204,33 +207,33 @@ mod tests {
     #[test]
     fn the_list_survives_a_restart_and_old_lines_leave() {
         let dir = Folder::new("restart");
-        let mut j = Journal::open(dir.0.clone(), NOW);
+        let mut j = Journal::open(dir.0.clone(), LOG.into(), SWITCH.into(), NOW);
         assert!(!j.offline && j.visits.is_empty());
         j.note("news.google.com", "https://news.google.com/rss", NOW).unwrap();
-        let again = Journal::open(dir.0.clone(), NOW + DAY);
+        let again = Journal::open(dir.0.clone(), LOG.into(), SWITCH.into(), NOW + DAY);
         assert_eq!(again.visits, j.visits);
-        assert!(Journal::open(dir.0.clone(), NOW + KEEP_DAYS * DAY).visits.is_empty());
+        assert!(Journal::open(dir.0.clone(), LOG.into(), SWITCH.into(), NOW + KEEP_DAYS * DAY).visits.is_empty());
         j.clear().unwrap();
-        assert!(Journal::open(dir.0.clone(), NOW).visits.is_empty());
+        assert!(Journal::open(dir.0.clone(), LOG.into(), SWITCH.into(), NOW).visits.is_empty());
         for i in 0..MAX_VISITS + 5 { j.note(&format!("h{i}.example"), "https://x.example/", NOW).unwrap(); }
         assert_eq!((j.visits.len(), j.visits[0].host.as_str()), (MAX_VISITS, "h5.example"));
         std::fs::write(dir.0.join(LOG), b"{broken").unwrap();
-        assert!(Journal::open(dir.0.clone(), NOW).visits.is_empty());
+        assert!(Journal::open(dir.0.clone(), LOG.into(), SWITCH.into(), NOW).visits.is_empty());
     }
 
     #[test]
     fn offline_refuses_lists_nothing_and_is_remembered() {
         let dir = Folder::new("switch");
-        let mut j = Journal::open(dir.0.clone(), NOW);
+        let mut j = Journal::open(dir.0.clone(), LOG.into(), SWITCH.into(), NOW);
         j.set_offline(true).unwrap();
         assert_eq!(j.note("example.com", "https://example.com/", NOW), Err(OFFLINE.into()));
         assert!(j.visits.is_empty());
-        let mut j = Journal::open(dir.0.clone(), NOW);
+        let mut j = Journal::open(dir.0.clone(), LOG.into(), SWITCH.into(), NOW);
         assert!(j.offline, "still offline after a restart");
         j.set_offline(false).unwrap();
         j.set_offline(false).unwrap();
         j.note("example.com", "https://example.com/", NOW).unwrap();
-        assert!(!Journal::open(dir.0.clone(), NOW).offline);
+        assert!(!Journal::open(dir.0.clone(), LOG.into(), SWITCH.into(), NOW).offline);
     }
 
     #[test]

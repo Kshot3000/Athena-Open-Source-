@@ -31,6 +31,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-access"
   },
   {
+    "name": "Profiles",
+    "description": "Give each person their own notes and chats, or a child a safe profile",
+    "target": "nav-profiles"
+  },
+  {
     "name": "Backup",
     "description": "Save everything she keeps for you in one locked file, or put it back on a new device",
     "target": "nav-backup"
@@ -130,6 +135,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Solar system",
     "description": "Fly to the planets and moons where they are right now",
     "target": "nav-solar"
+  },
+  {
+    "name": "In your room",
+    "description": "See Athena standing on your floor or table through the camera",
+    "target": "nav-room"
   },
   {
     "name": "Physics playground",

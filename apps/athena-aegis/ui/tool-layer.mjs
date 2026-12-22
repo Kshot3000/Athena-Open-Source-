@@ -45,6 +45,8 @@
  * settings, and no stored flag can weaken them.
  */
 
+import { deviceStorage } from "./device-storage.mjs";
+
 export const PERMISSIONS = Object.freeze(["deny", "ask", "allow"]);
 
 export const TOOLS = Object.freeze({
@@ -471,7 +473,7 @@ export function normalizePermissions(stored) {
 export const TOOL_SETTINGS_KEY = "athena.tool.permissions.v1";
 
 function defaultStorage() {
-  try { return globalThis.localStorage; } catch { return undefined; }
+  return deviceStorage() ?? undefined;
 }
 
 /**
