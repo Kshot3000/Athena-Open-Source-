@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./jobs.css">
 <link rel="stylesheet" href="./solar.css">
+<link rel="stylesheet" href="./places.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./hands.css">
@@ -51,6 +52,7 @@
   <div class="oly-workspace">
     <section id="oly-stage" class="oly-stage" aria-label="Athena, with your things orbiting her. Use the arrow keys to move between orbs.">
       <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
+      <canvas id="oly-weather" class="oly-sky oly-weather" aria-hidden="true"></canvas>
       <div id="hero" class="oly-portrait" aria-hidden="true">
         <img id="hero-portrait" src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536" fetchpriority="high">
         <canvas id="oly-statue"></canvas>
@@ -60,6 +62,7 @@
       <div id="oly-nodes" class="oly-nodes"></div>
       <div id="oly-empty" class="oly-empty" hidden></div>
     </section>
+    <section id="oly-scene" class="oly-scene" aria-live="polite" hidden></section>
     <section id="oly-panel" class="oly-panel" aria-label="Find your things" hidden>
       <div class="oly-panel-head">
         <label class="sr-only" for="oly-search">Search your things</label>
@@ -165,6 +168,7 @@
       <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span> Skills</button>
       <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
       <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
+      <button type="button" id="nav-sites" class="sidebar-link" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span> Websites</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
@@ -176,6 +180,7 @@
       <button type="button" id="nav-chess" class="sidebar-link" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span> Chess</button>
       <button type="button" id="nav-hands" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-hands.svg)" aria-hidden="true"></span> Hand control</button>
       <button type="button" id="nav-solar" class="sidebar-link" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span> Solar system</button>
+      <button type="button" id="nav-places" class="sidebar-link" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span> Real places</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -188,6 +193,7 @@
       <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
       <button type="button" id="nav-privacy" class="sidebar-link" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span> Privacy <small id="privacy-state"></small></button>
       <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
+      <button type="button" id="drawer-sounds" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mute sounds</span></button>
       <button type="button" id="nav-voice" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span> Voice <small id="voice-state">Off</small></button>
       <button type="button" id="mic-motion" class="sidebar-link" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mic motion</span></button>
       <button type="button" id="float-athena" class="sidebar-link" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-float.svg)" aria-hidden="true"></span> Float on the desktop</button>
@@ -294,6 +300,24 @@
     <ol class="jobs-list" data-jobs="list"></ol>
   </section>
   <div class="jobs-body" data-jobs="body" tabindex="-1" role="region" aria-label="This job"></div>
+</dialog>
+<dialog id="sites" class="pulse jobs" aria-labelledby="sites-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-sites="back" aria-label="Back to all website tasks">‹</button>
+    <h2 id="sites-title">Websites</h2>
+    <form class="pulse-form" data-sites="form">
+      <label class="sr-only" for="sites-topic">What should she do on a website?</label>
+      <input id="sites-topic" data-sites="topic" maxlength="400" autocomplete="off" enterkeyhint="go" placeholder="Something to do on a website">
+      <button type="submit">Set it up</button>
+    </form>
+    <button type="button" class="pulse-close" data-sites="close" aria-label="Close websites">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Website tasks">
+    <p data-sites="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-sites="list"></ol>
+    <div class="sites-forget"><button type="button" data-sites="forget">Forget sign-ins and cookies</button></div>
+  </section>
+  <div class="jobs-body" data-sites="body" tabindex="-1" role="region" aria-label="This task"></div>
 </dialog>
 <dialog id="pulse" class="pulse" aria-labelledby="pulse-title" data-state="empty">
   <canvas data-pulse="canvas" aria-hidden="true"></canvas>
@@ -577,6 +601,28 @@
     <p class="solar-when" data-solar="when"></p>
     <div class="pulse-tools" data-solar="rates" role="group" aria-label="How fast time runs"></div>
     <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button></div>
+  </footer>
+</dialog>
+
+<dialog id="places" class="pulse places" aria-labelledby="places-title">
+  <canvas data-places="canvas" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="places-title" tabindex="-1" autofocus>Real places</h2>
+    <button type="button" class="pulse-close" data-places="close" aria-label="Close real places">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Choose a place">
+    <div class="pulse-head"><p data-places="status" role="status" aria-live="polite"></p></div>
+    <ul class="pulse-list" data-places="list"></ul>
+    <div class="places-own"><button type="button" data-places="open">Open my own 3D scan</button><input type="file" data-places="file" hidden aria-label="3D scan"><p>From a phone app that saves 3D scans as Gaussian splats, such as Scaniverse or Polycam. It stays on this device.</p></div>
+  </section>
+  <section class="pulse-panel pulse-info" data-places="detail" aria-label="About this place"></section>
+  <div class="pulse-panel pulse-caption" data-places="caption" hidden>
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-places="line"></p>
+  </div>
+  <div class="places-pad" data-places="pad" role="group" aria-label="Walk"><button type="button" data-way="forward" aria-label="Forward">↑</button><button type="button" data-way="left" aria-label="Left">←</button><button type="button" data-way="back" aria-label="Back">↓</button><button type="button" data-way="right" aria-label="Right">→</button></div>
+  <footer class="pulse-foot">
+    <div class="pulse-tools"><button type="button" data-places="browse" aria-pressed="false">Browse</button><button type="button" data-places="walk" aria-pressed="false">Walk me round</button><button type="button" data-places="back">Back to the start</button></div>
   </footer>
 </dialog>
 

@@ -29,21 +29,25 @@ export const OLYMPUS_TYPES = Object.freeze({
     empty: "Nothing remembered yet. Start a message with “remember that” to keep a note." }),
   photo: Object.freeze({ plural: "Photos", label: "Photo", color: "#8ab6ff",
     empty: "No photos yet. Choose photos and they appear here as orbs. They stay on this device." }),
+  // AGENT-TEAM-1: here only while a long job is running (job-team.mjs).
+  helper: Object.freeze({ plural: "Helpers", label: "Helper", color: "#f2f7ff",
+    empty: "No helpers are out. Ask Athena to research something and her team appears here while it works." }),
 });
 export const OLYMPUS_TYPE_IDS = Object.freeze(Object.keys(OLYMPUS_TYPES));
 
 // Each app screen and tool has its own mark; anything new falls back to its
 // kind's mark until one is drawn (assets/olympus/app-*.svg).
 const MARKS = Object.freeze({
+  "nav-places": "places",
   "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",
   "nav-folders": "folders", "document-open": "document", "attach-document": "read", "nav-skills": "skills", "nav-memory": "memory", "nav-privacy": "privacy",
-  "nav-pulse": "pulse", "nav-world": "world", "nav-now": "now", "nav-sky": "sky", "nav-molecules": "molecules", "nav-music": "music", "nav-graphs": "graphs", "nav-chess": "chess", "nav-hands": "hands", "nav-jobs": "jobs", "nav-pc": "pc", "nav-studio": "studio", "nav-solar": "solar", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",
+  "nav-pulse": "pulse", "nav-world": "world", "nav-now": "now", "nav-sky": "sky", "nav-molecules": "molecules", "nav-music": "music", "nav-graphs": "graphs", "nav-chess": "chess", "nav-hands": "hands", "nav-jobs": "jobs", "nav-sites": "sites", "nav-pc": "pc", "nav-studio": "studio", "nav-solar": "solar", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",
   "reasoning-select": "reasoning", "nav-diagnostics": "readiness", "nav-updates": "updates",
   get_weather: "weather", web_fetch: "web", show_on_globe: "world", list_folder: "list", read_file: "read", search_files: "search",
   watch_recording: "recording", write_file: "write",
 });
 /** The entity's own mark, or "" for its kind's. */
-export const olympusMark = ({ ref }) => MARKS[ref.app?.target ?? ref.tool?.runner] ?? (ref.kind === "folder" ? "folders" : "");
+export const olympusMark = ({ ref }) => MARKS[ref.app?.target ?? ref.tool?.runner] ?? (ref.kind === "folder" ? "folders" : ref.checks ? "checker" : "");
 
 /** Orbs drawn at once. The stationary list always holds every match. */
 export const OLYMPUS_MAX_ORBS = 48;
@@ -66,13 +70,14 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
  * @param {object[]} [s.apps]        app screens ({name, description, target})
  * @param {object[]} [s.notes]       remembered notes ({text})
  * @param {object[]} [s.reminders]   reminders ({text, when})
+ * @param {object[]} [s.helpers]     helpers out on a long job ({key, name, detail, job, checks})
  * @param {object}   [s.permissions] the owner's tool permissions
  * @returns {{entities: object[], withheld: number, disabled: number}}
  *   withheld counts picks Aegis refused (never named); disabled counts picks
  *   hidden because the owner turned file reading off.
  */
 export function olympusEntities({ files = [], folders = [], threads = [], tools = [], apps = [],
-  notes = [], reminders = [], permissions } = {}) {
+  notes = [], reminders = [], helpers = [], permissions } = {}) {
   const entities = [], seen = new Set();
   let withheld = 0, disabled = 0;
   const add = (type, key, name, detail, ref, group = null) => {
@@ -81,6 +86,9 @@ export function olympusEntities({ files = [], folders = [], threads = [], tools 
     seen.add(id);
     entities.push(Object.freeze({ v: OLYMPUS_CONTRACT, id, type, name: clip(name), detail, group, ref }));
   };
+  // First, so a team at work is always among the orbs that are drawn.
+  for (const helper of helpers)
+    add("helper", helper.key, helper.name, helper.detail, Object.freeze({ kind: "helper", job: helper.job, checks: !!helper.checks }));
   for (const folder of folders)
     add("file", `shared/${folder.path}`, folder.name, "Shared folder", Object.freeze({ kind: "folder", folder }));
   const counted = new Set();
@@ -153,7 +161,7 @@ export function gateOlympusOpen(entity, { entities, permissions, toolIdFor }) {
     case "file": case "photo": toolId = "file-read"; args = { path: ref.path }; break;
     case "folder": toolId = "file-read"; args = { path: ref.folder.name }; break;
     case "tool": toolId = toolIdFor(ref.tool.runner); break;
-    case "session": case "app": case "memory": return verdictOf("allow");
+    case "session": case "app": case "memory": case "helper": return verdictOf("allow");
     default: return verdictOf("deny", "Athena does not know how to open this item.");
   }
   const { decision, reasons } = gateToolCall(toolId, args, permissions);
