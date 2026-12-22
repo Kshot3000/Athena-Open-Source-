@@ -42,7 +42,7 @@ const MARKS = Object.freeze({
   "nav-body": "body",
   "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",
   "nav-folders": "folders", "document-open": "document", "attach-document": "read", "nav-skills": "skills", "nav-memory": "memory", "nav-privacy": "privacy",
-  "nav-pulse": "pulse", "nav-world": "world", "nav-now": "now", "nav-sky": "sky", "nav-molecules": "molecules", "nav-music": "music", "nav-graphs": "graphs", "nav-chess": "chess", "nav-hands": "hands", "nav-jobs": "jobs", "nav-sites": "sites", "nav-pc": "pc", "nav-studio": "studio", "nav-solar": "solar", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",
+  "nav-pulse": "pulse", "nav-world": "world", "nav-now": "now", "nav-sky": "sky", "nav-molecules": "molecules", "nav-music": "music", "nav-graphs": "graphs", "nav-chess": "chess", "nav-hands": "hands", "nav-jobs": "jobs", "nav-sites": "sites", "nav-pc": "pc", "nav-studio": "studio", "nav-lessons": "lessons", "nav-solar": "solar", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",
   "reasoning-select": "reasoning", "nav-diagnostics": "readiness", "nav-updates": "updates",
   get_weather: "weather", web_fetch: "web", show_on_globe: "world", list_folder: "list", read_file: "read", search_files: "search",
   watch_recording: "recording", write_file: "write",
