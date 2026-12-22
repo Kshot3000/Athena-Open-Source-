@@ -12,6 +12,7 @@ import { createCore, createSky } from "./olympus-sky.mjs";
 import { createPace } from "./goddess-living.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
+import { isDocumentPath } from "./document-text.mjs";
 
 const SPIN = .00009;          // radians per millisecond
 const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
@@ -321,6 +322,11 @@ export function createOlympus(root, host) {
 
   async function readFile(entity, turn) {
     const { file } = entity.ref;
+    const ask = () => action("Ask about this", () => void host.attachDocument(file));
+    if (isDocumentPath(file.name)) {
+      showCard(entity, "Attach it to your conversation and ask anything about it. It stays on this device.", ask());
+      return;
+    }
     try {
       if (file.size > fileBudget) throw new Error("Athena can open UTF-8 text files up to 512 KB. This one is larger.");
       const bytes = new Uint8Array(await file.arrayBuffer());
@@ -334,7 +340,7 @@ export function createOlympus(root, host) {
         tools.append(action("Add to draft", () => {
           try { host.setDraft(addToDraft(host.getDraft(), passage.excerpt)); say("Added to your draft."); }
           catch (error) { say(error.message); }
-        }));
+        }), ask());
         if (passage.last < passage.total) tools.append(action("Next lines", () => {
           try { show(passage.last + 1); } catch (error) { say(error.message); }
         }));
@@ -430,7 +436,7 @@ export function createOlympus(root, host) {
     const elapsed = Math.min(pace.strained ? 160 : 50, now - last);
     last = now;
     // A full-screen view needs the graphics chip; the orbits wait under it.
-    if (document.querySelector("#world[open],#pulse[open],#sky[open]")) { frame = requestAnimationFrame(step); return; }
+    if (document.querySelector("#world[open],#pulse[open],#sky[open],#now[open]")) { frame = requestAnimationFrame(step); return; }
     look = blendLook(look, CORE_LOOKS[mood.state], 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const heard = look.voice ? host.soundLevel() : 0;

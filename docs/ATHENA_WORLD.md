@@ -104,8 +104,13 @@ the chat with its sources.
   listed without a place. GPS trouble says jamming is one possible
   cause, not proof. Satellite positions are computed from published
   orbits.
-- **Not built:** ships, cameras, submarine cables, radiation, and
-  letting the model drive the globe as a tool.
+- **She drives it herself.** In a chat, the model can call
+  `show_on_globe` with a few words: a place, earthquakes near a place, a
+  country's news, world news or the space station. World opens, shows it
+  and hands back the screened facts for her answer. It runs without asking
+  only when the owner has allowed World's sources and every word is the
+  owner's own or a plain globe word. Anything else is shown for approval.
+- **Not built:** ships, cameras, submarine cables and radiation.
 
 Third-party code and licences are in `THIRD_PARTY_NOTICES.md`.
 

@@ -88,6 +88,23 @@ export function parseWorldCommand(text) {
   return name && !/^(?:this|that|it|these|those|here|there|all|my|your|what|why|how)\b/i.test(name) ? { action: "find", name } : { action: "ask", text: ask };
 }
 
+/** What Athena may ask her own globe for: things that move the view or read a
+ *  source. Bare words are a place. null means the globe cannot show it. */
+export function parseGlobeAsk(what) {
+  const plan = parseWorldCommand(what);
+  if (plan?.action === "ask") return /^[\p{L}\p{N} .,'’-]{2,60}$/u.test(plan.text) ? { action: "find", name: plan.text } : null;
+  if (plan?.action === "home") return { action: "brief", country: null };
+  if (plan?.action === "layer") return plan.on ? plan : null;
+  return plan && !["stop", "live", "look"].includes(plan.action) && (plan.action !== "ride" || plan.target) ? plan : null;
+}
+const GLOBE_WORDS = new Set("a about an any around at brief earthquake earthquakes flight flights follow fly for from go happening in is latest live look map me my near nearby news now of on plane planes quake quakes recent show space station strongest take the there this to today track week what whats where world".split(" "));
+/** True when a globe request carries nothing but the owner's own words, so
+ *  a file or web page she has read cannot speak through it. */
+export function ownersWords(what, question) {
+  const words = text => String(text).normalize("NFKC").toLowerCase().replace(/['’]/g, "").match(/[\p{L}\p{N}]+/gu) ?? [], said = new Set(words(question));
+  return words(what).every(word => GLOBE_WORDS.has(word) || said.has(word));
+}
+
 /** Whole sentences up to a length, so she never stops mid-thought. */
 export function firstSentences(text, max) {
   if (text.length <= max && !text.endsWith("…")) return text;

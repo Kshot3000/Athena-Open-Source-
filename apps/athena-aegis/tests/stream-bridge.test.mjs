@@ -142,7 +142,7 @@ test("native side: the stream command is registered and gated", () => {
 
 test("the app streams through the bridge and auto-loads the bundled model once", () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
-  assert.match(app, /chatWithQwenStream\(mode,work,state\.reasoning\.level,event=>onStreamEvent\(t,id,event\),\{tools:offer,webTools,continuity\}\)/);
+  assert.match(app, /chatWithQwenStream\(mode,work,state\.reasoning\.level,event=>onStreamEvent\(t,id,event\),\{tools:offer,webTools,views,continuity\}\)/);
   assert.match(app, /state\.model\.state==="not_installed"&&state\.model\.runtime_source!=="local_server"/);
   assert.equal((app.match(/void autoLoadModel\(\);/g) || []).length, 1);
 });

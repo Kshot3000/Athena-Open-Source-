@@ -80,7 +80,7 @@ async function constellation(label, options, phone) {
 
   // Every screen opens over the constellation and closes back to it.
   for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], ["#nav-tools", "#tool-library-dialog", "#tool-library-close"],
-    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
+    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-now", "#now", "[data-now=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
     await page.click("#mobile-menu");
     await page.click(target);
     await page.waitForSelector(dialog + "[open]");
@@ -90,7 +90,7 @@ async function constellation(label, options, phone) {
   }
   // Asking for a view opens it, and closing it returns here.
   for (const [words, dialog, close] of [["What's going on in the world?", "#world", "[data-w=close]"], ["last 30 days of solar power", "#pulse", "[data-pulse=close]"],
-    ["What's in the sky tonight?", "#sky", "[data-sky=close]"]]) {
+    ["What's in the sky tonight?", "#sky", "[data-sky=close]"], ["bitcoin price", "#now", "[data-now=close]"]]) {
     await page.fill("#prompt", words);
     await page.press("#prompt", "Enter");
     await page.waitForSelector(dialog + "[open]");
@@ -238,7 +238,7 @@ async function coreStates(label, options, phone) {
   await page.evaluate(() => { rig.replies.push(
     { content: "", tool_call: { id: "c1", name: "get_weather", arguments: JSON.stringify({ place: "Chicago, IL", latitude: 41.88, longitude: -87.63 }) } },
     { content: "It is 31 F in Chicago with light snow. **Dress warmly.**" }); });
-  await say("What is the weather in Chicago?");
+  await say("Ask the National Weather Service about Chicago and tell me how to dress.");
   await reaches("thinking");
   assert.equal(await page.isVisible("#cancel-chat"), true);
   await shot("thinking");

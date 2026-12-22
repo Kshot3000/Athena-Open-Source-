@@ -1,0 +1,36 @@
+/* CHESS-1. Panels and bar are pulse.css. */
+.chess {background:radial-gradient(ellipse 60% 60% at 42% 50%,#10344d,#071a2c 58%,#040a14)}
+.chess h2:focus {outline:none}
+.chess [data-chess=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+.chess[data-scene=off] [data-chess=canvas] {display:none}
+.chess .pulse-info {display:flex;flex-direction:column;gap:12px}
+.chess .pulse-info>* {margin:0;flex:none}
+.chess [data-chess=status] {font-size:20px;color:#ffe9c2}
+.chess-words {display:flex;align-items:center;gap:12px;min-height:60px}
+.chess-words img {width:56px;height:56px;flex:none;border-radius:50%;object-fit:cover;border:1px solid #c5a66b}
+.chess .chess-words p {margin:0;line-height:1.4}
+.chess-facts {list-style:none;padding:0;display:grid;gap:4px;font-size:14px;color:#b9d0de}
+.chess .chess-moves {padding:0;list-style:none;counter-reset:n;max-height:220px;overflow:auto;font-size:14px;font-variant-numeric:tabular-nums;border-block:1px solid #62e5ff26}
+.chess-moves li {counter-increment:n;display:grid;grid-template-columns:34px 1fr 1fr;padding:4px 0}
+.chess-moves li::before {content:counter(n) ".";color:#8fabbd}
+.chess-set {display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}
+.chess-set :is(label,.chess-pick) {display:grid;gap:5px}
+.chess-set select {min-height:44px;padding:0 10px;border-radius:10px;border:1px solid #62e5ff44;background:#0a1c2d;color:inherit;font:inherit;font-size:15px}
+.chess-side {display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chess-moves:empty {display:none}
+.chess :is(.chess-side,.pulse-tools) button[aria-pressed=true] {border-color:var(--energy);background:#62e5ff24}
+.chess .chess-side button {min-height:44px;padding:4px}
+.chess button:disabled {opacity:.45;cursor:default}
+.chess-promote {position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;padding:14px 18px;max-width:calc(100vw - 32px)}
+.chess-promote[hidden] {display:none}
+.chess-promote span {flex-basis:100%;text-align:center}
+.chess-promote button::first-letter {text-transform:uppercase}
+.chess .pulse-foot {display:flex;justify-content:center}
+@media (max-width:760px) {
+ .chess {background:radial-gradient(ellipse 90% 34% at 50% 36%,#10344d,#071a2c 60%,#040a14)}
+ .chess [data-chess=canvas] {top:112px;height:calc(60dvh - 112px);bottom:auto}
+ .chess .pulse-info {top:60dvh;bottom:calc(76px + env(safe-area-inset-bottom))}
+ .chess .pulse-foot {gap:6px}
+ .chess .pulse-tools {flex:1;margin:0;gap:6px}
+ .chess .pulse-tools button {padding:6px;font-size:13px}
+}
