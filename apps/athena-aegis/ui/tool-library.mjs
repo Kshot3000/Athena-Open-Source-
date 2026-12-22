@@ -11,6 +11,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-now"
   },
   {
+    "name": "Long jobs",
+    "description": "Give her something to research and get a finished report with its sources",
+    "target": "nav-jobs"
+  },
+  {
     "name": "World",
     "description": "See live events on the globe and hear a briefing",
     "target": "nav-world"
@@ -66,9 +71,19 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-graphs"
   },
   {
+    "name": "Ask a document",
+    "description": "Choose a PDF or Word file and ask about it, with the pages shown",
+    "target": "attach-document"
+  },
+  {
     "name": "Chess",
     "description": "Play Athena on a marble and obsidian board",
     "target": "nav-chess"
+  },
+  {
+    "name": "Solar system",
+    "description": "Fly to the planets and moons where they are right now",
+    "target": "nav-solar"
   },
   {
     "name": "Document excerpts",

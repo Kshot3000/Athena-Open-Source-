@@ -27,6 +27,8 @@
 <link rel="stylesheet" href="./music.css">
 <link rel="stylesheet" href="./graph.css">
 <link rel="stylesheet" href="./chess.css">
+<link rel="stylesheet" href="./jobs.css">
+<link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./olympus.css">
 </head>
@@ -103,11 +105,14 @@
       </section>
       <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Show conversation</button>
       <div id="shared-folders" class="shared-folders" aria-label="Folders Athena can read" hidden></div>
+      <div id="attached-document" class="attached-document" role="status" hidden></div>
+      <input id="attach-file" type="file" hidden aria-label="Document to ask about">
       <form id="composer" class="oly-ask" aria-label="Message Athena">
         <details id="oly-more" class="oly-more">
           <summary class="oly-button" aria-label="Add something">+</summary>
           <div class="oly-more-list">
             <button id="open-photos" type="button" aria-haspopup="dialog" aria-controls="photo-dialog">Photos</button>
+            <button id="attach-document" type="button">Ask about a document</button>
             <button id="document-open" type="button" aria-haspopup="dialog" aria-controls="document-dialog">Add text</button>
             <button id="skill-open" type="button" aria-haspopup="dialog" aria-controls="skill-dialog">Add skill</button>
             <button id="share-folder" type="button" title="Let Athena read a folder you choose (read-only)" hidden>Share a folder</button>
@@ -148,6 +153,7 @@
       <button type="button" id="nav-model" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-models.svg)" aria-hidden="true"></span> Models</button>
       <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span> Skills</button>
       <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
+      <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
@@ -156,6 +162,7 @@
       <button type="button" id="nav-music" class="sidebar-link" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> Music</button>
       <button type="button" id="nav-graphs" class="sidebar-link" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span> Graphs</button>
       <button type="button" id="nav-chess" class="sidebar-link" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span> Chess</button>
+      <button type="button" id="nav-solar" class="sidebar-link" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span> Solar system</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -194,7 +201,12 @@
     <div class="tool-settings">
       <p class="sidebar-label">Tool permissions</p>
       <div id="tool-permissions"></div>
-      <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, fetch a web page and get US weather. Internet search is on: Fetch a web page starts at Allow, so she can search and look things up without asking first. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather and file writes still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
+      <small id="tool-permissions-hint">Athena can read shared folders, create new text files in a folder shared for writing, fetch a web page, get US weather and open her own views, such as Night sky or Molecules. Internet search is on: Fetch a web page starts at Allow, so she can search and look things up without asking first. Keywords from your question may go to DuckDuckGo or Google. Ask prompts each time. Deny disables that tool. Direct page reads, weather and file writes still require approval. Aegis denies destructive and credential-shaped actions under every setting, and there is no shell.</small>
+    </div>
+    <div class="tool-settings" id="pack-settings" hidden>
+      <p class="sidebar-label">Downloads</p>
+      <div id="pack-list"></div>
+      <small>Athena's brain, voice and hearing are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
     </div>
     <div class="tool-settings model-settings">
       <p class="sidebar-label">Models</p>
@@ -252,6 +264,23 @@
   </footer>
 </dialog>
 
+<dialog id="jobs" class="pulse jobs" aria-labelledby="jobs-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-jobs="back" aria-label="Back to all jobs">‹</button>
+    <h2 id="jobs-title">Long jobs</h2>
+    <form class="pulse-form" data-jobs="form">
+      <label class="sr-only" for="jobs-topic">What should she work on?</label>
+      <input id="jobs-topic" data-jobs="topic" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Something to research">
+      <button type="submit" data-jobs="go">Plan it</button>
+    </form>
+    <button type="button" class="pulse-close" data-jobs="close" aria-label="Close long jobs">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Your jobs">
+    <p data-jobs="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-jobs="list"></ol>
+  </section>
+  <div class="jobs-body" data-jobs="body" tabindex="-1" role="region" aria-label="This job"></div>
+</dialog>
 <dialog id="pulse" class="pulse" aria-labelledby="pulse-title" data-state="empty">
   <canvas data-pulse="canvas" aria-hidden="true"></canvas>
   <div class="pulse-labels" data-pulse="labels" aria-hidden="true"></div>
@@ -475,6 +504,35 @@
   <div class="pulse-panel chess-promote" data-chess="promote" role="group" aria-label="Choose a piece" hidden></div>
   <footer class="pulse-foot">
     <div class="pulse-tools"><button type="button" data-chess="hint">Hint</button><button type="button" data-chess="back">Take back</button><button type="button" data-chess="fresh">New game</button><button type="button" data-chess="above" aria-pressed="false">From above</button></div>
+  </footer>
+</dialog>
+
+<dialog id="solar" class="pulse solar" aria-labelledby="solar-title">
+  <canvas data-solar="canvas" aria-hidden="true"></canvas>
+  <div class="solar-labels" data-solar="labels" aria-hidden="true"></div>
+  <header class="pulse-bar">
+    <h2 id="solar-title" tabindex="-1" autofocus>Solar system</h2>
+    <form class="pulse-form" data-solar="form">
+      <label class="sr-only" for="solar-find">Find a planet or moon</label>
+      <input id="solar-find" data-solar="find" list="solar-names" maxlength="40" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Saturn, the Moon, Europa">
+      <datalist id="solar-names" data-solar="names"></datalist>
+      <button type="submit">Go</button>
+    </form>
+    <button type="button" class="pulse-close" data-solar="close" aria-label="Close solar system">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Choose where to go">
+    <div class="pulse-head"><p data-solar="status" role="status" aria-live="polite"></p></div>
+    <div class="sky-scroll"><ul class="pulse-list" data-solar="list"></ul></div>
+  </section>
+  <section class="pulse-panel pulse-info" data-solar="detail" aria-label="About this world"></section>
+  <div class="pulse-panel pulse-caption" data-solar="caption" hidden>
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-solar="line"></p>
+  </div>
+  <footer class="pulse-foot">
+    <p class="solar-when" data-solar="when"></p>
+    <div class="pulse-tools" data-solar="rates" role="group" aria-label="How fast time runs"></div>
+    <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button></div>
   </footer>
 </dialog>
 

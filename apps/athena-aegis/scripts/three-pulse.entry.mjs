@@ -1,4 +1,4 @@
-// The parts of three.js the Last 30 days, Night sky, Molecules, Graphs and Chess views use (ui/vendor/three). Rebuild:
+// The parts of three.js the Last 30 days, Night sky, Molecules, Graphs, Chess and Solar system views use (ui/vendor/three). Rebuild:
 //   npm i --no-save three@0.188.0 esbuild@0.28.2
 //   npx esbuild scripts/three-pulse.entry.mjs --bundle --minify --format=esm --legal-comments=none --outfile=ui/vendor/three/three-pulse.min.js
 // and keep the licence banner on line 1 of the output.

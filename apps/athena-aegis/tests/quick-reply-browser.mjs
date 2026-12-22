@@ -119,7 +119,7 @@ async function run(label, options) {
   await page.waitForFunction(() => /Qwen3\.5-4B is loaded beside Qwen3\.8-27B/.test(document.querySelector("#quick-replies-hint").textContent));
 
   // The switch as the owner sees it.
-  await page.evaluate(() => { if (!document.body.classList.contains("menu-open")) document.querySelector("#menu-button, #oly-menu, [aria-label='Open menu']").click(); });
+  await page.evaluate(() => { if (!document.body.classList.contains("menu-open")) document.querySelector("#mobile-menu").click(); });
   const row = page.locator("#quick-replies-row");
   await row.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);

@@ -80,7 +80,7 @@ async function constellation(label, options, phone) {
 
   // Every screen opens over the constellation and closes back to it.
   for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], ["#nav-tools", "#tool-library-dialog", "#tool-library-close"],
-    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-now", "#now", "[data-now=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
+    ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-jobs", "#jobs", "[data-jobs=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-now", "#now", "[data-now=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
     await page.click("#mobile-menu");
     await page.click(target);
     await page.waitForSelector(dialog + "[open]");
@@ -207,6 +207,8 @@ function scriptedNative() {
     async qwen_chat_stream({ onEvent }) {
       const reply = rig.replies.shift();
       if (reply.error) throw new Error(reply.error);
+      onEvent.onmessage({ kind: "progress", phase: "reading", done: 50, total: 100 });
+      window.__ring = [document.querySelector("#oly-core").dataset.share, document.querySelector("#oly-core").style.getPropertyValue("--share"), document.querySelector("#chat-progress-label").textContent];
       onEvent.onmessage({ kind: "reasoning" });
       await hold("reply");
       for (const text of reply.content.match(/\S+\s*/g) ?? []) onEvent.onmessage({ kind: "delta", text });
@@ -239,6 +241,9 @@ async function coreStates(label, options, phone) {
   await say("Ask the National Weather Service about Chicago and tell me how to dress.");
   await reaches("thinking");
   assert.equal(await page.isVisible("#cancel-chat"), true);
+  assert.deepEqual(await page.evaluate(() => window.__ring), ["true", "0.5", "Reading everything so far, 50%"]);
+  // In a normal window no control under the filters is cut off.
+  if (await page.evaluate(() => innerWidth > 820)) assert.equal(await page.evaluate(() => { const box = document.querySelector(".oly-controls"); return box.scrollHeight - box.clientHeight; }), 0);
   await shot("thinking");
   await page.evaluate(() => rig.release("reply"));
   await reaches("aegis");
