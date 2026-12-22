@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="./graph.css">
 <link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./jobs.css">
+<link rel="stylesheet" href="./workshop.css">
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
@@ -166,6 +167,7 @@
       <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
       <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
       <button type="button" id="nav-sites" class="sidebar-link" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span> Websites</button>
+      <button type="button" id="nav-workshop" class="sidebar-link" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span> Workshop</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
@@ -295,6 +297,25 @@
     <ol class="jobs-list" data-jobs="list"></ol>
   </section>
   <div class="jobs-body" data-jobs="body" tabindex="-1" role="region" aria-label="This job"></div>
+</dialog>
+<dialog id="workshop" class="pulse jobs" aria-labelledby="workshop-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-shop="back" aria-label="Back to everything she built">‹</button>
+    <h2 id="workshop-title">Workshop</h2>
+    <form class="pulse-form" data-shop="form">
+      <label class="sr-only" for="workshop-topic">What should she build?</label>
+      <input id="workshop-topic" data-shop="topic" maxlength="2000" autocomplete="off" enterkeyhint="go" placeholder="An app, a game or a script">
+      <label class="sr-only" for="workshop-kind">What kind</label>
+      <select id="workshop-kind" data-shop="kind"><option value="app">App</option><option value="python">Python script</option><option value="javascript">JavaScript script</option></select>
+      <button type="submit">Build it</button>
+    </form>
+    <button type="button" class="pulse-close" data-shop="close" aria-label="Close the workshop">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="What she built">
+    <p data-shop="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-shop="list"></ol>
+  </section>
+  <div class="jobs-body" data-shop="body" tabindex="-1" role="region" aria-label="This one"></div>
 </dialog>
 <dialog id="sites" class="pulse jobs" aria-labelledby="sites-title">
   <header class="pulse-bar">

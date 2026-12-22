@@ -79,6 +79,10 @@ import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from 
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
 import { createSitesView } from "./sites-view.mjs";
+import { WORKSHOP_STORAGE_KEY, decodeWorkshop, encodeWorkshop, kindOfBlock, parseWorkshopRequest } from "./workshop.mjs";
+import { createTester } from "./workshop-sandbox.mjs";
+import { createWorkshop, workshopReply } from "./workshop-runner.mjs";
+import { createWorkshopView } from "./workshop-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
@@ -480,6 +484,10 @@ function renderMessages(){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Long job · on this device";heading.append(tag);
     }
+    if(m.source==="workshop"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Workshop · on this device";heading.append(tag);
+    }
     if(m.source==="site"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Website · with your yes";heading.append(tag);
@@ -506,7 +514,7 @@ function renderMessages(){
     // createElement/textContent only (ui/markdown.mjs); user text stays
     // literal. Nothing is ever interpreted as HTML.
     if(m.role==="user") text.textContent=m.content;
-    else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText}));}
+    else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText,onRun:runBlock}));}
     right.append(heading);
     if(m.photo){
       const image=document.createElement("img");image.src=m.photo.url;image.className="message-photo";image.alt="Your photo: "+m.photo.name;
@@ -2097,8 +2105,8 @@ const storedJobs=loadJobs();
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
   waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
-  ask:(prompt,{level})=>{
-    const turn=chatWithQwenStream("athena",[{role:"user",content:prompt}],level,()=>{},{continuity:{moment:momentLabel(new Date())}}).then(answer=>answer.content);
+  ask:(prompt,{level,long=false,onEvent=()=>{}})=>{
+    const turn=chatWithQwenStream("athena",[{role:"user",content:prompt}],level,onEvent,long?{long}:{continuity:{moment:momentLabel(new Date())}}).then(answer=>answer.content);
     const settled=turn.catch(()=>{}).then(()=>{if(jobThinking===settled)jobThinking=null;});
     jobThinking=settled;
     return turn;
@@ -2190,6 +2198,43 @@ const sitesView=createSitesView($("sites"),{
   runner:()=>siteRunner,available:()=>nativeAvailable()&&platform!=="android",copy:copyText,
   show:()=>{void siteCall("show").catch(()=>{});},forget:()=>siteCall("close",{forget:true}),
 });
+// WORKSHOP-1: she writes a small app or script, runs it in a sandbox with no
+// internet and no files, and fixes what breaks (docs/WORKSHOP.md).
+let storedShop=[];try{storedShop=decodeWorkshop(deviceStorage()?.getItem(WORKSHOP_STORAGE_KEY));}catch{}
+const workshop=createWorkshop({
+  idle:jobHost.idle,waiting:jobHost.waiting,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,now:jobHost.now,id:identity,tester:createTester(),
+  ask:(prompt,{onText})=>{let text="";return jobHost.ask(prompt,{level:"off",long:true,onEvent:event=>{if(event.kind==="delta")text+=event.text;else if(event.kind==="reset")text="";else return;onText(text);}});},
+  // Bytes of code that fit beside the request and room for the answer.
+  room:()=>{const all=state.model.context_tokens||4096;return Math.min(36000,(all-Math.min(4096,Math.max(768,all*3/8))-764)*3);},
+  save:projects=>{try{deviceStorage()?.setItem(WORKSHOP_STORAGE_KEY,encodeWorkshop(projects));}catch{info("This device would not save what she built. Save it as a file to keep it.");}},
+  changed:()=>{workshopView.render();olympus.sync();},typed:project=>workshopView.typed(project),
+  finished:async(project,change)=>{
+    while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+    const t=current();if(!t)return;
+    const message={role:"assistant",content:workshopReply(project,change),mode:"athena",ts:new Date(),source:"workshop"};
+    t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(project.name);
+    persistConversations();renderAll();scrollToLatest();
+    if(!workshopView.isOpen&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
+  },
+},storedShop);
+const workshopView=createWorkshopView($("workshop"),{shop:()=>workshop,available:()=>state.model.state==="ready",save:saveMadeFile});
+$("nav-workshop").addEventListener("click",()=>{closeMenu();workshopView.open();});
+/** A code block in an answer gets a Run button when the Workshop can run it. */
+function runBlock(code,lang){
+  const kind=kindOfBlock(lang,code);
+  return kind?()=>{const asked=current()?.messages.findLast(message=>message.role==="user")?.content??"";workshopView.open(workshop.adopt(kind,code,asked).id);}:null;
+}
+function handleWorkshopRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  if(request.action==="open")workshopView.open();else workshopView.begin(request.kind,request.ask);
+  const message={role:"assistant",content:request.action==="open"?"The Workshop is open.":"I am building it in the Workshop. I will try it out and fix what breaks before I call it done.",mode:"athena",ts:new Date(),source:"workshop"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  return true;
+}
 $("nav-sites").hidden=platform==="android";
 $("nav-sites").addEventListener("click",()=>{closeMenu();sitesView.open();});
 function handleSiteRequest(request,content,t,options={}){
@@ -2823,6 +2868,8 @@ async function sendMessage(options={}){
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(content):null;
   if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
+  const workshopRequest=!studioRequest&&!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkshopRequest(content):null;
+  if(workshopRequest&&(workshopRequest.action==="open"||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const wt=current();if(wt&&handleWorkshopRequest(workshopRequest,content,wt,options))return;}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}

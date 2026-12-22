@@ -1,0 +1,22 @@
+/* WORKSHOP-1. The list, bar and sheet are jobs.css; the reply box is sites'. */
+#workshop-stage {position:fixed;left:-10000px;top:0;width:900px;height:700px;overflow:hidden}
+.workshop-frame {display:block;width:100%;height:100%;border:0;border-radius:16px;background:#0b1622}
+.shop-sheet {max-width:1100px}
+.shop-stage {height:clamp(360px,62vh,820px);margin-top:20px;border-radius:17px;border:1px solid #62e5ff36;box-shadow:0 18px 70px #0008,0 0 60px #62e5ff14}
+.shop-try {height:180px;margin-top:20px;border-radius:17px;border:1px solid #62e5ff30;background:linear-gradient(100deg,#62e5ff0a 30%,#62e5ff2e 50%,#62e5ff0a 70%) 0/220% 100%;animation:shop-try 1.6s linear infinite;animation-play-state:var(--motion-play)}
+@keyframes shop-try {from{background-position:160% 0}to{background-position:-60% 0}}
+.shop-busy {color:var(--energy)}
+.shop-code {max-height:min(56vh,560px);margin:16px 0 0;padding:16px 18px;overflow:auto;border-radius:14px;border:1px solid #62e5ff2e;background:#030c17d9;color:#d5ecf8;font:14px/1.55 ui-monospace,Consolas,"Cascadia Mono",monospace;tab-size:2;scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.shop-code code {white-space:pre-wrap;overflow-wrap:anywhere}
+.shop-code:focus-visible {outline:2px solid var(--energy)}
+.shop-problem {white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit}
+.shop-sheet h4 {margin-top:24px}
+.shop-files {display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.shop-change {margin-top:18px}
+.jobs .shop-offer {margin-top:12px}
+.jobs [data-shop=kind] {min-height:44px;border-radius:12px;border:1px solid #62e5ff36;background:#04101e;color:#fff;font:14px/1.3 inherit;font-family:inherit;padding:0 10px}
+@media (max-width:760px) {
+ .shop-stage {height:clamp(360px,66vh,640px)}
+ .jobs [data-shop=kind] {flex:0 1 auto;max-width:32vw}
+}
+.shop-sheet .sites-log {margin-top:20px}

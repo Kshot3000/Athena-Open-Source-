@@ -127,6 +127,8 @@ export async function cancelQwen() {
 const MAX_MESSAGES = 32;
 const MAX_MESSAGE_BYTES = 12_000;
 const MAX_REQUEST_BYTES = 72_000;
+// WORKSHOP-1: a code turn may carry a whole small program.
+const MAX_LONG_BYTES = 40_000;
 const utf8 = new TextEncoder();
 const bytes = content => utf8.encode(content).length;
 
@@ -279,7 +281,7 @@ function validateContinuity(continuity) {
 
 const MAX_PHOTO_CHARS = 4 * 1024 * 1024;
 
-export function validateRequest(mode, messages, reasoning = "default", continuity = null) {
+export function validateRequest(mode, messages, reasoning = "default", continuity = null, most = MAX_MESSAGE_BYTES) {
   if (!MODES.includes(mode)) throw new Error("Select Athena or Aegis");
   // APP-REASONING-1: the user's reasoning level rides the request to
   // the native layer, which maps it onto the bundled server's
@@ -330,7 +332,7 @@ export function validateRequest(mode, messages, reasoning = "default", continuit
     }
     shaped.push(turn);
     const size = bytes(message.content);
-    if (size > MAX_MESSAGE_BYTES) throw new Error("A message exceeds 12,000 UTF-8 bytes. Shorten it and try again.");
+    if (size > most) throw new Error("A message exceeds 12,000 UTF-8 bytes. Shorten it and try again.");
     total += size;
     if (total > MAX_REQUEST_BYTES) throw new Error("Conversation is too long for this local model");
   }
@@ -511,8 +513,8 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
-  const request = validateRequest(mode, messages, reasoning, continuity);
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false } = {}) {
+  const request = validateRequest(mode, messages, reasoning, continuity, long ? MAX_LONG_BYTES : undefined);
   screenRequest(request);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
@@ -520,6 +522,7 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
   if (tools && openTools) request.open_tools = true;
   // QUICK-REPLY-1: the native side re-checks the shape of a quick ask.
   if (quick) request.quick = true;
+  if (long) request.long = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
   const channel = new globalThis.__TAURI__.core.Channel();
   channel.onmessage = message => {

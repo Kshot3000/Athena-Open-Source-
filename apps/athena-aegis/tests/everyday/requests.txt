@@ -284,3 +284,11 @@ site | compare prices for a cast iron pan on ironworks.com and panhouse.com
 site | book a table for two on opentable.com
 site | fill out the form at library.org
 site | find me the cheapest price for a kettle
+
+# Building things in the Workshop
+workshop | make me a tip calculator app
+workshop | build a memory card game
+workshop | write a python script that renames my photos by date
+workshop | can you create a simple website for my bakery
+workshop | make a tic-tac-toe game
+workshop | code me a unit converter
