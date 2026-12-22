@@ -1,0 +1,223 @@
+/**
+ * DIAGRAM-1: draws the diagrams in Athena's answers.
+ *
+ * markdown.mjs marks a finished diagram block; this module swaps the code
+ * for the drawing, wherever in the app the answer appears. The drawing is
+ * Mermaid's (MIT, vendored, no network, strict mode), then rebuilt from an
+ * allowlist of plain shapes, so nothing a model writes can run, load or
+ * link anywhere. If it cannot be drawn the code stays, with the reason.
+ */
+import { cleanDiagram, repairDiagram, turnDiagram } from "./diagram-source.mjs";
+
+const THEME = Object.freeze({
+  darkMode: true, background: "#071321", fontFamily: '"DM Sans", system-ui, sans-serif', fontSize: "15px",
+  primaryColor: "#10304a", primaryTextColor: "#f2f8fc", primaryBorderColor: "#62e5ff", secondaryColor: "#2b2718", secondaryBorderColor: "#c5a66b", secondaryTextColor: "#f7ead0",
+  tertiaryColor: "#0b2032", tertiaryBorderColor: "#36607a", tertiaryTextColor: "#dce8f0", lineColor: "#8fd8ea", textColor: "#dce8f0", edgeLabelBackground: "#0b1d2e",
+  clusterBkg: "#0b1d2ecc", clusterBorder: "#36607a", titleColor: "#f3e3c0", noteBkgColor: "#2b2718", noteBorderColor: "#c5a66b", noteTextColor: "#f7ead0",
+  actorBkg: "#10304a", actorBorder: "#62e5ff", actorTextColor: "#f2f8fc", actorLineColor: "#36607a", signalColor: "#8fd8ea", signalTextColor: "#f2f8fc",
+  pieTitleTextColor: "#f3e3c0", pieLegendTextColor: "#dce8f0", pieSectionTextColor: "#04101e", pieStrokeColor: "#071321", pieOuterStrokeColor: "#36607a", pieOpacity: "1",
+  ...Object.fromEntries(["#62c8e0", "#e2bf7c", "#7fd6a8", "#8fb4ff", "#d5dc86", "#74dcd6", "#e0b592", "#a9bcd8"].flatMap((color, i) => [[`pie${i + 1}`, color], [`cScale${i}`, ["#174c66", "#594621", "#1d5540", "#2b4478", "#4c5122", "#1f5a5c", "#5e4a3a", "#3a4a63"][i]], [`cScaleLabel${i}`, "#f5fafc"], [`cScaleInv${i}`, color]])),
+});
+
+let engine = null, serial = 0;
+const load = () => engine ??= import("./vendor/mermaid/mermaid.min.js").then(async module => {
+  await module.ready;
+  module.default.initialize({ startOnLoad: false, securityLevel: "strict", theme: "base", themeVariables: THEME });
+  return module.default;
+}).catch(error => { engine = null; throw error; });
+
+/** Diagram text to SVG text. One repair, then the plain reason. */
+export async function renderDiagram(source) {
+  const mermaid = await load(), clean = cleanDiagram(source), tries = [...new Set([clean, repairDiagram(source)])];
+  let first;
+  for (const text of tries) {
+    try { return { ok: true, svg: (await mermaid.render(`diagram-${++serial}`, text)).svg, text }; }
+    catch (error) { first ??= error; }
+  }
+  return { ok: false, reason: String(first?.message ?? "It could not be read.").split("\n")[0].slice(0, 160) };
+}
+
+const SHAPES = new Set(["svg", "g", "path", "rect", "circle", "ellipse", "line", "polygon", "polyline", "text", "tspan", "title", "desc", "defs", "marker", "clippath", "lineargradient", "radialgradient", "stop"]);
+const DROP = new Set(["script", "style", "foreignobject", "image", "use", "iframe", "animate", "set", "animatetransform", "animatemotion"]);
+/** Keep plain shapes only. A link keeps its picture and loses the link. */
+export function admitDrawing(root) {
+  for (const node of [...root.querySelectorAll("*")]) {
+    const name = node.localName.toLowerCase();
+    if (DROP.has(name)) { node.remove(); continue; }
+    if (!SHAPES.has(name)) { node.replaceWith(...node.childNodes); continue; }
+  }
+  for (const node of [root, ...root.querySelectorAll("*")]) for (const { name, value } of [...node.attributes]) {
+    if (/^on/i.test(name) || /href$/i.test(name) || /url\(\s*(?!["']?#)/i.test(value) || /javascript:/i.test(value)) node.removeAttribute(name);
+  }
+  return root;
+}
+
+const stop = text => /[?!.]$/.test(text) ? text : `${text}.`;
+const words = node => [...node.querySelectorAll("text")].map(text => [...(text.querySelector("tspan") ? text.querySelectorAll("tspan") : [text])].filter(part => !part.querySelector("tspan")).map(part => part.textContent.trim()).join(" ")).join(" ").replace(/\s+/g, " ").trim();
+/** The boxes of a drawing, with the words on them. */
+export const boxes = svg => [...svg.querySelectorAll('[data-ast^="n:"],[data-ast^="p:"]')].map(node => ({ node, id: node.dataset.ast.slice(2), label: node.dataset.ast.startsWith("p:") ? words(node.querySelector(".actor-top") ?? node) : words(node) })).filter(box => box.label);
+
+/** What she says when she walks through it, read off the drawing itself:
+ * [{ text, nodes }]. Empty for kinds that have no order. */
+export function walkStops(svg) {
+  const known = new Map(boxes(svg).map(box => [box.id, box])), stops = [];
+  const messages = [...svg.querySelectorAll('[data-ast^="m:"]')];
+  if (messages.length) return messages.slice(0, 16).map(node => {
+    const [from, to] = node.dataset.ast.slice(2).replace(/#\d+$/, "").split(">"), a = known.get(from), b = known.get(to), said = words(node);
+    return { text: from === to ? `${a?.label ?? from}: ${stop(said)}` : `${a?.label ?? from} to ${b?.label ?? to}: ${stop(said)}`, nodes: [a?.node, b?.node, node].filter(Boolean) };
+  });
+  const links = [...svg.querySelectorAll('[data-ast^="e:"]')].map(node => {
+    const [from, to] = node.dataset.ast.slice(2).replace(/#\d+$/, "").split(">"), label = [...svg.querySelectorAll(".edgeLabel")].find(l => l.dataset.id === node.dataset.id);
+    return { node, from, to, label: label ? words(label) : "" };
+  }).filter(link => link.from !== link.to || known.has(link.from));
+  if (!links.length) return [];
+  const seen = new Set(), entered = new Set(links.map(link => link.to)), queue = [...new Set([...links.map(link => link.from).filter(id => !entered.has(id)), links[0].from])];
+  while (queue.length && stops.length < 14) {
+    const id = queue.shift(); if (seen.has(id)) continue; seen.add(id);
+    const out = links.filter(link => link.from === id), box = known.get(id);
+    queue.push(...out.map(link => link.to));
+    const label = other => known.get(other)?.label;
+    const next = out.filter(link => label(link.to)), nodes = [box?.node, ...next.flatMap(link => [link.node, known.get(link.to).node])].filter(Boolean);
+    if (!next.length) continue;
+    const plain = next.filter(link => !link.label).map(link => label(link.to)), named = next.filter(link => link.label);
+    const list = plain.length > 1 ? `${plain.slice(0, -1).join(", ")} and ${plain.at(-1)}` : plain[0];
+    const says = [...(list ? [box ? `Next: ${stop(list)}` : `It starts with ${stop(list)}`] : []), ...named.map(link => `\u201c${link.label}\u201d leads to: ${stop(label(link.to))}`)];
+    stops.push({ text: `${box ? `${stop(box.label)} ` : ""}${says.join(" ")}`, nodes });
+  }
+  return stops;
+}
+
+/** Lines draw themselves in, boxes follow, in the order they flow. */
+function animate(svg) {
+  const parts = svg.querySelectorAll('[data-ast^="n:"],[data-ast^="p:"],[data-ast^="e:"],[data-ast^="m:"],.edge,.cluster,.edgeLabel');
+  [...parts].map(node => ({ node, box: node.getBoundingClientRect() })).sort((a, b) => a.box.top - b.box.top || a.box.left - b.box.left)
+    .forEach(({ node }, i) => { node.classList.add("dg-in"); node.style.setProperty("--i", String(Math.min(i, 40))); });
+  for (const line of svg.querySelectorAll(".edge path:not(.marker):not([stroke-dasharray]),.transition path:not(.marker):not([stroke-dasharray]),path.edge:not([stroke-dasharray])")) { line.setAttribute("pathLength", "1"); line.classList.add("dg-line"); }
+}
+
+const cache = new Map();
+export function createDiagrams(host) {
+  const doc = host.document, make = (tag, className, text) => { const node = doc.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  const button = (text, act) => { const node = make("button", "", text); node.type = "button"; node.addEventListener("click", act); return node; };
+  const picture = svg => doc.importNode(admitDrawing(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement), true);
+
+  /** Swap one marked code block for its drawing. */
+  function dress(block) {
+    if (block.dataset.diagram) return;
+    const source = block.querySelector("code").textContent, known = cache.get(source);
+    if (known && !known.then) { show(block, source, known, false); return; }
+    block.dataset.diagram = "drawing";
+    const work = known ?? renderDiagram(source).catch(() => ({ ok: false, reason: "The drawing part of the app did not load." }));
+    if (!known) { if (cache.size > 60) cache.delete(cache.keys().next().value); cache.set(source, work); work.then(result => cache.set(source, result)); }
+    void work.then(result => { if (block.isConnected) show(block, source, result, true); });
+  }
+  /** The drawing is taller than its text: a reader at the end stays there. */
+  function show(block, source, result, fresh) {
+    let page = block.parentElement;
+    while (page && !(page.scrollHeight > page.clientHeight && /auto|scroll/.test(host.getComputedStyle(page).overflowY))) page = page.parentElement;
+    const atEnd = fresh && page && page.scrollHeight - page.clientHeight - page.scrollTop <= 40;
+    fill(block, source, result, fresh);
+    if (atEnd) page.scrollTop = page.scrollHeight;
+  }
+  function fill(block, source, result, fresh) {
+    if (!result.ok) {
+      block.dataset.diagram = "failed";
+      const note = make("p", "dg-note", `This diagram has a mistake in it, so here is its text. ${result.reason}`);
+      note.append(" ", button("Ask Athena to fix it", () => host.draft(`Your diagram did not draw: ${result.reason} Draw me the diagram again, corrected.`)));
+      block.append(note); return;
+    }
+    block.dataset.diagram = "drawn";
+    const svg = picture(result.svg), frame = make("div", "dg-frame");
+    frame.append(svg);
+    const names = boxes(svg).map(box => box.label);
+    svg.setAttribute("aria-label", names.length ? `Diagram: ${names.join(", ")}`.slice(0, 400) : "Diagram");
+    const bar = make("div", "dg-tools");
+    bar.append(button("Open", () => view.open(source, result)), button("Copy text", event => host.copy(source, event.currentTarget)));
+    frame.addEventListener("click", () => view.open(source, result));
+    block.replaceChildren(frame, bar);
+    if (fresh && host.motion()) animate(svg);
+  }
+
+  // --- The full screen view, built on first use.
+  const view = (() => {
+    let root = null, stage, svg, title, line, caption, walk, ask, picked = null, at = { x: 0, y: 0, k: 1 }, size = { w: 1, h: 1 }, tour = 0, touring = false, source = "";
+    const place = () => { svg.style.transform = `translate(${at.x}px,${at.y}px) scale(${at.k})`; };
+    function fit() {
+      const box = stage.getBoundingClientRect(), k = Math.min(2.2, (box.width - 48) / size.w, (box.height - 48) / size.h);
+      at = { k, x: (box.width - size.w * k) / 2, y: (box.height - size.h * k) / 2 }; place();
+    }
+    function zoom(by, x, y) {
+      const box = stage.getBoundingClientRect(), px = (x ?? box.left + box.width / 2) - box.left, py = (y ?? box.top + box.height / 2) - box.top, k = Math.min(6, Math.max(0.15, at.k * by));
+      at = { k, x: px - (px - at.x) * k / at.k, y: py - (py - at.y) * k / at.k }; place();
+    }
+    const light = nodes => { svg.toggleAttribute("data-lit", !!nodes); for (const node of svg.querySelectorAll("[data-ast]")) node.toggleAttribute("data-on", !!nodes?.includes(node)); };
+    function pick(box) { picked = box; ask.hidden = !box; ask.textContent = box ? `Ask about ${box.label.length > 32 ? `${box.label.slice(0, 31)}…` : box.label}` : ""; light(box ? [box.node] : null); }
+    function stopWalk() { if (!touring) return; tour++; touring = false; host.hush(); caption.hidden = true; walk.textContent = "Walk me through it"; light(null); }
+    async function startWalk() {
+      const stops = walkStops(svg), mine = ++tour; pick(null); touring = true; walk.textContent = "Stop";
+      let aloud = true;
+      for (const stop of stops) {
+        light(stop.nodes); line.textContent = stop.text; caption.hidden = false;
+        const spoken = aloud ? await host.speak(stop.text) : "silent";
+        if (mine !== tour) return;
+        if (spoken === "stopped") break;
+        if (spoken === "silent") { aloud = false; await host.wait(Math.max(2600, stop.text.split(/\s+/).length * 330)); if (mine !== tour) return; }
+      }
+      touring = true; stopWalk();
+    }
+    function build() {
+      root = make("dialog", "pulse diagram"); root.setAttribute("aria-label", "Diagram");
+      const bar = make("header", "pulse-bar"), shut = button("×", () => root.close()); shut.className = "pulse-close"; shut.setAttribute("aria-label", "Close diagram");
+      title = make("h2", "", "Diagram"); title.tabIndex = -1; title.autofocus = true; bar.append(title, make("span", "dg-gap"), shut);
+      stage = make("div", "dg-stage"); caption = make("div", "pulse-panel pulse-caption"); caption.hidden = true;
+      const face = make("img"); face.src = "./assets/goddess/athena-face-owl.webp"; face.alt = ""; line = make("p"); caption.append(face, line);
+      const foot = make("footer", "pulse-foot dg-foot"), tools = make("div", "pulse-tools");
+      ask = button("", () => { const label = picked.label; root.close(); host.draft(`In that diagram, tell me more about "${label}".`); }); ask.className = "dg-ask"; ask.hidden = true;
+      walk = button("Walk me through it", () => touring ? stopWalk() : void startWalk());
+      const less = button("−", () => zoom(1 / 1.3)), more = button("+", () => zoom(1.3)); less.setAttribute("aria-label", "Zoom out"); more.setAttribute("aria-label", "Zoom in");
+      tools.append(ask, less, more, button("Fit", fit), button("Change it", () => { root.close(); host.draft("Change the diagram: "); }), button("Copy text", event => host.copy(source, event.currentTarget)), walk);
+      foot.append(tools); root.append(bar, stage, caption, foot); doc.body.append(root);
+      const fingers = new Map(); let moved = 0, apart = 0, down = null;
+      const gap = () => { const [a, b] = [...fingers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+      stage.addEventListener("pointerdown", event => { down = event.target; stage.setPointerCapture(event.pointerId); fingers.set(event.pointerId, { x: event.clientX, y: event.clientY }); if (fingers.size === 1) moved = 0; else { apart = gap().d; moved = 99; } });
+      stage.addEventListener("pointermove", event => {
+        const was = fingers.get(event.pointerId); if (!was) return;
+        const dx = event.clientX - was.x, dy = event.clientY - was.y; fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (fingers.size === 2) { const now = gap(); if (apart && now.d) zoom(now.d / apart, now.x, now.y); apart = now.d; return; }
+        moved += Math.abs(dx) + Math.abs(dy); if (moved > 5) { at.x += dx; at.y += dy; place(); }
+      });
+      const lift = event => { fingers.delete(event.pointerId); if (event.type === "pointerup" && moved <= 5) { stopWalk(); const hit = down?.closest?.('[data-ast^="n:"],[data-ast^="p:"]'); pick(hit ? boxes(svg).find(box => box.node === hit) ?? null : null); } };
+      stage.addEventListener("pointerup", lift); stage.addEventListener("pointercancel", lift);
+      stage.addEventListener("wheel", event => { event.preventDefault(); zoom(Math.exp(-Math.max(-60, Math.min(60, event.deltaY)) * 0.004), event.clientX, event.clientY); }, { passive: false });
+      root.addEventListener("cancel", event => { if (touring || picked) { event.preventDefault(); stopWalk(); pick(null); } });
+      root.addEventListener("close", () => { stopWalk(); stage.replaceChildren(); });
+      new ResizeObserver(() => { if (root.open && svg) fit(); }).observe(stage);
+    }
+    return {
+      async open(text, result) {
+        if (!root) build();
+        source = text; stopWalk();
+        if (!root.open) root.showModal();
+        // A tall flowchart on a wide screen reads better on its side.
+        const room = stage.getBoundingClientRect(), [, , wide, high] = /viewBox="([^"]+)"/.exec(result.svg)[1].split(/\s+/).map(Number);
+        const side = (wide > high) === (room.width > room.height) ? "" : turnDiagram(result.text, room.width > room.height);
+        const other = side ? await renderDiagram(side).catch(() => null) : null;
+        if (!root.open || source !== text) return;
+        svg = picture(other?.ok ? other.svg : result.svg);
+        const [, , w, h] = svg.getAttribute("viewBox").split(/\s+/).map(Number); size = { w, h };
+        svg.setAttribute("width", w); svg.setAttribute("height", h); svg.style.maxWidth = "none";
+        stage.replaceChildren(svg); caption.hidden = true;
+        pick(null); walk.hidden = !walkStops(svg).length; walk.textContent = "Walk me through it"; fit();
+        if (host.motion()) animate(svg);
+      },
+      get isOpen() { return !!root?.open; },
+    };
+  })();
+
+  const waiting = ".md-diagram:not([data-diagram])";
+  function scan(node) { if (node.nodeType !== 1) return; if (node.matches(waiting)) dress(node); for (const block of node.querySelectorAll(waiting)) dress(block); }
+  // Answers are rebuilt in several places; watching covers them all.
+  const watcher = new MutationObserver(changes => { for (const change of changes) for (const node of change.addedNodes) scan(node); });
+  watcher.observe(doc.body, { childList: true, subtree: true }); scan(doc.body);
+  return Object.freeze({ view, stop: () => watcher.disconnect() });
+}

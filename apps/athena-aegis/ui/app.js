@@ -41,6 +41,8 @@ import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPulse } from "./pulse-view.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
+import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
+import { createDiagrams } from "./diagram-view.mjs";
 
 const $ = id => document.getElementById(id);
 const body = document.body;
@@ -1864,6 +1866,13 @@ function handleSkyRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// DIAGRAM-1: a finished diagram in any answer is drawn where it stands.
+createDiagrams({
+  document,getComputedStyle:node=>getComputedStyle(node),copy:copyText,draft:draftFromView,speak:speakInView,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+});
 // PHONE-SPEED-1: pace the living figure (goddess-living.mjs) so the
 // phone's CPU, GPU and thermal budget go to Qwen while she answers.
 function syncHeroPace(){
@@ -2029,7 +2038,10 @@ async function sendMessage(options={}){
   const recap=validRecap(baseMessages,t.recap);
   // A taught task answers the question it was taught with.
   const question=task?task.ask:content;
-  const plan=prepareRecentMessages(baseMessages,question,{reserveTokens:recap?RECAP_RESERVE_TOKENS:0,contextTokens:state.model.context_tokens});
+  // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
+  const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant")?.content});
+  const plan=prepareRecentMessages(baseMessages,question,{reserveTokens:(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0),contextTokens:state.model.context_tokens});
+  plan.messages=withDiagramHint(plan.messages,diagram);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content)}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
