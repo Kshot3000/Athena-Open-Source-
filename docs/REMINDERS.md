@@ -1,0 +1,25 @@
+# Reminders
+
+Say "remind me at 5pm to call Sam", "set a timer for 10 minutes" or "wake me at 7". Athena repeats the exact time she understood. "What are my reminders?" lists them, and "cancel the reminder about Sam" removes one. They are kept on this device only.
+
+## When one comes due
+
+- **You are looking at Athena:** she says it in the chat.
+- **She is in the background or closed:** Windows or Android shows a notification. On Windows it stays until you press Snooze or Dismiss.
+- **The device was off:** she tells you in the chat when you next open her, and says it came due earlier.
+
+Notifications are on until you turn off **Notify me** under Memory. The words of the reminder can be visible on a lock screen. When she sets one, she only promises a notification if this device allows them.
+
+## How it works
+
+`src-tauri/src/reminder_notice.rs` hands every open reminder to the system: Windows' scheduled notifications, Android's alarms. Nothing of Athena's runs while she is closed, and nothing goes online. Each change replaces the whole schedule, so a cancelled reminder never appears. Just before the time, a notice is taken back if Athena is in front. Text that looks like a password, key or card number never leaves the app.
+
+If the system refuses, timers inside the app do the work while it runs, and her words say so.
+
+## Limits
+
+- One time only; she says so when asked to repeat one. Twelve open reminders.
+- Windows drops a notification if the PC is off at that moment. The chat still has it.
+- After a phone restarts, Android's alarms are set again when Athena is next opened.
+- Only the profile in use has notifications. Another person's reminders wait in their own chat.
+- Not yet seen on a real Windows PC or phone.

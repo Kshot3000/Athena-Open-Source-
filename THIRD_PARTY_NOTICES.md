@@ -598,3 +598,13 @@ Third-party tools, models, fonts, and libraries bundled with Athena
 are inventoried with their licenses in `docs/BUNDLE_AUDIT.md` and
 `docs/BUNDLING.md`. Models are swappable registry entries and keep
 the licenses recorded in `athena/models.json`.
+
+## Pyodide and Python
+
+- Projects: https://github.com/pyodide/pyodide (314.0.8) and https://github.com/python/cpython (3.14.2)
+- Licenses: Mozilla Public License 2.0 (Pyodide); Python Software Foundation License Version 2 (Python).
+- Use: `apps/athena-aegis/ui/vendor/pyodide` runs Python scripts in the Workshop's sandbox.
+- The files are from the npm package `pyodide@314.0.8`. Two are changed: the list of extra packages in
+  `pyodide-lock.json` is emptied, because none are included, and the source map comment in `pyodide.mjs` is removed.
+  The source code is at https://github.com/pyodide/pyodide/tree/314.0.8.
+- Full licenses: `apps/athena-aegis/ui/vendor/pyodide/LICENSE`.

@@ -53,7 +53,7 @@ const picture = process.argv[3] ? await readFile(process.argv[3]) : await drawRe
 const file = (name, buffer = picture, mimeType = "image/jpeg") => ({ name, mimeType, buffer });
 
 async function run(label, options) {
-  const context = await browser.newContext({ deviceScaleFactor: 2, ...options });
+  const context = await browser.newContext({ deviceScaleFactor: 2, reducedMotion: "reduce", ...options });
   await context.route("**/*", async route => {
     const path = decodeURIComponent(new URL(route.request().url()).pathname);
     try { await route.fulfill({ body: await readFile(join(ui, path === "/" ? "index.html" : path)), contentType: TYPES[extname(path) || ".html"] ?? "application/octet-stream", headers: { "content-security-policy": csp } }); }

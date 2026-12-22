@@ -17,6 +17,8 @@ release/private/
 *.msi
 *.exe
 *.zip
+# Python for the Workshop, part of the app.
+!ui/vendor/pyodide/python_stdlib.zip
 *.keystore
 *.jks
 *.msix

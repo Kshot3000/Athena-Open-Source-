@@ -12,7 +12,7 @@ const MIN_PASSWORD = 8, MAX_FILE = 80 * 1024 * 1024;
 
 /** Left out: permissions are given again on a new device, and the rest describes this one. */
 export const STAYS_HERE = Object.freeze([
-  "athena.tool.permissions.v1", "athena.license.token.v1", "athena.reasoning.phone-speed.v1", "athena.updates.check.v1", BACKUP_KEY,
+  "athena.tool.permissions.v1", "athena.connections.v1", "athena.license.token.v1", "athena.reasoning.phone-speed.v1", "athena.updates.check.v1", BACKUP_KEY,
 ]);
 const CARRIED = Object.freeze([...KEPT.flatMap(kind => kind.keys), ...SETTINGS].filter(key => !STAYS_HERE.includes(key)));
 

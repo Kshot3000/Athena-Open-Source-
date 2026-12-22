@@ -12,7 +12,7 @@ test("every native sender lists its request first", () => {
   // Sharing notes stays between the owner's own devices on their network.
   const local = new Set(["lib.rs", "local_server.rs", "memory_share.rs"]), senders = [];
   assert.match(read("../src-tauri/src/memory_share.rs"), /if !is_own_network\(/);
-  for (const file of readdirSync(at("../src-tauri/src/")).filter(f => f.endsWith(".rs"))) {
+  for (const file of readdirSync(at("../src-tauri/src/")).filter(f => f.endsWith(".rs") && !f.endsWith("_tests.rs"))) {
     const code = read(`../src-tauri/src/${file}`).split("#[cfg(test)]\nmod tests")[0].replace(/^\s*\/\/.*$/gm, "");
     if (local.has(file)) continue;
     const sends = (code.match(/\.send\(\)|\.execute\(|updater\(\)|update\.download\(|TcpStream::connect|UdpSocket::bind/g) ?? []).length;
@@ -20,7 +20,7 @@ test("every native sender lists its request first", () => {
     if (sends) senders.push(file);
     assert.ok(listed >= sends, `${file} sends ${sends} times and lists ${listed}`);
   }
-  assert.deepEqual(senders.sort(), ["packs.rs", "page_reader.rs", "tool_runner.rs", "updates.rs", "world_feeds.rs"]);
+  assert.deepEqual(senders.sort(), ["mcp.rs", "packs.rs", "page_reader.rs", "tool_runner.rs", "updates.rs", "world_feeds.rs"]);
   assert.match(read("../src-tauri/src/tool_runner.rs"), /went_online::allowed\(\)\?;\s+let addrs/, "offline refuses before a name is looked up");
   assert.equal((read("../src-tauri/src/lib.rs").match(/Client::builder\(\)/g) ?? []).length, 1);
   const csp = JSON.parse(read("../src-tauri/tauri.conf.json")).app.security.csp;

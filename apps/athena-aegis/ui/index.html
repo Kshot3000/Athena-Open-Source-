@@ -28,6 +28,8 @@
 <link rel="stylesheet" href="./graph.css">
 <link rel="stylesheet" href="./chess.css">
 <link rel="stylesheet" href="./jobs.css">
+<link rel="stylesheet" href="./workshop.css">
+<link rel="stylesheet" href="./home.css">
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./places.css">
 <link rel="stylesheet" href="./body.css">
@@ -40,6 +42,7 @@
 <link rel="stylesheet" href="./translate.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
+<link rel="stylesheet" href="./first-run.css">
 <link rel="stylesheet" href="./privacy.css">
 <link rel="stylesheet" href="./locked-backup.css">
 <link rel="stylesheet" href="./profiles.css">
@@ -182,6 +185,10 @@
       <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
       <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
       <button type="button" id="nav-sites" class="sidebar-link" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span> Websites</button>
+      <button type="button" id="nav-workshop" class="sidebar-link" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span> Workshop</button>
+      <button type="button" id="nav-home" class="sidebar-link" aria-haspopup="dialog" aria-controls="home"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-home.svg)" aria-hidden="true"></span> Home</button>
+      <button type="button" id="nav-links" class="sidebar-link" aria-haspopup="dialog" aria-controls="links"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-links.svg)" aria-hidden="true"></span> Connections</button>
+      <button type="button" id="nav-addons" class="sidebar-link" aria-haspopup="dialog" aria-controls="addons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-addons.svg)" aria-hidden="true"></span> Add-ons</button>
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
@@ -249,6 +256,7 @@
     </div>
     <div class="tool-settings" id="pack-settings" hidden>
       <p class="sidebar-label">Downloads</p>
+      <button type="button" id="first-run-open" class="model-action">Check this PC and set up Athena</button>
       <div id="pack-list"></div>
       <small>Athena's brain, voice and hearing are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
     </div>
@@ -324,6 +332,70 @@
     <ol class="jobs-list" data-jobs="list"></ol>
   </section>
   <div class="jobs-body" data-jobs="body" tabindex="-1" role="region" aria-label="This job"></div>
+</dialog>
+<dialog id="workshop" class="pulse jobs" aria-labelledby="workshop-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-shop="back" aria-label="Back to everything she built">‹</button>
+    <h2 id="workshop-title">Workshop</h2>
+    <form class="pulse-form" data-shop="form">
+      <label class="sr-only" for="workshop-topic">What should she build?</label>
+      <input id="workshop-topic" data-shop="topic" maxlength="2000" autocomplete="off" enterkeyhint="go" placeholder="An app, a game or a script">
+      <label class="sr-only" for="workshop-kind">What kind</label>
+      <select id="workshop-kind" data-shop="kind"><option value="app">App</option><option value="python">Python script</option><option value="javascript">JavaScript script</option></select>
+      <button type="submit">Build it</button>
+    </form>
+    <button type="button" class="pulse-close" data-shop="close" aria-label="Close the workshop">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="What she built">
+    <p data-shop="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-shop="list"></ol>
+  </section>
+  <div class="jobs-body" data-shop="body" tabindex="-1" role="region" aria-label="This one"></div>
+</dialog>
+<dialog id="addons" class="pulse jobs" aria-labelledby="addons-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-addons="back" aria-label="Back to all add-ons">‹</button>
+    <h2 id="addons-title">Add-ons</h2>
+    <form class="pulse-form" data-addons="form">
+      <label class="sr-only" for="addons-topic">Paste the address of an add-on</label>
+      <input id="addons-topic" data-addons="topic" maxlength="1000" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Paste the address of an add-on">
+      <button type="submit">Add</button>
+    </form>
+    <button type="button" class="pulse-close" data-addons="close" aria-label="Close add-ons">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Your add-ons">
+    <p data-addons="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-addons="list"></ol>
+    <p class="sites-forget"><button type="button" data-addons="new">Find more</button></p>
+    <input type="file" data-addons="file" accept=".html,.htm,.md,text/html,text/markdown" hidden aria-label="Add-on file">
+  </section>
+  <div class="jobs-body" data-addons="body" tabindex="-1" role="region" aria-label="This add-on"></div>
+</dialog>
+<dialog id="home" class="pulse jobs home-view" aria-labelledby="home-title">
+  <header class="pulse-bar">
+    <h2 id="home-title">Home</h2>
+    <button type="button" class="pulse-close" data-home="close" aria-label="Close your home">×</button>
+  </header>
+  <p data-home="status" role="status" aria-live="polite"></p>
+  <div class="jobs-body" data-home="body" tabindex="-1" role="region" aria-label="Your home"></div>
+</dialog>
+<dialog id="links" class="pulse jobs" aria-labelledby="links-title">
+  <header class="pulse-bar">
+    <button type="button" class="jobs-back" data-links="back" aria-label="Back to all connections">‹</button>
+    <h2 id="links-title">Connections</h2>
+    <form class="pulse-form" data-links="form">
+      <label class="sr-only" for="links-topic">Paste an address, a command or a settings block</label>
+      <input id="links-topic" data-links="topic" maxlength="20000" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Paste an address, a command or its settings">
+      <button type="submit">Add</button>
+    </form>
+    <button type="button" class="pulse-close" data-links="close" aria-label="Close connections">×</button>
+  </header>
+  <section class="pulse-panel jobs-side" aria-label="Your connections">
+    <p data-links="status" role="status" aria-live="polite"></p>
+    <ol class="jobs-list" data-links="list"></ol>
+    <p class="sites-forget"><button type="button" data-links="new">Add another</button></p>
+  </section>
+  <div class="jobs-body" data-links="body" tabindex="-1" role="region" aria-label="This connection"></div>
 </dialog>
 <dialog id="sites" class="pulse jobs" aria-labelledby="sites-title">
   <header class="pulse-bar">
@@ -910,10 +982,10 @@
     <p id="share-status" class="memory-hint" role="status"></p>
   </section>
   <h3 class="memory-subhead">Reminders</h3>
-  <p class="memory-hint">Say <strong>remind me to</strong> … with a time, such as “at 3pm”, “tomorrow” or “in 20 minutes”. Athena speaks up when one comes due while the app is open; one that falls due while it is closed is shown when you next open it.</p>
+  <p class="memory-hint">Say <strong>remind me to</strong> … with a time, such as “at 3pm”, “tomorrow” or “in 20 minutes”. Athena speaks up when one comes due.</p>
   <ul id="reminder-list" class="memory-list" aria-label="Reminders"></ul>
   <p id="reminder-empty">No reminders set.</p>
-  <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due while Athena is in the background</label>
+  <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due and I am not in Athena</label>
   <p id="reminder-notices-hint" class="memory-hint">Off: reminders appear in the chat while Athena is open.</p>
   <label class="memory-keep"><input type="checkbox" id="keep-conversations"> Keep conversations on this device between launches</label>
   <p id="memory-keep-hint" class="memory-hint">Off: conversations are cleared when the app closes.</p>
@@ -1116,6 +1188,16 @@
   <form id="pc-tidy"><label for="pc-tidy-folder">Tidy a folder</label><div><select id="pc-tidy-folder"></select><select id="pc-tidy-how" aria-label="Sort by"><option value="type">By type</option><option value="month">By month</option></select><button type="submit">See the plan</button></div></form>
   <p id="pc-access" role="status"></p>
   <div class="pc-actions"><button type="button" id="pc-allow">Allow my usual folders</button><button type="button" id="pc-pick">Add one folder</button><button type="button" id="pc-undo">Undo the last tidy</button></div>
+</dialog>
+<dialog class="tool-library-dialog work-dialog first-run" id="first-run" aria-labelledby="first-title">
+  <header><h2 id="first-title" data-first="title">Let's wake Athena</h2><button type="button" data-first="close" aria-label="Close set-up">×</button></header>
+  <p data-first="intro"></p>
+  <div data-first="asks" hidden></div>
+  <div data-first="pc"><dl data-first="facts"></dl><p data-first="advice" role="status"></p></div>
+  <div data-first="packs"></div>
+  <div data-first="progress" hidden><p data-first="line"></p><progress data-first="bar" aria-label="This download"></progress></div>
+  <p data-first="trouble" role="alert" hidden></p>
+  <div class="first-actions"><button type="button" data-first="go">Download and wake her</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
   <header><h2 id="photo-title">Photos</h2><button type="button" id="photo-close" aria-label="Close photos">×</button></header>

@@ -70,6 +70,7 @@ export function greetingPlan(facts) {
   const count = Number.isInteger(facts.memoryCount) && facts.memoryCount > 0 ? facts.memoryCount : 0;
   if (count) detail.push(`I am keeping ${count} ${count === 1 ? "note" : "notes"} you asked me to remember.`);
   if (facts.modelState === "starting") detail.push("My model is still waking on this device.");
+  else if (facts.modelState === "missing") detail.push("My brain is not on this PC yet. One download wakes me.");
   else if (facts.modelState === "error") detail.push("My model could not start. The banner above says why.");
   else if (facts.modelState === "ready" && !title) detail.push("Ask, and I will answer from this device alone.");
   return { line, detail: detail.join(" "), part, returning };

@@ -310,7 +310,7 @@ pub fn profile_add(name: String, kind: Kind) -> Result<People, String> {
 pub fn profile_remove(app: AppHandle, id: String) -> Result<People, String> {
     let view = with(|b| { b.remove(&id)?; Ok(b.view()) })?;
     // The id is known to be twelve hex characters, so these names stay inside.
-    if let Ok(config) = app.path().app_config_dir() { let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::LOG))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::SWITCH))); }
+    if let Ok(config) = app.path().app_config_dir() { let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::LOG))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::went_online::SWITCH))); let _ = std::fs::remove_file(config.join(format!("{id}-{}", crate::mcp::FILE))); }
     #[cfg(desktop)]
     if let Ok(local) = app.path().app_local_data_dir() { let _ = std::fs::remove_dir_all(local.join(format!("{id}-{}", crate::site_window::PROFILE))); }
     if let Ok(journal) = crate::pc_journal(&app) { let _ = std::fs::remove_file(journal.with_file_name(format!("{id}-tidy-undo.json"))); }
@@ -419,7 +419,7 @@ mod tests {
     #[test]
     fn the_door_refuses_what_a_child_may_not_do() {
         for command in ["qwen_chat_stream", "athena_speak", "profile_switch"] { assert!(refusal(command, false, true, false).is_none(), "{command}"); }
-        for command in ["tool_web_fetch", "now_feed", "site_open", "pc_open", "share_folder", "pc_select_model", "pack_download", "make_picture", "look_at_screen", "backup_open", "stay_offline", "profile_add", "profile_pin", "a_new_command"] {
+        for command in ["tool_web_fetch", "now_feed", "connection_call", "home_do", "addon_fetch", "site_open", "pc_open", "share_folder", "pc_select_model", "pack_download", "make_picture", "look_at_screen", "backup_open", "stay_offline", "profile_add", "profile_pin", "a_new_command"] {
             assert!(refusal(command, false, true, false).is_some(), "{command}");
         }
         assert!(refusal("qwen_chat_stream", true, false, true).is_some() && refusal("profile_list", true, false, true).is_none());
