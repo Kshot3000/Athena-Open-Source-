@@ -566,6 +566,10 @@ __all__ = [
     "metacpan_search_url",
     "parse_metacpan_items",
     "collect_metacpan",
+    "OL_SOURCE",
+    "openlibrary_search_url",
+    "parse_openlibrary_items",
+    "collect_openlibrary",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -7875,10 +7879,193 @@ def collect_metacpan(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-OPENLIBRARY-1: Open Library work search ---
+
+# The forty-fourth keyless collector: Open Library work
+# search via the public API (``openlibrary.org/search.json``;
+# no API key, no account — probed live 2026-12-22, HTTP 200
+# with the search honoured). Semantic Scholar was probed
+# first the same day and returned 429 on its shared keyless
+# pool, so it was not built (the GDELT #22 class). The
+# contract differences, stated plainly:
+#
+# - the item date is the LATEST ``publish_date`` entry that
+#   parses as an exact full calendar date — the most recent
+#   dated edition of the work, named as what it is. Entries
+#   that are year-only ("2013"), month-only ("May 2015") or
+#   in any other shape are partial and never used; a work
+#   with no full-date entry is skipped: it cannot be
+#   windowed honestly. Slash dates are read month-first,
+#   the convention of the US-published catalog records the
+#   API serves,
+# - the API offers no trusted window or date sort for this
+#   search, so ``collect_openlibrary`` re-checks the exact
+#   ``days`` days up to ``reference`` (inclusive)
+#   client-side, sorts newest-first client-side and caps
+#   at ``limit``,
+# - the item title is the served ``title`` cleaned
+#   (whitespace normalised). A row with no title is
+#   skipped. The item text is the served ``author_name``
+#   list joined — the work's authors as served, honestly
+#   empty when the response carries none; no other author
+#   metadata field is ever read,
+# - the item URL is built only from a validated work key
+#   (``/works/OL<digits>W``) — no other served link field
+#   is ever used,
+# - engagement is the served ``edition_count`` — the
+#   number of editions of the work the catalog itself
+#   reports; a missing or malformed count is honestly 0,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+OL_SOURCE = "Open Library"
+_OL_SEARCH = "https://openlibrary.org/search.json"
+_OL_PAGE = "https://openlibrary.org"
+_OL_LIMIT_MAX = 50
+_OL_KEY = re.compile(r"/works/OL\d+W")
+_OL_FIELDS = "key,title,author_name,publish_date,edition_count"
+_OL_DATE_FORMATS = ("%B %d, %Y", "%b %d, %Y", "%Y-%m-%d",
+                    "%m/%d/%Y")
+
+
+def _ol_date(value):
+    """A ``publish_date`` entry -> its calendar date, or
+    None when the entry is not an exact full date in one
+    of the shapes the catalog serves (a year-only or
+    month-only entry is partial: it cannot be windowed
+    honestly)."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    text = " ".join(value.split())
+    for fmt in _OL_DATE_FORMATS:
+        try:
+            return datetime.strptime(text, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def openlibrary_search_url(query: str, days: int = 30,
+                           reference: date | None = None,
+                           limit: int = 50) -> str:
+    """The Open Library work-search URL for ``query``. The
+    URL carries the search text, the served-fields list
+    and the page size; the API offers no trusted window
+    for this search, so ``collect_openlibrary`` re-checks
+    the exact ``days`` days up to ``reference`` (inclusive)
+    client-side on each work's latest full ``publish_date``
+    entry and sorts newest-first client-side. No API key
+    is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _OL_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_OL_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({
+        "q": query.strip(),
+        "fields": _OL_FIELDS,
+        "limit": str(limit),
+    })
+    return f"{_OL_SEARCH}?{params}"
+
+
+def parse_openlibrary_items(text: str) -> list:
+    """Open Library work-search response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail loud,
+    never brief a guessed parse (an error response holds
+    no ``docs`` list and fails here). The item URL is
+    built only from a validated work key, and no field
+    beyond title, author_name, publish_date and
+    edition_count is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Open Library response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or not isinstance(data.get("docs"), list):
+        raise ValueError("Open Library response holds no 'docs' list")
+    items = []
+    for row in data["docs"]:
+        if not isinstance(row, dict):
+            continue
+        title = " ".join(str(row.get("title") or "").split())
+        if not title:
+            continue  # no title: no honest item
+        key = row.get("key")
+        if not isinstance(key, str) \
+                or _OL_KEY.fullmatch(key) is None:
+            continue  # no validated work key: no honest link
+        raw_dates = row.get("publish_date")
+        if not isinstance(raw_dates, list):
+            raw_dates = []
+        stamps = [stamp for stamp in
+                  (_ol_date(entry) for entry in raw_dates)
+                  if stamp is not None]
+        if not stamps:
+            continue  # no full date: cannot window honestly
+        authors = row.get("author_name")
+        if not isinstance(authors, list):
+            authors = []
+        names = [name for name in
+                 (" ".join(str(entry or "").split())
+                  for entry in authors)
+                 if name]
+        count = row.get("edition_count")
+        items.append({
+            "source": OL_SOURCE,
+            "date": max(stamps).isoformat(),
+            "title": title,
+            "text": ", ".join(names),
+            "url": _OL_PAGE + key,
+            "engagement": count if isinstance(count, int)
+            and not isinstance(count, bool) and count >= 0 else 0,
+        })
+    return items
+
+
+def collect_openlibrary(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50,
+                        fetcher=None) -> list:
+    """Collect Open Library works for ``query``: the API
+    returns its matches in relevance order,
+    ``collect_openlibrary`` re-checks the exact ``days``
+    days up to ``reference`` (inclusive) on each work's
+    latest full ``publish_date`` entry, sorts newest-first
+    client-side and caps at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the only
+    code path in this module that touches the network, and
+    this collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _OL_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_OL_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = openlibrary_search_url(query, days=days,
+                                 reference=reference,
+                                 limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("Open Library fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_openlibrary_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-three separate runs. ``collect_all`` runs each collector
+# not forty-four separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -7903,7 +8090,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
             "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
-            "metacpan")
+            "metacpan", "openlibrary")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -7949,6 +8136,7 @@ _COLLECTORS = {
     "openalex": (OAX_SOURCE, collect_openalex),
     "lemmy": (LM_SOURCE, collect_lemmy),
     "metacpan": (MC_SOURCE, collect_metacpan),
+    "openlibrary": (OL_SOURCE, collect_openlibrary),
 }
 
 
