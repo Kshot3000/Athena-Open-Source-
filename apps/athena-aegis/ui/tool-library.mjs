@@ -112,6 +112,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-solar"
   },
   {
+    "name": "Living water",
+    "description": "Stir liquid light, or slow down and breathe with Athena",
+    "target": "nav-water"
+  },
+  {
     "name": "Human body",
     "description": "See bones, muscles and organs, and tap any piece for its name",
     "target": "nav-body"
