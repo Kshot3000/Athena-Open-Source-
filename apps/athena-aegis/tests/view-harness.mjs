@@ -50,7 +50,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     await page.addInitScript(([storage, extra]) => {
       for (const [key, value] of Object.entries(storage)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
       const status = { platform: /Android/.test(navigator.userAgent) ? "android" : "windows", model: "Qwen3.5-4B", state: "ready", local_only: true, context_tokens: 8192, ...extra };
-      globalThis.__TAURI__ = { core: { invoke: async (command, args) => {
+      globalThis.__TAURI__ = { core: { Channel: class {}, invoke: async (command, args) => {
         if (command === "qwen_status" || command === "start_qwen") return status;
         const got = await globalThis.athenaNative(command, JSON.parse(JSON.stringify(args ?? {})));
         if (got.error) throw got.error;
