@@ -27,7 +27,7 @@ export function advise(pc, packs) {
   const bigger = id => packs.find(p => p.kind === "model" && p.model === id && !packReady(p)) ?? null;
   const video = pc?.card?.dedicated ? pc.card.bytes : 0, memory = pc?.memory ?? 0;
   const facts = [
-    ["Memory", pc?.memory ? memoryText(pc.memory) : "Could not check"],
+    ["Memory (RAM)", pc?.memory ? memoryText(pc.memory) : "Could not check"],
     ["Graphics card", pc?.card ? `${pc.card.name}${pc.card.dedicated ? `, ${memoryText(pc.card.bytes)}` : ""}` : pc?.asked ? "None she can use" : "Could not check"],
     ["Free space", pc && pc.free !== null ? sizeText(pc.free) : "Could not check"],
   ];

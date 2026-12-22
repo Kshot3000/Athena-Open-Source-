@@ -38,7 +38,7 @@ const COMING = [["meteors", /\bmeteors?\b|\bshooting stars?\b/i], ["lunar", /\bl
 /** The small model sometimes asks the globe for something in the sky. The
  * view that does hold it, or null when it really is a place on Earth. */
 export function notOnGlobe(what) {
-  const said = String(what).replace(/\s+/g, " ").trim(), planet = /^(?:show )?(?:the )?(?:planet )?(mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|sun|moon|solar system)(?:'s? .{1,30}| (?:right now|now|distance|today))?$/i.exec(said)?.[1];
+  const said = String(what).replace(/\s+/g, " ").trim(), planet = /^(?:show )?(?:the )?(?:planet )?(mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|sun|moon|solar system)(?:'s? .{1,30}| (?:right now|now|distance|today|weather|temperature|surface|moons|rings))?$/i.exec(said)?.[1];
   if (planet) return { view: "solar_system", subject: /system/i.test(planet) ? "" : planet };
   if (/^(?:the )?(?:north star|polaris|(?:night )?sky|stars|constellations?|(?:big|little) dipper|milky way)\b/i.test(said) || COMING.some(([, pattern]) => pattern.test(said)) || /\bmoon phase\b|\bphase of the moon\b/i.test(said))
     return { view: "night_sky", subject: /phase/i.test(said) ? "moon" : said };
