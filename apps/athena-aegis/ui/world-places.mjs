@@ -74,6 +74,7 @@ const alternatives = [...lookup.keys()].sort((a, b) => b.length - a.length).map(
 const mention = new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternatives})(?![\\p{L}\\p{N}])`, "u");
 const spokenLookup = new Map([...lookup].map(([name, country]) => [name.toLowerCase(), country]));
 for (const name of AMBIGUOUS) spokenLookup.set(name.toLowerCase(), name);
+for (const [name, country] of [["america", "United States of America"], ["burma", "Myanmar"], ["bosnia", "Bosnia and Herz."]]) spokenLookup.set(name, country);
 
 /** The first country a headline names, or null. */
 export function countryIn(text) {
@@ -85,7 +86,18 @@ export function countryNamed(text) {
   const name = String(text ?? "").trim().toLowerCase().replace(/^the\s+/, "").replace(/[?.!]+$/, "");
   return spokenLookup.get(name) ?? null;
 }
-export const spokenCountry = country => SPOKEN[country] ?? country;
+const ALSO = new Set(["uk", "britain", "us", "u.s.", "usa", "united states", "america", "uae", "drc", "dr congo", "democratic republic of the congo", "ivory coast", "czech republic", "dominican republic",
+  "north macedonia", "south sudan", "east timor", "türkiye", "turkiye", "dprk", "eswatini", "burma", "bosnia", "bosnia and herzegovina", "central african republic"]);
+/** A country by its own name, so that "Tokyo" stays a city. */
+export function countryCalled(text) {
+  const name = String(text ?? "").trim().toLowerCase().replace(/^the\s+/, ""), country = countryNamed(name);
+  return country && (ALSO.has(name) || country.toLowerCase() === name) ? country : null;
+}
+// The map shortens the names of islands and territories; people don't.
+const LONGER = [[/^S\. Geo\. and the Is\.$/, "South Georgia and the South Sandwich Islands"], [/^St\. Vin\. and Gren\.$/, "Saint Vincent and the Grenadines"], [/^Fr\. S\. Antarctic Lands$/, "the French Southern and Antarctic Lands"],
+  [/^Br\. Indian Ocean Ter\.$/, "the British Indian Ocean Territory"], [/^Indian Ocean Ter\.$/, "the Australian Indian Ocean Territories"], [/^Heard I\. and/, "Heard Island and"],
+  [/^Fr\. /, "French "], [/^N\. /, "Northern "], [/^Eq\. /, "Equatorial "], [/^W\. /, "Western "], [/^St\. /, "Saint "], [/ Barb\.$/, " Barbuda"], [/ Is\.$/, " Islands"]];
+export const spokenCountry = country => SPOKEN[country] ?? LONGER.reduce((name, [short, long]) => name.replace(short, long), country).replace(/^(?=.* Islands$)(?!the |.* and )/, "the ");
 
 /** Decode the TopoJSON arcs into [lon, lat] lines. */
 export function decodeArcs(topology) {
@@ -109,7 +121,8 @@ export function outlines(topology) {
   return { coast, border };
 }
 
-function ringOf(ids, arcs) {
+/** One ring of the map in one piece. */
+export function ringOf(ids, arcs) {
   const ring = [];
   for (const id of ids) {
     const line = id < 0 ? [...arcs[~id]].reverse() : arcs[id];

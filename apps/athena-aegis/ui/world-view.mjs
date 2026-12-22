@@ -7,12 +7,18 @@
 // model, and what was withheld is counted on screen.
 import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCentres, outlines, spokenCountry } from "./world-places.mjs";
+import { countryShapes, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, townOf, whereIs } from "./world-place.mjs";
 import { briefingMessage, briefingScript, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
-export const CONSENT_KEY = "athena.world.sources.v1";
+export const CONSENT_KEY = "athena.world.sources.v2";
 const PARSE = { quakes: parseQuakes, events: parseEvents, disasters: parseDisasters, exploited: parseExploited };
 const NAMES = { "news-un": "UN News", "news-bbc": "BBC News", "news-aljazeera": "Al Jazeera", quakes: "USGS", events: "NASA EONET", disasters: "GDACS", stations: "CelesTrak",
   starlink: "CelesTrak", aurora: "NOAA", exploited: "CISA", military: "adsb.lol", aircraft: "adsb.lol" };
+// Asked only about a place the owner picked.
+const LOOKUPS = { weather: ["Open-Meteo", parseWeather], nearby: ["Wikipedia", parseNearby], about: ["Wikipedia", parseAbout], find: ["Open-Meteo", parseFind] };
+const LOOKUP_HOSTS = ["api.open-meteo.com", "geocoding-api.open-meteo.com", "en.wikipedia.org"];
+// Articles whose title is not simply the country's name.
+const ARTICLE = { Georgia: "Georgia (country)", Ireland: "Republic of Ireland", Congo: "Republic of the Congo", Micronesia: "Federated States of Micronesia" };
 // Snapshots of this moment. They have no past, so the timeline hides them.
 const LIVE_ONLY = new Set(["aircraft", "military", "gps", "aurora"]);
 const ORBITS = new Set(["stations", "starlink"]);
@@ -21,7 +27,7 @@ export function createWorld(dialog, deps) {
   const $ = name => dialog.querySelector(`[data-w=${name}]`);
   const layers = new Map(LAYERS.map(l => [l.id, { on: false, state: "off", items: [], raw: null, note: "", at: 0, stale: [], failed: [], withheld: 0, timer: 0, run: 0 }]));
   const feeds = new Map();
-  let globe = null, starting = null, centres = new Map(), at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0;
+  let globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0;
 
   const motion = () => deps.motion();
   const consented = () => {
@@ -38,10 +44,10 @@ export function createWorld(dialog, deps) {
     return starting ??= (async () => {
       const answer = await fetch(new URL("./vendor/world-atlas/countries-50m.json", import.meta.url));
       atlas = await answer.json();
-      centres = countryCentres(atlas);
+      centres = countryCentres(atlas); shapes = countryShapes(atlas);
       try {
         const { createGlobe } = await import("./world-globe.mjs");
-        globe = await createGlobe($("globe"), { outlines: outlines(atlas), motion, onFrame: follow, onPick: id => (id ? choose(id, { fly: false }) : choose(null)) });
+        globe = await createGlobe($("globe"), { outlines: outlines(atlas), motion, onFrame: follow, onPick: (id, point) => { if (id) choose(id, { fly: false }); else if (point) void place(point); else choose(null); } });
         globe.onLost(() => { $("no-globe").hidden = false; });
         globe.setTime(Date.now()); globe.home(-30);
       } catch (error) {
@@ -63,9 +69,9 @@ export function createWorld(dialog, deps) {
   const position = e => (ORBITS.has(e.layer) ? globe?.satellite(e.id) : e.lat === null ? null : e);
 
   // ── Feeds and layers ─────────────────────────────────────────────
-  async function read(id) {
+  async function read(id, point = null) {
     const args = { id };
-    if (id === "aircraft") { const c = globe?.centre() ?? { lat: 50, lon: 5 }; args.latitude = c.lat; args.longitude = c.lon; }
+    if (id === "aircraft") { const c = point ?? globe?.centre() ?? { lat: 50, lon: 5 }; args.latitude = c.lat; args.longitude = c.lon; }
     // Two layers may share a feed; one request serves both.
     const key = id === "aircraft" ? `${id}:${Math.round(args.latitude)}:${Math.round(args.longitude)}` : id;
     const running = feeds.get(key) ?? deps.invoke("world_feed", args).finally(() => setTimeout(() => feeds.delete(key), 5000));
@@ -79,6 +85,8 @@ export function createWorld(dialog, deps) {
     if (!consented()) { set(id, false); return; }
     layer.state = layer.at ? layer.state : "loading"; renderLayers();
     await ready();
+    // Pictures are fetched by the globe itself, tile by tile, as it needs them.
+    if (id === "imagery") { layer.state = globe ? "ready" : "error"; layer.at = Date.now(); paint(id); renderLayers(); return; }
     const spec = LAYER[id], results = await Promise.allSettled(spec.feeds.map(async feed => ({ feed, answer: await read(feed) })));
     if (run !== layer.run || !layer.on) return;
     const items = [], failed = [], stale = [], notes = [];
@@ -122,11 +130,13 @@ export function createWorld(dialog, deps) {
     renderLayers();
     return load(id);
   }
+  const tile = (z, x, y) => deps.invoke("world_tile", { z, x, y });
   const showing = id => (at !== null && LIVE_ONLY.has(id) ? [] : at === null ? layers.get(id).items : atTime(layers.get(id).items, at));
   function paint(id) {
     if (!globe) return;
     const layer = layers.get(id), hide = at !== null && LIVE_ONLY.has(id);
     if (ORBITS.has(id)) { if (layer.painted !== layer.raw) { layer.painted = layer.raw; layer.count = globe.setSatellites(id, layer.raw ?? []); } }
+    else if (id === "imagery") globe.setImagery(layer.on ? tile : null, text => { if (layer.on && layer.note !== text) { layer.note = text; renderLayers(); } });
     else if (id === "aurora") globe.setAurora(hide ? null : layer.raw);
     else if (id === "gps") globe.setGps(showing(id));
     else globe.setEntities(id, showing(id));
@@ -137,7 +147,7 @@ export function createWorld(dialog, deps) {
     for (const spec of LAYERS) {
       const layer = layers.get(spec.id), row = $(`layer-${spec.id}`), box = row.querySelector("input"), count = row.querySelector("b"), note = row.querySelector("small");
       box.checked = layer.on;
-      const total = ORBITS.has(spec.id) ? layer.count ?? layer.raw?.length : spec.id === "aurora" ? null : showing(spec.id).length;
+      const total = ORBITS.has(spec.id) ? layer.count ?? layer.raw?.length : ["aurora", "imagery"].includes(spec.id) ? null : showing(spec.id).length;
       count.textContent = !layer.on ? "" : layer.state === "loading" ? "…" : layer.state === "error" && !layer.at ? "!" : at !== null && LIVE_ONLY.has(spec.id) ? "live only" : total === null ? "on" : (total ?? 0).toLocaleString("en-US");
       note.textContent = [spec.note, layer.on ? layer.note : `Source: ${spec.hosts}`, layer.withheld ? `Aegis withheld ${layer.withheld}.` : ""].filter(Boolean).join(" ");
       row.dataset.state = layer.state;
@@ -167,6 +177,7 @@ export function createWorld(dialog, deps) {
   }
   const find = id => LAYERS.flatMap(l => layers.get(l.id).items).find(e => e.id === id) ?? null;
   function choose(id, { fly = true } = {}) {
+    placing++;
     let e = id && find(id);
     if (id && !e && globe) {
       const s = globe.satellite(id), layer = id.split(":")[0];
@@ -177,22 +188,103 @@ export function createWorld(dialog, deps) {
     globe?.showOrbit(chosen && ORBITS.has(chosen.layer) ? chosen.id : null);
     for (const row of $("list").children) row.setAttribute("aria-pressed", String(row.dataset.id === chosen?.id));
     $("card").hidden = !chosen;
+    dialog.dataset.place = "false"; $("card-more").replaceChildren();
+    globe?.shade(chosen?.layer === "news" ? shapes.get(chosen.country) : null);
     if (!chosen) { if (!brief) globe?.release(); return; }
-    const c = chosen;
-    $("card").style.setProperty("--c", LAYER[c.layer].color);
-    $("card-kind").textContent = LAYER[c.layer].label;
+    renderCard(chosen);
+    if (fly && chosen.lat !== null) void globe?.flyTo(position(chosen) ?? chosen);
+  }
+  function renderCard(c) {
+    const layer = LAYER[c.layer] ?? { color: "#e6b85c", label: "Place" };
+    $("card").hidden = false;
+    $("card").style.setProperty("--c", layer.color);
+    $("card-kind").textContent = layer.label;
     $("card-title").textContent = c.title;
     $("card-facts").replaceChildren(...c.facts.map(f => { const li = document.createElement("li"); li.textContent = f; return li; }));
     $("card-source").textContent = [c.source, c.time === null ? "" : ago(c.time, now())].filter(Boolean).join(", ") + (c.layer === "news" && c.country ? `. Placed at the centre of ${spokenCountry(c.country)}.` : "");
     $("card-url").textContent = c.url; $("card-url").hidden = !c.url;
-    if (fly && c.lat !== null) void globe?.flyTo(position(c) ?? c);
+  }
+
+  // ── A place the owner picked ─────────────────────────────────────
+  const lookups = new Map();
+  function look(id, args) {
+    const key = JSON.stringify([id, args]), [, parse] = LOOKUPS[id];
+    if (!lookups.has(key)) {
+      if (lookups.size > 60) lookups.delete(lookups.keys().next().value);
+      const answer = deps.invoke("world_feed", { id, ...args }).then(({ text }) => {
+        const found = parse(text), clean = item => !item?.facts || deps.screen([item.title, ...item.facts].join("\n")).length === 0;
+        return Array.isArray(found) ? found.filter(clean) : clean(found) ? found : null;
+      });
+      lookups.set(key, answer);
+      // A failure is not remembered; weather is asked again after ten minutes.
+      answer.then(() => setTimeout(() => lookups.delete(key), 600_000), () => lookups.delete(key));
+    }
+    return lookups.get(key);
+  }
+  /** Everything known about one point, or about a whole country. */
+  async function place(point, known = {}) {
+    await ready();
+    if (!dialog.open) return;
+    stopBriefing(); choose(null);
+    const run = ++placing, whole = !!known.whole, { country, sea } = known.country ? { country: known.country, sea: null } : whereIs(shapes, point);
+    const info = { point: whole ? null : point, country, sea, town: known.town ?? null, population: known.population ?? null,
+      weather: null, about: null, nearby: [], aircraft: null, missing: [] };
+    const missed = id => { const name = id === "aircraft" ? "adsb.lol" : LOOKUPS[id][0]; if (!info.missing.includes(name)) info.missing.push(name); };
+    const show = () => {
+      if (run !== placing) return false;
+      const all = LAYERS.flatMap(l => (layers.get(l.id).on ? showing(l.id) : []));
+      info.title = placeTitle(info); info.events = whole ? eventsIn(all, shapes, country) : eventsNear(all, point); info.news = newsFrom(all, country);
+      const used = [info.weather && "Weather: Open-Meteo", (info.about || info.nearby.length) && "Background: Wikipedia, CC BY-SA", finite(info.aircraft) && "Aircraft: adsb.lol"].filter(Boolean).join(". ");
+      chosen = { id: "place", layer: "place", title: info.title, lat: point.lat, lon: point.lon, time: null, weight: 1, url: info.about?.url ?? "",
+        facts: placeFacts(info), source: [used, info.missing.length ? `Could not reach ${info.missing.join(", ")}` : ""].filter(Boolean).join(". ") };
+      renderCard(chosen); renderMore(info);
+      return true;
+    };
+    dialog.dataset.place = "true"; dialog.dataset.panel = ""; renderTabs();
+    show(); globe?.shade(country ? shapes.get(country) : null);
+    void globe?.flyTo({ ...point, height: whole ? heightFor(centres.get(country)) : approach(known.town) });
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can only show what is on the bundled map."); return; }
+    if (!consented()) { await consent(() => place(point, known)); return; }
+    caption(`Looking up ${info.title === "Open water" ? "this stretch of water" : info.title}…`);
+    const fill = (id, args, use) => look(id, args).then(found => { if (found) use(found); }, () => missed(id)).then(show);
+    const article = name => fill("about", { name }, about => { info.about = about; });
+    await Promise.all(whole ? [article(ARTICLE[country] ?? spokenCountry(country).replace(/^the /, ""))] : [
+      fill("weather", { latitude: point.lat, longitude: point.lon }, weather => { info.weather = weather; }),
+      read("aircraft", point).then(({ text }) => { info.aircraft = parseAircraft(text, "aircraft").length; }, () => missed("aircraft")).then(show),
+      fill("nearby", { latitude: point.lat, longitude: point.lon }, nearby => { info.nearby = nearby; }).then(() => {
+        // The town the owner asked for, or the one they clicked on.
+        const town = known.town ? info.nearby.find(p => p.title.split(",")[0] === known.town) : townOf(info.nearby);
+        info.town ??= town?.title.split(",")[0] ?? null;
+        if (town?.summary) { info.about = town; return show(); }
+        if (known.town && !info.missing.includes("Wikipedia")) return article(known.town);
+        return country && !info.missing.includes("Wikipedia") ? article(ARTICLE[country] ?? spokenCountry(country).replace(/^the /, "")) : null;
+      }),
+    ]);
+    if (!show()) return;
+    const words = placeScript(info), talk = brief = Date.now() + Math.random();
+    turn(); caption(words, info.title);
+    await tell(words, talk);
+    if (talk === brief) { brief = 0; turn(); }
+  }
+  const finite = Number.isFinite;
+  function renderMore({ about, nearby, events, news }) {
+    const head = text => { const h = document.createElement("h3"); h.textContent = text; return h; };
+    const row = (tag, title, note, id) => { const el = document.createElement(tag), small = document.createElement("small"); if (id) { el.type = "button"; el.dataset.id = id; } small.textContent = note; el.append(title, small); return el; };
+    const focus = document.activeElement?.closest?.("[data-w=card-more]") ? document.activeElement.dataset.id : null, parts = [];
+    if (about) { const p = document.createElement("p"); p.textContent = about.summary; parts.push(head(about.title), p); }
+    if (events.length) parts.push(head(events[0].km === null ? "Happening there" : "Happening nearby"), ...events.map(({ entity: e, km }) => row("button", e.title, `${km === null ? "" : `${kilometres(km)} km away · `}${ago(e.time, now())} · ${e.source}`, e.id)));
+    if (news.length) parts.push(head("In the news"), ...news.map(e => row("button", e.title, `${e.source} · ${ago(e.time, now())}`, e.id)));
+    const spots = nearby.filter(p => p.title !== about?.title).slice(0, 5);
+    if (spots.length) parts.push(head("Around here"), ...spots.map(p => row("p", p.title, [`${kilometres(p.km)} km`, p.kind].filter(Boolean).join(" · "))));
+    $("card-more").replaceChildren(...parts);
+    if (focus) [...$("card-more").children].find(el => el.dataset.id === focus)?.focus({ preventScroll: true });
   }
 
   // ── Consent ──────────────────────────────────────────────────────
   // Only the owner's own click on Allow records permission.
   function consent(then) {
     asked = then;
-    $("consent-hosts").textContent = [...new Set(LAYERS.flatMap(l => l.hosts.split(", ")))].join(", ");
+    $("consent-hosts").textContent = [...new Set(LAYERS.flatMap(l => l.hosts.split(", ")).concat(LOOKUP_HOSTS))].join(", ");
     $("consent").hidden = false; $("allow").focus();
     return Promise.resolve();
   }
@@ -227,14 +319,14 @@ export function createWorld(dialog, deps) {
   const turn = () => queueMicrotask(deps.turn);
   function stopBriefing() {
     if (!brief) return;
-    brief = 0; turn(); deps.voice.stop(); globe?.stopFlight();
+    brief = 0; turn(); steer?.wake(); steer = null; $("steer").hidden = true; deps.voice.stop(); globe?.stopFlight();
     dialog.dataset.briefing = "false"; $("brief").textContent = "Brief me"; $("steps").replaceChildren();
   }
   async function tell(text, run) {
     if (run !== brief) return;
     // No voice, muted, or a failed synthesis: hold the words long enough to read.
     const from = performance.now(), spoken = !muted && deps.voice.available() ? await deps.voice.speak(text).catch(() => false) : false;
-    if (run === brief && !spoken) await pause(Math.max(600, Math.min(16_000, 1800 + text.length * 52) - (performance.now() - from)));
+    if (run === brief && !spoken && !steer?.moved) await wait(Math.max(600, Math.min(16_000, 1800 + text.length * 52) - (performance.now() - from)));
   }
   async function startBriefing(country = null) {
     if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't check the world. Change Fetch a web page to Ask or Allow and ask me again."); return; }
@@ -258,8 +350,11 @@ export function createWorld(dialog, deps) {
     caption(script.opening);
     if (country && centres.has(country)) void globe?.flyTo({ ...centres.get(country), height: heightFor(centres.get(country)) });
     await tell(script.opening, run);
-    for (const [i, { entity, text }] of stops.entries()) {
+    steer = briefingWheel(); $("steer").hidden = !stops.length; renderSteer();
+    for (let i = 0; i < stops.length;) {
       if (run !== brief) return;
+      const { entity, text } = stops[i];
+      steer.moved = false; steer.at = i; steer.to = null; steer.last = stops.length - 1; renderSteer();
       [...$("steps").children].forEach((dot, n) => { dot.dataset.state = n < i ? "done" : n === i ? "now" : ""; });
       choose(entity.id, { fly: false });
       caption(text, entity.layer === "news" ? spokenCountry(entity.country).replace(/^the /, "") : LAYER[entity.layer].label);
@@ -267,12 +362,41 @@ export function createWorld(dialog, deps) {
       // She starts talking as the globe settles, not after it stops.
       await Promise.race([flight, pause(motion() ? 1700 : 0)]);
       await tell(text, run);
-      await pause(450);
+      if (run !== brief) return;
+      if (!steer.moved) await wait(450);
+      while (run === brief && steer.held && !steer.moved) await steer.changed();
+      if (run !== brief) return;
+      i = steer.to ?? i + 1;
     }
+    $("steer").hidden = true;
     if (run !== brief) return;
     choose(null);
     if (script.closing) { caption(script.closing); globe?.home(globe.centre().lon); await tell(script.closing, run); }
     if (run === brief) { stopBriefing(); caption(script.closing || script.opening); }
+  }
+  /** Back, Pause and Next. A move cuts the sentence short and wakes the loop. */
+  function briefingWheel() {
+    let wake, change = new Promise(resolve => { wake = resolve; });
+    return { at: 0, last: 0, to: null, held: false, moved: false, changed: () => change, wake() { const done = wake; change = new Promise(resolve => { wake = resolve; }); done(); } };
+  }
+  const wait = ms => (steer ? Promise.race([pause(ms), steer.changed()]) : pause(ms));
+  function go(to) { if (!steer || to < 0) return; steer.to = to; steer.moved = true; steer.held = false; deps.voice.stop(); steer.wake(); renderSteer(); }
+  function hold() {
+    if (!steer) return;
+    steer.held = !steer.held;
+    // Going on again starts this stop from its beginning.
+    if (steer.held) deps.voice.stop(); else { steer.to = steer.at; steer.moved = true; }
+    steer.wake(); renderSteer();
+  }
+  function renderSteer() {
+    $("back").disabled = !steer?.at; $("hold").textContent = steer?.held ? "Continue" : "Pause"; $("hold").setAttribute("aria-pressed", String(!!steer?.held));
+    $("next").textContent = steer && steer.at >= steer.last ? "Finish" : "Next";
+  }
+  // With pictures on there is something to see from low down.
+  function approach(town) {
+    const height = globe.centre().height;
+    if (!layers.get("imagery").on) return Math.max(1_500_000, Math.min(4_000_000, height));
+    return town ? 90_000 : Math.max(30_000, Math.min(4_000_000, height * 0.55));
   }
   const heightFor = centre => Math.max(6_000_000, Math.min(13_000_000, (centre.span ?? 10) * 300_000));
 
@@ -289,9 +413,11 @@ export function createWorld(dialog, deps) {
     await ready();
     if (plan.action === "fly") {
       const centre = centres.get(plan.country);
-      if (centre) { choose(null); status(spokenCountry(plan.country).replace(/^the /, "")); await globe?.flyTo({ ...centre, height: heightFor(centre) }); }
+      if (centre) await place(centre, { country: plan.country, whole: true });
       return;
     }
+    if (plan.action === "place") return place(plan);
+    if (plan.action === "find") return seek(plan.name);
     if (plan.action === "quake") {
       await (layers.get("quakes").on && layers.get("quakes").state === "ready" ? null : set("quakes", true));
       const quake = [...layers.get("quakes").items].sort(plan.pick === "latest" ? (a, b) => b.time - a.time : (a, b) => b.mag - a.mag)[0];
@@ -299,6 +425,16 @@ export function createWorld(dialog, deps) {
       return;
     }
     await question(plan.text, visible());
+  }
+  /** A town, landmark or region by name. */
+  async function seek(name) {
+    if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can only find countries."); return; }
+    if (!consented()) { await consent(() => seek(name)); return; }
+    caption(`Looking for ${name}…`);
+    const run = ++placing, found = await look("find", { name }).catch(() => undefined);
+    if (run !== placing || !dialog.open) return;
+    if (!found) { caption(found === null ? `I could not find a place called ${name}.` : "I could not reach the place search just now."); return; }
+    await place(found, { town: found.title, population: found.population });
   }
   async function question(text, items) {
     if (!deps.canAsk()) { caption("I can answer that once my model has finished loading. The briefing and the globe work without it."); return; }
@@ -325,7 +461,11 @@ export function createWorld(dialog, deps) {
   $("live").addEventListener("click", () => void goLive());
   $("brief").addEventListener("click", () => (dialog.dataset.briefing === "true" ? stopBriefing() : void startBriefing()));
   $("list").addEventListener("click", event => { const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); choose(row.dataset.id); } });
-  $("card-close").addEventListener("click", () => choose(null));
+  $("card-more").addEventListener("click", event => { const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); caption(""); choose(row.dataset.id); } });
+  $("back").addEventListener("click", () => go(steer.at - 1));
+  $("next").addEventListener("click", () => go(steer.at + 1));
+  $("hold").addEventListener("click", hold);
+  $("card-close").addEventListener("click", () => { if (chosen?.layer === "place") { stopBriefing(); caption(""); } choose(null); });
   $("card-ask").addEventListener("click", () => { if (chosen) { const c = chosen; stopBriefing(); void question(`Tell me more about this: ${c.title}. ${c.facts.join(". ")}`, [c]); } });
   $("ask").addEventListener("submit", event => { event.preventDefault(); const text = $("input").value; $("input").value = ""; void command(text); });
   $("mute").addEventListener("click", () => { muted = !muted; if (muted) deps.voice.stop(); renderVoice(); });
@@ -343,7 +483,7 @@ export function createWorld(dialog, deps) {
   $("close").addEventListener("click", () => dialog.close());
   for (const name of ["layers", "events"]) $(`${name}-tab`).addEventListener("click", () => { dialog.dataset.panel = dialog.dataset.panel === name ? "" : name; renderTabs(); });
   const renderTabs = () => { for (const name of ["layers", "events"]) $(`${name}-tab`).setAttribute("aria-expanded", String(dialog.dataset.panel === name)); };
-  dialog.addEventListener("close", () => { stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
+  dialog.addEventListener("close", () => { placing++; stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
   document.addEventListener("visibilitychange", () => { if (!dialog.open) return; if (document.hidden) globe?.stop(); else globe?.start(); });
   function renderVoice() {
     const able = deps.voice.available();

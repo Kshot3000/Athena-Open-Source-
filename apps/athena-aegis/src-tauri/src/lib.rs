@@ -1825,9 +1825,15 @@ async fn tool_get_weather(place: String, latitude: f64, longitude: f64) -> Resul
 
 /// ATHENA-WORLD-1: one World view feed by id; never a renderer-chosen URL.
 #[tauri::command]
-async fn world_feed(app: AppHandle, id: String, latitude: Option<f64>, longitude: Option<f64>) -> Result<world_feeds::FeedOutput, String> {
+async fn world_feed(app: AppHandle, id: String, latitude: Option<f64>, longitude: Option<f64>, name: Option<String>) -> Result<world_feeds::FeedOutput, String> {
     let dir = app.path().app_cache_dir().map_err(|_| "App cache folder unavailable".to_string())?.join("world");
-    world_feeds::read(&id, latitude, longitude, dir).await
+    world_feeds::read(&id, latitude, longitude, name.as_deref(), dir).await
+}
+
+/// ATHENA-WORLD-2: one satellite picture tile, by number.
+#[tauri::command]
+async fn world_tile(z: u32, x: u32, y: u32) -> Result<tauri::ipc::Response, String> {
+    world_feeds::tile(z, x, y).await.map(tauri::ipc::Response::new)
 }
 
 /// LAST30-APP-1: one approved source, one topic. The renderer never
@@ -2012,7 +2018,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_search_files, tool_read_recording,
-            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, tool_shell, research_feed, stop_qwen, local_diagnostics,
+            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, tool_shell, research_feed, stop_qwen, local_diagnostics,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,

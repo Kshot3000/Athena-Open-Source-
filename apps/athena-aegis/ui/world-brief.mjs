@@ -4,8 +4,8 @@
 // sentence she speaks has a named source and a time; no model writes it, and
 // it works before the model has loaded. The model is only used when the owner
 // asks a follow-up, and then it gets the same facts as quoted data.
-import { DAY, LAYERS, ago, clean } from "./world-feeds.mjs";
-import { countryNamed, spokenCountry } from "./world-places.mjs";
+import { DAY, LAYERS, ago } from "./world-feeds.mjs";
+import { countryCalled, countryNamed, spokenCountry } from "./world-places.mjs";
 
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[\s?.!]+$/, "").replace(/\s+/g, " ");
 const LEAD = "(?:(?:hey |ok |okay )?athena[, ]+)?(?:please )?(?:can you |could you |would you |will you )?(?:please )?";
@@ -21,6 +21,7 @@ const BRIEF = [
 const PLACE = new RegExp(`^${LEAD}(?:show me |tell me )?what(?:'?s| is) (?:going on|happening)(?: right now| today)? in (.{2,40})$`, "i");
 const OPEN = new RegExp(`^${LEAD}(?:open|show|show me|pull up|bring up|launch)(?: up)? (?:the |your )?(?:world ?view|world|globe|god'?s eye(?: view)?)$`, "i");
 const FLY = new RegExp(`^${LEAD}(?:fly(?: me)? to|go to|take me to|zoom to|show me) (.{2,40})$`, "i");
+const FIND = new RegExp(`^${LEAD}(?:fly(?: me)? to|go to|take me to|zoom to|where is|tell me about|what(?:'?s| is) (?:going on|happening) in) (.{2,60})$`, "i");
 const TOGGLE = new RegExp(`^${LEAD}(show|hide|turn on|turn off|add|remove)(?: me)?(?: the)? (.{2,40})$`, "i");
 
 /** A chat message that asks for the World view, or null. */
@@ -53,8 +54,21 @@ export function parseWorldCommand(text) {
     const layer = LAYER_WORDS.find(([, pattern]) => pattern.test(toggle[2]))?.[0];
     if (layer) return { action: "layer", layer, on: !/hide|off|remove/i.test(toggle[1]) };
   }
-  const fly = FLY.exec(ask), country = countryNamed(fly ? fly[1] : ask);
-  return country ? { action: "fly", country } : { action: "ask", text: ask };
+  const fly = FLY.exec(ask), country = countryCalled(fly ? fly[1] : ask);
+  if (country) return { action: "fly", country };
+  const point = /^(-?\d{1,2}(?:\.\d+)?)[, ]+(-?\d{1,3}(?:\.\d+)?)$/.exec(ask);
+  if (point && Math.abs(point[1]) <= 90 && Math.abs(point[2]) <= 180) return { action: "place", lat: Number(point[1]), lon: Number(point[2]) };
+  const find = FIND.exec(ask), name = find?.[1].replace(/ (?:right now|today|now)$/i, "").replace(/^the /i, "");
+  // "Tell me about this" is a question, not a place.
+  return name && !/^(?:this|that|it|these|those|here|there|all|my|your|what|why|how)\b/i.test(name) ? { action: "find", name } : { action: "ask", text: ask };
+}
+
+/** Whole sentences up to a length, so she never stops mid-thought. */
+export function firstSentences(text, max) {
+  if (text.length <= max && !text.endsWith("…")) return text;
+  const ends = [...text.slice(0, max).matchAll(/[.!?]["”’)]?(?=\s|$)/g)].map(m => m.index + m[0].length).filter(end => end >= 40);
+  if (ends.length) return text.slice(0, ends.at(-1));
+  return `${text.slice(0, max).replace(/…$/, "").replace(/\s+\S*$/, "")}…`;
 }
 
 const COMPASS = { N: "north", S: "south", E: "east", W: "west", NNE: "north-northeast", NE: "northeast", ENE: "east-northeast", ESE: "east-southeast", SE: "southeast", SSE: "south-southeast",
@@ -65,7 +79,7 @@ const sentence = text => (/[.!?…"”]$/.test(text) ? text : `${text}.`);
 const near = (a, b) => Math.abs(a.lat - b.lat) < 2 && Math.abs(a.lon - b.lon) < 2;
 
 function say(e, now) {
-  if (e.layer === "news") return `${e.source}, ${ago(e.time, now)}. ${sentence(e.title)}${e.summary ? ` ${sentence(clean(e.summary, 220))}` : ""}`;
+  if (e.layer === "news") return `${e.source}, ${ago(e.time, now)}. ${sentence(e.title)}${e.summary ? ` ${sentence(firstSentences(e.summary, 240))}` : ""}`;
   if (e.layer === "quakes") return `USGS recorded a magnitude ${e.mag.toFixed(1)} earthquake ${ago(e.time, now)}, ${spokenPlace(e.place)}${e.depth !== null ? `, ${Math.round(e.depth)} kilometres deep` : ""}.`;
   if (e.layer === "disasters") return `The disaster alert system GDACS has ${e.alert === "Orange" ? "an orange" : `a ${e.alert.toLowerCase()}`} alert. ${sentence(e.title)}`;
   return `NASA is tracking ${e.title}, last updated ${ago(e.time, now)}.`;

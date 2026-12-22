@@ -39,6 +39,11 @@ test("the World command line", () => {
   assert.deepEqual(parseWorldCommand("turn off the aurora"), { action: "layer", layer: "aurora", on: false });
   assert.deepEqual(parseWorldCommand("show me military planes"), { action: "layer", layer: "military", on: true });
   assert.deepEqual(parseWorldCommand("stop"), { action: "stop" });
+  assert.deepEqual(parseWorldCommand("take me to Tokyo"), { action: "find", name: "Tokyo" }, "a city is not its country");
+  assert.deepEqual(parseWorldCommand("where is the Eiffel Tower?"), { action: "find", name: "Eiffel Tower" });
+  assert.deepEqual(parseWorldCommand("35.6, -139.7"), { action: "place", lat: 35.6, lon: -139.7 });
+  assert.deepEqual(parseWorldCommand("fly to America"), { action: "fly", country: "United States of America" });
+  assert.equal(parseWorldCommand("tell me about this").action, "ask");
   assert.deepEqual(parseWorldCommand("why are there so many quakes there?"), { action: "ask", text: "why are there so many quakes there" });
 });
 
