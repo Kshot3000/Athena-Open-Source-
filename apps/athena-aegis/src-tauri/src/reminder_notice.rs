@@ -46,7 +46,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, Runtime};
 
-pub const MAX_NOTICES: usize = 12;
+pub const MAX_NOTICES: usize = 32;
 pub const MAX_TEXT_CHARS: usize = 160;
 pub const MAX_ID_CHARS: usize = 32;
 pub const MAX_LEAD_MS: u64 = 366 * 24 * 60 * 60 * 1000;
@@ -66,6 +66,9 @@ pub struct ReminderNotice {
     pub id: String,
     pub due_ms: u64,
     pub text: String,
+    /// Something in the calendar about to start, not a reminder.
+    #[serde(default)]
+    pub event: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -353,8 +356,8 @@ pub fn plan(notices: &[ReminderNotice], now_ms: u64) -> Vec<CleanNotice> {
         kept.push(CleanNotice {
             id: n.id.clone(),
             due_ms: n.due_ms,
-            body: notice_body(&text),
-            late_body: notice_late_body(&text),
+            body: if n.event { format!("Coming up: {text}.") } else { notice_body(&text) },
+            late_body: if n.event { format!("From your calendar, earlier: {text}.") } else { notice_late_body(&text) },
         });
     }
     kept
@@ -503,7 +506,7 @@ mod tests {
 
     const NOW: u64 = 1_800_000_000_000;
     fn n(id: &str, due_ms: u64, text: &str) -> ReminderNotice {
-        ReminderNotice { id: id.into(), due_ms, text: text.into() }
+        ReminderNotice { id: id.into(), due_ms, text: text.into(), event: false }
     }
 
     #[test]
@@ -511,6 +514,8 @@ mod tests {
         let kept = plan(&[n("r1", NOW + 60_000, "call the bank")], NOW);
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0].body, "You asked me to remind you: call the bank.");
+        let coming = plan(&[ReminderNotice { event: true, ..n("e1", NOW + 60_000, "Dentist at 3 pm") }], NOW);
+        assert_eq!(coming[0].body, "Coming up: Dentist at 3 pm.");
     }
 
     #[test]
@@ -604,7 +609,7 @@ mod tests {
 
     #[test]
     fn caps_the_schedule() {
-        let many: Vec<_> = (0..20).map(|i| n(&format!("r{i}"), NOW + 1000, "x")).collect();
+        let many: Vec<_> = (0..MAX_NOTICES + 8).map(|i| n(&format!("r{i}"), NOW + 1000, "x")).collect();
         assert_eq!(plan(&many, NOW).len(), MAX_NOTICES);
     }
 }
