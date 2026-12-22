@@ -445,6 +445,27 @@ response returns no engagement metric. Structured fields
 that can carry feed or personal data (feedUrl,
 episodeUrl, artist and artwork fields) are deliberately
 never read, stored or briefed.
+The twenty-second live collector also exists
+(RESEARCH-COLLECT-SPACEFLIGHTNEWS-1, `python -m athena
+research-collect spaceflightnews <query>`): Spaceflight
+News articles via the keyless Spaceflight News API, one
+request per collect; the window rides in the request as
+published_at_gte assembled from the validated window start
+only and is re-checked client-side on each article's
+published_at (verified live on 2026-12-21: HTTP 200
+keyless, the 30-day window returned only in-window items,
+and ordering=-published_at was honoured with the page
+strictly newest-first); an article whose date is missing
+or not a full date is skipped, because it cannot be
+windowed honestly; the item title is the article's title,
+the item text is its summary (honestly empty when an
+article carries none), the item URL is the article's own
+url page (an article whose URL is not https is skipped,
+because it has no honest link; a returned article URL was
+verified live to resolve on 2026-12-21), and engagement
+is honestly 0, because the response returns no engagement
+metric. The response's authors, image_url and featured
+fields are deliberately never read, stored or briefed.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for

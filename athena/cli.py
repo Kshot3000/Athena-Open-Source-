@@ -1293,7 +1293,7 @@ def main(argv: list[str] | None = None) -> int:
         # the session-proof rule for files the CLI writes.
         usage = ("usage: python -m athena research-collect "
                  "hn|github|polymarket|arxiv|crossref|europepmc|"
-                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|internetarchive|datacite|gitlab|inspire|clinicaltrials|federalregister|dryad|applepodcasts|all "
+                 "stackoverflow|plos|hal|openaire|huggingface|zenodo|doaj|internetarchive|datacite|gitlab|inspire|clinicaltrials|federalregister|dryad|applepodcasts|spaceflightnews|all "
                  "<query...> "
                  "[--days <n>] "
                  "[--now <YYYY-MM-DD>] [--limit <n>] [--fetch <n>] "
@@ -1301,7 +1301,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(argv) < 3 or argv[1] not in (
                 "hn", "github", "polymarket", "arxiv", "crossref",
                 "europepmc", "stackoverflow", "plos", "hal", "openaire",
-                "huggingface", "zenodo", "doaj", "internetarchive", "datacite", "gitlab", "inspire", "clinicaltrials", "federalregister", "dryad", "applepodcasts", "all"):
+                "huggingface", "zenodo", "doaj", "internetarchive", "datacite", "gitlab", "inspire", "clinicaltrials", "federalregister", "dryad", "applepodcasts", "spaceflightnews", "all"):
             return _usage_error(usage)
         source_name = {"hn": "Hacker News", "github": "GitHub",
                        "polymarket": "Polymarket",
@@ -1321,6 +1321,7 @@ def main(argv: list[str] | None = None) -> int:
                        "federalregister": "Federal Register",
                        "dryad": "Dryad",
                        "applepodcasts": "Apple Podcasts",
+                       "spaceflightnews": "Spaceflight News",
                        "all": "all keyless sources"}[argv[1]]
         from datetime import date as _date
 
@@ -1330,6 +1331,7 @@ def main(argv: list[str] | None = None) -> int:
                                        collect_crossref, collect_datacite,
                                        collect_doaj, collect_gitlab,
                                        collect_applepodcasts,
+                                       collect_spaceflightnews,
                                        collect_dryad,
                                        collect_europepmc, collect_federalregister,
                                        collect_inspire,
@@ -1404,7 +1406,8 @@ def main(argv: list[str] | None = None) -> int:
                    "clinicaltrials": collect_clinicaltrials,
                    "federalregister": collect_federalregister,
                    "dryad": collect_dryad,
-                   "applepodcasts": collect_applepodcasts}.get(argv[1])
+                   "applepodcasts": collect_applepodcasts,
+                   "spaceflightnews": collect_spaceflightnews}.get(argv[1])
         failed_sources = []
         try:
             if collect is None:
