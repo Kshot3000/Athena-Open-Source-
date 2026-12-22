@@ -157,6 +157,10 @@ class StageValidation(unittest.TestCase):
 
         self.assertEqual(self.manifest.read_text().count("android.permission.RECORD_AUDIO"), 1)
         self.assertEqual(self.manifest.read_text().count("android.hardware.microphone"), 1)
+        # Hand control: the camera is asked for once and never required.
+        self.assertEqual(self.manifest.read_text().count("android.permission.CAMERA"), 1)
+        self.assertEqual(self.manifest.read_text().count(
+            'android.hardware.camera" android:required="false"'), 1)
 
     def test_androids_cloud_backup_is_off_however_the_project_started(self):
         self.runtime.write_bytes(elf())
