@@ -51,6 +51,7 @@ mod pc_models;
 mod made_file;
 mod pc_open;
 mod packs;
+mod went_online;
 mod speech_lexicon;
 mod vision;
 mod speech_in;
@@ -2574,6 +2575,8 @@ pub fn run() {
         .manage(reminder_notice::NoticeSchedule::default())
         .manage(packs::Downloads::default())
         .setup(|app| {
+            // PRIVACY-1: the off switch is read before anything can be sent.
+            if let Ok(config) = app.path().app_config_dir() { went_online::open(config); }
             // Production Windows builds alone can check/install signed updates.
             // Development and Android builds stay offline from update servers.
             // APP-PC-MODELS-1: wake on the brain the owner chose last time.
@@ -2602,6 +2605,7 @@ pub fn run() {
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, qwen_prepare, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
+            went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,

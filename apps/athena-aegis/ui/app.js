@@ -5,7 +5,9 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative } from "./model-bridge.js";
+import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
+import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -93,6 +95,8 @@ const portraits = Object.freeze({
 });
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 const mobileLayout = matchMedia("(max-width: 820px)");
+// PRIVACY-1: "Delete everything" finishes here, before anything is read back.
+try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}
 // ATHENA-ALIVE-1: the whole memory load result is kept, not just the
 // notes - a load problem (notes screened out or unreadable on disk)
 // is surfaced at startup below, never silently forgotten.
@@ -2304,6 +2308,65 @@ function handleChessRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// PRIVACY-1: what she keeps, what went online, and the off switch. Each
+// kind is dropped from the running app and from storage together.
+const forgetKept={
+  notes(){state.memory=[];persistMemory();},
+  chats(){
+    if(!setKeepConversations(false))return "This device would not delete the saved conversations.";
+    state.historyProblem=null;state.unsavableChatIds=[];state.memoryOnlyChatIds.clear();
+    state.threads=[];state.editing=null;
+    if(state.keepConversations&&!setKeepConversations(true))state.keepConversations=false;
+    newConversation(false);renderMemory();renderAll();
+  },
+  reminders(){state.reminders=[];persistReminders();},
+  tasks(){state.tasks=[];saveTasks(state.tasks);olympus.refresh();},
+  jobs(){
+    if(jobRunner.jobs.some(job=>["running","planning"].includes(job.state)))return "Stop the long job she is working on first.";
+    for(const job of [...jobRunner.jobs])jobRunner.remove(job.id);
+  },
+  studio(){if(!studio.forget())return "Let her finish the work in the Studio, or press Stop there first.";},
+  places(){rightNow.forgetPlace();sky.forgetPlace();},
+  chess(){chess.forget();},
+  skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
+};
+const forgetBusy=()=>state.busy||state.pendingSend||state.recapping?"Wait until she has finished answering, or stop her.":"";
+const privacy=createPrivacy($("privacy"),{
+  storage:deviceStorage,keepsChats:()=>state.keepConversations,
+  online:onlineVisits,clearOnline:clearOnlineVisits,stayOffline,
+  openScreen:id=>$(id).click(),
+  changed:offline=>{$("privacy-state").textContent=offline?"Offline":"";},
+  forget(id){
+    const problem=forgetBusy()||forgetKept[id]?.();
+    if(problem)return problem;
+    try{for(const key of KEPT.find(kind=>kind.id===id).keys)deviceStorage()?.removeItem(key);}
+    catch{return "This device would not delete that.";}
+    return "";
+  },
+  async forgetEverything(){
+    if(forgetBusy())return forgetBusy();
+    if(jobThinking||studio.busy)return "She is still working on something. Stop it first.";
+    try{if(nativeAvailable())await forgetNative();beginForgetting(deviceStorage(),sessionStorage);}
+    catch(error){return String(error?.message??error);}
+    location.reload();return "";
+  },
+});
+$("nav-privacy").addEventListener("click",()=>{closeMenu();void privacy.open();});
+void privacy.refresh();
+async function handlePrivacyRequest({action},content,t,options={}){
+  const now=new Date();let reply;
+  if(!nativeAvailable())reply="This browser preview has no internet access to switch. Open the installed Athena app.";
+  else if(action==="open")reply=onlineAnswer(await privacy.open());
+  else{
+    const problem=await privacy.setOffline(action==="offline");
+    reply=problem||(action==="offline"?"I am offline now. Nothing leaves this device until you say “go online”. I can still talk, remember and use what is already here."
+      :"I am back online. I will look things up again when you ask.");
+  }
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"privacy"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
 // SOLAR-1: "take me to Saturn" flies there, with every planet where it is
 // at this moment. Worked out on this device, without the model.
 const solar=createSolarSystem($("solar"),{
@@ -2551,7 +2614,7 @@ function matchOwnerTool(content){
 // The tool families the owner's settings allow. Getting ready
 // (prepareModel) and a real turn must agree, or the head start is lost.
 function toolOffers(){
-  return {webTools:state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny",
+  return {webTools:!privacy.offline&&(state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny"),
     // World answers its own questions on the globe, so nothing opens over it.
     views:!worldAsking&&state.toolPermissions["show-view"]!=="deny",
     openTools:onPc()&&state.toolPermissions["app-open"]!=="deny"};
@@ -2569,6 +2632,8 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
+  if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
   // "Take me to Saturn" is a planet; the globe would look for a town.

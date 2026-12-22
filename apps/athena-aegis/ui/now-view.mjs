@@ -355,5 +355,5 @@ export function createNow(root, host) {
   root.addEventListener("cancel", event => { if (talking) { event.preventDefault(); stopTalking(); } });
   root.addEventListener("close", () => { stopTalking(); host.hush(); clearInterval(timer); cancelAnimationFrame(frame); frame = 0; pending = null; });
   $("sources").textContent = `Athena will ask ${SOURCES} from this device. Your question, or the city for the weather, goes to the source that answers it. No account or key is used.`;
-  return Object.freeze({ open, close, get isOpen() { return root.open; } });
+  return Object.freeze({ open, close, forgetPlace() { place = null; }, get isOpen() { return root.open; } });
 }
