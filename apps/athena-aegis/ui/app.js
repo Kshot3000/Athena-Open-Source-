@@ -4646,7 +4646,8 @@ if(packApi.available){
   if(!childHere){
     const place=platform==="android"?"phone":"PC";
     firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
-      awake:()=>state.model.state==="ready",draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
+      awake:()=>state.model.state==="ready",failed:()=>state.model.state==="error"&&!state.startingModel?state.model.description:"",wake:()=>void startModel(),
+      draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
     $("first-run-open").textContent=`Check this ${place} and set up Athena`;
     $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
   }else $("first-run-open").hidden=true;
