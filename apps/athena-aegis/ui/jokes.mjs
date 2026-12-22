@@ -44,9 +44,6 @@ const ABOUT_APP = [
     "Your chats, notes and reminders stay on this device unless you link another one of your own, and I do my thinking here too. When I look something up online, only the words of that search or the page I open go out. A service you connect yourself gets what the job you give it needs. The Privacy page lists every site, and telling me to go offline stops it all."],
   [/^(?:are you|do you) (?:always )?(?:listening|listen|recording|record)(?: to)?(?: (?:me|us|everything|everything i say))?(?: (?:all the time|always|right now|now|24\/7))?$|^can you (?:always )?hear me(?: all the time)?$/i,
     "I hear you only while listening is switched on, and the screen shows it when it is. What you say is turned into words on this device."],
-  // The model's own list was always the oldest few of these.
-  [/^(?:what (?:all )?can you do(?: for me)?|what (?:things |else )?(?:can|do) you (?:help(?: me)? with|do)|what are you (?:able to do|capable of)|what are your (?:abilities|features|skills)|how can you help(?: me)?|show me what you can do)$/i,
-    "I can talk things through, look things up, and keep your reminders, calendar and notes. I can make pictures, slides, documents and small apps, teach you a subject, take notes in a meeting, and translate between two people. I can also show you the world as it is now, the night sky, the planets, the human body and real places to walk through. Try \"teach me about volcanoes\", \"what's happening in the world\" or \"make me a budget spreadsheet\"."],
 ];
 export function aboutApp(text) {
   const ask = String(text ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/^(?:(?:hey|ok|okay)[, ]+)?athena[,:]? +/i, "").replace(/[?.!\s]+$/, "");

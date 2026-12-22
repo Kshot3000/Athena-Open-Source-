@@ -221,7 +221,6 @@ chat | hi
 chat | Good morning Athena
 chat | how are you
 chat | who are you
-quick | what can you do
 help | what can you do
 help | how can you help me?
 chat | help me with my homework
