@@ -94,8 +94,9 @@ export function normaliseNote(note) {
   return flat[0].toUpperCase() + flat.slice(1) + ".";
 }
 
-let idSeq = 0;
-const newId = now => `m${now.toString(36)}${(idSeq++).toString(36)}`;
+// MEMORY-SHARE-1: the random part keeps ids apart on two of the owner's
+// devices, so a note made on each at the same moment stays two notes.
+const newId = now => `m${now.toString(36)}-${[...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(b => b.toString(16).padStart(2, "0")).join("")}`;
 
 /** Decide a remember request. Returns {ok, notes, reply, reason}. */
 export function planRemember(notes, rawNote, { findings = [], now = Date.now() } = {}) {
@@ -142,11 +143,12 @@ export function planForgetAll(notes) {
     reply: notes.length ? `Forgotten. I no longer hold any of the ${notes.length} notes.` : "My memory is already empty." };
 }
 
-export function recallReply(notes) {
+export function recallReply(notes, { shared = false } = {}) {
+  const where = shared ? "your connected devices" : "this device";
   if (!notes.length) {
-    return "I hold nothing yet. Say “remember that” followed by what I should keep, and it stays on this device.";
+    return `I hold nothing yet. Say “remember that” followed by what I should keep, and it stays on ${where}.`;
   }
-  return [`I hold ${notes.length} ${notes.length === 1 ? "note" : "notes"}, kept on this device:`,
+  return [`I hold ${notes.length} ${notes.length === 1 ? "note" : "notes"}, kept on ${where}:`,
     ...notes.map(n => `- ${n.text}`)].join("\n");
 }
 

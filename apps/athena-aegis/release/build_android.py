@@ -361,6 +361,13 @@ def stage(runtime, runtime_fast=None, variant="standard"):
             fixed = re.sub(r'\s*(/?)>$', r' android:required="false" \1>',
                            element)
         xml = xml[:feature.start()] + fixed + xml[feature.end():]
+    # MEMORY-SHARE-1: "no cloud" has to hold for Android's own backup too,
+    # which would copy the owner's notes and this phone's sharing key to
+    # their Google account. An existing answer is replaced, not doubled.
+    opening = re.search(r"<application(?=[\s/>])[^>]*>", masked(xml))
+    element = re.sub(r'\s+android:allowBackup\s*=\s*(["\'])[^"\']*\1', "", xml[opening.start():opening.end()])
+    element = element.replace("<application", '<application android:allowBackup="false"', 1)
+    xml = xml[:opening.start()] + element + xml[opening.end():]
     if additions:
         # Re-find: normalizing an existing feature may have shifted it.
         at = re.search(r"<application(?=[\s/>])", masked(xml)).start()

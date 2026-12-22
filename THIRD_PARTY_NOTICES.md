@@ -414,6 +414,18 @@ non-commercial use.
   includes them must also include the MIT license text and OpenAI's
   copyright notice.
 
+## Memory sharing (MEMORY-SHARE-1)
+
+Rust libraries compiled into the app, unmodified:
+
+- snow 0.10, https://github.com/mcginty/snow, Apache-2.0 or MIT: the Noise
+  protocol. No formal security audit.
+- pbkdf2 0.12, https://github.com/RustCrypto/password-hashes, MIT or
+  Apache-2.0.
+- if-addrs 0.13, https://github.com/messense/if-addrs, MIT or BSD-3-Clause.
+- getrandom 0.3, https://github.com/rust-random/getrandom, MIT or
+  Apache-2.0.
+
 ## Bundled components
 
 Third-party tools, models, fonts, and libraries bundled with Athena

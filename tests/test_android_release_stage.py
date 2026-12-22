@@ -158,6 +158,17 @@ class StageValidation(unittest.TestCase):
         self.assertEqual(self.manifest.read_text().count("android.permission.RECORD_AUDIO"), 1)
         self.assertEqual(self.manifest.read_text().count("android.hardware.microphone"), 1)
 
+    def test_androids_cloud_backup_is_off_however_the_project_started(self):
+        self.runtime.write_bytes(elf())
+        base = self.manifest.read_text()
+        for existing in ("", ' android:allowBackup="true"', " android:allowBackup = 'true'"):
+            with self.subTest(existing=existing):
+                self.manifest.write_text(base.replace("<application", "<application" + existing, 1))
+                module.stage(self.runtime)
+                xml = self.manifest.read_text()
+                self.assertEqual(xml.count("allowBackup"), 1)
+                self.assertRegex(xml, r'<application android:allowBackup="false"[\s/>]')
+
     def test_lite_existing_permission_does_not_require_microphone_hardware(self):
         self.runtime.write_bytes(elf())
         self.manifest.write_text(self.manifest.read_text().replace(

@@ -22,6 +22,7 @@ import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, spe
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes } from "./athena-memory.mjs";
+import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
@@ -1526,9 +1527,21 @@ function renderMemory(){
   olympus.refresh();
 }
 function persistMemory(){
+  // MEMORY-SHARE-1: what was forgotten is noted first, so a connected
+  // device forgets it too instead of handing it back.
+  share.notesChanged();
   if(!saveMemory(state.memory)) info("Memory changes are temporary. Previously saved notes may return when you reopen Athena.");
   renderMemory();renderGreeting();
 }
+// MEMORY-SHARE-1: the owner's own devices, holding the same notes.
+const share=createMemoryShare({
+  root:$("memory-share"),native:nativeAvailable,screen:screenInput,
+  invoke:(command,args)=>globalThis.__TAURI__.core.invoke(command,args),
+  listen:(event,handler)=>globalThis.__TAURI__.event.listen(event,handler),
+  notes:()=>state.memory,
+  receive:notes=>{state.memory=notes;const saved=saveMemory(notes);renderMemory();renderGreeting();return saved;},
+  notify:text=>{if(!state.busy&&!state.pendingSend)info(text);},
+});
 function persistReminders(){
   if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
   syncReminderNotices();
@@ -1645,7 +1658,7 @@ function handleMemoryCommand(command,content,t,options={}){
     const plan=planForget(state.memory,command.query);state.memory=plan.notes;reply=plan.reply;
   }else if(command.action==="forget_all"){
     const plan=planForgetAll(state.memory);state.memory=plan.notes;reply=plan.reply;
-  }else reply=recallReply(state.memory);
+  }else reply=recallReply(state.memory,{shared:share.connected()});
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
@@ -2674,6 +2687,7 @@ if(initialTasks.problem)
 if(initialReminders.problem)
   info("Some reminders could not be read and were left out.");
 $("nav-memory").addEventListener("click",()=>{closeMenu();renderMemory();$("memory-dialog").showModal();});
+$("memory-dialog").addEventListener("close",()=>share.closed());
 $("memory-close").addEventListener("click",()=>$("memory-dialog").close());
 $("memory-forget-all").addEventListener("click",()=>{state.memory=planForgetAll(state.memory).notes;persistMemory();});
 $("unsavable-chat-memory-only").addEventListener("click",keepBlockingChatInMemoryOnly);
@@ -2717,6 +2731,7 @@ if(nativeAvailable()){
     .catch(()=>{state.hearing={available:false,reason:"This app version does not include speech recognition."};})
     .finally(renderVoiceIn);
 }else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
+void share.start();
 saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});

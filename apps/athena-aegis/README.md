@@ -44,6 +44,11 @@ copyright notices, attribution and redistribution terms before publishing.
   on **Keep conversations on this device** in the Memory panel
   (ATHENA-ALIVE-1: versioned, bounded, local-only; turning it off erases
   what was kept).
+- One memory on the owner's own devices (MEMORY-SHARE-1): a PC and a
+  phone connected with a one-time code hand each other her notes and
+  forgets directly over the local network, encrypted, with no cloud. Off
+  until a device is connected. See `docs/MEMORY_SHARING.md`; not yet run
+  on real Windows and Android devices.
 - Owner-directed memory (ATHENA-ALIVE-1): Athena keeps only notes the
   owner asks for ("remember that ..."), shown in full in the Memory
   panel, refused when they look like a credential, and sent to the
