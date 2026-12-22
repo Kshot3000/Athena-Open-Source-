@@ -1,8 +1,7 @@
 # ATHENA-WORLD-1 — God's-Eye Globe View
 
-Athena's World view — a living 3D globe beside the Obelisk — is
-**built on the open-source God's Eye View project**, not reinvented
-from scratch:
+Athena's World view, a living 3D globe beside the Obelisk, follows the
+open-source God's Eye View project and shares its CesiumJS engine:
 
 - Upstream: https://github.com/bilawalsidhu/gods-eye-view
 - License: **MIT** (CesiumJS-based). Reuse, fork, or vendoring must
@@ -57,10 +56,37 @@ vendored code without a clean, license-compliant vendor.
 
 ## Status
 
-World view: build-on plan only — no upstream code is vendored
-into this repository yet. When code is vendored or the project is
-forked, the MIT license and copyright notices travel with it and
-the notices file is updated in the same commit.
+World view: built into the app (`apps/athena-aegis/ui/world-*.mjs`,
+`src-tauri/src/world_feeds.rs`). Ask Athena "what's going on in the
+world?" and she opens the globe, reads the live feeds, flies to each
+event and tells the owner about it, then leaves the same briefing in
+the chat with its sources.
+
+- **Every sentence comes from a feed.** The briefing is assembled from
+  the feeds' own facts with source and age. No model writes it, so it
+  works before the model has loaded.
+- **Owner's permission first.** Nothing is contacted until the owner
+  allows the listed sources once. Fetch a web page set to Deny in tool
+  permissions always wins.
+- **Fixed sources.** The page can ask only for a feed id; the native
+  side holds the addresses. No key or account is used. "Aircraft in
+  view" sends the centre of the view rounded to a whole degree.
+- **Aegis** screens every feed line. A flagged line is dropped and
+  counted on screen.
+- **Layers:** world news, disaster alerts, earthquakes, fires, storms
+  and volcanoes, space stations, aurora, Starlink, military aircraft,
+  aircraft in view, GPS trouble, exploited software flaws. Replay
+  covers the past seven days for anything that has a past; live
+  snapshots are hidden there.
+- **Honest placement.** A headline is placed at the centre of the first
+  country it names, and the card says so. One that names no country is
+  listed without a place. GPS trouble says jamming is one possible
+  cause, not proof. Satellite positions are computed from published
+  orbits.
+- **Not built:** ships, cameras, submarine cables, radiation, and
+  letting the model drive the globe as a tool.
+
+Third-party code and licences are in `THIRD_PARTY_NOTICES.md`.
 
 Research: the brief foundation exists (RESEARCH-BRIEF-1,
 `athena/research.py`, `python -m athena research`): collected

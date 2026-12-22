@@ -13,6 +13,8 @@ import { activeModelIdFor, catalogView } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
 import { createObelisk } from "./obelisk.mjs";
+import { createWorld } from "./world-view.mjs";
+import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
 import { goddessFormPlan } from "./goddess-presence.mjs";
 import { setupPortrait } from "./universe.mjs";
@@ -207,6 +209,62 @@ const obelisk = createObelisk($("obelisk"), {
     } else if (target) $(target).click();
   },
 });
+// ATHENA-WORLD-1: the World globe. She opens it herself when asked what is
+// going on in the world, and speaks only through her own Kokoro voice.
+const world = createWorld($("world"), {
+  invoke: (name, args) => nativeAvailable()
+    ? globalThis.__TAURI__.core.invoke(name, args)
+    : Promise.reject(new Error("Live sources need the installed app.")),
+  permissions: () => state.toolPermissions,
+  storage: deviceStorage,
+  screen: screenInput,
+  motion: () => !reduceMotion.matches && document.documentElement.dataset.motion !== "paused",
+  voice: {
+    available: voiceAvailable,
+    level: () => neuralPlayer?.level() ?? 0,
+    stop: () => neuralPlayer?.stop(),
+    speak: async text => {
+      const plan = speechChunkPlan({ text, gatePassed: true, persona: "athena" });
+      if (!plan.speakable) return false;
+      stopSpeech(); stopMic(); stopClip();
+      for (let i = 0; i < plan.chunks.length; i++)
+        if (!await player().speakChunk(plan.chunks, i)) return false;
+      return true;
+    },
+  },
+  canAsk: () => state.model.state === "ready" && !state.busy,
+  turn: () => syncEar(),
+  ask: async text => {
+    const thread = current(), before = thread?.messages.length ?? 0;
+    if (!thread) return null;
+    if (state.editing) cancelEdit(false);
+    // A tool approval is shown in the chat, so the globe steps aside for it.
+    const watch = setInterval(() => { if (state.approval && world.isOpen) world.close(); }, 300);
+    const draft = el.prompt.value;
+    el.prompt.value = text;
+    try { await sendMessage({ keepDraft: draft }); } finally { clearInterval(watch); }
+    const last = thread.messages.at(-1);
+    return thread.messages.length > before && last?.role === "assistant" ? speechText(last.content) : null;
+  },
+  record: text => {
+    // A briefing fills the reply that announced it. One started from the
+    // World view itself is written as a full exchange, because the model's
+    // history is read in question and answer pairs.
+    if (worldReply && worldReply.thread.messages.includes(worldReply.message)) Object.assign(worldReply.message, { content: text, ts: new Date() });
+    else {
+      const thread = current();
+      if (!thread || state.busy) return;
+      thread.messages.push({ role: "user", content: "Brief me on the world.", mode: "athena", ts: new Date() },
+        { role: "assistant", content: text, mode: "athena", ts: new Date(), source: "world" });
+      if (thread.title === "New conversation") thread.title = "Brief me on the world";
+      if (!heroEntered) { heroEntered = true; syncGoddessForm(); }
+    }
+    worldReply = null;
+    persistConversations(); renderAll(); scrollToLatest();
+  },
+});
+let worldReply = null;
+$("nav-world").addEventListener("click", () => { closeMenu(); void world.open(); });
 for (const id of ["nav-all-objects", "open-obelisk"])
   $(id).addEventListener("click", event => obelisk.open(event.currentTarget));
 // APP-UI-OVERALL-1: the still's rail names the Obelisk's scopes
@@ -450,6 +508,10 @@ function renderMessages(){
     if(m.source==="task"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Task you taught her";heading.append(tag);
+    }
+    if(m.source==="world"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="World · public sources";heading.append(tag);
     }
     if(m.source==="last30"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -892,7 +954,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
     (draft && (parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&matchOwnerTool(draft))));
+      (!state.editing&&(matchOwnerTool(draft)||parseWorldRequest(draft)))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -1088,7 +1150,7 @@ function stopTalking(){
 function syncEar(){
   if(state.voiceIn!=="listening"&&state.voiceIn!=="hearing")return;
   if(state.aegisBlock||state.turnError)return stopTalking();
-  const herTurn=state.busy||state.pendingSend||state.speechStream==="speaking"||clipPlaying;
+  const herTurn=state.busy||state.pendingSend||state.speechStream==="speaking"||clipPlaying||world.talking;
   if(!herTurn){if(!ear.active)void ear.open();return;}
   ear.close();
   state.voiceIn="listening";
@@ -1123,6 +1185,8 @@ function receiveVoiceTranscript(text,isFinal){
   if(state.editing){info("Finish or cancel the edit before sending a voice message.");return plan;}
   if(state.voiceIn==="transcribing")
     state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");
+  // While World is open, spoken words steer it: "fly to Japan".
+  if(world.isOpen){world.hear(plan.text);renderVoiceIn();return plan;}
   // Words typed but not sent are kept, whatever happens to the spoken ones.
   const typed=el.prompt.value,before=current()?.messages.length;
   el.prompt.value=plan.text;
@@ -1883,6 +1947,18 @@ function startTaughtTask(task){
   queueMicrotask(()=>document.querySelector("#olympus .oly-close-card")?.click());
   return"";
 }
+function handleWorldRequest(request,content,t,draft=""){
+  state.aegisBlock=0;stopSpeech();
+  if(!heroEntered){heroEntered=true;syncGoddessForm();}
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
+  const message={role:"assistant",content:request.action==="open"?"World view is open.":"I'm opening World view to check the live sources.",mode:"athena",ts:new Date(),source:"world"};
+  t.messages.push(message);
+  worldReply=request.action==="open"?null:{thread:t,message};
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=draft;t.draft=draft;
+  persistConversations();renderAll();scrollToLatest();
+  void (request.action==="open"?world.open():world.brief(request.country));
+}
 // Her first unprompted act: when a reminder comes due she speaks up in
 // the open conversation. Only while the app is open; one that fell due
 // while it was closed is delivered on the next launch and says so. A
@@ -2101,6 +2177,10 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
+  // briefs from the live feeds. It never waits for the model.
+  const worldRequest=!task&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
+  if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
   const pulseTopic=!task&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
   if(state.model.state!=="ready"){
