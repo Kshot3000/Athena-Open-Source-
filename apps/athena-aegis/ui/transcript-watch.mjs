@@ -155,16 +155,11 @@ export function parseTranscript(text) {
   return unroll(segments.sort((a, b) => a.start - b.start));
 }
 
-/**
- * Screen parsed lines. `lines` holds only what may be shown, each with
- * `at`, its place in the recording. A line is judged on its own, then
- * with the one and the two kept lines before it, so any lines that end
- * up side by side have been read together.
- */
-export function openTranscript(segments) {
+// One place screens lines, for both ways of opening a transcript.
+function screener(segments) {
   const flagged = text => screenInput(text).length > 0 || looksSecret(text);
   const lines = [], held = [];
-  segments.forEach((s, at) => {
+  const add = (s, at) => {
     const line = { ...s, at };
     if (flagged(s.speaker ? s.speaker + ": " + s.text : s.text)) { held.push(line); return; }
     lines.push(line);
@@ -174,13 +169,37 @@ export function openTranscript(segments) {
         return;
       }
     }
-  });
-  return {
+  };
+  const finished = () => ({
     lines,
     held: held.length,
     heldTimes: held.map(s => [s.start, s.end]),
     duration: segments.reduce((end, s) => Math.max(end, s.end), 0),
-  };
+  });
+  return { add, finished };
+}
+
+/**
+ * Screen parsed lines. `lines` holds only what may be shown, each with
+ * `at`, its place in the recording. A line is judged on its own, then
+ * with the one and the two kept lines before it, so any lines that end
+ * up side by side have been read together.
+ */
+export function openTranscript(segments) {
+  const { add, finished } = screener(segments);
+  segments.forEach(add);
+  return finished();
+}
+
+/** The same screening in short turns, so a long call never freezes the window. */
+export async function openTranscriptSlowly(segments, rest = () => new Promise(done => setTimeout(done))) {
+  const { add, finished } = screener(segments);
+  let since = Date.now();
+  for (let at = 0; at < segments.length; at++) {
+    add(segments[at], at);
+    if (Date.now() - since > 24) { await rest(); since = Date.now(); }
+  }
+  return finished();
 }
 
 const STOP = new Set(("a about all also an and any are as at be been but by can could did do does done for from get got had " +

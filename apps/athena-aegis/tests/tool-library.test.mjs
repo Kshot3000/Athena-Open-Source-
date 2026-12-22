@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 const html=readFileSync(new URL("../ui/index.html",import.meta.url),"utf8");
 import { AGENT_TOOL_NAMES } from "../ui/agent-tools.mjs";
 import { availableTools } from "../ui/tool-library.mjs";
-test("all shortcuts point to app controls or one of the six approved runners",()=>{
+test("all shortcuts point to app controls or one of the seven approved runners",()=>{
   const targets=READY_TOOLS.map(t=>t.target||t.runner);
   for(const t of READY_TOOLS)if(!t.runner)assert.ok(html.includes('id="'+t.target+'"'),t.target);
   assert.equal(new Set(targets).size,targets.length);

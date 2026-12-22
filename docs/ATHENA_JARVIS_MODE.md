@@ -96,7 +96,14 @@ render or speak.
   (JARVIS-WATCH-APP-1, `ui/transcript-watch.mjs`): **Add text**
   recognises a timed transcript, and the owner asks a question or
   gives a time, reviews the screened lines with their timestamps,
-  and adds them to the draft. Choosing lines is word matching, not a
+  and adds them to the draft. In chat the owner just asks
+  (JARVIS-WATCH-CHAT-1, `ui/recording-moments.mjs`): the
+  `watch_recording` tool opens a transcript in a shared folder, only
+  the screened lines that bear on the question reach the model, and
+  the answer carries a timeline of the recording with those moments
+  lit. Times she gives are checked against the lines she was given,
+  and one she did not read is called out. That checks the time, not
+  whether her sentence says the same thing as the line. Choosing lines is word matching, not a
   model; whether the local model cites the times well is not yet
   measured. Decoding a video/call recording
   into such a transcript (vision + audio transcription) does not

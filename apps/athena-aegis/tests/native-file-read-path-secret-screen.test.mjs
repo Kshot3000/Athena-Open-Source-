@@ -14,7 +14,7 @@ test("native file tools refuse a credential-shaped path before resolve", () => {
   // list, read and search all screen the raw path before resolve,
   // so a `..` spelling cannot collapse a secret segment into a
   // clean shown path the output withhold would miss.
-  for (const name of ["pub fn list_folder", "pub fn read_file", "pub fn search_files"]) {
+  for (const name of ["pub fn list_folder", "pub fn read_file", "pub fn search_files", "pub fn read_recording"]) {
     const fn = tools.slice(tools.indexOf(name));
     assert.match(fn, /screen_read_path\(requested\)/);
     assert.ok(
