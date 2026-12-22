@@ -8,6 +8,8 @@
 // text (the app never navigates on a model's say-so), and anything the
 // parser does not recognise stays literal text.
 
+import { isDiagram } from "./diagram-source.mjs";
+
 const FENCE = /^\s{0,3}(```|~~~)\s*([\w+#.-]*)\s*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const BULLET = /^\s{0,3}[-*+]\s+(.*)$/;
@@ -212,7 +214,10 @@ export function parseMarkdown(source) {
       const body = [];
       let j = i + 1;
       while (j < lines.length && !new RegExp("^\\s{0,3}" + m[1] + "\\s*$").test(lines[j])) body.push(lines[j++]);
-      blocks.push({ type: "code", lang: m[2] || "", text: body.join("\n") });
+      const block = { type: "code", lang: m[2] || "", text: body.join("\n") };
+      // DIAGRAM-1: only a finished block is drawn, never a half-streamed one.
+      if (j < lines.length && isDiagram(block.lang, block.text)) block.diagram = true;
+      blocks.push(block);
       i = j; // the closing fence (or end of text: an unclosed fence runs to the end)
       continue;
     }
@@ -362,7 +367,7 @@ export function renderMarkdown(doc, source, options = {}) {
         break;
       }
       case "code": {
-        node = doc.createElement("div"); node.className = "md-code";
+        node = doc.createElement("div"); node.className = block.diagram ? "md-code md-diagram" : "md-code";
         const bar = doc.createElement("div"); bar.className = "md-code-bar";
         const lang = doc.createElement("span"); lang.textContent = block.lang || "text";
         bar.append(lang);

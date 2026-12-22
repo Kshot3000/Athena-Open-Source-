@@ -148,7 +148,7 @@ export function speechText(text) {
   // same reduction the pre-parser speech pass always made. Fenced
   // blocks at line level parse as code blocks and land on the same
   // marker through spokenBlock.
-  const parked = String(text ?? "").replace(/```[\s\S]*?```/g, " code block omitted. ");
+  const parked = String(text ?? "").replace(/```mermaid\b[\s\S]*?```/gi, " There is a diagram here. ").replace(/```[\s\S]*?```/g, " code block omitted. ");
   const cleaned = parseMarkdown(parked)
     .map(spokenBlock).filter(Boolean).join(" ")
     .replace(/\s+/g, " ")
