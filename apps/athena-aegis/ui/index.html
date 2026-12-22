@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="./water.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./privacy.css">
 <link rel="stylesheet" href="./olympus.css">
@@ -176,6 +177,7 @@
       <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
       <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
       <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
+      <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
       <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
       <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
       <button type="button" id="nav-molecules" class="sidebar-link" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span> Molecules</button>
@@ -498,6 +500,38 @@
   <section class="studio-stage" data-studio="stage" aria-label="What you are making" hidden></section>
   <section class="pulse-panel pulse-info" data-studio="side" aria-label="Change it" hidden></section>
   <footer class="pulse-foot" data-studio="foot" hidden><div class="pulse-tools" data-studio="tools"></div></footer>
+</dialog>
+
+<dialog id="lessons" class="pulse lessons" aria-labelledby="lessons-title">
+  <canvas data-lessons="stars" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="lessons-title" tabindex="-1">Lessons</h2>
+    <form class="pulse-form" data-lessons="form">
+      <label class="sr-only" for="lessons-field">What you would like to learn</label>
+      <input id="lessons-field" data-lessons="field" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="What would you like to learn?">
+      <button type="submit">Teach me</button>
+    </form>
+    <button type="button" data-lessons="browse" aria-pressed="false">Your lessons</button>
+    <button type="button" class="pulse-close" data-lessons="close" aria-label="Close Lessons">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Your lessons">
+    <h3>Your lessons</h3>
+    <button type="button" data-lessons="due" hidden></button>
+    <ul class="pulse-list" data-lessons="list"></ul>
+    <p data-lessons="none"></p>
+  </section>
+  <p class="lessons-status" data-lessons="status" role="status"></p>
+  <div class="lessons-top">
+    <header class="lessons-head" data-lessons="head" hidden><h3 data-lessons="title"></h3><div data-lessons="tools"></div></header>
+    <nav class="lessons-sky" data-lessons="sky" aria-label="Steps of this lesson" hidden></nav>
+  </div>
+  <section class="lessons-welcome" data-lessons="welcome">
+    <svg viewBox="0 0 460 150" aria-hidden="true"><g stroke="#f7dda4" stroke-width="1.2" opacity=".75"><path fill="none" d="M20 108 112 46 214 88 322 28 438 74"/></g><g fill="#f7dda4"><circle cx="20" cy="108" r="4"/><circle cx="112" cy="46" r="5"/><circle cx="214" cy="88" r="4"/><circle cx="322" cy="28" r="6"/><circle cx="438" cy="74" r="4"/></g><g fill="#fff"><circle cx="20" cy="108" r="1.800"/><circle cx="112" cy="46" r="2.400"/><circle cx="214" cy="88" r="1.800"/><circle cx="322" cy="28" r="3"/><circle cx="438" cy="74" r="1.800"/></g></svg>
+    <h3>What shall I teach you?</h3>
+    <p>I take it one idea at a time and ask you a question after each. I remember how you did, and bring the questions back on later days so it stays with you.</p>
+    <div class="pulse-actions"><button type="button" data-example="how the tides work">How the tides work</button><button type="button" data-example="the basics of photography">The basics of photography</button><button type="button" data-example="how compound interest grows money">How compound interest works</button></div>
+  </section>
+  <section class="lessons-body" data-lessons="body" tabindex="-1" aria-label="Your lesson" hidden></section>
 </dialog>
 
 <dialog id="music" class="pulse music" aria-labelledby="music-title">
