@@ -606,6 +606,10 @@ __all__ = [
     "dailymed_search_url",
     "parse_dailymed_items",
     "collect_dailymed",
+    "INAT_SOURCE",
+    "inaturalist_search_url",
+    "parse_inaturalist_items",
+    "collect_inaturalist",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -8932,10 +8936,207 @@ def collect_dailymed(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-INATURALIST-1: iNaturalist observations ---
+#
+# RESEARCH-COLLECT-INATURALIST-1 adds the forty-ninth keyless
+# collector: iNaturalist observations via the public v1 API
+# (``api.inaturalist.org/v1/observations``; no API key, no
+# account), at the end of this module under the same contract.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless in under a second, the ``q``
+# text search is honoured server-side (a nonsense query
+# returned ``total_results`` 0), a ``created_d1`` /
+# ``created_d2`` range was honoured server-side (a
+# Jan-2020 range returned Jan-2020 records only), and
+# ``per_page`` was honoured exactly.
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the window rides server-side as ``created_d1`` /
+#   ``created_d2`` (the window's first and last calendar
+#   dates, assembled from validated date objects only,
+#   never from user text) and is re-checked client-side on
+#   the calendar date carried in each record's
+#   ``created_at`` timestamp — the date in the timestamp's
+#   own offset, exactly as served. A record whose
+#   ``created_at`` is missing or carries no full
+#   ``YYYY-MM-DD`` calendar date is skipped: a partial
+#   date cannot be windowed honestly,
+# - the item title is the record's ``species_guess`` with
+#   whitespace normalised, falling back to the taxon's
+#   scientific ``name`` when the guess is absent. A record
+#   with neither is skipped. The item text is the record's
+#   ``description`` with whitespace normalised — honestly
+#   empty when absent (most records carry none),
+# - the item URL is the canonical observation page
+#   ``https://www.inaturalist.org/observations/<id>``,
+#   built only when the record's ``id`` is a positive
+#   integer — no served URL field is ever used,
+# - engagement is the record's ``faves_count`` when it is
+#   a non-negative integer, otherwise honestly 0,
+# - the record's observer account (``user``), its
+#   ``location`` / ``geojson`` / ``place_guess`` location
+#   fields and its photo fields (``observation_photos`` /
+#   ``photos``, which carry other people's photo
+#   attributions) are never read, stored or briefed. This
+#   is why the earlier per-slot notes could drop
+#   iNaturalist for carrying those fields in its payloads
+#   while this collector is safe to ship: like GBIF's
+#   ``recordedBy`` precedent, the fields exist in the
+#   response and are simply never touched,
+# - an error response is not the documented shape (a
+#   ``results`` list), so the parser fails loud and
+#   ``collect_all`` isolates this source by name,
+# - nothing is screened here either — Aegis still
+#   screens at the brief door.
+
+INAT_SOURCE = "iNaturalist"
+_INAT_SEARCH = "https://api.inaturalist.org/v1/observations"
+_INAT_PAGE = "https://www.inaturalist.org/observations/"
+_INAT_LIMIT_MAX = 50
+_INAT_DATE_HEAD = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def inaturalist_search_url(query: str, days: int = 30,
+                           reference: date | None = None,
+                           limit: int = 50) -> str:
+    """The iNaturalist observation-search URL. The URL
+    carries the whitespace-normalised query as ``q``, the
+    page size as ``per_page`` and the window as
+    ``created_d1`` / ``created_d2`` — the window's first
+    and last calendar dates, assembled from the validated
+    window dates only. ``collect_inaturalist`` re-checks
+    the window client-side anyway. No API key is ever
+    sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _INAT_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_INAT_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = {"q": " ".join(query.split()),
+              "per_page": str(limit),
+              "created_d1": start.isoformat(),
+              "created_d2": reference.isoformat()}
+    return f"{_INAT_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def _inat_created_date(record):
+    """A record's ``created_at`` timestamp -> the calendar
+    date it carries (its first ten characters, in the
+    timestamp's own offset), or None when the value is
+    missing, not a string, or carries no real full
+    ``YYYY-MM-DD`` date — a partial date cannot be
+    windowed honestly."""
+    raw = record.get("created_at")
+    if not isinstance(raw, str) or len(raw) < 10 \
+            or _INAT_DATE_HEAD.fullmatch(raw[:10]) is None:
+        return None
+    try:
+        return date.fromisoformat(raw[:10])
+    except ValueError:
+        return None
+
+
+def parse_inaturalist_items(text: str) -> list:
+    """iNaturalist observation-search response text ->
+    research item dicts. Raises ValueError on a response
+    that is not the documented shape (a JSON object
+    carrying a ``results`` list) — a collector must fail
+    loud, never brief a guessed parse. The item URL is
+    built only from a validated positive-integer record
+    ``id``, a record with no usable title (neither
+    ``species_guess`` nor a taxon ``name``) or no full
+    calendar date in ``created_at`` is skipped, and the
+    record's observer, location and photo fields are
+    never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"iNaturalist response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or not isinstance(data.get("results"), list):
+        raise ValueError("iNaturalist response carries no results list")
+    items = []
+    for record in data["results"]:
+        if not isinstance(record, dict):
+            continue
+        record_id = record.get("id")
+        if isinstance(record_id, bool) \
+                or not isinstance(record_id, int) or record_id <= 0:
+            continue  # no validated id: no honest link
+        title = " ".join(str(record.get("species_guess") or "").split())
+        if not title:
+            taxon = record.get("taxon")
+            if isinstance(taxon, dict):
+                title = " ".join(str(taxon.get("name") or "").split())
+        if not title:
+            continue  # no title: no honest item
+        stamp = _inat_created_date(record)
+        if stamp is None:
+            continue  # no full date: cannot window it honestly
+        faves = record.get("faves_count")
+        engagement = faves if isinstance(faves, int) \
+            and not isinstance(faves, bool) and faves >= 0 else 0
+        items.append({
+            "source": INAT_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(record.get("description") or "").split()),
+            "url": f"{_INAT_PAGE}{record_id}",
+            "engagement": engagement,
+        })
+    return items
+
+
+def collect_inaturalist(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50,
+                        fetcher=None) -> list:
+    """Collect iNaturalist observations for ``query``: the
+    window rides server-side as ``created_d1`` /
+    ``created_d2``, ``collect_inaturalist`` re-checks the
+    exact ``days`` days up to ``reference`` (inclusive)
+    client-side on the calendar date in each record's
+    ``created_at``, then sorts newest-first client-side
+    (stable, so the server's order survives inside a day)
+    and caps at ``limit``. ``fetcher`` is injectable for
+    tests; the default fetcher is the only code path in
+    this module that touches the network, and this
+    collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _INAT_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_INAT_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = inaturalist_search_url(query, days=days,
+                                 reference=reference,
+                                 limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("iNaturalist fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_inaturalist_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-eight separate runs. ``collect_all`` runs each collector
+# not forty-nine separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -8961,7 +9162,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
             "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
             "metacpan", "openlibrary", "gbif", "ghsa", "usgs",
-            "dailymed")
+            "dailymed", "inaturalist")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -9012,6 +9213,7 @@ _COLLECTORS = {
     "ghsa": (GHA_SOURCE, collect_ghsa),
     "usgs": (UG_SOURCE, collect_usgs),
     "dailymed": (DMD_SOURCE, collect_dailymed),
+    "inaturalist": (INAT_SOURCE, collect_inaturalist),
 }
 
 
