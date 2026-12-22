@@ -8,6 +8,7 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inReach } from "./fixtures/in-reach.mjs";
 import { homeThings } from "./fixtures/home.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -69,7 +70,7 @@ async function run(label, platform, options) {
   // 4. Still linked after a restart, and unlinked in two presses.
   await page.reload(); await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
   await page.evaluate(() => document.querySelector("#nav-home").click()); await page.waitForSelector(".home-tile");
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#home").scrollWidth <= innerWidth), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true); await inReach(page);
   await press("Unlink"); await press("Unlink and forget the token?"); await page.waitForSelector("#home .home-link");
   assert.deepEqual(errors, []); await context.close();
 }

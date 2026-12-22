@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inReach } from "./fixtures/in-reach.mjs";
 import { tipApp } from "./fixtures/tip-app.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -94,7 +95,7 @@ async function run(label, options) {
   // 7. Still there after a restart, and gone when removed.
   await page.reload(); await page.waitForFunction(() => document.querySelector("#nav-addon-table-tip")); await page.evaluate(() => document.querySelector("#nav-addon-table-tip").click()); await inside().locator("input").first().waitFor();
   await press("Remove"); await press("Remove it and what it saved?"); await page.waitForFunction(() => !document.querySelector("#nav-addon-table-tip"));
-  assert.equal(await page.evaluate(() => document.querySelector("#addons").scrollWidth <= innerWidth), true); assert.deepEqual(errors, []); assert.deepEqual(outside, []);
+  await inReach(page); assert.deepEqual(errors, []); assert.deepEqual(outside, []);
   await context.close();
 }
 try {

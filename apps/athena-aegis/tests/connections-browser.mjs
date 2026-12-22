@@ -8,6 +8,7 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inReach } from "./fixtures/in-reach.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(process.argv[2] ?? "connection-captures");
@@ -87,7 +88,7 @@ async function run(label, platform, options) {
   await page.reload(); await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
   await page.evaluate(() => document.querySelector("#nav-links").click()); await page.locator("#links .jobs-pick", { hasText: "Notion" }).click();
   await press("Remove"); await press("Remove it and its keys?"); await page.waitForFunction(() => !document.querySelector("#links .jobs-list").textContent.includes("Notion"));
-  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector("#links").scrollWidth <= innerWidth), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true); await inReach(page);
   assert.deepEqual(errors, []); await context.close();
 }
 try {
