@@ -1,6 +1,7 @@
 import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
+import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
 import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
@@ -861,6 +862,8 @@ function renderAttached(){
   const box=$("attached-document"),t=current(),photo=t?.photo,doc=t?.document??photo,reading=state.readingDocument;
   $("attach-document").disabled=$("attach-photo").disabled=state.busy||!!reading;
   $("attach-photo").hidden=!state.model.vision;
+  $("look-screen").hidden=!state.model.vision||!onPc();
+  $("look-screen").disabled=$("attach-photo").disabled;
   box.hidden=!doc&&reading?.thread!==t;
   const label=reading&&reading.thread===t?`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
   const shown=label&&`${label}/${state.busy}`;
@@ -900,6 +903,29 @@ async function attachPhotoFile(file){
     if(current()!==t)return;
     const refusal=attachPhoto(photo);if(refusal)info(refusal);
   }catch(error){info(error?.message||String(error));}
+}
+// SCREEN-SEE-1: one look at the owner's screen, only from their own words or
+// the button. The picture is treated as any other photo from here on, so
+// words on the screen cannot open a tool. True when it is in the conversation.
+let looking=false;
+async function lookAtScreen(onlyWindow=false){
+  const t=current(),draft=el.prompt.value;
+  if(!t||looking)return false;
+  if(!onPc()){info(SCREEN_ELSEWHERE);return false;}
+  if(state.model.state!=="ready"){info("She can look once her model has started. Ask again then.");return false;}
+  if(!state.model.vision){info(PHOTO_BLIND);return false;}
+  looking=true;
+  try{
+    const look=await globalThis.__TAURI__.core.invoke("look_at_screen",{onlyWindow});
+    const photo=await readPhoto(screenFile(look));
+    // The owner moved on while she looked; the picture is dropped.
+    if(current()!==t||el.prompt.value!==draft)return false;
+    const refusal=attachPhoto(photo);
+    info(refusal||(look.covered?"She looked once. This Windows cannot leave Athena's own window out, so move it aside if it covers something."
+      :"She looked once. The picture stays on this device."));
+    return !refusal;
+  }catch(error){info(error?.message||String(error));return false;}
+  finally{looking=false;}
 }
 async function attachDocument(file){
   if(!file)return;
@@ -2559,7 +2585,7 @@ function toolOffers(){
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
-  const content=draft.trim();
+  let content=draft.trim();
   if(!content||state.busy||state.pendingSend)return;
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   const taskCommand=parseTaskCommand(content,state.tasks);
@@ -2569,6 +2595,12 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  // Asked again or edited, a question keeps the picture it was asked with.
+  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(content):null;
+  if(screenRequest){
+    if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
+    content=screenRequest.question;
+  }
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
   // "Take me to Saturn" is a planet; the globe would look for a town.
@@ -2909,6 +2941,7 @@ $("attach-file").accept=DOCUMENT_ACCEPT;
 $("attach-document").addEventListener("click",()=>$("attach-file").click());
 $("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});
 $("attach-photo").addEventListener("click",()=>$("attach-photo-file").click());
+$("look-screen").addEventListener("click",()=>void lookAtScreen());
 $("attach-photo-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachPhotoFile(file);});
 el.prompt.addEventListener("paste",event=>{
   const file=[...event.clipboardData?.files??[]].find(item=>item.type.startsWith("image/"));
