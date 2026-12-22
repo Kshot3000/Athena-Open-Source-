@@ -74,6 +74,21 @@ non-commercial use.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
+## Hand tracking (HANDS-1)
+
+Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
+`manifest.json` there records every file's SHA-256 and
+`apps/athena-aegis/scripts/vendor-hands.mjs` is the only way they change.
+
+- MediaPipe Tasks Vision 0.10.35 and its Hand Landmarker model,
+  https://github.com/google-ai-edge/mediapipe, Apache-2.0, The MediaPipe
+  Authors. `LICENSE` and `THIRD_PARTY.txt` in that folder cover it and the
+  software built into it. Later versions report usage to Google, so Athena
+  stays on this one.
+- The idea of steering a three.js scene by hand came from
+  https://github.com/collidingScopes/threejs-handtracking-101 (MIT). No code
+  was copied.
+
 ## three.js
 
 - Project: three.js r188 — https://github.com/mrdoob/three.js
