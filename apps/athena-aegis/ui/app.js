@@ -58,6 +58,7 @@ import { createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
 import { createNow } from "./now-view.mjs";
 import { sceneOf } from "./answer-scene.mjs";
+import { createTones } from "./tones.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
 import { plainView } from "./everyday-asks.mjs";
@@ -3259,7 +3260,17 @@ function openAppTarget(id){
 const answering=()=>state.busy||state.pendingSend;
 const taskOrbs=()=>state.tasks.map(task=>({runner:`task:${task.name}`,name:task.name,task,
   description:`A task you taught her. ${task.steps.length} ${task.steps.length===1?"step":"steps"}, version ${task.version}.`}));
+// TONES-1: soft sounds for real events. Never over her voice or his.
+const talkingNow=()=>talking()||state.speechStream==="speaking"||Boolean(playingSound());
+const tones=createTones({storage:deviceStorage(),quiet:()=>talkingNow()||document.hidden});
+const renderSounds=()=>{
+  $("drawer-sounds").setAttribute("aria-pressed",String(!tones.on));
+  $("drawer-sounds").querySelector(".sidebar-link-label").textContent=tones.on?"Mute sounds":"Turn sounds on";
+};
+$("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
+renderSounds();
 const olympus=createOlympus($("olympus"),{
+  tone:name=>tones.play(name),
   platform,closeMenu,
   // A taught task answers to the first of its permissions that is off.
   toolIdFor:runner=>{
@@ -3310,7 +3321,7 @@ const olympus=createOlympus($("olympus"),{
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
-syncOlympus=()=>olympus.sync();
+syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();};
 const library=$("tool-library-dialog");
 const readyList=$("tool-library-ready");
 const plannedList=$("tool-library-planned");

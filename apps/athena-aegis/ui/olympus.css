@@ -340,3 +340,16 @@ body.menu-open .sidebar{visibility:visible;transform:none;transition-delay:0s;bo
  .oly-scene .now-chart{height:84px;margin-top:12px}
 }
 @media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li{animation:none}.oly-weather{transition:none}}
+
+/* FLIGHT-1: opening a view flies into its orb (flight.mjs). */
+.flying{will-change:transform,opacity}
+.flying::backdrop{background:none!important}
+:where(.leaving){display:block}
+.leaving{position:fixed;inset:0;margin:0;z-index:60;pointer-events:none}
+/* A short window keeps the whole answer in view. */
+@media (min-width:821px) and (max-height:780px){
+ .oly-scene{top:var(--brand,80px);bottom:calc(var(--foot,110px) + 6px)}
+ .oly-scene .now-chart{height:14vh;margin-top:10px}
+ .scene-days{margin-top:8px}
+ .oly-scene footer{margin-top:6px}
+}

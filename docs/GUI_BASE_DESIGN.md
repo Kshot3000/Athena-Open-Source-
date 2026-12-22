@@ -31,6 +31,13 @@ owner's request to make it the most impressive screen there is):
   into a plain scene; add a kind to `sceneOf` and it appears the same way.
   Only one of the conversation and a scene is open at a time. Every number has
   its source and time, and a lookup that still needs permission asks first.
+- **One universe** (`ui/flight.mjs`). A full-screen view is a place in her sky:
+  opening it flies into its orb and closing it flies back out. Any dialog with
+  the class `pulse` gets this by itself when its id matches its `nav-` button.
+- **Soft sounds** (`ui/tones.mjs`): she forms, she reaches for a tool, an
+  answer reaches her, something is remembered, a flight. Only real events make
+  a tone, a failed step is silent, and nothing plays while she speaks or
+  listens. "Mute sounds" is in the menu.
 - While she works, light runs from the core to every orb the running tool call
   really touches (`ui/light-trails.mjs`) and comes back with the answer. A
   failed step sends nothing back. A new memory gets one pulse of light.

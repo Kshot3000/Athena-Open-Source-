@@ -12,6 +12,7 @@ import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, statuePlace, statuePose } from "./statue.mjs";
 import { createScene } from "./answer-scene.mjs";
+import { createFlight } from "./flight.mjs";
 import { createTrails } from "./light-trails.mjs";
 import { createDetail, createPace } from "./pace.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
@@ -105,7 +106,7 @@ export function createOlympus(root, host) {
     render();
     if (!known) return;
     const made = live.entities.filter(entity => entity.type === "memory" && !known.has(entity.id));
-    if (made.length < 3) for (const { id } of made) trails.give(id, performance.now());
+    if (made.length < 3) for (const { id } of made) { trails.give(id, performance.now()); host.tone("keep"); }
   }
 
   function render() {
@@ -227,7 +228,9 @@ export function createOlympus(root, host) {
     mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
     const request = mood.actions.includes("allow") ? signals.approval : null;
     root.dataset.asks = String(Boolean(request));
+    const before = working;
     working = signals.working.filter(id => orbs.has(id));
+    if (working.some(id => !before.includes(id))) host.tone("reach");
     trails.work(working, performance.now(), signals.worked);
     for (const [id, orb] of orbs) orb.dataset.working = String(working.includes(id));
     const next = JSON.stringify([mood, request?.preview]);
@@ -488,7 +491,7 @@ export function createOlympus(root, host) {
       const seen = trails.look(performance.now());
       light = seen.trails;
       // An answer that reaches her lifts her light.
-      if (seen.arrived) pulse = 1;
+      if (seen.arrived) { pulse = 1; host.tone("answer"); }
     } else light = trails.still();
     if (focus && !light.some(trail => trail.id === focus)) light = [...light, { id: focus, light: .6 }];
     sky.draw({
@@ -545,6 +548,12 @@ export function createOlympus(root, host) {
 
   const running = () => !paused && !reduced.matches && !document.hidden &&
     document.documentElement.dataset.motion === "running";
+  // Full-screen views are places in her sky: opening one flies into its orb.
+  const views = [...document.querySelectorAll("dialog:is(.pulse,.world)")];
+  const flight = createFlight({ stage, views, around: [root.querySelector(".oly-header"), consoleBox, side, $("scene")], moving: () => running() && !pace.strained,
+    place: id => { const orb = orbs.get(id), seat = orb && orb.style.transform.match(/translate3d\(([\d.-]+)px, ?([\d.-]+)px/); return seat ? { x: +seat[1], y: +seat[2] } : { x: field.x + field.width / 2, y: field.y + field.height * .6 }; },
+    // A PC that cannot keep up opens views at once.
+    depart: closing => host.tone(closing ? "land" : "fly") });
   const resting = () => drag || stage.matches(":hover, [data-hand]") || stage.querySelector(":focus-visible");
 
   function step(now) {
@@ -557,7 +566,7 @@ export function createOlympus(root, host) {
     const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
     // A full-screen view needs the graphics chip; the orbits wait under it.
-    if (document.querySelector("#world[open],#pulse[open],#sky[open],#now[open]")) { frame = requestAnimationFrame(step); return; }
+    if (flight.active || views.some(view => view.open)) { frame = requestAnimationFrame(step); return; }
     look = blendLook(look, CORE_LOOKS[mood.state], 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const heard = look.voice ? host.soundLevel() : 0;
@@ -566,6 +575,7 @@ export function createOlympus(root, host) {
     const room = openField();
     for (const edge in room) field[edge] += (room[edge] - field[edge]) * (1 - Math.exp(-elapsed / SETTLE));
     bloom = Math.min(1, bloom + elapsed / BLOOM);
+    if (statue && !form) host.tone("awaken");
     if (statue) form = Math.min(1, form + passed / GATHER);   // a slow PC forms her just as soon
     told = scene.open ? Math.min(1, told + elapsed / 1800) : told * Math.exp(-elapsed / 260);
     errand.share += ((working[0] ? 1 : 0) - errand.share) * (1 - Math.exp(-elapsed / GLIDE));
