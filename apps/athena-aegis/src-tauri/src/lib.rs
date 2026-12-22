@@ -47,6 +47,7 @@ mod recap;
 mod pc_files;
 mod pc_models;
 mod pc_open;
+mod packs;
 mod speech_lexicon;
 mod speech_in;
 mod speech_out;
@@ -283,7 +284,13 @@ fn files(_: &AppHandle) -> Result<(PathBuf, PathBuf), String> { android_bundle::
 fn files(app: &AppHandle) -> Result<(PathBuf, PathBuf), String> {
     let root = app.path().resource_dir()
         .map_err(|_| "Application resource directory unavailable".to_string())?;
-    Ok((root.join("models/athena.gguf"), root.join("runtime/llama-server.exe")))
+    // PACKS-1: the small installer has no model inside; it is downloaded
+    // once to the app's data folder. The same pinned hash is checked.
+    let bundled = root.join("models/athena.gguf");
+    let model = if bundled.is_file() { bundled } else {
+        packs::main_file(app, pc_models::PC_MODELS[0].id).ok_or("Athena's brain is not on this PC yet. Download it first.")?
+    };
+    Ok((model, root.join("runtime/llama-server.exe")))
 }
 
 #[tauri::command]
@@ -2162,7 +2169,7 @@ fn pc_owner_model(app: &AppHandle) -> Result<Option<PathBuf>, String> {
 
 #[cfg(not(target_os = "android"))]
 fn pc_missing_text(model: &pc_models::PcModel, models: &Path) -> String {
-    format!("{} is not on this PC yet. In Models, choose its GGUF file, or place {} in {}.",
+    format!("{} is not on this PC yet. In Models, download it, choose its GGUF file, or place {} in {}.",
         model.display, model.file_name, models.display())
 }
 
@@ -2245,6 +2252,7 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .manage(AppState::default())
         .manage(reminder_notice::NoticeSchedule::default())
+        .manage(packs::Downloads::default())
         .setup(|app| {
             // Production Windows builds alone can check/install signed updates.
             // Development and Android builds stay offline from update servers.
@@ -2273,6 +2281,7 @@ pub fn run() {
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, cancel_generation,
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
+            packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
