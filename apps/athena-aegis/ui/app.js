@@ -5,7 +5,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative } from "./model-bridge.js";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
@@ -78,6 +78,10 @@ import { createStudio } from "./studio-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
+import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
+import { createSiteRunner, siteReply } from "./site-runner.mjs";
+import { createSitesView } from "./sites-view.mjs";
+import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
 
@@ -477,6 +481,10 @@ function renderMessages(){
     if(m.source==="job"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Long job · on this device";heading.append(tag);
+    }
+    if(m.source==="site"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Website · with your yes";heading.append(tag);
     }
     if(m.source==="last30"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -2088,7 +2096,7 @@ function handlePulseRequest(topic,content,t,options={}){
 // report itself is put together from what she really read (ui/jobs.mjs).
 let jobThinking=null;
 const storedJobs=loadJobs();
-const jobRunner=createJobRunner({
+const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
   waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
   ask:(prompt,{level})=>{
@@ -2104,7 +2112,7 @@ const jobRunner=createJobRunner({
   // Bytes of reading she has room for beside the question and her prompt.
   room:()=>Math.min(9000,Math.max(3000,(historyTokenBudget(state.model.context_tokens)-250)*3)),
   save:jobs=>{if(!saveJobs(jobs))info("This device would not save the long job. It lasts until the app closes.");},
-  changed:()=>jobsView.render(),
+  changed:()=>{jobsView.render();olympus.refresh();olympus.sync();},
   finished:async job=>{
     // Never into the middle of an answer or an edit.
     while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
@@ -2117,7 +2125,8 @@ const jobRunner=createJobRunner({
     if(nativeAvailable())void jobReadyNotice(job.topic).catch(()=>{});
   },
   wait:ms=>new Promise(done=>setTimeout(done,ms)),now:()=>new Date(),id:identity,
-},storedJobs.jobs);
+};
+const jobRunner=createJobRunner(jobHost,storedJobs.jobs);
 const jobsView=createJobsView($("jobs"),{
   runner:()=>jobRunner,problem:()=>storedJobs.problem,
   modelReady:()=>state.model.state==="ready",
@@ -2147,7 +2156,7 @@ function handleJobRequest(request,content,t,options={}){
     else{
       const made=jobsView.begin(topic);
       if(made.ok)jobsView.open(made.job.id);
-      reply=made.ok?`I'm drawing up a plan for ${topic}. Check it in Long jobs and press Start. I send nothing until you do.`:made.reason;
+      reply=made.ok?`I'm drawing up a plan for ${topic}, with a helper for each question. Check it in Long jobs and press Start. Nothing is sent until you do.`:made.reason;
     }
   }
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
@@ -2157,6 +2166,42 @@ function handleJobRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  return true;
+}
+// SITE-USE-1: she uses a real website in a window of her own. The step she
+// proposes is settled in site-rules.mjs; sending and buying need a yes here.
+let storedSites=[];try{storedSites=decodeSites(deviceStorage()?.getItem(SITE_STORAGE_KEY));}catch{}
+const siteRunner=createSiteRunner({
+  idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,room:jobHost.room,now:jobHost.now,id:identity,
+  permission:()=>state.toolPermissions["web-fetch"],
+  open:url=>siteCall("open",{url}),look:()=>siteCall("look"),act:act=>siteCall("act",{act}),
+  search:words=>jobRunner.find(words),
+  save:tasks=>{try{deviceStorage()?.setItem(SITE_STORAGE_KEY,encodeSites(tasks));}catch{info("This device would not save the website task. It lasts until the app closes.");}},
+  changed:()=>{sitesView.render();olympus.sync();},
+  needs:task=>{sitesView.open(task.id);},
+  finished:async task=>{
+    while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+    const t=current();if(!t)return;
+    const message={role:"assistant",content:siteReply(task),mode:"athena",ts:new Date(),source:"site"};
+    t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(task.task);
+    persistConversations();renderAll();scrollToLatest();
+    if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  },
+},storedSites);
+const sitesView=createSitesView($("sites"),{
+  runner:()=>siteRunner,available:()=>nativeAvailable()&&platform!=="android",copy:copyText,
+  show:()=>{void siteCall("show").catch(()=>{});},forget:()=>siteCall("close",{forget:true}),
+});
+$("nav-sites").hidden=platform==="android";
+$("nav-sites").addEventListener("click",()=>{closeMenu();sitesView.open();});
+function handleSiteRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  if(request.action==="open")sitesView.open();else sitesView.begin(request.task,request.sites);
+  const message={role:"assistant",content:request.action==="open"?"Your website tasks are open.":"I set it up in Websites. Check it and press Start. I will stop for your yes before anything is sent, booked or bought.",mode:"athena",ts:new Date(),source:"site"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
   return true;
 }
 // SKY-APP-1: "what's in the sky tonight" opens the sky and she talks
@@ -2466,7 +2511,7 @@ const privacy=createPrivacy($("privacy"),{
     if(jobThinking||studio.busy)return "She is still working on something. Stop it first.";
     // Notes first, so a connected device forgets them too.
     forgetKept.notes();
-    try{if(nativeAvailable())await forgetNative();beginForgetting(deviceStorage(),sessionStorage);}
+    try{if(nativeAvailable()){await forgetNative();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
     catch(error){return String(error?.message??error);}
     location.reload();return "";
   },
@@ -2778,6 +2823,8 @@ async function sendMessage(options={}){
   // A report on an attached document is written from it, not from the web.
   const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
+  const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(content):null;
+  if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
   const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(asked):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
   const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(asked):null;
@@ -3284,9 +3331,9 @@ const olympus=createOlympus($("olympus"),{
     voiceIn:talking()?state.voiceIn:"off",
     step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
     // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
-    working:state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}),
+    working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
     worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
-    model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+    model:state.model,loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
@@ -3302,7 +3349,7 @@ const olympus=createOlympus($("olympus"),{
   permissions:()=>state.toolPermissions,
   playVerdict:()=>{if(state.voice.autoSpeak)playClip("aegisBlocked");},
   sources:()=>({
-    folders:state.shared,threads:state.threads,permissions:state.toolPermissions,
+    folders:state.shared,threads:state.threads,permissions:state.toolPermissions,helpers:teamOf(jobRunner.working),
     tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
     apps:READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden),
     notes:state.memory,
@@ -3314,7 +3361,7 @@ const olympus=createOlympus($("olympus"),{
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
-  openApp:app=>openAppTarget(app.target),
+  openApp:app=>openAppTarget(app.target),openJob:id=>jobsView.open(id),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
   openPhoto:(file,approved)=>photos.open(file,approved),attachDocument,
   openTool:tool=>tool.task?startTaughtTask(tool.task):answering()?"Stop the current answer before opening a tool.":showManual(tool)?"":"A tool is still running.",
