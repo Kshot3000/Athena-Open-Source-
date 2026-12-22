@@ -3125,4 +3125,8 @@ export default {
   "Everything she needs is on this {}, and there is no account to make. Try one of these:": "Alles, was sie braucht, ist auf diesem {}, ganz ohne Konto. Probier eins davon:",
   "Everything she needs is on this {}. She is loading her brain, which can take a minute. Pick a first question while you wait:": "Alles, was sie braucht, ist auf diesem {}. Sie lädt ihr Gehirn, das kann eine Minute dauern. Such dir solange eine erste Frage aus:",
   "Wake her again": "Noch einmal wecken",
+  "I made room, check again": "Platz geschaffen, noch einmal prüfen",
+  "This {} needs {} more free space.": "Dieses {} braucht {} mehr freien Speicher.",
+  "Looking at this {}…": "Dieses {} wird geprüft…",
+  "Use Wi-Fi for this.": "Nimm dafür WLAN.",
 };
