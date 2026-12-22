@@ -110,7 +110,8 @@ def configuration(engine: list[str], notices: list[str], key: str | None) -> dic
         "windows": {
             # Windows 11 has WebView2; the installer fetches it where it is missing.
             "webviewInstallMode": {"type": "downloadBootstrapper", "silent": True},
-            "nsis": {"installMode": "currentUser", "languages": ["English"], "installerIcon": "icons/icon.ico"},
+            "nsis": {"installMode": "currentUser", "languages": ["English"], "installerIcon": "icons/icon.ico",
+                     "installerHooks": "windows-installer.nsh"},
         },
     }}
     if key is not None:
