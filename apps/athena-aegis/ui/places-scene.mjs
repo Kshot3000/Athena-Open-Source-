@@ -93,7 +93,8 @@ export async function createPlacesScene(canvas, { phone }) {
   canvas.addEventListener("pointermove", e => { const was = fingers.get(e.pointerId); if (!was) return; const dx = e.clientX - was.x, dy = e.clientY - was.y; fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) { const now = spread(); if (pinch && now) zoomBy(now / pinch); pinch = now; return; } if (Math.abs(dx) + Math.abs(dy) < 0.5) return; swing(dx * 0.005, dy * 0.005); spin.x = clamp(dx * 0.2, -2, 2); spin.y = clamp(dy * 0.2, -2, 2); }, on);
   const lift = e => fingers.delete(e.pointerId); canvas.addEventListener("pointerup", lift, on); canvas.addEventListener("pointercancel", lift, on);
   canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(Math.exp(-clamp(e.deltaY, -60, 60) * 0.003)); }, { signal: stop.signal, passive: false });
-  new ResizeObserver(resize).observe(canvas); resize();
+  const watcher = new ResizeObserver(resize); watcher.observe(canvas); resize();
   return Object.freeze({ show, turnOver, home, setWalk, swing, zoomBy, hold, get walking() { return Boolean(walk); }, get eye() { return eye.toArray(); }, get revealing() { return revealing; },
-    setPanels(next) { panel = next; resize(); }, start(given) { motion = given.motion; if (live) return; live = true; last = performance.now(); wake(); frame = requestAnimationFrame(loop); }, stop() { live = false; held.clear(); cancelAnimationFrame(frame); } });
+    setPanels(next) { panel = next; resize(); }, start(given) { motion = given.motion; if (live) return; live = true; last = performance.now(); wake(); frame = requestAnimationFrame(loop); }, stop() { live = false; held.clear(); cancelAnimationFrame(frame); },
+    dispose() { live = false; ticket++; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); mesh?.dispose(); spark?.dispose(); renderer.dispose(); } });
 }

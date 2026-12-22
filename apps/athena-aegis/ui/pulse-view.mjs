@@ -10,6 +10,7 @@
 import { PULSE_SOURCES, WINDOW_DAYS, admitFeed, briefPrompt, dateText, engagementText, parseBrief, pulseSource, rankPulse, tourScript } from "./pulse-rank.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { createPulseScene } from "./pulse-scene.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 /** Reading time for a caption nobody is speaking. */
 export const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
@@ -89,11 +90,11 @@ export function createPulse(root, host) {
   ui.disclosure.textContent = `Your topic is sent to ${names.slice(0, -1).join(", ")} and ${names.at(-1)}. No account, no key, nothing else about you.`;
 
   function openScene() {
-    scenePending ??= createPulseScene(ui.canvas, {
+    scenePending ??= takeBack(ui.canvas).then(() => createPulseScene(ui.canvas, {
       labels: ui.labels, phone: host.phone,
       onPick: entry => select(entry ? entry.story.id : null, { byOwner: true }),
       onDay: paintDay,
-    }).then(made => { scene = made; if (today) scene.setWindow(today); scene.setStories(stories); wake(); return made; })
+    })).then(made => { scene = made; if (today) scene.setWindow(today); scene.setStories(stories); if (selected) scene.focus(selected, { instant: true }); wake(); return made; })
       .catch(() => { root.dataset.scene = "off"; });
   }
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel }); }
@@ -306,5 +307,6 @@ export function createPulse(root, host) {
     endTour(); host.stopAsking(); scene?.stop(); pendingDone = undefined;
     // The search itself finishes, so the conversation still gets its answer.
   });
+  restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = scenePending = null; return true; });
   return Object.freeze({ open, close, get isOpen() { return root.open; }, get stories() { return stories; }, get scene() { return scene; } });
 }

@@ -10,6 +10,7 @@
 import { PLACE_NAMES, admitPlace, bestTime, comingUp, eventText, facts, findPlace, findTarget, placeFromZone, riseSet, skyAt, skySummary, sunAltitude, targetById, tell, tourStops, upNow, whenLabel, whereText } from "./sky-math.mjs";
 import { LORE } from "./sky-lore.mjs";
 import { PLANET_COLORS, createSkyScene } from "./sky-scene.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 export const SKY_PLACE_KEY = "athena.sky.place.v1";
 const MINUTE = 60000, SPAN = 1440, WEEK = 6 * 24 * 60 * MINUTE;
@@ -64,7 +65,7 @@ export function createSky(root, host) {
     return placeFromZone(zone());
   }
   function openScene() {
-    pending ??= createSkyScene(ui.canvas, { labels: ui.labels, phone: host.phone, onPick: target => { select(target, { byOwner: true }); }, onLook: ({ facing }) => { if (ui.facing.textContent !== `Facing ${facing}`) ui.facing.textContent = `Facing ${facing}`; } })
+    pending ??= takeBack(ui.canvas).then(() => createSkyScene(ui.canvas, { labels: ui.labels, phone: host.phone, onPick: target => { select(target, { byOwner: true }); }, onLook: ({ facing }) => { if (ui.facing.textContent !== `Facing ${facing}`) ui.facing.textContent = `Facing ${facing}`; } }))
       .then(made => { scene = made; scene.setFigures(figures); if (sky) { scene.setSky(sky); if (selected) scene.focus(selected, { instant: true }); else scene.lookAt(place.lat < 0 ? 0 : 180); } wake(); return made; })
       .catch(() => { root.dataset.scene = "off"; });
     return pending;
@@ -236,5 +237,6 @@ export function createSky(root, host) {
     if (by && !/^(?:INPUT|TEXTAREA)$/.test(e.target.tagName)) { scene?.turnBy(by); e.preventDefault(); }
   });
   root.addEventListener("close", () => { endTour(); playing = 0; clearInterval(timer); clearTimeout(settle); scene?.stop(); });
+  restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
   return Object.freeze({ open, close, forgetPlace() { place = null; }, get isOpen() { return root.open; }, get sky() { return sky; }, get place() { return place; }, get scene() { return scene; } });
 }
