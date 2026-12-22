@@ -62,8 +62,8 @@ test("the action set is exactly the catalog's four actions", () => {
   assert.deepEqual([...MODEL_ACTIONS], ["select", "unload", "download", "promote"]);
 });
 
-test("on PC, each of Kyle's three models stages the native PC switch (APP-PC-MODELS-1)", () => {
-  for (const targetId of ["qwen3.8-27b", "qwen3.5-4b"]) {
+test("on PC, each of Kyle's models stages the native PC switch (APP-PC-MODELS-1)", () => {
+  for (const targetId of ["glimmer-30b", "qwen3.8-27b", "qwen3.5-4b"]) {
     const plan = planModelAction(REGISTRY, { ...WIN, activeModelId: null, action: "select", targetId });
     assert.equal(plan.ok, true, targetId);
     assert.equal(plan.command, "pc_select_model");
@@ -101,7 +101,9 @@ test("an admissible but non-bundled model cannot be selected: nothing is fetched
 });
 
 test("catalog-inadmissible selects keep the catalog's own reason", () => {
-  const compatible = planModelAction(REGISTRY, { ...WIN, activeModelId: null, action: "select", targetId: "glimmer-30b" });
+  const unproven = structuredClone(REGISTRY);
+  unproven.models.find((m) => m.id === "glimmer-30b").id = "another-30b";
+  const compatible = planModelAction(unproven, { ...WIN, activeModelId: null, action: "select", targetId: "another-30b" });
   assert.equal(compatible.ok, false);
   assert.match(compatible.reason, /compatible only/);
   const product = planModelAction(REGISTRY, {

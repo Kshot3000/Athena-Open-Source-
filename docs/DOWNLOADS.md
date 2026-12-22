@@ -13,6 +13,7 @@ local data folder, so an app update never downloads them again.
 | Remembering by meaning (all-MiniLM-L6-v2) | 91 MB | `meaning/` |
 | Seeing photos, with Qwen3.5 4B | 672 MB | `models/` |
 | Painting pictures: the painter program, FLUX.2 klein, its reader and finisher | 5.2 GB | `pictures/` |
+| Muse Glimmer 1.5 30B, the recommended big brain | 15.7 GB | `models/` |
 | Qwen3.8 27B | 16.6 GB | `models/` |
 | Qwen4 35B-A3B, two files | 35.2 GB | `models/` |
 
@@ -32,6 +33,11 @@ Her everyday brain, voice, hearing, memory and eyes, 4 GB together, are what a n
 - **It resumes** after a pause, a dropped connection or a restart.
 - One download at a time. It checks for free space first.
 - Nothing starts by itself. The owner presses the button.
+
+A large brain that Hermes, LM Studio or the Hugging Face cache already holds on
+this PC is used where it is, if its name and size are exactly the pinned ones.
+It shows as "Already on this PC from another app". Athena only reads it, and
+if the other app deletes it, she offers the download again.
 
 ## Getting Athena
 

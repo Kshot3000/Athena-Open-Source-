@@ -110,7 +110,7 @@ mod tests {
             assert!(endpoint(&model.endpoint).is_ok());
             assert!(!model.api_key_env.is_empty());
         }
-        assert!(select_model(REGISTRY, "glimmer-30b").is_err());
+        assert!(select_model(REGISTRY, "unknown-30b").is_err());
     }
 
     // GROK-RUST-MANIFEST-1 (merge adaptation, Hermes 2026-12-06): select_model
