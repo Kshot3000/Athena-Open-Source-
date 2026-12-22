@@ -193,26 +193,31 @@ export function prepareRecentMessages(transcript, content, { reserveTokens = 0, 
   const messages = [{role:"user", content}];
   let total = bytes(content);
   let tokens = estimateTokens(content);
-  for (let i = transcript.length - 2; i >= 0 && messages.length + 2 <= MAX_MESSAGES; i -= 2) {
-    const user = transcript[i];
-    const assistant = transcript[i + 1];
-    if (user?.role !== "user" || assistant?.role !== "assistant" ||
-        typeof user.content !== "string" || typeof assistant.content !== "string" ||
-        !user.content.trim() || !assistant.content.trim()) break;
+  let from = transcript.length;
+  while (from > 0 && messages.length + 2 <= MAX_MESSAGES) {
+    // She may have spoken again unasked after a reply (a reminder, a
+    // finished report). It belongs to the exchange it followed.
+    let first = from - 1;
+    while (first > 0 && transcript[first]?.role === "assistant" && transcript[first - 1]?.role === "assistant") first--;
+    const user = transcript[first - 1], replies = transcript.slice(first, from);
+    if (user?.role !== "user" || typeof user.content !== "string" || !user.content.trim() ||
+        !replies.every(reply => reply?.role === "assistant" && typeof reply.content === "string" && reply.content.trim())) break;
+    const assistant = {role:"assistant", content:replies.map(reply => reply.content).join("\n\n")};
     const userBytes = bytes(user.content);
     const assistantBytes = bytes(assistant.content);
     const pairTokens = estimateTokens(user.content) + estimateTokens(assistant.content);
     if (userBytes > MAX_MESSAGE_BYTES || assistantBytes > MAX_MESSAGE_BYTES ||
         total + userBytes + assistantBytes > MAX_REQUEST_BYTES ||
         tokens + pairTokens > budget) break;
-    messages.push(assistant, user);
+    messages.push(replies.length === 1 ? replies[0] : assistant, user);
     total += userBytes + assistantBytes;
     tokens += pairTokens;
+    from = first - 1;
   }
   const requestMessages = messages.reverse();
   return {
     messages: requestMessages,
-    omittedMessages: transcript.length - (requestMessages.length - 1),
+    omittedMessages: from,
     estimatedTokens: tokens,
   };
 }
@@ -528,6 +533,14 @@ export async function unshareFolders() { return sharedList(await nativeCall("uns
 /** LAST30-APP-1: one approved source, one topic; no URL ever crosses. */
 export function researchFeed(source, topic) {
   return nativeCall("research_feed", { source, topic });
+}
+/** LONG-JOBS-1: the readable words of one page a job's own search returned. */
+export function readWebPage(url) {
+  return nativeCall("tool_read_page", { url });
+}
+/** LONG-JOBS-1: a system notice that a report is finished, under the owner's reminder-notice switch. */
+export function jobReadyNotice(topic) {
+  return nativeCall("job_ready_notice", { topic });
 }
 /** LIVE-NOW-1: one approved lookup and one short word; no URL ever crosses. */
 export function nowFeed(kind, query, latitude, longitude) {
