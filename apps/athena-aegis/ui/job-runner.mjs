@@ -1,5 +1,7 @@
 /**
- * LONG-JOBS-1: works through an approved plan, one question at a time.
+ * LONG-JOBS-1: works through an approved plan. AGENT-TEAM-1: a helper per
+ * question. They search and read side by side, a few at a time, and take
+ * turns with the model; then the checker reads each answer (job-team.mjs).
  *
  * She shares one model with the conversation, so a job only thinks while
  * the model is free, and gives it back the moment the owner writes. A step
@@ -10,9 +12,11 @@ import { gateToolCall } from "./tool-layer.mjs";
 import { pickPassages } from "./document-passages.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
+import { checkPrompt, fixPrompt, parseCheck, stillThere } from "./job-team.mjs";
 import { JOB_LIMITS, approvePlan, makeJob, notesPrompt, parsePlan, planPrompt, readCites, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
 
 const STOPPED = Symbol("stopped");
+const OUT_AT_ONCE = 3;   // helpers on the web at the same time
 const words = error => String(error?.message ?? error);
 const safe = text => !screenInput(text).length && !looksSecret(text);
 
@@ -35,7 +39,8 @@ export function wikipediaHits(raw) {
 export function createJobRunner(host, jobs = []) {
   let working = null, thinking = false;
   const changed = (save = true) => { if (save) host.save(jobs); host.changed(); };
-  const live = job => { if (job.state !== "running" && job.state !== "planning") throw STOPPED; };
+  // `run` is one spell of work: helpers still out from an earlier one give up.
+  const live = (job, run) => { if ((job.state !== "running" && job.state !== "planning") || (run && run !== working)) throw STOPPED; };
 
   /** One turn of the shared model. Waits for it, and yields to the owner. */
   async function think(job, prompt, level) {
@@ -77,77 +82,111 @@ export function createJobRunner(host, jobs = []) {
     throw new Error(reason);
   }
 
-  async function gather(job, part) {
+  /** One helper's trip: search, open pages, and bring back what bears on the question. */
+  async function gather(job, part, run) {
+    live(job, run);
     part.state = "searching"; changed(false);
-    const hits = await find(part.search); live(job);
-    part.state = "reading"; changed(false);
+    const hits = await find(part.search); live(job, run);
     // One page each from different sites tells more than three from one.
     const hosts = new Set(), first = [], rest = [];
     for (const hit of hits) { const site = new URL(hit.url).hostname; (hosts.has(site) ? rest : first).push(hit); hosts.add(site); }
     const chosen = [...first, ...rest].slice(0, JOB_LIMITS.pagesPerPart + 1);
+    part.state = "reading"; part.at = [...new Set(chosen.map(hit => new URL(hit.url).hostname.replace(/^www\./, "")))].join(", ").slice(0, 200); changed(false);
     const pages = await Promise.all(chosen.map(async hit => {
       if (!allowed(hit.url)) return null;
       try { return await host.readPage(hit.url); } catch { return null; }
     }));
-    live(job);
+    live(job, run);
     const opened = chosen.map((hit, i) => ({ hit, page: pages[i] })).filter(each => each.page?.text).slice(0, JOB_LIMITS.pagesPerPart);
     const budget = Math.floor(host.room() / Math.max(1, opened.length + 1));
     const found = [];
-    const add = (hit, passage, wasOpened, title) => {
-      let source = job.sources.find(s => s.url === hit.url);
-      if (!source) job.sources.push(source = { n: job.sources.length + 1, title: (safe(title ?? "") && title || hit.title).slice(0, 200), url: hit.url, opened: false });
-      source.opened ||= wasOpened;
-      found.push({ ...source, passage });
-    };
     for (const { hit, page } of opened) {
       const doc = { parts: [{ page: null, heading: "", text: page.text }], unread: [], partial: false };
       const { text } = pickPassages(doc, `${part.question} ${part.search}`, { budget });
-      if (text) add(hit, text, true, page.title);
+      if (text) found.push({ url: hit.url, passage: text, opened: true, title: page.title && safe(page.title) ? page.title : hit.title });
     }
     // Pages that would not open still leave the preview the search gave.
     let room = budget;
     for (const hit of hits) {
       if (found.some(s => s.url === hit.url) || !hit.snippet || (room -= hit.snippet.length + 80) < 0) continue;
-      add(hit, `Search preview only: ${hit.snippet}`, false);
+      found.push({ url: hit.url, passage: `Search preview only: ${hit.snippet}`, opened: false, title: hit.title });
     }
+    if (!found.length) throw new Error("Nothing readable came back.");
     return found;
   }
 
-  async function answer(job, part) {
-    let sources = [];
-    part.note = "";
-    if (part.search) {
-      const before = job.sources.length;
-      try { sources = await gather(job, part); }
-      catch (error) {
-        if (error === STOPPED) { job.sources.length = before; throw error; }
-        part.state = "failed"; part.note = `Not answered. ${words(error)}`.slice(0, 400);
-        return;
-      }
-      if (!sources.length) { part.state = "failed"; part.note = "Not answered. Nothing readable came back."; return; }
-    }
-    part.state = "writing"; changed(false);
-    let written;
-    for (;;) {
-      try { written = await think(job, notesPrompt(job.topic, part.question, sources), "off"); break; }
-      catch (error) {
-        // Each source passed on its own; together they may not. Drop the last and try again.
-        if (error === STOPPED || !/Aegis/.test(words(error)) || sources.length < 2) throw error;
-        sources.pop();
-      }
-    }
-    const read = readCites(written.slice(0, JOB_LIMITS.text), new Set(sources.map(s => s.n)));
-    Object.assign(part, { state: "done", text: read.text, cites: read.cites,
-      unmatched: sources.length ? unmatchedFigures(read.text, `${part.question} ${sources.map(s => `${s.title} ${s.passage}`).join("\n")}`) : [],
-      note: !sources.length ? "From what the model already knows. No web page was read for this part."
-        : !read.cites.length ? "She named no source for this part, so check it."
-        : sources.some(s => read.cites.includes(s.n) && s.passage.startsWith("Search preview")) ? "Some of this rests on search previews, because the page would not open." : "" });
-  }
+  /** Give what a helper brought back its numbers in the report. */
+  const number = (job, found) => found.map(({ url, passage, opened, title }) => {
+    let source = job.sources.find(s => s.url === url);
+    if (!source) job.sources.push(source = { n: job.sources.length + 1, title: title.slice(0, 200), url, opened: false });
+    source.opened ||= opened;
+    return { ...source, passage };
+  });
 
-  async function work(job) {
-    for (const part of job.parts) {
-      if (part.state === "done" || part.state === "failed") continue;
-      await answer(job, part); live(job); changed();
+  async function answer(job, part, found) {
+    const before = job.sources.length;
+    let sources = number(job, found);
+    try {
+      part.state = "writing"; part.note = part.at = ""; changed(false);
+      let written;
+      for (;;) {
+        try { written = await think(job, notesPrompt(job.topic, part.question, sources), "off"); break; }
+        catch (error) {
+          // Each source passed on its own; together they may not. Drop the last and try again.
+          if (error === STOPPED || !/Aegis/.test(words(error)) || sources.length < 2) throw error;
+          sources = sources.slice(0, -1);
+        }
+      }
+      const known = new Set(sources.map(s => s.n)), clean = text => readCites(text.slice(0, JOB_LIMITS.text), known);
+      let read = clean(written);
+      Object.assign(part, { sent: [], doubts: [] });
+      if (sources.length && job.check && read.text) {
+        part.state = "checking"; part.text = read.text; changed(false);
+        const problems = parseCheck(await second(job, checkPrompt(part.question, read.text, sources, host.room())), read.text);
+        if (problems.length) {
+          part.state = "fixing"; part.sent = problems; changed(false);
+          const again = clean(await second(job, fixPrompt(job.topic, part.question, read.text, problems, sources, host.room())));
+          // A rewrite that lost its sources is worse than the answer it replaces.
+          if (again.text && (again.cites.length || !read.cites.length)) read = again;
+          part.doubts = stillThere(problems, read.text);
+        }
+      }
+      Object.assign(part, { state: "done", text: read.text, cites: read.cites,
+        unmatched: sources.length ? unmatchedFigures(read.text, `${part.question} ${sources.map(s => `${s.title} ${s.passage}`).join("\n")}`) : [],
+        note: !sources.length ? "From what the model already knows. No web page was read for this part."
+          : !read.cites.length ? "She named no source for this part, so check it."
+          : sources.some(s => read.cites.includes(s.n) && s.passage.startsWith("Search preview")) ? "Some of this rests on search previews, because the page would not open." : "" });
+    } catch (error) {
+      // The answer was not finished, so nothing in the report points at these yet.
+      job.sources.length = before; part.text = "";
+      throw error;
+    }
+  }
+  /** The checker's turn. A check that Aegis will not send is skipped, not failed. */
+  const second = (job, prompt) => think(job, prompt, "off").catch(error => { if (error === STOPPED || !/Aegis/.test(words(error))) throw error; return ""; });
+
+  async function work(job, run) {
+    // Helpers go out side by side; whoever is back first, in plan order, writes.
+    const open = job.parts.filter(part => part.state !== "done" && part.state !== "failed");
+    const waiting = open.filter(part => part.search), back = new Map();
+    let ring = () => {};
+    for (const part of open) if (!part.search) back.set(part, { found: [] });
+    const trip = async () => {
+      for (let part; (part = waiting.shift());) {
+        try { const found = await gather(job, part, run); part.state = "ready"; back.set(part, { found }); changed(false); }
+        catch (error) { back.set(part, { error }); if (error === STOPPED) waiting.length = 0; }
+        ring();
+      }
+    };
+    for (let i = 0; i < OUT_AT_ONCE; i++) void trip();
+    for (let left = open.length; left; left--) {
+      while (!back.size) await new Promise(done => { ring = done; });
+      const part = open.find(each => back.has(each)), { found, error } = back.get(part);
+      back.delete(part);
+      if (error === STOPPED) throw error;
+      if (error) Object.assign(part, { state: "failed", at: "", note: `Not answered. ${words(error)}`.slice(0, 400) });
+      else await answer(job, part, found);
+      live(job, run); changed();
     }
     if (!job.summary && job.parts.some(part => part.state === "done")) {
       const written = await think(job, summaryPrompt(job, host.room()), "low").catch(error => { if (error === STOPPED || !/Aegis/.test(words(error))) throw error; return ""; });
@@ -162,12 +201,12 @@ export function createJobRunner(host, jobs = []) {
     if (working) return;
     const job = jobs.findLast(each => each.state === "running");
     if (!job) return;
-    working = job;
-    void work(job).catch(error => {
-      for (const part of job.parts) if (!["done", "failed"].includes(part.state)) part.state = "waiting";
+    const run = working = { job };
+    void work(job, run).catch(error => {
+      for (const part of job.parts) if (!["done", "failed"].includes(part.state)) Object.assign(part, { state: "waiting", at: "" });
       if (error !== STOPPED) Object.assign(job, { state: "paused", reason: words(error).replace(/^Error: /, "").slice(0, 300) });
       changed();
-    }).finally(() => { working = null; turn(); });
+    }).finally(() => { working = null; changed(false); turn(); });
   }
 
   const find_ = id => jobs.find(job => job.id === id);
@@ -179,7 +218,7 @@ export function createJobRunner(host, jobs = []) {
       if (problem) return { ok: false, reason: problem };
       const job = makeJob(topic, { id: host.id(), now: host.now() });
       jobs.unshift(job);
-      const use = parts => { job.parts = parts.map(part => ({ ...part, state: "waiting", text: "", cites: [], note: "", unmatched: [] })); job.state = "plan"; job.reason = ""; changed(); };
+      const use = parts => { job.parts = parts.map(part => ({ ...part, state: "waiting", text: "", cites: [], note: "", unmatched: [], sent: [], doubts: [], at: "" })); job.state = "plan"; job.reason = ""; changed(); };
       if (quick) use(standardPlan(job.topic, host.now().getFullYear()));
       else {
         changed(false);
@@ -190,11 +229,11 @@ export function createJobRunner(host, jobs = []) {
       }
       return { ok: true, job };
     },
-    approve(id, rows, { web = true } = {}) {
+    approve(id, rows, { web = true, check = true } = {}) {
       const job = find_(id);
       if (job?.state !== "plan") return "This plan is no longer waiting.";
       if (web && rows.some(row => row.search?.trim()) && host.permission() === "deny") return "Web access is set to Deny in Tool permissions. Turn it on, or choose to work without the web.";
-      const problem = approvePlan(job, rows, { web });
+      const problem = approvePlan(job, rows, { web, check });
       if (!problem) { changed(); turn(); }
       return problem;
     },
@@ -203,7 +242,7 @@ export function createJobRunner(host, jobs = []) {
       if (!["running", "planning", "paused"].includes(job?.state)) return;
       const planning = job.state === "planning";
       Object.assign(job, { state: "stopped", reason: "" });
-      if (thinking && (working === job || planning)) host.cancelAsk();
+      if (thinking && (working?.job === job || planning)) host.cancelAsk();
       if (planning) jobs.splice(jobs.indexOf(job), 1);
       changed();
     },
@@ -229,6 +268,6 @@ export function createJobRunner(host, jobs = []) {
     },
     /** Go on with what was approved before the app closed. */
     wake: turn,
-    get working() { return working; },
+    get working() { return working?.job ?? null; },
   });
 }
