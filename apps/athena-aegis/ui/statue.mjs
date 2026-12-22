@@ -134,24 +134,39 @@ void main(){
 const BODY = `#version 300 es
 precision highp float;
 in vec2 uv;in vec3 at;in float side;out vec4 paint;
-uniform sampler2D skin,form,echo;uniform mat3 turn;
+uniform sampler2D skin,form,echo,fine;uniform mat3 turn;
 uniform vec3 key,star,tint;uniform vec2 fade;
 uniform vec2 gaze;uniform float time,energy,swirl,fault,ward,inward,wake,glow,voice,lids,lifted;
 const vec3 GOLD=vec3(1.,.8,.46),MARBLE=vec3(.863,.91,.941);
+// Where the finer picture of her head lies on her painting.
+const vec2 CORNER=vec2(.3515625,0.),SPAN=vec2(.3125,.2083333);
 ${SKULL}${CLOTH}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 void main(){
- // Her lips part with the real loudness of her voice, on light, not teeth.
- vec2 lip=(uv-${at2(FACE.mouth)})/vec2(.0135,.0200);
- float gap=voice*.0078*max(0.,1.-lip.x*lip.x),below=uv.y-${FACE.mouth[1]};
- vec2 from=uv-vec2(0.,step(0.,below)*gap*(1.-smoothstep(0.,1.15,lip.y))*step(abs(lip.x),1.));
- float inside=smoothstep(0.,.0008,below)*(1.-smoothstep(gap*.72,gap+.0004,below))*step(.0006,gap);
- // Her eyelids: the skin above each eye comes down over it.
- vec2 leftEye=(uv-${at2(FACE.eyes[0])})/vec2(.0135,.0052),rightEye=(uv-${at2(FACE.eyes[1])})/vec2(.0135,.0052);
- float eye=max(0.,1.-min(dot(leftEye,leftEye),dot(rightEye,rightEye)));
- float shut=step(uv.y,${FACE.eyes[0][1]}-.0052+.0104*lids)*smoothstep(0.,.25,eye)*step(.02,lids);
- from.y-=shut*.0085;
+ // Her face, in dots of the finer picture. The jaw comes down with the real
+ // loudness of her voice, on light, and her lids come down over her eyes.
+ vec2 p=(uv-CORNER)/SPAN*1280.,q=p;
+ float x=p.x-626.,u=x/66.,arch=pow(max(0.,1.-u*u),.7),seam=806.+3.5*u*u-1.5*cos(u*6.)*step(abs(u),1.);
+ float open_=voice*.62,gap=open_*34.*arch,below=p.y-seam,deep_=(below+gap*.16)/max(gap,1.);
+ float jaw=open_*34.*mix(exp(-pow(x/150.,4.)),arch,exp(-max(0.,below-gap)/26.));
+ float inside=step(.6,gap)*smoothstep(0.,2.5,min(below+gap*.16,gap*.84-below));
+ if(below>0.)q.y-=min(below,jaw*.84*(1.-smoothstep(905.,985.,p.y)));else q.y+=gap*.16*exp(below/14.);
+ vec2 near=vec2(x/95.,below/52.);q.x+=clamp(x,-60.,60.)*exp(-dot(near,near))*open_*.16;
+ float left=step(p.x,626.),flip=left*2.-1.,middle=mix(717.,526.,left),e=((p.x-middle)*flip+40.)/86.*2.-1.;
+ float round_=max(0.,1.-pow(abs(e),2.1)),line=609.+7.5*(e+1.),top=line-23.*round_,low=line+9.*round_;
+ float shut=clamp(lids,0.,1.),rim_=mix(top,low,shut),here=step(abs(e),1.)*step(uv.y,.12);
+ float over=smoothstep(top-7.,top+1.,p.y)*smoothstep(rim_+1.2,rim_-.8,p.y)*smoothstep(.02,.12,shut)*here;
+ float eye=round_*step(top,p.y)*step(p.y,low)*here;
+ vec2 from=CORNER+q/1280.*SPAN;
  vec4 art=texture(skin,from);
+ // Her head comes from the finer picture, every line of the painting kept.
+ vec2 at_=(from-CORNER)/SPAN;
+ float finer=(1.-smoothstep(.160,.185,uv.y))*(1.-(1.-smoothstep(.405,.425,uv.x))*smoothstep(.108,.122,uv.y))*smoothstep(0.,.02,at_.x)*(1.-smoothstep(.98,1.,at_.x));
+ float down=clamp((p.y-top)/max(8.,rim_-top),0.,1.);
+ vec3 close=texture(fine,at_).rgb;
+ close=mix(close,textureLod(fine,vec2(middle+e*26.*flip,mix(578.,586.,down))/1280.,3.2).rgb*(.80+.20*sin(down*3.1416)-.16*down*down),over);
+ close*=1.-.70*smoothstep(3.6,.4,abs(p.y-rim_+.6))*smoothstep(1.,.85,abs(e))*smoothstep(.02,.15,shut)*here;
+ art.rgb=mix(art.rgb,close,finer);
  if(art.a<.02)discard;
  vec3 shape=texture(form,uv).rgb;
  vec3 n=vec3(shape.rg*2.-1.,0.);
@@ -181,38 +196,54 @@ void main(){
  float hair=(1.-smoothstep(.138,.160,uv.y))*(1.-face)*(1.-metal)*step(.425,uv.x);
  float shade=dot(color,vec3(.3,.5,.2))*(1.+.40*face-.30*hair);
  vec3 deep=mix(vec3(.010,.045,.10),vec3(.09,.045,.012),metal);
- vec3 mid=mix(mix(tint,vec3(.10,.48,.76),.62)*.8,GOLD*vec3(1.,.82,.5),metal);
- vec3 high=mix(mix(tint,vec3(.88,.98,1.),.8),vec3(1.,.95,.78),metal);
+ // She herself is always the same blue light. What she is doing colours the
+ // light around her and running through her, and only touches her own.
+ vec3 own=mix(vec3(.38,.90,1.),tint,.14);
+ vec3 mid=mix(mix(own,vec3(.10,.48,.76),.62)*.8,GOLD*vec3(1.,.82,.5),metal);
+ vec3 high=mix(mix(own,vec3(.88,.98,1.),.8),vec3(1.,.95,.78),metal);
  vec3 lightly=mix(deep,mid,smoothstep(.10,.66,shade));
  lightly=mix(lightly,high,smoothstep(.50,1.,shade)*mix(.7,.9,max(face,metal)));
  // A fine weave of scan lines, and one slow bright band that climbs her.
- float weave=.93+.07*sin(uv.y*1500.-time*2.),band=pow(.5+.5*cos((uv.y+time*.075)*6.2832),60.);
- lightly=lightly*weave*(1.+.55*band)+mix(tint,GOLD,metal)*(rim*(.55+.35*energy)+band*.05);
- lightly+=hair*mix(tint,vec3(.8,.97,1.),.4)*(shape.b*.7+.25*shade)*pow(.5+.5*sin(length(facing)*9.-time*1.6+facing.x*2.),3.);
+ float weave=.975+.025*sin(uv.y*1500.-time*2.),band=pow(.5+.5*cos((uv.y+time*.075)*6.2832),60.);
+ lightly=lightly*weave*(1.+.55*band)+mix(own,GOLD,metal)*(rim*(.55+.35*energy)+band*.05);
+ lightly+=hair*mix(own,vec3(.8,.97,1.),.4)*(shape.b*.7+.25*shade)*pow(.5+.5*sin(length(facing)*9.-time*1.6+facing.x*2.),3.);
+ // Her head is one blue light with her body (owner's choice, 2026-12-22). The
+ // seams in it are threads of gold.
+ float lum=dot(art.rgb,vec3(.3,.55,.15)),mine=finer*smoothstep(.02,.10,lum);
+ float gilt=smoothstep(.15,.33,art.r-art.b)*smoothstep(.9,1.4,length((uv-${at2(FACE.mouth)})/vec2(.019,.013)));
+ float tone=lum*(.70+.42*max(dot(n,key),0.));tone=mix(tone,tone*tone*1.45,.62)*.95;
+ vec3 lamp=mix(vec3(.006,.035,.085),mix(own,vec3(.05,.42,.78),.6)*.75,smoothstep(.02,.42,tone));
+ lamp=mix(lamp,mix(own,vec3(.90,.99,1.),.82),smoothstep(.42,1.08,tone));
+ lamp=mix(lamp,mix(vec3(.16,.07,.015),vec3(1.,.76,.34),smoothstep(.12,.95,lum)),gilt*.92);
+ lamp+=mix(own,vec3(1.),.2)*smoothstep(.10,.34,art.b-art.r)*lum*.28*(1.-smoothstep(.96,1.22,length(facing)));
+ lamp+=mix(own,MARBLE,.4)*rim*.34*(1.-gilt);
+ lightly=mix(lightly,lamp*mix(1.,weave,.8)*(1.+.45*band),mine);
  color=lightly;
- float whole=max(max(metal*.6,face*.66),min(.85,smoothstep(.25,.95,shade)*.7+rim*.8));
+ float whole=max(max(max(metal*.6,face*.66),mine*(.66+.32*smoothstep(.10,.5,lum))),min(.85,smoothstep(.25,.95,shade)*.7+rim*.8));
  // Light in the threads of the marble.
  float reach=distance((uv-vec2(${STATUE.heart}))*vec2(${STATUE.aspect.toFixed(5)},1.),vec2(0.));
  float rest=pow(.5+.5*cos(reach*21.-time*1.15),10.)*.34;
  float moment=reach/.72;
  float heard=texture(echo,vec2(mix(moment,1.-moment,inward),.5)).r;
- float climb=pow(fract(uv.y*1.7+time*.42+.06*sin(uv.x*19.)),7.)*swirl;
+ // Soft on both sides, and faint on her face, so no line crosses it.
+ float wave=fract(uv.y*1.7+time*.42+.06*sin(uv.x*19.)),climb=pow(wave,7.)*smoothstep(1.,.86,wave)*1.6*swirl*(1.-.6*mine);
  float charge=.10+rest*(1.-.6*swirl)+energy*.26+heard*heard*mix(1.5,.7,metal)+climb*1.25+ward*(.25+.25*sin(time*2.2-reach*16.));
  color+=mix(mix(tint,MARBLE,.25),GOLD,metal*.85)*shape.b*charge*(1.-fault);
  color+=art.rgb*heard*heard*.2;
  // Her eyes are lit, and look where she is looking.
  vec2 l=(uv-${at2(FACE.eyes[0])}-gaze)/vec2(.0050,.0034),r=(uv-${at2(FACE.eyes[1])}-gaze)/vec2(.0050,.0034);
- float iris=min(dot(l,l),dot(r,r)),open_=smoothstep(.05,.45,eye)*(1.-shut)*(1.-fault*.7);
- color+=open_*(mix(tint,vec3(.75,.97,1.),.35)*exp(-iris*1.6)*(.80+.7*energy)+vec3(.45)*exp(-iris*16.));
- color+=(1.-fault)*(1.-lids)*tint*.16*exp(-iris*.10)*face;
- color=mix(color,vec3(.01,.05,.09)+tint*(.10+.35*voice)*smoothstep(.0,gap+.0001,below),inside);
- color=mix(color,vec3(dot(color,vec3(.3,.55,.15)))*vec3(.62,.74,.84),fault*.8);
+ float iris=min(dot(l,l),dot(r,r)),seeing=smoothstep(.05,.45,eye)*(1.-over)*(1.-fault*.7);
+ color+=seeing*(mix(tint,vec3(.75,.97,1.),.35)*exp(-iris*1.6)*(.22+.45*energy)+vec3(.30)*exp(-iris*22.));
+ color+=(1.-fault)*(1.-lids)*tint*.05*exp(-iris*.10)*face;
+ color=mix(color,vec3(.006,.035,.075)+tint*.10*voice+mix(tint,vec3(1.),.45)*.34*smoothstep(.02,.12,deep_)*smoothstep(.44,.24,deep_)*smoothstep(1.,.5,abs(u)),inside);
+ // Trouble dims her. It never turns her to stone.
+ color=mix(color,vec3(dot(color,vec3(.3,.55,.15)))*vec3(.36,.70,.95),fault*.8);
  // She wakes from the heart outward: the threads first, then the marble.
  float front=wake*1.25;
  float awake=smoothstep(reach-.02,reach+.30,front);
  float edge=smoothstep(.16,0.,abs(front-reach-.03))*step(wake,.999);
  color=color*awake+mix(tint,MARBLE,.4)*(shape.b*1.6+.10)*edge;
- float body=max(awake,edge*(.15+shape.b))*mix(mix(.30,.12,hair),1.,whole*(1.-.35*hair));
+ float body=max(awake,edge*(.15+shape.b))*mix(mix(.30,.12,hair*(1.-mine)),1.,whole*(1.-.35*hair*(1.-mine)));
  // Below the star she dissolves into light.
  float grain=hash(floor(uv*vec2(1024.,1536.)));
  float gone=smoothstep(fade.x,fade.y,uv.y+(grain-.5)*.05);
@@ -277,10 +308,15 @@ void main(){
  float near=lens.x/(lens.x-at.z);
  gl_Position=vec4(place.xy+at.xy*near*place.zw,-at.z*.5-.004,1.);
  float twinkle=.62+.38*sin(time*(1.1+2.6*luck.z)+phase*3.);
- shown=mix(shown,smoothstep(0.,.05,down)*(1.-smoothstep(.5,1.,down))*1.15,hair*(1.-drawn));
+ shown=mix(shown,smoothstep(.34,.60,down)*(1.-smoothstep(.62,1.,down))*.7,hair*(1.-drawn));
  float gone=(1.-hair)*smoothstep(fade.x-.05,fade.y+.03,uv.y)*late*(1.-sent*path)*(1.-drawn);
  float bright=home.w*twinkle*(1.+1.1*energy+1.6*heard*heard+2.4*tide+3.*sent*path+1.6*drawn)*(1.-gone)*shown;
  bright*=mix(1.,.45,fault)*mix(.9,1.,late)*(1.-.75*(1.-form)*step(.35,luck.y)*step(form,.02));
+ // Few stars before her head, and fewest over her features, so she reads clearly.
+ vec2 face=(uv-vec2(.503,.098))/.040;
+ float still=(1.-hair)*(1.-drawn)*(1.-sent*path);
+ bright*=1.-.90*still*(1.-smoothstep(.7,1.35,length(face)));
+ bright*=1.-.62*still*(1.-smoothstep(.135,.165,uv.y))*step(.43,uv.x);
  vec3 own=mix(hue,mix(vec3(.30,.80,1.),vec3(1.,.83,.52),step(.82,which)),hair);
  color=mix(own,tint*(.4+.6*max(hue.g,hue.b)),.28+.5*max(sent*path,drawn))*bright*power;
  color=mix(color,vec3(dot(color,vec3(.34)))*vec3(.62,.74,.84),fault*.8);
@@ -464,7 +500,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
     air = build(gl, SHEET, AIR);
     blur = build(gl, SHEET, BLUR);
     lay = build(gl, SHEET, SPILL);
-    const [form, relief] = await Promise.all(["surface", "depth"].map(name => loadPicture(`./assets/goddess/athena-${name}.webp`)));
+    const [form, relief, fine] = await Promise.all(["surface", "depth", "face"].map(name => loadPicture(`./assets/goddess/athena-${name}.webp`)));
     await painting.decode();
     await burning(gl, [body, dust, air].map(kit => kit.program));
     const columns = Math.round(160 * detail), rows = Math.round(240 * detail);
@@ -490,7 +526,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
     fill(air, [["corner", new Float32Array([-1, -1, 3, -1, -1, 3]), 2]]);
     sheet = air.shape;
     const sharp = gl.getExtension("EXT_texture_filter_anisotropic");
-    [painting, form].forEach((picture, unit) => {
+    [[painting, 0], [form, 1], [fine, 6]].forEach(([picture, unit]) => {
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
@@ -515,7 +551,7 @@ export async function createStatue(canvas, painting, { stars = 64000, detail = 1
   // Without this last touch she only glows a little less.
   spill = await burning(gl, [blur.program, lay.program]).then(() => createSpill(gl, sheet, blur, lay)).catch(() => null);
   gl.useProgram(body.program);
-  ["skin", "form", "echo"].forEach((name, unit) => gl.uniform1i(body.at(name), unit));
+  for (const [name, unit] of Object.entries({ skin: 0, form: 1, echo: 2, fine: 6 })) gl.uniform1i(body.at(name), unit);
   gl.useProgram(dust.program);
   gl.uniform1i(dust.at("echo"), 2);
   gl.uniform1i(dust.at("line"), 3);
