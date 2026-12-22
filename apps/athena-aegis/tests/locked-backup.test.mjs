@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STAYS_HERE, admitBackup, collect, describeBackup, parseBackupRequest, passwordProblem, putBack } from "../ui/locked-backup.mjs";
+import { FORGOTTEN_STORAGE_KEY, loadForgotten, mergeShared } from "../ui/memory-share.mjs";
 import { KEPT, SETTINGS } from "../ui/privacy.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -31,6 +32,18 @@ test("it is put back whole or not at all", () => {
   assert.deepEqual(Object.fromEntries(roomy.all), { ...here, ...items });
   const full = box(here, 12); assert.match(putBack(full, items), /Nothing was changed/);
   assert.deepEqual(Object.fromEntries(full.all), here);
+});
+
+test("a note deleted after the backup comes back to stay, also on a connected device", () => {
+  const at = "2026-12-22T10:00:00.000Z", note = (id, text) => ({ id, text, ts: at }), memory = notes => JSON.stringify({ v: 1, notes });
+  const items = { "athena.memory.v1": memory([note("m1-aaaa", "Ana loves tulips."), note("m2-bbbb", "The gate code is on the fridge.")]) };
+  const gone = JSON.stringify({ v: 1, forgotten: [{ id: "m1-aaaa", at }] }), here = box({ [FORGOTTEN_STORAGE_KEY]: gone });
+  assert.equal(putBack(here, items), "");
+  const back = JSON.parse(here.getItem("athena.memory.v1")).notes;
+  assert.deepEqual(back.map(n => n.text), ["Ana loves tulips.", "The gate code is on the fridge."]);
+  assert.notEqual(back[0].id, "m1-aaaa"); assert.equal(back[1].id, "m2-bbbb", "a note that was never deleted keeps its id");
+  const phone = JSON.stringify({ v: 1, notes: [], forgotten: [{ id: "m1-aaaa", at }] });
+  assert.equal(mergeShared({ notes: back, forgotten: loadForgotten(here) }, phone).notes.length, 2);
 });
 
 test("passwords and requests", () => {

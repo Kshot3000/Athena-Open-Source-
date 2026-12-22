@@ -4,6 +4,8 @@
  * The lock is native (src-tauri/src/backup.rs). This side knows what belongs
  * in a backup: the lists in privacy.mjs, minus what only fits this device.
  */
+import { MEMORY_STORAGE_KEY, newId } from "./athena-memory.mjs";
+import { loadForgotten } from "./memory-share.mjs";
 import { KEPT, SETTINGS, countKept } from "./privacy.mjs";
 
 export const BACKUP_KEY = "athena.backup.v1";
@@ -44,8 +46,23 @@ export function describeBackup(items, storage) {
   return lines;
 }
 
+/**
+ * A note deleted since the backup has its id on the forgotten list, and the
+ * next meeting with a connected device would delete it again there and here.
+ * The owner has just asked for it back, so it returns as a new note.
+ */
+function asNew(storage, items) {
+  try {
+    const gone = new Set(loadForgotten(storage).map(each => each.id)), kept = JSON.parse(items[MEMORY_STORAGE_KEY]);
+    if (!gone.size || !kept.notes.some(note => gone.has(note.id))) return items;
+    const notes = kept.notes.map(note => gone.has(note.id) ? { ...note, id: newId(Date.now()) } : note);
+    return { ...items, [MEMORY_STORAGE_KEY]: JSON.stringify({ ...kept, notes }) };
+  } catch { return items; }
+}
+
 /** All of it or none of it: a full or refusing storage puts everything back as it was. */
-export function putBack(storage, items) {
+export function putBack(storage, backup) {
+  const items = asNew(storage, backup);
   const before = Object.fromEntries(Object.keys(items).map(key => [key, storage.getItem(key)]));
   const write = (key, value) => { if (value === null) storage.removeItem(key); else storage.setItem(key, value); };
   try {
