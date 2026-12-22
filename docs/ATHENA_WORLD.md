@@ -96,6 +96,14 @@ the chat with its sources.
   and after two minutes without a report the ride ends.
 - **Night vision and thermal looks** recolour the picture's brightness. They
   measure nothing, and the thermal one says so.
+- **Living wind.** "Show the wind", "show the jet stream" or "where is the
+  strongest wind?" The numbers are NOAA's GFS forecast (public domain, no
+  key), read from its open archive: the native side finds the newest run,
+  reads its index and asks only for the two wind fields it needs. The page
+  unpacks them and draws drifting trails. Speed on screen shows direction
+  and relative strength, not true speed, and the layer says so. With motion
+  off the streams stand still. Storms NASA tracks carry their names, and
+  their paths when it gives more than one position.
 - **"Any earthquakes near Tokyo today?"** counts the USGS list within 500 km,
   or inside a country's borders.
 - **The owner steers the briefing** with Back, Pause and Next.

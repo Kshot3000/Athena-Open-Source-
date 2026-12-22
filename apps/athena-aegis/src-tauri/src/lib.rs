@@ -424,7 +424,7 @@ pub(crate) fn runner_log_detail() -> String {
 /// spreads a 0.8B over every core and pays sync on the little ones)
 /// and one slot, so the whole 4096 window and the prompt cache
 /// belong to the one chat instead of four.
-fn runner_args(model: &str, port: u16, key: &str, context: usize, android: bool) -> Vec<String> {
+fn runner_args(model: &str, port: u16, key: &str, context: usize, android: bool, cores: usize) -> Vec<String> {
     // CONTEXT-1: the window this device affords (context_plan.rs).
     let context = context.to_string();
     let mut args: Vec<String> = ["--model", model, "--alias", "qwen-local",
@@ -436,8 +436,17 @@ fn runner_args(model: &str, port: u16, key: &str, context: usize, android: bool)
     if android {
         args.extend(["--threads", "4", "--threads-batch", "6", "--parallel", "1"]
             .iter().map(|a| a.to_string()));
+    } else if let Some(threads) = spare_a_core(cores) {
+        args.extend(["--threads".to_string(), threads.to_string()]);
     }
     args
+}
+
+/// RELIABLE-1: llama.cpp takes every core of a small PC, and then the app's
+/// own drawing stalls it: 0.6 tokens a second measured on four cores against
+/// 3.5 with one left free. Above four cores its default already leaves room.
+fn spare_a_core(cores: usize) -> Option<usize> {
+    (2..=4).contains(&cores).then(|| cores - 1)
 }
 
 /// Standard variant: libraries + probe BEFORE the expensive model
@@ -652,7 +661,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
             command.creation_flags(0x0800_0000);
         }
         let args = runner_args(model.to_str().ok_or("Invalid model path")?,
-            port, &key, context, cfg!(target_os = "android"));
+            port, &key, context, cfg!(target_os = "android"), std::thread::available_parallelism().map_or(8, |n| n.get()));
         // PHONE-SPEED-1: keep the runner's log (see runner_log_path);
         // a log that cannot open never blocks the model starting.
         let log = runner_log_path().and_then(|p| File::create(p).ok());
@@ -1513,6 +1522,10 @@ async fn qwen_recap(request: RecapRequest, state: State<'_, AppState>) -> Result
 #[serde(tag = "kind", rename_all = "snake_case")]
 enum StreamEvent {
     Reasoning,
+    /// RELIABLE-1: how far the wait has come, counts only and never text.
+    /// "reading" counts prompt tokens the model has taken in, "reasoning"
+    /// counts reasoning tokens against the level's cap.
+    Progress { phase: &'static str, done: u64, total: u64 },
     Delta { text: String },
     Reset,
 }
@@ -1533,6 +1546,21 @@ impl From<stream_gate::GateEvent> for StreamEvent {
 const STREAM_TOTAL: Duration = Duration::from_secs(900);
 const STREAM_STALL: Duration = Duration::from_secs(90);
 
+/// RELIABLE-1: the progress one server chunk reports. `reasoned` carries
+/// the reasoning tokens seen so far in this reply.
+fn stream_progress(chunk: &Value, reasoned: &mut u64, budget: Option<i64>) -> Option<StreamEvent> {
+    let reading = &chunk["prompt_progress"];
+    if let (Some(done), Some(total)) = (reading["processed"].as_u64(), reading["total"].as_u64()) {
+        return (total > 0).then_some(StreamEvent::Progress { phase: "reading", done: done.min(total), total });
+    }
+    let delta = &chunk["choices"][0]["delta"];
+    if !["reasoning_content", "reasoning"].iter().any(|k| delta[*k].as_str().is_some_and(|t| !t.is_empty())) { return None; }
+    *reasoned += 1;
+    let total = u64::try_from(budget?).ok().filter(|cap| *cap > 0)?;
+    // Every fourth is plenty for a readout.
+    (*reasoned % 4 == 1).then_some(StreamEvent::Progress { phase: "reasoning", done: (*reasoned).min(total), total })
+}
+
 async fn stream_once(
     client: &reqwest::Client,
     connection: &QwenConnection,
@@ -1544,6 +1572,8 @@ async fn stream_once(
 ) -> Result<(stream_gate::StreamGate, Option<TurnTimings>), String> {
     let mut body = chat_request_body(&connection.model, mode, messages, controls);
     body["stream"] = json!(true);
+    // llama.cpp then reports how much of the prompt it has read.
+    body["return_progress"] = json!(true);
     if !tools.is_empty() {
         // The schemas are fixed natively; the renderer cannot add a tool.
         body["tools"] = agent_tools::tool_schemas(tools);
@@ -1566,6 +1596,8 @@ async fn stream_once(
     let mut first_token_ms: Option<u64> = None;
     let mut lines = stream_gate::SseLines::default();
     let mut total = 0usize;
+    let mut reasoned = 0u64;
+    let budget = body["reasoning_budget_tokens"].as_i64();
     'read: loop {
         let next = tokio::time::timeout(STREAM_STALL, response.chunk()).await
             .map_err(|_| "Qwen stopped responding mid-answer".to_string())?
@@ -1591,6 +1623,7 @@ async fn stream_once(
                             || delta["tool_calls"].as_array().is_some_and(|c| !c.is_empty());
                         if real { first_token_ms = Some(started.elapsed().as_millis() as u64); }
                     }
+                    if let Some(event) = stream_progress(&chunk, &mut reasoned, budget) { emit(event); }
                     for event in gate.push_chunk(&chunk)? { emit(event.into()); }
                 }
                 None => {}
@@ -1733,6 +1766,12 @@ async fn tool_read_file(path: String, state: State<'_, AppState>) -> Result<agen
 }
 
 #[tauri::command]
+async fn tool_read_document(path: String, state: State<'_, AppState>) -> Result<agent_tools::DocumentFile, String> {
+    agent_tools::screen_read_path(&path)?;
+    run_tool(&state, move |roots| agent_tools::read_document(roots, &path)).await
+}
+
+#[tauri::command]
 async fn tool_search_files(query: String, path: Option<String>, state: State<'_, AppState>) -> Result<agent_tools::ToolOutput, String> {
     let path = path.unwrap_or_else(|| ".".into());
     if crate::native_aegis::contains_secret_shape(&query) {
@@ -1839,6 +1878,13 @@ async fn tool_get_weather(place: String, latitude: f64, longitude: f64) -> Resul
 async fn world_feed(app: AppHandle, id: String, latitude: Option<f64>, longitude: Option<f64>, name: Option<String>) -> Result<world_feeds::FeedOutput, String> {
     let dir = app.path().app_cache_dir().map_err(|_| "App cache folder unavailable".to_string())?.join("world");
     world_feeds::read(&id, latitude, longitude, name.as_deref(), dir).await
+}
+
+/// ATHENA-WIND-1: the wind forecast at one of two fixed levels.
+#[tauri::command]
+async fn world_wind(app: AppHandle, level: String) -> Result<tauri::ipc::Response, String> {
+    let dir = app.path().app_cache_dir().map_err(|_| "App cache folder unavailable".to_string())?.join("world");
+    world_feeds::wind(&level, dir).await.map(tauri::ipc::Response::new)
 }
 
 /// ATHENA-WORLD-2: one satellite picture tile, by number.
@@ -2035,8 +2081,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, cancel_generation,
-            shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_search_files, tool_read_recording,
-            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, tool_shell, research_feed, now_feed, stop_qwen, local_diagnostics,
+            shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
+            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, research_feed, now_feed, stop_qwen, local_diagnostics,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
@@ -2073,12 +2119,15 @@ mod tests {
         assert!(!fast_cpu(&fast.replace(" i8mm\nprocessor", "\nprocessor")));
         assert!(!fast_cpu("Features\t: fp asimd\n"));
         assert!(!fast_cpu(""));
-        let args = runner_args("m.gguf", 1234, "k", 4096, true);
+        let args = runner_args("m.gguf", 1234, "k", 4096, true, 4);
         for pair in [["--threads", "4"], ["--threads-batch", "6"], ["--parallel", "1"], ["--ctx-size", "4096"]] {
             let i = args.iter().position(|a| a == pair[0]).unwrap();
             assert_eq!(args[i + 1], pair[1]);
         }
-        assert!(!runner_args("m.gguf", 1, "k", 16_384, false).iter().any(|a| a == "--threads"));
+        assert!(!runner_args("m.gguf", 1, "k", 16_384, false, 8).iter().any(|a| a == "--threads"));
+        // RELIABLE-1: a small PC keeps one core for drawing.
+        assert!(runner_args("m.gguf", 1, "k", 16_384, false, 4).windows(2).any(|p| p == ["--threads", "3"]));
+        assert_eq!([1, 2, 3, 4, 6].map(spare_a_core), [None, Some(1), Some(2), Some(3), None]);
         let messages = vec![json!({"role":"user","content":"hi"})];
         let phone = chat_request_body_for("qwen-local", "athena", &messages,
             &reasoning_controls(Some("high")).unwrap(), true);
@@ -2475,6 +2524,21 @@ mod tests {
         assert!(!thinking_reply_truncated(&stopped, &default_level),
             "a stopped reply is never truncated");
     }
+    #[test]
+    fn progress_counts_reading_and_reasoning_and_carries_no_text() {
+        let mut reasoned = 0;
+        let reading = json!({"choices": [{"delta": {}}], "prompt_progress": {"total": 1050, "cache": 0, "processed": 538, "time_ms": 9}});
+        assert_eq!(stream_progress(&reading, &mut reasoned, Some(128)),
+            Some(StreamEvent::Progress { phase: "reading", done: 538, total: 1050 }));
+        let thought = json!({"choices": [{"delta": {"reasoning_content": "secret plan"}}]});
+        let seen: Vec<_> = (0..9).filter_map(|_| stream_progress(&thought, &mut reasoned, Some(128))).collect();
+        assert_eq!(seen, [1, 5, 9].map(|done| StreamEvent::Progress { phase: "reasoning", done, total: 128 }));
+        assert!(!serde_json::to_string(&seen).unwrap().contains("secret"));
+        // No cap, or the answer itself: nothing to report.
+        assert_eq!(stream_progress(&thought, &mut reasoned, None), None);
+        assert_eq!(stream_progress(&json!({"choices": [{"delta": {"content": "Hi"}}]}), &mut reasoned, Some(128)), None);
+    }
+
     #[test]
     fn default_level_answerless_truncation_shapes_retry() {
         // CHAT-SILENT-2: the #186 guard measured silence on the RAW

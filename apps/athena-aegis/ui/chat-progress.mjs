@@ -43,16 +43,28 @@ export function formatElapsed(elapsedMs) {
 // progressFor(elapsedMs, phase) -> { phase, stageIndex, label, elapsed }
 // Unknown phases fall back to "thinking" (generation is the common
 // wait); negative/NaN elapsed clamps to 0.
-export function progressFor(elapsedMs, phase = "thinking") {
+//
+// `step` is what the runtime really reports (RELIABLE-1): counts of prompt
+// tokens read or reasoning tokens used, never text. Its share fills the ring
+// around the core. Without one, `share` is null and only the stages speak.
+const STEPS = Object.freeze({
+  reading: share => `Reading everything so far, ${Math.round(share * 100)}%`,
+  reasoning: share => `Reasoning, ${Math.round(share * 100)}% of its limit used`,
+});
+
+export function progressFor(elapsedMs, phase = "thinking", step = null) {
   const phaseName = PROGRESS_PHASES.includes(phase) ? phase : "thinking";
   const elapsed = Math.max(0, Number(elapsedMs) || 0);
   const stages = STAGES[phaseName];
   let stageIndex = stages.findIndex((s) => elapsed < s.untilMs);
   if (stageIndex < 0) stageIndex = stages.length - 1;
+  const known = phaseName === "thinking" && Object.hasOwn(STEPS, step?.phase ?? "") && step.total > 0 && step.done >= 0;
+  const share = known ? Math.min(1, step.done / step.total) : null;
   return Object.freeze({
     phase: phaseName,
     stageIndex,
-    label: stages[stageIndex].label,
+    share,
+    label: known ? STEPS[step.phase](share) : stages[stageIndex].label,
     elapsed: formatElapsed(elapsed),
   });
 }
