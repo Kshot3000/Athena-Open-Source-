@@ -20,7 +20,11 @@ class DiagnosticsScaffoldingTests(unittest.TestCase):
     def test_release_artifact_integrity_is_not_self_approved(self):
         rust=(ROOT/"src-tauri"/"src"/"diagnostics.rs").read_text(encoding="utf-8")
         self.assertIn('expected_artifact_hash("model_sha256")',rust)
-        self.assertIn('expected_artifact_hash("runtime_sha256")',rust)
+        # The engine check is shared with the start itself (INSTALL-1).
+        self.assertIn("super::verify_engine(&runtime_path)",rust)
+        lib=(ROOT/"src-tauri"/"src"/"lib.rs").read_text(encoding="utf-8")
+        self.assertIn('expected_artifact_hash("runtime_sha256")',lib)
+        self.assertIn("verify_engine(&runtime)?",lib)
         self.assertIn("super::verify_file",rust)
         self.assertIn('summary_ready(&checks)',rust)
         self.assertIn("spawn_blocking", (ROOT/"src-tauri"/"src"/"lib.rs").read_text())

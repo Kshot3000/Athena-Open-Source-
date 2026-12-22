@@ -61,7 +61,7 @@ class AppUpdateTests(unittest.TestCase):
         file.write_bytes(b"x" * 8192)
         sig = self.app / "signed-updater.nsis.zip.sig"
         sig.write_text("invalid", encoding="utf-8")
-        url = "https://athenaaegissystems.com/downloads/windows/stable/app.nsis.zip"
+        url = "https://github.com/Kshot3000/Athena-Open-Source-/releases/download/v0.1.0/app.nsis.zip"
         args = (file, sig, url, "0.1.0", hashlib.sha256(file.read_bytes()).hexdigest())
         with self.assertRaisesRegex(ValueError, "signature"):
             self.generator.make_manifest(*args)
@@ -71,7 +71,7 @@ class AppUpdateTests(unittest.TestCase):
             self.generator.make_manifest(file, sig, "https://example.com/malware.nsis.zip", "0.1.0", args[4])
         with self.assertRaisesRegex(ValueError, "forbidden path"):
             self.generator.make_manifest(file, sig,
-                "https://athenaaegissystems.com/downloads/windows/stable/../../app.nsis.zip", "0.1.0", args[4])
+                "https://github.com/Kshot3000/Athena-Open-Source-/releases/download/v0.1.0/../../app.nsis.zip", "0.1.0", args[4])
 
     def test_manifest_requires_signed_version_match(self):
         installer = self.app / "app.nsis.zip"
@@ -82,11 +82,13 @@ class AppUpdateTests(unittest.TestCase):
             +base64.b64encode(b"x"*74).decode()+"\n"
             +"trusted comment: timestamp:1791649051 file:app version:0.1.0\n"
             +base64.b64encode(b"y"*64).decode()+"\n", encoding="utf-8")
-        url = "https://athenaaegissystems.com/downloads/windows/stable/app.nsis.zip"
+        url = "https://github.com/Kshot3000/Athena-Open-Source-/releases/download/v0.1.0/app.nsis.zip"
         digest = hashlib.sha256(installer.read_bytes()).hexdigest()
         result = self.generator.make_manifest(installer,signature,url,"0.1.0",digest)
         self.assertEqual(result["platforms"]["windows-x86_64"]["url"],url)
-        self.assertIn("trusted comment:", result["platforms"]["windows-x86_64"]["signature"])
+        signed = result["platforms"]["windows-x86_64"]["signature"]
+        self.assertNotIn("\n", signed)
+        self.assertIn("trusted comment:", base64.b64decode(signed).decode())
         with self.assertRaisesRegex(ValueError, "version"):
             self.generator.make_manifest(installer,signature,url,"0.2.0",digest)
         signature.write_text(signature.read_text().replace("version:0.1.0", "version:9.9.9"))
@@ -116,7 +118,7 @@ class AppUpdateTests(unittest.TestCase):
         config=self.app/"src-tauri/tauri.release.conf.json"
         config.write_text(json.dumps({"bundle":{"targets":["nsis"],
             "resources":VOICE_RESOURCES}}),encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "publickey.pem"):
+        with self.assertRaisesRegex(ValueError, "public key"):
             self.prepare.prepare(key)
         # Structural public-key fixture; not a real signing key.
         key.write_text("untrusted comment: minisign public key: test\n"+
