@@ -15,7 +15,9 @@ const NAMES = {
   "qwen4-35b-a3b": ["qwen4", "qwen 4"],
 };
 const plain = text => text.toLowerCase().replace(/[’]/g, "'").trim();
-const namesOf = pack => [...(NAMES[pack.id] ?? []), plain(pack.title.split(",")[0])];
+/** The title without its explanation: "Muse Glimmer 1.5 30B". */
+export const shortTitle = pack => pack.title.split(",")[0];
+const namesOf = pack => [...(NAMES[pack.id] ?? []), plain(shortTitle(pack))];
 
 /** { action: "list" } or { action: "get", pack }, or null when it is about something else. */
 export function parsePackRequest(content, packs = []) {
@@ -39,8 +41,8 @@ export function packReply(request, packs, busy = false) {
       : "Everything on my list is already here.";
   }
   const { pack } = request, left = packsFor(pack, packs);
-  if (!left.length) return `${pack.title} is already here.`;
+  if (!left.length) return `${shortTitle(pack)} is already here.`;
   if (busy) return "One download is running already. Ask me again when it is done; you can watch it under Downloads in the menu.";
   const size = sizeText(left.reduce((sum, p) => sum + p.total - p.done, 0));
-  return `I am downloading ${pack.title}: ${size}${left.length > 1 ? ", with its file for seeing photos" : ""}. You can keep talking to me. Watch or pause it under Downloads in the menu; if it is cut off, it carries on from the same place.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""}${pack.kind === "model" && !pack.starter ? " When it is here, pick it in the menu under Models." : ""}`;
+  return `I am downloading ${shortTitle(pack)}: ${size}${left.length > 1 ? ", with its file for seeing photos" : ""}. You can keep talking to me. Watch or pause it under Downloads in the menu; if it is cut off, it carries on from the same place.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""}${pack.kind === "model" && !pack.starter ? " When it is here, pick it in the menu under Models." : ""}`;
 }

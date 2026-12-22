@@ -52,7 +52,7 @@ import { describeDocument, documentBudget, documentCard, documentForModel, docum
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
-import { packReply, packsFor, parsePackRequest } from "./pack-ask.mjs";
+import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
 import { mountFirstRun } from "./first-run.mjs";
 import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
@@ -4096,9 +4096,9 @@ if(packApi.available){
       for(const pack of packsFor(request.pack,knownPacks)){
         await packList.start(pack.id);
         const now=(await packApi.list()).find(row=>row.id===pack.id);
-        if(!packReady(now)){info(`${pack.title} stopped before it was done. It is under Downloads in the menu.`);return;}
+        if(!packReady(now)){info(`${shortTitle(pack)} stopped before it was done. It is under Downloads in the menu.`);return;}
       }
-      info(`${request.pack.title} is here.`);
+      info(`${shortTitle(request.pack)} is here.`);
     })().catch(error=>info(String(error?.message??error)));
   };
   // FIRST-RUN-1: the window that takes a new PC to a first answer. Setting up is for grown-ups.
