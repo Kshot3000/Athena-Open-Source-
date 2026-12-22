@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flash cards</title>
+<script type="application/json" id="athena-addon">
+{
+  "id": "flash-cards",
+  "name": "Flash cards",
+  "version": "1.0.0",
+  "author": "Athena project",
+  "license": "Apache-2.0",
+  "about": "Name a topic or paste your notes, and Athena writes cards to practice with",
+  "say": ["flashcards", "my flash cards"],
+  "uses": { "mind": true }
+}
+</script>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:24px 20px 32px;background:radial-gradient(circle at 50% 30%,#14384f,#071523 62%,#040b14);color:#e8f4fb;font:16px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:18px}
+form{width:min(620px,100%);display:grid;gap:10px}
+textarea{width:100%;min-height:76px;resize:vertical;padding:12px 14px;border-radius:14px;border:1px solid #62e5ff3a;background:#04101e;color:#fff;font:inherit}
+button{min-height:46px;padding:0 20px;border-radius:14px;border:1px solid #62e5ff3a;background:#0c2233;color:#e8f4fb;font:inherit;cursor:pointer}
+button.main{background:linear-gradient(#f1dba9,#cda765);border:0;color:#1a1408;font-weight:600;justify-self:start}
+button:disabled{opacity:.55;cursor:default}
+:is(button,textarea):focus-visible{outline:3px solid #62e5ff;outline-offset:2px}
+#card{width:min(620px,100%);min-height:min(300px,44vh);padding:28px;border-radius:22px;background:linear-gradient(160deg,#143247,#0a1d2d);box-shadow:0 20px 60px #0007;font-size:clamp(20px,4.4vw,28px);line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+#card.back{background:linear-gradient(160deg,#4a3d22,#1d2027);border-color:#e9c98788}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#said{margin:0;color:#a9c0cf;min-height:1.5em;text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<form id="ask"><label for="topic">What do you want to learn?</label><textarea id="topic" maxlength="3000" placeholder="Capitals of South America, or paste your notes"></textarea><button class="main" id="make">Make cards</button></form>
+<button id="card" type="button" hidden aria-live="polite"></button>
+<div class="row" id="marks" hidden><button type="button" id="again">Show it again later</button><button type="button" id="knew">I knew it</button></div>
+<p id="said" role="status"></p>
+<script>
+const $ = id => document.getElementById(id);
+let deck = JSON.parse(localStorage.getItem("deck") || "[]"), turned = false;
+const say = text => { $("said").textContent = text; }, keep = () => localStorage.setItem("deck", JSON.stringify(deck));
+function draw() {
+  const card = deck.find(each => !each.known); turned = false;
+  $("card").hidden = !card; $("marks").hidden = true; $("card").className = "";
+  if (card) { $("card").textContent = card.q; say(`${deck.filter(each => each.known).length} of ${deck.length} known. Press the card to turn it.`); }
+  else if (deck.length) say("You know all of them. Make new ones, or press Make cards with the same topic for more.");
+}
+$("card").onclick = () => { const card = deck.find(each => !each.known); turned = !turned; $("card").textContent = turned ? card.a : card.q; $("card").className = turned ? "back" : ""; $("marks").hidden = !turned; };
+$("knew").onclick = () => { deck.find(each => !each.known).known = true; keep(); draw(); };
+$("again").onclick = () => { const at = deck.findIndex(each => !each.known); deck.push(...deck.splice(at, 1)); keep(); draw(); };
+function read(text) {
+  const cards = []; let q = "";
+  for (const line of text.split("\n")) { const found = /^\W*(?:\d+[.)]\s*)?\W*([QA])\W*[:.]\W*\s*(.+)$/i.exec(line.replace(/\*\*/g, "")); if (!found) continue; if (found[1].toUpperCase() === "Q") q = found[2].trim(); else if (q) { cards.push({ q, a: found[2].trim() }); q = ""; } }
+  return cards;
+}
+$("ask").onsubmit = async event => {
+  event.preventDefault(); const topic = $("topic").value.trim(); if (!topic) return;
+  if (!window.athena) return say("Open this in Athena to have cards written for you.");
+  $("make").disabled = true; say("Athena is writing your cards");
+  try {
+    const cards = read(await athena.ask(`Write 8 flash cards to learn this: ${topic}\n\nWrite each card as two lines:\nQ: a short question\nA: a short answer, at most 20 words\n\nOnly facts you are sure of. If the text above is notes, use only what is in them.`));
+    if (!cards.length) say("No cards came back. Try saying it another way."); else { deck = cards; keep(); draw(); }
+  } catch (error) { say(error.message); }
+  $("make").disabled = false;
+};
+draw();
+</script>
+</body>
+</html>

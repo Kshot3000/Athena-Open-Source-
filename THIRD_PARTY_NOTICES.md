@@ -586,12 +586,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-## Athena's sculpted head
+## Athena's hologram face
 
-`apps/athena-aegis/ui/assets/goddess/athena-head.bin` is shaped from the base
-mesh and shape targets of MakeHuman
-(https://github.com/makehumancommunity/makehuman), whose assets are released
-under CC0 1.0 Universal. No MakeHuman program code is used.
+The `athena-face-*.webp` pictures in `apps/athena-aegis/ui/assets/goddess/` are
+made from Athena's own artwork. Real-ESRGAN (BSD-3-Clause) and Depth Anything
+V2 Small (Apache-2.0) were used as tools to prepare them. Neither is included.
 
 ## Bundled components
 
@@ -599,3 +598,13 @@ Third-party tools, models, fonts, and libraries bundled with Athena
 are inventoried with their licenses in `docs/BUNDLE_AUDIT.md` and
 `docs/BUNDLING.md`. Models are swappable registry entries and keep
 the licenses recorded in `athena/models.json`.
+
+## Pyodide and Python
+
+- Projects: https://github.com/pyodide/pyodide (314.0.8) and https://github.com/python/cpython (3.14.2)
+- Licenses: Mozilla Public License 2.0 (Pyodide); Python Software Foundation License Version 2 (Python).
+- Use: `apps/athena-aegis/ui/vendor/pyodide` runs Python scripts in the Workshop's sandbox.
+- The files are from the npm package `pyodide@314.0.8`. Two are changed: the list of extra packages in
+  `pyodide-lock.json` is emptied, because none are included, and the source map comment in `pyodide.mjs` is removed.
+  The source code is at https://github.com/pyodide/pyodide/tree/314.0.8.
+- Full licenses: `apps/athena-aegis/ui/vendor/pyodide/LICENSE`.

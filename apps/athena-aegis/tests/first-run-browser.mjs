@@ -1,0 +1,175 @@
+// FIRST-RUN-1 browser proof: a new PC from the set-up window to a first question.
+// Usage: NODE_PATH=$(npm root -g) node tests/first-run-browser.mjs [output folder]
+// The native side is a stand-in: this proves the window and its wiring, not a
+// real download or a real PC check on Windows.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(process.argv[2] ?? "first-run-captures");
+mkdirSync(out, { recursive: true });
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
+const { csp } = JSON.parse(await readFile(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8")).app.security;
+const list = JSON.parse(await readFile(new URL("../src-tauri/packs.json", import.meta.url), "utf8")).packs
+  .map(p => ({ id: p.id, kind: p.kind, title: p.title, model: p.model ?? null, starter: p.starter, license: p.license, state: "missing", bytes_done: 0, bytes_total: p.files.reduce((n, f) => n + f.bytes, 0), active: false }));
+
+function standIn({ list, facts, ready }) {
+  const rig = globalThis.rig = { calls: [], facts, model: ready ? "ready" : "not_installed", step: null, fail: "" };
+  if (ready) for (const p of list) if (p.starter) Object.assign(p, { state: "ready", bytes_done: p.bytes_total });
+  const status = () => ({ model: "Qwen3.5-4B", platform: "windows", state: rig.model, local_only: true, description: "Athena's brain is not on this PC yet. Download it first.", vision: false });
+  globalThis.__TAURI__ = { core: { Channel: class {}, invoke: async (command, args) => {
+    rig.calls.push(args?.id ? `${command} ${args.id}` : command);
+    const pack = list.find(p => p.id === args?.id);
+    if (command === "pc_check") return rig.facts;
+    if (command === "qwen_status") return status();
+    if (command === "start_qwen") { if (list.find(p => p.id === "qwen3.5-4b").state !== "ready") throw "Athena's brain is not on this PC yet. Download it first."; rig.model = "ready"; return status(); }
+    if (command === "stop_qwen") { rig.model = "not_installed"; return null; }
+    if (command === "pack_list") return structuredClone(list);
+    if (command === "pack_pause") { rig.step("pause"); return null; }
+    if (command === "pack_download") {
+      if (rig.fail) { const text = rig.fail; rig.fail = ""; throw text; }
+      args.onProgress.onmessage({ id: pack.id, phase: "downloading", bytes_done: Math.ceil(pack.bytes_total * .4), bytes_total: pack.bytes_total });
+      const how = await new Promise(done => { rig.step = done; });
+      Object.assign(pack, how === "pause" ? { state: "partial", bytes_done: Math.ceil(pack.bytes_total * .4) } : { state: "ready", bytes_done: pack.bytes_total });
+      return { ...pack };
+    }
+    throw new Error("Not in this stand-in");
+  } } };
+}
+
+const GIB = 1024 ** 3;
+const strong = { memory_bytes: Math.round(31.8 * GIB), free_bytes: 412e9, cards: [{ name: "NVIDIA GeForce RTX 4090", bytes: Math.round(23.99 * GIB), dedicated: true }] };
+const small = { memory_bytes: Math.round(15.8 * GIB), free_bytes: 2e9, cards: [] };
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+async function open(options, given) {
+  const context = await browser.newContext({ deviceScaleFactor: 2, reducedMotion: "reduce", ...options }), page = await context.newPage(), errors = [];
+  page.setDefaultTimeout(8000);
+  page.on("pageerror", error => errors.push(String(error)));
+  await page.route("**/*", async route => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname);
+    try { await route.fulfill({ body: await readFile(join(ui, path === "/" ? "index.html" : path)), contentType: TYPES[extname(path) || ".html"], headers: { "content-security-policy": csp } }); } catch { await route.fulfill({ status: 404, body: "" }); }
+  });
+  await page.addInitScript(standIn, { list, ...given });
+  await page.goto("http://localhost/");
+  return { context, page, errors };
+}
+async function run(label, options) {
+  const { context, page, errors } = await open(options, { facts: strong });
+  const dialog = page.locator("#first-run"), part = id => dialog.locator(`[data-first="${id}"]`);
+  const shot = async name => { await page.waitForTimeout(500); await page.screenshot({ path: join(out, `${label}-${name}.png`) }); };
+  const fits = async () => assert.equal(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth), true, "nothing is cut off sideways");
+  const finish = async id => { await page.waitForFunction(id => rig.calls.at(-1) === `pack_download ${id}` || rig.calls.includes(`pack_download ${id}`) && rig.step, id); await page.evaluate(() => { const step = rig.step; rig.step = null; step("done"); }); };
+
+  await dialog.waitFor();
+  assert.match(await part("facts").textContent(), /Memory32 GBGraphics cardNVIDIA GeForce RTX 4090, 24 GBFree space412\.0 GB/);
+  assert.match(await part("go").textContent(), /^Download 4\.\d GB and wake her$/);
+  assert.equal(await page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false, "nothing downloads by itself");
+  await dialog.locator("label", { hasText: "Glimmer" }).click();
+  assert.match(await part("go").textContent(), /^Download 21\.\d GB and wake her$/);
+  await dialog.locator("label", { hasText: "Glimmer" }).click();
+  await fits();
+  await shot("start");
+
+  // Not now, and a question brings the window back.
+  await part("later").click();
+  await page.waitForFunction(() => /One download wakes me/.test(document.querySelector("#athena-greeting-detail").textContent));
+  await page.getByRole("button", { name: "Set up Athena" }).first().click();
+  await dialog.waitFor();
+  await part("later").click();
+  await shot("not-now");
+  await page.fill("#prompt", "Hello there");
+  await page.press("#prompt", "Enter");
+  await dialog.waitFor();
+  assert.equal(await page.inputValue("#prompt"), "Hello there");
+
+  // Pause, carry on, and a failure that can be tried again.
+  await part("go").click();
+  await part("pause").waitFor();
+  assert.match(await part("line").textContent(), /^40% · 1\.1 GB of 2\.7 GB/);
+  await shot("loading");
+  await part("pause").click();
+  await page.waitForFunction(() => /^Carry on, \d\.\d GB left$/.test(document.querySelector('[data-first="go"]').textContent));
+  await page.evaluate(() => { rig.fail = "The connection was lost. What has arrived is kept."; });
+  await part("go").click();
+  await part("trouble").waitFor();
+  assert.match(await part("trouble").textContent(), /connection was lost/);
+  assert.equal(await part("go").textContent(), "Try again");
+  await part("go").click();
+  await finish("qwen3.5-4b");
+  // She wakes as soon as her brain is here, while the rest arrives.
+  await page.waitForFunction(() => /She is awake/.test(document.querySelector('[data-first="intro"]').textContent));
+  await shot("awake-while-loading");
+  await part("later").click();
+  assert.equal(await dialog.isVisible(), false);
+  await finish("voice-kokoro");
+  await finish("hearing-whisper");
+  await finish("vision-qwen3.5-4b");
+  await finish("meaning-minilm");
+  await page.waitForFunction(() => rig.calls.includes("stop_qwen") && rig.calls.filter(c => c === "start_qwen").length >= 3);
+  await page.evaluate(() => document.querySelector("#first-run-open").click());
+  await dialog.waitFor();
+  assert.equal(await part("title").textContent(), "Athena is awake");
+  assert.equal(await part("asks").isVisible(), false, "a typed question is not replaced");
+  assert.match(await part("intro").textContent(), /still in the message box/);
+  await part("close").click();
+  await page.fill("#prompt", "");
+  await page.evaluate(() => document.querySelector("#first-run-open").click());
+  await part("asks").waitFor();
+  await fits();
+  await shot("done");
+  await part("asks").getByRole("button").nth(1).click();
+  assert.equal(await page.inputValue("#prompt"), "What's going on in the world?");
+
+  // A larger brain by asking, with its photo file behind it.
+  await page.fill("#prompt", "Athena, download Glimmer");
+  await page.press("#prompt", "Enter");
+  await page.waitForFunction(() => /I am downloading Muse Glimmer.*17\.4 GB/s.test(document.querySelector("#messages").textContent));
+  await finish("glimmer-30b");
+  await finish("vision-glimmer-30b");
+  await page.waitForFunction(() => /Muse Glimmer.*is here\./.test(document.body.textContent));
+  await page.fill("#prompt", "download glimmer");
+  await page.press("#prompt", "Enter");
+  await page.waitForFunction(() => /already here/.test(document.querySelector("#messages").textContent));
+  await shot("asked");
+  assert.deepEqual(errors, []);
+  await context.close();
+
+  // A small, nearly full PC is told so, and gets no larger brain.
+  const low = await open(options, { facts: small });
+  await low.page.locator("#first-run").waitFor();
+  await low.page.waitForFunction(() => /more free space/.test(document.querySelector('[data-first="trouble"]').textContent));
+  assert.equal(await low.page.locator('[data-first="go"]').isDisabled(), true);
+  assert.equal(await low.page.locator("#first-run input").count(), 0);
+  assert.match(await low.page.locator('[data-first="advice"]').textContent(), /on the processor/);
+  await low.page.screenshot({ path: join(out, `${label}-small-pc.png`) });
+  assert.deepEqual(low.errors, []);
+  await low.context.close();
+
+  // The full download has everything: the first launch only says hello.
+  const full = await open(options, { facts: strong, ready: true }), hello = full.page.locator("#first-run");
+  await hello.waitFor();
+  await full.page.waitForFunction(() => document.querySelector('[data-first="title"]').textContent === "Athena is awake" && /4090/.test(document.querySelector('[data-first="facts"]').textContent));
+  assert.equal(await hello.locator('[data-first="go"]').isVisible(), false, "there is nothing to download");
+  assert.equal(await hello.locator(".first-pack").count(), 1, "only the larger brain is offered");
+  await full.page.waitForTimeout(500);
+  await full.page.screenshot({ path: join(out, `${label}-hello.png`) });
+  await hello.locator("label").click();
+  assert.equal(await hello.locator('[data-first="go"]').textContent(), "Download 17.4 GB");
+  await hello.locator('[data-first="asks"] button').first().click();
+  assert.equal(await full.page.inputValue("#prompt"), "What can you do?");
+  assert.equal(await full.page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false);
+  // The next launch leaves the owner alone.
+  await full.page.reload();
+  await full.page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
+  await full.page.waitForTimeout(600);
+  assert.equal(await hello.isVisible(), false);
+  assert.deepEqual(full.errors, []);
+  await full.context.close();
+  console.log(`${label}: passed`);
+}
+try { await Promise.all([run("desktop", { viewport: { width: 1440, height: 900 } }), run("narrow", { viewport: { width: 480, height: 760 } })]); }
+finally { await browser.close(); }

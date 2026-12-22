@@ -235,6 +235,7 @@ export function createOlympus(root, host) {
   const ACTIONS = {
     "dismiss-aegis": ["Dismiss", () => { ownRefusal = ""; host.dismissRefusal(); sync(); $("title").focus({ preventScroll: true }); }],
     "retry-model": ["Load her model", () => host.retryModel()],
+    "set-up": ["Set up Athena", () => host.retryModel()],
     diagnostics: ["Open diagnostics", host.openDiagnostics],
     "edit-again": ["Edit and ask again", () => { host.dismissError(); host.focusAsk(); }],
     "dismiss-error": ["Dismiss", () => host.dismissError()],
@@ -566,7 +567,7 @@ export function createOlympus(root, host) {
   // Nothing stands in for her while her stars load: they are what forms her.
   // The painting takes her place only where the device cannot draw them.
   painting.hidden = true;
-  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6, strands: 1500 } : cosmos?.strong ? { stars: 150000, strands: 9000 } : {}).then(made => {
+  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6 } : cosmos?.strong ? { stars: 150000 } : {}).then(made => {
     statue = made;
     marble.hidden = !made;
     painting.hidden = Boolean(made);

@@ -110,6 +110,9 @@ export function validatePcModels(result) {
     && (row.file === undefined || typeof row.file === "string"));
 }
 
+/** FIRST-RUN-1: this PC's memory, free space and usable graphics cards. */
+export async function checkPc() { return nativeAvailable() ? nativeCall("pc_check") : null; }
+
 export async function listPcModels() {
   if (!nativeAvailable()) return [];
   return validatePcModels(await nativeCall("pc_model_list"));
@@ -127,6 +130,8 @@ export async function cancelQwen() {
 const MAX_MESSAGES = 32;
 const MAX_MESSAGE_BYTES = 12_000;
 const MAX_REQUEST_BYTES = 72_000;
+// WORKSHOP-1: a code turn may carry a whole small program.
+const MAX_LONG_BYTES = 40_000;
 const utf8 = new TextEncoder();
 const bytes = content => utf8.encode(content).length;
 
@@ -155,7 +160,11 @@ export const RUNTIME_CONTEXT_TOKENS = 4096;
 // history instead. The source-parity test fails on any base or phone
 // prompt that outgrows this reserve, so prompt growth still forces an
 // explicit budget review.
-export const SYSTEM_PROMPT_RESERVE_TOKENS = 416;
+// RELIABLE-1 review: 416 -> 608. The lines that keep a 4B model short,
+// complete on a how-to and honest about what it has saved bring the base
+// prompt to 563 (about 593 on a phone). History gives up 192 est tokens at
+// the 4,096 base, and shorter answers fill it more slowly.
+export const SYSTEM_PROMPT_RESERVE_TOKENS = 608;
 // ATHENA-ALIVE-1: room for the continuity block persona.rs appends to
 // the system prompt (owner memory notes, at most 900 bytes, plus the
 // local-time line and the framing sentence).
@@ -279,7 +288,7 @@ function validateContinuity(continuity) {
 
 const MAX_PHOTO_CHARS = 4 * 1024 * 1024;
 
-export function validateRequest(mode, messages, reasoning = "default", continuity = null) {
+export function validateRequest(mode, messages, reasoning = "default", continuity = null, most = MAX_MESSAGE_BYTES) {
   if (!MODES.includes(mode)) throw new Error("Select Athena or Aegis");
   // APP-REASONING-1: the user's reasoning level rides the request to
   // the native layer, which maps it onto the bundled server's
@@ -330,7 +339,7 @@ export function validateRequest(mode, messages, reasoning = "default", continuit
     }
     shaped.push(turn);
     const size = bytes(message.content);
-    if (size > MAX_MESSAGE_BYTES) throw new Error("A message exceeds 12,000 UTF-8 bytes. Shorten it and try again.");
+    if (size > most) throw new Error("A message exceeds 12,000 UTF-8 bytes. Shorten it and try again.");
     total += size;
     if (total > MAX_REQUEST_BYTES) throw new Error("Conversation is too long for this local model");
   }
@@ -511,8 +520,8 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
-  const request = validateRequest(mode, messages, reasoning, continuity);
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false } = {}) {
+  const request = validateRequest(mode, messages, reasoning, continuity, long ? MAX_LONG_BYTES : undefined);
   screenRequest(request);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
@@ -520,6 +529,7 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
   if (tools && openTools) request.open_tools = true;
   // QUICK-REPLY-1: the native side re-checks the shape of a quick ask.
   if (quick) request.quick = true;
+  if (long) request.long = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
   const channel = new globalThis.__TAURI__.core.Channel();
   channel.onmessage = message => {
@@ -598,6 +608,14 @@ export function nowFeed(kind, query, latitude, longitude) {
   return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
 }
 /** The website window (SITE-USE-1): open, look, one act, show, close. */
+/** ADDON-1: the text at one public https address, up to 256 KB. */
+export const addonFetch = url => nativeCall("addon_fetch", { url });
+/** HOME-1: the smart home (src-tauri/src/home.rs). */
+export const homeCall = (command, args = {}) => ["status", "link", "unlink", "things", "do"].includes(command)
+  ? nativeCall(`home_${command}`, args) : Promise.reject(new Error("Unknown home command."));
+/** CONNECT-1: one command of the connections (src-tauri/src/mcp.rs). */
+export const connectionCall = (command, args = {}) => ["list", "add", "remove", "tools", "call", "sign_in", "sign_out", "stop"].includes(command)
+  ? nativeCall(`connection_${command}`, args) : Promise.reject(new Error("Unknown connection command."));
 export const siteCall = (command, args = {}) => ["open", "look", "act", "show", "close"].includes(command)
   ? nativeCall(`site_${command}`, args) : Promise.reject(new Error("Not a website step"));
 /** ACCESS-1: the webview's own zoom, in percent. */

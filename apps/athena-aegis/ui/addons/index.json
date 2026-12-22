@@ -1,0 +1,60 @@
+{
+  "v": 1,
+  "addons": [
+    {
+      "id": "best-hour",
+      "name": "Best hour outside",
+      "kind": "view",
+      "version": "1.0.0",
+      "author": "Athena project",
+      "license": "Apache-2.0",
+      "about": "Finds the nicest hour of the next day for a walk or a run in your town",
+      "file": "best-hour.html",
+      "sha256": "befe7a7dff55de8755e9124bed560720a54034ff7442ed3057d99888ff3817ea"
+    },
+    {
+      "id": "flash-cards",
+      "name": "Flash cards",
+      "kind": "view",
+      "version": "1.0.0",
+      "author": "Athena project",
+      "license": "Apache-2.0",
+      "about": "Name a topic or paste your notes, and Athena writes cards to practice with",
+      "file": "flash-cards.html",
+      "sha256": "fd05b05fe549ceceff831251c9bdb5d7ad19ceafc25ec60dc79dcebca510bdce"
+    },
+    {
+      "id": "focus-timer",
+      "name": "Focus timer",
+      "kind": "view",
+      "version": "1.0.0",
+      "author": "Athena project",
+      "license": "Apache-2.0",
+      "about": "Work in rounds with short breaks, and see how many you finished today",
+      "file": "focus-timer.html",
+      "sha256": "2c3624a5a8f6f3d303344ca66d58190c676efaae8df1dad99ab76ec63c78c1ae"
+    },
+    {
+      "id": "kind-no",
+      "name": "Kind no",
+      "kind": "skill",
+      "version": "1.0.0",
+      "author": "Athena project",
+      "license": "Apache-2.0",
+      "about": "Turns down a request politely and clearly, without excuses",
+      "file": "kind-no.md",
+      "sha256": "8fc3f0bbba159a5a6fafcff83448df6a4fb1546f417a60ac5e6640694896f696"
+    },
+    {
+      "id": "plain-words",
+      "name": "Plain words",
+      "kind": "skill",
+      "version": "1.0.0",
+      "author": "Athena project",
+      "license": "Apache-2.0",
+      "about": "Rewrites a letter, a contract or a form so anyone can follow it",
+      "file": "plain-words.md",
+      "sha256": "6312352698a1d14e066313f225aa4cd58fb04209263d82d227cd3b7c7bbb8309"
+    }
+  ]
+}
