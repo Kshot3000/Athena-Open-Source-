@@ -75,7 +75,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   scene.screenSpaceCameraController.minimumZoomDistance = FLOOR;
   scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
   scene.screenSpaceCameraController.enableTilt = false;
-  widget.resolutionScale = Math.min(globalThis.devicePixelRatio || 1, 1.5);
+  const SHARP = Math.min(globalThis.devicePixelRatio || 1, 1.5), TILES = scene.globe.tileCacheSize;
+  widget.resolutionScale = SHARP;
   widget.imageryLayers.layerAdded.addEventListener(tint);
   let pictures = null;
   function tint(layer) {
@@ -478,8 +479,15 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       const w = C.SceneTransforms.worldToWindowCoordinates(scene, p, overlay);
       return w ? { x: w.x, y: w.y } : null;
     },
-    start() { if (running) return; running = true; previous = 0; widget.useDefaultRenderLoop = true; widget.resize(); draw(); frame = requestAnimationFrame(tick); },
+    start() { if (running) return; running = true; previous = 0; scene.globe.tileCacheSize = TILES; widget.resolutionScale = SHARP; widget.useDefaultRenderLoop = true; widget.resize(); draw(); frame = requestAnimationFrame(tick); },
     stop() { running = false; cancelAnimationFrame(frame); camera.cancelFlight(); widget.useDefaultRenderLoop = false; },
+    /** Closed for a while: give back the graphics memory its pictures take. */
+    rest() {
+      if (running) return;
+      widget.resolutionScale = .01; scene.globe.tileCacheSize = 0;
+      scene.canvas.width = scene.canvas.height = 1;
+      for (let i = 0; i < 3; i++) { scene.requestRender(); scene.render(); }
+    },
     onLost(callback) { scene.renderError.addEventListener(() => callback()); scene.canvas.addEventListener("webglcontextlost", () => callback()); },
     ready: () => scene.globe.tilesLoaded,
     draw,

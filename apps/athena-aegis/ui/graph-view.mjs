@@ -4,6 +4,7 @@
  */
 import { EXAMPLES, GraphError, describe, features, frameFor, graphAnswer, number, readFormulas, spoken, startValues, ticks } from "./graph-source.mjs";
 import { INKS, createPlane, createSurface } from "./graph-scene.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 const readingTime = text => Math.max(2600, text.split(/\s+/).length * 330);
 
@@ -33,7 +34,7 @@ export function createGraphs(root, host) {
     if (values.t !== undefined) play(playing);
   }
   function openPlane() { plane ??= createPlane(ui.flat, { phone: host.phone, onView: next => { view = next; later(); } }); }
-  function openSurface() { return pending ??= createSurface(ui.solid, { labels: ui.labels, phone: host.phone }).then(made => { surface = made; panels(); return made; }).catch(() => { root.dataset.solid = "off"; ui.status.textContent = "3D drawing is not available here."; }); }
+  function openSurface() { return pending ??= takeBack(ui.solid).then(() => createSurface(ui.solid, { labels: ui.labels, phone: host.phone })).then(made => { surface = made; panels(); return made; }).catch(() => { root.dataset.solid = "off"; ui.status.textContent = "3D drawing is not available here."; }); }
   const later = () => { clearTimeout(settle); settle = setTimeout(() => { mark(); renderFacts(); }, 160); };
   function mark() {
     if (graphs.length !== 1 || graphs[0].kind !== "curve") { plane?.setMarks([]); return; }
@@ -123,5 +124,6 @@ export function createGraphs(root, host) {
   });
   root.addEventListener("close", () => { endTour(); cancelAnimationFrame(clock); clearTimeout(settle); clearTimeout(quiet); caption(""); plane?.stop(); surface?.stop(); });
   addEventListener("resize", panels);
+  restWhenClosed(root, ui.solid, () => { if (!surface) return false; surface.dispose(); surface = pending = null; return true; });
   return Object.freeze({ open, close, draw, get isOpen() { return root.open; }, get graphs() { return graphs; }, get view() { return view; }, get plane() { return plane; }, get surface() { return surface; } });
 }
