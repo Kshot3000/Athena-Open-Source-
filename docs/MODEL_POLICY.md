@@ -209,14 +209,20 @@ does not ship as default, whatever its launch blog says.
   On 2026-11-18 Kyle selected Qwen3.8-27B as Athena's bundled PC
   default, so `default` is `qwen3.8-27b`. Glimmer remains a compatible
   optional slot pending its own logged battery.
-- **glimmer-30b** — Muse Glimmer 30B (Q4_K_M), tier `local`,
+- **glimmer-30b** — Muse Glimmer 1.5 30B (INT4-Q4_K), tier `local`,
   `http://127.0.0.1:18435/v1`, Apache-2.0, status `compatible`,
   scores pending. Registered 2026-11-18 with a 900-second
   per-registry timeout for slow local inference. A partial battery
   is logged in `council/reviews/local1_glimmer_results.md` (main
-  12/12 + 8/8, semantic 11/12 + 8/8); finishing it is the local
-  agent's LOCAL-1 work on Kyle's hardware, and `compatible` must
-  not be read as a battery result.
+  12/12 + 8/8, semantic 11/12 + 8/8). GLIMMER-EVAL-1 (2026-12-22)
+  completed the full battery at 92/94 against the resident
+  INT4-Q4_K build (`council/reviews/glimmer_eval_b9a61f4_2026-12-22.md`),
+  and the registry entry was reconciled from the non-existent
+  Q4_K_M gguf it originally named to that artifact
+  (GLIMMER-REGISTRY-RECONCILE-1, issue #116). The battery did not
+  run through the registry endpoint, so `compatible` must still
+  not be read as a registry battery result: scores are recorded
+  only after a re-run through the endpoint reproduces them.
 - **qwen3.5-4b** — Qwen 3.5 4B (Q4_K_M), tier `phone`,
   `http://127.0.0.1:18436/v1`, Apache-2.0, key via
   `LLM_SERVER_API_KEY`, status `bundled`, scores logged from the
