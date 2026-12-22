@@ -127,6 +127,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-solar"
   },
   {
+    "name": "In your room",
+    "description": "See Athena standing on your floor or table through the camera",
+    "target": "nav-room"
+  },
+  {
     "name": "Physics playground",
     "description": "Knock down towers and dominoes under the gravity of other worlds",
     "target": "nav-physics"

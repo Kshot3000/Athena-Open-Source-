@@ -85,6 +85,9 @@ import { parseWaterRequest } from "./water-source.mjs";
 import { createWaterView } from "./water-view.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
 import { createPhysics } from "./physics-view.mjs";
+import { parseRoomRequest } from "./room-source.mjs";
+import { createRoom } from "./room-view.mjs";
+import { olympusState } from "./olympus-state.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
@@ -2638,7 +2641,7 @@ function handleGraphRequest(request,content,t,options={}){
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
-  :openView(args,{sky,solar,places,anatomy,water,physics,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+  :openView(args,{sky,solar,places,anatomy,water,physics,room,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
@@ -2806,6 +2809,25 @@ $("nav-physics").addEventListener("click",()=>{closeMenu();physics.open();});
 function handlePhysicsRequest(request,content,t,options={}){
   const now=new Date(),reply=physics.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"physics"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+// AR-1: Athena in the owner's own room, through the camera. It opens on a
+// question, and only "Turn on camera" there starts the camera.
+const room=createRoom($("room"),{
+  phone:platform==="android"||mobileLayout.matches,painting:$("hero-portrait"),
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  mood:()=>olympusState(olympusSignals()),soundLevel:()=>olympusSound(),
+  saying:()=>state.speechStream==="speaking"&&state.speechPlan?state.speechPlan.chunks[state.speechIndex]?.text??"":"",
+  talking:()=>talking(),
+  talk(){toggleVoiceIn();return talking()||state.hearing.available?"":state.hearing.reason||"She can't hear on this device yet.";},
+  claimCamera:()=>hands.stop(),save:saveMadeFile,wait:ms=>new Promise(done=>setTimeout(done,ms)),
+});
+$("nav-room").addEventListener("click",()=>{closeMenu();room.open();});
+function handleRoomRequest(request,content,t,options={}){
+  const now=new Date(),reply=room.open(request);
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"room"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -3137,6 +3159,8 @@ async function sendMessage(options={}){
   if(waterRequest){const lt=current();if(lt){handleWaterRequest(waterRequest,content,lt,options);return;}}
   const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
   if(physicsRequest){const ft=current();if(ft){handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
+  const roomRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseRoomRequest(asked):null;
+  if(roomRequest){const it=current();if(it){handleRoomRequest(roomRequest,content,it,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
@@ -3690,6 +3714,18 @@ const renderSounds=()=>{
 };
 $("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
 renderSounds();
+/** What she is really doing now, for every picture of her. */
+function olympusSignals(){return{
+  activity:state.looking?"thinking":presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
+  approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
+  voiceIn:talking()?state.voiceIn:"off",waking:ear.active&&ear.mode==="name",
+  step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
+  // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
+  working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
+  worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
+  model:state.model,loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+};}
+function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
 const olympus=createOlympus($("olympus"),{
   tone:name=>tones.play(name),
   platform,closeMenu,
@@ -3699,19 +3735,10 @@ const olympus=createOlympus($("olympus"),{
     return ids?ids.find(id=>state.toolPermissions[id]==="deny")??ids[0]:permissionIdFor(runner);
   },
   // OLYMPUS-STATE-1: the real signals behind the core's state.
-  signals:()=>({
-    activity:state.looking?"thinking":presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
-    approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
-    voiceIn:talking()?state.voiceIn:"off",waking:ear.active&&ear.mode==="name",
-    step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
-    // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
-    working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
-    worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
-    model:state.model,loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
-  }),
+  signals:olympusSignals,
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
-  soundLevel:()=>ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0),
+  soundLevel:olympusSound,
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
