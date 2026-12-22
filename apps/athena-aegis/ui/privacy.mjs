@@ -14,6 +14,7 @@ export const KEPT = Object.freeze([
   { id: "reminders", label: "Reminders", keys: ["athena.reminders.v1"], one: "reminder", many: "reminders", open: "nav-memory" },
   { id: "tasks", label: "Tasks you taught her", keys: ["athena.tasks.v1"], one: "task", many: "tasks" },
   { id: "jobs", label: "Long jobs and their reports", keys: ["athena.jobs.v1"], one: "job", many: "jobs", open: "nav-jobs" },
+  { id: "sites", label: "Websites you sent her to", keys: ["athena.sites.v1"], one: "task", many: "tasks", open: "nav-sites" },
   { id: "studio", label: "Slides, documents and sheets she made", keys: ["athena.studio.works.v1"], one: "work", many: "works", open: "nav-studio" },
   { id: "skills", label: "Skills you saved", keys: ["athena.custom-skills.v1"], one: "skill", many: "skills", open: "nav-skills" },
   { id: "places", label: "Places you typed", keys: ["athena.now.place.v1", "athena.sky.place.v1"], one: "place", many: "places" },
@@ -26,6 +27,9 @@ export const SETTINGS = Object.freeze([
   // Numbers and times of forgotten notes, never their words. Connected
   // devices need them, or the other one would hand a deleted note back.
   "athena.memory.forgotten.v1",
+  // Whether she may recall from chats, and the numbers of chats she may not
+  // bring up again. Never any words from them.
+  "athena.earlierChats.v1",
   "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.reasoning.settings.v1",
   "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v3",
   "athena.music.scene.v1", "athena.obelisk-launcher.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",

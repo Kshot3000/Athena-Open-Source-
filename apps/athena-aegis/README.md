@@ -54,8 +54,8 @@ copyright notices, attribution and redistribution terms before publishing.
   panel, refused when they look like a credential, and sent to the
   model framed as data and re-validated natively (src-tauri/src/persona.rs).
   Up to 8 notes ride each request (ATHENA-RECALL-1): a note saying who
-  the owner is, then notes sharing words with the message or the last few
-  turns, then the newest. Plain word overlap on the device, no model call.
+  the owner is, then notes that match the message by meaning or by words.
+  With earlier chats, see `docs/MEMORY.md` (ATHENA-MEANING-1).
 - Rust-only localhost inference IPC. The renderer has **no fetch API,
   arbitrary endpoint setting, or API keys**; no JavaScript shell/file
   permissions. The native core restricts to user/assistant messages and

@@ -1,4 +1,5 @@
 import { deviceStorage } from "./device-storage.mjs";
+import { NEAR } from "./meaning.mjs";
 
 // ATHENA-ALIVE-1: Athena's owner-directed memory — pure logic, no DOM.
 //
@@ -22,10 +23,13 @@ import { deviceStorage } from "./device-storage.mjs";
 //   re-validates them natively with the same caps).
 
 export const MEMORY_LIMITS = Object.freeze({
-  maxNotes: 24,
+  // ATHENA-MEANING-1: 24 until recall could find the right few by meaning.
+  maxNotes: 500,
   maxNoteChars: 200,
   promptNotes: 8,
   promptBytes: 900,
+  // How many notes "what do you remember?" reads out in chat.
+  recitedNotes: 40,
 });
 export const MEMORY_STORAGE_KEY = "athena.memory.v1";
 export const MEMORY_VERSION = 1;
@@ -129,7 +133,9 @@ export function planRemember(notes, rawNote, { findings = [], now = Date.now() }
   return { ok: true, notes: next, reason: "stored", reply: `I will remember that. ${text}` };
 }
 
-/** Decide a forget request by text match. */
+/** Decide a forget request by text match. Only words the owner used can
+ *  delete a note; a note that is merely close in meaning is named with
+ *  nearestNote below, never deleted on a guess. */
 export function planForget(notes, query) {
   const q = flatten(query).toLowerCase().replace(/[.?]+$/, "");
   if (!q) return { ok: false, notes, reason: "empty", reply: "Tell me which note to forget." };
@@ -143,6 +149,16 @@ export function planForget(notes, query) {
     reply: `Forgotten. ${hits[0].text}` };
 }
 
+/** The note closest in meaning to the owner's words, or null. */
+export function nearestNote(notes, meaning) {
+  let best = null, near = NEAR;
+  if (meaning) for (const note of notes) {
+    const score = meaning(note.text);
+    if (score >= near) { best = note; near = score; }
+  }
+  return best;
+}
+
 export function planForgetAll(notes) {
   return { ok: true, notes: [], reason: "forgotten_all",
     reply: notes.length ? `Forgotten. I no longer hold any of the ${notes.length} notes.` : "My memory is already empty." };
@@ -153,13 +169,16 @@ export function recallReply(notes, { shared = false } = {}) {
   if (!notes.length) {
     return `I hold nothing yet. Say “remember that” followed by what I should keep, and it stays on ${where}.`;
   }
-  return [`I hold ${notes.length} ${notes.length === 1 ? "note" : "notes"}, kept on ${where}:`,
-    ...notes.map(n => `- ${n.text}`)].join("\n");
+  const recited = notes.slice(-MEMORY_LIMITS.recitedNotes);
+  const rest = notes.length - recited.length;
+  return [`I hold ${notes.length} ${notes.length === 1 ? "note" : "notes"}, kept on ${where}${rest ? `. The newest ${recited.length}` : ""}:`,
+    ...recited.map(n => `- ${n.text}`),
+    ...(rest ? [`\nThe other ${rest} are in the Memory panel.`] : [])].join("\n");
 }
 
 // ATHENA-RECALL-1: which notes ride a chat request.
 //
-// She may hold 24 notes but only 8 (900 bytes) fit the prompt. Sending
+// She may hold many notes but only 8 (900 bytes) fit the prompt. Sending
 // the newest 8 meant an older note was effectively forgotten even when
 // the owner asked about exactly that ("what time is my sister's
 // flight?"). Now the notes that share words with the current message
@@ -281,6 +300,9 @@ export function identityName(text) {
   return candidate;
 }
 
+// What a shared word adds to closeness in meaning, at most.
+const WORD_BONUS = 0.15;
+
 /** A note's relevance as separate counts: words shared with the message, and with recent turns only. */
 export function recallScores(noteText, queryTerms, contextTerms = new Set()) {
   let query = 0, context = 0;
@@ -312,8 +334,16 @@ export function recallScore(noteText, queryTerms, contextTerms = new Set()) {
  * (ATHENA-RECALL-3): the greedy fill used to skip a relevant long
  * note silently and backfill with shorter, weaker ones; the drop is
  * now at least visible to any caller that asks.
+ *
+ * ATHENA-MEANING-1: `meaning` (ui/meaning.mjs) gives a note's closeness
+ * in meaning to the message. With it, a note counts as matched when it
+ * is close in meaning or shares a word, and closeness decides the order;
+ * shared words add a little, so an exact name still wins a near tie.
+ * Slots left over go to the closest notes rather than the newest.
+ * Without it (no model file, or too slow) the word order above stands.
+ * `reserveBytes` is what earlier chats already take of the budget.
  */
-export function memoryPromptSelection(notes, { query = "", context = [] } = {}) {
+export function memoryPromptSelection(notes, { query = "", context = [], meaning = null, reserveBytes = 0 } = {}) {
   const queryTerms = recallTerms(query);
   const contextTerms = recallTerms((Array.isArray(context) ? context : [context]).join(" "));
   let newestIdentity = -1;
@@ -333,10 +363,12 @@ export function memoryPromptSelection(notes, { query = "", context = [] } = {}) 
       if (queryTerms.has(term)) { q += 1; qw += 1 / (docFreq.get(term) ?? 1); }
       else if (contextTerms.has(term)) c += 1;
     }
-    const tier = index === newestIdentity ? 3 : q > 0 ? 2 : c > 0 ? 1 : 0;
-    return { index, text, tier, q, c, qw };
+    const near = meaning ? meaning(text) : 0;
+    const tier = index === newestIdentity ? 3 : q > 0 || near >= NEAR ? 2 : c > 0 ? 1 : 0;
+    const closeness = meaning ? near + Math.min(qw, 1) * WORD_BONUS : 0;
+    return { index, text, tier, q, c, qw, closeness };
   }).filter(n => n.text);
-  ranked.sort((a, b) => b.tier - a.tier || b.qw - a.qw || b.q - a.q || b.c - a.c || b.index - a.index);
+  ranked.sort((a, b) => b.tier - a.tier || b.closeness - a.closeness || b.qw - a.qw || b.q - a.q || b.c - a.c || b.index - a.index);
   const picked = [];
   const dropped = [];
   const seen = new Set();
@@ -348,7 +380,7 @@ export function memoryPromptSelection(notes, { query = "", context = [] } = {}) 
     // but notes loaded from elsewhere can still repeat).
     if (seen.has(n.text.toLowerCase())) continue;
     const price = utf8.encode("\n- " + n.text).length;
-    if (used + price > MEMORY_LIMITS.promptBytes) { dropped.push(n.text); continue; }
+    if (used + price > MEMORY_LIMITS.promptBytes - reserveBytes) { dropped.push(n.text); continue; }
     picked.push(n);
     seen.add(n.text.toLowerCase());
     used += price;
@@ -356,8 +388,8 @@ export function memoryPromptSelection(notes, { query = "", context = [] } = {}) 
   return { notes: picked.sort((a, b) => a.index - b.index).map(n => n.text), dropped };
 }
 
-export function memoryPromptNotes(notes, { query = "", context = [] } = {}) {
-  return memoryPromptSelection(notes, { query, context }).notes;
+export function memoryPromptNotes(notes, options = {}) {
+  return memoryPromptSelection(notes, options).notes;
 }
 
 // ---- persistence (versioned envelope) ----

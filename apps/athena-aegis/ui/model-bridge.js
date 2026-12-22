@@ -11,6 +11,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { executeModelAction } from "./model-manage.mjs";
 import { isReasoningLevel, MAX_OUTPUT_TOKENS } from "./reasoning.mjs";
 import { MEMORY_LIMITS, looksSecret } from "./athena-memory.mjs";
+import { EARLIER_LIMITS } from "./earlier-chats.mjs";
 import { noticeOutcome } from "./reminder-notices.mjs";
 
 export const MODES = Object.freeze(["athena", "aegis"]);
@@ -248,6 +249,16 @@ function validateContinuity(continuity) {
       throw new Error("Athena's memory notes are malformed");
     }
     if (notes.length) out.memory = [...notes];
+  }
+  if (continuity.earlier !== undefined) {
+    // ATHENA-MEANING-1: re-validated natively (src-tauri/src/persona.rs).
+    const earlier = continuity.earlier;
+    if (!Array.isArray(earlier) || earlier.length > EARLIER_LIMITS.prompt
+        || earlier.some(e => typeof e?.text !== "string" || !e.text.trim() || e.text.length > EARLIER_LIMITS.chars
+          || !/^\d{1,2} [A-Z][a-z]{2,8} \d{4}$/.test(e.date))) {
+      throw new Error("What Athena recalled from earlier chats is malformed");
+    }
+    if (earlier.length) out.earlier = earlier.map(({ date, text }) => ({ date, text }));
   }
   if (continuity.moment !== undefined) {
     if (typeof continuity.moment !== "string" || !/^[A-Za-z0-9 ,:()-]{1,64}$/.test(continuity.moment)) {
@@ -586,6 +597,9 @@ export function jobReadyNotice(topic) {
 export function nowFeed(kind, query, latitude, longitude) {
   return nativeCall("now_feed", { kind, query, latitude: latitude ?? null, longitude: longitude ?? null });
 }
+/** The website window (SITE-USE-1): open, look, one act, show, close. */
+export const siteCall = (command, args = {}) => ["open", "look", "act", "show", "close"].includes(command)
+  ? nativeCall(`site_${command}`, args) : Promise.reject(new Error("Not a website step"));
 /** PRIVACY-1: the native list of what went online, and the off switch. */
 export const onlineVisits = () => nativeCall("online_visits");
 export const clearOnlineVisits = () => nativeCall("online_clear");

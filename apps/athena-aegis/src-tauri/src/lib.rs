@@ -54,10 +54,13 @@ mod pc_open;
 mod packs;
 mod went_online;
 mod speech_lexicon;
+mod meaning;
 mod vision;
 mod speech_in;
 mod speech_out;
 mod reminder_notice;
+#[cfg(desktop)]
+mod site_window;
 mod memory_share;
 #[cfg(target_os = "windows")]
 mod obelisk_window;
@@ -830,6 +833,9 @@ struct ChatRequest {
     // owner's local time of day. Both optional and re-validated natively.
     #[serde(default)]
     memory: Option<Vec<String>>,
+    // ATHENA-MEANING-1: what the owner said in earlier chats.
+    #[serde(default)]
+    earlier: Option<Vec<persona::Earlier>>,
     #[serde(default)]
     moment: Option<String>,
     // ATHENA-RECAP-1 (src/recap.rs): her recap of earlier turns that no
@@ -1394,7 +1400,7 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
     // re-validated) onto the trusted base BEFORE the agent block, so
     // every check below still applies to the whole request unchanged.
     let base = persona::compose_system_prompt(
-        &trusted_prompt(&request.mode)?, request.memory.as_deref(), request.moment.as_deref(),
+        &trusted_prompt(&request.mode)?, request.memory.as_deref(), request.earlier.as_deref(), request.moment.as_deref(),
         request.recap.as_deref())?;
     let reasoning = reasoning_controls(request.reasoning.as_deref())?;
     // PHOTO-SEE-1: words in a photo must never be able to steer a tool, so a
@@ -2250,7 +2256,7 @@ fn prepare_quick(request: &ChatRequest) -> Result<Vec<Value>, String> {
     }
     let (mut messages, _, _) = prepare_chat(request, &[], &[], LOCAL_CONTEXT_TOKENS)?;
     messages[0]["content"] = json!(persona::compose_system_prompt(
-        quick_lane::QUICK_PROMPT, request.memory.as_deref(), request.moment.as_deref(), None)?);
+        quick_lane::QUICK_PROMPT, request.memory.as_deref(), None, request.moment.as_deref(), None)?);
     Ok(messages)
 }
 
@@ -2618,12 +2624,24 @@ pub fn run() {
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             made_file::save_made_file, screen_look::look_at_screen,
+            meaning::athena_meaning_status, meaning::athena_meaning,
+            made_file::save_made_file,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             memory_share::memory_share_status, memory_share::memory_share_show_code, memory_share::memory_share_hide_code,
             memory_share::memory_share_join, memory_share::memory_share_set_notes, memory_share::memory_share_now,
             memory_share::memory_share_remove,
             reminder_notice::job_ready_notice,
+            #[cfg(desktop)]
+            site_window::site_open,
+            #[cfg(desktop)]
+            site_window::site_look,
+            #[cfg(desktop)]
+            site_window::site_act,
+            #[cfg(desktop)]
+            site_window::site_show,
+            #[cfg(desktop)]
+            site_window::site_close,
             #[cfg(target_os = "windows")]
             obelisk_window::show_obelisk_launcher,
             #[cfg(target_os = "windows")]

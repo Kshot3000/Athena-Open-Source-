@@ -86,6 +86,7 @@ param(
   [string]$LockPath  = (Join-Path $env:USERPROFILE 'athena-dev.lock'),
   [string]$VoicePath = '',
   [string]$HearingPath = '',
+  [string]$MeaningPath = '',
   [switch]$BuildOnly
 )
 
@@ -314,6 +315,22 @@ try {
     }
   }
 
+  # ATHENA-MEANING-1: recall by meaning is optional in the same way, pinned
+  # in src-tauri/meaning/model.json.
+  $meaningDir = $MeaningPath
+  if (-not $meaningDir) { $meaningDir = $env:ATHENA_MEANING_DIR }
+  $meaningPins = @((Get-Content -Raw (Join-Path $appDir 'src-tauri/meaning/model.json') | ConvertFrom-Json).files |
+    ForEach-Object { @{ Name = $_.name; Bytes = $_.bytes; Sha = $_.sha256 } })
+  if (-not $meaningDir) {
+    Write-AppLog 'No recall by meaning folder given (-MeaningPath or ATHENA_MEANING_DIR). Athena will match her notes by words.'
+  } else {
+    $meaningProblem = Test-VoiceDir $meaningDir $meaningPins
+    if ($meaningProblem) {
+      Write-AppLog "Recall by meaning left out: $meaningProblem in $meaningDir"
+      $meaningDir = ''
+    }
+  }
+
   $targetDir = Join-Path $appDir 'src-tauri/target/rig'
   $previousTarget = $env:CARGO_TARGET_DIR
   Push-Location $appDir
@@ -353,6 +370,17 @@ try {
     $hearingProblem = Test-VoiceDir $hearingInstall $hearingPins
     if ($hearingProblem) { Fail "the staged speech recognition files failed verification ($hearingProblem)." }
     Write-AppLog "Speech recognition staged beside the executable: $hearingInstall"
+  }
+  $meaningInstall = Join-Path $releaseDir 'meaning'
+  if (Test-Path $meaningInstall) { Remove-Item -LiteralPath $meaningInstall -Recurse -Force }
+  if ($meaningDir) {
+    New-Item -ItemType Directory -Force -Path $meaningInstall | Out-Null
+    foreach ($pin in $meaningPins) {
+      Copy-Item -LiteralPath (Join-Path $meaningDir $pin.Name) -Destination $meaningInstall -Force
+    }
+    $meaningProblem = Test-VoiceDir $meaningInstall $meaningPins
+    if ($meaningProblem) { Fail "the staged recall by meaning files failed verification ($meaningProblem)." }
+    Write-AppLog "Recall by meaning staged beside the executable: $meaningInstall"
   }
   # Static linking is expected; ship any voice DLL the build made anyway.
   Get-ChildItem -LiteralPath $releaseDir -Recurse -Filter '*.dll' -ErrorAction SilentlyContinue |

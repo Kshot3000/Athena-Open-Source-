@@ -16,6 +16,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-jobs"
   },
   {
+    "name": "Websites",
+    "description": "Compare prices, fill in forms and book, stopping for your yes before anything is sent",
+    "target": "nav-sites"
+  },
+  {
     "name": "World",
     "description": "See live events on the globe and hear a briefing",
     "target": "nav-world"
@@ -105,6 +110,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Solar system",
     "description": "Fly to the planets and moons where they are right now",
     "target": "nav-solar"
+  },
+  {
+    "name": "Real places",
+    "description": "Walk round places captured in 3D, or open your own scan",
+    "target": "nav-places"
   },
   {
     "name": "Document excerpts",
