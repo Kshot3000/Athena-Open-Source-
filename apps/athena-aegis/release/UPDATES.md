@@ -5,7 +5,7 @@ bundle, Windows updater feed, signed installer, or Android APK has been publishe
 
 ## The one-click installer (INSTALL-1)
 
-About 35 MB: the app and the llama.cpp engine. It installs for the current
+About 85 MB: the app and the llama.cpp engine. It installs for the current
 user, so there is no administrator prompt. Her brain, voice and hearing come
 afterwards through the app's own checked downloads
 ([docs/DOWNLOADS.md](../../../docs/DOWNLOADS.md)), so an update is the same
