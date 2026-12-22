@@ -13,6 +13,7 @@ import { activeModelIdFor, catalogView } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
 import { createObelisk } from "./obelisk.mjs";
+import { createOlympus } from "./olympus.mjs";
 import { goddessFormPlan } from "./goddess-presence.mjs";
 import { setupPortrait } from "./universe.mjs";
 import { startLivingGoddess, heroFrameRate } from "./goddess-living.mjs";
@@ -31,7 +32,7 @@ import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
-import { AGENT_TOOL_NAMES, agentWindow, canContinueAgent, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
+import { AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
 
@@ -543,6 +544,7 @@ function renderPanel(){
   if(strip) strip.hidden=!state.aegisBlock;
   body.classList.toggle("aegis-blocked",!!state.aegisBlock);
   obelisk.refresh();
+  olympus.refresh();
   syncPresence();
 }
 function tickProgress(){
@@ -651,6 +653,7 @@ function renderShared(){
   const native=nativeAvailable()&&platform==="windows";
   $("share-folder").hidden=!native;
   $("share-folder-writing").hidden=!native;
+  olympus.refresh();
   box.replaceChildren();
   box.hidden=!(state.shared.length||state.writeShared.length);
   if(box.hidden)return;
@@ -1137,6 +1140,7 @@ function syncPresence(){
   hero.dataset.presence=next.activity;
   hero.dataset.attentive=String(next.attentive);
   body.dataset.athenaPresence=next.activity;
+  olympus.sync();
 }
 // Kokoro unavailable or failed: the stream ends through the
 // machine's playback_error (speaking -> error, and error -> start
@@ -1530,6 +1534,7 @@ function renderMemory(){
   }
   renderUnsavableChat();
   renderNoticeHint();
+  olympus.refresh();
 }
 function persistMemory(){
   if(!saveMemory(state.memory)) info("Memory changes are temporary. Previously saved notes may return when you reopen Athena.");
@@ -2180,7 +2185,7 @@ document.addEventListener("visibilitychange",()=>{
   if(!document.hidden)void refreshStatus(true);
 });
 // Owner-operated tools use the same native bridge and approval plans as chat.
-mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
+const photos=mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu});
 const READY_TOOLS=availableTools(nativeAvailable(),platform);
 const showManual=manualDialog({
@@ -2193,6 +2198,43 @@ const showManual=manualDialog({
     renderShared();
   }
 });
+function openAppTarget(id){
+  const target=$(id);
+  if(id==="tool-permissions"||id==="reasoning-select"){
+    if(mobileLayout.matches&&!body.classList.contains("menu-open"))el.menu.click();
+    (target.querySelector("select")||target).focus();
+  }else target.click();
+}
+// OLYMPUS-APP-1: the constellation reads these live sources each time it
+// refreshes. It owns no copy of them and cannot reach the model or the tools
+// except through the functions below.
+const answering=()=>state.busy||state.pendingSend;
+const olympus=createOlympus($("olympus"),{
+  platform,closeMenu,toolIdFor:permissionIdFor,
+  permissions:()=>state.toolPermissions,
+  presence:()=>presence??{activity:"idle",label:"Idle"},
+  playVerdict:()=>{if(state.voice.autoSpeak)playClip("aegisBlocked");},
+  sources:()=>({
+    files:obelisk.pickedFiles,folders:state.shared,threads:state.threads,permissions:state.toolPermissions,
+    tools:READY_TOOLS.filter(tool=>tool.runner),
+    apps:READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden),
+    notes:state.memory,
+    reminders:state.reminders.map(({text,due})=>({text,when:dueLabel(new Date(due),new Date())})),
+  }),
+  getDraft:()=>el.prompt.value,
+  setDraft:text=>{el.prompt.value=text;scheduleDraftSave();renderComposer();},
+  blocked:ref=>answering()?"Stop the current answer before opening this."
+    :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
+  openSession:thread=>{if(current()!==thread)selectConversation(thread);$("conversation").focus({preventScroll:true});},
+  startConversation:()=>newConversation(),
+  openApp:app=>openAppTarget(app.target),
+  openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
+  openPhoto:(file,approved)=>photos.open(file,approved),
+  openTool:tool=>answering()?"Stop the current answer before opening a tool.":showManual(tool)?"":"A tool is still running.",
+  openFolder:folder=>answering()?"Stop the current answer before opening a folder."
+    :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
+});
+$("nav-constellation").addEventListener("click",event=>olympus.open(event.currentTarget));
 const library=$("tool-library-dialog");
 const readyList=$("tool-library-ready");
 const plannedList=$("tool-library-planned");
@@ -2220,10 +2262,7 @@ for(const tool of READY_TOOLS){
       return;
     }
     library.close();
-    if(tool.target==="tool-permissions"||tool.target==="reasoning-select"){
-      if(mobileLayout.matches&&!body.classList.contains("menu-open"))el.menu.click();
-      (target.querySelector("select")||target).focus();
-    }else target.click();
+    openAppTarget(tool.target);
   });
   readyList.append(item);
   toolRows.push({item,ready:true,fields:[tool.name,tool.description]});

@@ -111,4 +111,13 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu}){
       dialog.close();prompt.focus();
     } catch(error){ status.textContent=error.message; }
   });
+  // The constellation opens a photo the owner already chose. `approved` is
+  // the owner's "Allow once" for this same photo, given a moment earlier.
+  return {open(file,approved=false){
+    if(dialog.open)return;
+    files=[file];index=0;
+    $("photo-pages").hidden=true;
+    dialog.showModal();
+    void show(approved);
+  }};
 }
