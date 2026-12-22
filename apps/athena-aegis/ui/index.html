@@ -30,6 +30,7 @@
 <link rel="stylesheet" href="./jobs.css">
 <link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./places.css">
+<link rel="stylesheet" href="./body.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./hands.css">
@@ -182,6 +183,7 @@
       <button type="button" id="nav-hands" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-hands.svg)" aria-hidden="true"></span> Hand control</button>
       <button type="button" id="nav-solar" class="sidebar-link" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span> Solar system</button>
       <button type="button" id="nav-places" class="sidebar-link" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span> Real places</button>
+      <button type="button" id="nav-body" class="sidebar-link" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span> Human body</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -603,6 +605,28 @@
     <p class="solar-when" data-solar="when"></p>
     <div class="pulse-tools" data-solar="rates" role="group" aria-label="How fast time runs"></div>
     <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button></div>
+  </footer>
+</dialog>
+
+<dialog id="body-view" class="pulse body" aria-labelledby="body-title">
+  <canvas data-body="canvas" aria-hidden="true"></canvas>
+  <header class="pulse-bar">
+    <h2 id="body-title" tabindex="-1" autofocus>Human body</h2>
+    <form class="pulse-form" data-body="form" role="search"><input data-body="find" list="body-names" maxlength="60" autocomplete="off" aria-label="Find part of the body" placeholder="Find a part, such as heart or tibia"><datalist id="body-names" data-body="names"></datalist><button type="submit">Find</button></form>
+    <button type="button" class="pulse-close" data-body="close" aria-label="Close human body">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Choose a part of the body">
+    <div class="pulse-head"><p data-body="status" role="status" aria-live="polite"></p></div>
+    <ul class="pulse-list" data-body="list"></ul>
+  </section>
+  <section class="pulse-panel pulse-info" data-body="detail" aria-label="About this part"></section>
+  <div class="pulse-panel pulse-caption" data-body="caption" hidden>
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-body="line"></p>
+  </div>
+  <footer class="pulse-foot">
+    <div class="pulse-tools body-looks" data-body="looks" role="group" aria-label="What to show"></div>
+    <div class="pulse-tools"><label class="body-apart">Pull apart <input type="range" min="0" max="100" value="0" data-body="apart"></label><button type="button" data-body="browse" aria-pressed="false">Browse</button><button type="button" data-body="tour">Talk me through it</button></div>
   </footer>
 </dialog>
 

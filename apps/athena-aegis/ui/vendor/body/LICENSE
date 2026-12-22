@@ -1,0 +1,18 @@
+The human body for the Human body view: body.bin and body.json.
+
+BodyParts3D, (c) The Database Center for Life Science, licensed under
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Terms: https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html (updated 2025-02-27)
+Paper: Mitsuhashi et al. (2009), https://doi.org/10.1093/nar/gkn613
+
+Prepared for the web by Human Atlas (https://github.com/vinaysingh-05/human-atlas),
+which moved and scaled the body, simplified it and grouped it into systems,
+and packed by Dagno (npm @dagno/anatomy-model 0.1.2). Both CC BY 4.0.
+
+Changes, made by apps/athena-aegis/scripts/build-body.mjs: hair and the hollow
+spaces of the heart were left out; some pieces moved to another system; each
+piece was simplified again and rounded to a fifth of a millimetre; surface
+directions are worked out in the app; and vague group names were left out.
+
+It shows one adult man, for learning. It is not a clinical tool.
