@@ -85,7 +85,7 @@ pub fn language_line(code: Option<&str>) -> Result<String, String> {
         Some(_) => return Err("Athena does not know that language".into()),
     };
     Ok(format!("\n\nThe owner reads {name}. Write your whole answer in {name}, naturally and correctly, unless they write in another language or ask for one. \
-        If you are asked for a fixed format, copy its labels and symbols exactly: words such as Title:, Example:, Question:, Answer:, Left:, Right: and Formula: stay in English, and only what follows them is in {name}."))
+        If you are asked for a fixed format, copy its labels and symbols exactly: words such as Title:, Kind:, Example:, Question:, Answer:, Left:, Right: and Formula: stay in English, and only what follows them is in {name}."))
 }
 
 pub fn compose_system_prompt(
