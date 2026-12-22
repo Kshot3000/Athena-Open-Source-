@@ -56,6 +56,8 @@ import { parseGraphRequest } from "./graph-source.mjs";
 import { createGraphs } from "./graph-view.mjs";
 import { parseChessRequest } from "./chess-source.mjs";
 import { createChess } from "./chess-view.mjs";
+import { parseSolarRequest } from "./solar-source.mjs";
+import { createSolarSystem } from "./solar-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 
@@ -2016,7 +2018,7 @@ function handleGraphRequest(request,content,t,options={}){
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
-  :openView(args,{sky,molecules,graphs,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+  :openView(args,{sky,solar,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
@@ -2032,6 +2034,25 @@ $("nav-chess").addEventListener("click",()=>{closeMenu();chess.open();});
 function handleChessRequest(request,content,t,options={}){
   const now=new Date(),reply=chess.open(request);
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"chess"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+// SOLAR-1: "take me to Saturn" flies there, with every planet where it is
+// at this moment. Worked out on this device, without the model.
+const solar=createSolarSystem($("solar"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  draft:draftFromView,
+});
+$("nav-solar").addEventListener("click",()=>{closeMenu();solar.open();});
+function handleSolarRequest(request,content,t,options={}){
+  const now=new Date(),reply=solar.open(request,{tell:true});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"solar"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -2174,6 +2195,9 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  // "Take me to Saturn" is a planet; the globe would look for a town.
+  const solarRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(content):null;
+  if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);

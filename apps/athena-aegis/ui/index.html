@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="./music.css">
 <link rel="stylesheet" href="./graph.css">
 <link rel="stylesheet" href="./chess.css">
+<link rel="stylesheet" href="./solar.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./olympus.css">
 </head>
@@ -159,6 +160,7 @@
       <button type="button" id="nav-music" class="sidebar-link" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> Music</button>
       <button type="button" id="nav-graphs" class="sidebar-link" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span> Graphs</button>
       <button type="button" id="nav-chess" class="sidebar-link" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span> Chess</button>
+      <button type="button" id="nav-solar" class="sidebar-link" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span> Solar system</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -478,6 +480,35 @@
   <div class="pulse-panel chess-promote" data-chess="promote" role="group" aria-label="Choose a piece" hidden></div>
   <footer class="pulse-foot">
     <div class="pulse-tools"><button type="button" data-chess="hint">Hint</button><button type="button" data-chess="back">Take back</button><button type="button" data-chess="fresh">New game</button><button type="button" data-chess="above" aria-pressed="false">From above</button></div>
+  </footer>
+</dialog>
+
+<dialog id="solar" class="pulse solar" aria-labelledby="solar-title">
+  <canvas data-solar="canvas" aria-hidden="true"></canvas>
+  <div class="solar-labels" data-solar="labels" aria-hidden="true"></div>
+  <header class="pulse-bar">
+    <h2 id="solar-title" tabindex="-1" autofocus>Solar system</h2>
+    <form class="pulse-form" data-solar="form">
+      <label class="sr-only" for="solar-find">Find a planet or moon</label>
+      <input id="solar-find" data-solar="find" list="solar-names" maxlength="40" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Saturn, the Moon, Europa">
+      <datalist id="solar-names" data-solar="names"></datalist>
+      <button type="submit">Go</button>
+    </form>
+    <button type="button" class="pulse-close" data-solar="close" aria-label="Close solar system">×</button>
+  </header>
+  <section class="pulse-panel pulse-side" aria-label="Choose where to go">
+    <div class="pulse-head"><p data-solar="status" role="status" aria-live="polite"></p></div>
+    <div class="sky-scroll"><ul class="pulse-list" data-solar="list"></ul></div>
+  </section>
+  <section class="pulse-panel pulse-info" data-solar="detail" aria-label="About this world"></section>
+  <div class="pulse-panel pulse-caption" data-solar="caption" hidden>
+    <img src="./assets/goddess/athena-face-owl.webp" alt="" width="320" height="320">
+    <p data-solar="line"></p>
+  </div>
+  <footer class="pulse-foot">
+    <p class="solar-when" data-solar="when"></p>
+    <div class="pulse-tools" data-solar="rates" role="group" aria-label="How fast time runs"></div>
+    <div class="pulse-tools"><button type="button" data-solar="browse" aria-pressed="false">Browse</button><button type="button" data-solar="whole">See it all</button><button type="button" data-solar="sizes" aria-pressed="false">True sizes</button><button type="button" data-solar="tour">Talk me through it</button></div>
   </footer>
 </dialog>
 
