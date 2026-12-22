@@ -97,7 +97,7 @@ export async function runModelAction(registry, options) {
 }
 
 /**
- * APP-PC-MODELS-1: which of the three PC models are on this PC. The
+ * APP-PC-MODELS-1: which of the PC models are on this PC. The
  * native side reports file names only, never full paths. Validated
  * like every status the UI renders; anything malformed reads as [].
  */

@@ -4,7 +4,7 @@
 // (src-tauri/src/packs.rs). This module only names a pack by its id, reads
 // what comes back strictly, and turns it into words for the owner.
 
-const STATES = ["installed", "ready", "partial", "missing"];
+const STATES = ["installed", "ready", "found", "partial", "missing"];
 const PHASES = ["downloading", "checking", "waiting"];
 const count = value => Number.isSafeInteger(value) && value >= 0;
 
@@ -21,8 +21,8 @@ export function readPack(row) {
   });
 }
 
-/** Installed with the app, or downloaded and checked. */
-export const packReady = pack => pack?.state === "installed" || pack?.state === "ready";
+/** Installed with the app, downloaded and checked, or already here from another app. */
+export const packReady = pack => ["installed", "ready", "found"].includes(pack?.state);
 
 export function sizeText(bytes) {
   return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`;
@@ -74,6 +74,7 @@ export function packText(pack) {
   switch (pack.state) {
     case "installed": return "Came with Athena.";
     case "ready": return `On this PC · ${sizeText(pack.total)}`;
+    case "found": return "Already on this PC from another app. Athena uses that copy.";
     case "partial": return `Paused at ${percent(pack.done, pack.total)}% of ${sizeText(pack.total)}`;
     default: return `Not on this PC yet · ${sizeText(pack.total)} to download`;
   }

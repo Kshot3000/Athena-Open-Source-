@@ -9,7 +9,7 @@
 //! provides the server key (the test rig serves the PC model itself).
 //!
 //! APP-PC-MODELS-1 (Kyle, 2026-12-08): on Windows the owner chooses the
-//! brain: the bundled Qwen3.5-4B (default), or Qwen3.8-27B / Qwen4-35B-A3B
+//! brain: the bundled Qwen3.5-4B (default), or Muse Glimmer 1.5 30B, Qwen3.8-27B / Qwen4-35B-A3B
 //! from an owner-supplied GGUF (see src/pc_models.rs).
 //!
 //! Android (PHONE-LINEUP-1, Kyle 2026-12-12 13:41-13:42 CST): one
@@ -746,8 +746,12 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
 
     let mut inner = state.engine.lock().map_err(|_| "Runtime lock unavailable")?;
     if !inner.running() {
+        #[cfg(target_os = "android")]
+        let window = context;
+        #[cfg(not(target_os = "android"))]
+        let window = context + thinking_room(pc_models::active().id);
         let args = runner_args(model.to_str().ok_or("Invalid model path")?,
-            port, &key, context, cfg!(target_os = "android"), std::thread::available_parallelism().map_or(8, |n| n.get()),
+            port, &key, window, cfg!(target_os = "android"), std::thread::available_parallelism().map_or(8, |n| n.get()),
             eyes.as_deref().and_then(Path::to_str));
         let child = spawn_runner(&runtime, &args, runner_log_path())?;
         inner.child = Some(child);
@@ -857,6 +861,29 @@ const MAX_OUTPUT_TOKENS: i64 = 768;
 /// conservative; this only stops a phone reply rambling to 768.
 const PHONE_MAX_OUTPUT_TOKENS: i64 = 384;
 const ANSWER_RESERVE_TOKENS: i64 = 256;
+
+/// GLIMMER-APP-1: Muse Glimmer has no thinking switch. Its template takes
+/// only an effort and falls back to the longest one, and neither
+/// enable_thinking nor reasoning_budget_tokens stops it (checked with the
+/// real model on b13171). So Off means its shortest thinking, and every
+/// level gets room to think on top of the answer's own cap.
+fn is_glimmer(model: &str) -> bool { model.to_ascii_lowercase().contains("glimmer") }
+
+fn glimmer_effort(controls: &ReasoningControls) -> (&'static str, i64) {
+    match controls.effort {
+        Some("medium") => ("medium", 1_024),
+        Some("high") => ("high", GLIMMER_MAX_THINKING_TOKENS),
+        _ => ("low", GLIMMER_LOW_THINKING_TOKENS),
+    }
+}
+const GLIMMER_LOW_THINKING_TOKENS: i64 = 512;
+const GLIMMER_MAX_THINKING_TOKENS: i64 = 3_072;
+/// Added to the window Glimmer is served with, so its thinking never takes
+/// the room input_token_budget leaves for the conversation and the answer.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+fn thinking_room(model_id: &str) -> usize {
+    if model_id == pc_models::GLIMMER_ID { GLIMMER_MAX_THINKING_TOKENS as usize } else { 0 }
+}
 
 /// The request-side controls one UI reasoning level maps to, for
 /// both serving paths (mirrors ui/reasoning.mjs, whose node tests
@@ -1097,7 +1124,8 @@ async fn qwen_connection(state: &AppState) -> Result<QwenConnection, String> {
     let port = inner.port.ok_or("Missing local Qwen port")?;
     Ok(QwenConnection {
         endpoint: format!("http://127.0.0.1:{port}/v1"),
-        model: "qwen-local".into(),
+        // The server has one model and takes any name; ours says how it thinks.
+        model: if is_glimmer(current_model()) { "glimmer-local" } else { "qwen-local" }.into(),
         api_key: Some(inner.api_key.clone().ok_or("Missing runtime session key")?),
     })
 }
@@ -1154,6 +1182,12 @@ fn chat_request_body_for(
         // The bundled llama.cpp server only: reuse the slot's KV
         // cache for the common prefix (its default, said out loud).
         body["cache_prompt"] = json!(true);
+    }
+    if is_glimmer(model) {
+        let (effort, room) = glimmer_effort(reasoning);
+        body["chat_template_kwargs"] = json!({"reasoning_effort": effort});
+        body["max_tokens"] = json!(max_tokens + room);
+        return body;
     }
     // APP-REASONING-1: an explicit user level wins on both serving
     // paths (endpoint + bundled). CYCLE 2026-12-06: with no explicit
@@ -2259,7 +2293,8 @@ fn prepare_quick(request: &ChatRequest) -> Result<Vec<Value>, String> {
 
 fn quick_body(model: &str, messages: &[Value]) -> Value {
     let mut body = chat_request_body(model, "athena", messages, &thinking_off_controls());
-    body["max_tokens"] = json!(quick_lane::QUICK_MAX_TOKENS);
+    let room = if is_glimmer(model) { GLIMMER_LOW_THINKING_TOKENS } else { 0 };
+    body["max_tokens"] = json!(quick_lane::QUICK_MAX_TOKENS + room);
     body["temperature"] = json!(quick_lane::QUICK_TEMPERATURE);
     body
 }
@@ -2513,7 +2548,7 @@ fn pc_model_list(app: AppHandle) -> Result<Vec<pc_models::PcModelView>, String> 
     }
 }
 
-/// Switch the PC to one of the three chosen models: stop the running
+/// Switch the PC to one of the chosen models: stop the running
 /// one, remember the choice, and start loading the new one when its
 /// file is on this PC.
 #[tauri::command]
@@ -2591,8 +2626,11 @@ pub fn run() {
             // Development and Android builds stay offline from update servers.
             // APP-PC-MODELS-1: wake on the brain the owner chose last time.
             #[cfg(not(target_os = "android"))]
-            if let Ok(config) = app.path().app_config_dir() {
-                pc_models::restore(&pc_models::load_choice(&config));
+            {
+                if let Ok(resources) = app.path().resource_dir() { packs::set_resources(resources); }
+                if let Ok(config) = app.path().app_config_dir() {
+                    pc_models::restore(&pc_models::load_choice(&config), packs::in_package(pc_models::GLIMMER_ID).is_some());
+                }
             }
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             {
@@ -3272,11 +3310,33 @@ mod tests {
             "mode": "athena", "messages": [{"role": "user", "content": "@@ASK@@"}], "reasoning": "low",
             "tools": true, "web_tools": true, "views": true, "moment": "Tuesday 22 December 2026, afternoon"})).unwrap();
         let (messages, controls, tools) = prepare_chat(&request, &[], &[], LOCAL_CONTEXT_TOKENS).unwrap();
-        let mut body = chat_request_body("qwen-local", "athena", &messages, &controls);
+        let model = std::env::var("ATHENA_EVERYDAY_MODEL").unwrap_or_else(|_| "qwen-local".into());
+        let mut body = chat_request_body(&model, "athena", &messages, &controls);
         body["tools"] = agent_tools::tool_schemas(tools);
         body["tool_choice"] = json!("auto");
         body["parallel_tool_calls"] = json!(false);
         std::fs::write(std::env::var("ATHENA_EVERYDAY_OUT").unwrap(), body.to_string()).unwrap();
+    }
+
+    #[test]
+    fn glimmer_gets_an_effort_and_room_to_think() {
+        let messages = [json!({"role": "user", "content": "hi"})];
+        for (level, effort, cap) in [(None, "low", 1_280), (Some("off"), "low", 1_280), (Some("low"), "low", 1_280),
+            (Some("medium"), "medium", 1_792), (Some("high"), "high", 3_840)] {
+            for model in ["glimmer-local", "Muse-Glimmer-1.5-30B-INT4-Q4_K"] {
+                let body = chat_request_body(model, "athena", &messages, &reasoning_controls(level).unwrap());
+                // Any other key, or a missing effort, would mean its longest thinking.
+                assert_eq!(body["chat_template_kwargs"], json!({"reasoning_effort": effort}));
+                assert_eq!(body["max_tokens"], json!(cap));
+                assert!(body.get("reasoning_budget_tokens").is_none());
+                // The largest prompt, the thinking and the answer fit the window it is served with.
+                let window = context_plan::PC_CONTEXT_TOKENS + thinking_room(pc_models::GLIMMER_ID);
+                assert!(input_token_budget(context_plan::PC_CONTEXT_TOKENS) + cap <= window);
+            }
+        }
+        assert_eq!(quick_body("glimmer-local", &messages)["max_tokens"], json!(712));
+        assert_eq!(quick_body("qwen-local", &messages)["max_tokens"], json!(200));
+        assert_eq!(thinking_room("qwen3.5-4b"), 0);
     }
 
     #[test]

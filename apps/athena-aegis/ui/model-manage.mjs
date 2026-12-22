@@ -84,7 +84,7 @@ export function planModelAction(registry, {
     });
   }
   if (action === "select" && isPcChoice(targetId, platform)) {
-    // APP-PC-MODELS-1: the PC runtime can switch among the three PC
+    // APP-PC-MODELS-1: the PC runtime can switch among the PC
     // models itself (pc_select_model stops the running one, remembers
     // the choice and starts the new one when its file is on this PC).
     return Object.freeze({

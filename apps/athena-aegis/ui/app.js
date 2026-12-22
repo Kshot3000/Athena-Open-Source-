@@ -13,7 +13,7 @@ import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, spee
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { PERMISSIONS, TOOLS, TOOL_IDS, loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
-import { activeModelIdFor, catalogView } from "./model-catalog.mjs";
+import { activeModelIdFor, catalogView, BIG_MODEL_ID, BIG_MODEL_NOTE } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
@@ -1554,11 +1554,15 @@ function renderModels(){
   for(const row of rows){
     const card=document.createElement("div");card.className="reasoning-row model-row";
     const title=document.createElement("label");
-    title.textContent=row.name+(row.isActive?" · ACTIVE":"")+(row.isDefault?" · DEFAULT":"");
+    title.textContent=row.name+(row.isActive?" · ACTIVE":"")+(row.isDefault?" · DEFAULT":"")
+      +(platform==="windows"&&row.id===BIG_MODEL_ID?" · RECOMMENDED BIG BRAIN":"");
     const meta=document.createElement("small");
     meta.textContent=`${row.status} · ${row.tier} tier · ${row.size} ${row.quant} · ${row.licence||"licence unlisted"} · `
       +(row.scores?`eval mean ${row.scores.mean} across ${row.scores.splits} splits`:"no eval scores logged");
     card.append(title,meta);
+    if(platform==="windows"&&row.id===BIG_MODEL_ID){
+      const about=document.createElement("small");about.textContent=BIG_MODEL_NOTE;card.append(about);
+    }
     for(const [key,label] of [["select","Use"],["unload","Unload"],["download","Download"],["promote","Make default"]]){
       let plan=null;
       try{plan=planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId,action:key,targetId:row.id});}catch{plan=null;}
@@ -1584,7 +1588,7 @@ function renderModels(){
       const where=document.createElement("small");
       where.textContent=pc.source==="owner_file"
         ?`Your file: ${pc.file}`
-        :`Not on this PC yet. Choose its GGUF file, or put ${pc.expected_file} in Athena's models folder.`;
+        :`Not on this PC yet. Download it below, choose its GGUF file, or put ${pc.expected_file} in Athena's models folder.`;
       const choose=document.createElement("button");choose.type="button";choose.className="model-action";
       choose.textContent=pc.source==="owner_file"?"Choose a different file…":"Choose file…";
       choose.title=`Pick the ${pc.model} GGUF file on this PC`;

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  BIG_MODEL_ID,
   MODEL_STATUSES,
   activeModelIdFor,
   catalogView,
@@ -109,7 +110,9 @@ test("each Android edition selects only the model it carries", () => {
 });
 
 test("a compatible model with no logged battery can never be selected", () => {
-  const rows = catalogView(REGISTRY, { platform: "windows" });
+  const registry = structuredClone(REGISTRY);
+  registry.models[1].id = "another-30b";
+  const rows = catalogView(registry, { platform: "windows" });
   assert.equal(rows[1].actions.select.allowed, false);
   assert.match(rows[1].actions.select.reason, /compatible only/);
   assert.equal(rows[1].scores, null);
@@ -198,15 +201,16 @@ test("the bundled registry snapshot renders through the real catalog rules", () 
   assert.equal(rows[0].isDefault, false); // Qwen4 stays listed; product model is Qwen3.5 4B (Kshot 2026-12-06)
   assert.equal(rows[0].isActive, false);
   // APP-PC-MODELS-1 (Kyle 2026-12-08): on PC the owner may choose Qwen4
-  // 35B-A3B and Qwen3.8 27B (own GGUF); scores stay null and unclaimed.
+  // 35B-A3B, Qwen3.8 27B and Glimmer (own GGUF or download); scores stay null and unclaimed.
   assert.equal(rows[0].actions.select.allowed, true);
   assert.match(rows[0].actions.select.reason, /own GGUF/);
   assert.equal(rows[0].scores, null);
   assert.equal(rows[1].isDefault, false);
   assert.equal(rows[1].isActive, false);
   assert.equal(rows[1].actions.select.allowed, true);
-  assert.equal(rows[2].actions.select.allowed, false); // Glimmer: compatible, unmeasured
-  assert.match(rows[2].actions.select.reason, /eval battery has not been logged/);
+  assert.equal(rows[2].actions.select.allowed, true); // GLIMMER-APP-1: the recommended big brain
+  assert.equal(rows[2].id, BIG_MODEL_ID);
+  assert.equal(rows[2].scores, null); // still unclaimed (issue #116)
   assert.equal(rows[3].isDefault, true);
   assert.equal(rows[3].isActive, true);
   assert.equal(rows[3].actions.select.allowed, false); // already active

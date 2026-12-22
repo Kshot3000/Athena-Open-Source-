@@ -72,14 +72,18 @@ export function bundledModelIdFor(platform, statusModelName = null) {
 
 /**
  * APP-PC-MODELS-1 (Kyle, 2026-12-08): the PC app lets the owner choose
- * among exactly these three brains. The 4B ships with the app; the 27B
- * and the 35B-A3B load from the owner's own GGUF (src-tauri
- * pc_models.rs). Per Kyle (2026-12-06, docs/MODEL_POLICY.md) these PC
+ * among exactly these brains. The 4B ships with the app; the others are
+ * a download or the owner's own GGUF (src-tauri pc_models.rs). Glimmer
+ * is the recommended big one (GLIMMER-APP-1, lineup of 2026-12-21). Per Kyle (2026-12-06, docs/MODEL_POLICY.md) these PC
  * editions need no separate eval battery, so on Windows the
  * "compatible only" gate does not apply to them. Their scores stay
  * null and are never claimed. Android stays on the 4B.
  */
-export const PC_MODEL_IDS = Object.freeze(["qwen3.5-4b", "qwen3.8-27b", "qwen4-35b-a3b"]);
+export const PC_MODEL_IDS = Object.freeze(["qwen3.5-4b", "glimmer-30b", "qwen3.8-27b", "qwen4-35b-a3b"]);
+
+/** The big brain the PC app recommends, and what the owner should know first. */
+export const BIG_MODEL_ID = "glimmer-30b";
+export const BIG_MODEL_NOTE = "Her recommended big brain. It needs a graphics card with 24 GB of memory to answer quickly, and it always thinks a little before it speaks. Its maker, Meta, says it is not for anyone under 18.";
 
 /** True when the owner may choose this entry on the PC. */
 export function isPcChoice(entryId, platform) {
@@ -202,7 +206,7 @@ export function catalogView(registry, { platform = "windows", activeModelId = nu
     } else if (isPcChoice(entry.id, platform)) {
       select = action(true, entry.id === PRODUCT_MODEL_ID
         ? "bundled with this app"
-        : "PC edition, loads from your own GGUF file");
+        : "PC edition, loads from a download or your own GGUF file");
     } else if (!serves(entry, platform, bundledId)) {
       select = action(false, platform === "android"
           && [PRODUCT_MODEL_ID, LITE_MODEL_ID].includes(entry.id)
