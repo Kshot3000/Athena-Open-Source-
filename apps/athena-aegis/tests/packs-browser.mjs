@@ -51,6 +51,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await page.goto("http://localhost/");
   await page.waitForSelector("#pack-list .pack-row", { state: "attached" });
   assert.equal(await page.locator("#pack-settings").getAttribute("hidden"), null);
+  await page.locator('#first-run [data-first="later"]').click(); // The set-up window has its own proof.
   await page.click("#mobile-menu");
   await page.locator("#pack-settings").scrollIntoViewIfNeeded();
   const row = title => page.locator(".pack-row", { hasText: title });

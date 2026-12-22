@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="./translate.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
+<link rel="stylesheet" href="./first-run.css">
 <link rel="stylesheet" href="./privacy.css">
 <link rel="stylesheet" href="./locked-backup.css">
 <link rel="stylesheet" href="./profiles.css">
@@ -255,6 +256,7 @@
     </div>
     <div class="tool-settings" id="pack-settings" hidden>
       <p class="sidebar-label">Downloads</p>
+      <button type="button" id="first-run-open" class="model-action">Check this PC and set up Athena</button>
       <div id="pack-list"></div>
       <small>Athena's brain, voice and hearing are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
     </div>
@@ -1186,6 +1188,16 @@
   <form id="pc-tidy"><label for="pc-tidy-folder">Tidy a folder</label><div><select id="pc-tidy-folder"></select><select id="pc-tidy-how" aria-label="Sort by"><option value="type">By type</option><option value="month">By month</option></select><button type="submit">See the plan</button></div></form>
   <p id="pc-access" role="status"></p>
   <div class="pc-actions"><button type="button" id="pc-allow">Allow my usual folders</button><button type="button" id="pc-pick">Add one folder</button><button type="button" id="pc-undo">Undo the last tidy</button></div>
+</dialog>
+<dialog class="tool-library-dialog work-dialog first-run" id="first-run" aria-labelledby="first-title">
+  <header><h2 id="first-title" data-first="title">Let's wake Athena</h2><button type="button" data-first="close" aria-label="Close set-up">×</button></header>
+  <p data-first="intro"></p>
+  <div data-first="asks" hidden></div>
+  <div data-first="pc"><dl data-first="facts"></dl><p data-first="advice" role="status"></p></div>
+  <div data-first="packs"></div>
+  <div data-first="progress" hidden><p data-first="line"></p><progress data-first="bar" aria-label="This download"></progress></div>
+  <p data-first="trouble" role="alert" hidden></p>
+  <div class="first-actions"><button type="button" data-first="go">Download and wake her</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
   <header><h2 id="photo-title">Photos</h2><button type="button" id="photo-close" aria-label="Close photos">×</button></header>

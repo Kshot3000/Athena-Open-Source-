@@ -52,6 +52,9 @@ import { describeDocument, documentBudget, documentCard, documentForModel, docum
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
+import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
+import { mountFirstRun } from "./first-run.mjs";
+import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { takesQuickLane, quickLaneStops, loadQuickReplies, saveQuickReplies, quickRepliesHint } from "./quick-lane.mjs";
@@ -1134,7 +1137,9 @@ function renderPersona(){
   syncHeroMotion();
   renderComposer();
 }
+let firstRun=null;
 function renderStatus(){
+  firstRun?.woke();
   renderGreeting();
   const m=state.model,ready=m.state==="ready",starting=state.startingModel||m.state==="starting",preview=m.state==="preview";
   const server=m.runtime_source==="local_server";
@@ -1835,7 +1840,7 @@ function renderModels(){
   }
 }
 // Set once the Downloads list is there: starts a pack and shows its progress.
-let startPack=null;
+let startPack=null,packAsk=null;
 async function loadRegistry(){
   // The snapshot ships as a same-origin app asset; any failure leaves
   // state.registry null and renderModels keeps its honest note.
@@ -1851,7 +1856,7 @@ async function loadRegistry(){
 function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current());
   const plan=greetingPlan({now:new Date(),lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
-    memoryCount:state.memory.length,modelState:state.startingModel?"starting":state.model.state,
+    memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?"missing":state.model.state,
     ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)});
   $("athena-greeting-line").textContent=plan.line;
   const now=new Date(),review=lessons.due();
@@ -3359,13 +3364,6 @@ async function sendMessage(options={}){
   const reminderCommand=!task&&parseReminderCommand(content,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
-  if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
-  // Asked again or edited, a question keeps the picture it was asked with.
-  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(content):null;
-  if(screenRequest){
-    if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
-    content=screenRequest.question;
-  }
   if(memoryCommand){
     const mt=current();if(!mt)return;
     let score=null;
@@ -3375,8 +3373,15 @@ async function sendMessage(options={}){
     }
     handleMemoryCommand(memoryCommand,content,mt,options,score);return;
   }
+  // Asked again or edited, a question keeps the picture it was asked with.
+  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(content):null;
+  if(screenRequest){
+    if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
+    content=screenRequest.question;
+  }
   const backupRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBackupRequest(content):null;
   if(backupRequest){const at=current();if(at)handleBackupRequest(backupRequest,content,at,options);return;}
+  if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parsePackRequest(content,knownPacks)){await packAsk(content,options);return;}
   const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(content):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
@@ -3453,6 +3458,7 @@ async function sendMessage(options={}){
       info("Queued until Qwen is ready. Edit the draft or choose Cancel to stop it.");
       return;
     }
+    if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){void firstRun.open();return;}
     info("Load the included Qwen model first. No cloud fallback is available.");return;
   }
   const t=current();if(!t)return;
@@ -3893,8 +3899,10 @@ if(childHere){
   closeForChild(document,info);
   document.querySelectorAll('#studio [data-kind=picture][data-example],#studio-kind option[value=picture]').forEach(node=>node.remove());
 }
+let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
+  if(parsePackRequest(content,knownPacks))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
     ||[parseWorldRequest,parsePulseRequest,parseNowRequest,parseBodyRequest,parseHandsRequest,parseRoomRequest].some(parse=>parse(asked))
     ||!!parseMeetingRequest(content,{any:false,live:false})||!!parseTranslateRequest(content)||parseStudioRequest(content)?.kind==="picture"||!!parseTaskCommand(content,state.tasks)||!!parsePcRequest(content,pcContext());
@@ -3998,7 +4006,7 @@ function olympusSignals(){return{
   // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
   working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
   worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
-  model:state.model,loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready"},loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
 const olympus=createOlympus($("olympus"),{
@@ -4019,7 +4027,7 @@ const olympus=createOlympus($("olympus"),{
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
-  retryModel:()=>void startModel(),
+  retryModel:()=>void(firstRun?.needed()?firstRun.open():startModel()),
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
   // The open conversation, for its panel: which one, how long, and whether
   // an answer is being written.
@@ -4215,6 +4223,8 @@ async function autoLoadModel(){
   await refreshStatus(true);
   if(nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server")
     await startModel();
+  // The set-up window opens by itself on the very first launch, and while her brain is missing.
+  if(state.model.runtime_source!=="local_server"){await firstRun?.offer({first:state.lastSeenAt===null&&!state.threads.some(t=>t.messages.length)});renderStatus();}
 }
 void autoLoadModel();
 void refreshShared();
@@ -4241,18 +4251,42 @@ void loadRegistry();
 // PACKS-1: the small installer downloads her brain, voice and hearing once.
 const packApi=createPacks();
 if(packApi.available){
-  const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{
+  const packChanged=pack=>{
     if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     // PHOTO-SEE-1: the model takes its photo file when it starts.
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision
       &&(!state.registry||pack.model===activeModelIdFor(state.registry,state.model.model)))void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
-  }});
+  };
+  const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{packChanged(pack);void firstRun?.refresh();}});
+  // FIRST-RUN-1: "Athena, download Glimmer", from the same pinned list.
+  packAsk=async(content,options)=>{
+    const at=current();
+    try{knownPacks=await packApi.list();}catch{/* the list from the start still names them */}
+    const request=parsePackRequest(content,knownPacks);
+    if(!at||!request)return;
+    const busy=knownPacks.some(pack=>pack.active);
+    answerLocally(at,content,packReply(request,knownPacks,busy),"packs",options);
+    if(request.action==="get"&&!busy)void (async()=>{
+      for(const pack of packsFor(request.pack,knownPacks)){
+        await packList.start(pack.id);
+        const now=(await packApi.list()).find(row=>row.id===pack.id);
+        if(!packReady(now)){info(`${shortTitle(pack)} stopped before it was done. It is under Downloads in the menu.`);return;}
+      }
+      info(`${shortTitle(request.pack)} is here.`);
+    })().catch(error=>info(String(error?.message??error)));
+  };
+  // FIRST-RUN-1: the window that takes a new PC to a first answer. Setting up is for grown-ups.
+  if(platform==="windows"&&!childHere){
+    firstRun=mountFirstRun($("first-run"),{api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
+      awake:()=>state.model.state==="ready",draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
+    $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
+  }else $("first-run-open").hidden=true;
   void packList.refresh().then(()=>{
     $("pack-settings").hidden=!$("pack-list").childElementCount;
     startPack=id=>{void packList.start(id);$("pack-settings").scrollIntoView({block:"start"});};
     renderModels();
   });
-  void packApi.list().then(list=>{picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
+  void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
 }
