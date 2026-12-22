@@ -15,6 +15,7 @@ test("a pack row is read strictly", () => {
 
 test("the words say what is on the PC and what is not", () => {
   assert.equal(packText(readPack(row())), "Not on this PC yet · 366 MB to download");
+  assert.equal(packText(readPack(row()), "phone"), "Not on this phone yet · 366 MB to download");
   assert.equal(packText(readPack(row({ state: "partial", bytes_done: 183_000_000 }))), "Paused at 50% of 366 MB");
   assert.equal(packText(readPack(row({ state: "ready", bytes_done: 366_000_000 }))), "On this PC · 366 MB");
   assert.equal(packText(readPack(row({ state: "installed" }))), "Came with Athena.");
