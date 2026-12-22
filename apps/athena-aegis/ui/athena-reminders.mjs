@@ -15,9 +15,10 @@ import { deviceStorage } from "./device-storage.mjs";
 //   with an example, not guessed.
 // - Every reminder passes the Aegis input screen (the caller passes its
 //   findings) and the memory credential-shape check.
-// - Reminders fire only while the app is open. One that came due while
-//   the app was closed is delivered at the next launch and says so;
-//   there is no background service and the labels never claim one.
+// - In the chat, reminders fire only while the app is open. One that came
+//   due while it was closed is delivered at the next launch and says so.
+//   The notice that reaches a closed app is the system's own
+//   (reminder-notices.mjs), and whenLabel promises it only when it is set.
 // - Capacity is a hard limit with an honest refusal.
 // - The store is a versioned envelope, re-screened on load; malformed
 //   data loads as empty and says so.
@@ -274,8 +275,11 @@ const newId = now => `r${now.getTime().toString(36)}${(idSeq++).toString(36)}`;
 
 const TIME_HELP = "Tell me when, for example “remind me to call the bank at 3pm” or “remind me in 20 minutes to stretch”.";
 
+/** Said after setting one, when no system notice can be promised. */
+export const OPEN_ONLY = "Reminders appear while Athena is open; if the app is closed then, I will tell you when you next open it.";
+
 /** Decide a set request. Returns {ok, reminders, reply, reason}. */
-export function planReminder(reminders, command, { findings = [], now } = {}) {
+export function planReminder(reminders, command, { findings = [], now, whenClosed = OPEN_ONLY } = {}) {
   if (!(now instanceof Date)) throw new Error("now must be a Date");
   const text = cleanText(command?.text);
   const refuse = (reason, reply) => ({ ok: false, reminders, reason, reply });
@@ -299,7 +303,7 @@ export function planReminder(reminders, command, { findings = [], now } = {}) {
   const reminder = Object.freeze({ id: newId(now), text, due: due.toISOString(), set: now.toISOString() });
   const next = [...reminders, reminder].sort((a, b) => Date.parse(a.due) - Date.parse(b.due));
   return { ok: true, reminders: next, reason: "set", reminder,
-    reply: `I will remind you ${dueLabel(due, now)}: ${text}. Reminders appear while Athena is open; if the app is closed then, I will tell you when you next open it.` };
+    reply: `I will remind you ${dueLabel(due, now)}: ${text}. ${whenClosed}` };
 }
 
 export function planCancel(reminders, query, now) {

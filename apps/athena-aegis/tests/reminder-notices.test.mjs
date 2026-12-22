@@ -1,10 +1,11 @@
 // ATHENA-NOTICE-1: reminders reach the owner as a system notification
-// while Athena's window is in the background, opt-in, app running only.
+// while Athena's window is in the background, and with her closed where the
+// system holds the schedule.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { noticeSchedule, noticeHint, noticeOutcome, loadNoticeSetting, saveNoticeSetting, NOTICE_STORAGE_KEY } from "../ui/reminder-notices.mjs";
-import { REMINDER_LIMITS } from "../ui/athena-reminders.mjs";
+import { noticeSchedule, noticeHint, whenLabel, noticeOutcome, loadNoticeSetting, saveNoticeSetting, NOTICE_STORAGE_KEY } from "../ui/reminder-notices.mjs";
+import { REMINDER_LIMITS, OPEN_ONLY, parseReminderCommand, planReminder } from "../ui/athena-reminders.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const appJs = read("../ui/app.js");
@@ -41,6 +42,7 @@ test("the hint is truthful about where and when notices appear", () => {
   const on = noticeHint({ native: true, enabled: true, scheduled: 2 });
   assert.match(on, /in the background/);
   assert.match(on, /Only while the app is running\./);
+  assert.match(noticeHint({ native: true, enabled: true, scheduled: 2, whenClosed: true }), /also when she is closed\. If the device is off/);
   assert.match(on, /2 reminders are waiting\./);
   assert.match(noticeHint({ native: true, enabled: true, scheduled: 1 }), /1 reminder is waiting\./);
   for (const text of [on, noticeHint({ native: true })]) assert.doesNotMatch(text, /!|always|even when closed/i);
@@ -59,8 +61,8 @@ test("the hint warns when the device blocks notifications and names lock-screen 
 });
 
 test("the native outcome is validated before the hint trusts it", () => {
-  assert.deepEqual(noticeOutcome({ scheduled: 3, permission: "granted" }), { scheduled: 3, permission: "granted" });
-  assert.deepEqual(noticeOutcome({ scheduled: 0, permission: "denied" }), { scheduled: 0, permission: "denied" });
+  assert.deepEqual(noticeOutcome({ scheduled: 3, permission: "granted", whenClosed: true }), { scheduled: 3, permission: "granted", whenClosed: true });
+  assert.deepEqual(noticeOutcome({ scheduled: 0, permission: "denied" }), { scheduled: 0, permission: "denied", whenClosed: false });
   assert.equal(noticeOutcome({ scheduled: -1, permission: "granted" }), null);
   assert.equal(noticeOutcome({ scheduled: 1.5, permission: "granted" }), null);
   assert.equal(noticeOutcome({ scheduled: 1, permission: "cheerful" }), null);
@@ -68,9 +70,19 @@ test("the native outcome is validated before the hint trusts it", () => {
   assert.equal(noticeOutcome(null), null);
 });
 
-test("the setting is off by default and survives a failing store", () => {
+test("she promises a closed-app notice only when this device will show one", () => {
+  const yes = { enabled: true, permission: "granted", whenClosed: true };
+  assert.match(whenLabel(yes), /even if Athena is closed/);
+  for (const change of [{ enabled: false }, { permission: "denied" }, { permission: "unknown" }, { whenClosed: false }]) assert.equal(whenLabel({ ...yes, ...change }), OPEN_ONLY);
+  const set = planReminder([], parseReminderCommand("remind me at 5pm to call Sam", NOW), { now: NOW, whenClosed: whenLabel(yes) });
+  assert.match(set.reply, /call Sam\. You will get a notification even if Athena is closed/);
+});
+
+test("the setting is on until it is turned off, and survives a failing store", () => {
   const mem = new Map();
   const storage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  assert.equal(loadNoticeSetting(storage), true);
+  assert.equal(saveNoticeSetting(false, storage), true);
   assert.equal(loadNoticeSetting(storage), false);
   assert.equal(saveNoticeSetting(true, storage), true);
   assert.equal(mem.get(NOTICE_STORAGE_KEY), "on");
@@ -81,7 +93,7 @@ test("the setting is off by default and survives a failing store", () => {
 });
 
 test("the app syncs the schedule whenever reminders change and offers the switch", () => {
-  assert.match(appJs, /function persistReminders\(\)\{[^}]*\n  syncReminderNotices\(\);/);
+  assert.match(appJs, /function persistReminders\(\)\{[^}]*\n  const synced=syncReminderNotices\(\);/);
   assert.match(appJs, /noticeSchedule\(state\.reminders,\{enabled:state\.reminderNotices,now:new Date\(\)\}\)/);
   assert.match(appJs, /deliverDueReminders\(\);\nsyncReminderNotices\(\);/);
   assert.match(html, /id="reminder-notices"/);
