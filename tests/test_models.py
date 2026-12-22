@@ -115,14 +115,24 @@ class LoadTests(unittest.TestCase):
         g = next(m for m in reg.models if m.id == "glimmer-30b")
         self.assertEqual(g.tier, "local")
         self.assertEqual(g.endpoint, "http://127.0.0.1:18435/v1")
-        self.assertTrue(g.model)                # gguf path recorded
+        # GLIMMER-REGISTRY-RECONCILE-1 (issue #116): the registry names the
+        # artifact that actually runs on the local seat — the INT4-Q4_K
+        # build /props-verified by GLIMMER-EVAL-1
+        # (council/reviews/glimmer_eval_b9a61f4_2026-12-22.md). The old
+        # Muse-Glimmer-1.5-30B-Q4_K.gguf / Q4_K_M entry named a file that
+        # does not exist on that machine.
+        self.assertEqual(g.model, "Muse-Glimmer-1.5-30B-INT4-Q4_K")
         # Keyed llama-server: local wired LLM_SERVER_API_KEY in e3ad7a4 -
         # the Glimmer battery server enforces it (local1_glimmer_results.md).
         self.assertEqual(g.api_key_env, "LLM_SERVER_API_KEY")
         self.assertGreater(g.timeout, 60.0)     # slow CPU inference
         self.assertEqual(g.licence, "Apache-2.0")
-        self.assertEqual(g.quant, "Q4_K_M")
-        self.assertIsNone(g.scores)             # battery pending (LOCAL-1)
+        self.assertEqual(g.quant, "INT4-Q4_K")
+        # GLIMMER-EVAL-1's full battery (92/94) ran against the resident
+        # server, NOT through this registry endpoint, so scores stay
+        # unrecorded and status stays compatible until a sanctioned
+        # 18435 re-run reproduces them (issue #116).
+        self.assertIsNone(g.scores)
         self.assertEqual(g.status, "compatible")
         p = next(m for m in reg.models if m.id == "qwen3.5-4b")
         self.assertEqual(p.tier, "phone")       # PHONE-1 (Kyle 2026-11-18)
