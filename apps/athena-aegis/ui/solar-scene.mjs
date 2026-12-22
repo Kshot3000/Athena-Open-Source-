@@ -182,5 +182,6 @@ export async function createSolarScene(canvas, { labels, phone, onPick }) {
   return Object.freeze({ fly, setSizes, swing: (x, y) => { swing(x, y); spin.x = spin.y = 0; }, zoomBy, hit,
     setPanels(next) { if (next.left === panel.left && next.right === panel.right) return; panel = next; if (goal) goal.far = wantFar(focus); dirty = true; },
     start(given) { ({ motion, voice, tick } = given); if (live) return; live = true; last = performance.now(); dirty = true; frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },
+    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); labels.replaceChildren(); renderer.dispose(); },
     where: id => { const p = screen(by[id]); return { x: p.x, y: p.y, r: p.r }; }, get focus() { return focus; }, get flying() { return Boolean(goal); }, get sizes() { return sizes; } });
 }

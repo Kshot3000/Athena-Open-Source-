@@ -4,6 +4,7 @@
  */
 import { CREDIT, LAYER_NAMES, LOOKS, SCOPE, STOPS, belongsTo, bodyAnswer, bodyTour, findInBody, layName, lookById, partsOf, readBody, sizeOf } from "./body-source.mjs";
 import { createBodyScene } from "./body-scene.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 /** The two files of the model, unpacked by the browser itself. */
@@ -25,7 +26,7 @@ export function createBody(root, host) {
   function browse(on) { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Browse"; ui.browse.setAttribute("aria-pressed", String(on)); }
   function ready() {
     pending ??= load().then(async read => {
-      const made = await createBodyScene(ui.canvas, read, { phone: host.phone, onPick: tap }); body = read; scene = made;
+      await takeBack(ui.canvas); const made = await createBodyScene(ui.canvas, read, { phone: host.phone, onPick: tap }); body = read; scene = made;
       ui.names.replaceChildren(...[...new Set([...STOPS.map(s => s.name), ...body.parts.filter(p => /^(?:left|right) /i.test(p.name) ? /^left /i.test(p.name) && p.layer !== "arteries" && p.layer !== "veins" : p.layer === "bones").map(p => p.name.replace(/^Left (\w)/, (_, c) => c.toUpperCase()))])].map(name => { const o = make("option"); o.value = name; return o; }));
       delete root.dataset.busy;
     });
@@ -107,5 +108,6 @@ export function createBody(root, host) {
   });
   root.addEventListener("close", () => { endTour(); scene?.stop(); });
   addEventListener("resize", panels);
+  restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = null; return true; });
   return Object.freeze({ open, close, go, tap, get isOpen() { return root.open; }, get only() { return only; }, get body() { return body; }, get scene() { return scene; } });
 }

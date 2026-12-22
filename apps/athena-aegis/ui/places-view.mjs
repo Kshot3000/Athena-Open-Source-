@@ -4,6 +4,7 @@
  */
 import { CREDIT, PLACES, SCANS, placeById, placesAnswer, scanProblem } from "./places-source.mjs";
 import { createPlacesScene } from "./places-scene.mjs";
+import { restWhenClosed, takeBack } from "./rest.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 const KEYS = { ArrowUp: "forward", w: "forward", ArrowDown: "back", s: "back", ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right" };
@@ -21,7 +22,7 @@ export function createPlaces(root, host) {
   function browse(on) { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Browse"; ui.browse.setAttribute("aria-pressed", String(on)); }
   const status = text => { ui.status.textContent = text; };
   async function ready() {
-    pending ??= Promise.all([createPlacesScene(ui.canvas, { phone: host.phone }), fetch(new URL("./vendor/places/paths.json", import.meta.url)).then(r => r.json())]).then(([made, read]) => { scene = made; paths = read; panels(); });
+    pending ??= Promise.all([takeBack(ui.canvas).then(() => createPlacesScene(ui.canvas, { phone: host.phone })), fetch(new URL("./vendor/places/paths.json", import.meta.url)).then(r => r.json())]).then(([made, read]) => { scene = made; paths = read; panels(); });
     await pending; if (root.open) scene.start({ motion: host.motion });
   }
   function panels() { const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"); scene?.setPanels(wide ? { left: side.offsetWidth + 18, right: ui.detail.offsetWidth + 18 } : { left: 0, right: 0 }); }
@@ -80,5 +81,7 @@ export function createPlaces(root, host) {
   root.addEventListener("cancel", e => { if (scene?.walking) { e.preventDefault(); scene.setWalk(false); mark(); } });
   root.addEventListener("close", () => { endTour(); scene?.stop(); });
   addEventListener("resize", panels);
+  // A scan of the owner's own is only in the drawing, so that one stays.
+  restWhenClosed(root, ui.canvas, () => { if (!scene || scan) return false; scene.dispose(); scene = pending = null; return true; });
   return Object.freeze({ open, close, show, openScan, get isOpen() { return root.open; }, get chosen() { return chosen; }, get scene() { return scene; } });
 }
