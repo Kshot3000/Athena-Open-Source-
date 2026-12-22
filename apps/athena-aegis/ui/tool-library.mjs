@@ -76,6 +76,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-studio"
   },
   {
+    "name": "Meeting notes",
+    "description": "Write down what is said, with decisions and things to do",
+    "target": "nav-meeting"
+  },
+  {
     "name": "Lessons",
     "description": "Learn a subject one step at a time, with questions that come back so it stays",
     "target": "nav-lessons"
@@ -130,6 +135,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Solar system",
     "description": "Fly to the planets and moons where they are right now",
     "target": "nav-solar"
+  },
+  {
+    "name": "In your room",
+    "description": "See Athena standing on your floor or table through the camera",
+    "target": "nav-room"
   },
   {
     "name": "Physics playground",
