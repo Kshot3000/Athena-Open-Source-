@@ -191,6 +191,14 @@ does not ship as default, whatever its launch blog says.
 - The choice persists in `<app config>/pc-model.json`. The registry default stays `qwen3.5-4b`; this is an owner choice, not a promotion, and the larger models' scores stay null and unclaimed.
 - Every model runs in the same 4096-token window (the renderer's history budget is pinned to it).
 
+## Quick replies (QUICK-REPLY-1, 2026-12-22)
+
+- Greetings, thanks and simple settled facts are answered by the bundled **Qwen3.5-4B** with thinking off, no tools and a short prompt. Plain rules in `ui/quick-lane.mjs` decide; anything unclear goes to the owner's chosen brain, and so does a quick reply that fails or runs past 200 tokens.
+- With a larger brain chosen on Windows, a second 4B server runs beside it, only on a PC with about 32 GB of memory or more and 8 GB free. Otherwise the chosen brain gives quick replies itself, without thinking.
+- Measured with the pinned files on a 4-core CPU, no GPU (llama.cpp b12521): "What is the capital of Peru?" began after 23.4 s with the default hidden thinking, and after 0.6 s as a quick reply once warmed up.
+- The 0.8B and 2B were tried on 30 everyday questions and are not used: the 0.8B gave Michelangelo for the Mona Lisa and called a smile a synonym for happiness, the 2B gave Byron for Frankenstein. The 4B then got 26 of 26 simple facts right. Small hand-read checks, not an eval battery.
+- Not yet run: the second server beside a real 27B or 35B-A3B, and Windows itself. Android has no quick lane.
+
 ## The shipped registry (as of MODELS-1, 2026-11-17; updated 2026-11-18)
 
 - **qwen3.8-27b** — Qwen 3.8 27B (Q4_K_M), tier `local`,
