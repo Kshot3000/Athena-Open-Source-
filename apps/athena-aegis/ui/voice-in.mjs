@@ -4,10 +4,11 @@
 // recogniser produced, this module decides the ONE voice-in plan
 // both platforms follow. The rules pinned here, from the board:
 //
-// - The microphone is OWNER-STARTED, never always-listening.
-//   There is no plan in which capture runs before the owner's
-//   start, and a request for always-listening capture is refused
-//   in the plan itself — not merely left unimplemented.
+// - A conversation is OWNER-STARTED, never always-listening: by
+//   the Talk button, or by the owner saying her name after
+//   switching on her wake word (hands-free.mjs, off by default,
+//   Kyle 2026-12-22). A request for always-listening capture is
+//   refused in the plan itself — not merely left unimplemented.
 // - A transcript is not input until it is FINAL and has passed
 //   the Aegis input screen (ui/aegis-screen.mjs — the caller runs
 //   screenInput and passes the findings; this module never sees

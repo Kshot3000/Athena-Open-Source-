@@ -96,6 +96,18 @@ async function constellation(label, options, phone) {
     assert.equal(await page.locator("dialog[open]").count(), 0);
     assert.equal(await page.isVisible("#olympus"), true);
   }
+  // A view is flown into through its orb and back out again, and nothing is left behind.
+  // A PC that cannot keep up opens it at once instead, and says so on the page.
+  const flights = () => page.evaluate(() => ["#solar", "#oly-stage"].map(id => document.querySelector(id).getAnimations().length > 0 || document.querySelector("#olympus").dataset.strained === "true"));
+  await page.click("#mobile-menu");
+  await page.click("#nav-solar");
+  assert.deepEqual(await flights(), [true, true], "opening a view is a flight");
+  await page.waitForFunction(() => !document.querySelector(".flying"));
+  await page.click("#solar [data-solar=close]");
+  assert.deepEqual(await flights(), [true, true], "so is coming back");
+  await page.waitForFunction(() => !document.querySelector(".flying,.leaving"));
+  assert.deepEqual(await page.evaluate(() => [document.querySelector("#solar").getAnimations().length, getComputedStyle(document.querySelector("#oly-stage")).transform]), [0, "none"]);
+  assert.equal(await page.isVisible("#solar"), false);
   // Asking for a view opens it, and closing it returns here.
   for (const [words, dialog, close] of [["What's going on in the world?", "#world", "[data-w=close]"], ["last 30 days of solar power", "#pulse", "[data-pulse=close]"],
     ["What's in the sky tonight?", "#sky", "[data-sky=close]"], ["bitcoin price", "#now", "[data-now=close]"]]) {
@@ -307,10 +319,12 @@ async function coreStates(label, options, phone) {
   console.log(`${label}: heard ${seconds.toFixed(1)} s as "${words}"`);
   assert.equal(await page.evaluate(() => [...document.querySelectorAll("#messages .message-user .message-content")].at(-1).textContent.trim()), words);
   assert.equal(await page.evaluate(() => rig.openMics()), 0, "the microphone is closed while she thinks");
+  // The test microphone repeats its sound. From here it is only noise.
+  await page.evaluate(() => { rig.words = ""; });
   await page.evaluate(() => rig.release("reply"));
   await page.evaluate(() => rig.release("finish"));
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "speaking");
-  assert.equal(await page.evaluate(() => rig.openMics()), 0, "and while she speaks");
+  await page.waitForFunction(() => rig.openMics() === 1); // so the owner can cut in
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "listening", null, { timeout: 20000 });
   await page.click("#voice-in");
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "standby");

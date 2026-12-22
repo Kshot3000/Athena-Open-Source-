@@ -16,9 +16,19 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-jobs"
   },
   {
+    "name": "Websites",
+    "description": "Compare prices, fill in forms and book, stopping for your yes before anything is sent",
+    "target": "nav-sites"
+  },
+  {
     "name": "World",
     "description": "See live events on the globe and hear a briefing",
     "target": "nav-world"
+  },
+  {
+    "name": "Accessibility",
+    "description": "Bigger text, captions for her voice, high contrast and keyboard shortcuts",
+    "target": "nav-access"
   },
   {
     "name": "Privacy",
@@ -105,6 +115,21 @@ export const READY_TOOLS = Object.freeze([
     "name": "Solar system",
     "description": "Fly to the planets and moons where they are right now",
     "target": "nav-solar"
+  },
+  {
+    "name": "Living water",
+    "description": "Stir liquid light, or slow down and breathe with Athena",
+    "target": "nav-water"
+  },
+  {
+    "name": "Human body",
+    "description": "See bones, muscles and organs, and tap any piece for its name",
+    "target": "nav-body"
+  },
+  {
+    "name": "Real places",
+    "description": "Walk round places captured in 3D, or open your own scan",
+    "target": "nav-places"
   },
   {
     "name": "Document excerpts",

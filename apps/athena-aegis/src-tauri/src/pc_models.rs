@@ -95,15 +95,9 @@ pub fn save_choice(config_dir: &Path, choice: &Choice) -> Result<(), String> {
     std::fs::write(choice_path(config_dir), raw).map_err(|_| "Could not save the model choice".to_string())
 }
 
-/// Apply a loaded choice to the process-wide active model. Until the owner
-/// chooses, a package that carries Glimmer wakes on it: that is the package
-/// they picked. Every other installation wakes on the bundled 4B.
-pub fn restore(choice: &Choice, carries_glimmer: bool) {
-    set_active(first_model(choice, carries_glimmer));
-}
-
-fn first_model(choice: &Choice, carries_glimmer: bool) -> usize {
-    find(&choice.active).or_else(|| find(GLIMMER_ID).filter(|_| carries_glimmer)).unwrap_or(0)
+/// Apply a loaded choice to the process-wide active model.
+pub fn restore(choice: &Choice) {
+    set_active(find(&choice.active).unwrap_or(0));
 }
 
 /// A GGUF file starts with the ASCII magic "GGUF". Cheap, and enough to
@@ -120,13 +114,12 @@ pub fn check_gguf(path: &Path) -> Result<(), String> {
 }
 
 /// Where an owner-file model is loaded from: the owner's picked file
-/// first, then the copy inside a complete package, then `<models_dir>/<file_name>`, then a finished download,
+/// first, then `<models_dir>/<file_name>`, then a finished download,
 /// then a copy another app on this PC downloaded (packs.rs). None when none of them exists.
 pub fn owner_file(model: &PcModel, choice: &Choice, models_dir: &Path) -> Option<PathBuf> {
     if model.bundled { return None; }
     let picked = choice.files.get(model.id).map(PathBuf::from).filter(|p| p.is_file());
-    picked.or_else(|| super::packs::in_package(model.id))
-        .or_else(|| Some(models_dir.join(model.file_name)).filter(|p| p.is_file()))
+    picked.or_else(|| Some(models_dir.join(model.file_name)).filter(|p| p.is_file()))
         .or_else(|| super::packs::model_in(models_dir, model.id))
         .or_else(|| super::packs::from_other_app(model.id))
 }
@@ -220,14 +213,6 @@ mod tests {
         assert!(!loaded.files.contains_key("qwen3.5-4b"));
         std::fs::write(choice_path(dir.path()), "not json").unwrap();
         assert_eq!(load_choice(dir.path()), Choice::default());
-    }
-
-    #[test]
-    fn the_glimmer_package_wakes_on_glimmer_until_the_owner_chooses() {
-        let chosen = |id: &str| Choice { active: id.into(), files: BTreeMap::new() };
-        assert_eq!(first_model(&chosen(""), false), 0);
-        assert_eq!(PC_MODELS[first_model(&chosen(""), true)].id, GLIMMER_ID);
-        assert_eq!(first_model(&chosen("qwen3.5-4b"), true), 0);
     }
 
     #[test]

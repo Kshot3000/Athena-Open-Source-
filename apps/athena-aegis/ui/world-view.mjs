@@ -702,6 +702,11 @@ export function createWorld(dialog, deps) {
   $("speed").addEventListener("change", event => { speed = Number(event.target.value) || 1; });
   $("now").addEventListener("click", () => setTime(null));
   $("close").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("keydown", event => {
+    const way = { ArrowLeft: [-1, 0, 0], ArrowRight: [1, 0, 0], ArrowUp: [0, 1, 0], ArrowDown: [0, -1, 0], "+": [0, 0, 1], "=": [0, 0, 1], "-": [0, 0, -1] }[event.key];
+    if (!way || !globe || event.ctrlKey || event.metaKey || event.altKey || /^(?:INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+    event.preventDefault(); stopBriefing(); globe.nudge(...way);
+  });
   for (const name of ["layers", "events"]) $(`${name}-tab`).addEventListener("click", () => { dialog.dataset.panel = dialog.dataset.panel === name ? "" : name; renderTabs(); });
   const renderTabs = () => { for (const name of ["layers", "events"]) $(`${name}-tab`).setAttribute("aria-expanded", String(dialog.dataset.panel === name)); };
   dialog.addEventListener("close", () => { placing++; if (riding) choose(null); stopBriefing(); deps.voice.stop(); playing = 0; globe?.stop(); for (const layer of layers.values()) clearTimeout(layer.timer); $("consent").hidden = true; asked = null; });
@@ -727,6 +732,8 @@ export function createWorld(dialog, deps) {
     show: async text => { await open(); if (dialog.open) await command(text); },
     /** Words the owner spoke while World is open; already screened. */
     hear: text => void command(text),
+    /** The owner started talking over her. */
+    hush: () => stopBriefing(),
     get isOpen() { return dialog.open; },
     get talking() { return !!brief; },
     close: () => dialog.close(),
