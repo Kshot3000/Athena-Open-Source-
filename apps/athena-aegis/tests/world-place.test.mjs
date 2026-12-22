@@ -1,0 +1,115 @@
+// ATHENA-WORLD-2: clicking the globe. Feed text here is made up for the test.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { ahead, coordinates, countryAt, countryShapes, distanceKm, eventsIn, eventsNear, localTime, nearestCountry, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, quakeScript, quakesNear, townOf, whereIs } from "../ui/world-place.mjs";
+import { firstSentences } from "../ui/world-brief.mjs";
+import { spokenCountry } from "../ui/world-places.mjs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const shapes = countryShapes(JSON.parse(read("../ui/vendor/world-atlas/countries-50m.json")));
+const now = Date.UTC(2026, 5, 10, 12), H = 3_600_000;
+
+test("a click finds its country, across 180 degrees, inside holes and at the pole", () => {
+  for (const [name, lat, lon] of [["Japan", 35.7, 139.7], ["United States of America", 40.7, -74.1], ["Brazil", -15.8, -47.9], ["Russia", 55.7, 37.6], ["Russia", 66.5, -173],
+    ["Lesotho", -29.6, 28.2], ["South Africa", -29, 24], ["Antarctica", -85, 10], ["Antarctica", -80, -120], ["New Zealand", -43.5, 171.5], ["Fiji", -17.8, 178]])
+    assert.equal(countryAt(shapes, lat, lon), name, `${lat},${lon}`);
+  for (const [lat, lon] of [[0, -30], [-20, -130], [45, 180], [-60, 100]]) assert.equal(countryAt(shapes, lat, lon), null, `${lat},${lon}`);
+  assert.equal(whereIs(shapes, { lat: 21.3, lon: -157.9 }).country, "United States of America", "Honolulu is on the simplified coast");
+  assert.equal(whereIs(shapes, { lat: 33, lon: 142 }).country, null);
+  assert.equal(nearestCountry(shapes, 33, 142).country, "Japan");
+  assert.ok(Math.abs(distanceKm({ lat: 51.5, lon: -0.1 }, { lat: 48.9, lon: 2.35 }) - 340) < 15);
+});
+
+const weather = parseWeather(JSON.stringify({ utc_offset_seconds: 32400, current: { temperature_2m: 7.6, relative_humidity_2m: 50, wind_speed_10m: 12.4, weather_code: 0 } }));
+const wiki = list => JSON.stringify({ query: { pages: list } });
+const nearby = parseNearby(wiki([
+  { title: "Test Station", description: "Railway station in Testville", extract: "Test Station is a station.", coordinates: [{ dist: 300 }] },
+  { title: "Testville, Mock Prefecture", description: "City in Japan", extract: "Testville is a <b>city</b>.", coordinates: [{ dist: 1200 }] },
+  { title: "Far", description: "Town", extract: "Far.", coordinates: [{ dist: 9000 }] }, { title: "Gone", missing: true }, { title: "No place" }]));
+
+test("weather, local time and nearby places are read from their sources", () => {
+  assert.deepEqual([weather.sky, weather.offset], ["clear", 32400]);
+  assert.equal(localTime(32400, now), "Wednesday 9:00 PM".replace(" 9", localTime(32400, now).slice(9, 11)));
+  assert.deepEqual(nearby.map(p => p.title), ["Test Station", "Testville, Mock Prefecture", "Far"]);
+  assert.equal(nearby[1].summary, "Testville is a city .");
+  assert.equal(nearby[1].url, "https://en.wikipedia.org/wiki/Testville%2C_Mock_Prefecture");
+  assert.equal(townOf(nearby).title, "Testville, Mock Prefecture", "a station is not a town");
+  assert.deepEqual(parseNearby(JSON.stringify({ batchcomplete: true })), [], "the open sea has no articles");
+  for (const [parse, name] of [[parseWeather, /Open-Meteo/], [parseNearby, /Wikipedia/], [parseAbout, /Wikipedia/]]) assert.throws(() => parse("busy"), name);
+  assert.throws(() => parseNearby(JSON.stringify({ error: { code: "ratelimited" } })), /Wikipedia/);
+});
+
+test("place search and articles reject what does not help", () => {
+  assert.deepEqual(parseFind(JSON.stringify({ results: [{ name: "Tokyo", admin1: "Tokyo", latitude: 35.7, longitude: 139.7, population: 9 }] })), { title: "Tokyo", region: "", lat: 35.7, lon: 139.7, population: 9, facts: ["Tokyo"] });
+  assert.equal(parseFind("{}"), null);
+  assert.equal(parseFind(JSON.stringify({ results: [{ name: "x", latitude: 900, longitude: 0 }] })), null);
+  assert.equal(parseAbout(wiki([{ title: "Mercury", extract: "Mercury may refer to: a planet" }])), null);
+  assert.equal(parseAbout(wiki([{ title: "Nope", missing: true }])), null);
+  assert.equal(parseAbout(wiki([{ title: "Japan", extract: "Japan is an island country." }])).url, "https://en.wikipedia.org/wiki/Japan");
+});
+
+test("she says only what arrived, and names what did not", () => {
+  const quake = (id, lat, hours) => ({ id, layer: "quakes", mag: 5.1, title: "Magnitude 5.1", lat, lon: 139.7, time: now - hours * H });
+  const point = { lat: 35.7, lon: 139.7 };
+  const events = eventsNear([quake("far", 60, 1), quake("near", 36.7, 5), quake("old", 35.8, 24 * 90), { id: "n", layer: "news", lat: 35.7, lon: 139.7, time: now }], point, now);
+  assert.deepEqual(events.map(e => e.entity.id), ["near"]);
+  const news = newsFrom([{ layer: "news", country: "Japan", time: now - H, title: "A test headline", source: "BBC News" }, { layer: "news", country: "Chad", time: now }], "Japan");
+  const title = placeTitle({ town: "Testville", country: "Japan" });
+  assert.equal(title, "Testville, Japan");
+  const words = placeScript({ title, country: "Japan", weather, about: { summary: "Testville is a city." }, events, news, missing: ["adsb.lol"] }, now);
+  assert.match(words, /^This is Testville, Japan\. It's Wednesday, 9:00\sPM there, 8 degrees Celsius or 46 Fahrenheit, with clear skies\. Testville is a city\./);
+  assert.match(words, /a magnitude 5\.1 earthquake, 111 kilometres away, 5 hours ago\. In the news, from BBC News, an hour ago: A test headline\. I could not reach adsb\.lol\.$/);
+  assert.equal(placeScript({ title: "Open water", sea: { country: "Japan", km: 640 } }, now), "This is open water, about 640 kilometres from Japan.");
+  assert.equal(placeScript({ title: placeTitle({ country: "United States of America" }), country: "United States of America" }, now), "This is the United States.");
+  assert.deepEqual(placeFacts({ point: { lat: -20, lon: -130 }, country: null, sea: { country: "Chile", km: 3000 }, weather: null, aircraft: 0 }, now), ["20.00° S, 130.00° W", "Nearest land: Chile, about 3,000 km", "0 aircraft within 460 km"]);
+  assert.equal(coordinates({ lat: 1, lon: 2 }), "1.00° N, 2.00° E");
+});
+
+test("a long summary ends at a sentence", () => {
+  const text = `${"One full sentence that is long enough to keep here. "}${"word ".repeat(80)}`;
+  assert.equal(firstSentences(text, 240), "One full sentence that is long enough to keep here.");
+  assert.match(firstSentences("word ".repeat(80), 60), /word…$/);
+  assert.equal(firstSentences("Short.", 60), "Short.");
+});
+
+test("every place source is named to the owner before it is asked", () => {
+  const native = read("../src-tauri/src/world_feeds.rs"), view = read("../ui/world-view.mjs");
+  const body = native.slice(native.indexOf("const WIKIPEDIA"), native.indexOf("pub fn plan("));
+  const hosts = [...body.matchAll(/https:\/\/([^/"]+)/g)].map(m => m[1]);
+  assert.equal(hosts.length, 3);
+  for (const host of hosts) assert.ok(view.includes(`"${host}"`), host);
+  assert.match(view, /if \(!consented\(\)\) \{ await consent\(\(\) => place\(point, known\)\); return; \}/);
+});
+
+test("the map's shortened names are said in full", () => {
+  for (const [short, long] of [["Pitcairn Is.", "the Pitcairn Islands"], ["Turks and Caicos Is.", "Turks and Caicos Islands"], ["N. Mariana Is.", "the Northern Mariana Islands"], ["Fr. Polynesia", "French Polynesia"], ["St. Kitts and Nevis", "Saint Kitts and Nevis"], ["Japan", "Japan"]]) assert.equal(spokenCountry(short), long);
+  const topology = JSON.parse(readFileSync(new URL("../ui/vendor/world-atlas/countries-50m.json", import.meta.url)));
+  for (const { properties } of topology.objects.countries.geometries) assert.doesNotMatch(spokenCountry(properties.name).replace("U.S.", ""), /\./, properties.name);
+});
+
+test("a whole country lists what happened inside it, heaviest first", () => {
+  const event = (id, layer, lat, lon, weight, days) => ({ id, layer, lat, lon, weight, title: "Flood", mag: null, time: now - days * 24 * H });
+  const found = eventsIn([event("small", "quakes", 41.9, 12.6, 1, 1), event("big", "disasters", 44.5, 11.3, 9, 6), event("abroad", "quakes", 48.8, 2.3, 9, 1), event("old", "quakes", 41.9, 12.6, 9, 8)], shapes, "Italy", now);
+  assert.deepEqual(found.map(e => [e.entity.id, e.km]), [["big", null], ["small", null]]);
+  assert.doesNotMatch(placeScript({ title: "Italy", country: "Italy", events: found }, now), /kilometres/);
+});
+
+test("a moving aircraft is carried forward along its heading, two minutes at most", () => {
+  const plane = { lat: 0, lon: 179.9, heading: 90, speed: 250, time: now };
+  const minute = ahead(plane, now + 60_000);
+  assert.ok(Math.abs(distanceKm(plane, minute) - 15) < 0.1);
+  assert.ok(minute.lon < -179.9, "it crosses 180 degrees");
+  assert.deepEqual(ahead(plane, now + 3_600_000), ahead(plane, now + 120_000));
+  assert.deepEqual(ahead({ ...plane, heading: null }, now + 60_000), { lat: 0, lon: 179.9 });
+});
+
+test("earthquakes near a place are counted from the feed, strongest first", () => {
+  const quake = (id, mag, lat, lon, hours) => ({ id, layer: "quakes", mag, place: "10 km S of Testville", lat, lon, time: now - hours * H });
+  const all = [quake("weak", 4.5, 36, 140, 5), quake("strong", 5.5, 35, 139, 20), quake("older", 6, 35, 139, 40), quake("far", 7, 10, 10, 2)], point = { lat: 35.7, lon: 139.7 };
+  const today = quakesNear(all, { point, shapes, whole: null }, 24, now);
+  assert.deepEqual(today.map(q => q.entity.id), ["strong", "weak"]);
+  assert.equal(quakeScript({ title: "Tokyo", whole: null, hours: 24, found: today }, now), "USGS lists 2 earthquakes within 500 kilometres of Tokyo in the last 24 hours. The strongest was magnitude 5.5, 20 hours ago, 10 kilometres south of Testville.");
+  assert.deepEqual(quakesNear(all, { point, shapes, whole: "Japan" }, 168, now).map(q => q.entity.id), ["older", "strong", "weak"]);
+  assert.match(quakeScript({ title: "Tokyo", whole: null, hours: 24, found: [] }, now), /^USGS lists no earthquakes/);
+});

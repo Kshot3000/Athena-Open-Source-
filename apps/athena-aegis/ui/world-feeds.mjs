@@ -17,6 +17,7 @@ export const LAYERS = Object.freeze([
   { id: "events", label: "Fires, storms, volcanoes", feeds: ["events"], color: "#ff6b4a", hosts: "eonet.gsfc.nasa.gov", note: "Open natural events tracked by NASA EONET.", refresh: 1800, core: true },
   { id: "stations", label: "Space stations", feeds: ["stations"], color: "#c5a66b", hosts: "celestrak.org", note: "Positions computed from CelesTrak orbits.", refresh: 21600, core: true },
   { id: "aurora", label: "Aurora forecast", feeds: ["aurora"], color: "#4ade9b", hosts: "services.swpc.noaa.gov", note: "NOAA forecast for the next 30 to 90 minutes.", refresh: 600, core: true },
+  { id: "imagery", label: "Satellite close-ups", feeds: [], color: "#8fc7a0", hosts: "tiles.maps.eox.at", note: "Zoom in to see the ground. Pictures from 2016 and 2017, not live.", refresh: 0, core: true },
   { id: "starlink", label: "Starlink shell", feeds: ["starlink"], color: "#62e5ff", hosts: "celestrak.org", note: "Every Starlink satellite, computed from CelesTrak orbits.", refresh: 21600 },
   { id: "military", label: "Military aircraft", feeds: ["military"], color: "#9fb8ff", hosts: "api.adsb.lol", note: "Aircraft broadcasting their position now. Data: adsb.lol, ODbL.", refresh: 60 },
   { id: "aircraft", label: "Aircraft in view", feeds: ["aircraft"], color: "#8fd3ff", hosts: "api.adsb.lol", note: "Within 250 nautical miles of the centre of your view, sent rounded to a whole degree. Data: adsb.lol, ODbL.", refresh: 30 },
@@ -188,7 +189,7 @@ export function parseAircraft(text, layer) {
     const flight = clean(a.flight, 12), type = clean(a.t, 8), feet = a.alt_baro === "ground" ? 0 : number(a.alt_baro) ?? number(a.alt_geom), knots = number(a.gs);
     return [{
       id: `${layer}:${hex}`, layer, title: [flight || hex.toUpperCase(), type].filter(Boolean).join(", "), lat, lon, alt: (feet ?? 0) * 0.3048,
-      heading: number(a.track), time: now === null ? null : now - age * 1000, weight: 0.3, accuracy: accuracyOf(a),
+      heading: number(a.track), speed: knots === null ? null : knots * 0.514444, time: now === null ? null : now - age * 1000, weight: 0.3, accuracy: accuracyOf(a),
       facts: [feet === 0 ? "On the ground" : feet === null ? "Altitude not reported" : `${feet.toLocaleString("en-US")} ft`, ...(knots !== null ? [`${Math.round(knots)} knots`] : [])],
       source: "adsb.lol", url: "",
     }];

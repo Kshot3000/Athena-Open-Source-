@@ -43,6 +43,12 @@ import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
 import { createNow } from "./now-view.mjs";
+import { parseMoleculeRequest } from "./molecule-source.mjs";
+import { createMolecules } from "./molecule-view.mjs";
+import { parseMusicRequest } from "./music-source.mjs";
+import { createMusic } from "./music-view.mjs";
+import { parseGraphRequest } from "./graph-source.mjs";
+import { createGraphs } from "./graph-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 
@@ -1754,13 +1760,13 @@ function startTaughtTask(task){
 function handleWorldRequest(request,content,t,draft=""){
   state.aegisBlock=0;stopSpeech();
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
-  const message={role:"assistant",content:request.action==="open"?"World view is open.":"I'm opening World view to check the live sources.",mode:"athena",ts:new Date(),source:"world"};
+  const message={role:"assistant",content:request.action==="open"?"World view is open.":request.action==="command"?"I'm showing you in World view.":"I'm opening World view to check the live sources.",mode:"athena",ts:new Date(),source:"world"};
   t.messages.push(message);
-  worldReply=request.action==="open"?null:{thread:t,message};
+  worldReply=request.action!=="brief"?null:{thread:t,message};
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=draft;t.draft=draft;
   persistConversations();renderAll();scrollToLatest();
-  void (request.action==="open"?world.open():world.brief(request.country));
+  void (request.action==="open"?world.open():request.action==="command"?world.show(request.text):world.brief(request.country));
 }
 // Her first unprompted act: when a reminder comes due she speaks up in
 // the open conversation. Only while the app is open; one that fell due
@@ -1902,6 +1908,60 @@ function handleNowRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   return true;
+}
+// MOLECULE-1: "show me caffeine" opens it in 3D and she points out its
+// parts. The shapes ship with the app, so there is no network and no model.
+const molecules=createMolecules($("molecules"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  draft:draftFromView,
+});
+$("nav-molecules").addEventListener("click",()=>{closeMenu();molecules.open();});
+function handleMoleculeRequest(request,content,t,options={}){
+  const now=new Date(),reply=molecules.open(request,{tell:true});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"molecule"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+// MUSIC-VIEW-1: the owner's songs, or a lyre piece made here, drawn by
+// their real sound. The microphone is never used for this.
+const music=createMusic($("music"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  voiceLevel:voiceInView,
+});
+$("nav-music").addEventListener("click",()=>{closeMenu();stopMic();music.open();});
+function handleMusicRequest(request,content,t,options={}){
+  stopMic();
+  const now=new Date(),reply=music.open(request);
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"music"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+// GRAPH-1: "plot sin(x)" draws it and she says what is true of it. The
+// numbers are worked out here, so there is no model and no network.
+const graphs=createGraphs($("graphs"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  draft:draftFromView,
+});
+$("nav-graphs").addEventListener("click",()=>{closeMenu();graphs.open();});
+function handleGraphRequest(request,content,t,options={}){
+  const now=new Date(),reply=graphs.open(request,{tell:true});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"graph"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
 }
 // DIAGRAM-1: a finished diagram in any answer is drawn where it stands.
 createDiagrams({
@@ -2051,6 +2111,12 @@ async function sendMessage(options={}){
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
   const nowRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(content):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
+  const moleculeRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(content):null;
+  if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
+  const musicRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(content):null;
+  if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
+  const graphRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
+  if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
   if(state.model.state!=="ready"){
     if(modelLoading()&&!Object.keys(options).length){
       state.pendingSend={thread:current(),draft};

@@ -17,8 +17,9 @@ it works before one is loaded.
 - **Everything at once:** "catch me up", or **Right now** in the menu,
   the tool library or the Constellation.
 
-Weather needs a place. The app never asks the device for a location: it
-uses the place that was typed, and remembers it on the device.
+Weather needs a place. The app never asks the device for a location. It
+starts from the city in the time zone, says it guessed, and remembers a
+city once one is set.
 Asking for the National Weather Service by name still uses the older
 weather tool.
 

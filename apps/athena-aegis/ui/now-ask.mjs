@@ -137,6 +137,7 @@ export function parseNowRequest(text) {
   const ask = tidy(text);
   if (!ask || ask.length > 140) return null;
   if (/^\/now$/i.test(ask) || /^(?:hey |ok )?(?:athena[, ]+)?(?:open|show(?: me)?|pull up|bring up) (?:the )?right now(?: view)?$/i.test(ask)) return { kind: "topic", topic: "all" };
+  if (/^(?:hey |ok )?(?:athena[, ]+)?(?:please )?(?:catch me up|brief me|(?:give|show) me (?:my|the|a|today's) (?:daily |morning |evening )?briefing|(?:my |today's )?(?:daily|morning|evening) briefing)(?: on (?:today|the day|everything))?(?: please)?$/i.test(ask)) return { kind: "topic", topic: "all" };
   const slash = /^\/now (.+)$/i.exec(ask);
   if (slash) return parseNowQuery(slash[1]);
 
