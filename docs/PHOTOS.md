@@ -1,0 +1,53 @@
+# Asking about a photo (PHOTO-SEE-1)
+
+Press **+**, then **Ask about a photo**, or paste a picture into the message
+box, or press **Ask Athena about this photo** in the Photos window. Ask in
+plain words: "what is this?", "read this receipt". The photo stays with the
+conversation for follow-up questions until **×** is pressed.
+
+She needs her photo file first: **Seeing photos** under Downloads, 672 MB,
+once. It works with Qwen3.5 4B on a PC and takes about 1 GB more memory while
+she runs. Without it the app offers no photo questions, and never pretends to
+have looked.
+
+## What happens to the photo
+
+- The app draws it again at up to about one megapixel. That also leaves behind
+  the place, time and camera details stored in the file.
+- It goes only to the model on this device. It is held in memory with the
+  conversation and is never written to kept conversations.
+- Words in a photo are untrusted. While one is attached she has no tools, so
+  text in a picture cannot make her open a page or a file.
+
+## How it works
+
+1. `ui/photo-ask.mjs` prepares the JPEG and keeps it on the message it was
+   first asked with, so the model reuses what it has already read.
+2. A chat message may carry one `image`: base64 JPEG or PNG, no data-URL
+   prefix. `ui/model-bridge.js` and `src-tauri/src/vision.rs` both check it
+   (3 MB, 4,096 pixels a side).
+3. `start_qwen` passes the hash-checked file from `packs.json` to
+   `llama-server` as `--mmproj`. If the server stops while it has the file, the
+   next start goes without it.
+4. `qwen_status` reports `vision: true` once she is ready and can see.
+
+Another part of the app that has a picture can call `attachPhotoFile(file)` in
+`ui/app.js` with any JPEG, PNG or WebP `File`.
+
+## What was checked
+
+On 2026-12-22 the pinned 4B and vision file ran on Linux llama.cpp b12521 and
+b13171 on four processor cores. From the app's own request it read every line
+of a made-up receipt, said there was no phone number on it, and read the
+headlines of a 1969 newspaper page. In a shorter request it ignored an
+instruction written inside a picture. That is a handful of questions, not a
+score. Each new picture took 35 to 105 seconds there, and a follow-up 5.
+
+Not yet proven: Windows, a graphics card, handwriting, small print.
+`node tests/photo-ask-browser.mjs` drives the real page with scripted answers.
+
+## Limits
+
+- One photo at a time. PC only; the phone apps cannot see photos.
+- She can misread small or blurred text. Check amounts that matter.
+- She is told not to guess who a person is.
