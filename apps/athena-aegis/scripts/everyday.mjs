@@ -8,7 +8,7 @@ import { requests, routeOf } from "../tests/everyday/route.mjs";
 
 const [bodyFile, server, out, filter = ""] = process.argv.slice(2);
 const template = readFileSync(bodyFile, "utf8");
-const VIEWS = { night_sky: "sky", solar_system: "solar", molecule: "molecule", graph: "graph", chess: "chess", music: "music", last_30_days: "pulse" };
+const VIEWS = { night_sky: "sky", solar_system: "solar", molecule: "molecule", graph: "graph", chess: "chess", music: "music", last_30_days: "pulse", real_place: "places", human_body: "body", living_water: "water", physics: "physics", in_your_room: "room" };
 
 /** Where a tool call goes, in the words requests.txt uses. */
 export function placeOf(call) {
@@ -19,7 +19,7 @@ export function placeOf(call) {
   // The app sends a planet asked of the globe to the view that holds it.
   const elsewhere = call.name === "show_on_globe" && notOnGlobe(args.what ?? "");
   if (elsewhere) return VIEWS[elsewhere.view];
-  return { show_on_globe: "world", get_weather: "now", web_fetch: "web" }[call.name] ?? call.name;
+  return { show_on_globe: "world", get_weather: "now", web_fetch: "web", wikipedia: "wiki" }[call.name] ?? call.name;
 }
 async function ask(text) {
   const reply = await fetch(server + "/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json" },

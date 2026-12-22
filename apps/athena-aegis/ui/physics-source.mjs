@@ -45,7 +45,7 @@ export function physicsAnswer({ scene = "tower", world = "earth" } = {}) {
 const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 const PLACE = "(?:on|in|at|with) (?:the )?(?:moon|mars|earth|jupiter|deep space|outer space|space|zero gravity|no gravity)(?:'s)?(?: gravity)?";
 const world = text => /\bmoon\b/.test(text) ? "moon" : /\bmars\b/.test(text) ? "mars" : /\bjupiter\b/.test(text) ? "jupiter" : /\bspace\b|\b(?:zero|no) gravity\b/.test(text) ? "space" : "earth";
-const scene = text => /\bdomino(?:e?s)?\b/.test(text) ? "dominoes" : /\bcradle\b/.test(text) ? "cradle" : /\bpendulums?\b/.test(text) ? "wave" : /\bfall(?:ing)?\b|\brace\b|\bdrop\b/.test(text) ? "race" : "tower";
+const scene = text => /\bdomino(?:e?s)?\b/.test(text) ? "dominoes" : /\bcradle\b/.test(text) ? "cradle" : /\bpendulums?\b/.test(text) ? "wave" : /\btowers?\b|\bblocks?\b/.test(text) ? "tower" : /\bfall(?:ing)?\b|\brace\b|\bdrop\b/.test(text) ? "race" : "tower";
 /** { scene, world } or null. */
 export function parsePhysicsRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /[\n\r]/.test(raw)) return null;

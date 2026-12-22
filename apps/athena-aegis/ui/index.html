@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="./body.css">
 <link rel="stylesheet" href="./water.css">
 <link rel="stylesheet" href="./physics.css">
+<link rel="stylesheet" href="./instruments.css">
 <link rel="stylesheet" href="./wiki.css">
 <link rel="stylesheet" href="./map.css">
 <link rel="stylesheet" href="./draw.css">
@@ -218,6 +219,7 @@
       <button type="button" id="nav-body" class="sidebar-link" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span> Human body</button>
       <button type="button" id="nav-water" class="sidebar-link" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span> Living water</button>
       <button type="button" id="nav-physics" class="sidebar-link" aria-haspopup="dialog" aria-controls="physics"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-physics.svg)" aria-hidden="true"></span> Physics playground</button>
+      <button type="button" id="nav-play" class="sidebar-link" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span> Instruments</button>
       <button type="button" id="nav-room" class="sidebar-link" aria-haspopup="dialog" aria-controls="room"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-room.svg)" aria-hidden="true"></span> In your room</button>
     </nav>
   </div>
@@ -905,6 +907,22 @@
     <div class="pulse-tools" data-physics="scenes" role="group" aria-label="What to play with"></div>
     <div class="pulse-tools" data-physics="worlds" role="group" aria-label="Whose gravity"></div>
     <div class="pulse-tools"><button type="button" class="physics-act" data-physics="act"></button><button type="button" data-physics="slow" aria-pressed="false">Slow motion</button><button type="button" data-physics="reset">Set up again</button></div>
+  </footer>
+</dialog>
+
+<dialog id="instruments" class="pulse instruments" data-mode="free" aria-labelledby="instruments-title">
+  <canvas data-play="canvas" tabindex="0" role="application" aria-label="Piano"></canvas>
+  <header class="pulse-bar">
+    <h2 id="instruments-title" tabindex="-1" autofocus>Instruments</h2>
+    <button type="button" class="pulse-close" data-play="close" aria-label="Close instruments">×</button>
+  </header>
+  <p class="instruments-status" data-play="status" role="status" aria-live="polite"></p>
+  <div class="instruments-pads" data-play="pads" role="group" aria-label="Easy keys" hidden></div>
+  <footer class="pulse-foot" data-play="foot">
+    <div class="pulse-tools" data-play="tunes" hidden><select data-play="tune" aria-label="Tune"></select><button type="button" data-play="again">Start again</button></div>
+    <div class="pulse-tools" data-play="shift"><button type="button" data-play="lower" aria-label="Lower notes">◀ Lower</button><button type="button" data-play="higher" aria-label="Higher notes">Higher ▶</button><button type="button" data-play="midi">MIDI keyboard</button></div>
+    <div class="pulse-tools" data-play="modes" role="group" aria-label="How to play" tabindex="0"></div>
+    <div class="pulse-tools" data-play="kinds" role="group" aria-label="Instrument" tabindex="0"></div>
   </footer>
 </dialog>
 
