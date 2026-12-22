@@ -18,6 +18,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
+import { orbsOf } from "./light-trails.mjs";
 import { heroFrameRate } from "./pace.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
@@ -40,7 +41,7 @@ import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
-import { openView } from "./view-tool.mjs";
+import { VIEWS, openView } from "./view-tool.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { takesQuickLane, quickLaneStops, loadQuickReplies, saveQuickReplies, quickRepliesHint } from "./quick-lane.mjs";
@@ -109,7 +110,7 @@ const state = {
   model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
   loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
   progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],pcFolders:[],approval:null,agentCancelled:false,recapping:null,
-  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:"",
+  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:null,
   // APP-CHAT-EDIT-1: the owner's newest message being edited, or null.
   editing:null,
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
@@ -1652,7 +1653,7 @@ function renderMemory(){
 }
 function persistMemory(){
   if(!saveMemory(state.memory)) info("Memory changes are temporary. Previously saved notes may return when you reopen Athena.");
-  renderMemory();renderGreeting();
+  renderMemory();renderGreeting();olympus.refresh();
 }
 function persistReminders(){
   if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
@@ -1869,13 +1870,13 @@ async function runTaughtTask(task,id,steps,recordings,documents){
   for(const [index,{call,plan}] of run.plans.entries()){
     const entry=steps[index];
     entry.state="running";setActivity(entry.label);renderMessages();
-    state.activeTool=call.name;syncOlympus();
+    state.activeTool={...call,task:task.name};syncOlympus();
     const outcome=await runAgentTool(agentInvoke,plan,true,state.toolPermissions,"",task.ask);
-    state.activeTool="";
+    state.activeTool=null;
     if(!live())return null;
     const stopped=stepStopped(outcome);
     entry.state=stopped?"failed":"done";
-    entry.summary=stopped?outcome.text:outcome.summary;
+    entry.summary=stopped?outcome.text:outcome.summary;syncOlympus();
     if(stopped)return {reply:stoppedReply(task,index,outcome.text)};
     if(outcome.recording)recordings.push(outcome.recording);
     if(outcome.document)documents.push(outcome.document);
@@ -2772,11 +2773,11 @@ async function sendMessage(options={}){
           entry.state="declined";
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
-          state.activeTool=answer.tool_call.name;syncOlympus();
+          state.activeTool=decision;syncOlympus();
           outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentRun,decision,approved,state.toolPermissions,asked,content);
-          state.activeTool="";
+          state.activeTool=null;
           if(id!==state.requestSeq)return;
-          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
+          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;syncOlympus();
           if(outcome.recording)recordings.push(outcome.recording);
           if(outcome.document)documents.push(outcome.document);
           if(outcome.found)found=outcome.found.files;
@@ -2860,7 +2861,7 @@ async function sendMessage(options={}){
   }finally{
     stopProgress();
     if(state.approval)resolveApproval(false);
-    setActivity("");state.activeTool="";
+    setActivity("");state.activeTool=null;
     state.busy=false;syncHeroMotion();syncMotion();
     deliverDueReminders();
     const followLatest=nearLatest();
@@ -3092,7 +3093,10 @@ const olympus=createOlympus($("olympus"),{
     activity:presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
     approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
     voiceIn:talking()?state.voiceIn:"off",
-    step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
+    step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,
+    // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
+    working:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}),
+    worked:state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
     model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready"},loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
