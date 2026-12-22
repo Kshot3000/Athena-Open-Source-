@@ -10,6 +10,8 @@ release/private/
 *.ggml
 *.safetensors
 *.onnx
+# Built into the app: wake_word.rs does not compile without them.
+!src-tauri/voice/wake/*.onnx
 *.aab
 *.apk
 *.msi
