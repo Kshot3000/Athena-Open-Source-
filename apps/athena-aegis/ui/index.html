@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="./body.css">
 <link rel="stylesheet" href="./water.css">
 <link rel="stylesheet" href="./physics.css">
+<link rel="stylesheet" href="./room.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./meeting.css">
@@ -201,6 +202,7 @@
       <button type="button" id="nav-body" class="sidebar-link" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span> Human body</button>
       <button type="button" id="nav-water" class="sidebar-link" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span> Living water</button>
       <button type="button" id="nav-physics" class="sidebar-link" aria-haspopup="dialog" aria-controls="physics"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-physics.svg)" aria-hidden="true"></span> Physics playground</button>
+      <button type="button" id="nav-room" class="sidebar-link" aria-haspopup="dialog" aria-controls="room"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-room.svg)" aria-hidden="true"></span> In your room</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -736,6 +738,28 @@
     <div class="pulse-tools" data-water="patterns" role="group" aria-label="Way to breathe"></div>
     <div class="pulse-tools" data-water="minutes" role="group" aria-label="How long"></div>
     <div class="pulse-tools"><button type="button" class="water-start" data-water="start">Breathe with me</button><button type="button" data-water="sea" aria-pressed="false">Sea sound</button></div>
+  </footer>
+</dialog>
+
+<dialog id="room" class="pulse room" aria-labelledby="room-title" data-stage="ask">
+  <video data-room="video" muted playsinline aria-hidden="true"></video>
+  <canvas data-room="glow" aria-hidden="true"></canvas>
+  <canvas data-room="her" aria-hidden="true" hidden></canvas>
+  <header class="pulse-bar">
+    <h2 id="room-title" tabindex="-1">In your room</h2>
+    <button type="button" class="pulse-close" data-room="close" aria-label="Close and turn off the camera">×</button>
+  </header>
+  <section class="pulse-panel room-ask">
+    <h3>See Athena in your room</h3>
+    <p>Point the camera at the floor or a table and tap where she should stand. She faces you, talks with you and stays in her place while you look around.</p>
+    <p>The camera picture is used on this device and dropped at once. It is saved only when you press Take picture.</p>
+    <button type="button" class="room-go" data-room="start" autofocus>Turn on camera</button>
+    <p data-room="words" role="status"></p>
+  </section>
+  <div class="room-words"><p data-room="caption"></p><p data-room="status" role="status" aria-live="polite"></p></div>
+  <footer class="pulse-foot">
+    <div class="pulse-tools" data-room="sizes" role="group" aria-label="Her size"></div>
+    <div class="pulse-tools"><button type="button" data-room="talk" aria-pressed="false">Talk</button><button type="button" data-room="shot">Take picture</button></div>
   </footer>
 </dialog>
 

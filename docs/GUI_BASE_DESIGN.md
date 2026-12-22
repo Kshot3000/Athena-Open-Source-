@@ -18,7 +18,12 @@ owner's request to make it the most impressive screen there is):
   the living core before her. All of her is light: face, hair, crown, owl and
   gown. She looks at the tool she is using, the orb he points to or his
   pointer, she blinks, and her lips move only with the voice that is really
-  playing. Light rises from below her and rays from her crown swell with
+  playing. Her head is sculpted in full 3D (ATHENA-HOLOGRAM-2,
+  `ui/athena-head.mjs`, `release/derive_athena_head.py`, from CC0 shapes) with
+  eight expressions, hair of thousands of threads and a gold crown. Her face
+  fits what she is saying (`toneOf`), her gown moves, a veil of light hangs
+  behind her, and her hands open as she speaks or reach to the tool she is
+  using (`gestureOf`). Light rises from below her and rays from her crown swell with
   sound. No Greek-key rings. `ui/statue.mjs` gathers her stars from her own
   painting and a relief sculpted from it (`release/derive_athena_relief.py`);
   the painting itself is unchanged and stands in when WebGL 2 is missing.

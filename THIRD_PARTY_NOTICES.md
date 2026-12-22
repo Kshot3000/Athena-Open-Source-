@@ -576,6 +576,13 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Athena's sculpted head
+
+`apps/athena-aegis/ui/assets/goddess/athena-head.bin` is shaped from the base
+mesh and shape targets of MakeHuman
+(https://github.com/makehumancommunity/makehuman), whose assets are released
+under CC0 1.0 Universal. No MakeHuman program code is used.
+
 ## Bundled components
 
 Third-party tools, models, fonts, and libraries bundled with Athena
