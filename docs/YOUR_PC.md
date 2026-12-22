@@ -1,0 +1,47 @@
+# Your PC: find files, tidy folders, open apps (PC-WORK-1)
+
+Windows only. Ask in the chat, or open **Your PC** from the menu or its orb.
+
+| Say | What happens |
+| --- | --- |
+| "find the lease pdf from March" | She looks by name, folder, kind, date and the words inside text and Office files, then lists the best matches with an Open button. |
+| "tidy my downloads", "organize my desktop by month" | A card lists every move. After a yes, loose files go into subfolders. |
+| "put all the screenshots on my desktop into a Screenshots folder" | The same card, for matching files only. |
+| "undo that tidy" | A card lists what goes back, then the files return. Works after a restart too. |
+| "open Spotify", "open the second one" | A card names the app or file. After a yes, it opens. |
+
+These work without the model. The model can also ask for them, with the tools
+`find_files`, `tidy_folder` and `open_on_pc`, behind the same cards.
+
+## Rules
+
+- The first request shows a native question naming the folders. The answer lasts
+  until Athena closes. "Add one folder" picks any other folder; a whole drive is refused.
+- Every move and every open needs a yes, even when the tool permission is Allow.
+  Pressing Open beside a named file is that yes.
+- The native side makes the plan and keeps it as a single-use ticket for 15
+  minutes. The screen can only say "run that ticket", so what runs is what the card showed.
+- She never deletes and never overwrites. A taken name becomes "name (2)". A file that
+  changed after the card, or that is open, stays and is named in the answer.
+- Only loose files move. Folders, shortcuts, links, hidden and system files, unfinished
+  downloads, unknown types and credential-shaped names stay. Software projects are refused.
+- The undo record is written before the first move. It keeps the last 10 tidies on this device.
+- Apps come only from the Start menu's own list, by name, with no arguments.
+- Files that can run code (programs, scripts, shortcuts, web pages, macro documents) are not opened.
+
+## Code
+
+`src-tauri/src/pc_files.rs` (find, tidy, undo), `src-tauri/src/pc_open.rs` (apps and
+files), the `pc_*` commands in `lib.rs`, `ui/pc-work.mjs` (plain words, cards, replies),
+`prepareAgentStep` in `ui/agent-tools.mjs`.
+
+## Checks
+
+- `cargo test --lib pc_` and `node --test tests/pc-work.test.mjs`
+- `node tests/pc-work-browser.mjs <folder>` drives the real screen and the real file code
+  over a throwaway folder. The folder question, model answers and final launch are scripted.
+- The Rust tests also cross-build for `x86_64-pc-windows-gnu` and run under Wine.
+
+Not proven yet: a real Windows PC (the native question, the Start menu list, OneDrive
+folders), and how often the real model picks the right tool. Words inside PDFs are not
+searched; a PDF is found by its name, folder and date.

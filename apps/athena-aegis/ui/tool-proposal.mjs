@@ -44,6 +44,8 @@ export function callFingerprint(toolId, args = {}) {
     ? [String(toolId), describeToolCall(toolId, args)]
     : [String(toolId), `invalid-args:${JSON.stringify(args) ?? String(args)}`];
   if (toolId === "file-write") parts.push(String(args?.content ?? ""));
+  // PC-WORK-1: the ticket names the exact plan the card showed.
+  if (toolId === "file-move" || toolId === "app-open") parts.push(String(args?.ticket ?? ""));
   let hash = 5381;
   const text = parts.join("\n");
   for (let i = 0; i < text.length; i += 1) {
