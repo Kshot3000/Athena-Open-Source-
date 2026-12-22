@@ -503,13 +503,15 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity);
   screenRequest(request);
   if (tools) request.tools = true;
   if (tools && webTools) request.web_tools = true;
   if (tools && views) request.views = true;
   if (tools && openTools) request.open_tools = true;
+  // QUICK-REPLY-1: the native side re-checks the shape of a quick ask.
+  if (quick) request.quick = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
   const channel = new globalThis.__TAURI__.core.Channel();
   channel.onmessage = message => {
@@ -527,6 +529,21 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
     }
     throw error;
   }
+}
+
+// QUICK-REPLY-1: once the brain is ready, start (or stop) the small model
+// for quick replies and have both read their instructions ahead of time.
+// Returns who gives quick replies, or "off" when the app cannot say.
+export async function prepareQwen(mode, reasoning, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false } = {}) {
+  if (!nativeAvailable()) return "off";
+  const request = validateRequest(mode, [{ role: "user", content: "Hello." }], reasoning, continuity);
+  if (tools) request.tools = true;
+  if (tools && webTools) request.web_tools = true;
+  if (tools && views) request.views = true;
+  if (tools && openTools) request.open_tools = true;
+  if (quick) request.quick = true;
+  const report = await nativeCall("qwen_prepare", { request });
+  return ["same", "beside", "no_room", "unavailable"].includes(report?.quick) ? report.quick : "off";
 }
 
 // APP-AGENT-1/TOOLS-11: folders the owner shares with Athena (native

@@ -12,7 +12,7 @@ function harness(){
   const document={hidden:true,addEventListener:(_,fn)=>resume=fn};
   const noop=()=>{};
   const env={state,document,el:{prompt:{value:'hello'}},current:()=>thread,
-    syncMotion:noop,renderStatus:noop,renderModels:noop,renderComposer:noop,info:noop,
+    syncMotion:noop,prepareModel:noop,renderStatus:noop,renderModels:noop,renderComposer:noop,info:noop,
     sendComposerMessage:()=>sent++,getQwenStatus:async()=>({state:'ready'}),
     clearTimeout:noop,setTimeout:fn=>timer=fn,STARTING_POLL_MS:750,IDLE_POLL_MS:12000};
   const start=src.indexOf('document.addEventListener("visibilitychange",()=>{\n  syncMotion();');

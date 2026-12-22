@@ -141,7 +141,7 @@ class CpuRunner(unittest.TestCase):
         # Only the standard variant returns early; Lite falls through.
         self.assertIn("if let Some(private) = &hexagon_private", start)
         self.assertLess(start.index("android_bundle::prepare()"),
-                        start.index("Command::new(runtime)"))
+                        start.index("spawn_runner(&runtime"))
         # PHONE-SPEED-1: the spawn args live in runner_args (pinned
         # there and by tests/test_phone_speed.py); start uses them.
         # CONTEXT-1: the window is sized per device (context_plan.rs:

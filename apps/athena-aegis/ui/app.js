@@ -6,7 +6,7 @@ import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
 import { mountFirstRun } from "./first-run.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, checkPc, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, checkPc, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -43,6 +43,7 @@ import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } fr
 import { openView } from "./view-tool.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
+import { takesQuickLane, quickLaneStops, loadQuickReplies, saveQuickReplies, quickRepliesHint } from "./quick-lane.mjs";
 import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
 import { declinedReply, loadTasks, parseTaskCommand, planForgetTask, planTaskRun, planTeach, saveTasks, stepStopped, stoppedReply, taskListReply, taskReply, taskWindow, unknownTaskReply } from "./taught-tasks.mjs";
 import { parsePulseRequest } from "./pulse-rank.mjs";
@@ -63,6 +64,8 @@ import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
 import { parseSolarRequest } from "./solar-source.mjs";
 import { createSolarSystem } from "./solar-view.mjs";
+import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
+import { createStudio } from "./studio-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
@@ -110,6 +113,9 @@ const state = {
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
   speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,
   reasoning:loadReasoningSettings(deviceStorage(),platform==="android"?"phone":"bundled"),
+  // QUICK-REPLY-1: the owner's switch, who gives quick replies now, and
+  // the brain that has already been made ready.
+  quickReplies:loadQuickReplies(deviceStorage()),quickHelper:"off",preparedFor:"",
   toolPermissions:loadToolPermissions(),
   registry:null,
   // APP-PC-MODELS-1: which PC models are on this PC (native report).
@@ -418,6 +424,10 @@ function renderMessages(){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Right now · public sources";heading.append(tag);
     }
+    if(m.source==="studio"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Studio · on this device";heading.append(tag);
+    }
     if(m.source==="pc"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="On this PC";heading.append(tag);
@@ -690,6 +700,12 @@ function messageActions(thread,m){
     again.disabled=state.busy||state.model.state!=="ready";
     again.addEventListener("click",()=>regenerate(thread));
     bar.append(again);
+  }
+  // QUICK-REPLY-1: say which model gave a quick reply.
+  if(m.quick){
+    const tag=document.createElement("span");tag.className="reply-stats reply-quick";
+    tag.textContent="Quick reply · "+m.quick;tag.title="Answered at once, without thinking first. Regenerate asks her full brain.";
+    bar.append(tag);
   }
   // PERF-STATS-1: speed and context use, from the runtime's timings.
   if(m.stats){
@@ -2310,6 +2326,68 @@ function handleSolarRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// MAKE-1: one question to the model from a full-screen view, outside the
+// conversation. Null means it was not her turn, so the view asks again.
+let asideAsking=false;
+async function askAside(prompt,level="off"){
+  if(state.busy||state.pendingSend||state.recapping||state.model.state!=="ready")return null;
+  const id=++state.requestSeq;
+  state.busy=true;asideAsking=true;syncMotion();renderComposer();
+  try{
+    const answer=await chatWithQwenStream("athena",[{role:"user",content:prompt}],level);
+    return id===state.requestSeq?answer.content:null;
+  }finally{
+    asideAsking=false;state.busy=false;syncMotion();renderAll();
+    deliverDueReminders();
+  }
+}
+const stopAside=()=>{if(asideAsking)void cancelQwen().catch(()=>{});};
+/** Files made here leave through the system's save window. Resolves to the
+ * name it was saved under, or null when the owner closed the window. */
+async function saveMadeFile(name,bytes){
+  let binary="";
+  for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+  if(nativeAvailable())return globalThis.__TAURI__.core.invoke("save_made_file",{name,data:btoa(binary)});
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([bytes]));link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  return name;
+}
+// "Make slides about X" is planned and written in the Studio.
+const studio=createStudio($("studio"),{
+  storage:deviceStorage,ask:askAside,stopAsking:stopAside,
+  modelLoaded:()=>state.model.state==="ready"||modelLoading(),
+  screen:words=>screenInput(words).length>0,
+  // An attached document, or her last answer when the owner says "this".
+  source:brief=>{
+    const t=current(),budget=Math.min(6000,documentBudget(historyTokenBudget(state.model.context_tokens),brief));
+    if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}))};
+    const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
+    return last?{name:"your conversation",pick:()=>last.slice(0,6000)}:null;
+  },
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  copy:copyText,save:saveMadeFile,
+});
+$("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
+function handleStudioRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  if(request.brief&&studio.busy){info("She is still writing the last one in the Studio.");studio.open();return true;}
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"studio"},made=studio.open(request);
+  const name=STUDIO_KINDS[request.kind]?.name.toLowerCase();
+  message.content=made?`I'm making your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  const work=studio.work;
+  void made?.then(done=>{
+    message.content=done?`I made “${work.title}”. It is in the Studio, where you can change it and save it as a ${STUDIO_KINDS[work.kind].file} file.`
+      :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
+    message.ts=new Date();persistConversations();renderAll();
+  });
+  return true;
+}
 // HANDS-1: turn, zoom and open things with bare hands. The camera waits for
 // "Turn on camera", and a request in chat only brings that question up.
 const hands=createHands({badge:$("hands"),confirm:$("hands-confirm"),button:$("nav-hands")},{info,closeMenu:()=>closeMenu()});
@@ -2331,7 +2409,7 @@ createDiagrams({
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
 });
-function renderAll(){renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderToolPermissions();renderModels();renderShared();}
+function renderAll(){renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderQuickReplies();renderToolPermissions();renderModels();renderShared();}
 function closeMenu(restoreFocus=false){
   const wasOpen=body.classList.contains("menu-open");
   body.classList.remove("menu-open");
@@ -2390,7 +2468,7 @@ async function refreshStatus(force=false){
   try{state.model=await getQwenStatus();state.lastStatusAt=Date.now();}
   catch(error){state.model={...state.model,state:"error",description:String(error)};}
   finally{
-    state.loading=false;renderStatus();renderModels();
+    state.loading=false;renderStatus();renderModels();prepareModel();
     clearTimeout(state.poll);
     state.poll=setTimeout(()=>void refreshStatus(),state.model.state==="starting"?STARTING_POLL_MS:IDLE_POLL_MS);
     flushPendingSend();
@@ -2398,7 +2476,7 @@ async function refreshStatus(force=false){
 }
 async function startModel(){
   if(state.model.state==="ready"||state.model.state==="starting"||state.loading||state.startingModel)return;
-  state.startingModel=true;
+  state.startingModel=true;state.preparedFor="";
   clearTimeout(state.poll);
   renderStatus();
   try{state.model=await startQwen();}
@@ -2406,6 +2484,23 @@ async function startModel(){
   finally{state.startingModel=false;renderStatus();}
   if(state.model.state==="error"){state.poll=setTimeout(()=>void refreshStatus(),IDLE_POLL_MS);flushPendingSend();}
   else await refreshStatus(true);
+}
+// QUICK-REPLY-1: once per loaded brain, get the small model and both
+// sets of instructions ready, so the first answer does not wait for them.
+function prepareModel(){
+  if(state.model.state!=="ready"){state.preparedFor="";return;}
+  if(platform==="android"||!nativeAvailable()||state.busy||state.preparedFor===state.model.model)return;
+  const brain=state.preparedFor=state.model.model;
+  const {webTools,views,openTools}=toolOffers();
+  const continuity={memory:memoryPromptNotes(state.memory),moment:momentLabel(new Date())};
+  prepareQwen(state.mode,state.reasoning.level,{tools:state.shared.length>0||state.writeShared.length>0||webTools||views||openTools,webTools,views,openTools,continuity,quick:state.quickReplies})
+    .then(helper=>{if(state.preparedFor===brain){state.quickHelper=helper;renderQuickReplies();}})
+    .catch(()=>{/* she still answers; the first answer is just slower */});
+}
+function renderQuickReplies(){
+  $("quick-replies-row").hidden=platform==="android";
+  $("quick-replies").checked=state.quickReplies;
+  $("quick-replies-hint").textContent=quickRepliesHint({enabled:state.quickReplies,brain:state.model.model,helper:state.quickHelper});
 }
 async function restartForPhotos(){
   if(state.model.state!=="ready")return;
@@ -2456,6 +2551,14 @@ async function freeModel(){
 function matchOwnerTool(content){
   return /^\/(web|weather|photos|files|sessions)(?:\s+([\s\S]*))?$/i.exec(content);
 }
+// The tool families the owner's settings allow. Getting ready
+// (prepareModel) and a real turn must agree, or the head start is lost.
+function toolOffers(){
+  return {webTools:state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny",
+    // World answers its own questions on the globe, so nothing opens over it.
+    views:!worldAsking&&state.toolPermissions["show-view"]!=="deny",
+    openTools:onPc()&&state.toolPermissions["app-open"]!=="deny"};
+}
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
@@ -2478,7 +2581,8 @@ async function sendMessage(options={}){
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
-  const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseJobRequest(content):null;
+  // A report on an attached document is written from it, not from the web.
+  const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
   const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
@@ -2496,6 +2600,8 @@ async function sendMessage(options={}){
   if(handsRequest){const ct=current();if(ct){handleHandsRequest(handsRequest,content,ct,options);return;}}
   const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
+  const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(content):null;
+  if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
@@ -2576,10 +2682,7 @@ async function sendMessage(options={}){
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
     state.agentCancelled=false;state.turnError="";
-    const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny",
-      // World answers its own questions on the globe, so nothing opens over it.
-      views=!worldAsking&&state.toolPermissions["show-view"]!=="deny",
-      openTools=onPc()&&state.toolPermissions["app-open"]!=="deny";
+    const {webTools,views,openTools}=toolOffers();
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
@@ -2599,7 +2702,20 @@ async function sendMessage(options={}){
         if(answer.tool_call)throw new Error("Athena asked for a step that is not in this task, so she stopped.");
       }
     }
-    for(let step=0;!task;step++){
+    // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
+    // once. If it fails or runs long, her full brain answers as usual.
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo)||documents.length>0});
+    if(quick){
+      const {recap:_,...own}=continuity;
+      try{answer=await chatWithQwenStream(mode,[{role:"user",content}],"off",event=>onStreamEvent(t,id,event),{continuity:own,quick:true});}
+      catch(error){
+        if(state.agentCancelled||quickLaneStops(error))throw error;
+        quick=false;
+      }
+      if(id!==state.requestSeq)return;
+      if(!quick)onStreamEvent(t,id,{kind:"reset"});
+    }
+    for(let step=0;!task&&!quick;step++){
       if(state.agentCancelled)throw new Error("Generation cancelled");
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
@@ -2652,7 +2768,7 @@ async function sendMessage(options={}){
       if(shown?.late){answer={content:shown.answer};break;}
     }
     const stats=replyStats(answer.stats);
-    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),
+    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
@@ -2836,6 +2952,12 @@ $("reasoning-select").addEventListener("change",event=>{
   info(state.reasoning.level==="default"
     ?"Reasoning: model default."
     :"Reasoning: "+REASONING_LABELS[state.reasoning.level]+" — applies to your next message.");
+});
+$("quick-replies").addEventListener("change",event=>{
+  state.quickReplies=saveQuickReplies(event.target.checked,deviceStorage());
+  state.quickHelper="off";state.preparedFor="";
+  renderQuickReplies();prepareModel();
+  info(state.quickReplies?"Quick replies on.":"Quick replies off. Every message gets her full brain.");
 });
 $("nav-model").addEventListener("click",()=>{closeMenu();el.dialog.showModal();});
 $("info-button").addEventListener("click",()=>$("nav-model").click());

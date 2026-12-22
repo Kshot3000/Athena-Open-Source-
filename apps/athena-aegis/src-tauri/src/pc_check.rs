@@ -19,7 +19,7 @@ pub struct Card {
 
 #[derive(Serialize, Debug)]
 pub struct PcFacts {
-    pub memory_bytes: u64,
+    pub memory_bytes: Option<u64>,
     pub free_bytes: Option<u64>,
     /// None when the runtime could not be asked; empty when it found none.
     pub cards: Option<Vec<Card>>,
@@ -62,12 +62,10 @@ fn list_cards(runtime: &Path, limit: Duration) -> Option<Vec<Card>> {
 
 /// `runtime` is the hash-checked server, or None.
 pub fn collect(downloads: &Path, runtime: Option<&Path>) -> PcFacts {
-    let mut system = sysinfo::System::new();
-    system.refresh_memory();
     // The folder may not exist before the first download.
     let place = downloads.ancestors().find(|p| p.is_dir());
     PcFacts {
-        memory_bytes: system.total_memory(),
+        memory_bytes: crate::quick_lane::device_memory().map(|m| m.total_kib * 1024),
         free_bytes: place.and_then(|p| fs4::available_space(p).ok()),
         cards: runtime.and_then(|path| list_cards(path, Duration::from_secs(15))),
     }
@@ -92,7 +90,7 @@ mod tests {
     #[test]
     fn this_machine_answers_before_any_download_folder_exists() {
         let facts = collect(&std::env::temp_dir().join("athena-not-there/models"), Some(Path::new("/no/such/runtime")));
-        assert!(facts.memory_bytes > 256 * 1024 * 1024);
+        assert!(facts.memory_bytes.unwrap() > 256 * 1024 * 1024);
         assert!(facts.free_bytes.is_some());
         assert_eq!(facts.cards, None);
     }
