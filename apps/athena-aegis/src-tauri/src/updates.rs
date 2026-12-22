@@ -48,6 +48,7 @@ pub mod signed {
     use std::sync::Mutex;
     use tauri::{ipc::Channel, AppHandle, Manager, State};
     use tauri_plugin_updater::{Update, UpdaterExt};
+    use crate::went_online;
 
     /// Found on the feed, not downloaded.
     #[derive(Default)]
@@ -92,6 +93,9 @@ pub mod signed {
     ) -> Result<AvailableUpdate, String> {
         // Strictly configured HTTPS endpoint and Tauri's pinned public key.
         // The response cannot choose a new trust key or disable signature checks.
+        let feed = app.config().plugins.0.get("updater").and_then(|u| u["endpoints"][0].as_str())
+            .and_then(|address| reqwest::Url::parse(address).ok()).ok_or("Signed updater not configured")?;
+        went_online::leaving(&feed)?;
         let update = app.updater().map_err(|_| "Signed updater not configured")?
             .check().await.map_err(|_| "Could not check the official signed release feed")?;
         let version = update.as_ref().map(|item| item.version.clone());
@@ -107,8 +111,9 @@ pub mod signed {
     }
 
     async fn download(update: &Update, on_event: &Channel<UpdateProgress>) -> Result<Vec<u8>, String> {
+        went_online::leaving(&update.download_url)?;
         let mut started = false;
-        update.download(
+        let coming = update.download(
             |bytes, total| {
                 if !started {
                     started = true;
@@ -117,7 +122,11 @@ pub mod signed {
                 let _ = on_event.send(UpdateProgress::Progress { bytes: bytes as u64 });
             },
             || { let _ = on_event.send(UpdateProgress::Finished); },
-        ).await.map_err(|_| "The update could not be downloaded, or its signature did not match.".to_string())
+        );
+        tokio::select! {
+            done = coming => done.map_err(|_| "The update could not be downloaded, or its signature did not match.".to_string()),
+            _ = went_online::told_to_stop() => Err(went_online::OFFLINE.into()),
+        }
     }
 
     /// Bring the checked update down and hold it until Athena closes.
