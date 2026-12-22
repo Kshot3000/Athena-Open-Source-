@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { DAY, LAYERS, accuracyOf, admit, ago, atTime, clean, gpsCells, pageUrl, parseAircraft, parseAurora, parseDisasters, parseEvents,
   parseExploited, parseNews, parseOrbits, parseQuakes } from "../ui/world-feeds.mjs";
 import { countryCentres, countryIn, countryNamed, outlines } from "../ui/world-places.mjs";
-import { briefingMessage, briefingScript, parseWorldCommand, parseWorldRequest, planBriefing, spokenPlace, worldQuestion } from "../ui/world-brief.mjs";
+import { briefingMessage, briefingScript, parseGlobeAsk, parseWorldCommand, parseWorldRequest, planBriefing, spokenPlace, worldQuestion } from "../ui/world-brief.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -199,4 +199,21 @@ test("her microphone waits while she briefs, and speech steers World while it is
   assert.match(app, /if\(world\.isOpen\)\{world\.hear\(plan\.text\)/);
   assert.ok(app.indexOf("world.hear(plan.text)") > app.indexOf('if(plan.action==="block")'), "only words Aegis passed");
   assert.match(view, /brief = 0; turn\(\);/);
+});
+
+test("what Athena may ask her globe for", () => {
+  assert.deepEqual(parseGlobeAsk("Tokyo"), { action: "find", name: "Tokyo" });
+  assert.deepEqual(parseGlobeAsk("Chile"), { action: "fly", country: "Chile" });
+  assert.deepEqual(parseGlobeAsk("world news"), brief);
+  assert.deepEqual(parseGlobeAsk("what is happening in Chile"), { action: "brief", country: "Chile" });
+  assert.deepEqual(parseGlobeAsk("follow the space station"), { action: "ride", target: "iss", mode: "follow" });
+  assert.equal(parseGlobeAsk("hide the news"), null);
+  assert.equal(parseGlobeAsk("a page at https://example.com"), null);
+});
+
+test("World is handed her answer as words, not as a speech plan", () => {
+  const app = read("../ui/app.js");
+  assert.match(app, /last\?\.role === "assistant" \? speechText\(last\.content\)\.text : null/);
+  assert.match(app, /import \{[^}]*\bspeechText\b[^}]*\} from "\.\/voice\.mjs"/);
+  assert.match(app, /world\.say\(speechText\(reply\.content\)\.text\)/);
 });

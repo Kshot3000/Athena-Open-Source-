@@ -8,7 +8,7 @@
 import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
 import { countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
-import { briefingMessage, briefingScript, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
+import { briefingMessage, briefingScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
 export const CONSENT_KEY = "athena.world.sources.v2";
 const PARSE = { quakes: parseQuakes, events: parseEvents, disasters: parseDisasters, exploited: parseExploited };
@@ -27,7 +27,7 @@ export function createWorld(dialog, deps) {
   const $ = name => dialog.querySelector(`[data-w=${name}]`);
   const layers = new Map(LAYERS.map(l => [l.id, { on: false, state: "off", items: [], raw: null, note: "", at: 0, stale: [], failed: [], withheld: 0, timer: 0, run: 0 }]));
   const feeds = new Map();
-  let globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0;
+  let globe = null, starting = null, centres = new Map(), shapes = new Map(), placing = 0, steer = null, riding = null, quiet = false, at = null, playing = 0, speed = 1, chosen = null, brief = 0, muted = false, asked = null, atlas = null, lastPaint = 0;
 
   const motion = () => deps.motion();
   const consented = () => {
@@ -399,10 +399,24 @@ export function createWorld(dialog, deps) {
     dialog.dataset.briefing = "false"; $("brief").textContent = "Brief me"; $("steps").replaceChildren();
   }
   async function tell(text, run) {
-    if (run !== brief) return;
+    // While she is only looking something up, her answer does the talking.
+    if (run !== brief || quiet) return;
     // No voice, muted, or a failed synthesis: hold the words long enough to read.
     const from = performance.now(), spoken = !muted && deps.voice.available() ? await deps.voice.speak(text).catch(() => false) : false;
     if (run === brief && !spoken && !steer?.moved) await wait(Math.max(600, Math.min(16_000, 1800 + text.length * 52) - (performance.now() - from)));
+  }
+  /** Read the briefing's sources and choose its stops. */
+  async function survey(country, run = null) {
+    const wanted = ["news", "disasters", "quakes", "events"];
+    void set("stations", true); void set("aurora", true);
+    await ready();
+    await Promise.all(wanted.map(id => (layers.get(id).on && layers.get(id).state === "ready" ? null : set(id, true))));
+    if (run !== null && run !== brief) return null;
+    const all = wanted.map(id => layers.get(id)), failed = [...new Set(all.flatMap(l => l.failed))], stale = [...new Set(all.flatMap(l => l.stale))];
+    const sources = [...new Set(wanted.flatMap(id => LAYER[id].feeds.map(feed => NAMES[feed])))].filter(name => !failed.includes(name));
+    const stops = planBriefing({ entities: all.flatMap(l => l.items), country });
+    const script = briefingScript({ stops, sources, failed, stale, country });
+    return { stops, script };
   }
   async function startBriefing(country = null) {
     if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can't check the world. Change Fetch a web page to Ask or Allow and ask me again."); return; }
@@ -412,15 +426,9 @@ export function createWorld(dialog, deps) {
     turn(); dialog.dataset.briefing = "true"; $("brief").textContent = "Stop";
     if (at !== null) setTime(null);
     choose(null); caption(country ? `Checking ${spokenCountry(country)}…` : "Checking the world…");
-    const wanted = ["news", "disasters", "quakes", "events"];
-    void set("stations", true); void set("aurora", true);
-    await ready();
-    await Promise.all(wanted.map(id => (layers.get(id).on && layers.get(id).state === "ready" ? null : set(id, true))));
-    if (run !== brief) return;
-    const all = wanted.map(id => layers.get(id)), failed = [...new Set(all.flatMap(l => l.failed))], stale = [...new Set(all.flatMap(l => l.stale))];
-    const sources = [...new Set(wanted.flatMap(id => LAYER[id].feeds.map(feed => NAMES[feed])))].filter(name => !failed.includes(name));
-    const stops = planBriefing({ entities: all.flatMap(l => l.items), country });
-    const script = briefingScript({ stops, sources, failed, stale, country });
+    const found = await survey(country, run);
+    if (!found) return;
+    const { stops, script } = found;
     deps.record(briefingMessage(script, stops));
     $("steps").replaceChildren(...stops.map(() => document.createElement("i")));
     caption(script.opening);
@@ -479,7 +487,9 @@ export function createWorld(dialog, deps) {
   // ── Command line ─────────────────────────────────────────────────
   async function command(text) {
     const plan = parseWorldCommand(text);
-    if (!plan) return;
+    if (plan) return perform(plan);
+  }
+  async function perform(plan) {
     if (plan.action !== "stop" && plan.action !== "layer") stopBriefing();
     if (plan.action === "brief") return startBriefing(plan.country);
     if (plan.action === "stop") { stopBriefing(); if (riding) choose(null); caption(""); return; }
@@ -538,6 +548,44 @@ export function createWorld(dialog, deps) {
     const talk = brief = Date.now() + Math.random();
     turn(); caption(words, title); await tell(words, talk);
     if (talk === brief) { brief = 0; turn(); }
+  }
+  /** Athena's own use of the globe while she answers in the chat. It shows
+   *  what she asked for and hands her the facts, without speaking them. */
+  async function present(what) {
+    const plan = parseGlobeAsk(what);
+    if (!plan) throw new Error("The globe cannot show that.");
+    if (blocked()) throw new Error("Web access is set to Deny in tool permissions.");
+    await open();
+    if (!consented()) {
+      await consent(() => perform(plan));
+      return { text: "World is open and is asking the owner to allow its live sources. Nothing has been read yet. Tell the owner to press Allow and ask again.", summary: "World is waiting for permission", target: "" };
+    }
+    stopBriefing(); quiet = true;
+    try {
+      // A place's card lists its events, so the live layers come first.
+      const live = goLive();
+      if (["fly", "place", "find"].includes(plan.action)) await Promise.race([live, pause(8000)]);
+      if (plan.action === "brief") {
+        choose(null); caption(plan.country ? `Checking ${spokenCountry(plan.country)}…` : "Checking the world…");
+        const { stops, script } = await survey(plan.country);
+        caption("");
+        const first = stops[0]?.entity;
+        if (first && dialog.open) { choose(first.id, { fly: false }); void globe?.flyTo({ lat: first.lat, lon: first.lon, height: 6_500_000 }); }
+        return { text: [script.opening, ...stops.map(s => s.text), script.closing].filter(Boolean).join("\n"), summary: `Read ${stops.length} events from World's sources`, target: "" };
+      }
+      await perform(plan);
+      const lines = [$("caption").textContent];
+      if (chosen) lines.push(chosen.title, ...chosen.facts, $("card-source").textContent, chosen.url, ...[...$("card-more").querySelectorAll("h3,p,[data-id]")].map(el => (el.lastElementChild ? `${el.firstChild.textContent} (${el.lastElementChild.textContent})` : el.textContent)));
+      return { text: [...new Set(lines.filter(Boolean))].join("\n"), summary: chosen ? `Showed ${chosen.title}` : "Looked on the globe", target: "" };
+    } finally { quiet = false; }
+  }
+  /** Her finished answer, said beside what it is about. */
+  async function say(text) {
+    if (!dialog.open || !text) return false;
+    const talk = brief = Date.now() + Math.random();
+    turn(); caption(text, chosen?.title ?? ""); await tell(text, talk);
+    if (talk === brief) { brief = 0; turn(); }
+    return true;
   }
   function setLook(look) {
     $("look").value = look; globe?.setLook(look);
@@ -610,6 +658,7 @@ export function createWorld(dialog, deps) {
   return {
     open: async () => { await open(); if (consented()) void goLive(); },
     brief: async country => { await open(); await startBriefing(country); },
+    present, say, allowed: consented,
     show: async text => { await open(); if (dialog.open) await command(text); },
     /** Words the owner spoke while World is open; already screened. */
     hear: text => void command(text),
