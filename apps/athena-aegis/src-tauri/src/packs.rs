@@ -96,11 +96,11 @@ pub fn model_in(models_dir: &Path, model: &str) -> Option<PathBuf> {
     pack.files.iter().all(done).then(|| models_dir.join(&pack.files[0].name))
 }
 
-/// The finished vision file for this model, or None.
-#[allow(dead_code)] // For the photo view: see issue 190.
-pub fn vision_file(app: &AppHandle, model: &str) -> Option<PathBuf> {
+/// The finished vision file for this model with its pinned hash, or None.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+pub fn vision_file(app: &AppHandle, model: &str) -> Option<(PathBuf, &'static str)> {
     let pack = packs().iter().find(|p| p.kind == "vision" && p.model.as_deref() == Some(model))?;
-    main_file(app, &pack.id)
+    Some((main_file(app, &pack.id)?, pack.files[0].sha256.as_str()))
 }
 
 #[derive(Serialize)]
@@ -490,6 +490,9 @@ mod tests {
             assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
         }
         for m in &crate::pc_models::PC_MODELS { assert!(packs().iter().any(|p| p.kind == "model" && p.model.as_deref() == Some(m.id)), "{}", m.id); }
+        // A vision file comes from the same commit as the model it fits.
+        let commit = |id: &str| get(id).files[0].url.split('/').nth(6).unwrap().to_string();
+        assert_eq!(commit("vision-qwen3.5-4b"), commit("qwen3.5-4b"));
         assert!(allowed_host("us.aws.cdn.hf.co") && !allowed_host("evilhf.co") && !allowed_host("huggingface.co.example"));
     }
 

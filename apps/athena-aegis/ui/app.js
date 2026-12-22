@@ -1,10 +1,11 @@
 import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
-import { mountPhotos } from "./photo-view.mjs";
+import { mountPhotos, photoAccess } from "./photo-view.mjs";
+import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -447,6 +448,10 @@ function renderMessages(){
     if(m.role==="user") text.textContent=m.content;
     else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText}));}
     right.append(heading);
+    if(m.photo){
+      const image=document.createElement("img");image.src=m.photo.url;image.className="message-photo";image.alt="Your photo: "+m.photo.name;
+      right.append(image);
+    }
     if(m.steps?.length) right.append(renderSteps(m.steps,true));
     right.append(text);
     // JARVIS-WATCH-CHAT-1: the lines she read, on the recording's timeline.
@@ -833,11 +838,12 @@ function queuedDraftMatches(){
   return state.pendingSend && state.pendingSend.thread===current() &&
     state.pendingSend.draft===el.prompt.value && !state.editing;
 }
-// DOCS-READ-1: one document per conversation. It is held in memory with the
-// conversation and is never written to the kept ones.
+// DOCS-READ-1 and PHOTO-SEE-1: one document or photo per conversation. It is
+// held in memory with the conversation and is never written to the kept ones.
 function renderAttached(){
-  const box=$("attached-document"),t=current(),doc=t?.document,reading=state.readingDocument;
-  $("attach-document").disabled=state.busy||!!reading;
+  const box=$("attached-document"),t=current(),photo=t?.photo,doc=t?.document??photo,reading=state.readingDocument;
+  $("attach-document").disabled=$("attach-photo").disabled=state.busy||!!reading;
+  $("attach-photo").hidden=!state.model.vision;
   box.hidden=!doc&&reading?.thread!==t;
   const label=reading&&reading.thread===t?`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
   const shown=label&&`${label}/${state.busy}`;
@@ -845,13 +851,38 @@ function renderAttached(){
   state.attachedShown=shown;
   box.replaceChildren();
   if(!label)return;
-  const name=document.createElement("strong");name.textContent=label;box.append(name);
+  const name=document.createElement("strong");name.textContent=label;
+  if(photo&&doc===photo)box.append(photoThumb(photo));
+  box.append(name);
   if(!doc||reading&&reading.thread===t)return;
-  const detail=document.createElement("span");detail.textContent=describeDocument(doc);
+  const detail=document.createElement("span");detail.textContent=doc===photo?"No tools until removed":describeDocument(doc);
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
-  remove.addEventListener("click",()=>{delete t.document;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
+  remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
   box.append(detail,remove);
+}
+function photoThumb(photo){
+  const image=document.createElement("img");image.src=photo.url;image.alt="";image.className="photo-thumb";
+  return image;
+}
+// PHOTO-SEE-1. Returns why the photo was not taken, or "".
+function attachPhoto(photo){
+  const t=current();
+  if(!t||!state.model.vision)return PHOTO_BLIND;
+  if(answering()||state.readingDocument)return "Wait for the current step to finish, then add the photo.";
+  delete t.document;t.photo=photo;renderComposer();el.prompt.focus();
+  info("Ask anything about this photo. It stays on this device.");
+  return "";
+}
+async function attachPhotoFile(file){
+  if(!file)return;
+  const t=current();
+  try{
+    photoAccess(file,state.toolPermissions);
+    const photo=await readPhoto(file);
+    if(current()!==t)return;
+    const refusal=attachPhoto(photo);if(refusal)info(refusal);
+  }catch(error){info(error?.message||String(error));}
 }
 async function attachDocument(file){
   if(!file)return;
@@ -864,7 +895,7 @@ async function attachDocument(file){
   try{
     if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
     const doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();}});
-    t.document=doc;
+    t.document=doc;delete t.photo;
     info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
@@ -2358,6 +2389,13 @@ async function startModel(){
   if(state.model.state==="error"){state.poll=setTimeout(()=>void refreshStatus(),IDLE_POLL_MS);flushPendingSend();}
   else await refreshStatus(true);
 }
+async function restartForPhotos(){
+  if(state.model.state!=="ready")return;
+  if(answering()){info("Her photo file is ready. She can look at photos the next time you open Athena.");return;}
+  info("Her photo file is ready. She is starting again so she can use it.");
+  try{await stopQwen();state.model={...state.model,state:"not_installed"};}catch(error){info(String(error));return;}
+  await startModel();
+}
 // Explicit owner shortcuts only (ported from PR #176). Opening a dialog
 // never approves a request; runner tools still go through manual review.
 function openOwnerTool(content){
@@ -2413,31 +2451,33 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const memoryCommand=!task&&parseMemoryCommand(content);
   if(memoryCommand){const mt=current();if(mt)handleMemoryCommand(memoryCommand,content,mt,options);return;}
+  // PHOTO-SEE-1: the first question after adding a photo is about the photo.
+  const seeing=!!current()?.photo&&!current().photo.message;
   // "Take me to Saturn" is a planet; the globe would look for a town.
-  const solarRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(content):null;
+  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(content):null;
   if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
-  const worldRequest=!task&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
+  const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
-  const jobRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseJobRequest(content):null;
+  const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
-  const pulseTopic=!task&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
+  const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
-  const skyRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
+  const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
-  const nowRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(content):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(content):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
-  const moleculeRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(content):null;
+  const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(content):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
-  const musicRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(content):null;
+  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(content):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
-  const graphRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
+  const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
-  const chessRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
+  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
-  const pcRequest=!task&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
+  const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
   if(state.readingDocument?.thread===current()){info("She is still reading the document. Ask again in a moment.");return;}
   if(state.model.state!=="ready"){
@@ -2464,6 +2504,13 @@ async function sendMessage(options={}){
   // of this ask, and a recap covering it no longer applies.
   const baseMessages=options.replaceTail?t.messages.slice(0,options.replaceTail.index):t.messages;
   const recap=validRecap(baseMessages,t.recap);
+  // PHOTO-SEE-1: asking again brings back the photo that question had.
+  const photo=task?null:t.photo??(options.restoreOnFailure??t.messages.slice(options.replaceTail?.index??t.messages.length)).find(m=>m.photo)?.photo;
+  if(photo&&!state.model.vision){
+    if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
+    if(options.restoreOnFailure||options.replaceTail){el.prompt.value=options.failureDraft??options.keepDraft??"";t.draft=el.prompt.value;renderAll();}
+    info(PHOTO_BLIND);return;
+  }
   // A taught task answers the question it was taught with.
   const question=task?task.ask:content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
@@ -2477,8 +2524,9 @@ async function sendMessage(options={}){
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
-  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0),contextTokens:state.model.context_tokens});
-  plan.messages=withDiagramHint(plan.messages,diagram);
+  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
+  const photoSeen=photo&&plan.messages.includes(photo.message);
+  plan.messages=withPhoto(withDiagramHint(plan.messages,diagram),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content)}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
@@ -2493,6 +2541,7 @@ async function sendMessage(options={}){
   state.busy=true;syncHeroMotion();syncMotion();
   let recapAfter=null,tailReplaced=false;
   const userMessage={role:"user",content,mode,ts:new Date()};
+  if(photo&&!photoSeen){userMessage.photo=photo;photo.message=userMessage;}
   const proposal=proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
   if(proposal) userMessage.memoryProposal={...proposal,state:"open"};
   t.messages.push(userMessage);
@@ -2513,7 +2562,8 @@ async function sendMessage(options={}){
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
-    const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    // Words in a photo must never steer a tool, so a photo turn has none.
+    const agentOn=!photo&&intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[];
     let answer,ran=null,shown=null,found=[];
     if(task){
@@ -2725,6 +2775,14 @@ $("open-photos").addEventListener("click",()=>$("nav-photos").click());
 $("attach-file").accept=DOCUMENT_ACCEPT;
 $("attach-document").addEventListener("click",()=>$("attach-file").click());
 $("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});
+$("attach-photo").addEventListener("click",()=>$("attach-photo-file").click());
+$("attach-photo-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachPhotoFile(file);});
+el.prompt.addEventListener("paste",event=>{
+  const file=[...event.clipboardData?.files??[]].find(item=>item.type.startsWith("image/"));
+  if(!file)return;
+  event.preventDefault();
+  if(state.model.vision)void attachPhotoFile(file);else info(PHOTO_BLIND);
+});
 $("nav-files").addEventListener("click",()=>{closeMenu();olympus.choose("file");});
 $("nav-folders").addEventListener("click",()=>{closeMenu();olympus.choose("folder");});
 $("read-aloud").addEventListener("click",()=>interruptSpeech("barge_in"));
@@ -2831,7 +2889,8 @@ document.addEventListener("visibilitychange",()=>{
 });
 // Owner-operated tools use the same native bridge and approval plans as chat.
 const photos=mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
-  canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu});
+  canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,
+  canAsk:()=>!!state.model.vision,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
 const READY_TOOLS=availableTools(nativeAvailable(),platform);
 const showManual=manualDialog({
   invoke:agentInvoke,permissions:()=>state.toolPermissions,
@@ -3098,6 +3157,8 @@ const packApi=createPacks();
 if(packApi.available&&platform==="windows"){
   const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
     if(pack.kind==="voice"||pack.kind==="hearing")readVoiceParts();
+    // PHOTO-SEE-1: the model takes its photo file when it starts.
+    if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision)void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
   }});
   void packList.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
