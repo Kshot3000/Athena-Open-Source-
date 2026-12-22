@@ -11,6 +11,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-now"
   },
   {
+    "name": "Long jobs",
+    "description": "Give her something to research and get a finished report with its sources",
+    "target": "nav-jobs"
+  },
+  {
     "name": "World",
     "description": "See live events on the globe and hear a briefing",
     "target": "nav-world"
@@ -39,6 +44,11 @@ export const READY_TOOLS = Object.freeze([
     "name": "Folders",
     "description": "Browse a folder from the device picker",
     "target": "nav-folders"
+  },
+  {
+    "name": "Studio",
+    "description": "Make slides, documents and spreadsheets, and save them as real files",
+    "target": "nav-studio"
   },
   {
     "name": "Last 30 days",
@@ -74,6 +84,17 @@ export const READY_TOOLS = Object.freeze([
     "name": "Chess",
     "description": "Play Athena on a marble and obsidian board",
     "target": "nav-chess"
+  },
+  {
+    "name": "Hand control",
+    "description": "Turn, zoom and open things in the air, through your camera",
+    "target": "nav-hands"
+  },
+  {
+    "name": "Your PC",
+    "description": "Find a file, tidy a folder or open an app. She asks first",
+    "target": "nav-pc",
+    "platform": "windows"
   },
   {
     "name": "Solar system",
@@ -178,7 +199,7 @@ export const READY_TOOLS = Object.freeze([
 ].map(Object.freeze));
 
 export function availableTools(native,platform){
-  return READY_TOOLS.filter(tool=>!tool.runner || (native && (!tool.scope || platform==="windows")));
+  return READY_TOOLS.filter(tool=>(!tool.platform || (native && platform===tool.platform)) && (!tool.runner || (native && (!tool.scope || platform==="windows"))));
 }
 export const PLANNED_TOOLS = Object.freeze([
   {

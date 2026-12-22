@@ -13,12 +13,16 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from update_keys import public_key as signing_key  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "src-tauri"
 MANIFEST = ROOT / "release" / "model-manifest.json"
-ENDPOINT = "https://athenaaegissystems.com/updates/windows/stable/latest.json"
+ENDPOINT = "https://github.com/Kshot3000/Athena-Open-Source-/releases/latest/download/latest.json"
 # Same pins as prepare_windows.py / build_pc_installer.py /
 # build_android.py; tests/test_pc_voice.py pins every copy equal.
 VOICE_FILES = {
@@ -78,15 +82,7 @@ def prepare(public_key: Path, output: Path | None = None) -> dict:
                 digest.update(chunk)
         if digest.hexdigest() != expected:
             raise ValueError(f"Staged voice file is not at its pinned SHA-256: {name}")
-    key = public_key.read_text(encoding="utf-8").strip()
-    # Minisign/Tauri publickey.pem includes an untrusted comment followed by
-    # the actual public key text. Reject placeholders and malformed key files.
-    lines = key.splitlines()
-    if (len(lines) != 2 or not lines[0].startswith("untrusted comment:")
-            or not re.fullmatch(r"[A-Za-z0-9+/=]{40,}", lines[1])):
-        raise ValueError("Supply a genuine Tauri updater publickey.pem, not a placeholder or private key")
-    if "PRIVATE" in key.upper():
-        raise ValueError("Private signing key must never be used as the updater public key")
+    key = signing_key(public_key.read_text(encoding="utf-8"))
     config_path = output or (BASE / "tauri.release.conf.json")
     if not config_path.is_file():
         raise ValueError("First stage the Qwen release with prepare_windows.py")

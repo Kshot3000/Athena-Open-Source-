@@ -24,7 +24,7 @@ const FLY = new RegExp(`^${LEAD}(?:fly(?: me)? to|go to|take me to|zoom to|show 
 const FIND = new RegExp(`^${LEAD}(?:fly(?: me)? to|go to|take me to|zoom to|where is|tell me about|brief me (?:on|about)|what(?:'?s| is) (?:going on|happening) in) (.{2,60})$`, "i");
 const TOGGLE = new RegExp(`^${LEAD}(show|hide|turn on|turn off|add|remove)(?: me)?(?: the)? (.{2,40})$`, "i");
 
-const QUAKES = new RegExp(`^${LEAD}(?:show me |tell me about |(?:are|were|was|is) there |have there been )?(?:any |the |recent |some )*(?:earth)?quakes? (?:near|around|in|close to|by) (.{2,60}?)(?: (today|right now|now|this week|recently|lately))?$`, "i");
+const QUAKES = new RegExp(`^${LEAD}(?:show me |tell me about |(?:are|were|was|is) there |have there been |was there )?(?:any |an |the |big |recent |some )*(?:earth)?quakes? (?:near|around|in|close to|by) (.{2,60}?)(?: (today|right now|now|this week|recently|lately))?$`, "i");
 const RIDE = new RegExp(`^${LEAD}(?:(follow|track|where(?:'?s| is))|ride(?: along)?(?: with)?|fly with|(?:show me |go to )?(?:the )?(?:cockpit|cabin)(?: view)?(?: of| from| in)?)(?: (.{2,40}))?$`, "i");
 const WIND = new RegExp(`^${LEAD}(?:show(?: me)?|turn on|where(?:'?s| is| are)|find)(?: the)?(?: (strongest|fastest|highest))?(?: (?:live|global))? (winds?|jet ?stream)(?: (?:streams?|map))?(?: (?:in|on|around|across) (?:the )?(?:world|globe|earth|planet))?(?: (?:right )?now| today)?$`, "i");
 /** "Show the wind", "where is the jet stream?", "find the strongest wind". */
@@ -44,6 +44,33 @@ function quakes(ask) {
   const hit = QUAKES.exec(ask), name = hit?.[1].replace(/^the /i, "");
   return name && !/^(?:me|here|there|us|this|that|it|my|your|our|history)\b/i.test(name) ? { action: "quakes", name, hours: /today|now/i.test(hit[2] ?? "") ? 24 : 168 } : null;
 }
+// RELIABLE-1: "any wildfires right now?" names a kind of event, not a place.
+const KINDS = [
+  { id: "quakes", name: "earthquake", layers: ["quakes"], words: "(?:earth)?quakes?", of: () => true, best: item => item.mag },
+  { id: "fires", name: "wildfire", layers: ["events", "disasters"], words: "(?:wild ?|forest |bush ?)?fires?", of: item => /wildfire/i.test(item.kind) },
+  { id: "storms", name: "storm", layers: ["events", "disasters"], words: "(?:tropical |big )?(?:storms?|cyclones?)|hurricanes?|typhoons?", of: item => /storm|cyclone/i.test(item.kind) },
+  { id: "volcanoes", name: "volcano", plural: "volcanoes", layers: ["events", "disasters"], words: "(?:active )?volcano(?:e?s)?|(?:volcanic )?eruptions?", of: item => /volcano/i.test(item.kind) },
+  { id: "floods", name: "flood", layers: ["disasters"], words: "floods?|flooding", of: item => /flood/i.test(item.kind) },
+];
+const RECENT = KINDS.map(kind => [kind, new RegExp(`^${LEAD}(?:show me |tell me about |where (?:are|is) |show me where |what |have there been |(?:are|is|were|was) there |was there )?(?:any |the |all |all the |an? |recent |current |active |live |latest |big |major )*(?:${kind.words})(?: (?:are|is))?(?: (?:burning|happening|erupting|going on|active|anywhere|everywhere|near|right now|now|today|tonight|this week|lately|recently|currently|happened|in the world|around the world|on earth|on the globe|on the map))*$`, "i")]);
+export function parseRecent(text) {
+  const ask = tidy(text);
+  // "Show earthquakes" is the layer switch; hiding one never lists it.
+  if (/^(?:show (?!me\b)|hide|turn|add|remove|(?:the |an? )?(?:fire|storm|flood|quake|volcano|earthquake)$)/i.test(ask) || /\b(?:biggest|strongest|largest)\b/i.test(ask)) return null;
+  const kind = RECENT.find(([, pattern]) => pattern.test(ask))?.[0];
+  return kind ? { action: "recent", kind: kind.id, hours: /\b(?:today|now|tonight|currently)\b/i.test(ask) && kind.id === "quakes" ? 24 : 168 } : null;
+}
+export const recentLayers = id => KINDS.find(kind => kind.id === id).layers;
+/** What the live layers hold of one kind: { list, text }, strongest or newest first. */
+export function recentScript({ kind: id, hours }, items, now) {
+  const kind = KINDS.find(item => item.id === id), rank = kind.best ?? (item => item.time ?? 0), many = kind.plural ?? `${kind.name}s`;
+  const list = items.filter(item => kind.of(item) && (id !== "quakes" || now - item.time <= hours * 3_600_000)).sort((a, b) => rank(b) - rank(a));
+  const span = id !== "quakes" ? "being tracked now" : hours <= 24 ? "of magnitude 2.5 or more in the last 24 hours" : "of magnitude 2.5 or more in the last 7 days";
+  const from = [...new Set((list.length ? list : [{ source: id === "quakes" ? "USGS" : id === "floods" ? "GDACS" : "NASA EONET" }]).map(item => item.source))].join(" and ");
+  if (!list.length) return { list, text: `${from} lists no ${many} ${span}.` };
+  const lead = list[0], more = list.slice(1, 4).map(item => item.title);
+  return { list, text: `${from} ${from.includes(" and ") ? "list" : "lists"} ${list.length} ${list.length === 1 ? kind.name : many} ${span}. ${id === "quakes" ? "The strongest is" : "The newest report is"} ${lead.title}${lead.time ? `, ${ago(lead.time, now)}` : ""}.${more.length ? ` Others: ${more.join("; ")}.` : ""}` };
+}
 
 /** A chat message that asks for the World view, or null. */
 export function parseWorldRequest(text) {
@@ -52,10 +79,12 @@ export function parseWorldRequest(text) {
   if (BRIEF.some(pattern => pattern.test(ask))) return { action: "brief", country: null };
   const place = PLACE.exec(ask), country = place && countryNamed(place[1].replace(/ (?:right now|today|now)$/i, ""));
   if (country) return { action: "brief", country };
-  if (OPEN.test(ask)) return { action: "open" };
+  if (OPEN.test(ask) || /^\/world$/i.test(ask)) return { action: "open" };
+  const command = /^\/world (.{2,80})$/i.exec(ask);
+  if (command) return { action: "command", text: command[1] };
   // Only what clearly belongs on a globe leaves the chat.
   const rides = ride(ask), about = new RegExp(`^${LEAD}(?:fly(?: me)? to|take me to|brief me on) (.{2,40})$`, "i").exec(ask);
-  return quakes(ask) || wind(ask) || ["iss", "tiangong"].includes(rides?.target) || (about && countryCalled(about[1])) || new RegExp(`^${LEAD}fly me to [A-Z]`).test(ask) ? { action: "command", text: ask } : null;
+  return quakes(ask) || parseRecent(ask) || wind(ask) || ["iss", "tiangong"].includes(rides?.target) || (about && countryCalled(about[1])) || new RegExp(`^${LEAD}fly me to [A-Z]`).test(ask) ? { action: "command", text: ask } : null;
 }
 
 const LAYER_WORDS = [
@@ -76,7 +105,7 @@ export function parseWorldCommand(text) {
   if (/^(?:stop|quit|end) (?:following|riding|tracking)(?: .{1,40})?$/i.test(ask)) return { action: "ride", target: null, mode: null };
   const look = /^(?:turn on |switch to |use |show )?(?:the )?(night vision|thermal|infrared|natural|normal)(?: vision| view| mode| look| colou?rs?)?( off)?$/i.exec(ask) ?? /^turn off (?:the )?(?:night vision|thermal)()/i.exec(ask);
   if (look) return { action: "look", look: look[2] || !look[1] || /nat|norm/i.test(look[1]) ? "natural" : /night/i.test(look[1]) ? "night" : "thermal" };
-  const moving = wind(ask) ?? ride(ask) ?? quakes(ask);
+  const moving = wind(ask) ?? ride(ask) ?? quakes(ask) ?? parseRecent(ask);
   if (moving) return moving;
   const on = /^brief me (?:on|about) (.{2,40})$/i.exec(ask), land = on && countryCalled(on[1]);
   if (land) return { action: "brief", country: land };

@@ -1,0 +1,51 @@
+/* HANDS-1: hand control. The badge is the camera light: it is on screen for
+   exactly as long as the camera runs, above whatever view is open. */
+.hands{
+ position:fixed;inset:0;width:auto;height:auto;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none;
+ color:#dce8f0;font:14px/1.35 "DM Sans",system-ui,sans-serif;
+}
+.hands:not(:popover-open){display:none}
+.hands [hidden]{display:none!important}
+.hands-badge{
+ position:absolute;top:calc(max(14px,env(safe-area-inset-top)) + 64px);right:24px;pointer-events:auto;
+ display:flex;align-items:center;gap:12px;padding:8px 8px 8px 10px;border-radius:18px;border:1px solid #62e5ff45;
+ background:linear-gradient(160deg,#142b40f0,#071321f5);box-shadow:inset 0 1px 0 #dce8f01f,0 14px 40px #0009;
+}
+.hands-badge canvas{width:88px;height:66px;border-radius:11px;background:#040c16;border:1px solid #62e5ff24}
+.hands-badge p{margin:0;width:132px;display:grid;gap:2px;font-size:15px;color:#fff}
+.hands-live{line-height:16px;display:flex;align-items:center;gap:7px;font-size:12px;color:#a9c0cf}
+.hands-live::before{content:"";width:8px;height:8px;border-radius:50%;background:#7df0a8;box-shadow:0 0 9px #7df0a8}
+.hands[data-doing=starting] .hands-live{visibility:hidden}
+.hands-badge button,.pulse .hands-badge button{min-height:44px;min-width:64px;padding:8px 14px;border-radius:12px;border:1px solid #62e5ff45;background:#0e2438;color:#fff;font:600 14px/1.3 "DM Sans",system-ui,sans-serif;cursor:pointer}
+.hands-badge button:hover{border-color:#62e5ff}
+.hands-badge button:focus-visible{outline:2px solid #dce8f0;outline-offset:2px}
+/* At home the badge sits under the menu, clear of her. An open view has panels
+   on both sides, so there it takes the middle, under the search bar. */
+.hands[data-over=view] .hands-badge{right:auto;left:50%;transform:translateX(-50%);top:calc(max(14px,env(safe-area-inset-top)) + 66px)}
+.hands-ghost{position:absolute;left:0;top:0;width:280px;height:280px;will-change:transform;filter:drop-shadow(0 0 9px #62e5ffb0)}
+.hands-ghost canvas{width:100%;height:100%;display:block;opacity:.86}
+.hands-ghost::after{
+ content:"";position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px;border-radius:50%;
+ border:1.5px solid #62e5ff90;box-shadow:0 0 22px #62e5ff55,inset 0 0 18px #62e5ff40;transition:transform .16s ease-out,border-color .16s;
+}
+.hands-ghost[data-hold=true]{filter:drop-shadow(0 0 10px #f0cf8ac0)}
+.hands-ghost[data-hold=true]::after{transform:scale(.56);border-color:#f0cf8a;box-shadow:0 0 26px #f0cf8a90,inset 0 0 18px #f0cf8a70}
+.hands-beam{position:absolute;left:0;top:-2px;width:100px;height:4px;transform-origin:0 50%;border-radius:4px;background:linear-gradient(90deg,#f0cf8a,#fff6dc 50%,#f0cf8a);box-shadow:0 0 18px 3px #f0cf8a90}
+
+.hands-confirm{width:min(620px,calc(100vw - 28px))}
+.hands-moves{list-style:none;margin:16px 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 22px}
+.hands-moves li{display:grid;grid-template-columns:72px minmax(0,1fr);column-gap:14px;align-content:center;font-size:14px;line-height:1.45;color:#c3d5e0}
+.hands-moves img{grid-row:1/3}
+.hands-moves strong{align-self:end;font-size:16px;color:#fff}
+.hands-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.work-dialog .hands-actions [data-hands=start]{background:#f1d39b;color:#0a1a2c;border-color:#f1d39b}
+/* On a phone it is the hands, the camera light and Stop, clear of the text. */
+@media(max-width:820px){
+ .hands-badge{right:12px;top:calc(max(14px,env(safe-area-inset-top)) + 124px);gap:8px;padding:6px}
+ .hands[data-over=view] .hands-badge{left:auto;right:12px;transform:none;top:calc(max(14px,env(safe-area-inset-top)) + 100px)}
+ .hands-badge canvas{width:60px;height:45px}
+ .hands-badge p{position:absolute;left:12px;top:12px;width:9px;height:18px;overflow:hidden}
+ .hands-ghost::after{width:56px;height:56px;margin:-28px}
+}
+@media(max-width:620px){.hands-moves{grid-template-columns:1fr;gap:12px}}
+@media(prefers-reduced-motion:reduce){.hands-ghost::after{transition:none}}

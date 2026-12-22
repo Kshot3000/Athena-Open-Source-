@@ -52,7 +52,7 @@ test("plain requests fly there, and other views keep theirs", () => {
   to("compare the sizes of the planets", null, true); to("how big is Jupiter compared to Earth?", null, true);
   for (const text of ["show me Saturn", "show me the planets", "take me to Paris", "take me to Mercury, Nevada", "explain the solar system", "go to sleep", "fly to Venus Beach", "write a poem about Mars", "", "take me to mars\nand back"]) assert.equal(parseSolarRequest(text), null, text);
   for (const text of ["show me Saturn", "show me the planets"]) assert.ok(parseSkyRequest(text), text);
-  const app = read("../ui/app.js"); assert.ok(app.indexOf("parseSolarRequest(content)") < app.indexOf("&&parseWorldRequest(content)"), "a planet is asked for before a town");
+  const app = read("../ui/app.js"); assert.ok(app.indexOf("parseSolarRequest(asked)") < app.indexOf("&&parseWorldRequest(asked)"), "a planet is asked for before a town");
 });
 
 test("words are worked out for the day", () => {

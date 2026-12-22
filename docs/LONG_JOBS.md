@@ -1,0 +1,26 @@
+# Long jobs
+
+Say "research e-bikes for steep hills and have it ready tonight", or open Long
+jobs from the Constellation. Athena splits the topic into questions, each with
+its own web search. You can change any of them. Press Start once, and she works
+through the plan between your chats and tells you when the report is done.
+
+- **What leaves the device:** the searches you approved, to DuckDuckGo, or to
+  Wikipedia when that does not answer, and requests for pages those searches
+  returned. Neither a page nor the model can add a search or an address.
+- **What she reads** goes through the Aegis screens. A page that fails is left
+  out. Search results that would not open are used as previews and say so.
+- **What the report says** is checked where it can be: a source number she made
+  up is removed, and a figure that is in none of the pages she read is listed
+  under that question. The rest is a small model's reading, so check what matters.
+- **Your chat comes first.** There is one model. When you write, the job stops
+  at once and does that step again later.
+- She works while the app is open. After a restart she goes on from the last
+  finished question. Reports stay on this device until you delete them.
+- "Start without the web" writes from what the model already knows, and says so.
+
+Code: `ui/jobs.mjs` (plans, checks, report, storage), `ui/job-runner.mjs` (the
+work), `ui/jobs-view.mjs` and `jobs.css`, `src-tauri/src/page_reader.rs` (page
+text; every redirect is checked again). Proof: `tests/jobs.test.mjs` and
+`node tests/jobs-browser.mjs <folder>`, with a scripted model and web. Not yet
+proven with the real model, a live search or on Windows.

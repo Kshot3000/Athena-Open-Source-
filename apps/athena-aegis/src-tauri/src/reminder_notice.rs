@@ -186,6 +186,17 @@ fn clean_text(text: &str) -> String {
     flat.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+/// The words as they may appear in a system notice, or None.
+fn safe_text(raw: &str) -> Option<String> {
+    let text = clean_text(raw);
+    let refused = text.is_empty()
+        || text.chars().count() > MAX_TEXT_CHARS
+        || !crate::note_screen::screen_note(&text).is_empty()
+        || crate::native_aegis::contains_secret_shape(&text)
+        || looks_secret_shaped(&text);
+    (!refused).then_some(text)
+}
+
 /// Validate and clean a schedule. Notices that are malformed, already
 /// due, too far ahead, too long, flagged by the note screen, shaped
 /// like a secret, or a repeat of an id already kept are left out; the
@@ -203,15 +214,7 @@ pub fn plan(notices: &[ReminderNotice], now_ms: u64) -> Vec<CleanNotice> {
         if !seen_ids.insert(n.id.as_str()) {
             continue;
         }
-        let text = clean_text(&n.text);
-        if text.is_empty()
-            || text.chars().count() > MAX_TEXT_CHARS
-            || !crate::note_screen::screen_note(&text).is_empty()
-            || crate::native_aegis::contains_secret_shape(&text)
-            || looks_secret_shaped(&text)
-        {
-            continue;
-        }
+        let Some(text) = safe_text(&n.text) else { continue };
         kept.push(CleanNotice {
             id: n.id.clone(),
             due_ms: n.due_ms,
@@ -324,6 +327,21 @@ pub fn schedule_reminder_notices<R: Runtime>(
         });
     }
     Ok(ScheduleOutcome { scheduled: kept.len(), permission: "granted" })
+}
+
+/// LONG-JOBS-1: tell the owner a report is finished while Athena is in
+/// the background. Same opt-in and same screens as a reminder; returns
+/// whether a notice was really raised.
+#[tauri::command]
+pub fn job_ready_notice<R: Runtime>(
+    app: AppHandle<R>,
+    schedule: tauri::State<'_, NoticeSchedule>,
+    topic: String,
+) -> bool {
+    let Some(topic) = safe_text(&topic) else { return false };
+    if !schedule.enabled.load(Ordering::SeqCst) || main_window_focused(&app) { return false; }
+    show(&app, &format!("Your report is ready: {topic}."));
+    true
 }
 
 #[cfg(test)]

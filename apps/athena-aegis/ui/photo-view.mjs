@@ -26,7 +26,7 @@ export function palette(data){
     "#"+group.slice(0,3).map(v=>Math.round(v/group[3]).toString(16).padStart(2,"0")).join("").toUpperCase());
 }
 
-export function mountPhotos({permissions,prompt,canEdit,closeMenu}){
+export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>false,ask}){
   const $=id=>document.getElementById(id);
   const dialog=$("photo-dialog"), picker=$("photo-files"), canvas=$("photo-preview");
   const status=$("photo-status"), actions=$("photo-actions"), approve=$("photo-approve");
@@ -80,6 +80,7 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu}){
       const size=image.width+" × "+image.height;
       status.textContent=file.name+" · "+size+" px";
       summary="Photo dimensions "+size+" px"+(colors.length?"\nDominant colors "+colors.join(", "):"");
+      $("photo-ask").hidden=!canAsk();
       actions.hidden=canvas.hidden=false;
     } catch(error) {
       if(ticket!==epoch)return;
@@ -103,6 +104,12 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu}){
   $("photo-next").addEventListener("click",()=>{if(index<files.length-1){index++;void show();}});
   approve.addEventListener("click",()=>{if(!approve.hidden)void show(true);});
   $("photo-rotate").addEventListener("click",()=>{if(bitmap){rotation=(rotation+1)%4;draw();}});
+  // PHOTO-SEE-1: what is on screen, turned the way the owner turned it.
+  $("photo-ask").addEventListener("click",()=>{
+    if(!bitmap||!canAsk())return;
+    const refusal=ask(canvas,files[index].name);
+    if(refusal)status.textContent=refusal;else dialog.close();
+  });
   $("photo-add").addEventListener("click",()=>{
     if(!summary||!canEdit()){status.textContent="Wait for the pending message first.";return;}
     try {

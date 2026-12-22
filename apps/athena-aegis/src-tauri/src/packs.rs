@@ -96,11 +96,31 @@ pub fn model_in(models_dir: &Path, model: &str) -> Option<PathBuf> {
     pack.files.iter().all(done).then(|| models_dir.join(&pack.files[0].name))
 }
 
-/// The finished vision file for this model, or None.
-#[allow(dead_code)] // For the photo view: see issue 190.
-pub fn vision_file(app: &AppHandle, model: &str) -> Option<PathBuf> {
+/// The finished vision file for this model with its pinned hash, or None.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+pub fn vision_file(app: &AppHandle, model: &str) -> Option<(PathBuf, &'static str)> {
     let pack = packs().iter().find(|p| p.kind == "vision" && p.model.as_deref() == Some(model))?;
-    main_file(app, &pack.id)
+    Some((main_file(app, &pack.id)?, pack.files[0].sha256.as_str()))
+}
+
+#[derive(Deserialize)]
+struct RuntimeFile { name: String, bytes: u64, sha256: String }
+#[derive(Deserialize)]
+struct RuntimeSource { files: Vec<RuntimeFile> }
+#[derive(Deserialize)]
+struct Runtime { sources: Vec<RuntimeSource> }
+
+/// INSTALL-1: the small installer's llama.cpp build is pinned file by file
+/// in runtime.json, libraries included. None when `exe` is another build,
+/// whose own approved hash is then checked by the caller.
+pub fn verify_runtime(exe: &Path) -> Option<Result<(), String>> {
+    let runtime: Runtime = serde_json::from_str(include_str!("../runtime.json")).ok()?;
+    let files: Vec<_> = runtime.sources.into_iter().flat_map(|s| s.files).collect();
+    let server = files.iter().find(|f| f.name == "llama-server.exe")?;
+    if std::fs::metadata(exe).ok()?.len() != server.bytes || super::verify_file(exe, &server.sha256).is_err() { return None; }
+    let folder = exe.parent()?;
+    Some(files.iter().try_for_each(|f| super::verify_file(&folder.join(&f.name), &f.sha256)
+        .map_err(|_| "Part of Athena's engine is missing or damaged. Install Athena again; your chats and downloads stay.".to_string())))
 }
 
 #[derive(Serialize)]
@@ -490,7 +510,27 @@ mod tests {
             assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
         }
         for m in &crate::pc_models::PC_MODELS { assert!(packs().iter().any(|p| p.kind == "model" && p.model.as_deref() == Some(m.id)), "{}", m.id); }
+        // A vision file comes from the same commit as the model it fits.
+        let commit = |id: &str| get(id).files[0].url.split('/').nth(6).unwrap().to_string();
+        assert_eq!(commit("vision-qwen3.5-4b"), commit("qwen3.5-4b"));
         assert!(allowed_host("us.aws.cdn.hf.co") && !allowed_host("evilhf.co") && !allowed_host("huggingface.co.example"));
+    }
+
+    #[test]
+    fn the_small_installers_engine_is_checked_file_by_file() {
+        let dir = Dir::new();
+        let exe = dir.0.join("llama-server.exe");
+        assert!(verify_runtime(&exe).is_none());
+        std::fs::write(&exe, b"another approved build").unwrap();
+        assert!(verify_runtime(&exe).is_none(), "left to its own approved hash");
+        // The real files, when a build has staged them.
+        let staged = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/runtime/llama-server.exe");
+        let Some(first) = verify_runtime(&staged) else { return };
+        first.unwrap();
+        for f in std::fs::read_dir(staged.parent().unwrap()).unwrap().flatten() { std::fs::copy(f.path(), dir.0.join(f.file_name())).unwrap(); }
+        assert_eq!(verify_runtime(&exe), Some(Ok(())));
+        std::fs::write(dir.0.join("ggml-base.dll"), b"tampered").unwrap();
+        assert!(verify_runtime(&exe).unwrap().unwrap_err().contains("Install Athena again"));
     }
 
     /// The real addresses, only when asked for: ATHENA_PACKS_LIVE=1.
