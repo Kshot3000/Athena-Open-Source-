@@ -68,6 +68,53 @@ fn with_env<T>(f: impl FnOnce(&mut JNIEnv, &Bridge) -> Option<T>) -> Option<T> {
     out
 }
 
+/// MAKE-1: put one finished file in the public Downloads folder through
+/// MediaStore (Android 10 and later, no storage permission). The row stays
+/// pending until every byte is written, and is removed if writing fails.
+pub fn save_download(name: &str, mime: &str, bytes: &[u8]) -> Option<()> {
+    with_env(|env, bridge| {
+        let resolver = env.call_method(bridge.context.as_obj(), "getContentResolver", "()Landroid/content/ContentResolver;", &[]).ok()?.l().ok()?;
+        let downloads = env.get_static_field("android/provider/MediaStore$Downloads", "EXTERNAL_CONTENT_URI", "Landroid/net/Uri;").ok()?.l().ok()?;
+        let values = env.new_object("android/content/ContentValues", "()V", &[]).ok()?;
+        for (key, value) in [("_display_name", name), ("mime_type", mime)] {
+            let (key, value) = (env.new_string(key).ok()?, env.new_string(value).ok()?);
+            env.call_method(&values, "put", "(Ljava/lang/String;Ljava/lang/String;)V", &[JValue::Object(&key), JValue::Object(&value)]).ok()?;
+        }
+        let pending = env.new_string("is_pending").ok()?;
+        let flag = |env: &mut JNIEnv, on: i32| -> Option<()> {
+            let boxed = env.call_static_method("java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", &[JValue::Int(on)]).ok()?.l().ok()?;
+            env.call_method(&values, "put", "(Ljava/lang/String;Ljava/lang/Integer;)V", &[JValue::Object(&pending), JValue::Object(&boxed)]).ok()?;
+            Some(())
+        };
+        flag(env, 1)?;
+        let row = env.call_method(&resolver, "insert", "(Landroid/net/Uri;Landroid/content/ContentValues;)Landroid/net/Uri;",
+            &[JValue::Object(&downloads), JValue::Object(&values)]).ok()?.l().ok()?;
+        if row.is_null() { return None; }
+        let written = (|| -> Option<()> {
+            let out = env.call_method(&resolver, "openOutputStream", "(Landroid/net/Uri;)Ljava/io/OutputStream;", &[JValue::Object(&row)]).ok()?.l().ok()?;
+            if out.is_null() { return None; }
+            let array = env.byte_array_from_slice(bytes).ok()?;
+            let wrote = env.call_method(&out, "write", "([B)V", &[JValue::Object(&array)]).is_ok();
+            if !wrote { let _ = env.exception_clear(); }
+            env.call_method(&out, "close", "()V", &[]).ok()?;
+            wrote.then_some(())
+        })();
+        let finished = written.and_then(|()| {
+            env.call_method(&values, "clear", "()V", &[]).ok()?;
+            flag(env, 0)?;
+            env.call_method(&resolver, "update", "(Landroid/net/Uri;Landroid/content/ContentValues;Ljava/lang/String;[Ljava/lang/String;)I",
+                &[JValue::Object(&row), JValue::Object(&values), JValue::Object(&JObject::null()), JValue::Object(&JObject::null())]).ok()?;
+            Some(())
+        });
+        if finished.is_none() {
+            if env.exception_check().unwrap_or(false) { let _ = env.exception_clear(); }
+            let _ = env.call_method(&resolver, "delete", "(Landroid/net/Uri;Ljava/lang/String;[Ljava/lang/String;)I",
+                &[JValue::Object(&row), JValue::Object(&JObject::null()), JValue::Object(&JObject::null())]);
+        }
+        finished
+    })
+}
+
 /// (sdk, cache key) from LlamaService.deviceInfo: the cache key is
 /// sdk + app versionCode + build fingerprint, so an app update or an
 /// OS update re-probes instead of trusting a stale verdict.

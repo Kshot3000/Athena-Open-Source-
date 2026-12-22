@@ -64,6 +64,8 @@ import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
 import { parseSolarRequest } from "./solar-source.mjs";
 import { createSolarSystem } from "./solar-view.mjs";
+import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
+import { createStudio } from "./studio-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
@@ -421,6 +423,10 @@ function renderMessages(){
     if(m.source==="now"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Right now · public sources";heading.append(tag);
+    }
+    if(m.source==="studio"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Studio · on this device";heading.append(tag);
     }
     if(m.source==="pc"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -2318,6 +2324,68 @@ function handleSolarRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// MAKE-1: one question to the model from a full-screen view, outside the
+// conversation. Null means it was not her turn, so the view asks again.
+let asideAsking=false;
+async function askAside(prompt,level="off"){
+  if(state.busy||state.pendingSend||state.recapping||state.model.state!=="ready")return null;
+  const id=++state.requestSeq;
+  state.busy=true;asideAsking=true;syncMotion();renderComposer();
+  try{
+    const answer=await chatWithQwenStream("athena",[{role:"user",content:prompt}],level);
+    return id===state.requestSeq?answer.content:null;
+  }finally{
+    asideAsking=false;state.busy=false;syncMotion();renderAll();
+    deliverDueReminders();
+  }
+}
+const stopAside=()=>{if(asideAsking)void cancelQwen().catch(()=>{});};
+/** Files made here leave through the system's save window. Resolves to the
+ * name it was saved under, or null when the owner closed the window. */
+async function saveMadeFile(name,bytes){
+  let binary="";
+  for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+  if(nativeAvailable())return globalThis.__TAURI__.core.invoke("save_made_file",{name,data:btoa(binary)});
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([bytes]));link.download=name;link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+  return name;
+}
+// "Make slides about X" is planned and written in the Studio.
+const studio=createStudio($("studio"),{
+  storage:deviceStorage,ask:askAside,stopAsking:stopAside,
+  modelLoaded:()=>state.model.state==="ready"||modelLoading(),
+  screen:words=>screenInput(words).length>0,
+  // An attached document, or her last answer when the owner says "this".
+  source:brief=>{
+    const t=current(),budget=Math.min(6000,documentBudget(historyTokenBudget(state.model.context_tokens),brief));
+    if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}))};
+    const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
+    return last?{name:"your conversation",pick:()=>last.slice(0,6000)}:null;
+  },
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  copy:copyText,save:saveMadeFile,
+});
+$("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
+function handleStudioRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  if(request.brief&&studio.busy){info("She is still writing the last one in the Studio.");studio.open();return true;}
+  const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"studio"},made=studio.open(request);
+  const name=STUDIO_KINDS[request.kind]?.name.toLowerCase();
+  message.content=made?`I'm making your ${name} in the Studio.`:name?`The Studio is open. Tell me there what your ${name} should be about.`:"The Studio is open.";
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+  const work=studio.work;
+  void made?.then(done=>{
+    message.content=done?`I made “${work.title}”. It is in the Studio, where you can change it and save it as a ${STUDIO_KINDS[work.kind].file} file.`
+      :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
+    message.ts=new Date();persistConversations();renderAll();
+  });
+  return true;
+}
 // HANDS-1: turn, zoom and open things with bare hands. The camera waits for
 // "Turn on camera", and a request in chat only brings that question up.
 const hands=createHands({badge:$("hands"),confirm:$("hands-confirm"),button:$("nav-hands")},{info,closeMenu:()=>closeMenu()});
@@ -2511,7 +2579,8 @@ async function sendMessage(options={}){
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
-  const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseJobRequest(content):null;
+  // A report on an attached document is written from it, not from the web.
+  const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
   const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
@@ -2529,6 +2598,8 @@ async function sendMessage(options={}){
   if(handsRequest){const ct=current();if(ct){handleHandsRequest(handsRequest,content,ct,options);return;}}
   const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
+  const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(content):null;
+  if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
   const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
