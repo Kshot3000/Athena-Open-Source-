@@ -101,6 +101,10 @@ class ReferencePcCliTests(unittest.TestCase):
         (app / "src-tauri/voice").mkdir(parents=True)
         shutil.copyfile(HELPER.parent.parent / "src-tauri/voice/hearing.json",
                         app / "src-tauri/voice/hearing.json")
+        shutil.copyfile(HELPER.parent / "meaning_files.py", app / "release" / "meaning_files.py")
+        (app / "src-tauri/meaning").mkdir()
+        shutil.copyfile(HELPER.parent.parent / "src-tauri/meaning/model.json",
+                        app / "src-tauri/meaning/model.json")
         shutil.copyfile(REAL_MANIFEST, app / "release" / "model-manifest.json")
         return app
 

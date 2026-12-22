@@ -448,6 +448,30 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 - Use: the 16 pictures in `apps/athena-aegis/ui/vendor/planets` cover the planets, moons and rings in the Solar system view.
 - License: package MIT, Copyright (c) 2026 John Morris. Pictures by their makers: Solar System Scope, Shady Tex and Nestaeric under CC BY 4.0; the rest from NASA and its partners, public domain. The full list, with links and what was changed, is in `apps/athena-aegis/ui/vendor/planets/LICENSE`, and the view names the maker of each picture.
 
+## Spark
+
+- Project: Spark 2.4.0 — https://github.com/sparkjsdev/spark
+- License: MIT, Copyright (c) 2025 World Labs Technologies, Inc.
+- Use: draws 3D Gaussian splats in the Real places view. Built with three.js
+  r188 (MIT) into `apps/athena-aegis/ui/vendor/spark` by
+  `apps/athena-aegis/scripts/build-spark.mjs`; full texts are in the LICENSE there.
+
+## Captured places
+
+- Project: three scenes from https://huggingface.co/datasets/loopce/gaussiansplats
+- License: CC BY 4.0, by loopce
+- Use: the places in the Real places view, in `apps/athena-aegis/ui/vendor/places`.
+  The LICENSE there says which scenes and what was changed.
+
+## BodyParts3D and Human Atlas (the human body)
+
+- Project: BodyParts3D 4.0, © The Database Center for Life Science, as prepared
+  by Human Atlas and packed as @dagno/anatomy-model 0.1.2, from npm
+- License: CC BY 4.0
+- Use: the shapes in the Human body view, in `apps/athena-aegis/ui/vendor/body`,
+  made by `apps/athena-aegis/scripts/build-body.mjs`. The LICENSE there says
+  what was changed, and the view shows the credit.
+
 ## Whisper base.en (speech recognition, ATHENA-HEARS-1)
 
 - Project: Whisper, by OpenAI (https://github.com/openai/whisper)
@@ -468,6 +492,64 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   or in the installer. The owner downloads them from the addresses pinned in
   `apps/athena-aegis/src-tauri/packs.json`; the program's archive carries its
   own license texts.
+
+## all-MiniLM-L6-v2 and candle (recall by meaning, ATHENA-MEANING-1)
+
+- Model: all-MiniLM-L6-v2, by the sentence-transformers project
+  (https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+- License: Apache-2.0
+- Use: the exact files pinned in
+  `apps/athena-aegis/src-tauri/meaning/model.json`, unchanged. The files are
+  not in this repository. A package that includes them must also include the
+  Apache-2.0 license text.
+- Libraries: candle and tokenizers, by Hugging Face, compiled into the app.
+  candle is MIT or Apache-2.0; tokenizers is Apache-2.0.
+
+## Memory sharing (MEMORY-SHARE-1)
+
+Rust libraries compiled into the app, unmodified:
+
+- snow 0.10, https://github.com/mcginty/snow, Apache-2.0 or MIT: the Noise
+  protocol. No formal security audit.
+- pbkdf2 0.12, https://github.com/RustCrypto/password-hashes, MIT or
+  Apache-2.0.
+- if-addrs 0.13, https://github.com/messense/if-addrs, MIT or BSD-3-Clause.
+- getrandom 0.3, https://github.com/rust-random/getrandom, MIT or
+  Apache-2.0.
+
+## llama.cpp and its libraries (Windows installer, INSTALL-1)
+
+The small Windows installer carries the official llama.cpp b13171 Vulkan build
+(https://github.com/ggml-org/llama.cpp), unchanged and pinned file by file in
+`apps/athena-aegis/src-tauri/runtime.json`. Its OpenMP library carries its own
+license beside it, `runtime/LICENSE-LLVM-OpenMP`. `msvcp140.dll`,
+`vcruntime140.dll` and `vcruntime140_1.dll` are Microsoft's Visual C++ runtime,
+unchanged and signed by Microsoft, redistributed under the Visual Studio
+license terms for distributable code.
+
+```
+MIT License
+
+Copyright (c) 2023-2026 The ggml authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 
 ## Bundled components
 

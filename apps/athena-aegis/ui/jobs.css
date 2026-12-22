@@ -1,6 +1,6 @@
 /* LONG-JOBS-1. Panels, bar and buttons are pulse.css. */
 .jobs {background:radial-gradient(ellipse 70% 60% at 62% 30%,#0e2f49,#071a2c 55%,#040a14)}
-.jobs[open] {display:grid;grid-template-columns:330px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px 26px;padding:max(14px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom))}
+.jobs:is([open],.leaving) {display:grid;grid-template-columns:330px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:16px 26px;padding:max(14px,env(safe-area-inset-top)) 18px max(14px,env(safe-area-inset-bottom))}
 .jobs .pulse-bar {position:static;grid-column:1/-1}
 .jobs .pulse-panel {position:static;width:auto;max-height:none}
 .jobs-side {display:flex;flex-direction:column;min-height:0}
@@ -31,12 +31,14 @@
 .jobs-words>* {margin:0 0 10px}
 .jobs-words>:last-child {margin-bottom:0}
 .jobs-parts {list-style:none;margin:30px 0 0;padding:0;display:grid;gap:30px}
-.jobs-parts h4 small {margin-left:12px;font-size:12px;font-weight:600;color:#8fabbd;white-space:nowrap}
-.jobs-parts li:is([data-state=searching],[data-state=reading],[data-state=writing]) h4 small {color:var(--energy)}
-.jobs-parts li:is([data-state=searching],[data-state=reading],[data-state=writing]) h4 small::before {content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--energy);animation:pulse-wait 1.1s ease-in-out infinite;animation-play-state:var(--motion-play)}
+.jobs-helper {display:flex;align-items:baseline;gap:10px;margin:0 0 4px;font-size:13px;color:#8fabbd}
+.jobs-helper strong {color:#f7dda4;font:500 15px/1.3 "Cinzel",Georgia,serif}
+.jobs-helper small {font-size:13px;overflow-wrap:anywhere}
+.jobs-parts li:is([data-state=searching],[data-state=reading],[data-state=writing],[data-state=checking],[data-state=fixing]) .jobs-helper small {color:var(--energy)}
+.jobs-parts li:is([data-state=searching],[data-state=reading],[data-state=writing],[data-state=checking],[data-state=fixing]) .jobs-helper small::before {content:"";display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--energy);animation:pulse-wait 1.1s ease-in-out infinite;animation-play-state:var(--motion-play)}
 .jobs-parts li[data-state=waiting] h4 {color:#a9c0cf;font-weight:500}
-.jobs-parts li[data-state=done] h4 small {display:none}
-.jobs-parts li[data-state=failed] h4 small,.jobs-flag {color:#ffd7a0}
+.jobs-parts li[data-state=done] .jobs-helper small {display:none}
+.jobs-parts li[data-state=failed] .jobs-helper small,.jobs-flag {color:#ffd7a0}
 .jobs-flag {margin:10px 0 0;font-size:14px;line-height:1.5}
 .jobs-parts+h4 {margin-top:36px}
 .jobs-sources {margin:12px 0 0;padding:0 0 0 30px;display:grid;gap:4px;font-size:14px}
@@ -55,6 +57,9 @@
 .jobs-plan input::placeholder {color:#8fa3b1}
 .jobs-plan input:focus-visible {outline:2px solid var(--energy);outline-offset:1px}
 .jobs .jobs-drop {padding:0;font-size:20px;font-weight:400;background:none;border-color:transparent}
+.jobs-check {display:flex;align-items:center;gap:12px;min-height:44px;margin-top:16px;font-size:15px;line-height:1.45;color:#c3d5e0;cursor:pointer}
+.jobs-check input {flex:none;width:22px;height:22px;accent-color:var(--energy)}
+.jobs .jobs-question span {color:#f7dda4}
 .jobs-problem {margin:12px 0 0;color:#ffd7a0;font-size:14px}
 .jobs-problem:empty {display:none}
 .jobs-empty {padding-top:12vh}
@@ -73,3 +78,26 @@
  .jobs-plan label {grid-template-columns:minmax(0,1fr);gap:2px}
  .jobs-sources {padding-left:26px}
 }
+
+/* SITE-USE-1: the Websites view shares this sheet. */
+.sites-field {display:grid;gap:6px;margin-top:20px;font-size:14px;color:#a9c0cf}
+.sites-field textarea {width:100%;resize:vertical;min-height:46px;border-radius:12px;border:1px solid #62e5ff36;background:#04101eb0;color:#fff;font:16px/1.45 inherit;font-family:inherit;padding:10px 14px}
+.sites-field textarea:focus-visible,.sites-reply input:focus-visible {outline:2px solid var(--energy);outline-offset:1px}
+.sites-field textarea::placeholder {color:#8fa3b1}
+.sites-field small {font-size:13px}
+.sites-card {margin-top:22px;padding:20px 24px;border-radius:18px;border:1px solid var(--olympian);background:linear-gradient(160deg,#33301fd0,#0b1c2cf0);box-shadow:0 0 60px #c5a66b30}
+.sites-card h4 {color:#f3e3c0;font-size:20px}
+.sites-card p {margin:8px 0 0;font-size:16px;line-height:1.5}
+.sites-card .sites-address {font-size:13px;color:#a9c0cf;overflow-wrap:anywhere}
+.sites-card .sites-caption {margin-top:16px;font-size:13px;color:#a9c0cf}
+.sites-filled {display:grid;grid-template-columns:minmax(90px,auto) minmax(0,1fr);gap:4px 18px;margin:6px 0 0;padding:12px 14px;border-radius:12px;background:#04101eb0;font-size:15px}
+.sites-filled dt {color:#a9c0cf}
+.sites-filled dd {margin:0;overflow-wrap:anywhere}
+.sites-reply {display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.sites-reply input {flex:1 1 220px;min-height:46px;border-radius:12px;border:1px solid #62e5ff36;background:#04101eb0;color:#fff;font:inherit;padding:8px 14px}
+.sites-log {margin:10px 0 0;padding:0 0 0 18px;list-style:none;border-left:1px solid #62e5ff36;display:grid;gap:7px;font-size:15px;line-height:1.45;color:#c3d5e0}
+.sites-log li {position:relative;overflow-wrap:anywhere}
+.sites-log li::before {content:"";position:absolute;left:-22px;top:.55em;width:7px;height:7px;border-radius:50%;background:#62e5ff90}
+.sites-forget {margin:0;padding:10px 16px 16px;font-size:13px;color:#a9c0cf}
+.sites-forget button {width:100%}
+@media (max-width:760px) {.jobs[data-picked=true] .sites-forget {display:none}.sites-card {padding:16px}}

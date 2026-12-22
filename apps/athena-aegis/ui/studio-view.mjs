@@ -20,6 +20,8 @@ export function createStudio(root, host) {
 
   const keep = () => { if (!saveWorks(works, host.storage())) say("This device would not keep your work. Save it as a file before closing.", "error"); };
   function say(text, kind = "") { status = text; ui.status.textContent = text; ui.status.dataset.tone = kind; }
+  /** Drop every work. False while she is writing one. */
+  function forget() { if (busy) return false; works = []; work = null; at = 0; if (root.open) render(); return true; }
   const pieces = () => work?.kind === "slides" ? work.pieces.length + 1 : work?.pieces.length ?? 0;
   const current = () => work && (work.kind === "slides" ? work.pieces[at - 1] : work.pieces[at]);
 
@@ -183,7 +185,7 @@ export function createStudio(root, host) {
     const parts = [], field = (label, value, rows, more) => { const box = make("textarea"); box.rows = rows; box.value = value; box.setAttribute("aria-label", label); box.disabled = busy; box.addEventListener("keydown", e => e.stopPropagation()); Object.assign(box, more); return box; };
     if (piece.state === "done") {
       const change = field("How to change this picture", "", 2, { maxLength: 300, placeholder: "Make it night, add a boat…" });
-      const go = button("Change it", () => { const words = change.value.trim(); if (words) void version({ change: words, from: piece.id, shape: piece.shape, words }); }, "studio-gold"); go.disabled = busy;
+      const go = button("Change it", () => { const words = change.value.trim(); if (words) void version({ change: words, from: piece.id, shape: piece.shape, words: `${piece.words} ${words}`.slice(0, PICTURE_LIMITS.words) }); }, "studio-gold"); go.disabled = busy;
       change.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); go.click(); } });
       parts.push(make("h3", "", "Change this picture"), wrapped("studio-change", change, go));
     }
@@ -283,7 +285,8 @@ export function createStudio(root, host) {
     if (work.kind === "picture") {
       piece.state = "writing"; render();
       if (!piece.words) { say("Imagining it…"); piece.words = await describe(work.brief, mine); if (mine !== job) return; renderSide(); }
-      const made = await paint({ words: piece.words, shape: piece.shape, ...(piece.from ? { from: piece.from } : {}) }, mine); if (!made) return;
+      // A change is told to the painter alone, beside the picture it is made from.
+      const made = await paint({ words: piece.from ? piece.change : piece.words, shape: piece.shape, ...(piece.from ? { from: piece.from } : {}) }, mine); if (!made) return;
       delete piece.from; Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
     } else if (work.kind === "sheet") {
       const before = had ? pieceText(piece) : ""; piece.state = "writing"; render();
@@ -450,5 +453,5 @@ export function createStudio(root, host) {
     if (by && !(e.key === " " && e.target.localName === "button")) { e.preventDefault(); showing ? step(by) : pick(at + by); }
   });
   render();
-  return Object.freeze({ open, close, stop, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
+  return Object.freeze({ open, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
 }

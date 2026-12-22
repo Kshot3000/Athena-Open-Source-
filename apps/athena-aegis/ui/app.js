@@ -6,7 +6,9 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative } from "./model-bridge.js";
+import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
+import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -18,6 +20,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
+import { orbsOf } from "./light-trails.mjs";
 import { heroFrameRate } from "./pace.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
@@ -25,7 +28,10 @@ import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, spe
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes } from "./athena-memory.mjs";
+import { loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote } from "./athena-memory.mjs";
+import { createMeaning } from "./meaning.mjs";
+import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, promptBytes, saveEarlierSettings, statementDate } from "./earlier-chats.mjs";
+import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
@@ -40,7 +46,7 @@ import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
-import { openView } from "./view-tool.mjs";
+import { VIEWS, openView } from "./view-tool.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { takesQuickLane, quickLaneStops, loadQuickReplies, saveQuickReplies, quickRepliesHint } from "./quick-lane.mjs";
@@ -52,8 +58,12 @@ import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
 import { createNow } from "./now-view.mjs";
+import { sceneOf } from "./answer-scene.mjs";
+import { createTones } from "./tones.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
+import { plainView } from "./everyday-asks.mjs";
+import { parseQuickRequest } from "./quick-answers.mjs";
 import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-source.mjs";
@@ -64,11 +74,19 @@ import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
 import { parseSolarRequest } from "./solar-source.mjs";
 import { createSolarSystem } from "./solar-view.mjs";
+import { parsePlacesRequest } from "./places-source.mjs";
+import { createPlaces } from "./places-view.mjs";
+import { parseBodyRequest } from "./body-source.mjs";
+import { createBody } from "./body-view.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
+import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
+import { createSiteRunner, siteReply } from "./site-runner.mjs";
+import { createSitesView } from "./sites-view.mjs";
+import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
 
@@ -94,6 +112,8 @@ const portraits = Object.freeze({
 });
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 const mobileLayout = matchMedia("(max-width: 820px)");
+// PRIVACY-1: "Delete everything" finishes here, before anything is read back.
+try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}
 // ATHENA-ALIVE-1: the whole memory load result is kept, not just the
 // notes - a load problem (notes screened out or unreadable on disk)
 // is surfaced at startup below, never silently forgotten.
@@ -107,7 +127,7 @@ const state = {
   model:{model:modelForPlatform(platform),platform,state:"preview",local_only:true,description:"Checking native model…"},
   loading:false,startingModel:false,pendingSend:false,busy:false,threads:[],selectedId:"",seq:0,requestSeq:0,poll:0,lastStatusAt:0,
   progress:null,progressTimer:0,progressFrame:0,shared:[],writeShared:[],pcFolders:[],approval:null,agentCancelled:false,recapping:null,
-  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:"",
+  aegisBlock:0,aegisReason:"",turnError:"",voiceError:"",hearingError:"",activeTool:null,looking:null,lookedUp:false,
   // APP-CHAT-EDIT-1: the owner's newest message being edited, or null.
   editing:null,
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
@@ -124,6 +144,8 @@ const state = {
   // and when the app was last open (read once, before this launch
   // overwrites it, so the greeting can say "welcome back" truthfully).
   memory:initialMemory.notes,
+  // ATHENA-MEANING-1: what the owner said in chats, ready to be recalled.
+  earlier:loadEarlierSettings(),statements:[],
   // ATHENA-ALIVE-1 slice 2: notes the owner turned down this session,
   // so the same proposal is not offered twice. Never persisted.
   declinedProposals:new Set(),
@@ -151,6 +173,31 @@ const state = {
 const voiceAvailable=()=>state.neuralVoice.available;
 let neuralPlayer=null;
 const player=()=>neuralPlayer??=createNeuralPlayer({invoke:(c,a)=>globalThis.__TAURI__.core.invoke(c,a)});
+// ATHENA-MEANING-1: recall by meaning, read by a small model in the app.
+const meaning=createMeaning((c,a)=>globalThis.__TAURI__.core.invoke(c,a),{busy:()=>state.busy});
+let meaningTimer=0;
+function syncMeaning(delay=1200){
+  if(!meaning.available)return;
+  clearTimeout(meaningTimer);
+  meaningTimer=setTimeout(()=>{
+    state.statements=state.earlier.on?earlierStatements(state.threads,screenInput,{aside:state.earlier.aside}):[];
+    void meaning.learn([...state.memory,...state.statements].map(n=>n.text));
+  },delay);
+}
+/** Put aside the chats that mention something she was told to forget. */
+function forgetInChats(ids){
+  const known=ids.filter(id=>!state.earlier.aside.has(id));
+  if(!known.length)return 0;
+  known.forEach(id=>state.earlier.aside.add(id));
+  state.statements=state.statements.filter(s=>!state.earlier.aside.has(s.threadId));
+  saveEarlier();syncMeaning();
+  return known.length;
+}
+function saveEarlier(){
+  // Ids of chats that no longer exist mean nothing; but an unread store may still hold them.
+  if(!state.historyProblem)state.earlier.aside=new Set([...state.earlier.aside].filter(id=>state.threads.some(t=>t.id===id)));
+  if(!saveEarlierSettings(state.earlier))info("This device would not save that choice. It lasts until the app closes.");
+}
 // ATHENA-WORLD-1: the World globe. She opens it herself when asked what is
 // going on in the world, and speaks only through her own Kokoro voice.
 const world = createWorld($("world"), {
@@ -412,6 +459,10 @@ function renderMessages(){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Reminder · on this device";heading.append(tag);
     }
+    if(m.source==="exact"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Worked out · on this device";heading.append(tag);
+    }
     if(m.source==="task"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Task you taught her";heading.append(tag);
@@ -435,6 +486,10 @@ function renderMessages(){
     if(m.source==="job"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Long job · on this device";heading.append(tag);
+    }
+    if(m.source==="site"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Website · with your yes";heading.append(tag);
     }
     if(m.source==="last30"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -479,6 +534,7 @@ function renderMessages(){
     }
     // DOCS-READ-1: the passages she was given, under the answer.
     for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
+    if(m.recalled?.length)right.append(recalledRow(m.recalled));
     if(m.role!=="user") right.append(messageActions(thread,m));
     else{
       if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
@@ -721,6 +777,25 @@ function messageActions(thread,m){
 // Nothing is stored until Remember is pressed, and that press goes
 // through planRemember (Aegis screen, secret refusal, limits) exactly
 // like a typed "remember that".
+// ATHENA-MEANING-1: what she looked back at for this answer. Each line
+// opens the chat it came from.
+function recalledRow(recalled){
+  const row=document.createElement("div");row.className="recalled";
+  const title=document.createElement("span");title.textContent="From your earlier chats";row.append(title);
+  for(const s of recalled){
+    const button=document.createElement("button");button.type="button";
+    const when=document.createElement("small");when.textContent=statementDate(s.ts)+" · ";
+    button.append(when,s.text);
+    button.addEventListener("click",()=>{
+      const thread=state.threads.find(t=>t.id===s.threadId);
+      if(!thread){info("That chat is no longer on this device.");return;}
+      if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
+      openSearchResult({thread,messageIndex:Math.max(0,thread.messages.indexOf(s.message))});
+    });
+    row.append(button);
+  }
+  return row;
+}
 function memoryProposalRow(m){
   const p=m.memoryProposal;
   const row=document.createElement("div");row.className="memory-proposal";
@@ -959,7 +1034,7 @@ function renderComposer(){
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
     (draft && (parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseWorldRequest(draft)||parseNowRequest(draft)))));
+      (!state.editing&&(matchOwnerTool(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
@@ -1624,7 +1699,7 @@ function renderMemory(){
     const text=document.createElement("span");text.textContent=note.text;
     const forget=document.createElement("button");forget.type="button";forget.textContent="Forget";
     forget.setAttribute("aria-label","Forget: "+note.text);
-    forget.addEventListener("click",()=>{state.memory=state.memory.filter(n=>n!==note);persistMemory();});
+    forget.addEventListener("click",()=>{state.memory=state.memory.filter(n=>n!==note);forgetInChats(chatsMentioning(state.threads,note.text));persistMemory();});
     li.append(text,forget);list.append(li);
   }
   $("memory-empty").hidden=state.memory.length>0;
@@ -1649,6 +1724,13 @@ function renderMemory(){
     ?"On: conversations are kept on this device. Turning this off erases them."
     :"Off: conversations are cleared when the app closes.";
   $("about-chat-storage").textContent=state.keepConversations?"Kept on this device":"Memory only · cleared on exit";
+  $("earlier-chats").checked=state.earlier.on&&meaning.available;
+  $("earlier-chats").disabled=!meaning.available;
+  $("earlier-chats-hint").textContent=!meaning.available
+    ?"Needs the recall by meaning file, which this copy of Athena does not have. She matches your notes by words instead."
+    :!state.earlier.on?"Off: Athena uses only your notes and the chat that is open."
+    :state.keepConversations?"On: she finds things you told her in any chat kept on this device, and shows you which."
+    :"On: she finds things you told her in this session's chats. Keep conversations to let her look further back.";
   if(state.keepConversations&&state.historyProblem){
     // Only a storage failure can read differently next launch; damaged
     // or newer data pauses until it is erased, and say so plainly.
@@ -1668,9 +1750,21 @@ function renderMemory(){
   olympus.refresh();
 }
 function persistMemory(){
+  // MEMORY-SHARE-1: what was forgotten is noted first, so a connected
+  // device forgets it too instead of handing it back.
+  share.notesChanged();
   if(!saveMemory(state.memory)) info("Memory changes are temporary. Previously saved notes may return when you reopen Athena.");
-  renderMemory();renderGreeting();
+  renderMemory();renderGreeting();olympus.refresh();syncMeaning();
 }
+// MEMORY-SHARE-1: the owner's own devices, holding the same notes.
+const share=createMemoryShare({
+  root:$("memory-share"),native:nativeAvailable,screen:screenInput,
+  invoke:(command,args)=>globalThis.__TAURI__.core.invoke(command,args),
+  listen:(event,handler)=>globalThis.__TAURI__.event.listen(event,handler),
+  notes:()=>state.memory,
+  receive:notes=>{state.memory=notes;const saved=saveMemory(notes);renderMemory();renderGreeting();syncMeaning();return saved;},
+  notify:text=>{if(!state.busy&&!state.pendingSend)info(text);},
+});
 function persistReminders(){
   if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
   syncReminderNotices();
@@ -1776,7 +1870,7 @@ function rejectLocalCommand(plan,t,options){
   renderAll();
   info(plan.reply);
 }
-function handleMemoryCommand(command,content,t,options={}){
+function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
   let reply;
   if(command.action==="remember"){
@@ -1785,9 +1879,18 @@ function handleMemoryCommand(command,content,t,options={}){
     state.memory=plan.notes;reply=plan.reply;
   }else if(command.action==="forget"){
     const plan=planForget(state.memory,command.query);state.memory=plan.notes;reply=plan.reply;
+    if(plan.reason!=="ambiguous"){
+      const chats=forgetInChats(chatsMentioning(state.threads,command.query));
+      if(chats)reply=(plan.ok?plan.reply+" You":"Forgotten. You")+` also said it in ${chats===1?"a chat":chats+" chats"}, and I will not bring anything up from there again.`;
+      else if(!plan.ok){
+        const near=nearestNote([...state.memory,...state.statements],score);
+        if(near)reply+=` The closest thing you told me is: “${near.text}” To remove it, say forget and then its own words.`;
+      }
+    }
   }else if(command.action==="forget_all"){
     const plan=planForgetAll(state.memory);state.memory=plan.notes;reply=plan.reply;
-  }else reply=recallReply(state.memory);
+    if(forgetInChats(state.threads.map(t=>t.id)))reply+=" I will not bring up anything from your chats so far either.";
+  }else reply=recallReply(state.memory,{shared:share.connected()});
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
@@ -1795,6 +1898,18 @@ function handleMemoryCommand(command,content,t,options={}){
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
+  if(state.voice.autoSpeak||talking()) startSpeechStream(message);
+  renderAll();scrollToLatest();
+}
+// RELIABLE-1: the time, dates, sums and conversions have one right answer,
+// so the app works them out (quick-answers.mjs) and Qwen is never asked.
+function handleQuickRequest({answer},content,t,options={}){
+  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),source:"exact"};
+  state.aegisBlock=0;
+  t.messages.push({role:"user",content,mode,ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();
   if(state.voice.autoSpeak||talking()) startSpeechStream(message);
   renderAll();scrollToLatest();
 }
@@ -1874,13 +1989,13 @@ async function runTaughtTask(task,id,steps,recordings,documents){
   for(const [index,{call,plan}] of run.plans.entries()){
     const entry=steps[index];
     entry.state="running";setActivity(entry.label);renderMessages();
-    state.activeTool=call.name;syncOlympus();
+    state.activeTool={...call,task:task.name};syncOlympus();
     const outcome=await runAgentTool(agentInvoke,plan,true,state.toolPermissions,"",task.ask);
-    state.activeTool="";
+    state.activeTool=null;
     if(!live())return null;
     const stopped=stepStopped(outcome);
     entry.state=stopped?"failed":"done";
-    entry.summary=stopped?outcome.text:outcome.summary;
+    entry.summary=stopped?outcome.text:outcome.summary;syncOlympus();
     if(stopped)return {reply:stoppedReply(task,index,outcome.text)};
     if(outcome.recording)recordings.push(outcome.recording);
     if(outcome.document)documents.push(outcome.document);
@@ -2011,7 +2126,7 @@ function handlePulseRequest(topic,content,t,options={}){
 // report itself is put together from what she really read (ui/jobs.mjs).
 let jobThinking=null;
 const storedJobs=loadJobs();
-const jobRunner=createJobRunner({
+const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
   waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
   ask:(prompt,{level})=>{
@@ -2027,7 +2142,7 @@ const jobRunner=createJobRunner({
   // Bytes of reading she has room for beside the question and her prompt.
   room:()=>Math.min(9000,Math.max(3000,(historyTokenBudget(state.model.context_tokens)-250)*3)),
   save:jobs=>{if(!saveJobs(jobs))info("This device would not save the long job. It lasts until the app closes.");},
-  changed:()=>jobsView.render(),
+  changed:()=>{jobsView.render();olympus.refresh();olympus.sync();},
   finished:async job=>{
     // Never into the middle of an answer or an edit.
     while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
@@ -2040,7 +2155,8 @@ const jobRunner=createJobRunner({
     if(nativeAvailable())void jobReadyNotice(job.topic).catch(()=>{});
   },
   wait:ms=>new Promise(done=>setTimeout(done,ms)),now:()=>new Date(),id:identity,
-},storedJobs.jobs);
+};
+const jobRunner=createJobRunner(jobHost,storedJobs.jobs);
 const jobsView=createJobsView($("jobs"),{
   runner:()=>jobRunner,problem:()=>storedJobs.problem,
   modelReady:()=>state.model.state==="ready",
@@ -2070,7 +2186,7 @@ function handleJobRequest(request,content,t,options={}){
     else{
       const made=jobsView.begin(topic);
       if(made.ok)jobsView.open(made.job.id);
-      reply=made.ok?`I'm drawing up a plan for ${topic}. Check it in Long jobs and press Start. I send nothing until you do.`:made.reason;
+      reply=made.ok?`I'm drawing up a plan for ${topic}, with a helper for each question. Check it in Long jobs and press Start. Nothing is sent until you do.`:made.reason;
     }
   }
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()});
@@ -2080,6 +2196,42 @@ function handleJobRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  return true;
+}
+// SITE-USE-1: she uses a real website in a window of her own. The step she
+// proposes is settled in site-rules.mjs; sending and buying need a yes here.
+let storedSites=[];try{storedSites=decodeSites(deviceStorage()?.getItem(SITE_STORAGE_KEY));}catch{}
+const siteRunner=createSiteRunner({
+  idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,room:jobHost.room,now:jobHost.now,id:identity,
+  permission:()=>state.toolPermissions["web-fetch"],
+  open:url=>siteCall("open",{url}),look:()=>siteCall("look"),act:act=>siteCall("act",{act}),
+  search:words=>jobRunner.find(words),
+  save:tasks=>{try{deviceStorage()?.setItem(SITE_STORAGE_KEY,encodeSites(tasks));}catch{info("This device would not save the website task. It lasts until the app closes.");}},
+  changed:()=>{sitesView.render();olympus.sync();},
+  needs:task=>{sitesView.open(task.id);},
+  finished:async task=>{
+    while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
+    const t=current();if(!t)return;
+    const message={role:"assistant",content:siteReply(task),mode:"athena",ts:new Date(),source:"site"};
+    t.messages.push(message);if(t.title==="New conversation")t.title=conversationTitle(task.task);
+    persistConversations();renderAll();scrollToLatest();
+    if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  },
+},storedSites);
+const sitesView=createSitesView($("sites"),{
+  runner:()=>siteRunner,available:()=>nativeAvailable()&&platform!=="android",copy:copyText,
+  show:()=>{void siteCall("show").catch(()=>{});},forget:()=>siteCall("close",{forget:true}),
+});
+$("nav-sites").hidden=platform==="android";
+$("nav-sites").addEventListener("click",()=>{closeMenu();sitesView.open();});
+function handleSiteRequest(request,content,t,options={}){
+  if(screenInput(content).length)return false;
+  if(request.action==="open")sitesView.open();else sitesView.begin(request.task,request.sites);
+  const message={role:"assistant",content:request.action==="open"?"Your website tasks are open.":"I set it up in Websites. Check it and press Start. I will stop for your yes before anything is sent, booked or bought.",mode:"athena",ts:new Date(),source:"site"};
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
   return true;
 }
 // SKY-APP-1: "what's in the sky tonight" opens the sky and she talks
@@ -2116,14 +2268,32 @@ const rightNow=createNow($("now"),{
   deeper:topic=>pulse.open(topic),
 });
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
+// ANSWER-SCENES-1: weather and prices are answered in the space beside her.
+// Anything else, and anything that must be asked first, opens Right now.
+async function answerAsScene(request,message){
+  const looking=state.looking={};
+  state.lookedUp=false;syncOlympus();
+  const got=await rightNow.answer(request);
+  message.content=got.text;message.ts=new Date();
+  // Another question since then keeps the screen it has.
+  const newest=state.looking===looking;
+  if(newest){state.looking=null;state.lookedUp=Boolean(got.data);}
+  const scene=newest&&current()?.messages.at(-1)===message?sceneOf(got):null;
+  persistConversations();renderAll();
+  if(scene)olympus.showScene(scene,got.spoken,()=>rightNow.open(request));
+  else if(newest)olympus.showTalk();
+  syncOlympus();
+  if(newest&&(state.voice.autoSpeak||talking()))void speakInView(got.spoken);
+}
 function handleNowRequest(request,content,t,options={}){
   if(screenInput(content).length)return false;
   const message={role:"assistant",content:"",mode:"athena",ts:new Date(),source:"now"};
-  const outcome=rightNow.open(request,{done:answer=>{
+  const outcome=rightNow.canAnswer(request)?"scene":rightNow.open(request,{done:answer=>{
     message.content=answer;message.ts=new Date();
     persistConversations();renderAll();
   }});
-  message.content=outcome==="searching"?"Looking that up…"
+  if(outcome==="scene")void answerAsScene(request,message);
+  message.content=outcome==="searching"||outcome==="scene"?"Looking that up…"
     :outcome==="asked"?"I opened Right now. Press Look it up there and I'll check the live source."
     :"I opened Right now, but nothing was looked up. The view says why.";
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
@@ -2310,7 +2480,7 @@ function handleGraphRequest(request,content,t,options={}){
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
-  :openView(args,{sky,solar,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+  :openView(args,{sky,solar,places,anatomy,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
@@ -2330,6 +2500,68 @@ function handleChessRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
+// PRIVACY-1: what she keeps, what went online, and the off switch. Each
+// kind is dropped from the running app and from storage together.
+const forgetKept={
+  // ATHENA-MEANING-1: as in the Memory panel, chats so far are not brought up either.
+  notes(){state.memory=[];forgetInChats(state.threads.map(t=>t.id));persistMemory();},
+  chats(){
+    if(!setKeepConversations(false))return "This device would not delete the saved conversations.";
+    state.historyProblem=null;state.unsavableChatIds=[];state.memoryOnlyChatIds.clear();
+    state.threads=[];state.editing=null;state.statements=[];saveEarlier();
+    if(state.keepConversations&&!setKeepConversations(true))state.keepConversations=false;
+    newConversation(false);renderMemory();renderAll();
+  },
+  reminders(){state.reminders=[];persistReminders();},
+  tasks(){state.tasks=[];saveTasks(state.tasks);olympus.refresh();},
+  jobs(){
+    if(jobRunner.jobs.some(job=>["running","planning"].includes(job.state)))return "Stop the long job she is working on first.";
+    for(const job of [...jobRunner.jobs])jobRunner.remove(job.id);
+  },
+  studio(){if(!studio.forget())return "Let her finish the work in the Studio, or press Stop there first.";},
+  places(){rightNow.forgetPlace();sky.forgetPlace();},
+  chess(){chess.forget();},
+  skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
+};
+const forgetBusy=()=>state.busy||state.pendingSend||state.recapping?"Wait until she has finished answering, or stop her.":"";
+const privacy=createPrivacy($("privacy"),{
+  storage:deviceStorage,keepsChats:()=>state.keepConversations,shared:()=>share.connected(),
+  online:onlineVisits,clearOnline:clearOnlineVisits,stayOffline,
+  openScreen:id=>$(id).click(),
+  changed:offline=>{$("privacy-state").textContent=offline?"Offline":"";},
+  forget(id){
+    const problem=forgetBusy()||forgetKept[id]?.();
+    if(problem)return problem;
+    try{for(const key of KEPT.find(kind=>kind.id===id).keys)deviceStorage()?.removeItem(key);}
+    catch{return "This device would not delete that.";}
+    return "";
+  },
+  async forgetEverything(){
+    if(forgetBusy())return forgetBusy();
+    if(jobThinking||studio.busy)return "She is still working on something. Stop it first.";
+    // Notes first, so a connected device forgets them too.
+    forgetKept.notes();
+    try{if(nativeAvailable()){await forgetNative();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
+    catch(error){return String(error?.message??error);}
+    location.reload();return "";
+  },
+});
+$("nav-privacy").addEventListener("click",()=>{closeMenu();void privacy.open();});
+void privacy.refresh();
+async function handlePrivacyRequest({action},content,t,options={}){
+  const now=new Date();let reply;
+  if(!nativeAvailable())reply="This browser preview has no internet access to switch. Open the installed Athena app.";
+  else if(action==="open")reply=onlineAnswer(await privacy.open());
+  else{
+    const problem=await privacy.setOffline(action==="offline");
+    reply=problem||(action==="offline"?"I am offline now. Nothing leaves this device until you say “go online”. I can still talk, remember and use what is already here."
+      :"I am back online. I will look things up again when you ask.");
+  }
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"privacy"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
 // SOLAR-1: "take me to Saturn" flies there, with every planet where it is
 // at this moment. Worked out on this device, without the model.
 const solar=createSolarSystem($("solar"),{
@@ -2345,6 +2577,41 @@ $("nav-solar").addEventListener("click",()=>{closeMenu();solar.open();});
 function handleSolarRequest(request,content,t,options={}){
   const now=new Date(),reply=solar.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"solar"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+// PLACES-1: "take me for a walk" opens a real place, captured in 3D. A scan
+// of the owner's is read here and goes nowhere.
+const places=createPlaces($("places"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+});
+$("nav-places").addEventListener("click",()=>{closeMenu();places.open();});
+function handlePlacesRequest(request,content,t,options={}){
+  const now=new Date(),reply=places.open(request,{tell:!request.scan});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"places"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+const anatomy=createBody($("body-view"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,
+  voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+});
+$("nav-body").addEventListener("click",()=>{closeMenu();anatomy.open();});
+function handleBodyRequest(request,content,t,options={}){
+  const now=new Date(),reply=anatomy.open(request,{tell:true});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"body"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -2595,7 +2862,7 @@ function matchOwnerTool(content){
 // The tool families the owner's settings allow. Getting ready
 // (prepareModel) and a real turn must agree, or the head start is lost.
 function toolOffers(){
-  return {webTools:state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny",
+  return {webTools:!privacy.offline&&(state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny"),
     // World answers its own questions on the globe, so nothing opens over it.
     views:!worldAsking&&state.toolPermissions["show-view"]!=="deny",
     openTools:onPc()&&state.toolPermissions["app-open"]!=="deny"};
@@ -2619,33 +2886,54 @@ async function sendMessage(options={}){
     if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
     content=screenRequest.question;
   }
+  if(memoryCommand){
+    const mt=current();if(!mt)return;
+    let score=null;
+    if(memoryCommand.action==="forget"&&meaning.available){
+      state.busy=true;
+      try{score=await meaning.ask(memoryCommand.query);}finally{state.busy=false;}
+    }
+    handleMemoryCommand(memoryCommand,content,mt,options,score);return;
+  }
+  const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
+  if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(content):null;
+  if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
+  // RELIABLE-1: everyday wording, said the way each view expects it.
+  const asked=plainView(content);
   // "Take me to Saturn" is a planet; the globe would look for a town.
-  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(content):null;
+  const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked):null;
   if(solarRequest){const lt=current();if(lt){handleSolarRequest(solarRequest,content,lt,options);return;}}
+  const placesRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlacesRequest(asked):null;
+  if(placesRequest){const rt=current();if(rt){handlePlacesRequest(placesRequest,content,rt,options);return;}}
+  const bodyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseBodyRequest(asked):null;
+  if(bodyRequest){const bt=current();if(bt){handleBodyRequest(bodyRequest,content,bt,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
-  const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(content);
+  const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
   // A report on an attached document is written from it, not from the web.
   const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
   if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
-  const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(content):null;
+  const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(content):null;
+  if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
+  const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(asked):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
-  const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(content):null;
+  const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(asked):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
-  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(content):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
-  const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(content):null;
+  const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
-  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(content):null;
+  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(asked):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
-  const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
+  const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
-  const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(content):null;
+  const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
   if(handsRequest){const ct=current();if(ct){handleHandsRequest(handsRequest,content,ct,options);return;}}
-  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
+  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(asked):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(content):null;
   if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
@@ -2688,6 +2976,13 @@ async function sendMessage(options={}){
   const question=task?task.ask:content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
   const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant")?.content});
+  // ATHENA-MEANING-1: find what bears on this question, in other words too.
+  let score=null;
+  if(meaning.available){
+    state.busy=true;
+    try{score=await meaning.ask(question);}finally{state.busy=false;}
+  }
+  const recalled=state.earlier.on&&mode==="athena"?pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}):[];
   // DOCS-READ-1: the parts of an attached document that fit this question go
   // to the model only. The owner's message stays as they wrote it.
   const attached=!task&&t.document,documents=[];
@@ -2697,12 +2992,12 @@ async function sendMessage(options={}){
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
-  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
+  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
   plan.messages=withPhoto(withDiagramHint(plan.messages,diagram),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
-  const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content)}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
+  const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
   try{validateRequest(mode,plan.messages,state.reasoning.level,continuity);}
   catch(error){
     if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
@@ -2752,7 +3047,7 @@ async function sendMessage(options={}){
     // once. If it fails or runs long, her full brain answers as usual.
     let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo)||documents.length>0});
     if(quick){
-      const {recap:_,...own}=continuity;
+      const {recap:_,earlier:__,...own}=continuity;
       try{answer=await chatWithQwenStream(mode,[{role:"user",content}],"off",event=>onStreamEvent(t,id,event),{continuity:own,quick:true});}
       catch(error){
         if(state.agentCancelled||quickLaneStops(error))throw error;
@@ -2796,11 +3091,11 @@ async function sendMessage(options={}){
           entry.state="declined";
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
-          state.activeTool=answer.tool_call.name;syncOlympus();
+          state.activeTool=decision;state.lookedUp=false;syncOlympus();
           outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentRun,decision,approved,state.toolPermissions,asked,content);
-          state.activeTool="";
+          state.activeTool=null;
           if(id!==state.requestSeq)return;
-          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
+          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;syncOlympus();
           if(outcome.recording)recordings.push(outcome.recording);
           if(outcome.document)documents.push(outcome.document);
           if(outcome.found)found=outcome.found.files;
@@ -2815,12 +3110,14 @@ async function sendMessage(options={}){
     }
     const stats=replyStats(answer.stats);
     const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+      ...(recalled.length&&!quick?{recalled}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     state.aegisBlock=0;
     if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(content);
     const saveNotice=persistConversations(true);
+    syncMeaning();
     const followLatest=nearLatest();
     renderAll();
     if(followLatest) scrollToLatest();
@@ -2884,7 +3181,7 @@ async function sendMessage(options={}){
   }finally{
     stopProgress();
     if(state.approval)resolveApproval(false);
-    setActivity("");state.activeTool="";
+    setActivity("");state.activeTool=null;
     state.busy=false;syncHeroMotion();syncMotion();
     deliverDueReminders();
     const followLatest=nearLatest();
@@ -3105,7 +3402,17 @@ function openAppTarget(id){
 const answering=()=>state.busy||state.pendingSend;
 const taskOrbs=()=>state.tasks.map(task=>({runner:`task:${task.name}`,name:task.name,task,
   description:`A task you taught her. ${task.steps.length} ${task.steps.length===1?"step":"steps"}, version ${task.version}.`}));
+// TONES-1: soft sounds for real events. Never over her voice or his.
+const talkingNow=()=>talking()||state.speechStream==="speaking"||Boolean(playingSound());
+const tones=createTones({storage:deviceStorage(),quiet:()=>talkingNow()||document.hidden});
+const renderSounds=()=>{
+  $("drawer-sounds").setAttribute("aria-pressed",String(!tones.on));
+  $("drawer-sounds").querySelector(".sidebar-link-label").textContent=tones.on?"Mute sounds":"Turn sounds on";
+};
+$("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
+renderSounds();
 const olympus=createOlympus($("olympus"),{
+  tone:name=>tones.play(name),
   platform,closeMenu,
   // A taught task answers to the first of its permissions that is off.
   toolIdFor:runner=>{
@@ -3114,11 +3421,14 @@ const olympus=createOlympus($("olympus"),{
   },
   // OLYMPUS-STATE-1: the real signals behind the core's state.
   signals:()=>({
-    activity:presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
+    activity:state.looking?"thinking":presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
     approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
     voiceIn:talking()?state.voiceIn:"off",
-    step:state.progress?.steps?.findLast(step=>step.state==="running")?.label,tool:state.activeTool,
-    model:state.model,loading:modelLoading(),turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+    step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
+    // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
+    working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
+    worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
+    model:state.model,loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
   }),
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
@@ -3130,11 +3440,11 @@ const olympus=createOlympus($("olympus"),{
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
   // The open conversation, for its panel: which one, how long, and whether
   // an answer is being written.
-  talk:()=>({id:state.selectedId,title:current()?.title,count:current()?.messages.length??0,live:!!state.progress}),
+  talk:()=>({id:state.selectedId,title:current()?.title,count:current()?.messages.length??0,live:!!state.progress,quiet:!!state.looking}),
   permissions:()=>state.toolPermissions,
   playVerdict:()=>{if(state.voice.autoSpeak)playClip("aegisBlocked");},
   sources:()=>({
-    folders:state.shared,threads:state.threads,permissions:state.toolPermissions,
+    folders:state.shared,threads:state.threads,permissions:state.toolPermissions,helpers:teamOf(jobRunner.working),
     tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
     apps:READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden),
     notes:state.memory,
@@ -3146,14 +3456,14 @@ const olympus=createOlympus($("olympus"),{
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
-  openApp:app=>openAppTarget(app.target),
+  openApp:app=>openAppTarget(app.target),openJob:id=>jobsView.open(id),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
   openPhoto:(file,approved)=>photos.open(file,approved),attachDocument,
   openTool:tool=>tool.task?startTaughtTask(tool.task):answering()?"Stop the current answer before opening a tool.":showManual(tool)?"":"A tool is still running.",
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
-syncOlympus=()=>olympus.sync();
+syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();};
 const library=$("tool-library-dialog");
 const readyList=$("tool-library-ready");
 const plannedList=$("tool-library-planned");
@@ -3253,8 +3563,10 @@ if(initialTasks.problem)
 if(initialReminders.problem)
   info("Some reminders could not be read and were left out.");
 $("nav-memory").addEventListener("click",()=>{closeMenu();renderMemory();$("memory-dialog").showModal();});
+$("memory-dialog").addEventListener("close",()=>share.closed());
 $("memory-close").addEventListener("click",()=>$("memory-dialog").close());
-$("memory-forget-all").addEventListener("click",()=>{state.memory=planForgetAll(state.memory).notes;persistMemory();});
+$("memory-forget-all").addEventListener("click",()=>{state.memory=planForgetAll(state.memory).notes;forgetInChats(state.threads.map(t=>t.id));persistMemory();});
+$("earlier-chats").addEventListener("change",event=>{state.earlier.on=!!event.target.checked;if(!state.earlier.on)state.statements=[];saveEarlier();syncMeaning(0);renderMemory();});
 $("unsavable-chat-memory-only").addEventListener("click",keepBlockingChatInMemoryOnly);
 $("keep-conversations").addEventListener("change",event=>{
   state.keepConversations=!!event.target.checked;
@@ -3288,6 +3600,7 @@ function readVoiceParts(){
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
     .finally(()=>{renderVoice();});
+  void meaning.check().then(()=>{renderMemory();syncMeaning(4000);});
   globalThis.__TAURI__.core.invoke("athena_hearing_status")
     .then(raw=>{
       const reason=typeof raw?.reason==="string"?raw.reason:"Speech recognition is unavailable on this device.";
@@ -3298,6 +3611,7 @@ function readVoiceParts(){
 }
 if(nativeAvailable())readVoiceParts();
 else state.neuralVoice={available:false,reason:"Browser preview: Athena's Kokoro voice needs the native app, so she stays silent here."};
+void share.start();
 saveLastSeen(new Date());
 saveBriefDay(dayKey(new Date()));
 document.addEventListener("visibilitychange",()=>{if(document.hidden){saveLastSeen(new Date());syncComposerDraft();persistConversations();}});
@@ -3343,7 +3657,7 @@ void loadRegistry();
 const packApi=createPacks();
 if(packApi.available&&platform==="windows"){
   const packList=mountPacks($("pack-list"),{api:packApi,changed:pack=>{
-    if(pack.kind==="voice"||pack.kind==="hearing")readVoiceParts();
+    if(["voice","hearing","meaning"].includes(pack.kind))readVoiceParts();
     if(pack.id===PICTURE_PACK)picturePart.ready=packReady(pack);
     // PHOTO-SEE-1: the model takes its photo file when it starts.
     if(pack.kind==="vision"&&packReady(pack)&&!state.model.vision)void restartForPhotos();

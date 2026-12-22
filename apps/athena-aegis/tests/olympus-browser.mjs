@@ -56,7 +56,7 @@ export async function launch({ init, ...options }) {
 // set ATHENA_MIC_WAV to a recording for Chromium's microphone and ATHENA_HEAR
 // to a program that reads 16 kHz PCM on stdin and prints the words.
 function hear(base64) {
-  if (!process.env.ATHENA_HEAR) return "What is on my list today?";
+  if (!process.env.ATHENA_HEAR) return "What should I do first today?";
   return execFileSync(process.env.ATHENA_HEAR, { input: Buffer.from(base64, "base64"), shell: true }).toString().trim();
 }
 const text = name => ({ name, mimeType: "text/plain", buffer: Buffer.from("First line\nSecond line\n".repeat(60)) });
@@ -73,6 +73,8 @@ async function constellation(label, options, phone) {
   assert.equal(await page.locator("dialog[open]").count(), 0);
   assert.equal(await page.isVisible("#oly-panel"), false, "the list is put away until he asks for it");
   await page.waitForFunction(() => !document.querySelector("#oly-statue").hidden);
+  // The stars of the whole sky form her, and then she keeps to her own place.
+  await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth < Math.max(500, innerWidth * .8));
   await shot("fresh-install");
   await page.click("#oly-find");
   assert.equal(await page.evaluate(() => document.activeElement.id), "oly-search");
@@ -94,6 +96,18 @@ async function constellation(label, options, phone) {
     assert.equal(await page.locator("dialog[open]").count(), 0);
     assert.equal(await page.isVisible("#olympus"), true);
   }
+  // A view is flown into through its orb and back out again, and nothing is left behind.
+  // A PC that cannot keep up opens it at once instead, and says so on the page.
+  const flights = () => page.evaluate(() => ["#solar", "#oly-stage"].map(id => document.querySelector(id).getAnimations().length > 0 || document.querySelector("#olympus").dataset.strained === "true"));
+  await page.click("#mobile-menu");
+  await page.click("#nav-solar");
+  assert.deepEqual(await flights(), [true, true], "opening a view is a flight");
+  await page.waitForFunction(() => !document.querySelector(".flying"));
+  await page.click("#solar [data-solar=close]");
+  assert.deepEqual(await flights(), [true, true], "so is coming back");
+  await page.waitForFunction(() => !document.querySelector(".flying,.leaving"));
+  assert.deepEqual(await page.evaluate(() => [document.querySelector("#solar").getAnimations().length, getComputedStyle(document.querySelector("#oly-stage")).transform]), [0, "none"]);
+  assert.equal(await page.isVisible("#solar"), false);
   // Asking for a view opens it, and closing it returns here.
   for (const [words, dialog, close] of [["What's going on in the world?", "#world", "[data-w=close]"], ["last 30 days of solar power", "#pulse", "[data-pulse=close]"],
     ["What's in the sky tonight?", "#sky", "[data-sky=close]"], ["bitcoin price", "#now", "[data-now=close]"]]) {
@@ -268,8 +282,13 @@ async function coreStates(label, options, phone) {
   await allow.click();
   await reaches("thinking");
   assert.match(await page.textContent("#oly-calm"), /Chicago/, "the running step is named");
+  const lit = () => page.$$eval(".oly-orb[data-working=true]", orbs => orbs.map(orb => orb.dataset.entity));
+  assert.deepEqual(await lit(), ["tool:get_weather"], "her light is on the tool she is using, and only there");
+  await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth === innerWidth);   // her stars are on their way
+  await page.waitForTimeout(900);
   await shot("tool-running");
   await page.evaluate(() => rig.release("weather"));
+  await page.waitForFunction(() => !document.querySelector(".oly-orb[data-working=true]"));
   await page.evaluate(() => rig.release("reply"));
   await page.waitForFunction(() => document.querySelector("#messages").textContent.includes("Dress warmly"));
   await page.evaluate(() => rig.release("finish"));

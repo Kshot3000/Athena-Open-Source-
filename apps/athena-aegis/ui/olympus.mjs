@@ -11,6 +11,9 @@ import { OLYMPUS_MAX_ORBS, OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateO
 import { createCore, createSky } from "./olympus-sky.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, statuePlace, statuePose } from "./statue.mjs";
+import { createScene } from "./answer-scene.mjs";
+import { createFlight } from "./flight.mjs";
+import { createTrails } from "./light-trails.mjs";
 import { createDetail, createPace } from "./pace.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
@@ -18,6 +21,7 @@ import { isDocumentPath } from "./document-text.mjs";
 const SPIN = .00009;          // radians per millisecond
 const DRAG_THRESHOLD = 5;     // pixels before a press becomes a turn
 const BLOOM = 1500;           // milliseconds for orbs to open out from the core
+const GATHER = 3600;          // milliseconds for her stars to come together and form her
 const GLIDE = 420;            // milliseconds the camera takes to turn
 const SETTLE = 260;           // milliseconds for the core to ease into a new state
 const FOLDER_FILES = 400;     // files taken from one chosen folder
@@ -54,7 +58,13 @@ export function createOlympus(root, host) {
   $("core").dataset.still = String(!core);
   // The core: the state decided in olympus-state.mjs, eased on screen.
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
-  let sound = 0, pulse = 0, heat = 0, working = null;
+  let sound = 0, pulse = 0, heat = 0, working = [];
+  // Light to whatever she is really using (light-trails.mjs).
+  const trails = createTrails();
+  // Her answer as a scene (answer-scene.mjs). It has the left of the stage and
+  // she stands beside it; the conversation and a scene take turns.
+  const scene = createScene($("scene"), $("weather"), { close: () => { showScene(null); host.focusAsk(); }, more: () => sceneMore(), talk: () => { showTalk(); $("talk-close").focus({ preventScroll: true }); } });
+  let sceneMore = () => {}, told = 0, ribbon = null;
   // The conversation panel over the stage: open, tucked away or tall.
   const talk = $("talk"), talkOpen = $("talk-open"), talkSize = $("talk-size");
   let talking = "", talkShown = false, noticed = false;
@@ -63,7 +73,9 @@ export function createOlympus(root, host) {
   // when the conversation, the Find panel or a card takes some of the room.
   let field = null, bloom = 0, members = "";
   const portrait = root.querySelector(".oly-portrait"), painting = portrait.querySelector("img"), marble = $("statue");
-  let statue = null, statueAt = -Infinity;
+  let statue = null, statueAt = -Infinity, form = 0;
+  // Some of her own stars go to what she is using: where, and how many so far.
+  const errand = { id: "", share: 0 };
   const pace = createPace(), detail = createDetail();
   marble.hidden = true;
   // The camera glides to one orb and keeps it in front: the tool she is
@@ -85,9 +97,16 @@ export function createOlympus(root, host) {
   // ── Data ────────────────────────────────────────────────────
   function refresh() {
     const sources = host.sources();
-    live = olympusEntities({ ...sources, files: picked });
-    const next = JSON.stringify([live.entities.map(({ id, name, detail }) => [id, name, detail]), live.withheld, live.disabled]);
-    if (next !== key) { key = next; render(); }
+    const found = olympusEntities({ ...sources, files: picked });
+    const next = JSON.stringify([found.entities.map(({ id, name, detail }) => [id, name, detail]), found.withheld, found.disabled]);
+    if (next === key) return;
+    // Something she has just written down gets a pulse of light from her.
+    const known = key && new Set(live.entities.map(entity => entity.id));
+    live = found; key = next;
+    render();
+    if (!known) return;
+    const made = live.entities.filter(entity => entity.type === "memory" && !known.has(entity.id));
+    if (made.length < 3) for (const { id } of made) { trails.give(id, performance.now()); host.tone("keep"); }
   }
 
   function render() {
@@ -209,7 +228,11 @@ export function createOlympus(root, host) {
     mood = olympusState({ ...signals, refusal: ownRefusal || signals.refusal });
     const request = mood.actions.includes("allow") ? signals.approval : null;
     root.dataset.asks = String(Boolean(request));
-    working = orbs.has(`tool:${signals.tool}`) ? `tool:${signals.tool}` : null;
+    const before = working;
+    working = signals.working.filter(id => orbs.has(id));
+    if (working.some(id => !before.includes(id))) host.tone("reach");
+    trails.work(working, performance.now(), signals.worked);
+    for (const [id, orb] of orbs) orb.dataset.working = String(working.includes(id));
     const next = JSON.stringify([mood, request?.preview]);
     if (next === moodKey) return;
     moodKey = next;
@@ -234,18 +257,39 @@ export function createOlympus(root, host) {
   // ── Her conversation ────────────────────────────────────────
   function showTalk(open = true) {
     talkShown = open;
+    if (open && scene.open) showScene(null);
     renderTalk();
   }
 
+  /** Put her answer in the space beside her, or take it away with null. */
+  function showScene(view, words = "", more = () => {}) {
+    if (!view && !scene.open) return;
+    if (view) {
+      renderTalk();
+      talkShown = false;
+      sceneMore = more;
+      told = 0;
+      scene.show(view, words);
+      if (!panel.hidden) openFind(false);
+    } else scene.hide();
+    root.dataset.scene = view ? view.kind : "";
+    renderTalk();
+    draw();
+  }
+
   function renderTalk() {
-    const { id, title, count, live: writing } = host.talk();
+    const { id, title, count, live: writing, quiet } = host.talk();
     const filled = count > 0 || writing;
     // Something new in the conversation brings it forward. Hiding it holds
     // until the next message.
     const next = `${id}/${count}/${writing}`;
     if (next !== talking) {
       const [before, seen] = talking.split("/");
-      if (filled && talking && (before !== id || writing || count > Number(seen))) talkShown = true;
+      if (filled && talking && (before !== id || writing || count > Number(seen))) {
+        // A question whose answer is coming as a scene stays out of the way.
+        talkShown = !quiet;
+        if (scene.open) showScene(null);
+      }
       talking = next;
     }
     // A phone has room for one of them: a refusal or a fault takes the
@@ -255,7 +299,7 @@ export function createOlympus(root, host) {
     noticed = notice;
     const from = consoleBox.getBoundingClientRect(), wasOpen = !talk.hidden;
     talk.hidden = !filled || !talkShown;
-    talkOpen.hidden = !filled || talkShown;
+    talkOpen.hidden = !filled || talkShown || scene.open;
     root.dataset.talk = talk.hidden ? "closed" : talkSize.getAttribute("aria-pressed") === "true" ? "tall" : "open";
     root.dataset.fresh = String(!filled);
     $("talk-title").textContent = title || "Conversation";
@@ -318,6 +362,7 @@ export function createOlympus(root, host) {
     }
     const { ref } = entity;
     if (ref.kind === "file") { await readFile(entity, turn); return; }
+    if (ref.kind === "helper") { clearSelection(); syncSelection(); draw(); host.openJob(ref.job); return; }
     if (ref.kind === "session" || ref.kind === "app") {
       const refusal = host.blocked(ref);
       if (refusal) { showCard(entity, refusal); return; }
@@ -372,10 +417,12 @@ export function createOlympus(root, host) {
     const consoleTop = consoleBox.offsetTop, talkUp = !talk.hidden;
     if (narrow.matches) {
       const top = brand.offsetTop + brand.offsetHeight;
-      return { x: 0, y: top, width, height: Math.max(MIN_FIELD, consoleTop - top) };
+      const free = Math.max(MIN_FIELD, consoleTop - top);
+      return { x: 0, y: top, width, height: scene.open ? Math.max(170, free * .38) : free };
     }
     const left = Math.max(0, ...[panel, talkUp && consoleBox].filter(box => box && shown(box)).map(box => box.offsetLeft + box.offsetWidth));
     const right = [...side.children].some(shown) ? side.offsetLeft : width;
+    if (scene.open) { const from = Math.max(left, $("scene").offsetLeft + $("scene").offsetWidth); return { x: from, y: 0, width: Math.max(MIN_FIELD, right - from), height: Math.max(MIN_FIELD, consoleTop) }; }
     return { x: left, y: 0, width: Math.max(MIN_FIELD, right - left), height: Math.max(MIN_FIELD, talkUp ? height : consoleTop) };
   }
 
@@ -396,9 +443,16 @@ export function createOlympus(root, host) {
 
   function draw() {
     if (!stage.clientWidth || !stage.clientHeight) return;
-    if (!field || !frame) field = openField();
+    // Held still, everything is drawn where it ends up. (`frame` is empty while
+    // a step is drawing, so it cannot answer this.)
+    const moving = running();
+    if (!field || !moving) field = openField();
+    if (!moving) told = scene.open ? 1 : 0;
+    // Her stars let go of a line where it was, and return.
+    if (scene.open || told < .01) ribbon = scene.ribbon(stage);
+    scene.paint(performance.now());
     const { x: left, y: above, width, height } = field;
-    const opened = 1 - (1 - (frame || running() ? bloom : 1)) ** 3;
+    const opened = 1 - (1 - (moving ? bloom : 1)) ** 3;
     const zoomed = Number(zoom.value) / 100;
     // Orbs shrink with the field, so a small one never crowds them.
     const fit = Math.max(.62, Math.min(1, Math.min(width, height) / 600));
@@ -432,12 +486,20 @@ export function createOlympus(root, host) {
     placeNames(names, [{ x: middle.x, top: middle.y - 10, half: heart, tall: heart + 10 },
       { x: middle.x, top: stand.top + stand.tall * .11, half: stand.tall * .06, tall: stand.tall * .1 }]);
     // While a tool runs, the core reaches for that tool's own orb.
-    const focus = aimed ?? working ?? selected, spot = places.get(focus);
+    const focus = aimed ?? working[0] ?? selected;
+    let light;
+    if (moving) {
+      const seen = trails.look(performance.now());
+      light = seen.trails;
+      // An answer that reaches her lifts her light.
+      if (seen.arrived) { pulse = 1; host.tone("answer"); }
+    } else light = trails.still();
+    if (focus && !light.some(trail => trail.id === focus)) light = [...light, { id: focus, light: .6 }];
     sky.draw({
       width: stage.clientWidth, height: stage.clientHeight, x: middle.x, y: middle.y, camera, seconds, orbits, sharpness: detail.sharpness,
       litOrbit: seats.get(focus)?.orbit,
       links: links.map(([from, to]) => ({ a: places.get(from), b: places.get(to), color: OLYMPUS_TYPES[orbs.get(from).dataset.type].color })),
-      beam: spot && { ...spot, color: OLYMPUS_TYPES[orbs.get(focus).dataset.type].color, flow: focus === working ? seconds : null },
+      beams: light.filter(({ id }) => places.has(id)).map(trail => ({ ...trail, ...places.get(trail.id), color: OLYMPUS_TYPES[orbs.get(trail.id).dataset.type].color })),
     });
     const size = Math.min(width, height) * (tall ? .5 : .42);
     $("core").style.width = $("core").style.height = size.toFixed(0) + "px";
@@ -446,12 +508,17 @@ export function createOlympus(root, host) {
     const level = look.level + sound * look.voice + pulse * .4;
     root.style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
     core?.draw({ ...look, size, sharpness: detail.sharpness, seconds, heat, sound, level });
-    drawAthena(stand, middle, level);
+    if (working[0]) errand.id = working[0];
+    if (!moving) errand.share = working[0] ? 1 : 0;
+    const goal = errand.share > .01 ? places.get(errand.id) : null;
+    drawAthena(stand, middle, level, goal && { ...goal, share: errand.share });
   }
 
-  function drawAthena({ tall, middle, fade }, star, level) {
-    const height = stage.clientHeight, width = Math.min(stage.clientWidth, Math.ceil(tall * .92 / 64) * 64);
-    const left = middle.x - width / 2;
+  function drawAthena({ tall, middle, fade }, star, level, goal) {
+    const height = stage.clientHeight, whole = running() ? form : 1;
+    // Her canvas is only as wide as she is, until her stars cross the screen.
+    const roaming = goal || whole < 1 || told > .001, width = roaming ? stage.clientWidth : Math.min(stage.clientWidth, Math.ceil(tall * .92 / 64) * 64);
+    const left = roaming ? 0 : middle.x - width / 2;
     if (!statue || statue.lost) {
       // The painting itself, in the same place.
       if (!marble.hidden) { marble.hidden = true; painting.hidden = false; }
@@ -463,23 +530,31 @@ export function createOlympus(root, host) {
     statueAt = now;
     marble.style.cssText = `width:${width}px;height:${height}px;left:${left}px`;
     const inside = ({ x, y }) => ({ x: x - left, y });
-    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, sharpness: Math.max(.7, detail.sharpness),
+    statue.draw({ width, height, tall, middle: inside(middle), star: inside(star), fade, seconds, look, energy: level, form: whole, errand: goal && { ...goal, ...inside(goal) },
+      ribbon: ribbon && told > .001 ? { ...ribbon, ...inside(ribbon), share: told } : null, sharpness: Math.max(.7, detail.sharpness),
       pose: statuePose({ seconds, turn: sway.x * .2 + Math.sin(view.yaw) * .22, lift: sway.y * .05 + (view.pitch - HOME.pitch) * .12 }),
       // The key light drifts, and follows the pointer.
       light: { x: -.62 + .3 * Math.sin(seconds * .21) + sway.x * .9, y: .55 - sway.y * .5 } });
   }
 
-  // She appears as the painting at once and gains depth when it is ready.
-  void createStatue(marble, painting, host.platform === "android" ? { motes: 60, detail: .6 } : {}).then(made => {
-    if (!made) return;
+  // Nothing stands in for her while her stars load: they are what forms her.
+  // The painting takes her place only where the device cannot draw them.
+  painting.hidden = true;
+  void createStatue(marble, painting, host.platform === "android" ? { stars: 18000, detail: .6 } : {}).then(made => {
     statue = made;
-    marble.hidden = false;
-    painting.hidden = true;
+    marble.hidden = !made;
+    painting.hidden = Boolean(made);
     draw();
   });
 
   const running = () => !paused && !reduced.matches && !document.hidden &&
     document.documentElement.dataset.motion === "running";
+  // Full-screen views are places in her sky: opening one flies into its orb.
+  const views = [...document.querySelectorAll("dialog:is(.pulse,.world)")];
+  const flight = createFlight({ stage, views, around: [root.querySelector(".oly-header"), consoleBox, side, $("scene")], moving: () => running() && !pace.strained,
+    place: id => { const orb = orbs.get(id), seat = orb && orb.style.transform.match(/translate3d\(([\d.-]+)px, ?([\d.-]+)px/); return seat ? { x: +seat[1], y: +seat[2] } : { x: field.x + field.width / 2, y: field.y + field.height * .6 }; },
+    // A PC that cannot keep up opens views at once.
+    depart: closing => host.tone(closing ? "land" : "fly") });
   const resting = () => drag || stage.matches(":hover, [data-hand]") || stage.querySelector(":focus-visible");
 
   function step(now) {
@@ -489,10 +564,10 @@ export function createOlympus(root, host) {
     if (!pace.due(now, fps, busy)) { frame = requestAnimationFrame(step); return; }
     if (pace.strained) root.dataset.strained = "true";
     if (!(busy && pace.strained)) detail.frame(now - last, fps);
-    const elapsed = Math.min(pace.strained ? 160 : 50, now - last);
+    const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
     // A full-screen view needs the graphics chip; the orbits wait under it.
-    if (document.querySelector("#world[open],dialog.pulse[open]")) { frame = requestAnimationFrame(step); return; }
+    if (flight.active || views.some(view => view.open)) { frame = requestAnimationFrame(step); return; }
     look = blendLook(look, CORE_LOOKS[mood.state], 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const heard = look.voice ? host.soundLevel() : 0;
@@ -501,10 +576,14 @@ export function createOlympus(root, host) {
     const room = openField();
     for (const edge in room) field[edge] += (room[edge] - field[edge]) * (1 - Math.exp(-elapsed / SETTLE));
     bloom = Math.min(1, bloom + elapsed / BLOOM);
+    if (statue && !form) host.tone("awaken");
+    if (statue) form = Math.min(1, form + passed / GATHER);   // a slow PC forms her just as soon
+    told = scene.open ? Math.min(1, told + elapsed / 1800) : told * Math.exp(-elapsed / 260);
+    errand.share += ((working[0] ? 1 : 0) - errand.share) * (1 - Math.exp(-elapsed / GLIDE));
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!resting()) time += elapsed * SPIN;
-    const seat = seats.get(working ?? (chase === selected ? chase : null));
+    const seat = seats.get(working[0] ?? (chase === selected ? chase : null));
     if (seat && !drag) {
       const turn = frontYaw(orbits[seat.orbit], seat.phase, time) - view.yaw;
       view.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-elapsed / GLIDE));
@@ -594,6 +673,7 @@ export function createOlympus(root, host) {
   function dismiss() {
     if (selected) { const from = panel.hidden ? orbs : rows, back = from.get(selected); clearSelection(); syncSelection(); draw(); back?.focus({ preventScroll: true }); }
     else if (!panel.hidden) openFind(false);
+    else if (scene.open) showScene(null);
     else if (!talk.hidden) showTalk(false);
   }
 
@@ -665,9 +745,9 @@ export function createOlympus(root, host) {
     root.style.setProperty("--brand", brand.offsetTop + brand.offsetHeight + "px");
     draw();
   });
-  for (const box of [stage, consoleBox, side, panel, brand]) fit.observe(box);
+  for (const box of [stage, consoleBox, side, panel, brand, $("scene")]) fit.observe(box);
 
   refresh();
   sync();
-  return { refresh, sync, beat, progress, showTalk, dismiss, choose };
+  return { refresh, sync, beat, progress, showTalk, showScene, dismiss, choose };
 }

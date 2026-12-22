@@ -16,11 +16,13 @@ import { findMolecule, moleculeAnswer } from "./molecule-source.mjs";
 import { readFormulas } from "./graph-source.mjs";
 import { findTarget } from "./sky-math.mjs";
 import { findBody } from "./solar-source.mjs";
+import { parsePlacesRequest } from "./places-source.mjs";
+import { parseBodyRequest } from "./body-source.mjs";
 import { planPulse } from "./pulse-view.mjs";
 
 /** Name for the model to the name the owner knows. Same list as VIEW_NAMES in src-tauri/src/agent_tools.rs. */
 export const VIEWS = Object.freeze({ __proto__: null,
-  night_sky: "Night sky", solar_system: "Solar system", molecule: "Molecules", graph: "Graphs", chess: "Chess", music: "Music", last_30_days: "Last 30 days" });
+  night_sky: "Night sky", solar_system: "Solar system", real_place: "Real places", human_body: "Human body", molecule: "Molecules", graph: "Graphs", chess: "Chess", music: "Music", last_30_days: "Last 30 days" });
 export const isView = name => typeof name === "string" && name in VIEWS;
 /** Views whose subject leaves the device. */
 export const isOnlineView = name => name === "last_30_days";
@@ -28,12 +30,25 @@ export const MAX_SUBJECT = 160;
 
 const fail = text => { throw new Error(text); };
 const WHOLE_SKY = /^(?:the |my )?(?:whole |entire |night )*(?:sky|stars|planets|constellations|stars and planets)?(?: ?(?:right now|now|tonight|today|overhead|above me))*$/i;
-const COMING = [["meteors", /\bmeteors?\b|\bshooting stars?\b/i], ["lunar", /\blunar eclipse\b|\beclipse of the moon\b/i], ["solar", /\bsolar eclipse\b|\beclipse of the sun\b/i], ["eclipse", /\beclipse\b/i], ["moon", /\bfull moon\b/i]];
+const COMING = [["meteors", /\bmeteors?\b|\bshooting stars?\b/i], ["lunar", /\blunar eclipses?\b|\beclipse of the moon\b/i], ["solar", /\bsolar eclipses?\b|\beclipse of the sun\b/i], ["eclipse", /\beclipses?\b/i], ["moon", /\bfull moon\b/i]];
+
+/** The small model sometimes asks the globe for something in the sky. The
+ * view that does hold it, or null when it really is a place on Earth. */
+export function notOnGlobe(what) {
+  const said = String(what).replace(/\s+/g, " ").trim(), planet = /^(?:show )?(?:the )?(?:planet )?(mercury|venus|mars|jupiter|saturn|uranus|neptune|pluto|sun|moon|solar system)(?:'s? .{1,30}| (?:right now|now|distance|today))?$/i.exec(said)?.[1];
+  if (planet) return { view: "solar_system", subject: /system/i.test(planet) ? "" : planet };
+  if (/^(?:the )?(?:north star|polaris|(?:night )?sky|stars|constellations?|(?:big|little) dipper|milky way)\b/i.test(said) || COMING.some(([, pattern]) => pattern.test(said)) || /\bmoon phase\b|\bphase of the moon\b/i.test(said))
+    return { view: "night_sky", subject: /phase/i.test(said) ? "moon" : said };
+  return null;
+}
 
 function skyRequest(subject) {
-  if (WHOLE_SKY.test(subject)) return { target: null };
+  // "The bright star in the west" is a question about the whole sky.
+  if (WHOLE_SKY.test(subject) || /\b(?:bright|brightest|that|which|what|visible|above|overhead)\b.*\b(?:star|stars|light|planet|planets|constellations?)\b|^constellation$/i.test(subject)) return { target: null };
   const coming = COMING.find(([, pattern]) => pattern.test(subject))?.[0];
   if (coming) return { target: null, coming };
+  if (/\bnorth star\b/i.test(subject)) subject = "polaris";
+  if (/\bmoon phase\b|\bphase of the moon\b/i.test(subject)) subject = "moon";
   const target = findTarget(subject.replace(/^(?:the )?(?:planet|star|constellation) /i, "").replace(/ (?:planet|star|tonight|right now|now)$/i, ""));
   return target ? { target: target.id } : fail(`The night sky view has nothing called ${subject}. It knows the Sun, Moon, planets, bright stars, constellations, and the next full moon, eclipse or meteor shower.`);
 }
@@ -41,7 +56,7 @@ const WHOLE_SYSTEM = /^(?:the |our )?(?:whole |entire )?(?:solar system|planets)
 function solarRequest(subject) {
   if (WHOLE_SYSTEM.test(subject)) return { body: null, sizes: false };
   if (/\bsizes?\b|\bside by side\b/i.test(subject)) return { body: null, sizes: true };
-  const found = findBody(subject.replace(/^(?:the )?(?:planet|moon) (?=\w)/i, "").replace(/(?:'s)? (?:rings|moons|planet)$/i, ""));
+  const found = findBody(subject.replace(/^(?:the )?(?:planet|moon) (?=\w)/i, "").replace(/(?:'s)? (?:rings|moons|planet|distance|size|surface|up close|right now|now|today)$/i, "").replace(/^(?:rings|moons|surface|distance (?:to|from)) (?:of )?/i, ""));
   return found ? { body: found.id, sizes: false } : fail(`The solar system view has nothing called ${subject}. It has the Sun, the planets, Pluto, the Moon, Io, Europa, Ganymede and Callisto.`);
 }
 function moleculeRequest(subject) {
@@ -60,13 +75,15 @@ function graphRequest(subject) {
  * nothing has opened. `late` is set when the answer is still on its way: the
  * caller gives it the finished chat message to fill in.
  */
-export function openView({ view, subject = "" }, { sky, solar, molecules, graphs, chess, music, pulse, hushMic = () => {}, aloud, permission }) {
+export function openView({ view, subject = "" }, { sky, solar, places, anatomy, molecules, graphs, chess, music, pulse, hushMic = () => {}, aloud, permission }) {
   const about = String(subject).replace(/\s+/g, " ").trim(), tour = { tell: true, aloud };
   const opened = (text, summary) => ({ summary, target: VIEWS[view],
     text: `${VIEWS[view]} is open on the owner's screen and you are pointing this out there:\n${text}\nNow answer the owner's question in a few sentences. Do not call another tool.` , answer: text });
   switch (view) {
     case "night_sky": return opened(sky.open(skyRequest(about), tour), "Opened Night sky");
     case "solar_system": return opened(solar.open(solarRequest(about), tour), "Opened Solar system");
+    case "real_place": return opened(places.open(parsePlacesRequest(`/places ${about}`) ?? { place: null }, tour), "Opened Real places");
+    case "human_body": return opened(anatomy.open(parseBodyRequest(`/body ${about}`) ?? { look: "whole" }, tour), "Opened Human body");
     case "chess": return opened(chess.open(), "Opened Chess");
     case "molecule": return opened(molecules.open(moleculeRequest(about), tour), "Opened Molecules");
     case "graph": return opened(graphs.open(graphRequest(about), tour), "Opened Graphs");

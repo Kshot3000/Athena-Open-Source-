@@ -8,12 +8,18 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from hashlib import sha256
 from pathlib import Path
 from urllib.parse import urlparse
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from update_keys import signature as signed_line  # noqa: E402
+
 APP = Path(__file__).resolve().parents[1]
-URL_PREFIX = "https://athenaaegissystems.com/downloads/windows/stable/"
+# The repository is public, so its releases carry the installer and the feed.
+DOWNLOADS = "/Kshot3000/Athena-Open-Source-/releases/download/"
+URL_PREFIX = "https://github.com" + DOWNLOADS
 
 def make_manifest(installer: Path, signature: Path, url: str, version: str,
                   expected_sha256: str, notes: str = "") -> dict:
@@ -23,8 +29,8 @@ def make_manifest(installer: Path, signature: Path, url: str, version: str,
     if config["version"] != version:
         raise ValueError("Release version must match Tauri application version")
     parsed = urlparse(url)
-    if (parsed.scheme != "https" or parsed.netloc != "athenaaegissystems.com"
-            or not parsed.path.startswith("/downloads/windows/stable/")
+    if (parsed.scheme != "https" or parsed.netloc != "github.com"
+            or not parsed.path.startswith(DOWNLOADS)
             or parsed.query or parsed.fragment or parsed.username or parsed.password):
         raise ValueError("Update package URL must use the pinned official HTTPS download path")
     if ".." in parsed.path or "\\" in parsed.path or "%2f" in parsed.path.lower():
@@ -43,15 +49,7 @@ def make_manifest(installer: Path, signature: Path, url: str, version: str,
         raise ValueError("Installer hash differs from release operator's approved SHA256")
     if not signature.is_file():
         raise ValueError("Tauri .sig file missing")
-    sig = signature.read_text(encoding="utf-8").strip()
-    sig_lines = sig.splitlines()
-    if (len(sig_lines) != 4 or not sig_lines[0].startswith("untrusted comment:")
-            or not re.fullmatch(r"[A-Za-z0-9+/=]{80,}", sig_lines[1])
-            or not sig_lines[2].startswith("trusted comment:")
-            or not re.fullmatch(r"[A-Za-z0-9+/=]{80,}", sig_lines[3])):
-        raise ValueError("Missing/invalid Tauri Minisign updater signature")
-    if f"version:{version}" not in sig_lines[2].split():
-        raise ValueError("Tauri signature must bind the exact application version")
+    sig = signed_line(signature.read_text(encoding="utf-8"), version)
     if len(notes) > 4000:
         raise ValueError("Release notes too long")
     return {

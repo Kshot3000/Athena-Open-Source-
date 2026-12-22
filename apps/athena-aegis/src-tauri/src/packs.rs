@@ -12,13 +12,14 @@
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{File, OpenOptions},
-    io::Write,
+    io::{Read, Write},
     path::{Path, PathBuf},
     sync::{Mutex, OnceLock},
     time::{Duration, Instant},
 };
 use tauri::{ipc::Channel, AppHandle, Manager, State};
 use tokio_util::sync::CancellationToken;
+use sha2::{Digest, Sha256};
 
 #[derive(Deserialize)]
 pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha256: String }
@@ -26,7 +27,7 @@ pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha
 #[derive(Deserialize)]
 pub struct Pack {
     pub id: String,
-    /// "model", "voice", "hearing", "vision" or "pictures".
+    /// "model", "voice", "hearing", "meaning", "vision" or "pictures".
     pub kind: String,
     pub title: String,
     /// The PC model this pack is, or belongs to (a vision file fits one model).
@@ -103,6 +104,26 @@ pub fn vision_file(app: &AppHandle, model: &str) -> Option<(PathBuf, &'static st
     Some((main_file(app, &pack.id)?, pack.files[0].sha256.as_str()))
 }
 
+#[derive(Deserialize)]
+struct RuntimeFile { name: String, bytes: u64, sha256: String }
+#[derive(Deserialize)]
+struct RuntimeSource { files: Vec<RuntimeFile> }
+#[derive(Deserialize)]
+struct Runtime { sources: Vec<RuntimeSource> }
+
+/// INSTALL-1: the small installer's llama.cpp build is pinned file by file
+/// in runtime.json, libraries included. None when `exe` is another build,
+/// whose own approved hash is then checked by the caller.
+pub fn verify_runtime(exe: &Path) -> Option<Result<(), String>> {
+    let runtime: Runtime = serde_json::from_str(include_str!("../runtime.json")).ok()?;
+    let files: Vec<_> = runtime.sources.into_iter().flat_map(|s| s.files).collect();
+    let server = files.iter().find(|f| f.name == "llama-server.exe")?;
+    if std::fs::metadata(exe).ok()?.len() != server.bytes || super::verify_file(exe, &server.sha256).is_err() { return None; }
+    let folder = exe.parent()?;
+    Some(files.iter().try_for_each(|f| super::verify_file(&folder.join(&f.name), &f.sha256)
+        .map_err(|_| "Part of Athena's engine is missing or damaged. Install Athena again; your chats and downloads stay.".to_string())))
+}
+
 #[derive(Serialize)]
 pub struct PackView {
     pub id: &'static str,
@@ -135,11 +156,12 @@ fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, 
 
 /// A full installer or an APK already carries this pack.
 fn comes_with_app(app: &AppHandle, pack: &Pack) -> bool {
-    if cfg!(target_os = "android") { return pack.starter; }
+    // The phone app cannot see photos yet, so its package has no eyes.
+    if cfg!(target_os = "android") { return pack.starter && pack.kind != "vision"; }
     let Ok(resources) = app.path().resource_dir() else { return false };
     match pack.kind.as_str() {
         "model" => pack.starter && resources.join("models/athena.gguf").is_file(),
-        "voice" | "hearing" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
+        "voice" | "hearing" | "meaning" => pack.files.iter().all(|f| resources.join(&pack.folder).join(&f.name).is_file()),
         _ => false,
     }
 }
@@ -196,7 +218,9 @@ async fn fetch(client: &reqwest::Client, folder: &Path, file: &PackFile, cancel:
     let mut have = std::fs::metadata(&part).map_or(0, |m| m.len());
     if have > file.bytes { std::fs::remove_file(&part).map_err(disk)?; have = 0; }
     if have < file.bytes {
-        let mut request = client.get(&file.url);
+        let address = reqwest::Url::parse(&file.url).map_err(|_| Stop::Failed("The download list is damaged.".into()))?;
+        crate::went_online::leaving(&address).map_err(Stop::Failed)?;
+        let mut request = client.get(address);
         if have > 0 { request = request.header("Range", format!("bytes={have}-")); }
         let sent = tokio::select! {
             _ = cancel.cancelled() => return Err(Stop::Paused),
@@ -352,6 +376,56 @@ pub fn pack_remove(app: AppHandle, downloads: State<'_, Downloads>, id: String) 
     view(&app, pack, false)
 }
 
+/// BUNDLE-1: what the full Windows download does after installing the app.
+/// `--add-files <folder> <pack>` brings one pack over from the folder beside
+/// the installer, checked like a download, and opens no window. Returns the
+/// exit code, or None when Athena was started normally.
+#[cfg_attr(target_os = "android", allow(dead_code))]
+pub fn add_files_step(args: &[String], root: impl FnOnce() -> Option<PathBuf>) -> Option<i32> {
+    let [step, source, id] = args else { return None };
+    if step != "--add-files" { return None; }
+    let done = find(id).and_then(|pack| {
+        let root = root().ok_or("Athena's data folder is unavailable.")?;
+        add_from(Path::new(source), &root, pack)
+    });
+    Some(match done { Ok(()) => 0, Err(why) => { eprintln!("{why}"); 1 } })
+}
+
+fn add_from(source: &Path, root: &Path, pack: &Pack) -> Result<(), String> {
+    let folder = root.join(&pack.folder);
+    std::fs::create_dir_all(&folder).map_err(|_| "Athena's data folder could not be made.")?;
+    let missing: Vec<_> = pack.files.iter().filter(|f| !finished(root, pack, f)).collect();
+    // An unfinished download is replaced, so its space comes back first.
+    for file in &missing { let _ = std::fs::remove_file(part_path(&folder, file)); }
+    check_space(&folder, missing.iter().map(|f| f.bytes).sum())?;
+    for file in missing {
+        let part = part_path(&folder, file);
+        let copied = copy_checked(&source.join(&pack.folder).join(&file.name), &part, file)
+            .and_then(|()| std::fs::rename(&part, folder.join(&file.name)).map_err(|_| "Athena could not write to this drive.".into()));
+        if copied.is_err() { let _ = std::fs::remove_file(&part); }
+        copied?;
+    }
+    Ok(())
+}
+
+fn copy_checked(from: &Path, to: &Path, file: &PackFile) -> Result<(), String> {
+    let mut source = File::open(from).map_err(|_| format!("{} is not in this download.", file.name))?;
+    let mut out = File::create(to).map_err(|_| "Athena could not write to this drive.")?;
+    let (mut hash, mut bytes, mut chunk) = (Sha256::new(), 0u64, vec![0u8; 1 << 20]);
+    loop {
+        let n = source.read(&mut chunk).map_err(|_| format!("{} could not be read. The download may be damaged.", file.name))?;
+        if n == 0 { break; }
+        hash.update(&chunk[..n]);
+        out.write_all(&chunk[..n]).map_err(|_| "Athena could not write to this drive.")?;
+        bytes += n as u64;
+    }
+    out.sync_all().map_err(|_| "Athena could not write to this drive.")?;
+    if bytes != file.bytes || format!("{:x}", hash.finalize()) != file.sha256 {
+        return Err(format!("{} is damaged in this download.", file.name));
+    }
+    Ok(())
+}
+
 fn remove(root: &Path, pack: &Pack) -> Result<(), String> {
     let folder = root.join(&pack.folder);
     for file in &pack.files {
@@ -406,6 +480,29 @@ mod tests {
     }
 
     fn body() -> Vec<u8> { (0..300_000u32).map(|i| (i * 7 % 251) as u8).collect() }
+
+    #[test]
+    fn the_full_download_brings_files_over_checked() {
+        let (disc, home, body) = (Dir::new(), Dir::new(), body());
+        let p = pack("https://unused.example/a.gguf", &body, None);
+        std::fs::create_dir_all(disc.0.join("models")).unwrap();
+        let there = home.0.join("models/a.gguf");
+        assert!(add_from(&disc.0, &home.0, p).unwrap_err().contains("not in this download"));
+        std::fs::write(disc.0.join("models/a.gguf"), &body[1..]).unwrap();
+        assert!(add_from(&disc.0, &home.0, p).unwrap_err().contains("damaged"));
+        assert!(!there.exists() && !home.0.join("models/a.gguf.part").exists());
+        std::fs::write(home.0.join("models/a.gguf.part"), b"half a download").unwrap();
+        std::fs::write(disc.0.join("models/a.gguf"), &body).unwrap();
+        add_from(&disc.0, &home.0, p).unwrap();
+        assert_eq!(std::fs::read(&there).unwrap(), body);
+        // Already there: the disc is not needed again.
+        std::fs::remove_file(disc.0.join("models/a.gguf")).unwrap();
+        add_from(&disc.0, &home.0, p).unwrap();
+        let args = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(add_files_step(&args(&[]), || None), None);
+        assert_eq!(add_files_step(&args(&["--other", "x", "y"]), || None), None);
+        assert_eq!(add_files_step(&args(&["--add-files", "x", "no-such-pack"]), || None), Some(1));
+    }
 
     #[tokio::test]
     async fn a_file_survives_dropped_connections_and_is_checked() {
@@ -472,7 +569,7 @@ mod tests {
         let mut ids = std::collections::HashSet::new();
         for p in packs() {
             assert!(ids.insert(&p.id), "{} twice", p.id);
-            assert!(["models", "voice/kokoro", "voice/hearing", "pictures"].contains(&p.folder.as_str()));
+            assert!(["models", "voice/kokoro", "voice/hearing", "meaning", "pictures"].contains(&p.folder.as_str()));
             assert!(["Apache-2.0", "MIT"].contains(&p.license.as_str()));
             for f in &p.files {
                 let url = reqwest::Url::parse(&f.url).unwrap();
@@ -496,11 +593,31 @@ mod tests {
         for (a, b) in get("hearing-whisper").files.iter().zip(crate::speech_in::files()) {
             assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
         }
+        for (a, b) in get("meaning-minilm").files.iter().zip(crate::meaning::files()) {
+            assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
+        }
         for m in &crate::pc_models::PC_MODELS { assert!(packs().iter().any(|p| p.kind == "model" && p.model.as_deref() == Some(m.id)), "{}", m.id); }
         // A vision file comes from the same commit as the model it fits.
         let commit = |id: &str| get(id).files[0].url.split('/').nth(6).unwrap().to_string();
         assert_eq!(commit("vision-qwen3.5-4b"), commit("qwen3.5-4b"));
         assert!(allowed_host("us.aws.cdn.hf.co") && !allowed_host("evilhf.co") && !allowed_host("huggingface.co.example"));
+    }
+
+    #[test]
+    fn the_small_installers_engine_is_checked_file_by_file() {
+        let dir = Dir::new();
+        let exe = dir.0.join("llama-server.exe");
+        assert!(verify_runtime(&exe).is_none());
+        std::fs::write(&exe, b"another approved build").unwrap();
+        assert!(verify_runtime(&exe).is_none(), "left to its own approved hash");
+        // The real files, when a build has staged them.
+        let staged = Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/runtime/llama-server.exe");
+        let Some(first) = verify_runtime(&staged) else { return };
+        first.unwrap();
+        for f in std::fs::read_dir(staged.parent().unwrap()).unwrap().flatten() { std::fs::copy(f.path(), dir.0.join(f.file_name())).unwrap(); }
+        assert_eq!(verify_runtime(&exe), Some(Ok(())));
+        std::fs::write(dir.0.join("ggml-base.dll"), b"tampered").unwrap();
+        assert!(verify_runtime(&exe).unwrap().unwrap_err().contains("Install Athena again"));
     }
 
     /// The real addresses, only when asked for: ATHENA_PACKS_LIVE=1.

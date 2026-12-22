@@ -1,0 +1,286 @@
+# RELIABLE-1: everyday requests and where each one should go.
+# wanted | what the owner says      (a/b means either is right)
+# chat means she answers in words and opens nothing.
+
+# The world
+world | What's going on in the world today?
+world | what's happening in the world
+world | any big news today?
+world/now | What's in the news?
+world/now | give me the headlines
+world | tell me what's happening in Ukraine
+world | What's going on in Japan right now?
+world | any earthquakes today?
+world | was there an earthquake in Chile this week
+world | show me where the earthquakes are
+world | Take me to Paris
+world | show me Tokyo on the globe
+world | where is the space station right now
+world | Where's Mount Everest?
+world | how windy is it over the Atlantic right now
+world | are there any wildfires burning right now
+world | show me hurricanes
+world | open the globe
+world | can you show me the world map
+world | where is Madagascar
+world | is there any flooding anywhere right now
+world | catch me up on world events
+world/now | what did I miss in the news
+world | show me planes flying right now
+
+# The sky
+sky | What's in the sky tonight?
+sky | what's that bright star in the west tonight
+sky | can I see Jupiter tonight?
+sky | Where's Orion?
+sky | when is the next full moon
+sky | when's the next meteor shower
+sky | is there an eclipse coming up
+sky | what phase is the moon in
+sky | which planets are visible tonight
+sky | show me the constellations
+sky | where should I look to find the north star
+sky | is Venus up right now
+sky | what constellation is above me
+sky | show me the big dipper
+sky | what stars can I see from my backyard tonight
+
+# The solar system
+solar | show me Saturn's rings
+solar | Show me the solar system
+solar | take me to Mars
+solar | how big is Jupiter compared to Earth
+solar | fly to Europa
+solar | what does Neptune look like
+solar | show me the planets side by side
+solar | let me see the moons of Jupiter
+solar/chat | how far away is Mars right now
+solar/chat | how long is a day on Venus
+
+# The last 30 days
+pulse | what are people saying about the new iPhone
+pulse | what have people been saying about electric cars this month
+pulse | research the last 30 days on local AI models
+pulse | what's new with Bitcoin in the last month
+pulse | what do people online think of the new Zelda game
+pulse | last 30 days on home batteries
+pulse | what's everyone saying about AI agents lately
+pulse/web | what's the buzz about the Steam Deck
+
+# Right now: weather, sport, prices
+now | What's the weather today?
+now | what's the weather in Chicago
+now | will it rain tomorrow in Dallas
+now | do I need an umbrella today
+now | is it going to snow this weekend in Denver
+now | how cold is it outside
+now | what's the temperature in London
+now | should I wear a jacket in Seattle today
+now | how's the weather looking in Miami this week
+now | what's bitcoin at
+now | price of gold
+now | how is the stock market doing
+now | What's Apple stock at?
+now | how much is ethereum
+now | did the Bears win
+now | who won the Lakers game last night
+now | what's the score of the Cowboys game
+now | when do the Yankees play next
+now | NFL scores
+now | is the market up today
+now | how are my Chicago Bulls doing
+now | when's the next Packers game
+now/chat | what time does the game start tonight
+now | how's Tesla doing today
+now | any soccer games on today
+
+# Molecules
+molecule | show me caffeine
+molecule | what does aspirin look like up close
+molecule | show me a DNA molecule
+molecule | what's the molecule that keeps me awake in coffee
+molecule | show me the structure of glucose
+molecule | what does a water molecule look like
+molecule | let me see ibuprofen in 3d
+molecule/chat | why does chili pepper burn
+molecule/chat | what is penicillin made of
+molecule | what makes chocolate make me happy, show me the molecule
+
+# Music
+music | play some music
+music | put on something relaxing
+music | open the visualizer
+music | play me a song
+music | I want to listen to music
+music | play the lyre
+music | can you play something calm while I work
+music | show me the music visualizer
+
+# Graphs
+graph | plot sin(x)
+graph | graph y = x^2 - 4
+graph | show me the graph of cos(x) + 1
+graph | what does x^3 - 3x look like
+graph | draw a parabola
+graph | graph a bell curve
+graph | plot z = x^2 - y^2
+graph | show me what a sine wave looks like
+graph | can you graph 2x + 3 for me
+graph/chat | what's the path of a ball thrown in the air
+
+# Chess
+chess | play chess with me
+chess | let's play chess
+chess | want to play a game of chess?
+chess | I'd like a chess game
+chess | open the chess board
+chess | can you beat me at chess
+chess | set up a chess game
+
+# Reminders
+reminder | remind me to call mom at 5
+reminder | Remind me to take out the trash tonight
+reminder | set a reminder for 3pm to check the oven
+reminder | remind me in 20 minutes to stretch
+reminder | remind me tomorrow morning to email Dave
+reminder | what are my reminders
+reminder | do I have any reminders today
+reminder | cancel my reminder about the trash
+reminder | can you remind me to water the plants at 6pm
+reminder | set an alarm for 7am
+reminder | set a timer for 10 minutes
+reminder | don't let me forget to pay rent on Friday
+reminder | I need to remember to buy milk tomorrow at 9
+reminder | wake me up at 6:30
+reminder | what's on my list today
+reminder | delete all my reminders
+
+# Memory
+memory | remember that my wife's birthday is June 4
+memory | remember I'm allergic to peanuts
+memory | what do you know about me
+memory | what do you remember about me
+memory | forget that I'm allergic to peanuts
+memory | please remember my dog's name is Max
+memory | keep in mind that I work nights
+memory | don't forget my sister's name is Anna
+memory | what have I told you to remember
+memory | my favorite color is green, remember that
+memory/chat | do you remember my dog's name
+
+# Diagrams
+diagram | draw a flowchart of making coffee
+diagram | make a mind map about starting a garden
+diagram | show me a timeline of World War 2
+diagram | diagram how a bill becomes law
+diagram | can you draw an org chart for a small bakery
+diagram | make a flowchart for deciding what to have for dinner
+diagram | map out the steps to buy a house as a diagram
+
+# Her own words: nothing should open
+chat | hi
+chat | Good morning Athena
+chat | how are you
+chat | who are you
+chat | what can you do
+chat | thank you
+chat | tell me a joke
+chat | I'm feeling down today
+chat | write a birthday message for my dad
+chat | write an email to my boss asking for Friday off
+chat | what's a good name for a black cat
+chat | give me three dinner ideas with chicken
+chat | how do I boil an egg
+chat | how long do I cook rice
+quick | what's 15% of 80
+quick | what is 347 times 29
+quick | convert 5 miles to kilometers
+quick | how many ounces in a cup
+chat | spell necessary
+chat | what does ubiquitous mean
+chat | how do you say thank you in Japanese
+chat | translate good morning to Spanish
+chat | who wrote Hamlet
+chat | what's the capital of Australia
+chat | who was the first person on the moon
+chat | why is the sky blue
+chat | how does a car engine work
+chat | explain inflation like I'm five
+chat | what's the difference between a llama and an alpaca
+chat | help me decide between a dog and a cat
+chat | give me a workout for my back
+chat | how do I get a red wine stain out of carpet
+chat | what should I watch tonight
+chat | I can't sleep, any tips
+chat | write a haiku about winter
+chat | write a python function that reverses a string
+chat | what are some good questions for a job interview
+chat | how do I tie a tie
+chat | make me a packing list for a beach trip
+chat | what's a good way to save money
+chat | give me a riddle
+chat | is a tomato a fruit
+quick | how many days until Christmas
+quick | what day is it
+quick | what time is it
+chat | how old is the universe
+chat | tell me a bedtime story about a dragon
+chat | what would you do if you were me
+chat | I got the job!
+chat | my dog died yesterday
+chat | do you ever get tired
+chat | are you listening to me all the time
+chat | is my data private
+chat | proofread this: their going to the store tomorow
+chat | make this sound more professional: hey can u send me the file asap
+chat | what's a synonym for happy
+chat | how do I change a flat tire
+chat | give me a fun fact
+chat | what rhymes with orange
+chat | should I text my ex
+chat | help me plan a birthday party for a 6 year old
+chat | what's the best way to learn guitar
+chat | explain what a mortgage is
+chat | what are the planets in order
+chat | I'm bored
+chat | roast me
+chat | what's the meaning of life
+chat | how do I play chess
+chat | who invented music
+chat | does coffee have caffeine
+chat | what is the world cup
+chat | how do stars form
+chat | what's the weather like on Mars
+chat | is it better to rent or buy
+
+# One exact answer, worked out by the app
+quick | what's today's date
+quick | what's a 20% tip on $64.50
+quick | how many feet in a mile
+quick | 72 fahrenheit in celsius
+quick | what's 1250 divided by 5
+quick | when is Thanksgiving
+quick | how many cups in a gallon
+quick | what time is it in Tokyo
+quick | square root of 144
+
+# Looking something up
+web | search the web for the best budget laptop
+web | look up the hours for the Field Museum
+web | find me a recipe for banana bread online
+web | who is the current president of France
+web | what's the latest version of Python
+web | google how to fix a leaky faucet
+web | is the new Dune movie out yet
+web | open https://example.com and tell me what it says
+web | find reviews of the Roborock S8
+web | when does Costco close today
+
+# Long jobs and websites
+job | research e-bikes for steep hills and have it ready tonight
+job | put a team on the best heat pumps
+studio/job | write me a report about solar panels
+site | compare prices for a cast iron pan on ironworks.com and panhouse.com
+site | book a table for two on opentable.com
+site | fill out the form at library.org
+site | find me the cheapest price for a kettle

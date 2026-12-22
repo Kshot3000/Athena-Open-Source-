@@ -29,12 +29,12 @@ draw = async (shape, n) => { // A made-up seascape, so nothing here passes for t
 const settled = words => page.waitForFunction(words => new RegExp(words).test(document.querySelector("[data-studio=status]").textContent), words).catch(async error => { throw new Error(`${words}: ${await page.textContent("[data-studio=status]")} ${errors.join()} ${error.message}`); });
 
 let go; wait = new Promise(r => { go = r; });
-await say("paint me a picture of a lighthouse in a storm"); await page.waitForSelector("#studio[open]"); await settled("Mixing her colors"); await shot("painting"); go(); wait = null;
+await say("paint me a picture of a lighthouse in a storm"); await page.waitForSelector("#studio[open]"); await settled("Mixing her colors"); await page.waitForTimeout(1500); await shot("painting"); go(); wait = null;
 await settled("^Done"); await page.waitForFunction(() => document.querySelector(".studio-canvas img")?.naturalWidth > 0); await page.waitForTimeout(150); await shot("picture");
 assert.equal(painted[0].shape, "wide"); assert.match(painted[0].words, /white lighthouse/); assert.equal(painted[0].from, undefined);
 // A change is painted from the picture itself, and both versions stay.
 await page.fill("[aria-label='How to change this picture']", "make it sunset"); await page.click("button:text-is('Change it')"); await settled("^Done"); await page.waitForTimeout(150);
-assert.equal(painted[1].from, "00000000-0000-4000-8000-000000000001"); assert.equal(painted[1].words, "make it sunset"); assert.equal(await page.locator(".studio-strip button").count(), 2); await shot("versions");
+assert.equal(painted[1].from, "00000000-0000-4000-8000-000000000001"); assert.equal(painted[1].words, "make it sunset"); assert.match(await page.inputValue("[aria-label='What the painter was told']"), /white lighthouse.*make it sunset$/); assert.equal(await page.locator(".studio-strip button").count(), 2); await shot("versions");
 // One that fails is taken out again and says why.
 refuse = "This PC ran out of memory while painting."; await page.click("button:text-is('Paint a new one')"); await settled("ran out of memory"); refuse = ""; assert.equal(await page.locator(".studio-strip button").count(), 2);
 await page.click("[data-studio=tools] .studio-gold"); await settled("^Saved"); assert.equal(saved.at(-1)[0], "Lighthouse in a storm.png"); assert.equal(saved.at(-1)[1].subarray(1, 4).toString(), "PNG");
@@ -49,7 +49,7 @@ await page.locator(".studio-strip button").nth(1).click(); await page.click("but
 const spill = await page.evaluate(() => [...document.querySelectorAll(".studio-main .studio-text")].filter(n => n.firstChild.offsetHeight > n.clientHeight * 1.06).map(n => n.textContent)); assert.deepEqual(spill, []);
 await page.click("[data-studio=tools] .studio-gold"); await settled("^Saved"); assert.ok(saved.at(-1)[1].includes("ppt/media/"), "the picture is in the file"); (await import("node:fs")).writeFileSync(`${app.out}/The Sea.pptx`, saved.at(-1)[1]);
 // Deleting the work deletes its file.
-await page.click("button:text-is('Delete')"); await page.click("button:text-is('Delete for good?')"); await page.waitForTimeout(100); assert.equal(removed.length, 1);
+await page.click("#studio button:text-is('Delete')"); await page.click("#studio button:text-is('Delete for good?')"); await page.waitForTimeout(100); assert.equal(removed.length, 1);
 await page.reload(); await page.waitForTimeout(800); await page.click("#mobile-menu"); await page.click("#nav-studio"); await page.click("[data-studio=list] button"); await page.waitForFunction(() => document.querySelector(".studio-canvas img")?.naturalWidth > 0);
 assert.deepEqual(errors, []); await context.close();
 
