@@ -606,6 +606,14 @@ __all__ = [
     "dailymed_search_url",
     "parse_dailymed_items",
     "collect_dailymed",
+    "INAT_SOURCE",
+    "inaturalist_search_url",
+    "parse_inaturalist_items",
+    "collect_inaturalist",
+    "AUR_SOURCE",
+    "aur_search_url",
+    "parse_aur_items",
+    "collect_aur",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -8932,10 +8940,382 @@ def collect_dailymed(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-INATURALIST-1: iNaturalist observations ---
+#
+# RESEARCH-COLLECT-INATURALIST-1 adds the forty-ninth keyless
+# collector: iNaturalist observations via the public v1 API
+# (``api.inaturalist.org/v1/observations``; no API key, no
+# account), at the end of this module under the same contract.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless in under a second, the ``q``
+# text search is honoured server-side (a nonsense query
+# returned ``total_results`` 0), a ``created_d1`` /
+# ``created_d2`` range was honoured server-side (a
+# Jan-2020 range returned Jan-2020 records only), and
+# ``per_page`` was honoured exactly.
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the window rides server-side as ``created_d1`` /
+#   ``created_d2`` (the window's first and last calendar
+#   dates, assembled from validated date objects only,
+#   never from user text) and is re-checked client-side on
+#   the calendar date carried in each record's
+#   ``created_at`` timestamp — the date in the timestamp's
+#   own offset, exactly as served. A record whose
+#   ``created_at`` is missing or carries no full
+#   ``YYYY-MM-DD`` calendar date is skipped: a partial
+#   date cannot be windowed honestly,
+# - the item title is the record's ``species_guess`` with
+#   whitespace normalised, falling back to the taxon's
+#   scientific ``name`` when the guess is absent. A record
+#   with neither is skipped. The item text is the record's
+#   ``description`` with whitespace normalised — honestly
+#   empty when absent (most records carry none),
+# - the item URL is the canonical observation page
+#   ``https://www.inaturalist.org/observations/<id>``,
+#   built only when the record's ``id`` is a positive
+#   integer — no served URL field is ever used,
+# - engagement is the record's ``faves_count`` when it is
+#   a non-negative integer, otherwise honestly 0,
+# - the record's observer account (``user``), its
+#   ``location`` / ``geojson`` / ``place_guess`` location
+#   fields and its photo fields (``observation_photos`` /
+#   ``photos``, which carry other people's photo
+#   attributions) are never read, stored or briefed. This
+#   is why the earlier per-slot notes could drop
+#   iNaturalist for carrying those fields in its payloads
+#   while this collector is safe to ship: like GBIF's
+#   ``recordedBy`` precedent, the fields exist in the
+#   response and are simply never touched,
+# - an error response is not the documented shape (a
+#   ``results`` list), so the parser fails loud and
+#   ``collect_all`` isolates this source by name,
+# - nothing is screened here either — Aegis still
+#   screens at the brief door.
+
+INAT_SOURCE = "iNaturalist"
+_INAT_SEARCH = "https://api.inaturalist.org/v1/observations"
+_INAT_PAGE = "https://www.inaturalist.org/observations/"
+_INAT_LIMIT_MAX = 50
+_INAT_DATE_HEAD = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def inaturalist_search_url(query: str, days: int = 30,
+                           reference: date | None = None,
+                           limit: int = 50) -> str:
+    """The iNaturalist observation-search URL. The URL
+    carries the whitespace-normalised query as ``q``, the
+    page size as ``per_page`` and the window as
+    ``created_d1`` / ``created_d2`` — the window's first
+    and last calendar dates, assembled from the validated
+    window dates only. ``collect_inaturalist`` re-checks
+    the window client-side anyway. No API key is ever
+    sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _INAT_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_INAT_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = {"q": " ".join(query.split()),
+              "per_page": str(limit),
+              "created_d1": start.isoformat(),
+              "created_d2": reference.isoformat()}
+    return f"{_INAT_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def _inat_created_date(record):
+    """A record's ``created_at`` timestamp -> the calendar
+    date it carries (its first ten characters, in the
+    timestamp's own offset), or None when the value is
+    missing, not a string, or carries no real full
+    ``YYYY-MM-DD`` date — a partial date cannot be
+    windowed honestly."""
+    raw = record.get("created_at")
+    if not isinstance(raw, str) or len(raw) < 10 \
+            or _INAT_DATE_HEAD.fullmatch(raw[:10]) is None:
+        return None
+    try:
+        return date.fromisoformat(raw[:10])
+    except ValueError:
+        return None
+
+
+def parse_inaturalist_items(text: str) -> list:
+    """iNaturalist observation-search response text ->
+    research item dicts. Raises ValueError on a response
+    that is not the documented shape (a JSON object
+    carrying a ``results`` list) — a collector must fail
+    loud, never brief a guessed parse. The item URL is
+    built only from a validated positive-integer record
+    ``id``, a record with no usable title (neither
+    ``species_guess`` nor a taxon ``name``) or no full
+    calendar date in ``created_at`` is skipped, and the
+    record's observer, location and photo fields are
+    never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"iNaturalist response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or not isinstance(data.get("results"), list):
+        raise ValueError("iNaturalist response carries no results list")
+    items = []
+    for record in data["results"]:
+        if not isinstance(record, dict):
+            continue
+        record_id = record.get("id")
+        if isinstance(record_id, bool) \
+                or not isinstance(record_id, int) or record_id <= 0:
+            continue  # no validated id: no honest link
+        title = " ".join(str(record.get("species_guess") or "").split())
+        if not title:
+            taxon = record.get("taxon")
+            if isinstance(taxon, dict):
+                title = " ".join(str(taxon.get("name") or "").split())
+        if not title:
+            continue  # no title: no honest item
+        stamp = _inat_created_date(record)
+        if stamp is None:
+            continue  # no full date: cannot window it honestly
+        faves = record.get("faves_count")
+        engagement = faves if isinstance(faves, int) \
+            and not isinstance(faves, bool) and faves >= 0 else 0
+        items.append({
+            "source": INAT_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(record.get("description") or "").split()),
+            "url": f"{_INAT_PAGE}{record_id}",
+            "engagement": engagement,
+        })
+    return items
+
+
+def collect_inaturalist(query: str, days: int = 30,
+                        reference: date | None = None,
+                        limit: int = 50,
+                        fetcher=None) -> list:
+    """Collect iNaturalist observations for ``query``: the
+    window rides server-side as ``created_d1`` /
+    ``created_d2``, ``collect_inaturalist`` re-checks the
+    exact ``days`` days up to ``reference`` (inclusive)
+    client-side on the calendar date in each record's
+    ``created_at``, then sorts newest-first client-side
+    (stable, so the server's order survives inside a day)
+    and caps at ``limit``. ``fetcher`` is injectable for
+    tests; the default fetcher is the only code path in
+    this module that touches the network, and this
+    collector makes exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _INAT_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_INAT_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = inaturalist_search_url(query, days=days,
+                                 reference=reference,
+                                 limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("iNaturalist fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_inaturalist_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
+
+# --- RESEARCH-COLLECT-AUR-1: Arch User Repository packages ---
+#
+# RESEARCH-COLLECT-AUR-1 adds the fiftieth keyless collector:
+# Arch User Repository (AUR) package search via the public
+# RPC v5 interface (``aur.archlinux.org/rpc/?v=5&type=
+# search``; no API key, no account), at the end of this
+# module under the same contract.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless in about a second, the ``arg``
+# search is honoured server-side (a nonsense query returned
+# ``resultcount`` 0; a multi-word query returned the few
+# packages whose name or description carries the terms),
+# and a very broad query (``linux``) answered HTTP 200
+# with an error payload (``type`` ``error``, "Too many
+# package results.") instead of a result list.
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the RPC search offers no server-side window, limit or
+#   sort, so the window is re-checked client-side on the
+#   UTC calendar date of each record's ``LastModified``
+#   epoch-seconds timestamp, results are sorted
+#   newest-first client-side and capped at ``limit``.
+#   The item date is that last-modified date, named as
+#   such — it is not a release or first-submission date
+#   (``FirstSubmitted`` is never used as the item date),
+# - an error payload is not the documented shape (a
+#   ``results`` list under ``type`` ``search``), so the
+#   parser fails loud on it and ``collect_all`` isolates
+#   this source by name; a broad query that trips the
+#   server's result cap therefore loses this source for
+#   that run, never a guessed parse,
+# - the item title is the record's package ``Name`` and
+#   the item text is its ``Description`` with whitespace
+#   normalised — honestly empty when absent,
+# - the item URL is the canonical package page
+#   ``https://aur.archlinux.org/packages/<name>``, built
+#   only when the record's ``Name`` matches the AUR
+#   package-name shape in full and carries no ``..``
+#   sequence — no served URL field is ever used,
+# - engagement is the record's ``NumVotes`` when it is a
+#   non-negative integer, otherwise honestly 0,
+# - the record's ``Maintainer`` account field is never
+#   read, stored or briefed (the GBIF / iNaturalist
+#   never-read precedent: the field exists in the
+#   response and is simply never touched),
+# - nothing is screened here either — Aegis still
+#   screens at the brief door.
+
+AUR_SOURCE = "Arch User Repository"
+_AUR_SEARCH = "https://aur.archlinux.org/rpc/"
+_AUR_PAGE = "https://aur.archlinux.org/packages/"
+_AUR_LIMIT_MAX = 50
+_AUR_NAME = re.compile(r"[a-z0-9][a-z0-9@._+-]*")
+
+
+def aur_search_url(query: str, days: int = 30,
+                   reference: date | None = None,
+                   limit: int = 50) -> str:
+    """The AUR RPC v5 package-search URL. The URL carries
+    the whitespace-normalised query as ``arg`` under
+    ``v=5&type=search``. The RPC search has no window,
+    limit or sort parameters, so ``days``, ``reference``
+    and ``limit`` are validated for contract parity and
+    applied client-side by ``collect_aur``. No API key is
+    ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _AUR_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_AUR_LIMIT_MAX}: {limit!r}")
+    params = {"v": "5", "type": "search",
+              "arg": " ".join(query.split())}
+    return f"{_AUR_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def _aur_modified_date(record):
+    """A record's ``LastModified`` epoch-seconds value ->
+    its UTC calendar date, or None when the value is
+    missing, not an integer, negative, or out of range
+    for a calendar date — an undated record cannot be
+    windowed honestly."""
+    raw = record.get("LastModified")
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+        return None
+    try:
+        return datetime.fromtimestamp(raw, tz=timezone.utc).date()
+    except (OverflowError, OSError, ValueError):
+        return None
+
+
+def parse_aur_items(text: str) -> list:
+    """AUR RPC v5 search response text -> research item
+    dicts. Raises ValueError on a response that is not
+    the documented shape (a JSON object of ``type``
+    ``search`` carrying a ``results`` list) — including
+    the server's HTTP-200 error payloads, so a collector
+    fails loud, never briefs a guessed parse. The item
+    URL is built only from a package ``Name`` matching
+    the AUR name shape in full, a record with no usable
+    name or no usable ``LastModified`` date is skipped,
+    and the record's ``Maintainer`` field is never
+    read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"AUR response is not JSON: {e}") from None
+    if not isinstance(data, dict) or data.get("type") != "search" \
+            or not isinstance(data.get("results"), list):
+        raise ValueError("AUR response carries no search results list")
+    items = []
+    for record in data["results"]:
+        if not isinstance(record, dict):
+            continue
+        name = str(record.get("Name") or "")
+        if _AUR_NAME.fullmatch(name) is None or ".." in name:
+            continue  # no validated name: no honest link
+        stamp = _aur_modified_date(record)
+        if stamp is None:
+            continue  # no full date: cannot window it honestly
+        votes = record.get("NumVotes")
+        engagement = votes if isinstance(votes, int) \
+            and not isinstance(votes, bool) and votes >= 0 else 0
+        items.append({
+            "source": AUR_SOURCE,
+            "date": stamp.isoformat(),
+            "title": name,
+            "text": " ".join(str(record.get("Description") or "").split()),
+            "url": f"{_AUR_PAGE}{name}",
+            "engagement": engagement,
+        })
+    return items
+
+
+def collect_aur(query: str, days: int = 30,
+                reference: date | None = None,
+                limit: int = 50,
+                fetcher=None) -> list:
+    """Collect AUR packages for ``query``: the RPC search
+    has no server-side window, so ``collect_aur`` checks
+    the exact ``days`` days up to ``reference``
+    (inclusive) client-side on the UTC calendar date in
+    each record's ``LastModified``, then sorts
+    newest-first client-side (stable, so the server's
+    order survives inside a day) and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default
+    fetcher is the only code path in this module that
+    touches the network, and this collector makes
+    exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _AUR_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_AUR_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = aur_search_url(query, days=days,
+                         reference=reference,
+                         limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("AUR fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_aur_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-eight separate runs. ``collect_all`` runs each collector
+# not fifty separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -8961,7 +9341,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
             "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
             "metacpan", "openlibrary", "gbif", "ghsa", "usgs",
-            "dailymed")
+            "dailymed", "inaturalist", "aur")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -9012,6 +9392,8 @@ _COLLECTORS = {
     "ghsa": (GHA_SOURCE, collect_ghsa),
     "usgs": (UG_SOURCE, collect_usgs),
     "dailymed": (DMD_SOURCE, collect_dailymed),
+    "inaturalist": (INAT_SOURCE, collect_inaturalist),
+    "aur": (AUR_SOURCE, collect_aur),
 }
 
 
