@@ -118,6 +118,14 @@ CIO = json.dumps({"crates": [
     {"name": "athena-core", "updated_at": "2026-12-20T10:00:00Z",
      "downloads": 1234, "description": "A crate.",
      "repository": "https://example.org/never-read"}]})
+NPM = json.dumps({"total": 1, "objects": [
+    {"package": {"name": "athena-core",
+                 "date": "2026-12-20T10:00:00.000Z",
+                 "description": "A package.",
+                 "links": {"npm":
+                           "https://www.npmjs.com/package/athena-core"},
+                 "publisher": {"email": "never-read@example.org"}},
+     "downloads": {"monthly": 1234, "weekly": 10}}]})
 NI = json.dumps({"collection": {"items": [
     {"data": [{"title": "A NASA Image",
                "date_created": "2026-12-20T10:00:00Z",
@@ -154,7 +162,8 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "doaj": DJ, "internetarchive": IA, "datacite": DC,
             "gitlab": GL, "inspire": IN, "clinicaltrials": CT,
             "federalregister": FR, "dryad": DR, "applepodcasts": AP,
-            "spaceflightnews": SF, "nasaimages": NI, "crates": CIO}
+            "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
+            "npm": NPM}
 
 
 def good_fetchers(calls):
@@ -185,8 +194,8 @@ class TestCollectAll(unittest.TestCase):
              "Hacker News", "Hugging Face", "INSPIRE",
              "Internet Archive", "NASA Images",
              "OpenAIRE", "PLOS", "Polymarket", "Spaceflight News",
-             "Stack Overflow", "Zenodo", "arXiv", "crates.io"])
-        self.assertEqual(len(items), 24)
+             "Stack Overflow", "Zenodo", "arXiv", "crates.io", "npm"])
+        self.assertEqual(len(items), 25)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -198,7 +207,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 23)
+        self.assertEqual(len(items), 24)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -207,7 +216,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 23)
+        self.assertEqual(len(items), 24)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -222,7 +231,8 @@ class TestCollectAll(unittest.TestCase):
                      "Internet Archive", "DataCite", "GitLab",
                      "INSPIRE", "ClinicalTrials.gov",
                      "Federal Register", "Dryad", "Apple Podcasts",
-                     "Spaceflight News", "NASA Images", "crates.io"):
+                     "Spaceflight News", "NASA Images", "crates.io",
+                     "npm"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)
