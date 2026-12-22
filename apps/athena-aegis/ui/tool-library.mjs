@@ -6,6 +6,11 @@
 import { availabilityNote } from "./bundle-manifest.mjs";
 export const READY_TOOLS = Object.freeze([
   {
+    "name": "World",
+    "description": "See live events on the globe and hear a briefing",
+    "target": "nav-world"
+  },
+  {
     "name": "Sessions",
     "description": "Resume a conversation or search messages",
     "target": "find-conversations"
