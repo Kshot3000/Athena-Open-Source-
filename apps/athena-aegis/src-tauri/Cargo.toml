@@ -38,6 +38,7 @@ tokio = { version = "1", features = ["sync", "macros", "rt", "time"] }
 tokio-util = { version = "0.7", features = ["rt"] }
 uuid = { version = "1", features = ["v4"] }
 sha2 = "0.10"
+base64 = "0.22"
 regex = "1"
 # ATHENA-MEMORY-SCREEN-1: the native note screen ports the JS Aegis
 # screen's lookaround-bearing sources (fancy-regex) and its NFKD
