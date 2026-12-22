@@ -37,7 +37,7 @@ export const OLYMPUS_TYPE_IDS = Object.freeze(Object.keys(OLYMPUS_TYPES));
 const MARKS = Object.freeze({
   "find-conversations": "sessions", "new-chat": "new-session", "nav-photos": "photos", "nav-files": "files",
   "nav-folders": "folders", "document-open": "document", "nav-skills": "skills", "nav-memory": "memory",
-  "nav-pulse": "pulse", "nav-world": "world", "nav-sky": "sky", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",
+  "nav-pulse": "pulse", "nav-world": "world", "nav-sky": "sky", "nav-molecules": "molecules", "nav-voice": "voice", "mic-motion": "mic", "tool-permissions": "permissions", "nav-model": "models",
   "reasoning-select": "reasoning", "nav-diagnostics": "readiness", "nav-updates": "updates",
   get_weather: "weather", web_fetch: "web", list_folder: "list", read_file: "read", search_files: "search",
   watch_recording: "recording", write_file: "write",
@@ -196,6 +196,9 @@ export function olympusOrbits(entities) {
   }
   return { orbits, seats };
 }
+
+/** The camera turn that brings a phase on an orbit to the front. */
+export const frontYaw = (orbit, phase, time = 0) => Math.PI / 2 - phase - time * orbit.speed;
 
 /**
  * Perspective projection of a phase on an orbit. depth runs from 0 (far) to
