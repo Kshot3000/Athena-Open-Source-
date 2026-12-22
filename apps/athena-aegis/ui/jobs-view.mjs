@@ -3,7 +3,7 @@
  * as it happens, and the finished report with its sources. It shows what the
  * runner says is true and nothing else.
  */
-import { JOB_LIMITS, jobProgress, jobStatus, reportDocument, reportFileName, reportMarkdown } from "./jobs.mjs";
+import { JOB_LIMITS, cameBackEmpty, jobProgress, jobStatus, reportDocument, reportFileName, reportMarkdown } from "./jobs.mjs";
 import { CHECKER, helperName } from "./job-team.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 
@@ -120,7 +120,8 @@ export function createJobsView(root, host) {
     const actions = make("div", "pulse-actions"), failed = each.parts.some(part => part.state === "failed");
     if (["running", "planning"].includes(each.state)) actions.append(button("Stop", () => { runner().stop(each.id); if (!job()) select(null); }));
     else {
-      if (done) {
+      if (cameBackEmpty(each)) actions.append(button("Try again", () => runner().retry(each.id), "jobs-main"), button("Answer without the web", () => runner().retry(each.id, { web: false })));
+      else if (done) {
         const copy = button("Copy", () => host.copy(reportMarkdown(each), copy));
         actions.append(button("Ask about this", () => { close(); host.attach(reportDocument(each)); }, "jobs-main"), copy,
           button("Save as a file", async () => { const said = await host.saveFile(reportFileName(each), reportMarkdown(each)); say(said.text, said.ok ? "" : "error"); }));

@@ -58,7 +58,7 @@ export function createJobRunner(host, jobs = []) {
         reason ||= "Nothing came back for this search.";
       } catch (error) { reason = words(error); }
     }
-    throw new Error(reason);
+    throw new Error(/fetch failed|could not resolve/i.test(reason) ? "I could not reach the internet." : reason);
   }
 
   /** One helper's trip: search, open pages, and bring back what bears on the question. */
@@ -232,11 +232,11 @@ export function createJobRunner(host, jobs = []) {
       changed(); turn();
     },
     /** Try the questions that failed again, then write the short answer anew. */
-    retry(id) {
+    retry(id, { web = true } = {}) {
       const job = find_(id);
       if (job?.state !== "done" || !job.parts.some(part => part.state === "failed")) return;
-      for (const part of job.parts) if (part.state === "failed") Object.assign(part, { state: "waiting", note: "" });
-      Object.assign(job, { state: "running", summary: "", finished: "" });
+      for (const part of job.parts) if (part.state === "failed") Object.assign(part, { state: "waiting", note: "" }, web ? {} : { search: "" });
+      Object.assign(job, { state: "running", summary: "", finished: "", web: job.parts.some(part => part.search) });
       changed(); turn();
     },
     remove(id) {
