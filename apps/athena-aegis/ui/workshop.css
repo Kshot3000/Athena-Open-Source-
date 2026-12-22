@@ -17,6 +17,8 @@
 .jobs [data-shop=kind] {min-height:44px;border-radius:12px;border:1px solid #62e5ff36;background:#04101e;color:#fff;font:14px/1.3 inherit;font-family:inherit;padding:0 10px}
 @media (max-width:760px) {
  .shop-stage {height:clamp(360px,66vh,640px)}
- .jobs [data-shop=kind] {flex:0 1 auto;max-width:32vw}
+ #workshop .pulse-form {flex-wrap:wrap}
+ #workshop [data-shop=topic] {flex:1 1 100%}
+ #workshop [data-shop=kind] {flex:1 1 0;min-width:0}
 }
 .shop-sheet .sites-log {margin-top:20px}
