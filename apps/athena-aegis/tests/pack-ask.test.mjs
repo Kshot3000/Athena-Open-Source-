@@ -11,6 +11,8 @@ test("a download is asked for by its everyday name", () => {
   const get = text => parsePackRequest(text, list())?.pack?.id ?? null;
   assert.equal(get("Athena, download Glimmer"), "glimmer-30b");
   assert.equal(get("Can you install the big brain, please?"), "glimmer-30b");
+  assert.equal(get("download more languages"), "languages-whisper-small");
+  assert.equal(get("Athena, download Wikipedia"), "wikipedia-simple");
   assert.equal(get("download your voice"), "voice-kokoro");
   assert.equal(get("Download Qwen3.8 27B."), "qwen3.8-27b");
   assert.equal(get("download painting pictures"), "pictures-flux2-klein");
