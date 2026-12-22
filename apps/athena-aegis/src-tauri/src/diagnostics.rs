@@ -51,8 +51,7 @@ pub fn collect(app: &AppHandle) -> Report {
                     } else {
                         "Model unavailable or unverified. On Android, start Qwen once to prepare the bundled model."
                     }));
-                let runtime_ok = super::expected_artifact_hash("runtime_sha256")
-                    .and_then(|hash| super::verify_file(&runtime_path, &hash)).is_ok();
+                let runtime_ok = super::verify_engine(&runtime_path).is_ok();
                 checks.push(check("runtime", "Native inference executable",
                     if runtime_ok { "pass" } else { "blocked" },
                     if runtime_ok {

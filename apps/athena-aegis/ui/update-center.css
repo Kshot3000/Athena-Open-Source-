@@ -19,3 +19,6 @@
 .update-dialog .update-buttons button:focus-visible,#nav-updates:focus-visible{outline:3px solid #f2c985;outline-offset:3px}
 .update-dialog .update-progress{margin:12px 0;color:#b1d7ee;font-size:.78rem}
 .update-dialog .update-footnote{font-size:.75rem;color:#9eb5c7;line-height:1.7;margin-top:20px}
+.update-dialog .update-auto{display:flex;gap:.7rem;align-items:flex-start;margin-top:16px;color:#dbe6f1;font-size:.9rem;line-height:1.5;cursor:pointer}
+.update-dialog .update-auto input{width:20px;height:20px;margin:0;flex:none;accent-color:#eec96f}
+#update-notes{white-space:pre-wrap;max-height:9.5em;overflow:auto}
