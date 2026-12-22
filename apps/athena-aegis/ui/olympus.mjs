@@ -521,7 +521,7 @@ export function createOlympus(root, host) {
     if (!pace.due(now, fps, busy)) { frame = requestAnimationFrame(step); return; }
     if (pace.strained) root.dataset.strained = "true";
     if (!(busy && pace.strained)) detail.frame(now - last, fps);
-    const elapsed = Math.min(pace.strained ? 160 : 50, now - last);
+    const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
     // A full-screen view needs the graphics chip; the orbits wait under it.
     if (document.querySelector("#world[open],#pulse[open],#sky[open],#now[open]")) { frame = requestAnimationFrame(step); return; }
@@ -533,7 +533,7 @@ export function createOlympus(root, host) {
     const room = openField();
     for (const edge in room) field[edge] += (room[edge] - field[edge]) * (1 - Math.exp(-elapsed / SETTLE));
     bloom = Math.min(1, bloom + elapsed / BLOOM);
-    if (statue) form = Math.min(1, form + elapsed / GATHER);
+    if (statue) form = Math.min(1, form + passed / GATHER);   // a slow PC forms her just as soon
     errand.share += ((working[0] ? 1 : 0) - errand.share) * (1 - Math.exp(-elapsed / GLIDE));
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
