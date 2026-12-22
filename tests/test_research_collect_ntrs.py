@@ -9,7 +9,8 @@ the date NTRS distributed the record, named as what it is,
 not the record's created timestamp — text honestly empty
 because the search response carries no abstract, URL = the
 canonical citation page built only from a validated numeric
-record id, engagement honestly 0 because the response
+record id (an integer, or a digit string — the live API
+returns both forms), engagement honestly 0 because the response
 returns no engagement metric — downloads is a list of file
 entries and is never presented as a count; the response's
 authorAffiliations field is never read), the client-side
@@ -94,7 +95,7 @@ class TestUrl(unittest.TestCase):
 class TestParse(unittest.TestCase):
     def test_item_mapping(self):
         items = parse_ntrs_items(RESPONSE)
-        self.assertEqual(len(items), 5)
+        self.assertEqual(len(items), 6)
         first = items[0]
         self.assertEqual(first["source"], "NASA NTRS")
         self.assertEqual(first["title"], "Quantum-assisted network")
@@ -130,15 +131,16 @@ class TestCollectEndToEnd(unittest.TestCase):
         self.assertEqual(len(seen), 1)
         titles = [i["title"] for i in items]
         self.assertNotIn("Stale report", titles)
+        self.assertIn("String id", titles)
         self.assertEqual([i["date"] for i in items],
-                         ["2026-12-20", "2026-12-18",
+                         ["2026-12-20", "2026-12-20", "2026-12-18",
                           "2026-12-05", "2026-11-25"])
 
     def test_collect_takes_limit_after_sort(self):
         items = collect_ntrs("quantum", reference=REF, limit=2,
                              fetcher=fake_fetcher([]))
         self.assertEqual([i["date"] for i in items],
-                         ["2026-12-20", "2026-12-18"])
+                         ["2026-12-20", "2026-12-20"])
 
     def test_collect_rejects_bad_window(self):
         with self.assertRaises(ValueError):

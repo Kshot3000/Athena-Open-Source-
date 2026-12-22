@@ -642,8 +642,9 @@ the item title is the record title, the item text is
 honestly empty because the search response carries no
 abstract, the item URL is the canonical citation page
 https://ntrs.nasa.gov/citations/<id> built only from a
-validated numeric record id (a record whose id is not a
-plain integer is skipped, because it has no honest link),
+validated numeric record id (an integer, or a digit
+string — the live API returns both forms; a record whose
+id is neither is skipped, because it has no honest link),
 and engagement is honestly 0 because the response returns
 no engagement metric (downloads is a list of file entries,
 not a count, and is never presented as one); the response's

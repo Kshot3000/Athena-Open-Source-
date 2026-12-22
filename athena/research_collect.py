@@ -4787,8 +4787,15 @@ def parse_ntrs_items(text: str) -> list:
         if not title:
             continue  # no title: no record, no honest link
         record_id = row.get("id")
+        # The live API returns the id as an int for older
+        # records and as a digit string for recent ones
+        # (verified 2026-12-21); both are the same numeric
+        # citation id. Anything else has no honest link.
         if isinstance(record_id, bool) or not isinstance(
-                record_id, int) or record_id <= 0:
+                record_id, (int, str)) \
+                or (isinstance(record_id, str)
+                    and not (record_id.isdigit() and int(record_id) > 0)) \
+                or (isinstance(record_id, int) and record_id <= 0):
             continue  # no numeric id: no honest citation link
         raw = row.get("distributionDate")
         stamp = None
