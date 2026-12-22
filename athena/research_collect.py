@@ -598,6 +598,10 @@ __all__ = [
     "gbif_search_url",
     "parse_gbif_items",
     "collect_gbif",
+    "GHA_SOURCE",
+    "ghsa_search_url",
+    "parse_ghsa_items",
+    "collect_ghsa",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -8300,10 +8304,227 @@ def collect_gbif(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-GHSA-1: GitHub Advisory Database search ---
+#
+# RESEARCH-COLLECT-GHSA-1 adds the forty-sixth keyless
+# collector: GitHub Advisory Database search via the
+# public global-advisories API
+# (``api.github.com/advisories``; no API key, no account),
+# at the end of this module under the same contract.
+#
+# Verified live at build time (2026-12-22): the search
+# answered HTTP 200 keyless, ``type=reviewed`` with
+# ``sort=published`` newest-first returned advisories
+# published the same day, the ``published`` date range
+# was honoured server-side (a January-2020 range returned
+# January-2020 records, not recent ones), and
+# ``per_page`` was honoured exactly (per_page=7 returned
+# 7 records).
+#
+# The contract differences, stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module,
+# - the window rides server-side in a ``published``
+#   range (``published=<start>..<reference>``) assembled
+#   from validated date objects only, never from user
+#   text, and the server sort is newest-published-first;
+#   ``collect_ghsa`` still re-checks the exact ``days``
+#   days up to ``reference`` (inclusive) client-side on
+#   each advisory's ``published_at`` date,
+# - the endpoint offers no text search at all, so the
+#   query text is never sent to the server; instead
+#   ``collect_ghsa`` re-checks the query client-side —
+#   every query term must appear among the tokens of the
+#   advisory's summary and description (the MetaCPAN
+#   re-check precedent, issue #107) — and an advisory
+#   that does not mention the query is never briefed,
+# - the item date is the calendar date of the advisory's
+#   ``published_at`` timestamp. An advisory whose
+#   timestamp is missing or not a full date is skipped:
+#   a partial date cannot be windowed honestly,
+# - the item title is the advisory's ``summary`` with
+#   whitespace normalised. An advisory with no summary
+#   is skipped. The item text is the advisory's
+#   ``description`` with whitespace normalised —
+#   honestly empty when the advisory carries none,
+# - the item URL is the canonical advisory page
+#   ``https://github.com/advisories/<ghsa_id>``, built
+#   only when the record's ``ghsa_id`` matches the GHSA
+#   id shape exactly — no served URL field is ever used,
+# - a withdrawn advisory (``withdrawn_at`` set) is
+#   skipped: it is no longer a live advisory. A record
+#   whose ``type`` is not ``reviewed`` is skipped: this
+#   collector briefs reviewed advisories only,
+# - engagement is honestly 0: the response's CVSS and
+#   EPSS figures are severity and likelihood metrics,
+#   not engagement (the NVD precedent: CVSS is
+#   severity), so none is claimed,
+# - the response's ``credits`` field — which carries
+#   the names and accounts of the people credited with
+#   the report — and its ``references`` and
+#   ``source_code_location`` fields are never read,
+#   stored or briefed,
+# - an error response is a JSON object holding a
+#   ``message``, not the documented list, so the parser
+#   fails loud and ``collect_all`` isolates this source
+#   by name,
+# - nothing is screened here either — Aegis still
+#   screens at the brief door.
+#
+# Probed and dropped for this slot (live, 2026-12-22):
+# Openverse (HTTP 429), Wikimedia Commons (the
+# cirrussearch too-busy error payload again, as at the
+# Dataverse and NVD slots), Open Food Facts (the v2
+# search route does not honour its query — a nonsense
+# query returned the whole database count; the legacy
+# search route honoured its query but answered HTTP
+# 503 intermittently and does not honour its
+# ``sort_by``), iTunes song search (already dropped at
+# the GOV.UK slot: a premiere-date window over a
+# relevance page yields nothing), Jikan (timed out
+# again, as at the GOV.UK slot), and ROR (the v2 record
+# shape carries no usable per-item date).
+
+GHA_SOURCE = "GitHub Advisories"
+_GHA_SEARCH = "https://api.github.com/advisories"
+_GHA_PAGE = "https://github.com/advisories/"
+_GHA_LIMIT_MAX = 50
+_GHA_ID = re.compile(r"GHSA-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}")
+
+
+def ghsa_search_url(query: str, days: int = 30,
+                    reference: date | None = None,
+                    limit: int = 50) -> str:
+    """The GitHub Advisory Database search URL. The URL
+    carries only the reviewed type, the newest-first
+    published sort, a ``published`` range spanning the
+    window and the page size — the endpoint offers no
+    text search, so the query itself is never sent;
+    ``collect_ghsa`` re-checks it client-side against
+    each advisory's summary and description. No API key
+    is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GHA_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GHA_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = {"type": "reviewed",
+              "sort": "published",
+              "direction": "desc",
+              "published": f"{start.isoformat()}..{reference.isoformat()}",
+              "per_page": str(limit)}
+    return f"{_GHA_SEARCH}?{urllib.parse.urlencode(params)}"
+
+
+def parse_ghsa_items(text: str) -> list:
+    """GitHub Advisory Database response text -> research
+    item dicts. Raises ValueError on a response that is
+    not the documented shape — a collector must fail
+    loud, never brief a guessed parse (an error response
+    is a JSON object, not the documented list, and fails
+    here). The item URL is built only from a validated
+    GHSA id, withdrawn and non-reviewed records are
+    skipped, and no ``credits``, ``references`` or
+    ``source_code_location`` field is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"GitHub Advisories response is not JSON: {e}") from None
+    if not isinstance(data, list):
+        raise ValueError("GitHub Advisories response is not a list")
+    items = []
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        if row.get("type") != "reviewed":
+            continue  # not a reviewed advisory: not briefed
+        if row.get("withdrawn_at") is not None:
+            continue  # withdrawn: no longer a live advisory
+        ghsa_id = row.get("ghsa_id")
+        if not isinstance(ghsa_id, str) \
+                or _GHA_ID.fullmatch(ghsa_id) is None:
+            continue  # no validated GHSA id: no honest link
+        title = " ".join(str(row.get("summary") or "").split())
+        if not title:
+            continue  # no summary: no honest item
+        raw = row.get("published_at")
+        stamp = None
+        if isinstance(raw, str) and raw.strip():
+            day = raw.strip().split("T", 1)[0]
+            try:
+                stamp = date.fromisoformat(day)
+            except ValueError:
+                stamp = None
+            if stamp is not None and stamp.isoformat() != day:
+                stamp = None  # partial date: cannot window honestly
+        if stamp is None:
+            continue  # missing/partial date: cannot window honestly
+        items.append({
+            "source": GHA_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": " ".join(str(row.get("description") or "").split()),
+            "url": f"{_GHA_PAGE}{ghsa_id}",
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_ghsa(query: str, days: int = 30,
+                 reference: date | None = None,
+                 limit: int = 50,
+                 fetcher=None) -> list:
+    """Collect GitHub Advisory Database advisories for
+    ``query``: the API returns the window's reviewed
+    advisories newest-first, ``collect_ghsa`` re-checks
+    the exact ``days`` days up to ``reference``
+    (inclusive) on each advisory's ``published_at`` date
+    and re-checks the query itself — every query term
+    must appear among the summary/description tokens,
+    because the endpoint offers no text search — then
+    sorts newest-first client-side and caps at
+    ``limit``. ``fetcher`` is injectable for tests; the
+    default fetcher is the only code path in this module
+    that touches the network, and this collector makes
+    exactly one request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GHA_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GHA_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = ghsa_search_url(query, days=days,
+                          reference=reference,
+                          limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("GitHub Advisories fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_ghsa_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    terms = set(re.findall(r"[a-z0-9]+", query.lower()))
+    if terms:
+        in_window = [item for item in in_window
+                     if terms <= set(re.findall(
+                         r"[a-z0-9]+",
+                         (item["title"] + " " + item["text"]).lower()))]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not forty-five separate runs. ``collect_all`` runs each collector
+# not forty-six separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -8328,7 +8549,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
             "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
-            "metacpan", "openlibrary", "gbif")
+            "metacpan", "openlibrary", "gbif", "ghsa")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -8376,6 +8597,7 @@ _COLLECTORS = {
     "metacpan": (MC_SOURCE, collect_metacpan),
     "openlibrary": (OL_SOURCE, collect_openlibrary),
     "gbif": (GB_SOURCE, collect_gbif),
+    "ghsa": (GHA_SOURCE, collect_ghsa),
 }
 
 
