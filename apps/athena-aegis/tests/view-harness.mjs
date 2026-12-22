@@ -1,0 +1,69 @@
+// Shared by the browser proofs of the full-screen views: serves the real app
+// page, stands in for the native layer, and collects page errors.
+// ATHENA_LLM=http://127.0.0.1:8099 sends her questions to a real llama.cpp
+// server holding the app's own model, so wording can be proved for real.
+import { createRequire } from "node:module";
+import { mkdirSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const ui = fileURLToPath(new URL("../ui/", import.meta.url));
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".woff2": "font/woff2", ".wasm": "application/wasm" };
+const csp = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8")).app.security.csp;
+const system = /"athena" => Ok\(\s*"([\s\S]*?)"\),/.exec(readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8"))[1].replace(/\\\n\s*/g, "");
+export const llm = process.env.ATHENA_LLM;
+export const DESKTOP = { viewport: { width: 1440, height: 860 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36" };
+
+/** One non-thinking answer with the app's own system prompt and limits. */
+export async function realAnswer(messages, max = 768) {
+  const reply = await fetch(`${llm}/v1/chat/completions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: [{ role: "system", content: system }, ...messages], max_tokens: max, temperature: .65, chat_template_kwargs: { enable_thinking: false } }) });
+  return (await reply.json()).choices[0].message.content;
+}
+/**
+ * @param {string} folder where captures go
+ * @param {(command: string, args: object) => any} native answers every other native command
+ * @param {(prompt: string) => string|Promise<string>} answer the stand-in model
+ */
+export async function launch(folder, { native = () => { throw new Error("Not in this stand-in"); }, answer = () => "Understood.", args = [] } = {}) {
+  const out = resolve(folder); mkdirSync(out, { recursive: true });
+  const browser = await chromium.launch({ args });
+  const open = async (options = DESKTOP, { init, storage = {}, permissions = [] } = {}) => {
+    const context = await browser.newContext({ acceptDownloads: true, permissions, ...options });
+    await context.route("**/*", async route => {
+      const path = decodeURIComponent(new URL(route.request().url()).pathname);
+      try { const file = path === "/" ? "index.html" : path; await route.fulfill({ body: await readFile(join(ui, file)), headers: { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "content-security-policy": csp } }); }
+      catch { await route.fulfill({ status: 404, body: "" }); }
+    });
+    const page = await context.newPage(), errors = [], calls = [];
+    page.setDefaultTimeout(llm ? 200_000 : 15_000);
+    page.on("pageerror", error => errors.push(String(error)));
+    page.on("console", line => { if (/Content Security Policy/.test(line.text())) errors.push(line.text()); });
+    await page.exposeFunction("athenaNative", async (command, args) => {
+      calls.push([command, args]);
+      try {
+        if (/^qwen_chat/.test(command)) return { ok: { content: llm ? await realAnswer(args.request.messages) : await answer(args.request.messages.at(-1).content, args.request) } };
+        return { ok: await native(command, args) ?? null };
+      } catch (error) { return { error: String(error?.message ?? error) }; }
+    });
+    await page.addInitScript(storage => {
+      for (const [key, value] of Object.entries(storage)) if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+      const status = { platform: /Android/.test(navigator.userAgent) ? "android" : "windows", model: "Qwen3.5-4B", state: "ready", local_only: true, context_tokens: 8192 };
+      globalThis.__TAURI__ = { core: { invoke: async (command, args) => {
+        if (command === "qwen_status" || command === "start_qwen") return status;
+        const got = await globalThis.athenaNative(command, JSON.parse(JSON.stringify(args ?? {})));
+        if (got.error) throw got.error;
+        return got.ok;
+      } } };
+    }, storage);
+    if (init) await page.addInitScript(init);
+    await page.goto("http://localhost/"); await page.waitForTimeout(1200);
+    return { context, page, errors, calls, shot: name => page.screenshot({ path: join(out, `${name}.png`) }),
+      say: async words => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); },
+      lastReply: () => page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1)?.textContent ?? "") };
+  };
+  return { open, out, close: () => browser.close() };
+}
+/** Class names of anything wider than its box. */
+export const tooWide = (page, selector) => page.evaluate(selector => [...document.querySelectorAll(selector)].filter(node => node.checkVisibility() && node.scrollWidth > node.clientWidth + 1).map(node => node.className || node.id), selector);

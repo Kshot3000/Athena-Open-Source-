@@ -1,0 +1,43 @@
+# Studio
+
+Say "make slides about tides", "write a report on this" or "make a budget
+spreadsheet". Athena plans it, writes it one piece at a time in front of you,
+and saves a real PowerPoint, Word or Excel file. Everything happens on the
+device: the local model writes, the app draws and saves.
+
+## Using it
+
+- With a PDF or Word file attached to the chat, she writes from that file and
+  says so. "This" with no file means her last answer.
+- Click any words to change them. **Rewrite it** takes an instruction for one
+  slide or section. Slides have four looks and five layouts.
+- **Present** fills the window. **Athena presents** reads the speaker's words
+  in her own voice and moves on by herself.
+- In a spreadsheet, columns worked out from others and the totals are real
+  formulas. Figures nobody gave her are left empty for you.
+- The last 12 are kept on this device until you delete them.
+
+## How it works
+
+- `ui/studio-source.mjs`: recognises the request, writes the prompts, reads
+  the replies. A small model writes one good slide, not a good deck, so each
+  piece is its own question. A reply that cannot be read is asked for once
+  more and then reported, never filled in.
+- `ui/studio-layout.mjs`: each slide is a list of boxes in inches. The preview
+  and the PowerPoint file are drawn from the same list.
+- `ui/studio-files.mjs`: PptxGenJS, docx and write-excel-file (all MIT) write
+  the files. They load when you save, not before.
+- `src-tauri/src/made_file.rs`: the only way out. The page gives a name and
+  bytes; the system's save window decides where. On Android the file goes to
+  Downloads.
+
+## Limits
+
+- The model can be wrong about facts, and the Studio says so beside every work.
+- Files were opened in LibreOffice and checked by the tests. Microsoft Office,
+  Windows' save window and Android's Downloads have not been tried yet.
+- English prompts only. Slides have no pictures yet.
+
+Proof: `NODE_PATH=$(npm root -g) node tests/studio-browser.mjs <folder>` in
+`apps/athena-aegis`. Set `ATHENA_LLM=http://127.0.0.1:8099` to use the real model
+behind a llama.cpp server.
