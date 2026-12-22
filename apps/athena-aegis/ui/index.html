@@ -619,9 +619,33 @@
     <h2 id="memory-title">What Athena remembers</h2>
     <button type="button" id="memory-close" aria-label="Close memory">×</button>
   </div>
-  <p>Athena keeps only what you ask her to: start a message with <strong>remember that</strong>. Say <strong>forget that</strong> to remove a note, or use Forget below. Notes stay on this device and are refused if they look like a password, key or card number.</p>
+  <p>Athena keeps only what you ask her to: start a message with <strong>remember that</strong>. Say <strong>forget that</strong> to remove a note, or use Forget below. Notes stay on this device, and on any device you connect below. They are refused if they look like a password, key or card number.</p>
   <ul id="memory-list" class="memory-list" aria-label="Remembered notes"></ul>
   <p id="memory-empty">Nothing remembered yet.</p>
+  <section id="memory-share" class="memory-share" aria-labelledby="memory-share-title">
+    <h3 id="memory-share-title" class="memory-subhead">Your devices</h3>
+    <p class="memory-hint">Connect your PC and phone and Athena remembers the same things on both. Notes go straight from one to the other over your own Wi-Fi, encrypted, with no cloud or account. Forgetting a note forgets it on both.</p>
+    <ul id="share-devices" class="memory-list" aria-label="Connected devices" hidden></ul>
+    <div id="share-actions" class="share-actions">
+      <button type="button" id="share-show-code" class="runtime-action">Show a code</button>
+      <button type="button" id="share-enter-code" class="runtime-action" aria-expanded="false" aria-controls="share-join">Enter a code</button>
+      <button type="button" id="share-now" class="runtime-action" hidden>Share now</button>
+    </div>
+    <div id="share-code" class="share-code" hidden>
+      <p>On your other device, open Memory, press <strong>Enter a code</strong> and type:</p>
+      <output id="share-code-value" class="share-code-value"></output>
+      <p id="share-code-hint" class="memory-hint"></p>
+      <button type="button" id="share-hide-code" class="runtime-action">Cancel</button>
+    </div>
+    <form id="share-join" class="share-join" hidden>
+      <label for="share-code-input">Code from your other device</label>
+      <input id="share-code-input" type="text" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN">
+      <label for="share-address-input">Address under the code <small>only if Athena can’t find it</small></label>
+      <input id="share-address-input" type="text" maxlength="24" autocomplete="off" inputmode="url" spellcheck="false" placeholder="192.168.1.20">
+      <button type="submit" id="share-connect" class="runtime-action">Connect</button>
+    </form>
+    <p id="share-status" class="memory-hint" role="status"></p>
+  </section>
   <h3 class="memory-subhead">Reminders</h3>
   <p class="memory-hint">Say <strong>remind me to</strong> … with a time, such as “at 3pm”, “tomorrow” or “in 20 minutes”. Athena speaks up when one comes due while the app is open; one that falls due while it is closed is shown when you next open it.</p>
   <ul id="reminder-list" class="memory-list" aria-label="Reminders"></ul>
