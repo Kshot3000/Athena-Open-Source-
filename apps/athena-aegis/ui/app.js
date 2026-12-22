@@ -50,6 +50,8 @@ import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-source.mjs";
 import { createGraphs } from "./graph-view.mjs";
+import { parseChessRequest } from "./chess-source.mjs";
+import { createChess } from "./chess-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
 
@@ -1970,6 +1972,24 @@ function handleGraphRequest(request,content,t,options={}){
 const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
   :openView(args,{sky,molecules,graphs,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
+// CHESS-1: "let's play chess" sets the board. A chess engine on this
+// device picks her moves, and the game is kept here to come back to.
+const chess=createChess($("chess"),{
+  phone:platform==="android"||mobileLayout.matches,storage:window.localStorage,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  draft:draftFromView,
+});
+$("nav-chess").addEventListener("click",()=>{closeMenu();chess.open();});
+function handleChessRequest(request,content,t,options={}){
+  const now=new Date(),reply=chess.open(request);
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"chess"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
 // DIAGRAM-1: a finished diagram in any answer is drawn where it stands.
 createDiagrams({
   document,getComputedStyle:node=>getComputedStyle(node),copy:copyText,draft:draftFromView,speak:speakInView,
@@ -2124,6 +2144,8 @@ async function sendMessage(options={}){
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
   const graphRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(content):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
+  const chessRequest=!task&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(content):null;
+  if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   if(state.model.state!=="ready"){
     if(modelLoading()&&!Object.keys(options).length){
       state.pendingSend={thread:current(),draft};
