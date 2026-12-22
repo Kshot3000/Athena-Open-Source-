@@ -32,6 +32,7 @@
 <link rel="stylesheet" href="./places.css">
 <link rel="stylesheet" href="./body.css">
 <link rel="stylesheet" href="./water.css">
+<link rel="stylesheet" href="./physics.css">
 <link rel="stylesheet" href="./diagram.css">
 <link rel="stylesheet" href="./studio.css">
 <link rel="stylesheet" href="./lessons.css">
@@ -192,6 +193,7 @@
       <button type="button" id="nav-places" class="sidebar-link" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span> Real places</button>
       <button type="button" id="nav-body" class="sidebar-link" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span> Human body</button>
       <button type="button" id="nav-water" class="sidebar-link" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span> Living water</button>
+      <button type="button" id="nav-physics" class="sidebar-link" aria-haspopup="dialog" aria-controls="physics"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-physics.svg)" aria-hidden="true"></span> Physics playground</button>
     </nav>
   </div>
   <div class="sidebar-group">
@@ -664,6 +666,22 @@
     <div class="pulse-tools" data-water="patterns" role="group" aria-label="Way to breathe"></div>
     <div class="pulse-tools" data-water="minutes" role="group" aria-label="How long"></div>
     <div class="pulse-tools"><button type="button" class="water-start" data-water="start">Breathe with me</button><button type="button" data-water="sea" aria-pressed="false">Sea sound</button></div>
+  </footer>
+</dialog>
+
+<dialog id="physics" class="pulse physics" aria-labelledby="physics-title">
+  <canvas data-physics="canvas" aria-hidden="true"></canvas>
+  <div class="pulse-labels" data-physics="labels"></div>
+  <header class="pulse-bar">
+    <h2 id="physics-title" tabindex="-1" autofocus>Physics playground</h2>
+    <button type="button" class="pulse-close" data-physics="close" aria-label="Close physics playground">×</button>
+  </header>
+  <p class="physics-status" data-physics="status" role="status" aria-live="polite"></p>
+  <footer class="pulse-foot">
+    <p class="physics-readout" data-physics="readout"></p>
+    <div class="pulse-tools" data-physics="scenes" role="group" aria-label="What to play with"></div>
+    <div class="pulse-tools" data-physics="worlds" role="group" aria-label="Whose gravity"></div>
+    <div class="pulse-tools"><button type="button" class="physics-act" data-physics="act"></button><button type="button" data-physics="slow" aria-pressed="false">Slow motion</button><button type="button" data-physics="reset">Set up again</button></div>
   </footer>
 </dialog>
 

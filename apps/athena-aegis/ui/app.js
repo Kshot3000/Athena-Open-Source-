@@ -85,6 +85,8 @@ import { parseBodyRequest } from "./body-source.mjs";
 import { createBody } from "./body-view.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
 import { createWaterView } from "./water-view.mjs";
+import { parsePhysicsRequest } from "./physics-source.mjs";
+import { createPhysics } from "./physics-view.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
@@ -2640,7 +2642,7 @@ function handleGraphRequest(request,content,t,options={}){
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
-  :openView(args,{sky,solar,places,anatomy,water,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+  :openView(args,{sky,solar,places,anatomy,water,physics,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
@@ -2790,6 +2792,24 @@ $("nav-water").addEventListener("click",()=>{closeMenu();water.open();});
 function handleWaterRequest(request,content,t,options={}){
   const now=new Date(),reply=water.open(request,{tell:true});
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"water"});
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();renderAll();scrollToLatest();
+}
+const physics=createPhysics($("physics"),{
+  phone:platform==="android"||mobileLayout.matches,
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  autoSpeak:()=>state.voice.autoSpeak,
+  voiceLevel:voiceInView,
+  wait:ms=>new Promise(done=>setTimeout(done,ms)),
+  speak:speakInView,
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  sounds:()=>tones.on,
+});
+$("nav-physics").addEventListener("click",()=>{closeMenu();physics.open();});
+function handlePhysicsRequest(request,content,t,options={}){
+  const now=new Date(),reply=physics.open(request,{tell:true});
+  t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"physics"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
@@ -3119,6 +3139,8 @@ async function sendMessage(options={}){
   if(bodyRequest){const bt=current();if(bt){handleBodyRequest(bodyRequest,content,bt,options);return;}}
   const waterRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseWaterRequest(asked):null;
   if(waterRequest){const lt=current();if(lt){handleWaterRequest(waterRequest,content,lt,options);return;}}
+  const physicsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePhysicsRequest(asked):null;
+  if(physicsRequest){const ft=current();if(ft){handlePhysicsRequest(physicsRequest,content,ft,options);return;}}
   // ATHENA-WORLD-1: "what's going on in the world?" opens the globe and she
   // briefs from the live feeds. It never waits for the model.
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
