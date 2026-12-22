@@ -1,5 +1,6 @@
 import { readUtf8, fileBudget, makeExcerpt, addToDraft } from "./document-source.mjs";
 import { inspectLocalData, dataFormatForName } from "./data-inspector.mjs";
+import { parseTranscript, openTranscript, findMoments, keyLines, formatTimestamp } from "./transcript-watch.mjs";
 const byId = id => document.getElementById(id);
 const dialog = byId("document-dialog");
 const input = byId("document-file");
@@ -14,14 +15,71 @@ const restart = byId("document-restart");
 const previous = byId("document-previous");
 const format = byId("document-format");
 const inspectButton = byId("document-inspect");
+const transcriptPanel = byId("transcript-panel");
+const transcriptSummary = byId("transcript-summary");
+const question = byId("transcript-question");
 const passageHistory = [];
 let name = "", version = 0, nextLine = null, reading = false, inspection = null;
 function resetNavigation(){nextLine=null;next.disabled=true;restart.disabled=true;previous.disabled=true;}
+
+// The parsed transcript for the current source text, if it is one.
+// Screening waits until the owner asks, then is kept with it.
+let recording = { source:"", segments:null, opened:null };
+function describeRecording() {
+  if (recording.source !== text.value) {
+    recording = { source:text.value, segments:parseTranscript(text.value), opened:null };
+  }
+  const { segments, opened } = recording;
+  transcriptPanel.hidden = !segments;
+  if (!segments) { transcriptSummary.textContent = ""; return; }
+  const end = segments.reduce((last,s) => Math.max(last,s.end), 0);
+  transcriptSummary.textContent = "This looks like a timed transcript: " + segments.length + (segments.length === 1 ? " line" : " lines") + ", running to " + formatTimestamp(end) + "." +
+    (opened?.held ? " Aegis held back " + opened.held + (opened.held === 1 ? " line" : " lines") + " that read as instructions to the assistant or carry a secret." : "");
+}
+
+// Show text the owner has asked for in place of the numbered lines.
+function showReviewed(content, note) {
+  inspection = content;
+  preview.textContent = content;
+  status.textContent = note;
+  insert.disabled = true;
+  try {
+    if(prompt.disabled)throw new Error("Wait for the current reply before editing the chat draft.");
+    addToDraft(prompt.value,content); insert.disabled=false;
+  }
+  catch(error){status.textContent += " " + error.message;}
+}
+
+async function askRecording(choose) {
+  if (reading) return;
+  describeRecording();
+  const asked = recording;
+  if (!asked.segments) return;
+  if (!asked.opened) {
+    // A long call takes a moment to screen, so say so before it starts.
+    inspection = null; preview.textContent = ""; insert.disabled = true;
+    status.textContent = "Aegis is checking every line…";
+    await new Promise(resolve => setTimeout(resolve, 20));
+    if (recording !== asked || reading || !dialog.open) return;
+    asked.opened ??= openTranscript(asked.segments);
+  }
+  describeRecording();
+  const found = choose(recording.opened);
+  if (found.ok) showReviewed(found.text, found.note);
+  else {
+    // Never leave an earlier answer ready to add under a new question.
+    inspection = null; preview.textContent = ""; insert.disabled = true; status.textContent = found.reason;
+  }
+  // The answer sits below the fold of this tall dialog.
+  preview.scrollTop = 0;
+  insert.scrollIntoView?.({block:"end"});
+}
 
 function refresh() {
   inspection = null;
   resetNavigation();
   if(reading)return;
+  describeRecording();
   try {
     const source = makeExcerpt(name,text.value,first.valueAsNumber);
     preview.textContent = source.excerpt;
@@ -53,7 +111,7 @@ function refresh() {
 byId("document-open").addEventListener("click", () => { refresh(); dialog.showModal(); });
 byId("document-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
-  version++; passageHistory.length=0; reading=false; name = ""; input.value = ""; text.value = ""; first.value = "1"; format.value = "json"; inspection = null; resetNavigation(); insert.disabled=true;
+  version++; passageHistory.length=0; reading=false; name = ""; input.value = ""; text.value = ""; first.value = "1"; format.value = "json"; question.value = ""; describeRecording(); inspection = null; resetNavigation(); insert.disabled=true;
   preview.textContent = ""; status.textContent = "";
 });
 text.addEventListener("input", () => { version++; passageHistory.length=0; reading=false; name = ""; input.value = ""; refresh(); });
@@ -87,21 +145,20 @@ inspectButton.addEventListener("click", () => {
   if(reading)return;
   try {
     const report = inspectLocalData(format.value,text.value);
-    inspection = report;
-    preview.textContent = report;
-    status.textContent = "Inspection report — counts and shape only, no file content copied.";
-    insert.disabled = true;
-    try {
-      if(prompt.disabled)throw new Error("Wait for the current reply before editing the chat draft.");
-      addToDraft(prompt.value,report); insert.disabled=false;
-    }
-    catch(error){status.textContent += " " + error.message;}
+    showReviewed(report, "Inspection report — counts and shape only, no file content copied.");
   } catch (error) {
     inspection = null;
     preview.textContent = "";
     status.textContent = error.message;
     insert.disabled = true;
   }
+});
+byId("transcript-find").addEventListener("click", () => askRecording(opened => findMoments(opened, question.value, name)));
+byId("transcript-key").addEventListener("click", () => askRecording(opened => keyLines(opened, name)));
+question.addEventListener("keydown", event => {
+  if (event.key !== "Enter" || event.isComposing) return;
+  event.preventDefault();
+  askRecording(opened => findMoments(opened, question.value, name));
 });
 insert.addEventListener("click", () => {
   if(insert.disabled||reading)return;
