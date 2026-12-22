@@ -146,7 +146,7 @@ async function run(label, options) {
   await full.page.waitForTimeout(500);
   await full.page.screenshot({ path: join(out, `${label}-hello.png`) });
   await hello.locator("label").click();
-  assert.equal(await hello.locator('[data-first="go"]').textContent(), "Download 16.6 GB");
+  assert.equal(await hello.locator('[data-first="go"]').textContent(), "Download 15.7 GB");
   await hello.locator('[data-first="asks"] button').first().click();
   assert.equal(await full.page.inputValue("#prompt"), "What can you do?");
   assert.equal(await full.page.evaluate(() => rig.calls.some(c => c.startsWith("pack_download"))), false);
