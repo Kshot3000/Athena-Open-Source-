@@ -176,6 +176,6 @@ test("the view is wired into the app and stands on its own in the page", () => {
   assert.equal((dialog.match(/<dialog/g) ?? []).length, 1);
   assert.ok(html.lastIndexOf("</dialog>", at) > html.lastIndexOf("<dialog", at - 1), "the dialog before it is closed");
   for (const name of view.match(/\["form", "input"[^\]]+\]/)[0].match(/\w+/g)) assert.ok(dialog.includes(`data-now="${name}"`), name);
-  assert.ok(app.indexOf("parseSkyRequest(content)") < app.indexOf("parseNowRequest(content)") && app.indexOf("parseNowRequest(content)") < app.indexOf('if(state.model.state!=="ready"){', app.indexOf("async function sendMessage")));
+  assert.ok(app.indexOf("parseSkyRequest(asked)") < app.indexOf("parseNowRequest(asked)") && app.indexOf("parseNowRequest(asked)") < app.indexOf('if(state.model.state!=="ready"){', app.indexOf("async function sendMessage")));
   assert.doesNotMatch(view + read("../ui/now-feeds.mjs") + read("../ui/now-ask.mjs"), /\bfetch\(|XMLHttpRequest|WebSocket|Math\.random/);
 });

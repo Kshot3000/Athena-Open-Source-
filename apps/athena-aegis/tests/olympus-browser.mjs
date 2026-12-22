@@ -56,7 +56,7 @@ export async function launch({ init, ...options }) {
 // set ATHENA_MIC_WAV to a recording for Chromium's microphone and ATHENA_HEAR
 // to a program that reads 16 kHz PCM on stdin and prints the words.
 function hear(base64) {
-  if (!process.env.ATHENA_HEAR) return "What is on my list today?";
+  if (!process.env.ATHENA_HEAR) return "What should I do first today?";
   return execFileSync(process.env.ATHENA_HEAR, { input: Buffer.from(base64, "base64"), shell: true }).toString().trim();
 }
 const text = name => ({ name, mimeType: "text/plain", buffer: Buffer.from("First line\nSecond line\n".repeat(60)) });

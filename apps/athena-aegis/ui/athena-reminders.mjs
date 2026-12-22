@@ -64,10 +64,46 @@ const LIST = new RegExp(LEAD + String.raw`(?:what are my reminders|what reminder
 const CANCEL_ALL = new RegExp(LEAD + String.raw`(?:cancel|clear|delete)\s+all\s+(?:my\s+)?reminders\s*\.?$`, "i");
 const CANCEL = new RegExp(LEAD + String.raw`(?:cancel|delete)\s+(?:the\s+|my\s+)?reminder\s+(?:to\s+|about\s+|for\s+)?([\s\S]{1,200})$`, "i");
 
+// RELIABLE-1: the other everyday ways to ask, turned into the plain ones
+// above. The model has no reminders of its own, so whatever slips past here
+// she could only pretend to set.
+const REPEATS = /\b(?:every (?:other )?(?:day|morning|afternoon|evening|night|week|weekday|weekend|month|year|hour|minute|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d)|each (?:day|morning|evening|night|week|month)|(?:daily|weekly|monthly|hourly)(?= at\b| to\b|$))\b/i;
+const SPAN = String.raw`(\d{1,3}|half an|an?|${Object.keys(NUMBER_WORDS).join("|")})[\s-]+(seconds?|secs?|minutes?|mins?|hours?|hrs?)`;
+const LISTS = /^(?:do i have any reminders?|(?:are there |have i (?:got )?|have i set )?any reminders?|(?:read|tell)(?: me)? my reminders|what(?:'s| is) on my (?:list|reminders?|reminder list|to-?do list))(?: (?:set|coming up|for))*(?: (?:today|tonight|tomorrow|this week|right now|now))?$/i;
+const hasTime = body => TIME_FIRST.test(body) || TIME_LAST.test(body);
+const TOO_SHORT = "remind me about your timer in 0 minutes";
+function plainAsk(text) {
+  const flat = flatten(text).replace(/[’]/g, "'"), ask = flat.replace(/[?.!\s]+$/, "")
+    .replace(/^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "");
+  if (LISTS.test(ask)) return "list my reminders";
+  let m = /^remind me (.+)$/i.exec(ask);
+  // "Can you remind me how streaming works?" is a question.
+  if (m) return /^(?:how|what|why|who|where|which|if|whether)\b/i.test(m[1]) ? flat : ask;
+  m = /^(?:set|create|add|make|give me)(?: me)?(?: up)? an? reminder (.+)$/i.exec(ask);
+  if (m) return `remind me ${m[1].replace(/^(?:for|on) (?=(?:to|about|that)\b)/i, "").replace(/\bfor (?=\d|noon|midday|midnight)/i, "at ").replace(/\bfor (?=today|tonight|tomorrow|this|next|(?:mon|tues|wednes|thurs|fri|satur|sun)day)/i, "")}`;
+  m = /^(?:don't|do not|never) let me forget (?:to |about |that )?(.+)$/i.exec(ask);
+  if (m) return `remind me to ${m[1]}`;
+  m = /^(?:i (?:need|have|want) to remember to|i (?:must|can't|cannot)(?: not)? forget to|don't forget to) (.+)$/i.exec(ask);
+  if (m) return hasTime(`to ${m[1]}`) ? `remind me to ${m[1]}` : flat;
+  m = /^wake me(?: up)? (.+)$/i.exec(ask);
+  if (m) return hasTime(`to wake up ${m[1]}`) ? `remind me to wake up ${morning(m[1])}` : flat;
+  m = /^(?:set|create|make)(?: me)?(?: up)? (?:an? |my )?alarm (?:for |at )?(.+)$/i.exec(ask);
+  if (m) return `remind me about your alarm ${morning(/^\d|^noon|^midnight/i.test(m[1]) ? `at ${m[1]}` : m[1])}`;
+  m = new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?timer (?:for )?${SPAN}(?: (?:for|to) (.+))?$`, "i").exec(ask) ??
+    new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?${SPAN} timer(?: (?:for|to) (.+))?$`, "i").exec(ask);
+  if (m) return /^s/i.test(m[2]) ? TOO_SHORT : `remind me about your ${m[3] ? m[3].replace(/^(?:the|my|your) /i, "") + " " : ""}timer in ${m[1]} ${m[2]}`;
+  return flat;
+}
+/** An alarm at a bare "6:30" means the morning. */
+const morning = phrase => (/evening|night|afternoon/i.test(phrase) ? phrase
+  : phrase.replace(/\bat (\d{1,2})(:\d{2})?(?= |$)(?! ?[ap]\.?m)/i, (all, hour, rest = "") => (Number(hour) > 11 || hour === "0" ? all : `at ${hour}${rest} am`)));
+
 /** Parse an owner command. Returns null for ordinary chat. */
 export function parseReminderCommand(text, now) {
-  const flat = flatten(text);
+  const flat = plainAsk(text);
   if (!flat) return null;
+  if (flat === TOO_SHORT) return { action: "set", text: "your timer", due: null, reason: "too_soon" };
+  if (REPEATS.test(flat) && REMIND.test(flat)) return { action: "set", text: flat.match(REMIND)[1], due: null, reason: "repeats" };
   if (LIST.test(flat)) return { action: "list" };
   if (CANCEL_ALL.test(flat)) return { action: "cancel_all" };
   let m = flat.match(CANCEL);
@@ -249,8 +285,10 @@ export function planReminder(reminders, command, { findings = [], now } = {}) {
   if (text.length > REMINDER_LIMITS.maxTextChars) {
     return refuse("too_long", `Keep a reminder under ${REMINDER_LIMITS.maxTextChars} characters.`);
   }
+  if (command.reason === "repeats") return refuse("repeats", "I can't repeat a reminder yet. Give me one time, and I will remind you once.");
   if (command.reason === "no_time" || command.reason === "bad_time" || !command.due) {
     if (command.reason === "past") return refuse("past", "That time has already passed. Give me a later one.");
+    if (command.reason === "too_soon") return refuse("too_soon", "My shortest timer is one minute.");
     if (command.reason === "too_far") return refuse("too_far", "I hold reminders for up to a year ahead.");
     return refuse(command.reason === "no_time" ? "no_time" : "bad_time", `I could not read a time in that. ${TIME_HELP}`);
   }

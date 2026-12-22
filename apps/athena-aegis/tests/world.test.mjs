@@ -188,7 +188,7 @@ test("layers, native feeds and the page agree", () => {
     assert.ok(LAYERS.some(l => l.hosts.split(", ").includes(host)), `${host} is not named to the owner`);
   for (const [, name] of view.matchAll(/\$\("([a-z-]+)"\)/g)) assert.ok(html.includes(`data-w="${name}"`), name);
   // The globe never waits for the model, and the policy was not loosened.
-  assert.ok(app.indexOf("parseWorldRequest(content)") < app.indexOf('if(state.model.state!=="ready"){', app.indexOf("async function sendMessage")));
+  assert.ok(app.indexOf("parseWorldRequest(asked)") < app.indexOf('if(state.model.state!=="ready"){', app.indexOf("async function sendMessage")));
   const csp = JSON.parse(read("../src-tauri/tauri.conf.json")).app.security.csp;
   assert.ok(!/unsafe-eval|https:/.test(JSON.stringify(csp)));
 });
