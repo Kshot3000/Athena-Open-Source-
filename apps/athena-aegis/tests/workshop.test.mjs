@@ -108,3 +108,8 @@ test("the app may frame the sandbox and nothing else", () => {
   for (const file of ["../ui/workshop-sandbox.mjs", "../src-tauri/src/workshop_frame.html"]) { assert.match(read(file), /"allow-scripts allow-forms"/); assert.doesNotMatch(read(file), /allow-same-origin/); }
   assert.match(fixPrompt({ kind: "python", ask: "a", code: "b", problems: ["c"], whole: true }), /standard library only/);
 });
+
+test("Python and its library come with the app", async () => {
+  const { statSync } = await import("node:fs");
+  for (const name of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) assert.ok(statSync(new URL(`../ui/vendor/pyodide/${name}`, import.meta.url)).size > 100, name);
+});
