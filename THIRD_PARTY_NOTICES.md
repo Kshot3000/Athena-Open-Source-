@@ -608,3 +608,10 @@ the licenses recorded in `athena/models.json`.
   `pyodide-lock.json` is emptied, because none are included, and the source map comment in `pyodide.mjs` is removed.
   The source code is at https://github.com/pyodide/pyodide/tree/314.0.8.
 - Full licenses: `apps/athena-aegis/ui/vendor/pyodide/LICENSE`.
+
+## ical.js 2.2.1 (calendar files, CALENDAR-1)
+
+- Source: https://github.com/kewisch/ical.js, npm package `ical.js`
+- Licence: Mozilla Public License 2.0, in `apps/athena-aegis/ui/vendor/ical/LICENSE`
+- Use: reading and writing calendar files, repeats and time zones. The
+  distributed `dist/ical.min.js`, unchanged. Its source is at the address above.

@@ -1,0 +1,92 @@
+// CALENDAR-1: sentences, her own calendar, linked files.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, loadOwn, lookReply, makeEvent, movedFile, movedTo, newFile, parseCalendarRequest, readBatch, readWhen, saveOwn, timeWords } from "../ui/calendar-source.mjs";
+import { parseReminderCommand } from "../ui/athena-reminders.mjs";
+
+const NOW = new Date(2026, 11, 22, 13, 5); // a Tuesday
+const show = d => `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+const added = text => { const r = parseCalendarRequest(text, NOW); return r?.do === "add" ? `${r.title}${r.place ? ` @${r.place}` : ""} | ${r.when ? r.when.allDay ? `${show(r.when.start).split(" ")[0]} all day` : `${show(r.when.start)}-${show(r.when.end).split(" ")[1]}` : "no time"}` : r?.do ?? null; };
+
+test("everyday ways to add something", () => {
+  for (const [ask, want] of Object.entries({
+    "Add dentist Friday at 3pm to my calendar": "Dentist | 12/25 15:00-16:00",
+    "put lunch with Sam on my calendar tomorrow at noon": "Lunch with Sam | 12/23 12:00-13:00",
+    "schedule a meeting with Ann on January 5 from 2 to 3:30pm": "Meeting with Ann | 1/5 14:00-15:30",
+    "Athena, can you schedule a haircut for Saturday at 10?": "Haircut | 12/26 10:00-11:00",
+    "add Mom's birthday to my calendar on March 4th": "Mom's birthday | 3/4 all day",
+    "book an appointment with the vet next Monday at 9:15 am for 30 minutes": "Appointment with the vet | 12/28 9:15-9:45",
+    "add to my calendar: dinner at Luigi's tomorrow evening": "Dinner @Luigi's | 12/23 19:00-20:00",
+    "add soccer practice to my calendar 1/8 5-6:30pm": "Soccer practice | 1/8 17:00-18:30",
+    "create an event called Road trip on the 28th": "Road trip | 12/28 all day",
+    "put gym on my calendar at 6": "Gym | 12/22 18:00-19:00",
+    "add bread to my calendar": "Bread | no time",
+  })) assert.equal(added(ask), want, ask);
+});
+test("everyday ways to look", () => {
+  const look = text => { const r = parseCalendarRequest(text, NOW); return r ? `${r.do}${r.span ? ` ${show(r.span.from)}-${show(r.span.to)} ${r.span.label}` : ""}` : null; };
+  for (const [ask, want] of Object.entries({
+    "What's on my calendar today?": "look 12/22 0:00-12/23 0:00 today",
+    "what do I have tomorrow": "look 12/23 0:00-12/24 0:00 tomorrow",
+    "Do I have any meetings on Friday?": "look 12/25 0:00-12/26 0:00 on Friday",
+    "what's my schedule for this week": "look 12/22 0:00-12/28 0:00 this week",
+    "what's on my calendar next week?": "look 12/28 0:00-1/4 0:00 next week",
+    "what am I doing this weekend?": "look 12/26 0:00-12/28 0:00 this weekend",
+    "what's on my calendar": "look 12/22 0:00-12/29 0:00 in the next seven days",
+    "Am I free Thursday afternoon?": "free 12/24 12:00-12/24 18:00 on Thursday afternoon",
+    "am I free tomorrow at 3?": "free 12/23 15:00-12/23 16:00 tomorrow at 3 pm",
+    "open my calendar": "open", "When is my next appointment?": "next", "when is my dentist appointment": "find",
+  })) assert.equal(look(ask), want, ask);
+});
+test("changing and removing, without taking over reminders", () => {
+  const move = parseCalendarRequest("move my dentist appointment to Monday at 4", NOW); assert.deepEqual([move.do, move.what, show(move.when.start)], ["move", "Dentist", "12/28 16:00"]);
+  assert.equal(parseCalendarRequest("reschedule lunch with Sam to Friday", NOW).when.dayOnly, true); assert.equal(parseCalendarRequest("move my dentist appointment to 5pm", NOW).when.timeOnly, true);
+  const drop = parseCalendarRequest("cancel my dentist appointment on Friday", NOW); assert.deepEqual([drop.do, drop.what, drop.day.getDate()], ["drop", "Dentist", 25]);
+  assert.equal(parseCalendarRequest("take lunch with Sam off my calendar", NOW).what, "Lunch with Sam");
+});
+test("ordinary chat is left alone", () => {
+  for (const text of ["what do I have to do to renew a passport?", "what is a calendar?", "schedule", "what's the schedule for the World Cup", "how do I add a calendar in Outlook", "remind me at 5pm to call Sam", "cancel the reminder about the meeting", "move the chess piece to e4", "what do i have in common with cats", "add two and three", "am I free to use this font?", "make a plan for a meeting", "who invented the calendar?", "cancel my subscription", "when is the next election?", "write a story about an appointment", "change the subject to dogs", "book recommendations for tomorrow's flight"]) assert.equal(parseCalendarRequest(text, NOW), null, text);
+  assert.ok(parseReminderCommand("remind me tomorrow at 9 about the meeting", NOW));
+});
+test("times are read the way people mean them", () => {
+  const at = text => { const w = readWhen(text, NOW); return w ? `${show(w.start)}-${show(w.end)}` : null; };
+  for (const [text, want] of Object.entries({ "today at 9": "12/22 21:00-12/22 22:00", "tomorrow at 9": "12/23 9:00-12/23 10:00", "tomorrow night at 9": "12/23 21:00-12/23 22:00", "at 11am": "12/23 11:00-12/23 12:00", "Friday from 11 to 1": "12/25 11:00-12/25 13:00", "tuesday at 5pm": "12/22 17:00-12/22 18:00", "next tuesday at 5pm": "12/29 17:00-12/29 18:00", "tonight from 10pm to 1am": "12/22 22:00-12/23 1:00", "at 17:30 for an hour and a half": "12/22 17:30-12/22 19:00", "in 2 weeks": "1/5 0:00-1/6 0:00", "2/30": null, "the 5 to 7 best ideas": null })) assert.equal(at(text), want, text);
+});
+
+const event = (title, start, end, more = {}) => ({ ...makeEvent({ title, when: { start, end, allDay: false } }, title), ...more });
+const d = (day, h, m = 0) => new Date(2026, 11, day, h, m);
+test("answers name the day and never let a title draw markdown", () => {
+  const events = [event("Dentist", d(23, 15), d(23, 16)), event("Call [Bob](http://x)", d(23, 9), d(23, 9, 30)), { ...event("Holiday", d(23, 0), d(24, 0)), allDay: true }];
+  const span = { from: dayStart(NOW, 1), to: dayStart(NOW, 2), label: "tomorrow" }, reply = lookReply(events, span, NOW);
+  assert.match(reply, /^You have 3 things tomorrow:\n- all day: \*\*Holiday\*\*\n- 9 am to 9:30 am: \*\*Call \\\[Bob\\\]/); assert.match(reply, /3 pm to 4 pm: \*\*Dentist\*\*/);
+  assert.equal(freeReply(events, { from: d(23, 12), to: d(23, 14), label: "tomorrow" }, NOW), "Yes, you are free tomorrow. All day: Holiday."); assert.match(freeReply(events, { from: d(23, 15), to: d(23, 16), label: "tomorrow at 3 pm", point: true }, NOW), /^No\. Tomorrow at 3 pm you have Dentist from 3 pm to 4 pm/);
+  assert.equal(eventWords(events[0], NOW), "Dentist, tomorrow from 3 pm to 4 pm"); assert.deepEqual(findEvents(events, "dentist", NOW).length, 1); assert.deepEqual(findEvents(events, "the", NOW), []);
+});
+test("her own calendar survives a restart, and a broken one is empty", () => {
+  const kept = new Map(), storage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  const all = [event("Dentist", d(23, 15), d(23, 16)), makeEvent({ title: "Trip", place: "Rome", when: { start: dayStart(NOW, 3), end: dayStart(NOW, 5), allDay: true } }, "t")];
+  assert.ok(saveOwn(all, storage)); assert.deepEqual(loadOwn(storage).map(e => ({ ...e })), all.map(e => ({ ...e }))); kept.set("athena.calendar.v1", "{"); assert.deepEqual(loadOwn(storage), []);
+  assert.equal(makeEvent({ title: " ", when: { start: d(1, 1), end: d(1, 2) } }, "x"), null); assert.equal(makeEvent({ title: "x", when: { start: d(1, 2), end: d(1, 2) } }, "x"), null);
+});
+
+const batch = (body, more = {}) => ({ link: "l", calendar: "c", name: "Home", color: "#ff8800", write: true, items: [{ href: "/a.ics", etag: "\"1\"", ics: `BEGIN:VCALENDAR\r\nVERSION:2.0\r\n${body}END:VCALENDAR\r\n` }], ...more });
+const vevent = lines => `BEGIN:VEVENT\r\nUID:u1\r\nDTSTAMP:20261201T000000Z\r\n${lines.join("\r\n")}\r\nEND:VEVENT\r\n`;
+test("a linked calendar is read with repeats, exceptions and other time zones", () => {
+  const zone = "BEGIN:VTIMEZONE\r\nTZID:Paris\r\nBEGIN:STANDARD\r\nDTSTART:19701025T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0100\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\nEND:STANDARD\r\nBEGIN:DAYLIGHT\r\nDTSTART:19700329T020000\r\nTZOFFSETFROM:+0100\r\nTZOFFSETTO:+0200\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\nEND:DAYLIGHT\r\nEND:VTIMEZONE\r\n";
+  const body = zone + vevent(["SUMMARY:Standup", "DTSTART;TZID=Paris:20260901T100000", "DTEND;TZID=Paris:20260901T103000", "RRULE:FREQ=WEEKLY;BYDAY=TU,TH", "EXDATE;TZID=Paris:20261224T100000"]) + vevent(["SUMMARY:Standup, late", "RECURRENCE-ID;TZID=Paris:20261229T100000", "DTSTART;TZID=Paris:20261229T120000", "DTEND;TZID=Paris:20261229T123000"]);
+  const found = readBatch(batch(body), new Date("2026-12-21T00:00:00Z"), new Date("2027-01-01T00:00:00Z"));
+  assert.deepEqual(found.map(e => [e.title, e.start.toISOString()]), [["Standup", "2026-12-22T09:00:00.000Z"], ["Standup, late", "2026-12-29T11:00:00.000Z"], ["Standup", "2026-12-31T09:00:00.000Z"]]); assert.match(fixedReason(found[0]), /repeats/);
+  const day = readBatch(batch(vevent(["SUMMARY:Trip", "DTSTART;VALUE=DATE:20261224", "DTEND;VALUE=DATE:20261226"])), dayStart(NOW), dayStart(NOW, 7))[0]; assert.equal(day.allDay, true); assert.equal(day.start.getDate(), 24); assert.equal(day.end.getDate(), 26);
+  assert.deepEqual(readBatch(batch("BEGIN:VEVENT\r\nnonsense"), dayStart(NOW), dayStart(NOW, 7)), []); assert.deepEqual(readBatch(batch(vevent(["SUMMARY:Off", "STATUS:CANCELLED", "DTSTART:20261224T100000Z", "DTEND:20261224T110000Z"])), dayStart(NOW), dayStart(NOW, 7)), []);
+});
+test("a new event and a moved one are whole files, and what else was in it stays", () => {
+  const made = newFile(event("Lunch; with, Sam\nand Ann", d(24, 12), d(24, 13), { place: "Joe's" }), "uid-1", NOW), back = readBatch({ ...batch(""), items: [{ href: "/n.ics", etag: "\"1\"", ics: made }] }, dayStart(NOW), dayStart(NOW, 7))[0];
+  assert.deepEqual([back.title, back.place, show(back.start), show(back.end)], ["Lunch; with, Sam and Ann", "Joe's", "12/24 12:00", "12/24 13:00"]); assert.ok(made.startsWith("BEGIN:VCALENDAR\r\n") && !/[^\r]\n/.test(made)); assert.doesNotMatch(made, /ATTENDEE|ORGANIZER/);
+  const old = readBatch(batch(vevent(["SUMMARY:Dentist", "DESCRIPTION:Bring the card", "SEQUENCE:2", "DTSTART:20261224T150000Z", "DURATION:PT45M"])), dayStart(NOW), dayStart(NOW, 7))[0], to = movedTo(old, { start: dayStart(NOW, 6), end: dayStart(NOW, 7), dayOnly: true });
+  assert.equal(to.end - to.start, 45 * 60000); assert.equal(to.start.getHours(), old.start.getHours()); const moved = movedFile(old, to, NOW); assert.match(moved, /Bring the card/); assert.match(moved, /SEQUENCE:3/); assert.doesNotMatch(moved, /DURATION/);
+  assert.match(fixedReason({ ...old, guests: true }), /guests/); assert.match(fixedReason({ ...old, write: false }), /only be read/); assert.equal(fixedReason(old), "");
+});
+test("notices come before what starts, with names the native side accepts", () => {
+  const list = eventNotices([event("Dentist", d(22, 15), d(22, 16)), event("Now", d(22, 13, 10), d(22, 14)), { ...event("Trip", d(23, 0), d(24, 0)), allDay: true }], { now: NOW });
+  assert.deepEqual(list.map(({ text, dueMs, event }) => [text, dueMs, event]), [["Dentist at 3 pm", d(22, 14, 45).getTime(), true]]); assert.match(list[0].id, /^[a-z0-9]{3,32}$/); assert.deepEqual(eventNotices([], { now: NOW, lead: 0 }), []); assert.equal(timeWords(event("x", d(22, 23), d(23, 1))), "11 pm to Wednesday 1 am");
+});

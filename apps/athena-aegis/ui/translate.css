@@ -55,3 +55,10 @@
  .translate-controls .pulse-tools {flex-wrap:nowrap;width:100%}.translate-controls .pulse-tools button:not(.translate-start) {padding:6px 8px;font-size:13px;flex:0 1 auto}
 }
 @media (min-width:761px) {.translate [data-translate=turn] {display:none}}
+/* A small window, or large text: the two halves stand side by side. */
+@media (max-width:760px) and (max-height:560px) and (min-width:481px) {
+ .translate-sides {grid-template:minmax(0,1fr)/1fr 1fr;gap:10px;inset:62px 10px 172px}
+ .translate-side:first-child {order:0}.translate[data-facing] .translate-side:last-child {transform:none}
+ .translate-status {bottom:140px}.translate-hint {display:none}
+ .translate-log li[data-own=false]:last-child {font-size:19px}
+}
