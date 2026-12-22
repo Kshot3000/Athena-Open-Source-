@@ -118,7 +118,7 @@ export function manualDialog({invoke,permissions,folders,share,available}){
       field.name=key;field.maxLength=limit;field.placeholder=hint;
       if(hint===".")field.value=".";
       if(key==="url")field.inputMode="url";
-      if(key==="url"||key==="place")field.value=prefill;
+      if(key==="url"||key==="place"||key==="path"&&prefill)field.value=prefill;
       field.autocomplete="off";field.spellcheck=false;
       row.append(field);form.append(row);
     }

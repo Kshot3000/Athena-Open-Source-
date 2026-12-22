@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="./update-center.css">
 <link rel="stylesheet" href="./diagnostics-center.css">
 <link rel="stylesheet" href="./orrery.css">
+<link rel="stylesheet" href="./olympus.css">
 <link rel="stylesheet" href="./obelisk.css">
 <link rel="stylesheet" href="./chrome-materials.css">
 <script src="./app.js" type="module"></script>
@@ -46,6 +47,7 @@
       <p class="sidebar-label">YOUR WORKSPACE</p>
       <nav class="sidebar-links" aria-label="Workspace views">
         <button type="button" id="nav-all-objects" class="sidebar-link selected" aria-current="page"><span aria-hidden="true">◈</span> All objects</button>
+        <button type="button" id="nav-constellation" class="sidebar-link" aria-haspopup="dialog" aria-controls="olympus"><span aria-hidden="true">⁂</span> Constellation</button>
         <button type="button" id="nav-conversations" class="sidebar-link"><span aria-hidden="true">◉</span> Conversations</button>
         <button type="button" id="nav-files" class="sidebar-link"><span aria-hidden="true">▤</span> Files</button>
         <button type="button" id="nav-photos" class="sidebar-link" aria-haspopup="dialog" aria-controls="photo-dialog"><span aria-hidden="true">▧</span> Photos</button>
@@ -304,6 +306,59 @@
     <button id="ob-send" type="submit" disabled>Send</button>
     <span id="ob-message" role="status" aria-live="polite"></span>
   </form>
+</dialog>
+
+<dialog id="olympus" class="olympus" aria-labelledby="oly-title">
+  <header class="oly-header">
+    <h1 id="oly-title" tabindex="-1">Constellation</h1>
+    <span id="oly-count"></span>
+    <button id="oly-close" type="button" aria-label="Close constellation">×</button>
+  </header>
+  <div class="oly-workspace">
+    <section class="oly-controls" aria-label="Find and filter">
+      <label class="sr-only" for="oly-search">Search your constellation</label>
+      <input id="oly-search" type="search" placeholder="Search your constellation" autocomplete="off" maxlength="120">
+      <div id="oly-filters" class="oly-filters" role="group" aria-label="Show one kind"></div>
+      <div class="oly-tools">
+        <button id="oly-add-files" type="button" class="oly-button">Choose files</button>
+        <button id="oly-add-photos" type="button" class="oly-button">Choose photos</button>
+        <input id="oly-file-input" type="file" multiple hidden>
+        <input id="oly-photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden>
+      </div>
+      <div class="oly-tools">
+        <button id="oly-pause" type="button" class="oly-button" aria-pressed="false">Pause orbit</button>
+        <button id="oly-reset" type="button" class="oly-button">Reset view</button>
+      </div>
+      <label class="oly-zoom">Orbit size <input id="oly-zoom" type="range" min="60" max="130" step="5" value="100"></label>
+    </section>
+    <section id="oly-stage" class="oly-stage" aria-label="Orbiting items. Use the arrow keys to move between orbs.">
+      <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
+      <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas></div>
+      <div id="oly-nodes" class="oly-nodes"></div>
+      <div id="oly-empty" class="oly-empty" hidden></div>
+    </section>
+    <aside class="oly-presence" aria-label="Athena">
+      <div class="oly-portrait" aria-hidden="true">
+        <span class="oly-halo"></span>
+        <img src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536">
+      </div>
+      <h2>Athena</h2>
+      <p id="oly-presence">Idle</p>
+      <section id="oly-aegis" class="oly-aegis" role="alert" hidden>
+        <img src="./assets/olympus/aegis.svg" alt="Aegis, a Spartan shield" width="120" height="120">
+        <h3>Aegis refused this</h3>
+        <p id="oly-aegis-reason"></p>
+        <button id="oly-aegis-dismiss" type="button" class="oly-button">Dismiss</button>
+      </section>
+      <section id="oly-card" class="oly-card" aria-label="Selected item" hidden></section>
+    </aside>
+    <section class="oly-list" aria-labelledby="oly-list-title">
+      <h2 id="oly-list-title">Everything in view</h2>
+      <p id="oly-withheld" class="oly-withheld" hidden></p>
+      <ul id="oly-matches"></ul>
+    </section>
+  </div>
+  <p id="oly-status" class="oly-status" role="status"></p>
 </dialog>
 
 <dialog id="search-dialog" class="about-dialog search-dialog" aria-labelledby="search-title">

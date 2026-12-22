@@ -69,6 +69,8 @@ const TOOLS = Object.freeze({
   get_weather: Object.freeze({ toolId: "weather", command: "tool_get_weather", args: Object.freeze(["place", "latitude", "longitude"]), required: Object.freeze(["place", "latitude", "longitude"]) }),
 });
 export const AGENT_TOOL_NAMES = Object.freeze(Object.keys(TOOLS));
+/** The permission id that governs a runner, or undefined for an unknown one. */
+export const permissionIdFor = name => Object.hasOwn(TOOLS, name) ? TOOLS[name].toolId : undefined;
 /** Tool ids whose every call the owner approves, under any setting but deny. */
 const ALWAYS_ASK = new Set(["file-write", "web-fetch", "weather"]);
 const utf8 = new TextEncoder();
