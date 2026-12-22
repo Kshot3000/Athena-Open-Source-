@@ -738,6 +738,41 @@ answered HTTP 200 but carry no date field, so their
 items cannot be windowed honestly; GDELT was also
 re-probed first for this slot and answered HTTP 429
 again (issue #22's revisit bar still unmet).
+The thirty-first live collector also exists
+(RESEARCH-COLLECT-GOVUK-1, `python -m athena
+research-collect govuk <query>`): GOV.UK pages via the keyless
+search API, one request per collect (verified live on
+2026-12-22: HTTP 200 keyless in ~0.3 seconds, the query
+honoured — 22,863 results for a test query and total 0 for a
+no-match query — and `order=-public_timestamp` honoured, with a
+50-item page all inside a 30-day window); the API offers no
+trusted date window for this contract, so no server window is
+claimed: `count` is fixed at 50, no second page is fetched, and
+the exact window is re-checked client-side against each
+result's `public_timestamp` — when GOV.UK last published or
+updated the page, named as what it is — with the in-window
+items sorted newest-first client-side; a result whose
+`public_timestamp` is missing or not a full date is skipped,
+because it cannot be windowed honestly; the item title is the
+result's title, the item text is its description (honestly
+empty when a result carries none), the item URL is
+`https://www.gov.uk` plus the result's own site-relative
+`link` (a result whose link is absolute or protocol-relative
+is skipped, because it has no honest link), and engagement is
+honestly 0 because the response returns no engagement metric
+(`es_score` is a relevance score, never presented as one);
+the response's `organisations`, `expanded_organisations`,
+`topical_events` and `world_locations` fields are never read,
+stored or briefed. Probed and dropped first for this slot
+(live, 2026-12-22): GDELT was re-probed again and answered
+HTTP 429 in 11.98s (issue #22's revisit bar still unmet),
+Openverse answered HTTP 401 on a repeat request, iTunes song
+search's 30-day release window yielded 0 of 50 items, Steam's
+storesearch carries no release date, Chocolatey answered HTTP
+400, Packagist's search carries no date field, the RePEc API
+answered with a documentation stub, Mastodon's public search
+reset the connection, Jikan timed out, and AniList answered
+HTTP 400.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
