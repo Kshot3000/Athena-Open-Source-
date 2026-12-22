@@ -1,0 +1,3 @@
+AH0 F IY1 N AH0 :3.5 #0.02 @maybe
+AH0 S IY1 N AH0 :3.5 #0.02 @maybe
+AH0 DH IY1 N AH0 :3.5 #0.02 @maybe

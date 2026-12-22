@@ -61,3 +61,8 @@ test("a team at work is named only while nothing else is going on", () => {
   assert.equal(olympusState({ ...ready, activity: "speaking" }).label, "Speaking");
   assert.equal(olympusState({ ...ready, team: "" }).label, "Standing by");
 });
+
+test("an open microphone is named even while her team works", () => {
+  for (const team of ["", "Two helpers are reading."]) assert.match(olympusState({ model: { state: "ready" }, waking: true, team }).detail, /Say “Athena”/);
+  assert.equal(olympusState({ model: { state: "ready" } }).detail, "");
+});

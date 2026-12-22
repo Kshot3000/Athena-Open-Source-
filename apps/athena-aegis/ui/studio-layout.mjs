@@ -41,6 +41,9 @@ function orbits(theme, cx, cy, sizes, turn = 0) {
   });
   return out.filter(o => o.fill === undefined || o.x > .1 && o.x + o.w < PAGE.w - .1 && o.y > .1 && o.y + o.h < PAGE.h - .1);
 }
+/** A slide with a picture gives it the right side and keeps the words left. */
+const PICTURE = Object.freeze({ x: 7.95, y: 0, w: 5.383, h: 7.5 });
+export const canHoldPicture = piece => piece.layout === "points" || piece.layout === "idea";
 const split = point => { const at = /^(.{2,42}?)\s*(?::|–|—| - )\s*(.+)$/.exec(point); return at ? [at[1], at[2]] : ["", point]; };
 
 export function titleSlide(work) {
@@ -61,9 +64,9 @@ function heading(piece, theme, w = 11.4) {
 }
 const BODY = {
   points(piece, theme) {
-    const n = piece.points.length, top = 1.95, room = 4.75, row = Math.min(1.25, room / Math.max(n, 1)), w = 8.2;
+    const n = piece.points.length, top = 1.95, room = 4.75, row = Math.min(1.25, room / Math.max(n, 1)), w = piece.picture ? 6.1 : 8.2;
     const size = Math.min(...piece.points.map(p => fitSize(p, w, row - .22, 24, 13)));
-    return [...orbits(theme, 12.6, 5.9, [[1.3, 1.3], [2.1, 2.1], [3, 3]], n), ...piece.points.flatMap((p, i) => [
+    return [...(piece.picture ? [{ t: "image", ...PICTURE, id: piece.picture }] : orbits(theme, 12.6, 5.9, [[1.3, 1.3], [2.1, 2.1], [3, 3]], n)), ...piece.points.flatMap((p, i) => [
       { t: "oval", x: .98, y: top + i * row + row / 2 - .055, w: .11, h: .11, fill: theme.accent },
       text(1.35, top + i * row, w, row, p, size, theme.ink, { valign: "middle", path: ["points", i], label: `Point ${i + 1}` }),
       ...(i ? [{ t: "rect", x: 1.35, y: top + i * row, w, h: .01, fill: theme.rule }] : []),
@@ -100,6 +103,8 @@ const BODY = {
     ]);
   },
   idea(piece, theme) {
+    if (piece.picture) return [{ t: "image", ...PICTURE, id: piece.picture },
+      text(.95, 1.9, 6.4, 4.4, piece.line, fitSize(piece.line, 6.4, 4.2, 40, 20, "head"), theme.ink, { font: "head", valign: "middle", path: ["line"], label: "Idea" })];
     return [...orbits(theme, 6.67, 10.6, [[4.4, 4.4], [5, 5], [5.6, 5.6]], 4.2),
       text(1.6, 1.9, 10.13, 3.1, piece.line, fitSize(piece.line, 10.1, 2.9, 44, 22, "head"), theme.ink, { font: "head", align: "center", valign: "middle", path: ["line"], label: "Idea" })];
   },
@@ -107,10 +112,11 @@ const BODY = {
 /** One slide of the deck, as boxes. */
 export function pieceSlide(work, index) {
   const theme = themeOf(work), piece = work.pieces[index];
+  const pictured = piece.state === "done" && piece.picture && canHoldPicture(piece);
   const body = piece.state === "done" ? BODY[piece.layout](piece, theme) : [];
-  return { bg: theme.bg, boxes: [...body.filter(b => b.t === "oval" && !b.fill || b.t === "oval" && b.w < .2 && piece.layout === "idea"), ...heading(piece, theme),
+  return { bg: theme.bg, boxes: [...body.filter(b => b.t === "oval" && !b.fill || b.t === "oval" && b.w < .2 && piece.layout === "idea"), ...heading(piece, theme, pictured ? 6.5 : 11.4),
     ...body.filter(b => !(b.t === "oval" && !b.fill || b.t === "oval" && b.w < .2 && piece.layout === "idea")),
-    text(.95, 6.98, 9, .32, work.title, 11, theme.soft), text(11.38, 6.98, 1, .32, String(index + 2), 11, theme.soft, { align: "right" })] };
+    text(.95, 6.98, pictured ? 5.4 : 9, .32, work.title, 11, theme.soft), text(pictured ? 6.4 : 11.38, 6.98, 1, .32, String(index + 2), 11, theme.soft, { align: "right" })] };
 }
 
 /** Put edited words back where they came from. `target` is the work or a piece. */
