@@ -5,7 +5,7 @@
 builds on it as the baseline. The baseline picture is
 [`desktop-constellation.jpg`](../council/reviews/athena-hears-1/desktop-constellation.jpg);
 the current screens are in
-[`council/reviews/athena-presence-3d-1/`](../council/reviews/athena-presence-3d-1/).
+[`council/reviews/athena-starlight-1/`](../council/reviews/athena-starlight-1/).
 
 How it is put together (reworked 2026-12-22, ATHENA-PRESENCE-3D-1, at the
 owner's request to make it the most impressive screen there is):
@@ -38,7 +38,7 @@ owner's request to make it the most impressive screen there is):
 - The menu button holds conversations, settings and system screens. Every
   screen opens over the Constellation and closes back to it.
 - `ui/pace.mjs` keeps it smooth: a slow PC gets fewer pixels, never less
-  motion, and draws less often while she answers. Phones get a lighter mesh, fewer motes and paced frames.
+  motion, and draws less often while she answers. Phones get a lighter mesh, fewer stars and paced frames.
 
 **New features open from here.** Add an entry to `READY_TOOLS` in
 `ui/tool-library.mjs` and it becomes an orb; give it a mark in
