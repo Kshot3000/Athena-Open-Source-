@@ -22,18 +22,13 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Files",
-    "description": "Choose files for the object map",
+    "description": "Choose files for your constellation",
     "target": "nav-files"
   },
   {
     "name": "Folders",
     "description": "Browse a folder from the device picker",
     "target": "nav-folders"
-  },
-  {
-    "name": "Object map",
-    "description": "Find approved files, conversations and tools",
-    "target": "nav-all-objects"
   },
   {
     "name": "Document excerpts",
