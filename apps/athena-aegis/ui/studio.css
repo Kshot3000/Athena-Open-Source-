@@ -1,0 +1,96 @@
+/* MAKE-1. Bar, panels and buttons are pulse.css. */
+.studio {background:radial-gradient(ellipse 60% 55% at 50% 42%,#0d2a42,#071321 60%,#040a14)}
+.studio h2:focus {outline:none}
+.studio :is(textarea,select,input) {width:100%;border-radius:12px;border:1px solid #62e5ff45;background:#04101eda;color:#fff;font:14px/1.45 inherit;font-family:inherit;padding:10px 12px}
+.studio textarea {resize:vertical;scrollbar-width:thin}
+.studio .pulse-form {max-width:760px}
+.studio .pulse-form select {width:auto;flex:none;font-size:15px}
+.studio .studio-gold {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.studio button:disabled {opacity:.45}
+.studio .pulse-side {width:236px;max-height:calc(100dvh - 104px);bottom:22px}
+.studio .pulse-side>h3 {margin:16px 18px 4px;font-size:14px;font-weight:600;color:#f3e3c0}
+.studio .pulse-side>p {margin:4px 18px 16px;font-size:13px;line-height:1.5;color:#a9c0cf}
+.studio .pulse-story {padding-left:12px}.studio .pulse-story::before {content:none}
+.studio .pulse-info {width:284px;max-height:none;bottom:22px;z-index:0}
+.studio .pulse-info h3 {font-size:14px;color:#f3e3c0;margin:18px 0 8px}.studio .pulse-info h3:first-child {margin-top:0}
+.studio-status {position:absolute;top:76px;left:272px;right:320px;margin:0;text-align:center;font-size:14px;line-height:1.4;color:#cfe0ea;display:flex;gap:12px;justify-content:center;align-items:center;min-height:44px}
+.studio-status span[data-tone=error] {color:#ffd7a0}.studio-status span[data-tone=aegis] {color:#ffb4a8}
+.studio-stage {position:absolute;inset:126px 320px 84px 272px;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;min-height:0;container-type:size}
+.studio-stage[hidden],.studio-welcome[hidden],.studio .pulse-info[hidden],.studio .pulse-foot[hidden] {display:none}
+.studio-main {width:min(100cqw,calc((100cqh - 104px)*1.7777));flex:none}
+.studio-slide {position:relative;width:100%;aspect-ratio:13.333/7.5;overflow:hidden;container-type:inline-size;border-radius:6px;box-shadow:0 0 0 1px #dce8f01f,0 24px 70px #000a}
+.studio-slide>div {position:absolute;box-sizing:border-box}
+.studio-oval {border-radius:50%}
+.studio-text {display:flex}.studio-text>span {width:100%;overflow-wrap:break-word;outline-offset:4px;border-radius:3px}
+.studio [contenteditable]:hover {outline:1px dashed #62e5ff90}
+.studio [contenteditable]:focus {outline:2px solid #62e5ff;background:#62e5ff14}
+.studio-strip {display:flex;gap:10px;max-width:100%;overflow-x:auto;padding:4px;scrollbar-width:thin;scrollbar-color:#36607a transparent;flex:none}
+.studio .studio-strip button {flex:none;width:130px;padding:0;border:2px solid transparent;border-radius:8px;background:none;min-height:0}
+.studio .studio-strip button[aria-pressed=true] {border-color:var(--energy)}
+.studio-strip .studio-slide {box-shadow:none;border-radius:5px;pointer-events:none}
+.studio .studio-wait {inset:22% 0 8%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:#cfe0ea;font-size:15px}
+.studio-strip .studio-wait span {display:none}
+.studio-wait i {width:54px;height:54px;border-radius:50%;border:1px solid #62e5ff50;position:relative}
+.studio-strip .studio-wait i {width:22px;height:22px}
+.studio-wait i::before {content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid transparent;border-top-color:#d9bc7e}
+.studio-wait[data-state=writing] i::before {animation:studio-turn 1.4s linear infinite;animation-play-state:var(--motion-play)}
+.studio-wait[data-state=waiting] i {opacity:.35}
+@keyframes studio-turn {to {transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce) {.studio-wait[data-state=writing] i::before {animation:none}}
+.studio-paper {width:min(100%,800px);height:100%;overflow:auto;background:#fbfaf6;color:#1b2733;border-radius:6px;padding:clamp(24px,6cqw,68px);box-shadow:0 24px 70px #000a;scrollbar-width:thin;font:16px/1.6 Calibri,Carlito,"Segoe UI",sans-serif}
+.studio-paper :is(h3,h4,h5) {font-family:Georgia,serif;font-weight:500;line-height:1.2;margin:0;text-wrap:balance}
+.studio-paper h3 {font-size:32px}.studio-paper h4 {font-size:22px;margin:28px 0 10px}.studio-paper h5 {font-size:17px;margin:18px 0 6px;color:#7a5c1e}
+.studio-paper p {margin:0 0 12px}.studio-paper :is(ul,ol) {margin:0 0 12px;padding-left:26px}
+.studio-paper .studio-under {padding-bottom:16px;border-bottom:1px solid #b08d3e}.studio-paper p.studio-under {margin-top:8px;color:#51606c;font-size:18px}
+.studio-paper section {scroll-margin:20px;padding-left:14px;margin-left:-16px;border-left:2px solid transparent}
+.studio-paper section[data-on] {border-color:#b08d3e80}
+.studio-paper [contenteditable]:hover {outline-color:#2a7f9c}.studio-paper [contenteditable]:focus {outline-color:#2a7f9c;background:#2a7f9c12}
+.studio-paper table {border-collapse:collapse;width:100%;margin:6px 0 16px;font-variant-numeric:tabular-nums}
+.studio-paper :is(th,td) {border:1px solid #d8d0bd;padding:8px 11px;text-align:left;min-width:60px;height:38px}
+.studio-paper :is(th,tfoot td) {background:#eee8d8;font-weight:700}
+.studio-paper .studio-number {text-align:right}.studio-paper .studio-worked {color:#1d6079}
+.studio-paper .studio-wait {color:#51606c;inset:auto;padding:24px}
+.studio-sheet {width:100%;max-width:1000px;padding:32px}.studio-sheet h3 {font-size:26px;margin-bottom:18px}
+.studio-grid {overflow:auto}
+.studio-change {display:grid;gap:8px}.studio-add {grid-template-columns:1fr auto;margin-top:16px}
+.studio .pulse-info .pulse-actions button {padding:8px 12px;flex:1}
+.studio-row {display:flex;align-items:center;gap:12px;margin-top:12px;font-size:14px}
+.studio-themes {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.studio .studio-themes button {background:var(--bg);color:var(--ink);font-family:Georgia,serif;font-weight:500}
+.studio .studio-themes button[aria-pressed=true] {outline:2px solid var(--energy);outline-offset:1px}
+.studio .pulse-foot {display:flex;justify-content:center;left:272px;right:320px}
+.studio .pulse-tools {flex-wrap:wrap;justify-content:center}
+.studio-welcome {position:absolute;inset:126px 60px 40px 272px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px}
+.studio-welcome img {width:132px;height:132px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--olympian),0 0 44px #62e5ff50}
+.studio-welcome h3 {margin:12px 0 0;font:500 30px/1.2 "Cinzel",Georgia,serif;color:#f3e3c0}
+.studio-welcome p {margin:0;max-width:46ch;line-height:1.55;color:#c3d5e0}
+.studio-welcome .pulse-actions {justify-content:center;max-width:680px}
+.studio-welcome button {font-weight:400}
+.studio [data-studio=browse] {display:none}
+.studio[data-show] :is(.pulse-bar,.pulse-side,.studio-status) {display:none}
+.studio[data-show] .studio-stage {inset:0 0 72px;background:#02060c}
+.studio[data-show] .studio-main {width:min(100cqw,calc(100cqh*1.7777))}
+.studio[data-show] .studio-slide {border-radius:0}
+.studio[data-show] .pulse-foot {left:18px;right:18px}
+@media (max-width:1100px) and (min-width:761px) {
+ .studio .pulse-side {display:none}.studio-status,.studio-stage,.studio .pulse-foot {left:18px}.studio-welcome {left:18px;right:18px}
+}
+@media (max-width:760px) {
+ .studio [data-studio=browse] {display:block;padding:8px 12px}
+ .studio .pulse-bar {inset:max(10px,env(safe-area-inset-top)) 12px auto}
+ .studio .pulse-form select {max-width:112px;padding-inline:8px}
+ .studio .pulse-side {display:none}
+ .studio[data-browse] .pulse-side {display:flex;top:124px;left:12px;right:12px;bottom:12px;width:auto;max-height:none;z-index:4;background:#0a1c2ef8}
+ .studio-status {top:112px;left:14px;right:14px;font-size:13px}
+ .studio-stage {inset:162px 12px auto;height:36dvh;justify-content:flex-start;gap:10px}
+ .studio[data-kind=document] .studio-stage,.studio[data-kind=sheet] .studio-stage {height:44dvh}
+ .studio-main {width:min(100cqw,calc((100cqh - 74px)*1.7777))}
+ .studio .studio-strip button {width:92px}
+ .studio-paper {padding:20px}.studio-paper h3 {font-size:24px}.studio-paper h4 {font-size:19px}
+ .studio .pulse-info {top:calc(36dvh + 172px);left:12px;right:12px;width:auto;bottom:calc(76px + env(safe-area-inset-bottom));padding:14px 16px}
+ .studio[data-kind=document] .pulse-info,.studio[data-kind=sheet] .pulse-info {top:calc(44dvh + 172px)}
+ .studio .pulse-foot {left:12px;right:12px}
+ .studio .pulse-tools {flex-wrap:nowrap;gap:6px}.studio .pulse-tools button {padding:6px;font-size:13px}
+ .studio-welcome {inset:160px 18px 18px}.studio-welcome img {width:92px;height:92px}.studio-welcome h3 {font-size:23px}
+ .studio[data-show] .studio-stage {height:auto;inset:0 0 76px;justify-content:center}
+}

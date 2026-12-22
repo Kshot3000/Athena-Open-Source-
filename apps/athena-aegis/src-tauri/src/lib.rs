@@ -48,6 +48,7 @@ mod context_plan;
 mod recap;
 mod pc_files;
 mod pc_models;
+mod made_file;
 mod pc_open;
 mod packs;
 mod speech_lexicon;
@@ -295,6 +296,13 @@ fn verify_file(path: &Path, expected: &str) -> Result<(), String> {
         return Err("Bundled Qwen artifact failed integrity verification. Reinstall a verified package.".into());
     }
     Ok(())
+}
+
+/// The llama.cpp build that came with this installation.
+fn verify_engine(runtime: &Path) -> Result<(), String> {
+    #[cfg(not(target_os = "android"))]
+    if let Some(checked) = packs::verify_runtime(runtime) { return checked; }
+    verify_file(runtime, &expected_artifact_hash("runtime_sha256")?)
 }
 
 #[cfg(target_os = "android")]
@@ -707,7 +715,7 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
                 }
                 Some(path) => path,
             };
-            verify_file(&runtime, &expected_artifact_hash("runtime_sha256")?)?;
+            verify_engine(&runtime)?;
             // PHOTO-SEE-1: a vision file fits one model. A copy that is
             // missing or altered never stops the model from starting.
             let eyes = Some(pc_models::active()).filter(|m| try_vision && m.bundled)
@@ -2336,7 +2344,7 @@ async fn start_quick_helper(app: &AppHandle, state: &AppState) -> Result<&'stati
     let (model, runtime) = files(app)?;
     let (model, runtime) = tauri::async_runtime::spawn_blocking(move || {
         verify_file(&model, &expected_artifact_hash("model_sha256")?)?;
-        verify_file(&runtime, &expected_artifact_hash("runtime_sha256")?)?;
+        verify_engine(&runtime)?;
         Ok::<_, String>((model, runtime))
     }).await.map_err(|_| "Model verification was interrupted")??;
     let key = Uuid::new_v4().to_string() + &Uuid::new_v4().to_string();
@@ -2580,6 +2588,7 @@ pub fn run() {
             {
                 app.handle().plugin(tauri_plugin_updater::Builder::new().build())?;
                 app.manage(updates::signed::PendingUpdate::default());
+                app.manage(updates::signed::ReadyUpdate::default());
             }
             Ok(())
         })
@@ -2600,6 +2609,7 @@ pub fn run() {
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
+            made_file::save_made_file,
             reminder_notice::schedule_reminder_notices,
             reminder_notice::set_reminder_notices_enabled,
             reminder_notice::job_ready_notice,
@@ -2618,9 +2628,19 @@ pub fn run() {
             updates::signed::check_app_update,
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::install_app_update,
+            #[cfg(all(target_os = "windows", feature = "signed-updates"))]
+            updates::signed::download_app_update,
+            #[cfg(all(target_os = "windows", feature = "signed-updates"))]
+            updates::signed::discard_app_update,
         ])
-        .run(tauri::generate_context!())
-        .expect("Athena Aegis app startup failed");
+        .build(tauri::generate_context!())
+        .expect("Athena Aegis app startup failed")
+        .run(|app, event| {
+            // INSTALL-1: a downloaded update goes in as Athena closes.
+            #[cfg(all(target_os = "windows", feature = "signed-updates"))]
+            if matches!(event, tauri::RunEvent::Exit) { updates::signed::install_on_close(app); }
+            let _ = (app, event);
+        });
 }
 
 #[cfg(test)]
