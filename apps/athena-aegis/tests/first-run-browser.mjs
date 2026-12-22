@@ -46,7 +46,7 @@ const strong = { memory_bytes: Math.round(31.8 * GIB), free_bytes: 412e9, cards:
 const small = { memory_bytes: Math.round(15.8 * GIB), free_bytes: 2e9, cards: [] };
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
 async function open(options, given) {
-  const context = await browser.newContext({ deviceScaleFactor: 2, ...options }), page = await context.newPage(), errors = [];
+  const context = await browser.newContext({ deviceScaleFactor: 2, reducedMotion: "reduce", ...options }), page = await context.newPage(), errors = [];
   page.setDefaultTimeout(8000);
   page.on("pageerror", error => errors.push(String(error)));
   await page.route("**/*", async route => {
