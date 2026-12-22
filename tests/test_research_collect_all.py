@@ -302,6 +302,12 @@ MC = json.dumps({"took": 5, "hits": {"total": 1, "hits": [
         "distribution": "Athena-Tools", "version": "1.23",
         "download_url": "https://example.invalid/never-used",
         "metadata": {"author": ["Never Read <x@example.invalid>"]}}}]}})
+OL = json.dumps({"numFound": 1, "docs": [
+    {"key": "/works/OL42W", "title": "A Book",
+     "author_name": ["An Author"],
+     "publish_date": ["December 20, 2026"],
+     "edition_count": 7,
+     "isbn": ["9780000000000"]}]})
 PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "arxiv": AX, "crossref": CR, "europepmc": EP,
             "stackoverflow": SO, "plos": PL, "hal": HA,
@@ -312,7 +318,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
             "dataverse": DV, "edgar": ED, "govuk": GOV,
-            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM, "metacpan": MC}
+            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV, "musicbrainz": MB, "openalex": OAX, "lemmy": LM, "metacpan": MC, "openlibrary": OL}
 
 
 def good_fetchers(calls):
@@ -345,12 +351,13 @@ class TestCollectAll(unittest.TestCase):
              "Internet Archive", "Lemmy", "Maven Central", "MetaCPAN", "Mixcloud",
              "MusicBrainz", "NASA Images",
              "NASA NTRS", "NIST NVD",
+             "Open Library",
              "OpenAIRE", "OpenAlex", "PLOS", "PeerTube", "Polymarket", "SEC EDGAR",
              "Spaceflight News",
              "Stack Overflow", "TVMaze", "Wikipedia", "WordPress Plugins",
              "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 43)
+        self.assertEqual(len(items), 44)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -362,7 +369,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 42)
+        self.assertEqual(len(items), 43)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -371,7 +378,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 42)
+        self.assertEqual(len(items), 43)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -389,7 +396,7 @@ class TestCollectAll(unittest.TestCase):
                      "Spaceflight News", "NASA Images", "crates.io",
                      "npm", "Maven Central", "Wikipedia", "NASA NTRS", "NIST NVD",
                      "Harvard Dataverse", "SEC EDGAR", "GOV.UK",
-                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD", "Dailymotion", "TVMaze", "MusicBrainz", "OpenAlex", "Lemmy", "MetaCPAN"):
+                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD", "Dailymotion", "TVMaze", "MusicBrainz", "OpenAlex", "Lemmy", "MetaCPAN", "Open Library"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)
