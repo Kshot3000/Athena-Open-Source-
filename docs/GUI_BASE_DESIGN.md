@@ -18,9 +18,13 @@ owner's request to make it the most impressive screen there is):
   the living core before her. All of her is light: face, hair, crown, owl and
   gown. She looks at the tool she is using, the orb he points to or his
   pointer, she blinks, and her lips move only with the voice that is really
-  playing. Her head is sculpted in full 3D (ATHENA-HOLOGRAM-2,
-  `ui/athena-head.mjs`, `release/derive_athena_head.py`, from CC0 shapes) with
-  eight expressions, hair of thousands of threads and a gold crown. Her face
+  playing. Her face is the one in her painting, drawn four times finer
+  and turned to light (ATHENA-HOLOGRAM-3, owner 2026-12-22: "making her
+  original face look better and a hologram"; `ui/athena-head.mjs`,
+  `release/derive_athena_face.py`). Do not swap in another head: a sculpted one
+  was tried and rejected. The same face blinks, looks, speaks and has eight
+  expressions; toward its sides the skin thins to clear light with her stars
+  showing in it. Her face
   fits what she is saying (`toneOf`), her gown moves, a veil of light hangs
   behind her, and her hands open as she speaks or reach to the tool she is
   using (`gestureOf`). Light rises from below her and rays from her crown swell with

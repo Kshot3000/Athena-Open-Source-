@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { JOKES } from "../ui/jokes.mjs";
 import { calculate, nextDate, parseQuickRequest } from "../ui/quick-answers.mjs";
 
 const now = new Date(2026, 11, 22, 13, 5);
@@ -25,6 +26,22 @@ test("moving holidays fall on the right day", () => {
   assert.deepEqual(on("labor day", 2026), [9, 7]);
   assert.equal(nextDate("february 30", now), null);
   assert.equal(nextDate("christmas", new Date(2026, 11, 25, 23)).getFullYear(), 2026, "today counts");
+});
+test("jokes come ready, each before any repeats", () => {
+  const told = new Set(JOKES.map(() => parseQuickRequest("Tell me a joke", now).answer));
+  assert.equal(told.size, JOKES.length);
+  for (const ask of ["another joke", "do you know any good jokes?", "make me laugh"]) assert.ok(parseQuickRequest(ask, now), ask);
+  for (const ask of ["explain this joke", "is a joke a good way to start a speech", "write a joke about my boss", "tell me a joke about cats"]) assert.equal(parseQuickRequest(ask, now), null, ask);
+});
+test("what the app does with the owner's words is said by the app", () => {
+  for (const ask of ["is my data private", "Do you share my data with anyone?", "where are my chats stored"]) assert.match(parseQuickRequest(ask, now).answer, /stay on this device/, ask);
+  for (const ask of ["are you listening to me all the time", "Are you recording me?", "do you always listen"]) assert.match(parseQuickRequest(ask, now).answer, /only while listening is switched on/, ask);
+  assert.ok(parseQuickRequest("give me a fun fact", now));
+  for (const ask of ["are you listening to the new album", "is my data plan good", "is Signal private", "share my chat with Sam", "a fun fact about cats"]) assert.equal(parseQuickRequest(ask, now), null, ask);
+});
+test("tricky words are spelled right, and a typo is never echoed back", () => {
+  answers({ "spell necessary": "Necessary: N-E-C-E-S-S-A-R-Y.", "how do you spell neccessary": "Necessary: N-E-C-E-S-S-A-R-Y.", "how is restaraunt spelled?": "Restaurant: R-E-S-T-A-U-R-A-N-T.", "How do I spell definately": "Definitely: D-E-F-I-N-I-T-E-L-Y." });
+  for (const ask of ["spell cat", "how do you spell Kowalczyk", "how is business", "how do you spell desert", "cast a spell"]) assert.equal(parseQuickRequest(ask, now), null, ask);
 });
 test("sums", () => {
   answers({
