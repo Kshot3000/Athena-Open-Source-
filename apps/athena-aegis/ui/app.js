@@ -3,7 +3,7 @@ import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos } from "./photo-view.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
-import { researchFeed, nowFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, listPcModels, choosePcModelFile } from "./model-bridge.js";
+import { researchFeed, nowFeed, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, prepareQwen, listPcModels, choosePcModelFile } from "./model-bridge.js";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
 import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, speechText, stopClip } from "./voice.mjs";
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
@@ -35,6 +35,7 @@ import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editabl
 import { describeAgentStep, AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
+import { takesQuickLane, quickLaneStops, loadQuickReplies, saveQuickReplies, quickRepliesHint } from "./quick-lane.mjs";
 import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
 import { declinedReply, loadTasks, parseTaskCommand, planForgetTask, planTaskRun, planTeach, saveTasks, stepStopped, stoppedReply, taskListReply, taskReply, taskWindow, unknownTaskReply } from "./taught-tasks.mjs";
 import { parsePulseRequest } from "./pulse-rank.mjs";
@@ -95,6 +96,9 @@ const state = {
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
   speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,
   reasoning:loadReasoningSettings(deviceStorage(),platform==="android"?"phone":"bundled"),
+  // QUICK-REPLY-1: the owner's switch, who gives quick replies now, and
+  // the brain that has already been made ready.
+  quickReplies:loadQuickReplies(deviceStorage()),quickHelper:"off",preparedFor:"",
   toolPermissions:loadToolPermissions(),
   registry:null,
   // APP-PC-MODELS-1: which PC models are on this PC (native report).
@@ -655,6 +659,12 @@ function messageActions(thread,m){
     again.disabled=state.busy||state.model.state!=="ready";
     again.addEventListener("click",()=>regenerate(thread));
     bar.append(again);
+  }
+  // QUICK-REPLY-1: say which model gave a quick reply.
+  if(m.quick){
+    const tag=document.createElement("span");tag.className="reply-stats reply-quick";
+    tag.textContent="Quick reply · "+m.quick;tag.title="Answered at once, without thinking first. Regenerate asks her full brain.";
+    bar.append(tag);
   }
   // PERF-STATS-1: speed and context use, from the runtime's timings.
   if(m.stats){
@@ -1998,7 +2008,7 @@ function syncHeroPace(){
   if(fps){if(hero.dataset.fps!==String(fps))hero.dataset.fps=String(fps);}
   else if("fps" in hero.dataset)delete hero.dataset.fps;
 }
-function renderAll(){syncHeroPace();renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderToolPermissions();renderModels();renderShared();}
+function renderAll(){syncHeroPace();renderThreads();renderPersona();renderMessages();renderGreeting();renderMemory();renderStatus();renderVoice();renderVoiceIn();renderVisionLook();renderReasoning();renderQuickReplies();renderToolPermissions();renderModels();renderShared();}
 function closeMenu(restoreFocus=false){
   const wasOpen=body.classList.contains("menu-open");
   body.classList.remove("menu-open");
@@ -2057,7 +2067,7 @@ async function refreshStatus(force=false){
   try{state.model=await getQwenStatus();state.lastStatusAt=Date.now();}
   catch(error){state.model={...state.model,state:"error",description:String(error)};}
   finally{
-    state.loading=false;renderStatus();renderModels();
+    state.loading=false;renderStatus();renderModels();prepareModel();
     clearTimeout(state.poll);
     state.poll=setTimeout(()=>void refreshStatus(),state.model.state==="starting"?STARTING_POLL_MS:IDLE_POLL_MS);
     flushPendingSend();
@@ -2073,6 +2083,23 @@ async function startModel(){
   finally{state.startingModel=false;renderStatus();}
   if(state.model.state==="error"){state.poll=setTimeout(()=>void refreshStatus(),IDLE_POLL_MS);flushPendingSend();}
   else await refreshStatus(true);
+}
+// QUICK-REPLY-1: once per loaded brain, get the small model and both
+// sets of instructions ready, so the first answer does not wait for them.
+function prepareModel(){
+  if(state.model.state!=="ready"){state.preparedFor="";return;}
+  if(platform==="android"||!nativeAvailable()||state.busy||state.preparedFor===state.model.model)return;
+  const brain=state.preparedFor=state.model.model;
+  const webTools=state.toolPermissions["web-fetch"]!=="deny"||state.toolPermissions.weather!=="deny";
+  const continuity={memory:memoryPromptNotes(state.memory),moment:momentLabel(new Date())};
+  prepareQwen(state.mode,state.reasoning.level,{tools:state.shared.length>0||state.writeShared.length>0||webTools,webTools,continuity,quick:state.quickReplies})
+    .then(helper=>{if(state.preparedFor===brain){state.quickHelper=helper;renderQuickReplies();}})
+    .catch(()=>{/* she still answers; the first answer is just slower */});
+}
+function renderQuickReplies(){
+  $("quick-replies-row").hidden=platform==="android";
+  $("quick-replies").checked=state.quickReplies;
+  $("quick-replies-hint").textContent=quickRepliesHint({enabled:state.quickReplies,brain:state.model.model,helper:state.quickHelper});
 }
 // Explicit owner shortcuts only (ported from PR #176). Opening a dialog
 // never approves a request; runner tools still go through manual review.
@@ -2216,7 +2243,20 @@ async function sendMessage(options={}){
         if(answer.tool_call)throw new Error("Athena asked for a step that is not in this task, so she stopped.");
       }
     }
-    for(let step=0;!task;step++){
+    // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
+    // once. If it fails or runs long, her full brain answers as usual.
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task)});
+    if(quick){
+      const {recap:_,...own}=continuity;
+      try{answer=await chatWithQwenStream(mode,[{role:"user",content}],"off",event=>onStreamEvent(t,id,event),{continuity:own,quick:true});}
+      catch(error){
+        if(state.agentCancelled||quickLaneStops(error))throw error;
+        quick=false;
+      }
+      if(id!==state.requestSeq)return;
+      if(!quick)onStreamEvent(t,id,{kind:"reset"});
+    }
+    for(let step=0;!task&&!quick;step++){
       if(state.agentCancelled)throw new Error("Generation cancelled");
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
@@ -2261,7 +2301,7 @@ async function sendMessage(options={}){
       if(decision.ok)calls.push({name:decision.name,args:decision.args,state:entry.state});
     }
     const stats=replyStats(answer.stats);
-    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(stats?{stats}:{}),
+    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(stats?{stats}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(task?{source:"task"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
@@ -2429,6 +2469,12 @@ $("reasoning-select").addEventListener("change",event=>{
   info(state.reasoning.level==="default"
     ?"Reasoning: model default."
     :"Reasoning: "+REASONING_LABELS[state.reasoning.level]+" — applies to your next message.");
+});
+$("quick-replies").addEventListener("change",event=>{
+  state.quickReplies=saveQuickReplies(event.target.checked,deviceStorage());
+  state.quickHelper="off";state.preparedFor="";
+  renderQuickReplies();prepareModel();
+  info(state.quickReplies?"Quick replies on.":"Quick replies off. Every message gets her full brain.");
 });
 $("nav-model").addEventListener("click",()=>{closeMenu();el.dialog.showModal();});
 $("info-button").addEventListener("click",()=>$("nav-model").click());
