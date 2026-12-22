@@ -39,7 +39,8 @@ const RULES = {
 - Works by mouse, touch and keyboard, from 340px wide to a large screen. Give fields labels.
 - Looks finished: one clear layout, large readable text, strong contrast, a calm dark background with one accent colour.
 - Do not use alert, confirm or prompt. Use localStorage only for things worth keeping.
-- A short <title> that names the app. Under 300 lines.`,
+- Only what was asked for, no extra history, statistics or settings. Keep the style short, about 40 lines.
+- A short <title> that names the app. Under 300 lines, and far fewer for a small app.`,
   python: `Rules:
 - Python 3 with the standard library only. No packages, no network, no subprocess, no input().
 - Files are in the current folder. Write any result file there too, with open(name, "w", encoding="utf-8").
