@@ -79,6 +79,21 @@ non-commercial use.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
+## Hand tracking (HANDS-1)
+
+Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
+`manifest.json` there records every file's SHA-256 and
+`apps/athena-aegis/scripts/vendor-hands.mjs` is the only way they change.
+
+- MediaPipe Tasks Vision 0.10.35 and its Hand Landmarker model,
+  https://github.com/google-ai-edge/mediapipe, Apache-2.0, The MediaPipe
+  Authors. `LICENSE` and `THIRD_PARTY.txt` in that folder cover it and the
+  software built into it. Later versions report usage to Google, so Athena
+  stays on this one.
+- The idea of steering a three.js scene by hand came from
+  https://github.com/collidingScopes/threejs-handtracking-101 (MIT). No code
+  was copied.
+
 ## three.js
 
 - Project: three.js r188 — https://github.com/mrdoob/three.js
@@ -389,6 +404,15 @@ non-commercial use.
     CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
     ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
     POSSIBILITY OF SUCH DAMAGE.
+
+## PptxGenJS, docx, write-excel-file, JSZip and fflate
+
+- Projects: https://github.com/gitbrent/PptxGenJS (4.0.1), https://github.com/dolanmiu/docx (9.19.0),
+  https://gitlab.com/catamphetamine/write-excel-file (4.1.23), https://github.com/Stuk/jszip (3.10.2),
+  https://github.com/101arrowz/fflate (0.8.4)
+- License: MIT (JSZip is used under its MIT option)
+- Use: `apps/athena-aegis/ui/vendor/studio/` writes the PowerPoint, Word and Excel files the Studio saves.
+  The full license texts are in `apps/athena-aegis/ui/vendor/studio/LICENSE`.
 
 ## js-chess-engine
 

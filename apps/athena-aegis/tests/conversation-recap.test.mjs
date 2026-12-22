@@ -249,8 +249,9 @@ test("native wiring: command registered, request field, persona framing", () => 
 test("app wiring: recap yields to the owner, runs after a reply, rides the request", () => {
   const app = read("../ui/app.js");
   assert.match(app, /from "\.\/conversation-recap\.mjs"/);
-  assert.match(app, /if\(state\.recapping\)\{[\s\S]{0,80}await cancelQwen\(\)/, "a new message cancels a recap in progress");
-  assert.match(app, /reserveTokens:\(recap\?RECAP_RESERVE_TOKENS:0\)\+\(diagram\?HINT_TOKENS:0\),contextTokens:state\.model\.context_tokens/);
+  assert.match(app, /if\(state\.recapping\|\|jobThinking\)\{\s*state\.busy=true;\s*await freeModel\(\)/, "a new message cancels a recap in progress");
+  assert.match(app, /async function freeModel\(\)\{[\s\S]{0,80}await cancelQwen\(\)/);
+  assert.match(app, /reserveTokens:\(recap\?RECAP_RESERVE_TOKENS:0\)\+\(diagram\?HINT_TOKENS:0\)\+\(photo\?PHOTO_TOKENS:0\),contextTokens:state\.model\.context_tokens/);
   assert.match(app, /recap:recap\.text/);
   assert.match(app, /if\(recapAfter\) refreshRecap\(recapAfter\)/);
   assert.doesNotMatch(app, /contextNotice\(/, "the recap-aware notice replaced the old one");
