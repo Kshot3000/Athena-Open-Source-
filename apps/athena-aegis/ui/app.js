@@ -1212,6 +1212,7 @@ function renderVoiceIn(){
 function toggleVoiceIn(){
   if(!talking()){
     if(meeting.listening){info("She is taking notes with the microphone. Pause or finish the notes first.");return;}
+    if(translator.listening){info("The translator is using the microphone. Stop it first.");return;}
     const choice=voiceInEngineChoice(VOICE_IN_MEASUREMENTS);
     if(!choice.engine||!state.hearing.available){
       info((choice.engine?state.hearing.reason:choice.reason)+" Mic motion reacts to sound without transcribing it.");
@@ -2893,6 +2894,14 @@ const forgetKept={
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
 };
 const forgetBusy=()=>state.busy||state.pendingSend||state.recapping?"Wait until she has finished answering, or stop her.":"";
+/** Before the page starts over: a switch, a restore or deleting everything. */
+const restartBusy=()=>forgetBusy()
+  ||(meeting.listening?"She is taking meeting notes. Finish them first.":"")
+  ||(translator.listening?"The translator is listening. Stop it first.":"")
+  ||(studio.busy?"She is making something in the Studio. Let her finish, or press Stop there.":"")
+  ||(workshop.current?"She is building something in the Workshop. Let her finish, or press Stop there.":"")
+  ||(siteRunner.current?"She is using a website for you. Let her finish, or press Stop there.":"")
+  ||(jobThinking?"She is working on a long job. Let her finish, or press Stop there.":"");
 const privacy=createPrivacy($("privacy"),{
   storage:deviceStorage,keepsChats:()=>state.keepConversations,shared:()=>share.connected(),
   online:onlineVisits,clearOnline:clearOnlineVisits,stayOffline,
@@ -2906,8 +2915,7 @@ const privacy=createPrivacy($("privacy"),{
     return "";
   },
   async forgetEverything(){
-    if(forgetBusy())return forgetBusy();
-    if(jobThinking||studio.busy)return "She is still working on something. Stop it first.";
+    if(restartBusy())return restartBusy();
     // Notes first, so a connected device forgets them too.
     forgetKept.notes();
     try{if(nativeAvailable()){await forgetNative();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
@@ -3992,7 +4000,7 @@ function syncMotion(focused=document.hasFocus()){
 // PROFILE-1: a page for the people, and what a child's profile leaves out.
 // Native code refuses the same things; this keeps them from being offered.
 const profiles=createProfiles($("profiles"),{
-  who,available:nativeAvailable(),storage:()=>localStorage,busy:forgetBusy,
+  who,available:nativeAvailable(),storage:()=>localStorage,busy:restartBusy,
   call:(name,args)=>globalThis.__TAURI__.core.invoke(name,args),
   settle(){syncComposerDraft();persistConversations();},restart(){location.reload();},
 });
@@ -4022,7 +4030,7 @@ function answerLocally(t,content,reply,source,options={}){
 const BACKUP_DONE="athena.restored";
 const keep={setItem:Storage.prototype.setItem,removeItem:Storage.prototype.removeItem};
 const backup=createBackup($("backup"),{
-  storage:deviceStorage,keepsChats:()=>state.keepConversations,busy:forgetBusy,
+  storage:deviceStorage,keepsChats:()=>state.keepConversations,busy:restartBusy,
   available:nativeAvailable(),call:(name,args)=>globalThis.__TAURI__.core.invoke(name,args),
   settle(){syncComposerDraft();persistConversations();},
   restart(){
