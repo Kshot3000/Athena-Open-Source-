@@ -546,6 +546,10 @@ __all__ = [
     "dailymotion_search_url",
     "parse_dailymotion_items",
     "collect_dailymotion",
+    "TV_SOURCE",
+    "tvmaze_search_url",
+    "parse_tvmaze_items",
+    "collect_tvmaze",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -6859,10 +6863,182 @@ def collect_dailymotion(query: str, days: int = 30,
     return in_window[:limit]
 
 
+# --- RESEARCH-COLLECT-TVMAZE-1: TVMaze show search ---
+#
+# The thirty-ninth keyless collector: TVMaze public show
+# search via the public API (``api.tvmaze.com``; no API
+# key, no account; verified live 2026-12-22: HTTP 200,
+# the ``q`` query honoured, and a no-match query returning
+# an empty list). The contract differences, stated plainly:
+#
+# - the item date is the show's ``premiered`` date, served
+#   as an exact ``YYYY-MM-DD`` calendar date (full
+#   precision, windowable honestly) — when the show first
+#   premiered, named as what it is. A row whose
+#   ``premiered`` is missing or not an exact calendar date
+#   is skipped: it cannot be windowed honestly,
+# - the API offers no window, sort or page-size parameter,
+#   so nothing server-side is trusted or claimed:
+#   ``collect_tvmaze`` re-checks the exact ``days`` days
+#   up to ``reference`` (inclusive) client-side and sorts
+#   the in-window items newest-first client-side (the
+#   Polymarket / Hugging Face precedent; the brief
+#   re-checks the window anyway),
+# - the item title is the served show ``name`` with markup
+#   stripped, entities unescaped and whitespace normalised.
+#   A row with no name is skipped. The item text is the
+#   served ``summary``, cleaned the same way; honestly
+#   empty when the response carries none,
+# - the item URL is the served ``url`` only when it matches
+#   the canonical ``https://www.tvmaze.com/shows/<id>/<slug>``
+#   shape for the served numeric show ``id`` exactly — no
+#   other served link field is ever used,
+# - engagement is the show's ``weight`` the API itself
+#   returns (TVMaze's own popularity weight, named as what
+#   it is); a missing or malformed weight is honestly 0,
+# - the response's network / webChannel / externals /
+#   image fields are never read, stored or briefed,
+# - nothing is screened here either — Aegis still screens
+#   at the brief door.
+
+TV_SOURCE = "TVMaze"
+_TV_SEARCH = "https://api.tvmaze.com/search/shows"
+_TV_LIMIT_MAX = 50
+_TV_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_TV_TAG = re.compile(r"<[^>]+>")
+
+
+def _tv_clean(value) -> str:
+    """Show text -> plain text: markup stripped, entities
+    unescaped, whitespace normalised."""
+    text = _TV_TAG.sub(" ", str(value or ""))
+    return " ".join(html.unescape(text).split())
+
+
+def _tv_date(value):
+    """A ``premiered`` value -> its calendar date, or None
+    when the value is not an exact YYYY-MM-DD date."""
+    if not isinstance(value, str) \
+            or _TV_DATE.fullmatch(value.strip()) is None:
+        return None
+    try:
+        return date.fromisoformat(value.strip())
+    except ValueError:
+        return None
+
+
+def tvmaze_search_url(query: str, days: int = 30,
+                      reference: date | None = None,
+                      limit: int = 50) -> str:
+    """The TVMaze show search URL for ``query``. The URL
+    carries only the search text; the API offers no window,
+    sort or page-size parameter, so ``collect_tvmaze``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) client-side on each show's ``premiered``
+    date, sorts newest-first client-side and caps at
+    ``limit`` (1..50, the shared cap). No API key is ever
+    sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _TV_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_TV_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    params = urllib.parse.urlencode({"q": query.strip()})
+    return f"{_TV_SEARCH}?{params}"
+
+
+def parse_tvmaze_items(text: str) -> list:
+    """TVMaze show search response text -> research item
+    dicts. Raises ValueError on a response that is not the
+    documented shape — a collector must fail loud, never
+    brief a guessed parse. No served link field other than
+    the canonical-shape ``url`` is used, and no network /
+    externals field is ever read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"TVMaze response is not JSON: {e}") from None
+    if not isinstance(data, list):
+        raise ValueError("TVMaze response is not a list")
+    items = []
+    for row in data:
+        if not isinstance(row, dict):
+            continue
+        show = row.get("show")
+        if not isinstance(show, dict):
+            continue
+        title = _tv_clean(show.get("name"))
+        if not title:
+            continue  # no name: no honest item
+        show_id = show.get("id")
+        if isinstance(show_id, bool) \
+                or not isinstance(show_id, int) or show_id <= 0:
+            continue  # no validated id: no honest link
+        url = show.get("url")
+        if not isinstance(url, str) or re.fullmatch(
+                rf"https://www\.tvmaze\.com/shows/{show_id}/[a-z0-9-]+",
+                url) is None:
+            continue  # served URL is not the canonical shape: skip
+        stamp = _tv_date(show.get("premiered"))
+        if stamp is None:
+            continue  # missing/malformed date: cannot window honestly
+        weight = show.get("weight")
+        if isinstance(weight, bool) \
+                or not isinstance(weight, int) or weight < 0:
+            weight = 0
+        items.append({
+            "source": TV_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": _tv_clean(show.get("summary")),
+            "url": url,
+            "engagement": weight,
+        })
+    return items
+
+
+def collect_tvmaze(query: str, days: int = 30,
+                   reference: date | None = None,
+                   limit: int = 50,
+                   fetcher=None) -> list:
+    """Collect TVMaze shows for ``query``: the API returns
+    its matches in relevance order, ``collect_tvmaze``
+    re-checks the exact ``days`` days up to ``reference``
+    (inclusive) on each show's ``premiered`` date, sorts
+    newest-first client-side and caps at ``limit``.
+    ``fetcher`` is injectable for tests; the default fetcher
+    is the only code path in this module that touches the
+    network, and this collector makes exactly one request
+    per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _TV_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_TV_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = tvmaze_search_url(query, days=days,
+                            reference=reference,
+                            limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("TVMaze fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_tvmaze_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not thirty-eight separate runs. ``collect_all`` runs each collector
+# not thirty-nine separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -6886,7 +7062,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "spaceflightnews", "nasaimages", "crates", "npm", "maven",
             "wikipedia", "ntrs", "dataverse", "edgar", "govuk",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
-            "dailymotion")
+            "dailymotion", "tvmaze")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -6927,6 +7103,7 @@ _COLLECTORS = {
     "hex": (HEX_SOURCE, collect_hex),
     "nvd": (NV_SOURCE, collect_nvd),
     "dailymotion": (DM_SOURCE, collect_dailymotion),
+    "tvmaze": (TV_SOURCE, collect_tvmaze),
 }
 
 

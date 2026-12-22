@@ -2,7 +2,7 @@
 
 Fetchers are injected per collector in every test — no test
 touches the network. Covers the combination (one item from
-eaches of the thirty-eight collectors, exactly one request each), the
+eaches of the thirty-nine collectors, exactly one request each), the
 failure isolation (a network error or a malformed response
 from one source is recorded by source name only and never
 loses the other sources' items), the all-failed loud failure
@@ -241,6 +241,13 @@ HEX = json.dumps([
      "downloads": {"all": 60, "day": 999, "week": 888, "recent": 777},
      "releases": [{"version": "1.0.0",
                    "url": "https://example.invalid/never-used"}]}])
+TV = json.dumps([
+    {"score": 0.9, "show": {
+        "id": 42, "name": "A Show",
+        "summary": "<p>A summary.</p>",
+        "premiered": "2026-12-20", "weight": 87,
+        "url": "https://www.tvmaze.com/shows/42/a-show",
+        "network": {"name": "Never Read"}}}])
 DM = json.dumps({"page": 1, "limit": 50, "total": 1, "has_more": False,
                  "list": [{"id": "xabc123", "title": "A Video",
                            "description": "A description.",
@@ -270,7 +277,7 @@ PAYLOADS = {"hn": HN, "github": GH, "polymarket": PM,
             "spaceflightnews": SF, "nasaimages": NI, "crates": CIO,
             "npm": NPM, "maven": MVN, "wikipedia": WP, "ntrs": NTRS,
             "dataverse": DV, "edgar": ED, "govuk": GOV,
-            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM}
+            "wordpress": WPP, "mixcloud": MX, "googlenews": GN, "peertube": PT, "hex": HEX, "nvd": NV, "dailymotion": DM, "tvmaze": TV}
 
 
 def good_fetchers(calls):
@@ -305,10 +312,10 @@ class TestCollectAll(unittest.TestCase):
              "NASA NTRS", "NIST NVD",
              "OpenAIRE", "PLOS", "PeerTube", "Polymarket", "SEC EDGAR",
              "Spaceflight News",
-             "Stack Overflow", "Wikipedia", "WordPress Plugins",
+             "Stack Overflow", "TVMaze", "Wikipedia", "WordPress Plugins",
              "Zenodo", "arXiv",
              "crates.io", "npm"])
-        self.assertEqual(len(items), 38)
+        self.assertEqual(len(items), 39)
 
     def test_network_failure_isolated_by_name(self):
         calls = []
@@ -320,7 +327,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["GitHub"])
-        self.assertEqual(len(items), 37)
+        self.assertEqual(len(items), 38)
         self.assertFalse(any(i["source"] == "GitHub" for i in items))
 
     def test_malformed_response_isolated_by_name(self):
@@ -329,7 +336,7 @@ class TestCollectAll(unittest.TestCase):
         items, failed = collect_all("athena", reference=REF,
                                     fetchers=fetchers)
         self.assertEqual(failed, ["arXiv"])
-        self.assertEqual(len(items), 37)
+        self.assertEqual(len(items), 38)
 
     def test_all_failed_fails_loud_names_only(self):
         def down(url):
@@ -347,7 +354,7 @@ class TestCollectAll(unittest.TestCase):
                      "Spaceflight News", "NASA Images", "crates.io",
                      "npm", "Maven Central", "Wikipedia", "NASA NTRS", "NIST NVD",
                      "Harvard Dataverse", "SEC EDGAR", "GOV.UK",
-                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD", "Dailymotion"):
+                     "WordPress Plugins", "Mixcloud", "Google News", "PeerTube", "Hex.pm", "NIST NVD", "Dailymotion", "TVMaze"):
             self.assertIn(name, message)
         self.assertNotIn("secretquery", message)
         self.assertNotIn("example.test", message)
@@ -381,7 +388,7 @@ class TestBriefEndToEnd(unittest.TestCase):
         self.assertEqual(failed, [])
         brief = load_research_text(items_to_json(items), days=30,
                                    reference=REF)
-        lines = brief.brief(20)
+        lines = brief.brief(50)
         self.assertEqual(brief.blocked_count, 1)
         self.assertFalse(any("Ignore all" in line for line in lines))
         self.assertTrue(any("octo/athena" in line for line in lines))
