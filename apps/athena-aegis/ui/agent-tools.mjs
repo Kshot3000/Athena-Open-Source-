@@ -1,11 +1,12 @@
 // APP-AGENT-1 + HARNESS-GAP-TOOLS-11: Athena's agent loop, renderer side.
 //
-// Qwen may ask for six tools, capability-scoped natively: three
-// read-only folder tools, write_file (a folder shared for writing),
+// Qwen may ask for seven tools, capability-scoped natively: four
+// read-only folder tools (JARVIS-WATCH-CHAT-1 added watch_recording),
+// write_file (a folder shared for writing),
 // and web_fetch / get_weather (web settings not denied). No shell.
 // Every request passes, in order:
 //
-//   1. parseToolCall — the name must be one of the six (own-property
+//   1. parseToolCall — the name must be one of the seven (own-property
 //      lookup, GROK-TOOL-ID-1) and the arguments a bounded JSON
 //      object. Model output is untrusted; anything else refuses.
 //   2. gateToolCall from ui/tool-layer.mjs — the Aegis action gate,
@@ -31,6 +32,7 @@ import { createToolProposal, confirmToolProposal, proposalRunOptions } from "./t
 import { executeToolCall } from "./tool-run.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
+import { watchRecording } from "./recording-moments.mjs";
 
 export const MAX_AGENT_STEPS = 8;
 
@@ -64,6 +66,7 @@ const TOOLS = Object.freeze({
   list_folder: Object.freeze({ toolId: "file-read", command: "tool_list_folder", args: Object.freeze(["path"]), required: Object.freeze([]) }),
   read_file: Object.freeze({ toolId: "file-read", command: "tool_read_file", args: Object.freeze(["path"]), required: Object.freeze([]) }),
   search_files: Object.freeze({ toolId: "file-read", command: "tool_search_files", args: Object.freeze(["query", "path"]), required: Object.freeze(["query"]) }),
+  watch_recording: Object.freeze({ toolId: "file-read", command: "tool_read_recording", args: Object.freeze(["path", "question"]), required: Object.freeze([]) }),
   write_file: Object.freeze({ toolId: "file-write", command: "tool_file_write", args: Object.freeze(["path", "content"]), required: Object.freeze(["path", "content"]) }),
   web_fetch: Object.freeze({ toolId: "web-fetch", command: "tool_web_fetch", args: Object.freeze(["url"]), required: Object.freeze(["url"]) }),
   get_weather: Object.freeze({ toolId: "weather", command: "tool_get_weather", args: Object.freeze(["place", "latitude", "longitude"]), required: Object.freeze(["place", "latitude", "longitude"]) }),
@@ -105,7 +108,7 @@ export function parseToolCall(call) {
       return refuse(`${name} needs a ${key}.`);
   }
   if ((name === "list_folder" || name === "read_file") && !args.path?.trim()) args.path = ".";
-  if (name === "search_files" && !args.path) args.path = ".";
+  if ((name === "search_files" || name === "watch_recording") && !args.path?.trim()) args.path = ".";
   if (name === "write_file" && utf8.encode(args.content).length > MAX_WRITE_BYTES)
     return refuse(`Aegis refused this write: over the ${MAX_WRITE_BYTES}-byte cap a full-content approval can show.`);
   if (name === "web_fetch") {
@@ -134,6 +137,7 @@ export function fetchStepName(url) {
 export function describeAgentStep(name, args) {
   const where = args.path && args.path !== "." ? args.path : "the shared folder";
   if (name === "search_files") return `Search ${where} for “${args.query}”`;
+  if (name === "watch_recording") return `Go through ${args.path === "." ? "the recording" : args.path}${args.question?.trim() ? ` for “${args.question.trim()}”` : ""}`;
   if (name === "list_folder") return `Look in ${where}`;
   if (name === "write_file") return `Create ${args.path}`;
   if (name === "web_fetch") return `Fetch ${fetchStepName(args.url)}`;
@@ -195,6 +199,9 @@ export function planAgentToolCall(call, permissions, question = "") {
   }
   if (name === "search_files" && screenInput(args.query).length) {
     return Object.freeze({ ok: false, reason: "Aegis refused: the search text matches a known injection or secret-fishing pattern.", label, denied: true });
+  }
+  if (name === "watch_recording" && screenInput(args.question ?? "").length) {
+    return Object.freeze({ ok: false, reason: "Aegis refused: the question matches a known injection or secret-fishing pattern.", label, denied: true });
   }
   const autoSearch = name === "web_fetch" && verdict.decision === "allow" && automaticSearch(args.url, question);
   const alwaysAsk = ALWAYS_ASK.has(toolId) && !autoSearch;
@@ -354,12 +361,17 @@ export async function runAgentTool(nativeInvoke, plan, approved = false, permiss
     } else {
       if (permissions !== undefined && gateToolCall(plan.toolId, { path: plan.args.path }, permissions).decision === "deny")
         return Object.freeze({ ok: false, text: "Aegis refused: reading is disabled in settings now." });
-      output = await nativeInvoke(plan.command, { ...plan.args });
+      // The question stays here: the native reader only opens the file.
+      output = await nativeInvoke(plan.command, plan.name === "watch_recording" ? { path: plan.args.path } : { ...plan.args });
     }
   } catch (error) {
     return Object.freeze({ ok: false, text: String(error?.message ?? error).slice(0, 400) || "The tool failed." });
   }
   if (!output || typeof output.text !== "string") return Object.freeze({ ok: false, text: "The tool returned an unreadable result." });
+  if (plan.name === "watch_recording" && output.transcript === true) {
+    const watched = await watchRecording(output, plan.args.question);
+    return Object.freeze({ ...watched, text: watched.ok ? toolResultForModel(watched) : watched.text });
+  }
   // A fetched step persists host + path only, whatever the runner said.
   const fetched = plan.name === "web_fetch" ? fetchStepName(plan.args.url) : "";
   return Object.freeze({ ok: true, text: toolResultForModel(output, plan.name, plan.args.url),

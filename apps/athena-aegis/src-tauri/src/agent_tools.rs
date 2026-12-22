@@ -54,7 +54,7 @@ impl ToolSet {
     pub fn is_empty(self) -> bool { !self.read && !self.write && !self.web }
     pub fn names(self) -> Vec<&'static str> {
         let mut names = Vec::new();
-        if self.read { names.extend(["list_folder", "read_file", "search_files"]); }
+        if self.read { names.extend(["list_folder", "read_file", "search_files", "watch_recording"]); }
         if self.write { names.push("write_file"); }
         if self.web { names.extend(["web_fetch", "get_weather"]); }
         names
@@ -86,6 +86,13 @@ pub fn tool_schemas(set: ToolSet) -> Value {
                 "query":{"type":"string","description":"Text to find (case-insensitive)"},
                 "path":{"type":"string","description":"Folder to search inside a shared folder; \".\" for all of it"}},
                 "required":["query"]}}}));
+        tools.push(json!({"type":"function","function":{
+            "name":"watch_recording",
+            "description":"Find what was said in a recorded call, meeting or video from its transcript in a shared folder. Returns the lines that were said, each with its exact time.",
+            "parameters":{"type":"object","properties":{
+                "path":{"type":"string","description":"Transcript file or part of its name; \".\" if the owner did not name one"},
+                "question":{"type":"string","description":"The key words to find, or a time such as 12:40. Leave empty for a summary of the whole recording"}},
+                "required":["path"]}}}));
     }
     if set.write {
         tools.push(json!({"type":"function","function":{
@@ -116,7 +123,7 @@ pub fn tool_schemas(set: ToolSet) -> Value {
 
 /// Every model tool name Athena has ever offered (transcript check).
 /// What one turn may actually call is its ToolSet, checked separately.
-pub const TOOL_NAMES: [&str; 6] = ["list_folder", "read_file", "search_files", "write_file", "web_fetch", "get_weather"];
+pub const TOOL_NAMES: [&str; 7] = ["list_folder", "read_file", "search_files", "watch_recording", "write_file", "web_fetch", "get_weather"];
 
 /// Credential-shaped names (lowercase). Any matching path component is
 /// refused. Mirrors the sensitive-path denial in ui/tool-layer.mjs.
@@ -354,6 +361,115 @@ pub fn search_files(roots: &[PathBuf], query: &str, requested: &str) -> Result<T
     withhold_secret_output(ToolOutput { text: body.to_owned(), summary: format!("Searched {shown} for \"{}\" ({} matches)", query.trim(), hits.len()), target: shown })
 }
 
+/// JARVIS-WATCH-CHAT-1: a transcript for ui/recording-moments.mjs,
+/// which picks and screens the lines. `transcript` is false when the
+/// text is a list of recordings to choose from, not a recording.
+#[derive(Serialize, Debug)]
+pub struct RecordingOutput {
+    pub text: String,
+    pub summary: String,
+    pub target: String,
+    pub transcript: bool,
+}
+
+const RECORDING_TYPES: [&str; 4] = ["vtt", "srt", "txt", "json"];
+/// Only caption files are recognised by name; a .txt or .json could be anything.
+const CAPTION_TYPES: [&str; 2] = ["vtt", "srt"];
+const MAX_CHOICES: usize = 12;
+
+fn has_type(path: &Path, types: &[&str]) -> bool {
+    path.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).is_some_and(|e| types.contains(&e.as_str()))
+}
+
+/// Caption files under these folders, newest first, and whether the
+/// walk saw everything.
+fn captions_in(starts: &[(PathBuf, PathBuf)]) -> (Vec<(PathBuf, PathBuf)>, bool) {
+    let mut found = Vec::new();
+    let mut visited = 0usize;
+    let mut stack: Vec<(PathBuf, PathBuf, usize)> = starts.iter().rev().map(|(dir, root)| (dir.clone(), root.clone(), 0)).collect();
+    while let Some((dir, root, depth)) = stack.pop() {
+        let Ok(read) = fs::read_dir(&dir) else { continue };
+        for entry in read.flatten() {
+            visited += 1;
+            if visited > MAX_VISIT { return (newest_first(found), false); }
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if sensitive_component(&name) { continue; }
+            let path = entry.path();
+            let Ok(meta) = fs::symlink_metadata(&path) else { continue };
+            if meta.file_type().is_symlink() { continue; }
+            if meta.is_dir() {
+                if depth < MAX_DEPTH && !name.starts_with('.') && !SKIP_DIRS.contains(&name.as_str()) {
+                    stack.push((path, root.clone(), depth + 1));
+                }
+            } else if has_type(&path, &CAPTION_TYPES) && !found.iter().any(|(_, p, _)| p == &path) {
+                found.push((meta.modified().ok(), path, root.clone()));
+            }
+        }
+    }
+    (newest_first(found), true)
+}
+
+fn newest_first(mut found: Vec<(Option<std::time::SystemTime>, PathBuf, PathBuf)>) -> Vec<(PathBuf, PathBuf)> {
+    found.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    found.into_iter().map(|(_, path, root)| (path, root)).collect()
+}
+
+fn name_words(text: &str) -> Vec<String> {
+    text.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(str::to_owned).collect()
+}
+
+pub fn read_recording(roots: &[PathBuf], requested: &str) -> Result<RecordingOutput, String> {
+    screen_read_path(requested)?;
+    let whole = matches!(requested.trim(), "" | "." | "/");
+    let mut named = Vec::new();
+    let (starts, shown) = match resolve(roots, requested) {
+        Ok(_) if whole => (roots.iter().map(|r| (r.clone(), r.clone())).collect(), "the shared folders".to_string()),
+        Ok((path, root)) if path.is_dir() => { let shown = display(&root, &path); (vec![(path, root)], shown) }
+        Ok((path, root)) => return open_recording(&path, &root),
+        // "the sales call" is how people name a file. Only a plain name
+        // is looked up, and only among files found inside the shares.
+        Err(reason) => {
+            named = name_words(requested.trim());
+            if roots.is_empty() || named.is_empty() || reason.starts_with("Aegis") || requested.contains(['/', '\\']) { return Err(reason); }
+            (roots.iter().map(|r| (r.clone(), r.clone())).collect(), "the shared folders".to_string())
+        }
+    };
+    let (mut found, complete) = captions_in(&starts);
+    if !named.is_empty() {
+        found.retain(|(path, _)| {
+            let words = name_words(&path.file_name().unwrap_or_default().to_string_lossy());
+            named.iter().all(|w| words.contains(w))
+        });
+    }
+    let partly = if complete { "" } else { " Only part of the folder was looked through." };
+    if found.is_empty() {
+        return Err(format!("No {} in {shown}.{partly} A .txt or .json transcript has to be named by its path.",
+            if named.is_empty() { "recording transcript (.vtt or .srt)" } else { "transcript by that name" }));
+    }
+    if found.len() == 1 && complete { return open_recording(&found[0].0, &found[0].1); }
+    let mut text = format!("Recordings in {shown}, newest first. Call watch_recording again with one of these paths, or ask the owner which one.\n");
+    for (path, root) in found.iter().take(MAX_CHOICES) { text.push_str(&display(root, path)); text.push('\n'); }
+    if found.len() > MAX_CHOICES { text.push_str(&format!("…and {} more\n", found.len() - MAX_CHOICES)); }
+    text.push_str(partly.trim_start());
+    recording_output(text, format!("Found {} recording{} in {shown}", found.len(), if found.len() == 1 { "" } else { "s" }), shown, false)
+}
+
+fn open_recording(path: &Path, root: &Path) -> Result<RecordingOutput, String> {
+    if !has_type(path, &RECORDING_TYPES) {
+        return Err("watch_recording reads transcripts (.vtt, .srt, .txt, .json). Athena cannot listen to audio or video files yet.".into());
+    }
+    let size = fs::metadata(path).map_err(|_| "Athena could not read that file.".to_string())?.len();
+    if size > MAX_READ_FILE { return Err(format!("That transcript is {size} bytes; Athena reads transcripts up to 1 MB.")); }
+    let text = read_text(path, MAX_READ_FILE).ok_or("That file is not a readable text file.")?;
+    let shown = display(root, path);
+    recording_output(text, format!("Opened {shown}"), shown, true)
+}
+
+fn recording_output(text: String, summary: String, target: String, transcript: bool) -> Result<RecordingOutput, String> {
+    let out = withhold_secret_output(ToolOutput { text, summary, target })?;
+    Ok(RecordingOutput { text: out.text, summary: out.summary, target: out.target, transcript })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -395,6 +511,47 @@ mod tests {
             assert!(out.text.contains("L1 | Launch on Friday"), "{path}");
             assert_eq!(out.target, "Projects/notes/plan.md");
         }
+    }
+
+    #[test]
+    fn a_recording_opens_by_path_by_name_or_alone_in_its_folder() {
+        let (_d, roots) = tree();
+        assert!(read_recording(&roots, ".").unwrap_err().starts_with("No recording transcript"));
+        assert!(read_recording(&roots, "blob.bin").unwrap_err().contains("cannot listen"));
+        fs::create_dir_all(roots[0].join("calls")).unwrap();
+        let cue = "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n";
+        fs::write(roots[0].join("calls/sales-call.vtt"), cue).unwrap();
+        for path in [".", "calls", "calls/sales-call.vtt", "sales call", "Sales-Call.vtt"] {
+            let out = read_recording(&roots, path).unwrap();
+            assert!(out.transcript && out.text == cue, "{path}");
+            assert_eq!(out.target, "Projects/calls/sales-call.vtt", "{path}");
+        }
+        fs::write(roots[0].join("calls/standup.srt"), "1\n00:00:01,000 --> 00:00:02,000\nHi\n").unwrap();
+        let several = read_recording(&roots, ".").unwrap();
+        assert!(!several.transcript && several.text.contains("Projects/calls/standup.srt") && several.text.contains("sales-call.vtt"));
+        assert!(!several.text.contains("Hello"));
+        assert!(read_recording(&roots, "standup").unwrap().transcript);
+        assert!(read_recording(&roots, "board meeting").unwrap_err().starts_with("No transcript by that name"));
+    }
+
+    #[test]
+    fn a_recording_stays_inside_the_shares_and_its_secrets_stay_put() {
+        let (d, roots) = tree();
+        fs::write(d.path().join("outside.vtt"), "WEBVTT\n").unwrap();
+        fs::write(roots[0].join(".ssh/call.vtt"), "WEBVTT\n").unwrap();
+        for path in ["../outside.vtt", "outside", "call", ".ssh/call.vtt", d.path().join("outside.vtt").to_str().unwrap()] {
+            assert!(read_recording(&roots, path).is_err(), "{path}");
+        }
+        assert!(read_recording(&[], ".").unwrap_err().contains("No folder is shared"));
+        #[cfg(unix)] {
+            std::os::unix::fs::symlink(d.path().join("outside.vtt"), roots[0].join("link.vtt")).unwrap();
+            assert!(read_recording(&roots, ".").is_err());
+            assert!(read_recording(&roots, "link").is_err());
+        }
+        fs::write(roots[0].join("keys.vtt"), format!("WEBVTT\n\n00:01.000 --> 00:02.000\nit is sk-{}\n", "proj-9f8e7d6c5b4a392817a6b5c4d3e2f1")).unwrap();
+        assert!(read_recording(&roots, "keys.vtt").unwrap_err().starts_with("Aegis withheld"));
+        fs::write(roots[0].join("long.vtt"), vec![b'a'; MAX_READ_FILE as usize + 1]).unwrap();
+        assert!(read_recording(&roots, "long.vtt").unwrap_err().contains("1 MB"));
     }
 
     #[test]
@@ -528,12 +685,12 @@ mod tests {
         let names = |set: ToolSet| -> Vec<String> { tool_schemas(set).as_array().unwrap().iter()
             .map(|t| t["function"]["name"].as_str().unwrap().to_owned()).collect() };
         assert!(names(ToolSet::default()).is_empty());
-        assert_eq!(names(ToolSet { read: true, ..Default::default() }), ["list_folder", "read_file", "search_files"]);
+        assert_eq!(names(ToolSet { read: true, ..Default::default() }), ["list_folder", "read_file", "search_files", "watch_recording"]);
         assert_eq!(names(ToolSet { write: true, ..Default::default() }), ["write_file"]);
         // Weather needs no shared folder: that gate was the whole bug.
         assert_eq!(names(ToolSet { web: true, ..Default::default() }), ["get_weather", "web_fetch"]);
         let all = ToolSet { read: true, write: true, web: true };
-        assert_eq!(all.count(), 6);
+        assert_eq!(all.count(), 7);
         assert!(names(all).iter().all(|n| TOOL_NAMES.contains(&n.as_str())));
         assert!(!names(all).iter().any(|n| n.contains("shell")));
         assert!(all.contains("get_weather") && !ToolSet { read: true, ..Default::default() }.contains("get_weather"));

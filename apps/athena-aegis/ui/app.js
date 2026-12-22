@@ -34,6 +34,7 @@ import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, crea
 import { renderMarkdown } from "./markdown.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { AGENT_TOOL_NAMES, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, runAgentTool } from "./agent-tools.mjs";
+import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
 
@@ -462,6 +463,11 @@ function renderMessages(){
     right.append(heading);
     if(m.steps?.length) right.append(renderSteps(m.steps,true));
     right.append(text);
+    // JARVIS-WATCH-CHAT-1: the lines she read, on the recording's timeline.
+    if(m.recordings?.length){
+      const cards=m.recordings.map(recording=>({recording,...recordingCard(document,recording,m.content,m.recordings)}));
+      linkTimes(document,text,cards);right.append(...cards.map(c=>c.card));
+    }
     if(m.role!=="user") right.append(messageActions(thread,m));
     else{
       if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
@@ -1989,7 +1995,7 @@ async function sendMessage(options={}){
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     const agentOn=intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools);
-    const exchanges=[],steps=[];
+    const exchanges=[],steps=[],recordings=[];
     let answer;
     for(let step=0;;step++){
       if(state.agentCancelled)throw new Error("Generation cancelled");
@@ -2025,6 +2031,7 @@ async function sendMessage(options={}){
           state.activeTool="";
           if(id!==state.requestSeq)return;
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;
+          if(outcome.recording)recordings.push(outcome.recording);
         }
       }
       renderMessages();scrollToLatest();
@@ -2032,7 +2039,7 @@ async function sendMessage(options={}){
       exchanges.push({call:answer.tool_call,text:outcome.text,state:entry.state});
     }
     const stats=replyStats(answer.stats);
-    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(stats?{stats}:{})};
+    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(stats?{stats}:{})};
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     state.aegisBlock=0;

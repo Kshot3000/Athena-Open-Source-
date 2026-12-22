@@ -10,6 +10,7 @@ test("each native action needs one current review, never a shell or a second cli
     ["list_folder",{path:"."},"tool_list_folder"],
     ["read_file",{path:"notes.md"},"tool_read_file"],
     ["search_files",{path:".",query:"budget"},"tool_search_files"],
+    ["watch_recording",{path:"calls"},"tool_read_recording"],
     ["write_file",{path:"report.txt",content:"Full write text"},"tool_file_write"],
     ["web_fetch",{url:"https://example.org/"},"tool_web_fetch"],
     ["get_weather",{place:"Chicago",latitude:"41.8",longitude:"-87.6"},"tool_get_weather"]

@@ -1394,7 +1394,8 @@ fn agent_prompt(base: &str, shared: &[PathBuf], write_shared: &[PathBuf], set: a
     if set.read {
         prompt += &format!(" The owner has shared these folders with you, read-only: {}. \
              Use list_folder, read_file and search_files when the answer depends on their contents, \
-             and name the files you used.", names(shared));
+             and name the files you used. \
+             For a question about a call, meeting or video, use watch_recording and give the [HH:MM:SS] time of each line you use.", names(shared));
     }
     if set.write {
         prompt += &format!(" The owner has shared these folders for writing: {}. \
@@ -1697,8 +1698,8 @@ fn unshare_folders(state: State<'_, AppState>) -> Result<Vec<SharedFolder>, Stri
     Ok(Vec::new())
 }
 
-async fn run_tool<F>(state: &AppState, work: F) -> Result<agent_tools::ToolOutput, String>
-where F: FnOnce(&[PathBuf]) -> Result<agent_tools::ToolOutput, String> + Send + 'static {
+async fn run_tool<F, T>(state: &AppState, work: F) -> Result<T, String>
+where T: Send + 'static, F: FnOnce(&[PathBuf]) -> Result<T, String> + Send + 'static {
     let roots = state.shared.lock().map_err(|_| "Folder lock unavailable")?.clone();
     tauri::async_runtime::spawn_blocking(move || work(&roots))
         .await.map_err(|_| "The tool was interrupted".to_string())?
@@ -1726,6 +1727,12 @@ async fn tool_search_files(query: String, path: Option<String>, state: State<'_,
     }
     agent_tools::screen_read_path(&path)?;
     run_tool(&state, move |roots| agent_tools::search_files(roots, &query, &path)).await
+}
+
+#[tauri::command]
+async fn tool_read_recording(path: String, state: State<'_, AppState>) -> Result<agent_tools::RecordingOutput, String> {
+    agent_tools::screen_read_path(&path)?;
+    run_tool(&state, move |roots| agent_tools::read_recording(roots, &path)).await
 }
 
 // HARNESS-GAP-TOOLS-6/11: the ui/tool-run.mjs contract, re-validated
@@ -1988,7 +1995,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             qwen_status, start_qwen, qwen_chat, qwen_chat_stream, qwen_recap, cancel_generation,
-            shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_search_files,
+            shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_search_files, tool_read_recording,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, tool_get_weather, tool_shell, stop_qwen, local_diagnostics,
             pc_model_list, pc_select_model, pc_choose_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak,
