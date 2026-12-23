@@ -76,12 +76,13 @@ export function readRecipe(text, ask = "", instead = null) {
     if (part === "how" && COOKING.test(words)) step(on, words, name);
   }
   if (!needs.length && loose.length > 1 && loose.filter(each => isGrocery(noAmount(each))).length * 2 >= loose.length) needs.push(...loose);
+  const people = foreign ? Number(/(\d{1,2}) (?:person(?:en|as|nes|e)|portion(?:en|s)|porciones|raciones|porzioni|pessoas|porções)(?![\p{L}])/iu.exec(text)?.[1]) || null : servingsOf(text, ask);
   const written = (groups.how.length > 1 ? groups.how : needs.length ? groups.other.length ? groups.other : groups.how : []).filter(each => each.text || each.name);
   const seen = new Set(), things = (instead?.needs ?? needs).filter(each => !seen.has(each.toLowerCase()) && seen.add(each.toLowerCase())).slice(0, LIMIT.needs);
   if (written.length < 2 || things.length < 2 || !foreign && (written.filter(each => COOKING.test(`${each.name} ${each.text}`)).length * 2 < written.length || things.filter(each => isGrocery(noAmount(each))).length * 3 < things.length)) return null;
   const used = new Set(), steps = written.flatMap(each => pieces(closed(each.text || each.name)).map((words, at) => ({ name: each.text && !same(each.name, words) && !at ? each.name : "", text: words }))).slice(0, LIMIT.steps)
-    .map(each => ({ ...each, uses: usedIn(each.text, things, used), times: timesIn(each.text) }));
-  return { title: title && title.length <= LIMIT.title ? title : dishOf(ask) || "Your recipe", serves: instead ? instead.serves : servingsOf(text, ask), needs: things, steps, ...(instead ? { from: servingsOf(text, ask) } : {}) };
+    .map(each => ({ ...each, uses: usedIn(each.text, things, used, foreign), times: timesIn(each.text) }));
+  return { title: title && title.length <= LIMIT.title ? title : dishOf(ask) || "Your recipe", serves: instead ? instead.serves : people, needs: things, steps, ...(instead ? { from: people } : {}) };
 }
 // "Preheat oven: Preheat the oven to 375°F" says it twice.
 const same = (name, words) => { const said = stems(words); return !name || stems(name).every(word => said.slice(0, 9).includes(word)); };
@@ -112,9 +113,11 @@ export function fitsDish(title, dish) { const has = stems(title), wants = stems(
 const KIND = new Set(stems("large medium small fresh dried ground unsalted salted all-purpose allpurpose purpose boneless skinless skin-on kosher extra virgin extra-virgin grated minced chopped sliced diced shredded whole can cans canned low sodium reduced-sodium cold warm hot room temperature softened melted ripe raw frozen plain clove cloves pinch dash bunch stick sprig sprigs heavy light finely roughly thinly more plus taste optional about pound cup"));
 const HAS_AMOUNT = /[\d¼-¾⅐-⅞]|^(?:a|an|one|two|three|four|half) /i;
 const wordsOf = need => { const all = stems(noAmount(need.replace(/\s*\([^)]*\)/g, ""))); const own = all.filter(word => !KIND.has(word)); return own.length ? own : all; };
+// "1 Tasse Milch, lauwarm", "10 g de beurre": what it is comes last.
+const lastOf = need => stems(need.replace(/\([^)]*\)|,.*$/g, "")).slice(-1);
 /** The ingredients with an amount that a step is the first to use. `used` keeps what earlier steps took. */
-function usedIn(text, needs, used) {
-  const said = stems(text), taken = new Set(), hits = new Set(), list = needs.map((need, at) => ({ need, at, words: wordsOf(need) })).filter(each => each.words.length).sort((a, b) => b.words.length - a.words.length);
+function usedIn(text, needs, used, foreign = false) {
+  const said = stems(text), taken = new Set(), hits = new Set(), list = needs.map((need, at) => ({ need, at, words: foreign ? lastOf(need) : wordsOf(need) })).filter(each => each.words.length).sort((a, b) => b.words.length - a.words.length);
   for (const { at, words } of list) for (let from = 0; from + words.length <= said.length; from++) if (words.every((word, i) => said[from + i] === word && !taken.has(from + i))) { words.forEach((_, i) => taken.add(from + i)); hits.add(at); }
   // "The chicken" is the chicken thighs, as long as no other thing could be meant.
   for (const { at, words } of list) if (!hits.has(at)) for (const word of new Set([words.at(-1), words[0]])) {

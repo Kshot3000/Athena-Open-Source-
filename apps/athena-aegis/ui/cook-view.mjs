@@ -114,7 +114,8 @@ export function createCookView(root, host) {
     root.dataset.page = !recipe ? "none" : !at ? "ready" : at > last() ? "end" : "step";
     ui.title.textContent = recipe ? recipe.title : "Cook with me"; ui.title.translate = !recipe; ui.form.hidden = ui.go.hidden = !recipe; ui.none.hidden = !!recipe;
     ui.voice.setAttribute("aria-pressed", String(aloud)); ui.voice.hidden = !host.voice() || !recipe; sync();
-    if (!recipe) { drawTimers(); return drawNone(); }
+    for (const part of [ui.where, ui.step]) part.hidden = !recipe;
+    if (!recipe) { for (const part of [ui.uses, ui.needs, ui.times, ui.changed]) part.hidden = true; ui.times.replaceChildren(); drawTimers(); return drawNone(); }
     const each = step();
     ui.changed.hidden = !!at || !recipe.from || recipe.from === recipe.serves; ui.changed.textContent = ui.changed.hidden ? "" : `The steps were written for ${recipe.from}. Where one names an amount, go by this list.`;
     ui.where.textContent = each ? `Step ${at} of ${last()}` : at ? "" : recipe.serves ? recipe.serves === 1 ? "For 1 person" : `For ${recipe.serves} people` : "";

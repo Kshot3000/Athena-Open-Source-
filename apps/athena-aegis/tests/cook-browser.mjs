@@ -76,7 +76,7 @@ for (const [name, options] of SIZES) {
   // A timer is a real reminder, and rings here with every sound switched off.
   await page.getByRole("button", { name: "Start timer, 10 min" }).click(); await page.waitForSelector("#cook .cook-timer"); assert.match(await reminders(), /batter timer|resting timer/); assert.equal(await page.locator("#cook .cook-start:visible").count(), 0);
   await page.click(ui("next")); await step(4); await page.click(ui("next")); await step(5); await page.getByRole("button", { name: "Start timer, 2 min" }).click(); await page.waitForFunction(() => document.querySelectorAll("#cook .cook-timer").length === 2); await page.waitForTimeout(500); await shot(`${name}-3-timers`);
-  await page.evaluate(() => { globalThis.skip += 125_000; }); await page.waitForSelector("#cook .cook-timer[data-rang]"); await page.waitForFunction(() => globalThis.bells > 0); await spoken(/^The .+ timer is done\.$/); await shot(`${name}-4-rings`);
+  await page.evaluate(() => { globalThis.skip += 125_000; }); await page.waitForSelector("#cook .cook-timer[data-rang]"); await page.waitForFunction(() => globalThis.bells > 0); await spoken(/^The .+ timer is done\.$/); await shot(`${name}-4-rings`); assert.deepEqual(await tooWide(page, "#cook, #cook *"), []); assert.ok(await page.evaluate(() => [...document.querySelectorAll("#cook .cook-timer")].every(node => node.getBoundingClientRect().right <= innerWidth)), "a ringing timer fits");
   await page.locator("#cook .cook-timer[data-rang] .cook-more").click(); await page.waitForFunction(() => !document.querySelector("#cook .cook-timer[data-rang]") && document.querySelectorAll("#cook .cook-timer").length === 2);
   for (let left = 2; left; left--) { await page.locator("#cook .cook-acts button:last-child").first().click(); await page.waitForFunction(n => document.querySelectorAll("#cook .cook-timer").length === n, left - 1); } assert.doesNotMatch(await reminders(), /timer/);
 
@@ -103,6 +103,7 @@ for (const [name, options] of SIZES) {
   await page.click(ui("next")); await page.click(ui("next")); await page.waitForSelector("#cook[data-page=end]"); await page.waitForTimeout(400); await shot(`${name}-7-end`); await page.click(ui("next")); assert.equal(await page.locator("#cook[open]").count(), 0);
   // Done with that one, so the kitchen asks what comes next and knows the recipes of the chats.
   await openAbility(page, "nav-cook"); await page.waitForSelector("#cook[data-page=none]"); await page.locator("#cook .cook-before", { hasText: "Fluffy pancakes" }).waitFor(); await page.waitForTimeout(400); await shot(`${name}-8-what`);
+  assert.equal((await page.locator("#cook .cook-stage").innerText()).split("\n")[0].toLowerCase(), "what are we cooking?", "nothing is left of the last recipe");
   await page.locator("#cook .cook-before").first().click(); await page.waitForSelector("#cook[data-page=ready]"); await page.click(ui("back")); await page.waitForSelector("#cook[data-page=none]"); await page.click(ui("close"));
 
   // Asked for by name: she writes it, then the kitchen opens with it.

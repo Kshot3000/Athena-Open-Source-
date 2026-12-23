@@ -110,8 +110,8 @@ test("the recipe that is meant is the newest one that fits, with the amounts of 
 });
 
 test("in the other languages of her menus: the headings, the minutes and the words that matter most", () => {
-  const german = readRecipe("## Pfannkuchen\n\n**Zutaten:**\n- 250 g Mehl\n- 3 Eier\n- 500 ml Milch\n\n**Zubereitung:**\n1. Mehl, Eier und Milch glatt rühren.\n2. Den Teig 20 Minuten ruhen lassen.\n3. Jede Seite 2 bis 3 Minuten backen.", "Rezept für Pfannkuchen");
-  assert.equal(german.title, "Pfannkuchen"); assert.equal(german.steps.length, 3); assert.deepEqual(german.steps[0].uses, german.needs); assert.equal(german.steps[1].times[0].ms, 1_200_000); assert.equal(german.steps[2].times[0].ms, 120_000);
+  const german = readRecipe("## Pfannkuchen\nFür 4 Personen.\n\n**Zutaten:**\n- 1 Tasse Mehl (Type 405)\n- 3 Eier\n- 500 ml Milch, lauwarm\n\n**Zubereitung:**\n1. Mehl, Eier und Milch glatt rühren.\n2. Den Teig 20 Minuten ruhen lassen.\n3. Jede Seite 2 bis 3 Minuten backen.", "Rezept für Pfannkuchen");
+  assert.equal(german.title, "Pfannkuchen"); assert.equal(german.serves, 4); assert.equal(german.steps.length, 3); assert.deepEqual(german.steps[0].uses, german.needs); assert.equal(german.steps[1].times[0].ms, 1_200_000); assert.equal(german.steps[2].times[0].ms, 120_000);
   assert.ok(readRecipe("**Ingrédients**\n- 4 œufs\n- 10 g de beurre\n\n**Préparation**\n1. Battre les œufs.\n2. Cuire 5 minutes."));
   for (const [said, what] of [["Weiter.", "next"], ["Siguiente", "next"], ["étape suivante", "next"], ["Zurück", "back"], ["Nochmal", "again"], ["Avvia il timer", "timer"]]) assert.equal(cookWords(said)?.do, what, said);
   assert.ok(asksForRecipe("Rezept für Pfannkuchen")); assert.deepEqual(parseCookRequest("Koche das mit mir"), { do: "cook" }); assert.deepEqual(parseCookRequest("Cocina una tortilla conmigo"), { do: "cook", dish: "una tortilla" });

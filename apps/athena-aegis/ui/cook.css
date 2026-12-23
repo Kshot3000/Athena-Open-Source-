@@ -96,6 +96,7 @@ dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:va
  dialog.pulse.cook button.cook-star {width:calc(28*var(--a-px))}
  dialog.pulse.cook button:is(.cook-back,.cook-next) {justify-self:stretch;padding-inline:calc(12*var(--a-px))}
  dialog.pulse.cook button.cook-next {grid-column:2}
+ .cook-timer {gap:calc(10*var(--a-px))} .cook-timer[data-rang] {flex-wrap:wrap;justify-content:center;border-radius:var(--a-round-l);padding:calc(10*var(--a-px)) calc(14*var(--a-px))}
  /* Its name on the first line, what can be asked on the second. */
  dialog.pulse.cook .pulse-bar {gap:calc(8*var(--a-px))}
  dialog.pulse.cook .pulse-bar h2 {flex:1 1 calc(100% - var(--a-tap) - 12*var(--a-px));white-space:normal}
