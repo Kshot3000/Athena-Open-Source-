@@ -284,7 +284,10 @@ letter. Now a word is looked up, in this order:
    dictionaries above reads the whole word.
 
 Letter by letter remains for abbreviations (FBI, AI, HTML) and for words
-without a vowel. Also said as words now: 1st, 5 km, 20°C, the 1990s, "Dr."
+without a vowel. Capitals that can be read as a word are read as one (NASA,
+NATO), so an abbreviation that is spelled although it looks like a word is on
+the list `SPELLED` in `src/speech_lexicon.rs`: ASPCA, USDA, UCLA, ACLU, USAF
+and UPS were added after "ASPCA" was heard as a word on a PC. Also said as words now: 1st, 5 km, 20°C, the 1990s, "Dr."
 and "St.", names with accents, and the dot in a web address.
 
 Measured on words held back from learning: 414 of 800 names and 266 of 400
@@ -331,7 +334,15 @@ To hear a sentence: `ATHENA_SAY="..." ATHENA_VOICE_DIR=... ATHENA_HEARING_DIR=..
 cargo test --lib --features neural-voice writes_down -- --nocapture` lets her
 real voice say each line and her real hearing write it down. With only
 `ATHENA_VOICE_DIR`, the test `real_dictionaries` prints the words and the
-sounds. Not yet heard on a real PC by a person.
+sounds. Not yet heard on a real PC by a person. With `ATHENA_SAY_OUT` set to a
+folder, each line's sound is kept there as `1.wav`, `2.wav` and so on.
+
+A phone number is not proved by her hearing. "1-800-222-1222" was written
+down once with its last digit missing; her voice had said it: the sound is
+4.45 s, 4.25 s with one "two" fewer and 4.02 s with two fewer, so each digit
+takes its fifth of a second to the end. The hearing model drops and adds
+digits in a row of the same one. For numbers, the printed words and the
+length of the sound are the proof.
 
 ## How fast she speaks (PACE-1)
 
@@ -383,6 +394,50 @@ A short form caught half written ("U.S" before its second full stop) is no
 end of a sentence any more. Taken for one, "…Research, U." was read early, the
 finished answer did not begin that way, and she read all of it a second time.
 
+## No long silence after a short beginning (FIRST-GAP-1, 2026-12-23)
+
+"No." and then nothing for 2.8 seconds: that was measured on a PC, and 1.3
+seconds after "This is very likely a scam." Her first passage is said as soon
+as it is made. The next one was the whole following sentence, and a long
+sentence takes longer to make than a short beginning takes to say.
+
+The plan now keeps count of how much speech is planned ahead of her, by two
+estimates in `ui/speech-stream.mjs`: a letter takes 0.065 s to say, and a
+passage takes 0.35 s and 0.02 s a letter to make. `roomFor` gives the length
+the next passage may have so that it is ready when she gets to it: 60 letters
+after a short beginning, more with every passage she has in hand, and never
+more than the 180 of before. A sentence that is longer is given in two parts
+at a breath (the rules of the section above, looked for a little further on
+when the nearest breath is too early); one without a breath is said whole.
+After "No." the passages of a real answer are 3, 39, 46 and 102 letters, and
+the estimated pause is 0.4 s instead of 2.8 s.
+
+The same count is used for an answer that is read when it is already whole
+(Listen, Replay): `paced` cuts it the same way, so the first words come as
+soon and the rest follows without a gap.
+
+`tests/voice-turns-browser.mjs` has the case, with a voice that takes as long
+as a real one: after "No." she goes on within 0.6 s, where the code before
+took 1.7 s. Every word is still said once and in order: 3,096 runs over 43
+real answers, fed a few letters at a time, gave no passage twice, none
+missing and none over 180 letters.
+
+## A view she opens while she answers (SHOW-VIEW-2, 2026-12-23)
+
+"How cold is Mars": she opens the Solar system at Mars and writes her answer
+about the cold there. What was heard on a PC was the view's own description,
+"This is Mars, 147 million km from Earth…", and her answer to the question
+was never said.
+
+A view that her model opens while she answers no longer says its
+description (`openViewForHer` in `ui/app.js`): what the view wants to say is
+held until it is open, and when it is only the description that was handed
+to her model, the view stays quiet and she reads her own answer. A tour says
+more than that and is spoken by the view as before, and so is a view opened
+by a shortcut that needs no answer from her ("show me Jupiter"). For the
+answer to be right, her model is also given the facts the view lists beside
+the planet (`opened` in `ui/view-tool.mjs`). Proof: `tests/view-voice-browser.mjs`.
+
 ## What stops her, and what she reads on through (VOICE-TURNS-1, 2026-12-23)
 
 One voice at a time, and quiet within a quarter of a second of being stopped.
@@ -399,6 +454,10 @@ that starts, ends or is cut is written down with its time and its words.
 | changes a question without sending it yet | goes on until it is sent |
 | types a question while she is still writing | finishes writing, then stops for the new answer |
 
+The line that follows names the Replay button only where there is one: under
+an answer in a chat. Stopped on the home screen, or while a view speaks, it
+says "She stopped speaking." and no more.
+
 A passage that was still being made when she was stopped is never heard: its
 sound is thrown away when it arrives. New chat while she is still writing an
 answer is refused with a line that says to press Stop first.
@@ -411,6 +470,10 @@ Small car: four. Van: seven." The names are not read out as a row of their own.
 With two columns a row is "name: value" and the two headings are said once. An
 empty cell is "blank", so nothing shifts. A column without a name gives the
 bare value. The rule is the `table` case of `spokenBlock` in `ui/voice.mjs`.
+
+The sentence that leads into a table ends in a full stop when it is read
+(TABLE-ALOUD-2). Written with a colon, "…in a three-column table:", it ran
+into the first row and was heard as "in a three-column table: Size."
 
 While a table is still being written its last line is left out of what she
 reads early (`feed` in `ui/speech-stream.mjs`): the row being written has empty

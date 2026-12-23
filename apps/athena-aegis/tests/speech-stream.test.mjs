@@ -64,12 +64,44 @@ test("short sentences coalesce: small first chunk, fuller chunks after, text exa
   assert.equal(speechChunkPlan({ text, ...PASSED, persona: "aegis" }).chunks.length, 0);
 });
 
+// FIRST-GAP-1
+test("after a short beginning the next passage is short enough to be ready in time", () => {
+  const chunks = text => speechChunkPlan({ text, ...PASSED }).chunks.map(c => c.text);
+  // "No." is said in under half a second: what follows is the first part of the next sentence, not 180 letters.
+  assert.deepEqual(chunks("No. Bleach and ammonia must never be mixed, because together they give off chloramine gas, which burns the eyes and the lungs and can kill in a closed room. Open the windows and leave the room."),
+    ["No.", "Bleach and ammonia must never be mixed,", "because together they give off chloramine gas,", "which burns the eyes and the lungs and can kill in a closed room. Open the windows and leave the room."]);
+  assert.deepEqual(chunks("This is very likely a scam. The message wants you to act fast, asks for payment in gift cards, and comes from an address that does not belong to the company it names, which are the three most common signs of fraud."),
+    ["This is very likely a scam.", "The message wants you to act fast, asks for payment in gift cards,", "and comes from an address that does not belong to the company it names, which are the three most common signs of fraud."]);
+  // A sentence with no place for a breath is said whole: it is never cut inside a thought.
+  assert.deepEqual(chunks("Yes. Rice can be reheated once if it was cooled within an hour and kept in the fridge."),
+    ["Yes.", "Rice can be reheated once if it was cooled within an hour and kept in the fridge."]);
+  // A whole answer with a long first sentence begins with its first part, as a streamed one does.
+  assert.deepEqual(chunks("If your dog ate chocolate, call your vet or a pet poison line right away, because the amount that harms a dog depends on its weight and on how dark the chocolate was. Do not wait for signs."),
+    ["If your dog ate chocolate, call your vet or a pet poison line right away,", "because the amount that harms a dog depends on its weight and on how dark the chocolate was. Do not wait for signs."]);
+  // An ordinary beginning is as it was: a first passage of up to 80 letters, then full ones.
+  assert.deepEqual(chunks("The sky is blue. Sunlight is scattered by the air. Blue light is scattered most. So we see blue from every side. At sunset the light travels through more air, and the blue is scattered away, which leaves red and orange.").map(c => c.length), [80, 138]);
+});
+test("every word is said once and in order, whatever the pace", () => {
+  const texts = [
+    "No. Never. It is not safe, and it is not legal, which is why no shop will sell it to you; ask a pharmacist instead. Yes, really.",
+    "Sure! Here is the plan: first we pack, then we drive to the lake, and when we arrive we put up the tent before it gets dark, because the path is hard to find at night. After that we cook. Then we sleep. In the morning we swim, if the water is warm enough, and we come home on Sunday (or on Monday, if it rains).",
+    "OK. " + "This sentence has no comma and no other place for a breath and it goes on and on for a very long time without ever stopping to rest until it is far beyond what one passage can hold so it must be cut somewhere. ".repeat(2),
+    "Hi. A B C D. 1, 2, 3 and 4 are numbers; 5 is one too: so is 6. The U.S. and the U.K. are countries, etc. (and so on). Done!",
+  ];
+  for (const text of texts) {
+    const plan = speechChunkPlan({ text, ...PASSED });
+    assert.equal(plan.chunks.map(c => c.text).join(" "), speechText(text).text);
+    for (const chunk of plan.chunks) assert.ok(chunk.text.length <= MAX_CHUNK_CHARS && chunk.text.trim() === chunk.text && chunk.text, chunk.text);
+    assert.deepEqual(plan.chunks.map(c => [c.index, c.final]), plan.chunks.map((_, i) => [i, i === plan.chunks.length - 1]));
+  }
+});
+
 test("a dot inside a name or after a short form is no sentence break", () => {
   const chunks = text => speechChunkPlan({ text, ...PASSED }).chunks.map(c => c.text).join(" | ");
   assert.equal(chunks("Without a TV channel: TimesSquareNYC.org streams the whole evening for free. Then sleep."),
     "Without a TV channel: TimesSquareNYC.org streams the whole evening for free. | Then sleep.");
   assert.equal(chunks("Read consumerfinance.gov and open report.pdf, then tell me what both of them say about it. Thanks."),
-    "Read consumerfinance.gov and open report.pdf, then tell me what both of them say about it. | Thanks.");
+    "Read consumerfinance.gov and open report.pdf, | then tell me what both of them say about it. Thanks.");
   assert.equal(chunks("Add 1 tsp. salt and 2 tbsp. sugar to the bowl and stir until it is all smooth and shiny. Done."),
     "Add 1 tsp. salt and 2 tbsp. sugar to the bowl and stir until it is all smooth and shiny. | Done.");
   assert.equal(chunks("Santa comes on Dec. 24 and then the tree stays until some day in Jan. when you take it down. Fine."),
@@ -175,6 +207,11 @@ test("barge-in stops now, marks the partial interrupted, discards the queue", ()
   assert.equal(plan.resume, "never-silent");
   assert.throws(() => speechBargeIn({ spokenChunks: 5, totalChunks: 4 }), TypeError);
   assert.throws(() => speechBargeIn({ spokenChunks: -1 }), TypeError);
+  // The line names Replay only where that button is: under an answer in the chat on the screen.
+  assert.equal(plan.reason, "She stopped speaking. Press Replay to hear it from the start.");
+  assert.equal(speechBargeIn({ spokenChunks: 1, totalChunks: 4, canReplay: false }).reason, "She stopped speaking.");
+  const appJs = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
+  assert.match(appJs, /canReplay:event==="barge_in"&&\$\("olympus"\)\.dataset\.view==="chat"&&!!current\(\)\?\.messages\.includes\(m\)/);
 });
 
 test("presence never claims speaking once playback has stopped", () => {
