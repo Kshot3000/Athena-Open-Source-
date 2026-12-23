@@ -274,6 +274,10 @@ async function coreStates(label, options, phone, orb = false) {
   assert.equal(await page.evaluate(() => { const box = document.querySelector("#oly-panel"); return box.scrollHeight - box.clientHeight; }), 0);
   await page.click("#oly-panel-close");
   await shot("thinking");
+  if (orb) {
+    assert.equal(await page.getAttribute("html", "data-motion"), "resting");
+    assert.equal(await page.getAttribute("#olympus", "data-live"), "true", "the orb keeps moving while she thinks");
+  }
   await page.evaluate(() => rig.release("reply"));
   await reaches("aegis");
   assert.match(await page.textContent("#oly-aegis"), /Waiting for your approval/);
