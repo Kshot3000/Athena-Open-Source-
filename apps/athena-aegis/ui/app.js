@@ -1589,7 +1589,7 @@ function renderVoiceIn(){
   renderPlaybackControl();
   button.dataset.voiceInState=state.voiceIn;
   button.setAttribute("aria-pressed",String(state.voiceIn!=="off"));
-  button.textContent=talking()?"Stop listening":"Talk";
+  button.textContent=talking()?"End talk":"Talk";
   el.form.dataset.voiceIn=state.voiceIn;
   el.form.dataset.goddessPresence=voiceInPresenceActivity(state.voiceIn);
   syncPresence();
