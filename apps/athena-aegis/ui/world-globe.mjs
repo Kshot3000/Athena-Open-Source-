@@ -108,8 +108,11 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   earth("day", 3, { brightness: 1.08, saturation: 1.15, gamma: 1.05 });
   // Cesium shows the night side at three tenths of its light; this gives it back.
   earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 2, gamma: 1.1 });
-  const sky = new C.EllipsoidSurfaceAppearance({ aboveGround: true, flat: true, translucent: true,
-    material: new C.Material({ translucent: true, fabric: { type: "AthenaSky", uniforms: { sky: `${EARTH}sky.webp`, near: 1 }, source: SKY } }) });
+  // Drawn with the solid things, straight after the ground: among the
+  // translucent ones every glow would leave a dark hole in the clouds.
+  const sky = new C.EllipsoidSurfaceAppearance({ aboveGround: true, flat: true, translucent: false,
+    renderState: { depthTest: { enabled: true }, blending: C.BlendingState.ALPHA_BLEND, cull: { enabled: true, face: C.CullFace.BACK } },
+    material: new C.Material({ translucent: false, fabric: { type: "AthenaSky", uniforms: { sky: `${EARTH}sky.webp`, near: 1 }, source: SKY } }) });
   // Under the coast lines and the marks, so a cloud never hides an event.
   const clouds = scene.primitives.add(new C.Primitive({ asynchronous: false, allowPicking: false, appearance: sky,
     geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 3000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }) }));
@@ -148,6 +151,15 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   };
   const drop = key => { const old = marks.get(key); if (old) { for (const part of [old].flat()) scene.primitives.remove(part); marks.delete(key); } };
   const draw = () => scene.requestRender();
+  // A mark is flat and the Earth is round: the ground used to cut a bite out of
+  // every glow. They are drawn whole, and only on this side of the horizon.
+  const horizon = new C.EllipsoidalOccluder(C.Ellipsoid.WGS84);
+  let looked = null;
+  scene.preUpdate.addEventListener(() => {
+    if (looked && C.Cartesian3.equalsEpsilon(looked, camera.positionWC, 0, 500)) return;
+    looked = C.Cartesian3.clone(camera.positionWC); horizon.cameraPosition = looked;
+    for (const [id, sign] of signs) if (id !== riding?.id) sign.show = horizon.isPointVisible(sign.position);
+  });
 
   function setEntities(layer, items) {
     drop(layer);
@@ -162,10 +174,10 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       signs.set(e.id, group.add({
         id: e.id, position: at(e.lat, e.lon, plane ? e.alt + 3000 : 4000), image: sprite(layer, kind), imageId: `${layer}:${kind}`,
         scale: plane ? 0.5 : 0.28 + e.weight * 0.75, rotation: plane && e.heading !== null ? -C.Math.toRadians(e.heading) : 0, alignedAxis: plane ? C.Cartesian3.UNIT_Z : C.Cartesian3.ZERO,
-        scaleByDistance: new C.NearFarScalar(1e6, 1.25, 4e7, 0.7),
+        scaleByDistance: new C.NearFarScalar(1e6, 1.25, 2.2e7, 0.55), disableDepthTestDistance: Infinity,
       }));
     }
-    marks.set(layer, group); draw();
+    marks.set(layer, group); looked = null; draw();
   }
 
   function setGps(cells) {
@@ -342,8 +354,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   const V = C.Cartesian3, mix = (a, b, t) => V.lerp(a, b, t, new V()), unit = v => V.normalize(v, new V());
   function ride(id, mode) {
     if (riding) {
-      const sign = signs.get(riding.id); if (sign) sign.show = true;
-      riding = null; scene.screenSpaceCameraController.enableInputs = true;
+      riding = null; looked = null; scene.screenSpaceCameraController.enableInputs = true;
     }
     // From orbit the eye reaches a whole continent, so the pictures cover all
     // of it instead of ending in steps halfway to the horizon.
