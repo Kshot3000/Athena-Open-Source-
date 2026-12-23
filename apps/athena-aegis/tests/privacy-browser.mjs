@@ -1,13 +1,13 @@
 // PRIVACY-1 browser proof: the Privacy page in the real app page.
 // Usage: NODE_PATH=$(npm root -g) node tests/privacy-browser.mjs [output folder]
 // The native list is a stand-in; `cargo test went_online` covers the real one.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openAbility } from "./open-ability.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(process.argv[2] ?? "privacy-captures");

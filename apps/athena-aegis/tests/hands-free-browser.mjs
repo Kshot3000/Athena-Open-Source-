@@ -4,13 +4,13 @@
 // The language model's replies and the microphone are scripted: other Kokoro
 // voices speak into it, and her own voice leaks back in as from a loudspeaker
 // with no echo removal. It says nothing about a real room or device.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openAbility } from "./open-ability.mjs";
 
 const server = process.env.ATHENA_SPEECH_URL;
 if (!server) { console.log("Set ATHENA_SPEECH_URL to a running eval/speech_server.py."); process.exit(1); }

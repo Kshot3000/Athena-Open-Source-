@@ -2,9 +2,9 @@
 // Drives the real page from the Ask bar: a lesson is written, answered,
 // remembered and reviewed the next day. The model's words are scripted here;
 // with ATHENA_LLM set (see view-harness.mjs) they are the real model's.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
-import { openAbility } from "./open-ability.mjs";
 
 const STEPS = [
   ["Gravity pulls on everything", "Everything with mass pulls on everything else. You feel it as weight: the whole Earth is pulling you down.\n\nThe more matter is packed into a place, the harder it pulls. Get closer to it, and the pull grows stronger still.\n\nExample: on the Moon you would weigh about a sixth of what you weigh here, because the Moon has far less matter.",

@@ -136,7 +136,7 @@ async function view(label, options) {
   await app().getByText("15%").click(); assert.equal(await app().locator("#each").textContent(), "$37.09");
   await shot("app");
   // 2. What the app keeps is there when it is opened again.
-  await press("Close the workshop"); await page.locator(".workshop-frame").waitFor({ state: "detached" });
+  await press("Back to chat"); await page.locator(".workshop-frame").waitFor({ state: "detached" });
   await page.evaluate(() => document.querySelector("#nav-workshop").click());
   await app().locator("#each", { hasText: "$37.09" }).waitFor();
   // 3. A change that comes back in no usable form is asked for again, whole.

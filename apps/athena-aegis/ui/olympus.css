@@ -27,7 +27,7 @@
 .olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.42}
 
 /* The tabs. */
-.sidebar{position:fixed;inset:0 auto 0 0;z-index:30;width:var(--a-rail-w);display:flex;flex-direction:column;gap:2px;padding:var(--a-gap-4) var(--a-gap-3) var(--a-gap-3);background:var(--a-rail);border-right:1px solid var(--a-line);box-shadow:none}
+.sidebar{position:fixed;inset:0 auto 0 0;z-index:30;width:var(--a-rail-w);display:flex;flex-direction:column;gap:2px;padding:var(--a-gap-4) var(--a-gap-3) var(--a-gap-3);background:var(--a-rail);border-right:1px solid var(--a-line);box-shadow:none;overflow:hidden auto;scrollbar-width:none}
 .sidebar::before{content:none}
 .sidebar>*{flex:none}
 .oly-rail-head{display:flex;align-items:center;justify-content:space-between;padding:0 var(--a-gap-3) var(--a-gap-4)}
@@ -45,7 +45,7 @@
 .oly-recent-head{display:flex;align-items:center;justify-content:space-between;padding-left:var(--a-gap-3);color:var(--a-ink-3);font-size:var(--a-type-small)}
 .oly-recent-head .oly-round{border:0;background:none;color:inherit;width:40px;height:40px}
 .oly-recent-head .oly-glyph{width:18px;height:18px}
-.sidebar .threads{flex:1;min-height:0;display:block;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent}
+.sidebar .threads{flex:1 0 calc(var(--a-u)*2.4);height:0;display:block;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent}
 .sidebar .thread{display:block;width:100%;min-height:calc(var(--a-u)*2.35);padding:0 var(--a-gap-3);border:0;border-radius:var(--a-round-s);background:none;box-shadow:none;color:var(--a-ink-2);font:400 calc(var(--a-u)*.95)/1.3 var(--a-face);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:none}
 .sidebar .thread>span:first-child{display:none}
 .sidebar .thread:hover{background:#ffffff0d;color:var(--a-ink)}

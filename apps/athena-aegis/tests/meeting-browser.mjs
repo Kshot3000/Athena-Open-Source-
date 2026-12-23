@@ -4,12 +4,12 @@
 // supplies the words, so this proves the page, not the hearing. For the real
 // chain set ATHENA_MIC_WAV to a recording, ATHENA_HEAR to the address of a
 // server that takes 16 kHz PCM and answers with its words, and ATHENA_LLM.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
-import { openAbility } from "./open-ability.mjs";
 
 const SAID = ["Okay, let's start with the launch date.", "Testing is running late, so I think we should move the launch to March 14th.", "Agreed. March 14th it is.", "Priya, can you update the website by Friday?", "Sure, I'll have the website done by Friday.",
   "What about the printing budget? Do we know who pays for it?", "It came to 2,400 dollars last year.", "Nobody knows yet, so let's come back to that.", "The caterer wants forty percent up front, and they need an answer this week.", "I can call the caterer tomorrow morning."];

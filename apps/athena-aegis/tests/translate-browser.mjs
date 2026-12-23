@@ -3,12 +3,12 @@
 // Tones stand in for speech and a script supplies words and translations. For
 // the real chain set ATHENA_MIC_WAV, ATHENA_LANGUAGES (a server for the two
 // speech commands: POST /hear and POST /speak?lang=xx) and ATHENA_LLM.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DESKTOP, PHONE, launch, llm, tooWide } from "./view-harness.mjs";
-import { openAbility } from "./open-ability.mjs";
 
 const TALK = [["en", "Good morning. Do you have a room for two nights?", "Buenos días. ¿Tiene una habitación para dos noches?"], ["es", "Sí, cuesta 85 euros por noche, con desayuno.", "Yes, it is 85 euros a night, with breakfast."], ["en", "Perfect. What time is breakfast?", "Perfecto. ¿A qué hora es el desayuno?"], ["es", "De 7 a 10, en la terraza.", "From 7 to 11, on the terrace."]];
 const wavOf = (seconds, tone) => {

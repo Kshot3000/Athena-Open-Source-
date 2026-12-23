@@ -4,6 +4,7 @@
 // small samples in now-fixtures.mjs, so the captures prove the view and its
 // wiring, not the live sources, Windows or Android. NOW_ANSWERS can name a
 // module whose default export (kind, query, lat, lon) answers instead.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -11,7 +12,6 @@ import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import * as F from "./now-fixtures.mjs";
-import { openAbility } from "./open-ability.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(process.argv[2] ?? "now-captures");

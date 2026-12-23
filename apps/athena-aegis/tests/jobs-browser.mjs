@@ -2,6 +2,7 @@
 // Usage: node tests/jobs-browser.mjs [output folder]
 // The native layer, the web and the model's words are scripted: this proves the
 // screen and the order of things, not a real search engine or the real model.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -96,13 +97,13 @@ async function run(label, options) {
   await page.waitForFunction(() => rig.asked.at(-1).includes("Question: What do good"));
   await shot("working");
   assert.match(await page.textContent(".jobs-parts"), /ClioDone.*UraniaWriting.*ThaliaWaiting to write/s);
-  await press("Close long jobs");
-  assert.deepEqual(await page.locator('.oly-orb[data-type="helper"] .oly-name').allTextContents(), ["Clio", "Urania", "Thalia", "Themis"]);
+  await press("Back to chat");
+  assert.equal(await page.locator('.oly-orb[data-group="day"]').getAttribute("data-working"), "true", "My day lights up while her helpers work");
   assert.match(await page.textContent("#oly-presence"), /team is working/);
   await shot("team");
-  await page.locator('.oly-orb[data-type="helper"]').nth(1).dispatchEvent("click");
+  await openAbility(page, "nav-jobs");
   await page.waitForSelector("#jobs[open]");
-  await press("Close long jobs");
+  await press("Back to chat");
   await page.evaluate(() => { rig.hold = null; });
   await say("Should I ride to work tomorrow?");
   await answered("Tomorrow looks clear");
@@ -113,7 +114,7 @@ async function run(label, options) {
   assert.deepEqual(await page.evaluate(() => rig.web.filter(url => url.includes("duckduckgo")).map(url => new URL(url).searchParams.get("q"))),
     ["e-bike hill range test", "e-bike hill climbing price", "e-bike hills problems owners"], "exactly the approved searches, once each");
   assert.equal(await page.evaluate(() => rig.web.filter(url => !/duckduckgo|cycletest|rideforum|prices/.test(url)).length), 0);
-  assert.equal(await page.locator('.oly-orb[data-type="helper"]').count(), 0, "the team goes home");
+  assert.equal(await page.locator('.oly-orb[data-group="day"]').getAttribute("data-working"), "false", "the team goes home");
   await shot("told");
   await page.getByRole("button", { name: "Open the report" }).last().click();
   await page.waitForSelector("#jobs[open] .jobs-short");
