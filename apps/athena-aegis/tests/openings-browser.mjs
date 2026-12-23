@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { DESKTOP, launch } from "./view-harness.mjs";
 
-const VIEWS = ["chess", "physics", "molecules", "sky", "solar", "body", "graphs", "play"];
+const VIEWS = ["chess", "physics", "molecules", "sky", "solar", "body", "graphs", "play", "pulse"];
 const [, , folder = "/tmp/openings-browser", ...only] = process.argv, list = only.length ? only : VIEWS, problems = [];
 const app = await launch(folder, { args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 

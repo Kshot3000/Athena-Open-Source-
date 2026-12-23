@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { PULSE_SOURCES, admitFeed, briefPrompt, engagementScore, groundBrief, onTopic, parseBrief, parsePulseRequest, rankPulse, relevance, tourScript } from "../ui/pulse-rank.mjs";
 import { collectPulse, planPulse, pulseSummary, readingTime, shownBySource } from "../ui/pulse-view.mjs";
-import { DAY_DEPTH, orbSize, placeItem } from "../ui/pulse-scene.mjs";
+import { DAY_DEPTH, laneLoudness, orbSize, placeItem, seatNames } from "../ui/pulse-scene.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const TODAY = "2026-12-22";
@@ -197,6 +197,54 @@ test("depth is time, size is engagement, and an orb keeps its place", () => {
   const at = placeItem(scored(20)).z;
   assert.ok(at <= -20 * DAY_DEPTH && at > -21 * DAY_DEPTH);
   assert.ok(orbSize({ heat: 90 }) > orbSize({ heat: 10 }));
+});
+
+// LAST30-STAGE-2
+test("a source's stream of light is as bright on a day as the source was loud on it", () => {
+  const on = (source, age, extra = {}) => ({ ...item(source, `${source} ${age} ${Math.random()}`), age, ...extra });
+  const loud = laneLoudness([on("github", 3), on("github", 3), on("github", 3), on("github", 3), on("lemmy", 3), on("lemmy", 40), on("polymarket", 9, { live: true })]);
+  const row = id => loud[PULSE_SOURCES.findIndex(source => source.id === id)];
+  assert.equal(loud.length, PULSE_SOURCES.length);
+  assert.equal(row("github")[3], 1, "the loudest day of any source is full light");
+  assert.equal(row("lemmy")[3], 0.5, "a quarter as many items is half as bright, so a quiet source still shows");
+  assert.equal(row("lemmy")[29], 0.5, "older than the window counts on the last day");
+  assert.equal(row("polymarket")[0], 0.5, "a live market stands at today");
+  assert.equal(row("hackernews").reduce((sum, value) => sum + value, 0), 0, "a source that found nothing has no light");
+  assert.deepEqual(laneLoudness([]).flat().filter(Boolean), []);
+});
+
+test("names stand in rows above and below the tunnel, the strongest first, none over another", () => {
+  const room = { left: 100, right: 900, top: 50, bottom: 700, above: 300, below: 500 };
+  const seats = seatNames([
+    { id: 1, x: 400, up: true, wide: 180, high: 40 }, { id: 2, x: 420, up: true, wide: 180, high: 40 }, { id: 3, x: 410, up: true, wide: 180, high: 40 },
+    { id: 4, x: 20, up: false, wide: 180, high: 24 }, { id: 5, x: 880, up: false, wide: 180, high: 24 }, { id: 6, x: 400, up: false, wide: 2000, high: 24 },
+  ], room);
+  assert.deepEqual(seats.get(1), { x: 400, y: 260, up: true }, "the strongest stands right over its orb, in the row nearest the tunnel");
+  assert.deepEqual(seats.get(2), { x: 420, y: 206, up: true }, "the next one stands over its own orb, one row further out");
+  assert.deepEqual(seats.get(3), { x: 590, y: 260, up: true }, "a third stands beside the first, as near its orb as there is room");
+  assert.equal(seats.get(4).x, 190, "a name stays inside the free part on the left");
+  assert.equal(seats.get(5).x, 810, "and on the right");
+  assert.equal(seats.get(4).y, 500);
+  assert.equal(seats.has(6), false, "a name wider than the room is left out");
+  const boxes = [1, 2, 3].map(id => ({ ...seats.get(id), wide: 180, high: 40 }));
+  for (const a of boxes) for (const b of boxes) if (a !== b) assert.ok(Math.abs(a.x - b.x) >= 180 || a.y !== b.y, "no name over another");
+  // With no room in either row a name is left out and the list still has it.
+  const crowd = seatNames(Array.from({ length: 12 }, (_, id) => ({ id, x: 500, up: true, wide: 200, high: 40 })), room);
+  assert.deepEqual([...crowd.keys()], [0, 1, 2, 3, 4, 5], "three in each of two rows, the strongest six");
+  assert.equal(seatNames([{ id: 1, x: 400, up: true, wide: 180, high: 40 }], { ...room, top: 280 }).size, 0, "no row fits above");
+});
+
+test("the stage waits for its programs, frames itself beside the lists, and offers the way back out", () => {
+  const scene = read("../ui/pulse-scene.mjs"), view = read("../ui/pulse-view.mjs");
+  assert.match(scene, /const finish = finishing\(T, \{ renderer, scene, camera, phone,/);
+  assert.match(scene, /await finish\.ready\(\);\n\n  return Object\.freeze/, "no program is built in the moment it is first drawn");
+  assert.match(scene, /camera\.setViewOffset\(w, h, shift\.x, shift\.y, w, h\)/);
+  assert.match(scene, /setPanels\(next\)/);
+  assert.match(view, /scene\?\.setPanels\(wide \? \{ left, right, top: bar\.offsetTop \+ bar\.offsetHeight, bottom: root\.clientHeight - low\.offsetTop \}/);
+  assert.match(view, /const low = ui\.caption\.hidden \? foot : ui\.caption;/, "the tunnel keeps clear of her words");
+  assert.match(view, /function paintWhole\(\) \{ ui\.whole\.hidden = selected === null && \(scene\?\.whole \?\? true\); \}/);
+  // A phone gets no Milky Way picture and no glow.
+  assert.match(scene, /if \(!phone\) \{\n    const right = /);
 });
 
 test("three.js is vendored whole with its licence, and needs no eval", () => {

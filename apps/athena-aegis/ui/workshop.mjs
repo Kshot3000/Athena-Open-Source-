@@ -69,6 +69,17 @@ Copy enough lines that they appear once in the file. Leave out everything that s
 export const fixPrompt = ({ kind, ask, code, problems, whole }) => `This ${kind === "app" ? "web app" : "script"} was written for the request: ${clip(ask, 600)}\n\n${fenced(kind, code)}\n\nIt was run, and this went wrong:\n${problems.map(each => `- ${each}`).join("\n")}\n\nFind the cause and fix it. ${kind === "app" ? "Nothing outside the file can load." : RULES[kind].split("\n")[1].slice(2)}\n${whole ? only(kind) : CHANGES}`;
 export const changePrompt = ({ kind, code, change, files = [], whole }) => `Here is a ${kind === "app" ? "web app" : "script"} you wrote:\n\n${fenced(kind, code)}${given(files)}\n\nThe owner now asks: ${change}\n\nMake that change and keep everything else working. ${kind === "app" ? "Nothing outside the file can load." : RULES[kind].split("\n")[1].slice(2)}\n${whole ? only(kind) : CHANGES}`;
 
+// WORKSHOP-PARTS-1, found on a real PC: "Make the Start button bigger and count down three seconds" got the
+// countdown, no bigger button, and "I changed it". Her small model does one of two things asked at once.
+// So each thing is asked for on its own, and what changed nothing is said.
+const DOES = "(?:make|add|change|show|hide|count|put|move|remove|delete|rename|use|give|let|turn|set|play|start|stop|keep|colou?r|cent(?:er|re)|increase|decrease|reduce|replace|display|save|reset|include|fix|draw|round|sort|write|have|paint|animate|shrink|enlarge|grow|speed|slow|switch|swap|highlight|disable|enable|limit|allow|print|read|ask|tell|store|remember|clear|flash|beep|ring|open|close|align|rotate|scale|double|halve|drop|lower|raise|label|name|call|pause|resume|restart|end|stretch|darken|lighten|fade)";
+const BETWEEN = new RegExp(`(?:(?<=[.;!])\\s+|(?<!\\b${DOES}),?\\s+(?:and(?: then| also)?|then|also|plus)\\s+|,\\s+)(?=(?:please )?(?:also )?(?:(?:it|the \\w+(?: \\w+)?) (?:should|must|has to|needs to) )?${DOES}\\b)`, "i");
+/** The things a change asks for: "make the button bigger and count down three seconds" is two. */
+export function partsOf(change) {
+  const said = String(change ?? "").trim().replace(/\s+/g, " "), parts = said.split(BETWEEN).map(part => part.trim().replace(/[.;,!]+$/, "")).filter(Boolean);
+  return parts.length > 1 && parts.length <= 4 && parts.every(part => part.length >= 8) ? parts : [said];
+}
+
 // ── Reading the reply ─────────────────────────────────────────
 /** {code, cut}: the program in a reply, and whether it stops short. */
 export function readCode(answer, kind) {

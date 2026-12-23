@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { appProblems, applyChanges, changedLines, continuePrompt, decodeWorkshop, encodeWorkshop, fileNameOf, fixPrompt, guardLoops, guardPage, joinCut, kindOfBlock, makePrompt, nameOf, parseWorkshopRequest, readCode, scriptProblems } from "../ui/workshop.mjs";
+import { appProblems, applyChanges, changedLines, continuePrompt, decodeWorkshop, encodeWorkshop, fileNameOf, fixPrompt, guardLoops, guardPage, joinCut, kindOfBlock, makePrompt, nameOf, partsOf, parseWorkshopRequest, readCode, scriptProblems } from "../ui/workshop.mjs";
 import { FIT_LEAST, fitStep, frameAddress } from "../ui/workshop-sandbox.mjs";
 import { createWorkshop, workshopReply } from "../ui/workshop-runner.mjs";
 
@@ -62,7 +62,7 @@ const host = (answers, tests) => {
   const shop = createWorkshop({
     idle: () => true, waiting: () => "", cancelAsk: () => {}, wait: () => Promise.resolve(), room: () => 30000, now: () => new Date(0), id: () => String(prompts.length + done.length + Math.random()).slice(0, 12),
     ask: async (prompt, { onText }) => { prompts.push(prompt); const next = answers.shift(); if (next === undefined) return new Promise(() => {}); onText(next); return next; },
-    tester: { app: async code => tests(code), script: async (_, code) => tests(code), cancel: () => {} }, save: () => {}, changed: () => waits.forEach(check => check()), typed: () => {}, finished: project => done.push(workshopReply(project)),
+    tester: { app: async code => tests(code), script: async (_, code) => tests(code), cancel: () => {} }, save: () => {}, changed: () => waits.forEach(check => check()), typed: () => {}, finished: (project, change) => done.push(workshopReply(project, change)),
   });
   const until = check => new Promise(settle => { const look = () => check() && settle(); waits.push(look); look(); });
   return { shop, prompts, done, until };
@@ -92,6 +92,32 @@ test("stopping ends it, and a failed change leaves the old one", async () => {
   shop.change(made.id, "blue"); await until(() => done.length === 2);
   assert.deepEqual([made.state, made.code], ["ready", "v1"]); assert.match(done[1], /as it was/);
   const next = shop.make("app", "make a clock widget"); await until(() => next.state === "writing"); shop.stop(next.id); assert.equal(next.state, "stopped");
+});
+
+test("two things asked at once are done one at a time, and what changed nothing is said", async () => {
+  // WORKSHOP-PARTS-1, found on a real PC: "Make the Start button bigger and count down three seconds" got the countdown, no bigger button, and "I changed it".
+  assert.deepEqual(partsOf("Make the Start button bigger and count down three seconds"), ["Make the Start button bigger", "count down three seconds"]);
+  assert.deepEqual(partsOf("change the color to red, add a timer and show the score"), ["change the color to red", "add a timer", "show the score"]);
+  assert.deepEqual(partsOf("Make it faster. Add a pause button."), ["Make it faster", "Add a pause button"]);
+  for (const one of ["make the title black and white", "make the start and stop buttons bigger", "add a reset button and a high score", "make the ball red, the paddle blue and the background black", "stop the timer at zero and ring", "make the button bigger"]) assert.deepEqual(partsOf(one), [one]);
+  const page = "<title>Timer</title><button>Start</button><script>go()</script>";
+  // Both come back: two questions, the second about what the first left.
+  const both = host([html(page), html(page.replace("<button>", "<button style='font-size:2em'>")), html(page.replace("<button>", "<button style='font-size:2em'>").replace("go()", "count(3)"))], () => fine);
+  const made = both.shop.make("app", "make a timer app"); await both.until(() => both.done.length);
+  assert.equal(both.shop.change(made.id, "Make the Start button bigger and count down three seconds"), ""); await both.until(() => both.done.length === 2);
+  assert.equal(both.prompts.length, 3); assert.match(both.prompts[1], /The owner now asks: Make the Start button bigger\n/); assert.match(both.prompts[2], /The owner now asks: count down three seconds\n/); assert.match(both.prompts[2], /font-size:2em/, "from what the first one left");
+  assert.match(made.code, /font-size:2em.*count\(3\)/); assert.equal(both.done[1], "I changed **Timer**. It is open in the Workshop."); assert.equal(made.versions.length, 1, "one step back undoes both");
+  // The first comes back as it was: she says which one is not done.
+  const half = host([html(page), html(page), html(page.replace("go()", "count(3)"))], () => fine);
+  const other = half.shop.make("app", "make a timer app"); await half.until(() => half.done.length);
+  half.shop.change(other.id, "Make the Start button bigger and count down three seconds"); await half.until(() => half.done.length === 2);
+  assert.match(other.code, /count\(3\)/); assert.equal(half.done[1], "I changed **Timer**. This part changed nothing, so it is not done: “Make the Start button bigger”. Ask for it again on its own. It is open in the Workshop.");
+  // Nothing changed at all: it is as it was, also for one thing.
+  const none = host([html(page), html(page), html(page), html(page)], () => fine);
+  const third = none.shop.make("app", "make a timer app"); await none.until(() => none.done.length);
+  none.shop.change(third.id, "Make the Start button bigger and count down three seconds"); await none.until(() => none.done.length === 2);
+  assert.match(none.done[1], /could not make that change .* as it was\. Nothing in it changed\. Ask for one change at a time\./); assert.equal(third.versions.length, 0);
+  none.shop.change(third.id, "make it blue"); await none.until(() => none.done.length === 3); assert.match(none.done[2], /as it was\. What came back changed nothing\. Say it in other words\./);
 });
 
 test("only finished work is kept, and only if it is sound", () => {

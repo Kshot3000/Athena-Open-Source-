@@ -104,11 +104,17 @@ async function toneMaps() {
   return { tone, open: { width: sky.width, height: sky.height, data: Uint8Array.from({ length: sky.width * sky.height }, (_, i) => sky.data[i * 4 + 1]) } };
 }
 
+const GLOW = { glowOnly: false, contrast: 110, brightness: -0.5, delta: 1.2, sigma: 2.4, stepSize: 2.2 };
 export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   globalThis.CESIUM_BASE_URL = ASSETS;
   const C = await import("./vendor/cesium/index.js");
+  // WORLD-SKY-1: behind the Earth, the stars a person can see, each where it really is and in its
+  // own colour, over the Milky Way as Gaia counted it (scripts/build-world-sky.py). The engine's own
+  // sky held a quarter of a million faint stars, which read as grey grain around the globe.
+  const stars = side => new URL(`./vendor/earth/stars-${isLight() ? "small-" : ""}${side}.webp`, import.meta.url).href;
   const widget = new C.CesiumWidget(host, {
     baseLayer: false,
+    skyBox: new C.SkyBox({ sources: { positiveX: stars("px"), negativeX: stars("mx"), positiveY: stars("py"), negativeY: stars("my"), positiveZ: stars("pz"), negativeZ: stars("mz") } }),
     // No hosted Cesium service is used, so its logo does not belong here; the
     // engine and the map are credited in the footer.
     creditContainer: document.createElement("div"), orderIndependentTranslucency: false, requestRenderMode: true, maximumRenderTimeChange: Infinity, showRenderLoopErrors: false,
@@ -125,6 +131,11 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   // A thin haze over the ground, a clear blue edge against space.
   scene.globe.atmosphereLightIntensity = 5;
   scene.skyAtmosphere.atmosphereLightIntensity = 75;
+  // WORLD-AIR-1: from far away the air is a soft blue edge and not a hairline. Close to the ground it stays as it was.
+  scene.preRender.addEventListener(() => { const far = Math.min(1, Math.max(0, (scene.camera.positionCartographic.height - 2e6) / 7e6)); scene.skyAtmosphere.atmosphereRayleighScaleHeight = 10000 + 20000 * far; });
+  // WORLD-GLOW-1: what is bright shines a little into the dark beside it: the lit edge of the air, the
+  // lights of the cities, the marks. Not on a phone.
+  if (!isLight()) { const glow = scene.postProcessStages.bloom; glow.enabled = true; Object.assign(glow.uniforms, GLOW); }
   scene.screenSpaceCameraController.minimumZoomDistance = FLOOR;
   scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
   scene.screenSpaceCameraController.enableTilt = false;
@@ -211,6 +222,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     if (looked && C.Cartesian3.equalsEpsilon(looked, camera.positionWC, 0, 500)) return;
     looked = C.Cartesian3.clone(camera.positionWC); horizon.cameraPosition = looked;
     for (const [id, sign] of signs) if (id !== riding?.id) sign.show = horizon.isPointVisible(sign.position);
+    // WORLD-NAME-1: the name of a station near the edge of the Earth was cut in half by the ground. It is drawn whole, and only on this side.
+    for (const shell of shells.values()) for (const sat of shell.sats) if (sat.label && sat.point.show) sat.label.show = horizon.isPointVisible(sat.label.position);
   });
 
   function setEntities(layer, items) {
@@ -370,7 +383,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       const id = `${layer}:${omm.NORAD_CAT_ID}`, main = small && /^(ISS \(ZARYA\)|CSS \(TIANHE\))$/.test(omm.OBJECT_NAME);
       sat.id = id;
       sat.point = group.add({ id, position, pixelSize: main ? 9 : small ? 5 : 1.8, color: color(LAYER[layer].color, small ? 1 : 0.8), outlineColor: color("#fff"), outlineWidth: main ? 2 : 0 });
-      if (main) sat.label = labels.add({ id, position, text: omm.OBJECT_NAME.startsWith("ISS") ? "ISS" : "Tiangong", font: "600 14px 'DM Sans', sans-serif", fillColor: color("#f3e3bd"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(12, -10) });
+      if (main) sat.label = labels.add({ id, position, text: omm.OBJECT_NAME.startsWith("ISS") ? "ISS" : "Tiangong", font: "600 14px 'DM Sans', sans-serif", fillColor: color("#f3e3bd"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(12, -10), disableDepthTestDistance: Infinity });
       sats.push(sat);
     }
     const shell = { sats, next: 0 };
@@ -385,7 +398,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       for (let n = Math.min(count, shell.sats.length); n > 0; n--) {
         const sat = shell.sats[shell.next = (shell.next + 1) % shell.sats.length], p = place(sat, clockMs, scratch);
         sat.point.show = !!p;
-        if (p) { sat.point.position = p; if (sat.label) { sat.label.position = p; sat.label.show = true; } }
+        if (p) { sat.point.position = p; if (sat.label) { sat.label.position = p; sat.label.show = !looked || horizon.isPointVisible(p); } }
       }
     }
   }

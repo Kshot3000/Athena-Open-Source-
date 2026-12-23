@@ -1,11 +1,17 @@
 /**
- * LAST30-APP-1: the month as a tunnel you can fly through.
+ * LAST30-APP-1, LAST30-STAGE-2: the month as a tunnel of light among the stars.
  *
  * Depth is time: today is the gold ring at the front, 29 days ago the
  * last ring at the back. Every orb is one real item. Its size is the
  * engagement its source reported, its colour is the source, its place
- * around the ring is the source's lane. A thread joins items about the
- * same story. A day's ring is brighter the more was found on it.
+ * around the ring is the source's lane. Along each lane runs a stream of
+ * light, as bright on a day as that source was loud on it. A thread joins
+ * items about the same story. A day's ring is brighter the more was found
+ * on it.
+ *
+ * The whole month is seen from outside: the tunnel lies in the part of
+ * the screen the lists leave free, with the strongest stories named above
+ * and below it. A story or a day is flown to inside the tunnel.
  *
  * Drawing only: it is handed stories and reports clicks. It knows
  * nothing about searching, the model or speech. Uses three.js (MIT),
@@ -14,9 +20,12 @@
 import { PULSE_SOURCES, WINDOW_DAYS, dateText } from "./pulse-rank.mjs";
 import { finishShaders, pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
+import { finishing, milkyWay, starfield } from "./stage-kit.mjs";
 
 export const DAY_DEPTH = 6;
 const LANE = new Map(PULSE_SOURCES.map((source, index) => [source.id, { index, color: source.color }]));
+const LANES = PULSE_SOURCES.length, WALL = 13, STEPS = 4, ROOM = 256;
+const laneAngle = lane => Math.PI / 2 + lane * (Math.PI * 2 / LANES);
 
 /** Where an item sits. Pure and repeatable, so an orb never jumps when
  * another source answers. */
@@ -24,189 +33,363 @@ export function placeItem(item) {
   let seed = 2166136261;
   for (const char of item.url) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619) >>> 0;
   const a = (seed & 1023) / 1023, b = ((seed >>> 10) & 1023) / 1023, c = ((seed >>> 20) & 1023) / 1023;
-  const angle = Math.PI / 2 + (LANE.get(item.source).index + (a - 0.5) * 0.82) * (Math.PI * 2 / PULSE_SOURCES.length);
+  const angle = Math.PI / 2 + (LANE.get(item.source).index + (a - 0.5) * 0.82) * (Math.PI * 2 / LANES);
   const radius = 9.4 - 3.6 * Math.min(1, item.score / 100) + (b - 0.5) * 2.4;
   return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, z: -(item.age + (item.live ? 0 : c * 0.7)) * DAY_DEPTH };
 }
 export const orbSize = item => 0.26 + 0.86 * ((item.heat ?? 18) / 100) ** 1.4;
 
-export async function createPulseScene(canvas, { onPick, onDay, labels, phone = false }) {
+/** How loud each source was on each day, as a share of the loudest day of
+ * any source: one row a source, one number a day, today first. */
+export function laneLoudness(items) {
+  const rows = PULSE_SOURCES.map(() => new Array(WINDOW_DAYS).fill(0));
+  for (const item of items) rows[LANE.get(item.source).index][item.live ? 0 : Math.min(WINDOW_DAYS - 1, Math.max(0, item.age))]++;
+  const most = Math.max(1, ...rows.flat());
+  return rows.map(row => row.map(count => Math.sqrt(count / most)));
+}
+
+/** Names in rows above and below the tunnel, the strongest first, none over
+ * another. A name stands over its orb, or as near beside it as there is
+ * room, in the row nearest the tunnel that has room. `wanted` are
+ * { id, x, up, wide, high }; `above` and `below` are where the first row of
+ * each side begins. */
+export function seatNames(wanted, { left, right, top, bottom, above, below, pitch = 54, gap = 10, tiers = 2, reach = 240 }) {
+  const taken = { up: Array.from({ length: tiers }, () => []), down: Array.from({ length: tiers }, () => []) }, seats = new Map();
+  for (const name of wanted) {
+    const low = left + name.wide / 2, high = right - name.wide / 2, half = name.wide / 2 + gap;
+    if (high < low) continue;
+    const want = Math.min(high, Math.max(low, name.x));
+    let best = null;
+    for (let tier = 0; tier < tiers; tier++) {
+      const y = name.up ? above - tier * pitch - name.high : below + tier * pitch;
+      if (y < top || y + name.high > bottom) break;
+      const row = taken[name.up ? "up" : "down"][tier], free = x => x >= low && x <= high && !row.some(([a, b]) => x - half < b && a < x + half);
+      const x = [want, ...row.flatMap(([a, b]) => [a - half, b + half])].filter(free).sort((p, q) => Math.abs(p - want) - Math.abs(q - want))[0];
+      if (x === undefined || Math.abs(x - want) > reach) continue;
+      const cost = Math.abs(x - want) + tier * 70;
+      if (!best || cost < best.cost) best = { tier, x, y, cost };
+    }
+    if (!best) continue;
+    taken[name.up ? "up" : "down"][best.tier].push([best.x - name.wide / 2, best.x + name.wide / 2]);
+    seats.set(name.id, { x: best.x, y: best.y, up: name.up });
+  }
+  return seats;
+}
+
+export async function createPulseScene(canvas, { onPick, onDay, onWhole = () => {}, labels, phone = false }) {
   const T = await import("./vendor/three/three-pulse.min.js");
   // Throws when the device has no WebGL; the caller keeps the list.
   const renderer = new T.WebGLRenderer({ canvas, antialias: !phone, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.outputColorSpace = T.SRGBColorSpace;
   const scene = new T.Scene();
-  scene.background = new T.Color(0x0b1b30);
-  scene.fog = new T.FogExp2(0x0b1b30, 0.0085);
-  const camera = new T.PerspectiveCamera(52, 1, 0.1, 420);
-  const composer = phone ? null : new T.EffectComposer(renderer); // a phone draws without the glow
-  composer?.addPass(new T.RenderPass(scene, camera));
-  const bloom = phone ? null : new T.UnrealBloomPass(new T.Vector2(256, 256), 0.5, 0.5, 0.3);
-  composer?.addPass(bloom);
-  composer?.addPass(new T.OutputPass());
+  scene.background = new T.Color(0x02060d);
+  const camera = new T.PerspectiveCamera(46, 1, 0.1, 1600);
+  const finish = finishing(T, { renderer, scene, camera, phone, glow: [0.5, 0.55, 0.62] }); // a phone draws without the glow
+  const END = "\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}";
+  const uniforms = { uTime: { value: 0 }, uVoice: { value: 0 }, uPx: { value: 0.001 }, uPoint: { value: 600 }, uGrow: { value: 1 } };
+  const depth = (WINDOW_DAYS - 1) * DAY_DEPTH, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+  const light = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
 
-  const uniforms = { uTime: { value: 0 }, uVoice: { value: 0 } };
-  const depth = (WINDOW_DAYS - 1) * DAY_DEPTH;
+  // Space: stars, and on a PC the Milky Way as Gaia counted it, its bright heart up to the right of the tunnel.
+  const pixel = { value: 1 }, stars = starfield(T, { phone, many: phone ? 700 : 3600, far: 700, seed: 37, pixel });
+  scene.add(stars);
+  const SIGHT = V(0.58, -0.25, -0.77).normalize();
+  let band = null;
+  if (!phone) {
+    const right = V(-SIGHT.z, 0, SIGHT.x).normalize(), up = right.clone().cross(SIGHT), heart = SIGHT.clone().addScaledVector(right, 0.34).addScaledVector(up, 0.3).normalize();
+    const pole = heart.clone().cross(right.clone().multiplyScalar(0.8).addScaledVector(up, 0.6)).normalize(), third = heart.clone().cross(pole);
+    // The heart of the Milky Way and its pole among the stars (right ascension 266.4 and 192.9 degrees, declination -28.9 and 27.1).
+    const HEART = V(-0.0549, -0.8734, -0.4838), POLE = V(-0.8677, -0.1981, 0.4560), THIRD = HEART.clone().cross(POLE);
+    const turn = (row, col) => heart.getComponent(row) * HEART.getComponent(col) + pole.getComponent(row) * POLE.getComponent(col) + third.getComponent(row) * THIRD.getComponent(col);
+    band = milkyWay(T, { equator: new T.Matrix3().set(...[0, 1, 2].flatMap(row => [0, 1, 2].map(col => turn(row, col)))), strength: 0.15, far: 1200, changed: () => { dirty = true; } });
+    scene.add(band);
+  }
 
-  // Rings: one hairline a day, brighter each week, gold for today.
-  const circle = new T.BufferGeometry().setFromPoints(Array.from({ length: 160 }, (_, i) =>
-    new T.Vector3(Math.cos(i / 160 * Math.PI * 2) * 13, Math.sin(i / 160 * Math.PI * 2) * 13, 0)));
-  const rings = Array.from({ length: WINDOW_DAYS }, (_, age) => {
-    const ring = new T.LineLoop(circle, new T.LineBasicMaterial({
-      color: age === 0 ? 0xf3d08a : 0x62e5ff, transparent: true, blending: T.AdditiveBlending, depthWrite: false }));
-    ring.position.z = -age * DAY_DEPTH;
-    scene.add(ring);
-    return ring;
-  });
-  let dayTags = [];
+  // Rings: one a day, a hair wide at any distance, brighter each week, gold for today.
+  const TUBE = 0.05, ringShape = new T.TorusGeometry(WALL, TUBE, phone ? 4 : 6, phone ? 96 : 160);
+  const ringGlow = new T.InstancedBufferAttribute(new Float32Array((WINDOW_DAYS + 1) * 4), 4), ringWide = new T.InstancedBufferAttribute(new Float32Array(WINDOW_DAYS + 1), 1);
+  ringShape.setAttribute("glowv", ringGlow); ringShape.setAttribute("wide", ringWide);
+  const rings = new T.InstancedMesh(ringShape, new T.ShaderMaterial({ ...light, uniforms,
+    vertexShader: `attribute vec4 glowv; attribute float wide; uniform float uPx; varying vec4 vGlow; varying float vFade;
+      void main(){ vec3 c=position-normal*${TUBE.toFixed(3)}; float d=length((modelViewMatrix*instanceMatrix*vec4(c,1.0)).xyz);
+        vec4 mv=modelViewMatrix*instanceMatrix*vec4(c+normal*clamp(0.5*wide*d*uPx,0.01,0.6),1.0);
+        vGlow=glowv; vFade=mix(0.45,1.0,smoothstep(320.0,30.0,d)); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec4 vGlow; varying float vFade; void main(){ gl_FragColor=vec4(vGlow.rgb*vGlow.a*vFade,1.0);${END}` }), WINDOW_DAYS + 1);
+  rings.frustumCulled = false;
+  const matrix = new T.Matrix4(), color = new T.Color(), GOLD = [0.97, 0.78, 0.42], CYAN = [0.3, 0.82, 1];
+  for (let age = 0; age <= WINDOW_DAYS; age++) {
+    // The last one is a second, wider ring around today's.
+    const outer = age === WINDOW_DAYS, size = outer ? 1.035 : 1;
+    rings.setMatrixAt(age, matrix.makeScale(size, size, 1).setPosition(0, 0, outer ? 0 : -age * DAY_DEPTH));
+    ringWide.setX(age, outer ? 1.2 : age === 0 ? 3 : age % 7 === 0 ? 1.8 : 1.3);
+  }
+  scene.add(rings);
+  function paintRings(perDay) {
+    const most = Math.max(1, ...perDay);
+    for (let age = 0; age <= WINDOW_DAYS; age++) {
+      const outer = age === WINDOW_DAYS, today = outer || age === 0, share = perDay[outer ? 0 : age] / most;
+      ringGlow.setXYZW(age, ...(today ? GOLD : CYAN), outer ? 0.45 : age === 0 ? 1.5 + 0.5 * share : (age % 7 === 0 ? 0.3 : 0.13) + 0.55 * share);
+    }
+    ringGlow.needsUpdate = true;
+  }
+
+  // Streams: along each source's lane, light that is as bright on a day as the source was loud.
+  const along = (WINDOW_DAYS - 1) * STEPS + 1, HALF = 0.21, stream = new T.BufferGeometry();
+  {
+    const at = new Float32Array(LANES * along * 6), side = new Float32Array(LANES * along * 2), tint = new Float32Array(LANES * along * 6), index = [];
+    PULSE_SOURCES.forEach((source, lane) => {
+      color.set(source.color);
+      for (let step = 0; step < along; step++) {
+        const base = (lane * along + step) * 2, z = -step / STEPS * DAY_DEPTH;
+        for (const edge of [0, 1]) {
+          const angle = laneAngle(lane) + (edge ? HALF : -HALF);
+          at.set([Math.cos(angle) * WALL, Math.sin(angle) * WALL, z], (base + edge) * 3); side[base + edge] = edge ? 1 : -1; color.toArray(tint, (base + edge) * 3);
+        }
+        if (step) index.push(base - 2, base - 1, base, base - 1, base + 1, base);
+      }
+    });
+    stream.setAttribute("position", new T.BufferAttribute(at, 3)); stream.setAttribute("side", new T.BufferAttribute(side, 1));
+    stream.setAttribute("tint", new T.BufferAttribute(tint, 3)); stream.setAttribute("amount", new T.BufferAttribute(new Float32Array(LANES * along * 2), 1));
+    stream.setIndex(index);
+  }
+  const streams = new T.Mesh(stream, new T.ShaderMaterial({ ...light, side: 2, uniforms,
+    vertexShader: `attribute float side, amount; attribute vec3 tint; varying float vSide, vAmount, vZ; varying vec3 vTint;
+      void main(){ vSide=side; vAmount=amount; vTint=tint; vZ=position.z; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+    fragmentShader: `varying float vSide, vAmount, vZ; varying vec3 vTint; uniform float uTime;
+      void main(){ float across=1.0-abs(vSide), body=across*across, core=body*body; float flow=0.5+0.5*sin(vZ*0.5-uTime*1.5);
+        float a=0.02*body+vAmount*(0.12*body+0.46*core)*(0.7+0.3*flow); gl_FragColor=vec4(vTint*a,1.0);${END}` }));
+  streams.frustumCulled = false;
+  scene.add(streams);
+  function paintStreams(loud) {
+    const amount = stream.getAttribute("amount"), ease = t => t * t * (3 - 2 * t);
+    loud.forEach((row, lane) => {
+      for (let step = 0; step < along; step++) {
+        const day = Math.floor(step / STEPS), part = ease(step / STEPS - day), value = row[day] + ((row[day + 1] ?? row[day]) - row[day]) * part, base = (lane * along + step) * 2;
+        amount.setX(base, value); amount.setX(base + 1, value);
+      }
+    });
+    amount.needsUpdate = true;
+  }
 
   // Slow dust drifting from the past toward today.
-  const dust = new T.BufferGeometry(), motes = phone ? 500 : 1400, spots = new Float32Array(motes * 3);
+  const dust = new T.BufferGeometry(), motes = phone ? 400 : 1100, spots = new Float32Array(motes * 3);
   for (let i = 0; i < motes; i++) {
-    const angle = i * 2.39996, radius = 11 + ((i * 7919) % 1000) / 1000 * 16;
-    spots.set([Math.cos(angle) * radius, Math.sin(angle) * radius, -((i * 104729) % 10007) / 10007 * (depth + 40) + 20], i * 3);
+    const angle = i * 2.39996, radius = 2 + ((i * 7919) % 1000) / 1000 * 10.4;
+    spots.set([Math.cos(angle) * radius, Math.sin(angle) * radius, -((i * 104729) % 10007) / 10007 * (depth + 12) + 6], i * 3);
   }
   dust.setAttribute("position", new T.BufferAttribute(spots, 3));
-  const dustMaterial = new T.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: `uniform float uTime; varying float vFade;
-      void main(){ vec3 p=position; float span=${(depth + 40).toFixed(1)}; p.z=mod(p.z-20.0+span+uTime*1.1,span)-span+20.0;
-        vec4 mv=modelViewMatrix*vec4(p,1.0); vFade=smoothstep(130.0,8.0,-mv.z); gl_PointSize=clamp(46.0/-mv.z,1.0,4.0); gl_Position=projectionMatrix*mv; }`,
-    fragmentShader: `varying float vFade; void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5)discard; gl_FragColor=vec4(0.42,0.78,0.95,(0.5-d)*0.75*vFade); }` });
-  scene.add(new T.Points(dust, dustMaterial));
+  scene.add(Object.assign(new T.Points(dust, new T.ShaderMaterial({ ...light, uniforms,
+    vertexShader: `uniform float uTime, uPoint; varying float vFade;
+      void main(){ vec3 p=position; float span=${(depth + 12).toFixed(1)}; p.z=mod(p.z-6.0+span+uTime*0.9,span)-span+6.0;
+        vec4 mv=modelViewMatrix*vec4(p,1.0); vFade=smoothstep(0.0,10.0,-mv.z)*smoothstep(0.0,8.0,min(6.0-p.z,p.z+span-6.0)); gl_PointSize=clamp(0.085*uPoint/-mv.z,1.0,4.0); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying float vFade; void main(){ float d=length(gl_PointCoord-0.5); if(d>0.5)discard; gl_FragColor=vec4(vec3(0.42,0.78,0.95)*(0.5-d)*0.5*vFade,1.0);${END}` })), { frustumCulled: false }));
 
-  // Orbs: glass shells lit from inside, one instanced draw.
+  // Orbs: glass lit from inside, one instanced draw, and a soft light around each.
   const shell = new T.IcosahedronGeometry(1, phone ? 3 : 5);
-  const orbMaterial = new T.ShaderMaterial({
-    uniforms, transparent: true, depthWrite: false,
-    vertexShader: `attribute vec3 tint; attribute vec3 mood; varying vec3 vN, vV, vTint, vMood; uniform float uTime;
-      void main(){ vec4 wp=instanceMatrix*vec4(position,1.0); vec4 mv=modelViewMatrix*wp; vN=normalize(normalMatrix*mat3(instanceMatrix)*normal);
+  const orbMaterial = new T.ShaderMaterial({ uniforms, transparent: true,
+    vertexShader: `attribute vec3 tint; attribute vec3 mood; varying vec3 vN, vV, vTint, vMood; uniform float uGrow;
+      void main(){ vec4 mv=modelViewMatrix*instanceMatrix*vec4(position*uGrow,1.0); vN=normalize(normalMatrix*mat3(instanceMatrix)*normal);
         vV=normalize(-mv.xyz); vTint=tint; vMood=mood; gl_Position=projectionMatrix*mv; }`,
     fragmentShader: `varying vec3 vN, vV, vTint, vMood; uniform float uTime, uVoice;
-      void main(){ float f=1.0-max(dot(normalize(vN),vV),0.0); float rim=pow(f,2.4); float core=pow(1.0-f,3.2);
-        float beat=0.92+0.08*sin(uTime*1.3+vMood.y*6.28); float lit=mix(1.0,1.75+uVoice*1.5,vMood.x);
-        vec3 c=vTint*(0.1+rim*1.25+core*0.38)*beat*lit+mix(vTint,vec3(1.0),0.6)*pow(core,4.0)*(0.5+vMood.x*0.25);
-        c+=vec3(1.0)*pow(max(dot(reflect(-vV,normalize(vN)),normalize(vec3(-0.4,0.8,0.5))),0.0),40.0)*0.7;
-        gl_FragColor=vec4(c*vMood.z,(0.46+rim*0.54)*vMood.z); }` });
-  let orbs = null, threads = new T.Group(), entries = [], selected = null;
-  scene.add(threads);
+      void main(){ vec3 n=normalize(vN); float facing=max(dot(n,vV),0.0), rim=pow(1.0-facing,2.2), core=pow(facing,2.6);
+        float day=0.55+0.45*dot(n,normalize(vec3(-0.35,0.75,0.55))), beat=0.94+0.06*sin(uTime*1.3+vMood.y*6.28), lit=mix(1.0,1.7+uVoice*1.4,vMood.x);
+        vec3 c=vTint*(0.1+0.44*core*day+1.3*rim)*beat*lit+mix(vTint,vec3(1.0),0.7)*pow(core,5.0)*(0.55+0.4*vMood.x);
+        c+=vec3(1.0)*(pow(max(dot(reflect(-vV,n),normalize(vec3(-0.4,0.8,0.5))),0.0),48.0)*0.9+pow(max(dot(reflect(-vV,n),normalize(vec3(0.5,-0.6,0.4))),0.0),14.0)*0.12);
+        // Glass: clear in the middle, bright at the edge. The chosen one is full of light.
+        gl_FragColor=vec4(c*mix(0.75,1.0,vMood.z),mix(0.3+0.2*core+0.3*vMood.x,1.0,rim)*vMood.z);${END}` });
+  const haloMaterial = new T.ShaderMaterial({ ...light, uniforms,
+    vertexShader: `attribute vec3 tint; attribute vec2 glow; varying vec3 vTint; varying float vGlow; uniform float uPoint, uGrow;
+      void main(){ vec4 mv=modelViewMatrix*vec4(position,1.0); vTint=tint; vGlow=glow.y; gl_PointSize=clamp(glow.x*uGrow*uPoint/-mv.z,2.0,220.0); gl_Position=projectionMatrix*mv; }`,
+    fragmentShader: `varying vec3 vTint; varying float vGlow; void main(){ float d=min(1.0,length(gl_PointCoord-0.5)*2.0), a=pow(1.0-d,2.4);
+        gl_FragColor=vec4(vTint*a*vGlow,1.0);${END}` });
+  const threadMaterial = new T.ShaderMaterial({ ...light,
+    vertexShader: "attribute float lit; varying float vLit; void main(){ vLit=lit; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+    fragmentShader: `varying float vLit; void main(){ gl_FragColor=vec4(vec3(0.77,0.65,0.42)*vLit,1.0);${END}` });
+  const CURVE = 20;
+  let room = 0, orbs = null, halos = null, threads = null, entries = [], selected = null;
+  function makeRoom(count) {
+    if (count <= room) return;
+    for (const old of [orbs, halos, threads]) if (old) { scene.remove(old); old.geometry.dispose(); old.dispose?.(); }
+    room = Math.max(ROOM, count * 2);
+    orbs = new T.InstancedMesh(shell.clone(), orbMaterial, room);
+    orbs.geometry.setAttribute("tint", new T.InstancedBufferAttribute(new Float32Array(room * 3), 3));
+    orbs.geometry.setAttribute("mood", new T.InstancedBufferAttribute(new Float32Array(room * 3), 3));
+    const around = new T.BufferGeometry();
+    for (const [name, size] of [["position", 3], ["tint", 3], ["glow", 2]]) around.setAttribute(name, new T.BufferAttribute(new Float32Array(room * size), size));
+    halos = new T.Points(around, haloMaterial);
+    const joined = new T.BufferGeometry();
+    joined.setAttribute("position", new T.BufferAttribute(new Float32Array(room * CURVE * 6), 3)); joined.setAttribute("lit", new T.BufferAttribute(new Float32Array(room * CURVE * 2), 1));
+    threads = new T.LineSegments(joined, threadMaterial);
+    for (const [thing, order] of [[halos, 1], [threads, 1], [orbs, 2]]) { thing.frustumCulled = false; thing.renderOrder = order; scene.add(thing); }
+    orbs.count = 0; around.setDrawRange(0, 0); joined.setDrawRange(0, 0);
+  }
+  makeRoom(1);
 
-  // Camera: eased toward a goal; the owner can look around and move in time.
-  const home = () => ({ pos: new T.Vector3(phone ? 2 : 9, phone ? 3 : 5.5, phone ? 25 : 21), look: new T.Vector3(phone ? 0 : 1, 0, -34) });
-  let goal = home(), look = goal.look.clone(), yaw = 0, pitch = 0, drag = null, moved = 0, dirty = true, frame = 0, last = 0, live = false, lastDay = -1;
-  camera.position.copy(goal.pos);
+  // Camera: eased toward a goal. The month is seen from outside; a story or a day from inside.
+  let panel = { left: 0, right: 0, top: 0, bottom: 0 };
+  const HULL = [0, depth].flatMap(back => Array.from({ length: 12 }, (_, i) => V(Math.cos(i / 12 * Math.PI * 2) * (WALL + 0.6), Math.sin(i / 12 * Math.PI * 2) * (WALL + 0.6), -back)));
+  const probe = new T.PerspectiveCamera(), spot = V(), eye = V(), shift = { x: 0, y: 0, set: false };
+  const outside = () => !phone && canvas.clientWidth > canvas.clientHeight && canvas.clientWidth > 760;
+  /** From where the whole tunnel fits into the free part of the screen. */
+  function whole() {
+    const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
+    if (!outside()) return { pos: V(2, 3, 25), look: V(0, 0, -34) };
+    const freeW = Math.max(240, w - panel.left - panel.right), freeH = Math.max(200, h - panel.top - panel.bottom), tall = Math.tan(camera.fov * Math.PI / 360), across = tall * w / h;
+    const look = V(0, 0, -depth * 0.46); let far = 190;
+    probe.fov = camera.fov; probe.aspect = w / h; probe.updateProjectionMatrix();
+    for (let round = 0; round < 5; round++) {
+      probe.position.copy(look).addScaledVector(SIGHT, -far); probe.up.set(0, 1, 0); probe.lookAt(look); probe.updateMatrixWorld();
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      for (const point of HULL) { spot.copy(point).applyMatrix4(probe.matrixWorldInverse); x0 = Math.min(x0, spot.x / -spot.z); x1 = Math.max(x1, spot.x / -spot.z); y0 = Math.min(y0, spot.y / -spot.z); y1 = Math.max(y1, spot.y / -spot.z); }
+      // Put the middle of what is seen on the line of sight, then stand as far away as it needs.
+      look.addScaledVector(V().setFromMatrixColumn(probe.matrixWorld, 0), (x0 + x1) / 2 * far).addScaledVector(V().setFromMatrixColumn(probe.matrixWorld, 1), (y0 + y1) / 2 * far);
+      far *= Math.max((x1 - x0) / 2 / (across * freeW / w * 0.9), (y1 - y0) / 2 / (tall * freeH / h * 0.46));
+    }
+    return { pos: look.clone().addScaledVector(SIGHT, -far), look };
+  }
+  let goal = whole(), look = goal.look.clone(), atWhole = true, yaw = 0, pitch = 0, drag = null, moved = 0, dirty = true, frame = 0, last = 0, live = false, lastDay = -1;
+  eye.copy(goal.pos); camera.position.copy(eye);
   const clampZ = z => Math.min(30, Math.max(-depth + 4, z));
+  const leave = () => { if (atWhole) { atWhole = false; onWhole(false); } };
+  const home = () => { goal = whole(); if (!atWhole) { atWhole = true; onWhole(true); } };
 
-  const names = new Map(), sizes = new Map();
+  const names = new Map(), lines = new Map(), sizes = new Map();
+  let dayTags = [];
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
     const ratio = pace.sharpness * pixelsFor(phone, 2);
-    renderer.setPixelRatio(ratio); composer?.setPixelRatio(ratio);
+    finish.size(w, h, ratio); pixel.value = ratio;
     sizes.clear(); for (const node of names.values()) node.hidden = false;
-    renderer.setSize(w, h, false); composer?.setSize(w, h);
-    camera.aspect = w / h; camera.fov = w < h ? 66 : 52; camera.updateProjectionMatrix();
+    camera.aspect = w / h; camera.fov = w < h ? 66 : outside() ? 46 : 52; camera.updateProjectionMatrix();
+    const tall = Math.tan(camera.fov * Math.PI / 360);
+    uniforms.uPx.value = tall / (h / 2); uniforms.uPoint.value = h * ratio / 2 / tall;
+    if (atWhole) goal = whole();
     dirty = true;
   }
 
-  function tag(text, color) {
-    const board = document.createElement("canvas"); board.width = 256; board.height = 64;
-    const pen = board.getContext("2d");
-    pen.font = "600 34px system-ui, sans-serif"; pen.textAlign = "center"; pen.textBaseline = "middle";
-    pen.fillStyle = color; pen.fillText(text, 128, 32);
-    const map = new T.CanvasTexture(board); map.colorSpace = T.SRGBColorSpace;
-    const sprite = new T.Sprite(new T.SpriteMaterial({ map, transparent: true, depthWrite: false }));
-    sprite.scale.set(6, 1.5, 1);
-    return sprite;
-  }
   function setWindow(today) {
-    for (const old of dayTags) { scene.remove(old); old.material.map.dispose(); old.material.dispose(); }
+    for (const old of dayTags) old.node.remove();
     dayTags = [0, 7, 14, 21, 28].map(age => {
       const day = new Date(Date.parse(`${today}T00:00:00Z`) - age * 86400000).toISOString().slice(0, 10);
-      const sprite = tag(age ? dateText(day) : "Today", age ? "#9fdcec" : "#f7dda4");
-      sprite.position.set(0, -14.3, -age * DAY_DEPTH);
-      scene.add(sprite);
-      return sprite;
+      const node = document.createElement("em"); node.textContent = age ? dateText(day) : "Today"; if (!age) node.dataset.today = "";
+      labels.append(node);
+      return { age, node };
     });
     dirty = true;
   }
 
   function setStories(stories) {
-    if (orbs) { scene.remove(orbs); orbs.geometry.dispose(); orbs.dispose(); }
-    for (const line of threads.children) { line.geometry.dispose(); line.material.dispose(); }
-    threads.clear();
     entries = stories.flatMap(story => story.items.map((item, index) => {
       const at = placeItem(item);
-      return { story, item, lead: index === 0, at: new T.Vector3(at.x, at.y, at.z), size: orbSize(item) * (index ? 0.8 : 1) };
+      return { story, item, lead: index === 0, at: V(at.x, at.y, at.z), size: orbSize(item) * (index ? 0.8 : 1) };
     }));
     const perDay = new Array(WINDOW_DAYS).fill(0);
     for (const entry of entries) if (!entry.item.live) perDay[Math.min(WINDOW_DAYS - 1, entry.item.age)]++;
-    const most = Math.max(1, ...perDay);
-    rings.forEach((ring, age) => { ring.material.opacity = (age === 0 ? 0.75 : age % 7 === 0 ? 0.32 : 0.1) + 0.42 * perDay[age] / most; });
-    orbs = new T.InstancedMesh(shell.clone(), orbMaterial, Math.max(1, entries.length));
-    orbs.count = entries.length;
-    orbs.frustumCulled = false;
-    const tint = new Float32Array(orbs.instanceMatrix.count * 3), color = new T.Color(), matrix = new T.Matrix4();
+    paintRings(perDay); paintStreams(laneLoudness(entries.map(entry => entry.item)));
+    makeRoom(entries.length);
+    const tint = orbs.geometry.getAttribute("tint"), around = halos.geometry, joined = threads.geometry, line = joined.getAttribute("position");
     entries.forEach((entry, i) => {
       orbs.setMatrixAt(i, matrix.makeScale(entry.size, entry.size, entry.size).setPosition(entry.at));
-      color.set(LANE.get(entry.item.source).color).toArray(tint, i * 3);
+      color.set(LANE.get(entry.item.source).color); tint.setXYZ(i, color.r, color.g, color.b);
+      around.getAttribute("position").setXYZ(i, entry.at.x, entry.at.y, entry.at.z); around.getAttribute("tint").setXYZ(i, color.r, color.g, color.b);
     });
-    orbs.geometry.setAttribute("tint", new T.InstancedBufferAttribute(tint, 3));
-    orbs.geometry.setAttribute("mood", new T.InstancedBufferAttribute(new Float32Array(tint.length), 3));
-    scene.add(orbs);
+    let drawn = 0;
     for (const story of stories) {
       const group = entries.filter(entry => entry.story === story);
       for (const entry of group.slice(1)) {
-        const mid = group[0].at.clone().add(entry.at).multiplyScalar(0.36);
-        const line = new T.Line(new T.BufferGeometry().setFromPoints(new T.CatmullRomCurve3([group[0].at, mid, entry.at]).getPoints(28)),
-          new T.LineBasicMaterial({ color: 0xc5a66b, transparent: true, opacity: 0.22, blending: T.AdditiveBlending, depthWrite: false }));
-        line.userData.story = story.id;
-        threads.add(line);
+        const points = new T.CatmullRomCurve3([group[0].at, group[0].at.clone().add(entry.at).multiplyScalar(0.36), entry.at]).getPoints(CURVE);
+        entry.thread = drawn;
+        for (let i = 0; i < CURVE; i++) { line.setXYZ(drawn++, points[i].x, points[i].y, points[i].z); line.setXYZ(drawn++, points[i + 1].x, points[i + 1].y, points[i + 1].z); }
       }
     }
+    orbs.count = entries.length; around.setDrawRange(0, entries.length); joined.setDrawRange(0, drawn);
+    for (const changed of [orbs.instanceMatrix, tint, around.getAttribute("position"), around.getAttribute("tint"), line]) changed.needsUpdate = true;
     buildLabels(stories);
     paintMood();
   }
 
   function buildLabels(stories) {
-    labels.replaceChildren(); names.clear(); sizes.clear();
+    for (const node of [...names.values(), ...lines.values()]) node.remove();
+    names.clear(); lines.clear(); sizes.clear();
     for (const story of stories.slice(0, phone ? 5 : 12)) {
-      const node = document.createElement("span"); node.textContent = story.title;
+      const node = document.createElement("span"), words = document.createElement("b");
+      words.textContent = story.title;
       node.style.setProperty("--source", LANE.get(story.items[0].source).color);
-      labels.append(node); names.set(story.id, node);
+      node.append(words);
+      words.addEventListener("click", () => onPick(entries.find(entry => entry.lead && entry.story === story) ?? null));
+      // The lines lie under every name, so a line never crosses a name's words.
+      const line = document.createElement("i"); line.style.setProperty("--source", LANE.get(story.items[0].source).color); line.hidden = true;
+      labels.prepend(line); labels.append(node); names.set(story.id, node); lines.set(story.id, line);
     }
   }
   function paintMood() {
-    if (!orbs) return;
-    const mood = orbs.geometry.getAttribute("mood");
-    entries.forEach((entry, i) => mood.setXYZ(i, entry.story.id === selected ? 1 : 0, (i * 0.618) % 1,
-      selected === null || entry.story.id === selected ? 1 : 0.42));
-    mood.needsUpdate = true;
-    for (const line of threads.children) line.material.opacity = selected === null ? 0.22 : line.userData.story === selected ? 0.95 : 0.1;
+    const mood = orbs.geometry.getAttribute("mood"), glow = halos.geometry.getAttribute("glow"), lit = threads.geometry.getAttribute("lit");
+    entries.forEach((entry, i) => {
+      const mine = entry.story.id === selected, shown = selected === null || mine ? 1 : 0.42;
+      mood.setXYZ(i, mine ? 1 : 0, (i * 0.618) % 1, shown);
+      glow.setXY(i, entry.size * 5.2, (0.1 + 0.16 * (entry.item.heat ?? 18) / 100) * (mine ? 2.2 : shown === 1 ? 1 : 0.3));
+      if (entry.thread !== undefined) for (let k = 0; k < CURVE * 2; k++) lit.setX(entry.thread + k, selected === null ? 0.2 : mine ? 0.9 : 0.07);
+    });
+    mood.needsUpdate = glow.needsUpdate = lit.needsUpdate = true;
     dirty = true;
   }
-  const spot = new T.Vector3();
+
+  const onScreen = point => { spot.copy(point).project(camera); return { x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight, ahead: spot.z < 1 }; };
+  const sizeOn = (entry, away) => entry.size * uniforms.uGrow.value / away / uniforms.uPx.value;
   function placeLabels() {
-    const w = canvas.clientWidth, h = canvas.clientHeight, taken = [];
-    const order = [...names].sort(([a], [b]) => (b === selected) - (a === selected));
+    const w = canvas.clientWidth, h = canvas.clientHeight, rows = atWhole && outside();
+    const left = panel.left + 8, right = w - panel.right - 8, top = panel.top + 4, bottom = h - panel.bottom - 4;
+    /** The dates under their rings, none under a name. */
+    const dates = boxes => {
+      for (const tag of dayTags) {
+        const at = onScreen(spot.set(0, -WALL - 0.4, -tag.age * DAY_DEPTH));
+        const show = at.ahead && at.x > left + 30 && at.x < right - 30 && at.y > top && at.y < bottom - 20 && !boxes.some(box => at.x + 34 > box.x && at.x - 34 < box.x + box.w && at.y + 24 > box.y && at.y + 4 < box.y + box.h);
+        tag.node.hidden = !show;
+        if (show) tag.node.style.transform = `translate(${at.x.toFixed(1)}px,${(at.y + 6).toFixed(1)}px) translateX(-50%)`;
+      }
+    };
+    const order = [...names].sort(([a], [b]) => (b === selected) - (a === selected)), found = new Map();
     for (const [id, node] of order) {
-      const entry = entries.find(e => e.lead && e.story.id === id);
-      spot.copy(entry.at).project(camera);
-      const x = (spot.x + 1) / 2 * w, y = (1 - spot.y) / 2 * h, away = camera.position.distanceTo(entry.at);
+      const entry = entries.find(e => e.lead && e.story.id === id), at = onScreen(entry.at), away = camera.position.distanceTo(entry.at);
       // Names are as large as the owner's text size and screen make them.
-      if (!sizes.has(id) && node.offsetWidth) sizes.set(id, { w: node.offsetWidth + 8, h: node.offsetHeight + 4 });
-      const { w: wide, h: high } = sizes.get(id) ?? { w: 190, h: 40 };
-      const drop = entry.size / away / Math.tan(camera.fov * Math.PI / 360) * h / 2 + 8;
-      const box = { x: x - wide / 2, y: y + drop, w: wide, h: high };
-      const show = spot.z < 1 && away < 120 && x > 40 && x < w - 40 && y > 10 && y < h - 50 && (selected === null || id === selected) &&
+      if (!sizes.has(id) && node.offsetWidth) sizes.set(id, { w: node.offsetWidth, h: node.offsetHeight });
+      found.set(id, { node, line: lines.get(id), at, away, reach: sizeOn(entry, away), z: entry.at.z, ...(sizes.get(id) ?? { w: 190, h: 44 }) });
+    }
+    if (rows) {
+      // The whole month: names in rows above and below the tunnel, a line from each to its orb.
+      let high = Infinity, low = -Infinity;
+      for (const point of HULL) { const at = onScreen(point); high = Math.min(high, at.y); low = Math.max(low, at.y); }
+      const seats = seatNames([...found].filter(([, name]) => name.at.ahead && name.at.x > left && name.at.x < right).map(([id, name]) =>
+        ({ id, x: name.at.x, up: name.at.y < onScreen(spot.set(0, 0, name.z)).y, wide: name.w, high: name.h })), { left, right, top, bottom, above: high - 16, below: low + 34 });
+      for (const [id, name] of found) {
+        const seat = seats.get(id);
+        name.node.hidden = name.line.hidden = !seat;
+        if (!seat) continue;
+        const fromY = seat.up ? seat.y + name.h : seat.y, toY = name.at.y + (seat.up ? -1 : 1) * (name.reach + 3), dx = name.at.x - seat.x, dy = toY - fromY;
+        name.node.dataset.side = seat.up ? "up" : "down";
+        name.node.style.transform = `translate(${seat.x.toFixed(1)}px,${seat.y.toFixed(1)}px) translateX(-50%)`;
+        name.node.style.opacity = "1";
+        name.line.style.width = `${Math.hypot(dx, dy).toFixed(1)}px`;
+        name.line.style.transform = `translate(${seat.x.toFixed(1)}px,${fromY.toFixed(1)}px) rotate(${Math.atan2(dy, dx).toFixed(4)}rad)`;
+      }
+      dates([]);
+      return;
+    }
+    const taken = [];
+    for (const [id, name] of found) {
+      const { at, away } = name, drop = name.reach + 8, box = { x: at.x - name.w / 2 - 4, y: at.y + drop, w: name.w + 8, h: name.h + 4 };
+      const show = at.ahead && away < 120 && at.x > 40 && at.x < w - 40 && at.y > 10 && at.y < h - 50 && (selected === null || id === selected) &&
         !taken.some(t => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h);
-      node.hidden = !show;
+      name.node.hidden = !show; name.line.hidden = true;
       if (!show) continue;
       taken.push(box);
-      node.style.transform = `translate(${x.toFixed(1)}px,${(y + drop).toFixed(1)}px) translateX(-50%)`;
-      node.style.opacity = String(Math.min(1, Math.max(0.35, 1.5 - away / 80)));
+      name.node.dataset.side = "under";
+      name.node.style.transform = `translate(${at.x.toFixed(1)}px,${(at.y + drop).toFixed(1)}px) translateX(-50%)`;
+      name.node.style.opacity = String(Math.min(1, Math.max(0.35, 1.5 - away / 80)));
     }
+    dates(taken);
   }
 
   /** Move to a story, or back to the whole month with null. */
@@ -214,38 +397,53 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
     selected = id;
     const entry = entries.find(e => e.lead && e.story.id === id);
     if (entry) {
-      const inward = new T.Vector3(-entry.at.x, -entry.at.y, 0).multiplyScalar(0.42);
-      goal = { pos: entry.at.clone().add(inward).add(new T.Vector3(0, 0.6, 8.5 + entry.size * 2)), look: entry.at.clone().add(inward.multiplyScalar(0.28)) };
-    } else goal = home();
+      leave();
+      const inward = V(-entry.at.x, -entry.at.y, 0).multiplyScalar(0.42);
+      goal = { pos: entry.at.clone().add(inward).add(V(0, 0.6, 8.5 + entry.size * 2)), look: entry.at.clone().add(inward.multiplyScalar(0.28)) };
+    } else home();
     yaw = pitch = 0;
-    if (instant) { camera.position.copy(goal.pos); look.copy(goal.look); }
+    if (instant) { eye.copy(goal.pos); look.copy(goal.look); shift.set = false; }
     paintMood();
   }
   function goToDay(age) {
-    selected = null;
-    goal = { pos: new T.Vector3(0, 1.2, clampZ(-age * DAY_DEPTH + 13)), look: new T.Vector3(0, 0, -age * DAY_DEPTH - 22) };
+    selected = null; leave();
+    goal = { pos: V(0, 1.2, clampZ(-age * DAY_DEPTH + 13)), look: V(0, 0, -age * DAY_DEPTH - 22) };
     yaw = pitch = 0;
     paintMood();
   }
 
+  const turned = V(), UP = V(0, 1, 0), aside = V();
   function draw(now, moving, level) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
-    const ease = moving ? 1 - Math.exp(-dt * 2.1) : 1;
-    camera.position.lerp(goal.pos, ease); look.lerp(goal.look, ease);
+    const ease = moving ? 1 - Math.exp(-dt * 2.1) : 1, rows = atWhole && outside();
+    eye.lerp(goal.pos, ease); look.lerp(goal.look, ease);
     if (moving) uniforms.uTime.value += dt;
     uniforms.uVoice.value += (level - uniforms.uVoice.value) * (moving ? 0.25 : 1);
-    if (bloom) bloom.strength = 0.5 + uniforms.uVoice.value * 0.5;
-    camera.lookAt(look); camera.rotateY(yaw); camera.rotateX(pitch);
+    // From outside the orbs are far away, so they are drawn larger there.
+    uniforms.uGrow.value += ((rows ? 2.4 : 1) - uniforms.uGrow.value) * ease;
+    if (finish.bloom) finish.bloom.strength = 0.5 + uniforms.uVoice.value * 0.4;
+    // What is seen sits in the middle of the part of the screen the lists leave free.
+    const w = canvas.clientWidth, h = canvas.clientHeight, wantX = (panel.right - panel.left) / 2, wantY = (panel.bottom - panel.top) / 2;
+    if (!shift.set) { shift.x = wantX; shift.y = wantY; shift.set = true; } else { shift.x += (wantX - shift.x) * ease; shift.y += (wantY - shift.y) * ease; }
+    camera.setViewOffset(w, h, shift.x, shift.y, w, h);
+    if (rows) {
+      // Looking around from outside is walking around the tunnel. Left alone, it sways a little.
+      const time = uniforms.uTime.value, sway = drag ? 0 : 1;
+      turned.copy(eye).sub(look).applyAxisAngle(UP, -yaw + sway * 0.05 * Math.sin(time * 0.13));
+      aside.crossVectors(UP, turned).normalize(); turned.applyAxisAngle(aside, -pitch * 0.6 + sway * 0.018 * Math.sin(time * 0.09));
+      camera.position.copy(look).add(turned); camera.up.copy(UP); camera.lookAt(look);
+    } else { camera.position.copy(eye); camera.lookAt(look); camera.rotateY(yaw); camera.rotateX(pitch); }
     camera.updateMatrixWorld();
-    if (phone) { finishShaders(scene); renderer.render(scene, camera); } else composer.render();
+    if (phone) finishShaders(scene);
+    finish.render();
     placeLabels();
-    const day = Math.min(WINDOW_DAYS - 1, Math.max(0, Math.round((8 - camera.position.z) / DAY_DEPTH)));
+    const day = Math.min(WINDOW_DAYS - 1, Math.max(0, Math.round((8 - eye.z) / DAY_DEPTH)));
     if (day !== lastDay) { lastDay = day; onDay(day); }
   }
   let motion = () => true, voice = () => 0;
   const pace = createViewPace(() => resize());
   // On a phone the dust hangs still: only a journey is drawn.
-  const easing = () => camera.position.distanceTo(goal.pos) + look.distanceTo(goal.look) > 0.02;
+  const easing = () => eye.distanceTo(goal.pos) + look.distanceTo(goal.look) > 0.02;
   function loop(now) {
     if (!live) return;
     frame = requestAnimationFrame(loop); if (!pace.due(now)) return;
@@ -259,12 +457,10 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
     const box = canvas.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
     let best = null;
     for (const entry of entries) {
-      spot.copy(entry.at).project(camera);
-      if (spot.z >= 1) continue;
-      const away = camera.position.distanceTo(entry.at);
-      const reach = Math.max(18, entry.size / away / Math.tan(camera.fov * Math.PI / 360) * box.height / 2 + 6);
-      const gap = Math.hypot((spot.x + 1) / 2 * box.width - x, (1 - spot.y) / 2 * box.height - y);
-      if (gap < reach && (!best || away < best.away)) best = { entry, away };
+      const at = onScreen(entry.at);
+      if (!at.ahead) continue;
+      const away = camera.position.distanceTo(entry.at), gap = Math.hypot(at.x - x, at.y - y);
+      if (gap < Math.max(18, sizeOn(entry, away) + 6) && (!best || away < best.away)) best = { entry, away };
     }
     onPick(best ? best.entry : null);
   }
@@ -282,18 +478,25 @@ export async function createPulseScene(canvas, { onPick, onDay, labels, phone = 
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
     const step = Math.max(-14, Math.min(14, event.deltaY * 0.05));
+    // From outside, the wheel goes in at today.
+    if (atWhole && outside()) { leave(); goal = { pos: V(0, 1.2, 13), look: V(0, 0, -22) }; yaw = pitch = 0; }
     goal = { pos: goal.pos.clone().setZ(clampZ(goal.pos.z - step)), look: goal.look.clone().setZ(goal.look.z - step) };
     dirty = true;
   }, { signal: stop.signal, passive: false });
   const watcher = new ResizeObserver(resize); watcher.observe(canvas);
-  resize(); setStories([]);
+  resize(); paintRings(new Array(WINDOW_DAYS).fill(0)); setStories([]);
+  goal = whole(); eye.copy(goal.pos); look.copy(goal.look);
+  await finish.ready();
 
   return Object.freeze({
     setStories, setWindow, focus, goToDay, resize,
+    /** The room the lists take at each edge, so the tunnel lies in what is left. */
+    setPanels(next) { if (Object.keys(panel).every(side => next[side] === panel[side])) return; panel = { ...next }; if (atWhole) goal = whole(); dirty = true; },
+    get whole() { return atWhole; },
     start(options) { ({ motion, voice } = options); if (live) return; live = true; dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); },
     stop() { live = false; cancelAnimationFrame(frame); },
     renderOnce() { draw(performance.now(), false, voice()); },
-    screenOf(id) { const e = entries.find(x => x.lead && x.story.id === id); spot.copy(e.at).project(camera); return { x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight }; },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); renderer.dispose(); composer?.dispose(); },
+    screenOf(id) { const e = entries.find(x => x.lead && x.story.id === id), at = onScreen(e.at); return { x: at.x, y: at.y }; },
+    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); for (const node of [...names.values(), ...lines.values(), ...dayTags.map(tag => tag.node)]) node.remove(); band?.letGo(); finish.dispose(); renderer.dispose(); },
   });
 }

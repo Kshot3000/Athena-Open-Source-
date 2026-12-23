@@ -60,8 +60,13 @@ export const readReach = bands => (Array.isArray(bands) ? bands : []).slice(0, 5
 
 const ONTO = { straight: "Continue onto {}", left: "Turn left onto {}", right: "Turn right onto {}", "slight left": "Keep left onto {}", "slight right": "Keep right onto {}", "sharp left": "Turn sharp left onto {}", "sharp right": "Turn sharp right onto {}", back: "Turn around onto {}" };
 const WAYS = { street: "the street", path: "the path", steps: "the steps", cycle: "the cycle path", square: "the square", service: "the service road", ramp: "the ramp" };
-/** "Turn left onto Main Street". The first step says which way to set off. */
-export function stepWords(step) { const name = step.name || WAYS[step.on]; return ONTO[step.turn] ? ONTO[step.turn].replace("{}", name) : `Head ${step.turn} on ${name}`; }
+// On a real PC three lines in a row read "onto the path". Already on a way with no name, a turn onto the same kind of way is only a turn.
+const TURN = { straight: "Continue straight", left: "Turn left", right: "Turn right", "slight left": "Keep left", "slight right": "Keep right", "sharp left": "Turn sharp left", "sharp right": "Turn sharp right", back: "Turn around" };
+/** "Turn left onto Main Street". The first step says which way to set off. `before` is the step ahead of this one. */
+export function stepWords(step, before = null) {
+  if (!step.name && before && !before.name && before.on === step.on && TURN[step.turn]) return TURN[step.turn];
+  const name = step.name || WAYS[step.on]; return ONTO[step.turn] ? ONTO[step.turn].replace("{}", name) : `Head ${step.turn} on ${name}`;
+}
 /** A pavement has no name, so it is told by the street it runs beside. */
 export const stepAlong = step => step.along && !step.name ? `Along ${step.along}` : "";
 /** "32 min", "1 h 5 min". */
