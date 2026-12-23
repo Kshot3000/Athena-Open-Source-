@@ -173,6 +173,7 @@ import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForCha
 import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
 import { byDay, litPieces, newestWords, plainLine, usedLast, watchEdges, whenFull, whenShort } from "./chat-days.mjs";
 import { watchMenu } from "./menu-fits.mjs";
+import { createHints } from "./hints.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -6131,6 +6132,8 @@ createOwnWindow($("own-ways"),{
 watchEdges(el.threads);watchEdges(el.searchResults);
 // MENU-FITS-1: in a low window the menu keeps Find and Settings on the screen.
 watchMenu(el.panel);
+// HINTS-1: what a button does, in her own small box and never in the grey one of the system.
+createHints(document,{say:inLanguage});
 createAnswerReady(el.messages,{away:()=>!document.hasFocus(),call:()=>{if(nativeAvailable())void nativeInvoke("window_attention").catch(()=>{});}});
 const quickView=createQuickView($("anywhere"),quickAsk),anywhere=onPc()&&!childHere;
 $("nav-anywhere").hidden=!anywhere;
