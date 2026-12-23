@@ -2127,6 +2127,7 @@ export default {
   "She reached the length limit for one answer.": "Ha raggiunto la lunghezza massima di una risposta.",
   "She stopped speaking. Press Replay to hear it from the start.": "Ha smesso di parlare. Premi Rivedi per sentirlo dall'inizio.",
   "She stopped speaking.": "Ha smesso di parlare.",
+  "This chat is too long to keep whole. Its oldest messages stay on screen until Athena closes, and are not saved after that.": "Questa chat è troppo lunga per essere conservata intera. I suoi messaggi più vecchi restano sullo schermo finché Athena non viene chiusa, poi non sono più salvati.",
   "Could not check": "Impossibile controllare",
   "None she can use": "Nessuna che possa usare",
   "Looking at this PC…": "Controllo questo PC…",

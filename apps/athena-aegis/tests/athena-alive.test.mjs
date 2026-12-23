@@ -367,3 +367,35 @@ test("the Athena prompt scopes evidence rules to supplied documents, not to draf
     assert.ok(athena.includes(phrase), phrase);
   }
 });
+
+test("KEEP-WHOLE-1: a chat of hundreds of messages is kept whole, and a cut is reported", () => {
+  // Someone who never starts a new chat: 150 questions and answers in one.
+  const whole = thread("one for everything", 300);
+  const plan = store.encodeConversations([whole]);
+  assert.equal(JSON.parse(plan.json).threads[0].messages.length, 300, "all 300 messages are kept");
+  assert.deepEqual(plan.shortenedIds, []);
+  const back = store.decodeConversations(plan.json);
+  assert.equal(back.problem, null);
+  assert.equal(back.threads[0].messages[0].content, whole.messages[0].content, "the chat still begins where it began");
+  // Past the bound the oldest go, the store says which chat, and what is left begins with a question.
+  const most = store.STORE_LIMITS.maxMessagesPerThread;
+  assert.ok(most >= 2000);
+  const said = (role, i) => ({ role, content: `${role} ${i}`, mode: "athena", ts: new Date(Date.UTC(2026, 0, 1) + i * 1000) });
+  const endless = { id: "endless", title: "Endless", messages: Array.from({ length: most + 3 }, (_, i) => said(i % 2 ? "assistant" : "user", i)) };
+  const cut = store.encodeConversations([thread("short"), endless]);
+  assert.deepEqual(cut.shortenedIds, ["endless"]);
+  const kept = JSON.parse(cut.json).threads[1].messages;
+  assert.equal(kept[0].role, "user", "never an answer whose question is gone");
+  assert.equal(kept.length, most - 1);
+  assert.equal(kept.at(-1).content, endless.messages.at(-1).content);
+  const s = fakeStorage(); store.setKeepConversations(true, s);
+  assert.deepEqual(store.saveConversations([endless], s).shortenedIds, ["endless"]);
+  assert.deepEqual(store.saveConversations([whole], s).shortenedIds, []);
+  // An answer that was stopped keeps its mark, so "Go on" is still offered after a restart. A question never has one.
+  const halted = { id: "halted", title: "Halted", messages: [{ ...said("user", 0), cut: true }, { ...said("assistant", 1), cut: true, stopped: true }] };
+  const again = store.decodeConversations(store.encodeConversations([halted]).json).threads[0].messages;
+  assert.deepEqual([again[0].cut, again[1].cut, again[1].stopped], [undefined, true, true]);
+  assert.ok(!store.encodeConversations([thread("plain")]).json.includes('"cut"'), "an ordinary answer is written as before");
+  // The app says it once, in the chat it is about.
+  assert.match(appJs, /result\.shortenedIds\|\|\[\]\)\.includes\(state\.selectedId\)&&!toldShortened\.has\(state\.selectedId\)\?"This chat is too long to keep whole\./);
+});

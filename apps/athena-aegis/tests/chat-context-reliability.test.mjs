@@ -5,11 +5,12 @@ const pair=(i,content="hello")=>[{role:"user",content:i+" "+content},{role:"assi
 test("complete recent exchanges preserved with original order and compatibility API",()=>{
   const history=Array.from({length:20},(_,i)=>pair(i)).flat();
   const p=prepareRecentMessages(history,"latest");
-  assert.equal(p.messages.length,31);
-  assert.equal(p.omittedMessages,10);
-  assert.equal(p.messages[0].content,"5 hello");
+  // LONG-CHAT-FAST-1: the window begins at every fourth question, so it holds 12 to 15 exchanges.
+  assert.equal(p.messages.length,25);
+  assert.equal(p.omittedMessages,16);
+  assert.equal(p.messages[0].content,"8 hello");
   assert.deepEqual(p.messages,recentMessages(history,"latest"));
-  assert.match(contextNotice(p),/last 15 completed exchanges/);
+  assert.match(contextNotice(p),/last 12 completed exchanges/);
   assert.equal(history.length,40);
   assert.equal(contextNotice(prepareRecentMessages(pair(0),"latest")),"");
 });

@@ -100,3 +100,17 @@ test("every place that names a chat uses the one helper", () => {
   assert.ok(!app.includes("slice(0,38)"));
   assert.match(app, /t\.title=givenTitle\(request\.title\)/);
 });
+
+test("how long the answer should be is not what a chat is about", () => {
+  // Seen in the real app: a chat that began with three sentences about a sister was named "In one sentence".
+  for (const [asked, name] of [
+    ["My sister Mara lives in Porto and her dog is called Biscuit. I am going to see them in spring. In one sentence, what small gift could I bring her?", "What small gift could I bring her"],
+    ["In one sentence, why do leaves change color in autumn?", "Why do leaves change color in autumn"],
+    ["In a few words, what is a haiku?", "Haiku"],
+    ["Briefly, how does a compass work?", "How does a compass work"],
+    ["in 3 sentences explain photosynthesis", "Photosynthesis"],
+    // Not a lead-in: the words belong to the question.
+    ["In short stories, who is the narrator?", "In short stories, who is the narrator?"],
+    ["In one piece, how long is a baguette?", "In one piece, how long is a baguette?"],
+  ]) assert.equal(conversationTitle(asked), name, asked);
+});
