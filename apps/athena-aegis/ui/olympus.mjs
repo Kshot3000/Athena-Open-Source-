@@ -142,6 +142,14 @@ export function createOlympus(root, host) {
     wires.set(id, wire);
     $("links").append(wire);
   }
+  // A page with nothing on it, such as Files for a child, is not offered.
+  for (const { id, abilities } of ORB_GROUPS) {
+    const left = abilities.some(name => { const button = document.getElementById(name); return button && !button.hidden && !button.disabled; });
+    if (left) continue;
+    for (const node of [tabs.get(id), orbs.get(id)]) if (node) node.hidden = true;
+    wires.get(id)?.setAttribute("visibility", "hidden");
+    document.getElementById(`page-${id}`)?.setAttribute("data-empty", "true");
+  }
   // Two small stars beside each: one press opens the thing itself. A thin
   // line joins them to theirs, as in a chart of the sky.
   const minor = simple ? [] : ORB_GROUPS.flatMap(({ id }, from) => STARS[id].map(target => {

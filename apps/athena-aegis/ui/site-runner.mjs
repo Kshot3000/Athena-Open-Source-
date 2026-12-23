@@ -10,14 +10,16 @@ import { createTurns } from "./model-turn.mjs";
 import { pickPassages } from "./document-passages.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { unmatchedFigures } from "./jobs.mjs";
-import { SITE_LIMITS, comparePrompt, judgeStep, parseStep, siteAddress, siteOf, stepPrompt, stepWords, taskProblem } from "./site-rules.mjs";
+import { SITE_LIMITS, comparePrompt, judgeStep, parseStep, searchField, siteAddress, siteOf, stepPrompt, stepWords, taskProblem } from "./site-rules.mjs";
 
-const STOPPED = Symbol("stopped");
+const STOPPED = Symbol("stopped"), BY_OWNER = "You stopped her.";
 const words = error => String(error?.message ?? error).replace(/^(?:Error: )+/, "");
+/** The same question, perhaps in slightly other words. */
+const alike = (a, b) => { const [x, y] = [a, b].map(text => new Set(text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])), both = [...x].filter(word => y.has(word)).length; return both > 0 && both >= 0.6 * Math.min(x.size, y.size); };
 const CLAIMS = /\b(?:booked|ordered|bought|purchased|reserved|sent|submitted|posted|cancell?ed|registered|signed (?:you )?up|paid|scheduled)\b/i;
 
 /**
- * @param host {ask(prompt,{level}), cancelAsk(), idle(), waiting(), wait(ms), room(), permission(), open(url), look(), act(step), show(),
+ * @param host {ask(prompt,{level}), cancelAsk(), idle(), waiting(), wait(ms), room(), permission(), open(url), look(), act(step), show(), close(),
  *   search(words), save(tasks), changed(), needs(task), finished(task), now(), id()}
  */
 export function createSiteRunner(host, tasks = []) {
@@ -53,7 +55,7 @@ export function createSiteRunner(host, tasks = []) {
   }
 
   async function visit(task, leg) {
-    const allowed = new Set([siteOf(leg.address)]), seen = [], done = [], tried = new Map(), sent = [];
+    const allowed = new Set([siteOf(leg.address)]), seen = [], done = [], tried = new Map(), sent = [], told = [], refused = new Set();
     leg.state = "running"; leg.site = siteOf(leg.address); changed();
     await host.open(leg.address);
     say(leg, `Opened ${leg.site}`);
@@ -84,7 +86,7 @@ export function createSiteRunner(host, tasks = []) {
       const step = parseStep(reply, controls);
       note = "";
       if (step.step === "unclear") { note = step.why; if (++unclear === 4) { leg.reason = "She could not work out the next step."; break; } continue; }
-      unclear = 0;
+      if (step.step !== "ask") unclear = 0;
       if (step.step === "stuck") { leg.reason = step.text || "She could not go further."; break; }
       if (step.step === "done") {
         leg.answer = step.text; leg.state = "done";
@@ -93,15 +95,19 @@ export function createSiteRunner(host, tasks = []) {
       }
       if (step.step === "ask") {
         if (!step.text) { note = "Write the question after the word ask."; continue; }
-        const told = await card(task, { kind: "question", title: step.text.slice(0, 300), reason: `${leg.site} needs this. She only types what you tell her.` });
-        if (told === "skip") note = "The owner would rather not say. Go on without it, or finish.";
-        else { task.told.push(`${step.text.slice(0, 120)} ${told}`); say(leg, "Asked you, and you answered"); }
+        // One answer is enough: asked again, she gets it again, not the owner.
+        const known = told.find(each => alike(each.question, step.text));
+        if (known) { note = `You asked that already. The owner said: ${known.answer}. Take a step with it now.`; if (++unclear === 4) { leg.reason = "She kept asking the same thing."; break; } continue; }
+        const said = await card(task, { kind: "question", title: step.text.slice(0, 300), reason: `${leg.site} needs this. She only types what you tell her.` });
+        told.push({ question: step.text, answer: said === "skip" ? "go on without it" : said });
+        if (said === "skip") note = "The owner would rather not say. Go on without it, or finish.";
+        else { task.told.push(`${step.text.slice(0, 120)} ${said}`); note = `The owner just answered: ${said.slice(0, 300)}. Take a step with it now.`; say(leg, "Asked you, and you answered"); }
         continue;
       }
       // The same step on the same page twice means it is not working.
       const key = `${page.url}|${step.step}|${step.control?.label ?? ""}|${step.control?.id ?? ""}|${step.text}|${page.at}`, times = (tried.get(key) ?? 0) + 1;
       tried.set(key, times);
-      if (times === 3) { leg.reason = "The page did not react to her."; break; }
+      if (times === 3) { leg.reason = refused.has(key) ? `You said no to “${step.control?.label ?? "that step"}”, and she found no other way.` : "The page did not react to her."; break; }
       if (times === 2 && step.step !== "more") { note = `You already did this: ${stepWords(step)}. Try something else, or finish.`; continue; }
 
       const verdict = judgeStep(step, { said: [task.task, task.details, ...task.told].join(" "), allowed, typed });
@@ -117,7 +123,7 @@ export function createSiteRunner(host, tasks = []) {
         if (!form.ok) { note = form.reason; continue; }
         const answer = await card(task, { kind: "ask", title: step.step === "type" ? `Type this into ${step.control.label}?` : `Press “${step.control.label}” on ${site}?`, reason: verdict.reason,
           fields: step.step === "type" ? [{ label: step.control.label, value: step.text }] : form.fields, address: page.url, yes: step.step === "type" ? "Type it" : "Yes, press it", no: "No" });
-        if (answer !== "yes") { note = `The owner said no to: ${stepWords(step)}. Do not try it again. Do something else or finish.`; say(leg, `You said no to “${step.control.label}”`); continue; }
+        if (answer !== "yes") { refused.add(key); note = `The owner said no to: ${stepWords(step)}. Do not try it again. Do something else or finish.`; say(leg, `You said no to “${step.control.label}”`); continue; }
         const again = await host.act({ kind: "filled", id: step.control.id });
         if (!again.ok || again.mark !== form.mark || JSON.stringify(again.fields) !== JSON.stringify(form.fields)) { note = "The page changed before the owner answered, so nothing was pressed. Look again."; say(leg, "The page changed, so nothing was pressed"); tried.clear(); continue; }
         mark = form.mark;
@@ -125,7 +131,12 @@ export function createSiteRunner(host, tasks = []) {
         else if (step.step !== "type" && step.control.kind !== "tick") { sent.push(step.control.label); if (step.control.form) allowed.add(siteOf(step.control.form.action)); }
       }
       live(task);
-      const result = await host.act({ kind: step.step === "more" ? "scroll" : step.step, id: step.control?.id ?? 0, text: step.text ?? "", mark });
+      let result;
+      if (step.step === "search") {
+        result = await host.act({ kind: "type", id: step.control.id, text: step.text, mark: "" });
+        // Typing can redraw the page, so the field is found again by what it is.
+        if (result.ok) { const field = searchField((await settle(task)).controls); live(task); result = field ? await host.act({ kind: "enter", id: field.id, text: "", mark }) : { ok: false, reason: "The search field went away." }; }
+      } else result = await host.act({ kind: step.step === "more" ? "scroll" : step.step, id: step.control?.id ?? 0, text: step.text ?? "", mark });
       if (!result.ok) { note = `That did not work: ${result.reason}`; if (mark && sent.at(-1) === step.control?.label) sent.pop(); continue; }
       if (step.step === "type" || step.step === "choose") typed = true;
       done.push(stepWords(step)); say(leg, stepWords(step) + (mark ? ", with your yes" : ""));
@@ -159,6 +170,8 @@ export function createSiteRunner(host, tasks = []) {
       current = null; task.card = null; task.details = ""; task.told = [];
       for (const leg of task.legs) if (!["done", "stuck"].includes(leg.state)) leg.state = "waiting";
       host.save(tasks); changed();
+      // Stopped by the owner: her window goes too, unless there is something of theirs in it.
+      if (task.reason === BY_OWNER && !task.legs.some(leg => leg.sent?.length || leg.log.some(line => /^(?:Typed|Chose|Ticked|You did a step)/.test(line)))) host.close?.();
       if (task.state === "done") host.finished(task);
     });
   }
@@ -199,7 +212,7 @@ export function createSiteRunner(host, tasks = []) {
     stop(id) {
       const task = tasks.find(each => each.id === id);
       if (!["running", "asking"].includes(task?.state)) return;
-      Object.assign(task, { state: "stopped", reason: "You stopped her." });
+      Object.assign(task, { state: "stopped", reason: BY_OWNER });
       if (turns.asking) host.cancelAsk();
       answerCard?.("skip"); changed();
     },
