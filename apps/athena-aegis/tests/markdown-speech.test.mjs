@@ -37,8 +37,14 @@ test("a table is read row by row, each value with the name of its column", () =>
   // A column with no name has nothing to be called by.
   assert.equal(speechText("| | Mon | Tue |\n|---|---|---|\n| Rain | 20% | 60% |").text, "Rain. Mon: 20%. Tue: 60%.");
   assert.equal(speechText("| City | | High |\n|---|---|---|\n| Oslo | cold | 3 |").text, "Oslo. cold. High: 3.");
-  // What stands before and after the table is said as before.
-  assert.equal(speechText("Here it is:\n\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n\nThat is all.").text, "Here it is: 1. B: 2. C: 3. That is all.");
+  // TABLE-ALOUD-2: the line that leads into a table ends there. With its colon kept, the name of the
+  // first row was heard as the end of that sentence ("…in a three-column table: Size.").
+  assert.equal(speechText("Here it is:\n\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n\nThat is all.").text, "Here it is. 1. B: 2. C: 3. That is all.");
+  assert.equal(speechText("Here are the sizes in a three-column table:\n\n| Size | Car | Van |\n|---|---|---|\n| Small | 4 m | 5 m |").text, "Here are the sizes in a three-column table. Small. Car: 4 m. Van: 5 m.");
+  assert.equal(speechText("Prices :\n| Item | Price |\n|---|---|\n| Tea | $3 |").text, "Prices. Item, Price. Tea: $3.");
+  // A colon before a list or before more words stays: there it leads into what follows.
+  assert.equal(speechText("You need:\n\n- eggs\n- milk").text, "You need: eggs. milk.");
+  assert.equal(speechText("Note: see the table.\n\n| A | B |\n|---|---|\n| 1 | 2 |").text, "Note: see the table. A, B. 1: 2.");
 });
 
 test("task state and strikethrough survive into speech", () => {
