@@ -31,6 +31,8 @@ const calls = view => view.calls.map(c => c[0]);
 for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   here = searchable = false;
   const view = await app.open(options), { page: p } = view;
+  // A new PC sees the set-up window first; this owner leaves it for later.
+  await p.waitForSelector("#first-run[open]"); await p.keyboard.press("Escape"); await p.waitForSelector("#first-run:not([open])", { state: "attached" });
   await view.say("look up the capital of Australia on wikipedia"); await p.waitForSelector("#wiki[open] [data-wiki=get]:not([hidden])");
   assert.match(await p.innerText("[data-wiki=size]"), /157 MB/); assert.ok(!calls(view).includes("pack_download"), "nothing downloads by itself");
   await p.waitForTimeout(700); await view.shot(`${name}-get`);
