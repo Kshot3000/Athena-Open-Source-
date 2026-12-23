@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ahead, coordinates, countryAt, countryShapes, distanceKm, eventsIn, eventsNear, localTime, nearestCountry, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, quakeScript, quakesNear, townOf, whereIs } from "../ui/world-place.mjs";
+import { sunnySide, ahead, coordinates, countryAt, countryShapes, distanceKm, eventsIn, eventsNear, localTime, nearestCountry, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, quakeScript, quakesNear, townOf, whereIs } from "../ui/world-place.mjs";
 import { firstSentences } from "../ui/world-brief.mjs";
 import { spokenCountry } from "../ui/world-places.mjs";
 
@@ -126,4 +126,10 @@ test("satellite pictures are read as bytes, also when Windows hands over a list 
   assert.notEqual(new Blob([[255, 216, 255]]).size, 3);
   const source = readFileSync(new URL("../ui/world-globe.mjs", import.meta.url), "utf8");
   assert.match(source, /createImageBitmap\(new Blob\(\[new Uint8Array\(bytes\)\]/);
+});
+
+test("World opens on the sunny side of the Earth", () => {
+  const at = hour => sunnySide(Date.UTC(2026, 11, 23, hour));
+  assert.deepEqual([at(2), at(7), at(12), at(18)], [130, 80, 15, -85]);
+  for (let hour = 0; hour < 24; hour++) assert.ok([-85, 15, 80, 130].includes(at(hour)));
 });
