@@ -199,17 +199,17 @@ export function createOlympus(root, host) {
   }
   // Which pair of stars comes first when the orb lights them: the upper one.
   const rank = index => String(index % (ORB_GROUPS.length / 2));
-  if (!simple) for (const [index, { id, name }] of ORB_GROUPS.entries()) {
-    const orb = action("", () => open(id), "oly-orb"), star = make("span", "oly-star");
+  if (!simple) for (const { id, name } of ORB_GROUPS) {
+    const orb = action("", () => open(id), "oly-orb"), star = make("span", "oly-star"), turn = rank(orbs.size);
     orb.dataset.group = id;
-    orb.style.setProperty("--rank", rank(index));
+    orb.style.setProperty("--rank", turn);
     star.setAttribute("aria-hidden", "true");
     orb.append(star, make("span", "oly-name", name));
     orbs.set(id, orb);
     $("nodes").append(orb);
     const wire = document.createElementNS("http://www.w3.org/2000/svg", "line");
     wire.dataset.group = id;
-    wire.style.setProperty("--rank", rank(index));
+    wire.style.setProperty("--rank", turn);
     wires.set(id, wire);
     $("links").append(wire);
   }
