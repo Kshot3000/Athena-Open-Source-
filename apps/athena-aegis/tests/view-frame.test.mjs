@@ -71,7 +71,7 @@ test("the main action of each state is the gold button, and the bar's button giv
 // Labels are translated, so a rule that picks a button by the words of its label holds in English only: the round
 // cross of the small windows lost its shape in five languages. A view is styled by a class or a data attribute.
 test("no full-screen view is styled by the words of a label", () => {
-  const files = readdirSync(new URL("../ui/", import.meta.url)).filter(name => name.endsWith(".css") && name !== "dialogs.css");
+  const files = readdirSync(new URL("../ui/", import.meta.url)).filter(name => name.endsWith(".css"));
   assert.ok(files.length > 40, `${files.length} files`);
   for (const file of files) for (const [found] of read(file).matchAll(/\[(?:aria-label|title|placeholder|alt)[\^*$~|]?=[^\]]*\]/g)) assert.fail(`${file}: ${found}`);
 });

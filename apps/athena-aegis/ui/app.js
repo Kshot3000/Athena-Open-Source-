@@ -171,6 +171,7 @@ import { listNode, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
 import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
 import { byDay, litPieces, newestWords, plainLine, usedLast, watchEdges, whenFull, whenShort } from "./chat-days.mjs";
+import { watchMenu } from "./menu-fits.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -6124,6 +6125,8 @@ createOwnWindow($("own-ways"),{
 // ANSWER-READY-1: an answer that is ready while the owner is in another window makes her taskbar button glow.
 // CHATS-BY-DAY-1: both lists of chats fade where more lies beyond their edge.
 watchEdges(el.threads);watchEdges(el.searchResults);
+// MENU-FITS-1: in a low window the menu keeps Find and Settings on the screen.
+watchMenu(el.panel);
 createAnswerReady(el.messages,{away:()=>!document.hasFocus(),call:()=>{if(nativeAvailable())void nativeInvoke("window_attention").catch(()=>{});}});
 const quickView=createQuickView($("anywhere"),quickAsk),anywhere=onPc()&&!childHere;
 $("nav-anywhere").hidden=!anywhere;

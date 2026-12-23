@@ -11,11 +11,13 @@ import test from "node:test";
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 const WINDOWS = ":is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)";
 
-test("the way out is styled by its place, with the weight the old rule had", () => {
+test("the way out is styled by its place alone, with the weight the old rule had", () => {
   const css = read("ui/dialogs.css");
-  assert.ok(css.includes(`${WINDOWS} button[aria-label^=Close],${WINDOWS}>:where(.dialog-head,header)>button:last-child{flex:none;display:grid;place-items:center;width:var(--a-tap);height:var(--a-tap);`), "one rule for both ways of finding it");
+  assert.ok(css.includes(`${WINDOWS}>:where(.dialog-head,header)>button:last-child{flex:none;display:grid;place-items:center;width:var(--a-tap);height:var(--a-tap);`));
   // :where() adds no weight, so the rules that were stronger or weaker than the old one still are.
   assert.doesNotMatch(css, />:is\(\.dialog-head,header\)>button:last-child\{flex:none/u);
+  // No rule on the words of a label is left (tests/view-frame.test.mjs keeps every sheet free of them).
+  assert.doesNotMatch(css, /\[aria-label/u);
 });
 
 test("in every small window the last button of the head is the way out, so the rule never dresses another button", () => {
@@ -32,12 +34,4 @@ test("in every small window the last button of the head is the way out, so the r
     ways++;
   }
   assert.ok(ways >= 20, `${ways} ways out`);
-});
-
-test("no other sheet of the main screen or its windows finds a thing by an English label", () => {
-  for (const sheet of ["ui/dialogs.css", "ui/olympus.css", "ui/design.css", "ui/app.css", "ui/work-tools.css"]) {
-    const found = [...read(sheet).matchAll(/\[aria-label[\^*$~|]?=[^\]]*\]/gu)].map(rule => rule[0]);
-    assert.deepEqual(found.filter(rule => rule !== "[aria-label^=Close]"), [], sheet);
-    if (sheet !== "ui/dialogs.css") assert.deepEqual(found, [], sheet);
-  }
 });

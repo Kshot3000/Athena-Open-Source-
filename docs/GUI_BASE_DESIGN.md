@@ -687,3 +687,27 @@ finished. Owner, 2026-12-23: "improving User experience and interface".
   windows.
 - In a new small window the way out is the last thing in the head.
   `tests/way-out.test.mjs` fails otherwise.
+
+## The menu in a low window (MENU-FITS-1)
+
+- Find, Settings and "Built by" never leave the screen. The menu column needs
+  about 810 px of height with everything in it; a laptop with 768 lines, or her
+  window snapped to a quarter of the screen, has less. Before, Settings was
+  cut off there and the rest could only be reached by scrolling a column that
+  shows no scroll bar.
+- The column gives up room in steps, and takes each only when the one before
+  is not enough: the list of recent chats shrinks to one row; then the list
+  goes and its heading with the magnifier stays (it opens every chat); then
+  the rows stand closer (34 px, only where a mouse points); and last the
+  heading goes too. At 850 x 610, the smallest window the app allows,
+  everything else is still there.
+- A list is whole rows or it is not there, never a sliver.
+- "Built by" with the owner's two accounts is never among the things given up.
+- `ui/menu-fits.mjs` measures the column and sets `data-room` on it ("low",
+  "lower", "lowest"); `ui/olympus.css` does the rest. It measures again when
+  the window or any part of the column changes size, so a new part in the
+  column needs no rule of its own.
+- In a narrow window without small stars, her words under the orb stay between
+  the two lower stars (`--under` in `ui/olympus.mjs`), as they already did in a
+  wide one.
+- Tests: `tests/menu-fits.test.mjs`, `tests/menu-fits-browser.mjs`.
