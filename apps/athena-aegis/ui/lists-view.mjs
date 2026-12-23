@@ -80,14 +80,14 @@ export function createListsView(root, host) {
     const all = book().things(list), left = byAisle(list, all.filter(i => !i.done)), done = all.filter(i => i.done).sort((a, b) => b.done - a.done), mine = book().names().find(l => l.id === list).own;
     if (writing === "name") ui.name.replaceChildren(field("Name of this list", book().nameOf(list), text => { if (text && !refused([text]) && book().rename(list, text)) kept(); render(); }, 40));
     else { ui.name.textContent = book().nameOf(list); ui.name.translate = !mine; }
-    ui.count.textContent = !all.length ? "" : !left.length ? "All done" : done.length ? `${done.length} of ${all.length} done` : all.length === 1 ? "1 thing" : `${all.length} things`;
+    ui.count.textContent = !all.length ? "" : !left.length ? "All done" : `${done.length} of ${all.length} done`;
     ui.rename.hidden = ui.remove.hidden = !mine; ui.copy.hidden = !left.length;
     // Shelves help once there is something to walk past.
     const shelves = list === SHOPPING && left.length > 4 && left.filter(i => aisleOf(i.text) >= 0).length > left.length / 2;
     const groups = shelves ? Map.groupBy ? [...Map.groupBy(left, i => aisleOf(i.text))] : [...left.reduce((map, i) => map.set(aisleOf(i.text), [...(map.get(aisleOf(i.text)) ?? []), i]), new Map())] : [[null, left]];
     ui.open.replaceChildren(...groups.map(([aisle, rows]) => { const ul = make("ul", "lists-items"), shelf = aisle === null ? "" : AISLES[aisle]?.name ?? "Other things"; ul.append(...rows.map((row, i) => thing(row, i ? "" : shelf))); if (shelf) ul.setAttribute("aria-label", shelf); return ul; }));
     ui.none.hidden = left.length > 0; ui.none.textContent = left.length ? "" : done.length ? "Everything here is done." : list === SHOPPING ? "Nothing to buy. Write it above, or tell her “we're out of milk”." : list === TODO ? "Nothing to do. Write it above, or tell her “add call Sam to my to-do list”." : "Nothing here yet. Write the first thing above.";
-    ui.finished.hidden = !done.length; ui.tally.textContent = done.length === 1 ? "1 done" : `${done.length} done`; ui.done.replaceChildren(...done.map(row => thing(row)));
+    ui.finished.hidden = !done.length; ui.tally.textContent = `Done: ${done.length}`; ui.done.replaceChildren(...done.map(row => thing(row)));
     ui.quick.placeholder = list === TODO ? "Call the plumber" : list === SHOPPING ? "Milk, eggs and bread" : "Write something to add";
   }
 
