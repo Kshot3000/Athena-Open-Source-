@@ -503,7 +503,6 @@ anywhere | how do I ask you from another program
 anywhere | turn off the hotkey
 dictate | how do I dictate in Word
 dictate | can you type what i say in my email
-chat | what's the shortcut for screenshot
 howto | what's the shortcut for screenshot
 chat/web/site | order me a pizza online
 page | open Spotify
