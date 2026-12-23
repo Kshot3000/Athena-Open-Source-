@@ -63,6 +63,17 @@ async function captions() {
   assert.deepEqual(same, ["Above every view.", true, false]);
   await at.close();
 }
+// "Save or send" stands under an answer, and this page has none: the real list, opened from another button.
+async function ways() {
+  const at = await page({ viewport: { width: 1280, height: 800 } });
+  const found = await at.evaluate(async () => {
+    const { createWays, waysFor } = await import("./answer-keep.mjs");
+    createWays(document.getElementById("answer-ways")).show(document.getElementById("new-chat"), waysFor(`${"Words. ".repeat(20)}\n\n| A | B |\n|---|---|\n| 1 | 2 |`, { pc: true }), () => {});
+    return [document.querySelectorAll("#answer-ways:popover-open button").length, (await axe.run("#answer-ways")).violations.map(v => v.id)];
+  });
+  assert.deepEqual(found, [4, []]);
+  await at.close();
+}
 // The menu of a narrow window: every tab can be reached, however low the window.
 async function menu() {
   const at = await page({ viewport: { width: 690, height: 430 } });
@@ -79,7 +90,7 @@ await Promise.all([
   audit("200% text", { viewport: { width: 690, height: 430 } }),
   audit("high contrast", { viewport: { width: 1380, height: 860 }, contrast: "more" }),
   audit("phone", { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true }),
-  captions(),
+  captions(), ways(),
   menu(),
 ]);
 await browser.close();

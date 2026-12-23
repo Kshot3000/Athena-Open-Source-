@@ -170,7 +170,7 @@ test("presence never claims speaking once playback has stopped", () => {
 
 test("listen label: speaking reads Stop, interrupted reads Replay, everything else Listen", () => {
   assert.deepEqual(speechListenLabel({ speaking: true, streamState: "speaking", isStreamMessage: true }),
-    { label: "Stop", glyph: "■", ariaLabel: "Stop speaking", interrupted: false });
+    { label: "Stop", sign: "stop", ariaLabel: "Stop speaking", interrupted: false });
   const replay = speechListenLabel({ speaking: false, streamState: "interrupted", isStreamMessage: true });
   assert.equal(replay.label, "Replay");
   assert.equal(replay.interrupted, true);
