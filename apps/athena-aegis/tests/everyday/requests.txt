@@ -718,7 +718,6 @@ quick | if its 3pm here what time is it in london
 quick | if i save 100 a month how much in 10 years
 chat | the toilet is overflowing
 chat | my wifi isnt working what do i do
-chat | smoke alarm keeps beeping
 chat | im bored
 chat | i had a fight with my husband
 chat | whats a good gift for my mom shes 70 and likes gardening
@@ -743,3 +742,14 @@ settingspage | open the bluetooth settings please
 chat | how do i take a screenshot on my iphone
 chat | how do i clean my computer screen
 chat | how do i find a good dentist
+quick | how do i do cpr
+quick | what do i do if someone is choking
+quick | i burned my hand on the stove
+quick | my smoke detector chirps every minute
+quick | smoke alarm keeps beeping
+quick | a tornado is coming what do i do
+quick | im stuck in the snow in my car
+quick | furnace stopped its 20 degrees outside
+quick | i got shocked by an outlet
+chat | how do i burn fat
+chat | where can i take a cpr class
