@@ -20,7 +20,7 @@
 .wiki :is(.wiki-get,.wiki-start) h3 {margin:0;font:500 clamp(calc(24*var(--a-px)),3.4vw,calc(40*var(--a-px)))/1.2 "Cinzel",Georgia,serif;color:#f6e8c8;text-wrap:balance}
 .wiki :is(.wiki-get,.wiki-start) p {margin:0;max-width:56ch;font-size:var(--a-type);line-height:1.6;color:#cfe0ea;text-wrap:pretty}
 .wiki-globe {width:min(calc(230*var(--a-px)),34vw);aspect-ratio:1;filter:drop-shadow(0 0 calc(26*var(--a-px)) #62e5ff66)}
-.wiki .wiki-gold {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.wiki .wiki-gold {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .wiki-get progress {width:min(calc(420*var(--a-px)),80vw);height:calc(8*var(--a-px));accent-color:#e9cd8d}
 .wiki .wiki-chips {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--a-px));max-width:calc(640*var(--a-px))}
 .wiki-paper {padding:0 max(4px,calc(50% - calc(390*var(--a-px)))) max(calc(40*var(--a-px)),env(safe-area-inset-bottom));scrollbar-gutter:stable}

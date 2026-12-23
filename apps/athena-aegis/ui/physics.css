@@ -13,7 +13,7 @@
 .physics .pulse-tools[hidden],.physics button[hidden] {display:none}
 .physics .pulse-tools button {background:#0b1f31e0;white-space:nowrap}
 .physics .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#173a4e}
-.physics .pulse-tools .physics-act {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.physics .pulse-tools .physics-act {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .physics .pulse-labels span {width:auto;display:grid;gap:2px;font-size:var(--a-type);white-space:nowrap}
 .physics .pulse-labels b {font:500 var(--a-type)/1.2 "Cinzel",Georgia,serif;color:#fff}
 .physics .pulse-labels i {font-style:normal;font-variant-numeric:tabular-nums}

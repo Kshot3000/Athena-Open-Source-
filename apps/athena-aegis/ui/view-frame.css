@@ -34,6 +34,13 @@ dialog:is(.pulse,.world) :is(input,select,textarea):focus-visible {outline:2px s
 
 /* Cards beside and under a scene. */
 dialog:is(.pulse,.world) :is(.pulse-panel,.w-panel,.w-card,.w-athena) {background:var(--a-panel);border-color:var(--a-line);box-shadow:none;border-radius:var(--a-round-m);-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog.pulse :is(.now-card,.now-athena,.privacy-switch,.translate-side) {background:var(--a-panel);border-color:var(--a-line);box-shadow:none;border-radius:var(--a-round-m)}
+dialog.pulse .now-card[data-on] {border-color:var(--a-gold)}
+dialog.pulse :is(.studio-welcome,.meeting-welcome,.music-welcome) img {box-shadow:0 0 0 1px var(--a-gold)}
+dialog.pulse :is(h3,.studio-welcome p,.meeting-welcome p) {text-shadow:none}
+/* With no list yet, what is in the middle stands in the middle. */
+.jobs .jobs-side:has(.jobs-list:empty):has(>p:empty):not(:has(.sites-forget:not([hidden]))) {display:none}
+.jobs .jobs-side:has(.jobs-list:empty):has(>p:empty):not(:has(.sites-forget:not([hidden])))~.jobs-body {grid-column:1/-1}
 dialog.pulse .pulse-info h3 {font-size:var(--a-type-lead)}
 dialog.pulse :is(.pulse-info p,.pulse-head p,.pulse-story strong,.pulse-caption p) {font-size:var(--a-type)}
 dialog.pulse :is(.pulse-disclosure,.pulse-sources,.pulse-source small,.pulse-story small,.pulse-posts small,.pulse-info .pulse-note,.pulse-labels span) {font-size:var(--a-type-small)}
@@ -53,4 +60,10 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
 @media (min-width:1100px) and (max-width:1300px) {
  dialog.pulse .pulse-info {width:calc(280*var(--a-px))} dialog.pulse .pulse-side {width:calc(270*var(--a-px))}
  dialog.pulse .pulse-caption {width:calc(var(--view-w) - 80px);min-width:0}
+}
+/* On a narrow screen the arrow is enough; a screen reader still hears the words. */
+@media (max-width:760px) {
+ dialog button[data-frame=back]:is(.pulse-close,.w-close) {width:var(--a-tap);padding:0;justify-content:center}
+ dialog [data-frame=back] span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font-size:calc(21*var(--a-px))}
 }

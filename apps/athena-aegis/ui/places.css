@@ -6,7 +6,7 @@
 .places [data-places=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 .places [data-places=canvas]:active {cursor:grabbing}
 .places[data-scene=off] :is([data-places=canvas],.places-pad) {display:none}
-.places .pulse-panel {background:linear-gradient(160deg,#142b40e0,#071321ee)}
+.places .pulse-panel {background:var(--a-panel)}
 .places .pulse-side {overflow:auto}
 .places .pulse-list {flex:none;overflow:visible}
 .places-own {padding:calc(12*var(--a-px)) calc(18*var(--a-px)) calc(18*var(--a-px));border-top:1px solid #62e5ff1f}

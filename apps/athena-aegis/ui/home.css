@@ -3,7 +3,6 @@
 .home-view [data-home=status] {margin:0 auto;width:min(calc(1100*var(--a-px)),100%);min-height:1.5em;color:#c3d5e0;font-size:var(--a-type)}
 .home-view [data-home=status][data-tone=error] {color:#ffd7a0}
 .home-view .jobs-body,.home-view[open] .jobs-body {display:block;grid-column:1}
-.home-view .pulse-close {margin-left:auto}
 .home-sheet {max-width:calc(1100*var(--a-px))}
 .home-link {max-width:calc(640*var(--a-px))}
 .home-room {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:calc(10*var(--a-px));margin:calc(30*var(--a-px)) 0 calc(12*var(--a-px))}

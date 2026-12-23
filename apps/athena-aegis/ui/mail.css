@@ -39,7 +39,7 @@
 .mail-words {margin:calc(22*var(--a-px)) 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--a-type);line-height:1.65;color:#eaf2f7}
 .mail-files {font-size:var(--a-type-small);color:#c3d5e0;overflow-wrap:anywhere}
 .mail .pulse-actions {display:flex;flex-wrap:wrap;gap:calc(10*var(--a-px));margin-top:calc(20*var(--a-px))}
-.mail .jobs-main {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.mail .jobs-main {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .mail-card {display:flex;flex-direction:column;gap:calc(14*var(--a-px))}
 .mail-card h3,.mail-as {margin:0!important}.mail-as {font-size:var(--a-type-small);color:#a9c0cf}
 .mail .sites-field {margin:0;display:flex;flex-direction:column;gap:calc(6*var(--a-px));min-width:0;font-size:var(--a-type-small);color:#c3d5e0}

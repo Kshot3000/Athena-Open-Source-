@@ -17,7 +17,7 @@
 .water-note {margin:0 14vw;text-wrap:balance;padding:calc(6*var(--a-px)) calc(16*var(--a-px));border-radius:calc(14*var(--a-px));background:#04101cb0;text-align:center;font-size:var(--a-type-small);line-height:1.5;color:#d4e3ec;text-shadow:0 1px 5px #020812,0 0 calc(14*var(--a-px)) #020812}
 .water .pulse-tools button {background:#0b1f31e0;white-space:nowrap}
 .water .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#173a4e}
-.water .pulse-tools .water-start {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.water .pulse-tools .water-start {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 @media (max-width:760px) {
  .water-note {margin:0}
  .water-ring {top:42%;width:74vmin}
