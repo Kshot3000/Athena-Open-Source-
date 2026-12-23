@@ -644,8 +644,10 @@ export function createOlympus(root, host) {
     for (const side of [0, 1]) arms[side] += (lifted[side] - arms[side]) * (1 - Math.exp(-elapsed / 520));
   }
 
-  const running = () => !paused && !reduced.matches && !document.hidden &&
-    document.documentElement.dataset.motion === "running";
+  const running = () => {
+    const { motion } = document.documentElement.dataset;
+    return !paused && !reduced.matches && !document.hidden && (motion === "running" || simple && motion === "resting");
+  };
   // Full-screen views are places in her sky: opening one flies into its orb.
   const views = [...document.querySelectorAll("dialog:is(.pulse,.world)")];
   const flight = createFlight({ stage, views, around: [root.querySelector(".oly-header"), consoleBox, side, $("scene")], moving: () => !simple && running() && !pace.strained,
