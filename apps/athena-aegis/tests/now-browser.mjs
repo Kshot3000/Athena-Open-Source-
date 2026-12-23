@@ -92,7 +92,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     const wide = await page.evaluate(() => [...document.querySelectorAll("#now, .now-grid, .now-card")].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));
     assert.deepEqual(wide, [], `${label} ${name} fits its width`);
     await shot(`${label}-${name}`);
-    if (name === "weather") { await page.click("[data-now=close]"); assert.match(await lastReply(page), /Source: Open-Meteo/); if (label === "desktop") { assert.equal(await page.isVisible("#oly-talk"), true, "back to chat"); await scene(page, name, words); } await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]"); }
+    if (name === "weather") { await page.click("[data-now=close]"); assert.match(await lastReply(page), /Source: Open-Meteo/); assert.equal(await page.isVisible("#oly-scene"), true, "the picture is still there"); await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]"); }
     if (name === "stock") { await page.focus(".now-hero .now-chart"); await page.keyboard.press("ArrowLeft"); assert.equal(await page.isVisible("#now .now-tip"), true); }
   }
   if (!live) {

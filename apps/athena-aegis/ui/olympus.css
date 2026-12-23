@@ -41,7 +41,8 @@
 .oly-tab[data-working=true] .oly-glyph{color:var(--a-light);filter:drop-shadow(0 0 6px var(--a-light))}
 .oly-new{margin-bottom:var(--a-gap-3);border-color:#f1cc7466;color:#f6dc9c}
 .oly-new:hover{border-color:var(--a-gold);color:#fff}
-.oly-recent{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:var(--a-gap-3)}
+/* In a low window the whole menu scrolls, so the list never lies over a tab. */
+.oly-recent{flex:1 0 148px;min-height:0;display:flex;flex-direction:column;margin-top:var(--a-gap-3)}
 .oly-recent-head{display:flex;align-items:center;justify-content:space-between;padding-left:var(--a-gap-3);color:var(--a-ink-3);font-size:var(--a-type-small)}
 .oly-recent-head .oly-round{border:0;background:none;color:inherit;width:40px;height:40px}
 .oly-recent-head .oly-glyph{width:18px;height:18px}
