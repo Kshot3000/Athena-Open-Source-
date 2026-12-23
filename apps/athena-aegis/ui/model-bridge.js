@@ -126,6 +126,11 @@ export async function choosePcModelFile(modelId) {
   return validatePcModels(await nativeCall("pc_choose_model_file", { modelId }));
 }
 
+/** The owner's file is no longer used; it stays where it is. */
+export async function forgetPcModelFile(modelId) {
+  return validatePcModels(await nativeCall("pc_forget_model_file", { modelId }));
+}
+
 export async function cancelQwen() {
   return nativeCall("cancel_generation");
 }

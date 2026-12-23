@@ -21,6 +21,9 @@ const MEANT = [
   ["can you talk louder", "volume", 1], ["you are too loud", "volume", -1], ["change your voice", "voice", ""], ["can you sound like a man", "voice", ""],
   ["who made you", "who", ""], ["Hey Athena, who built you?", "who", ""], ["what model are you using", "brain", ""], ["are you ChatGPT?", "brain", "not"], ["what version are you", "version", ""],
   ["switch to glimmer", "models", "big"], ["use the bigger model", "models", "big"], ["switch to the small brain", "models", "small"], ["rename this chat", "rename", ""],
+  ["switch to Qwen4 35B A3B", "models", "qwen4-35b-a3b"], ["use Qwen3.8 27B", "models", "qwen3.8-27b"], ["switch to qwen3.5 4b", "models", "qwen3.5-4b"], ["Athena, switch to Qwen3.5 0.8B please", "models", "qwen3.5-0.8b"], ["use Glimmer1.5 30B", "models", "glimmer-30b"],
+  ["switch to gemma", "models", "gemma-4-12b"], ["think with gpt-oss", "models", "gpt-oss-20b"], ["use my own model", "models", "own-model"], ["delete gemma", "models", "delete"], ["switch to ChatGPT", "models", "far"], ["use claude instead", "models", "far"], ["switch to gemini", "models", "far"], ["use llama 3.3", "models", "unlisted"],
+  ["change your brain", "models", ""], ["what models can I use?", "models", ""], ["which ai models do you have", "models", ""], ["show me the models", "models", ""], ["what is the best model for my pc", "models", ""], ["which model fits my computer", "models", ""], ["download another ai model", "models", ""], ["pick a different model", "models", ""],
   ["change the language to Spanish", "language", "es"], ["change the language to Japanese", "language", ""], ["change the language", "language", ""],
 ];
 test("a setting asked for in plain words is understood", () => {
@@ -29,7 +32,7 @@ test("a setting asked for in plain words is understood", () => {
 test("a sentence about something else goes on to her", () => {
   for (const text of ["turn off the sound", "what does high contrast mean", "turn off the lights", "how do i change the language on my phone", "keep my plants alive", "read the news to me", "read this out loud", "say that again",
     "what is the best graphics card", "think of a name for my dog", "think about it", "who made the mona lisa", "what model of car should i buy", "which version of windows do i have", "is my pc slow", "the internet is slow", "make dinner faster",
-    "speak spanish", "talk to me", "stop", "voice", "load the dishwasher", "use qwen to write a poem", "turn on subtitles on netflix", "are you a robot", "switch to german", "stop the music", "what is a language model", "rename this chat to Garden", ""]) assert.equal(parseSettingAsk(text), null, text);
+    "speak spanish", "talk to me", "stop", "voice", "load the dishwasher", "use qwen to write a poem", "use gemma to write a poem", "what is gemma", "who makes claude", "try something else", "use the stairs", "run a mile", "load my photos", "delete my last note", "what models does toyota have", "which car model is best", "download a model of the eiffel tower", "turn on subtitles on netflix", "are you a robot", "switch to german", "stop the music", "what is a language model", "rename this chat to Garden", ""]) assert.equal(parseSettingAsk(text), null, text);
 });
 test("the other settings it does not hold reach their own pages", () => {
   assert.deepEqual(parsePrivacyRequest("stop using the internet"), { action: "offline" }); assert.equal(parsePrivacyRequest("stop using the internet explorer icon"), null);
@@ -49,7 +52,7 @@ test("her speed goes one step at a time and stops where words stay clear", () =>
 function host(over = {}) {
   const done = [], act = name => (...args) => { done.push([name, ...args]); return ""; };
   return { done, child: false, childAnswer: "CHILD", access: act("access"), choose: act("choose"), graphics: () => "auto", voiceProblem: () => "", aloud: act("aloud"), pace: () => 1, setPace: act("setPace"), wake: async on => { done.push(["wake", on]); return ""; },
-    keepsChats: () => true, keepChats: act("keepChats"), showKeep: act("showKeep"), brain: () => ({ model: "Qwen3.5-4B", server: false }), updates: act("updates"), languages: act("languages"), languageName: code => ({ es: "Español" })[code] ?? "", useBrain: () => "Choose my brain here.", ...over };
+    keepsChats: () => true, keepChats: act("keepChats"), showKeep: act("showKeep"), brain: () => ({ model: "Qwen3.5-4B", server: false }), updates: act("updates"), languages: act("languages"), languageName: code => ({ es: "Español" })[code] ?? "", toModels: words => { done.push(["toModels"]); return words; }, useBrain: () => "Choose my brain under Models in Settings.", ...over };
 }
 test("she does what she says, and says when she could not", async () => {
   let h = host(); assert.equal(await answerSetting({ set: "sounds", to: false }, h), "My sounds are off."); assert.deepEqual(h.done, [["choose", "sounds", false]]);
@@ -80,7 +83,7 @@ test("a child's profile keeps its own switches and leaves the rest to grown-ups"
   assert.doesNotMatch(await answerSetting({ set: "brain", to: "" }, h), /Models/);
 });
 test("every answer is there in all her languages", async () => {
-  const asks = MEANT.map(([, set, to]) => ({ set, to })).filter(({ set }) => !["volume", "contrast"].includes(set)).concat({ set: "language", to: "", name: "japanese" }, { set: "models", to: "" });
+  const asks = MEANT.map(([text]) => parseSettingAsk(text)).filter(({ set }) => !["volume", "contrast"].includes(set)).concat({ set: "language", to: "", name: "japanese" }, { set: "models", to: "" }, ...["switch to chatgpt", "use claude", "use llama 3", "delete gemma"].map(parseSettingAsk));
   const hosts = [host(), host({ keepsChats: () => false }), host({ pace: () => PACES[0] }), host({ pace: () => PACES.at(-1) }), host({ graphics: () => "light" }), host({ brain: () => ({ model: "", server: false }) }), host({ brain: () => ({ model: "My own", server: true }) })];
   const says = new Set([...PACE_NAMES, "Speaking speed", "How fast she reads to you", "This is how fast I speak now.", "Voice is in Settings. Press it to switch it on or off.",
     ...read("../ui/app.js").split("const settingsHost={")[1].split("\n};")[0].matchAll(/(?:return |[?:|])"([A-Z][^"]{12,})"/g)].map(each => typeof each === "string" ? each : each[1]));

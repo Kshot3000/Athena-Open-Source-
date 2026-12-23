@@ -8,7 +8,7 @@ use zip::ZipArchive;
 // phone-variant asset selects one of the two models pinned in
 // phone_variant.rs (standard 4B Hexagon / lite 0.8B CPU); it never
 // supplies a hash or path, and a missing/unknown word fails closed.
-use super::phone_variant::{parse_variant, PhoneVariant};
+use super::phone_variant::{brain_of, parse_variant, PhoneVariant};
 const CHUNK: u64 = 256 * 1024 * 1024;
 struct Bundle { apk: PathBuf, runtime: PathBuf, libs: PathBuf, private: PathBuf }
 static PATHS: OnceLock<Bundle> = OnceLock::new();
@@ -63,9 +63,37 @@ pub fn carries(kind: &str, name: &str) -> bool {
     })
 }
 
-/// Her brain is inside this package, or was downloaded or unpacked before.
-pub fn has_model() -> bool {
-    carries("model", "") || files().is_ok_and(|(model, _)| model.exists())
+/// This package was built with this brain inside. The small one has none.
+pub fn packed_with(brain: PhoneVariant) -> bool { variant() == Ok(brain) && carries("model", "") }
+
+fn model_path(private: &std::path::Path, brain: PhoneVariant) -> PathBuf {
+    let sha256 = brain.pin().model_sha256;
+    super::packs::model_with_hash(private, sha256)
+        .unwrap_or_else(|| private.join(format!("qwen-{sha256}.gguf")))
+}
+
+/// This brain is inside the package, or was downloaded or unpacked before.
+pub fn has_brain(brain: PhoneVariant) -> bool {
+    packed_with(brain) || PATHS.get().is_some_and(|b| model_path(&b.private, brain).exists())
+}
+
+pub fn has_model() -> bool { brain().is_ok_and(has_brain) }
+
+const CHOICE: &str = "phone-brain";
+
+/// MODEL-CHOICE-1: the brain she thinks with on this phone. The signed
+/// variant says what the app can run, the owner's choice picks one of those.
+pub fn brain() -> Result<PhoneVariant, String> {
+    let app = variant()?;
+    let chosen = fs::read_to_string(private_dir()?.join(CHOICE)).ok().and_then(|word| parse_variant(&word).ok());
+    let memory = fs::read_to_string("/proc/meminfo").ok().as_deref().and_then(super::context_plan::mem_total_kib);
+    Ok(brain_of(app, chosen, has_brain, memory))
+}
+
+/// Keep `brain` as the one to start, also after another one arrives.
+pub fn choose(brain: PhoneVariant) -> Result<(), String> {
+    let word = match brain { PhoneVariant::Standard => "standard", PhoneVariant::Lite => "lite" };
+    fs::write(private_dir()?.join(CHOICE), word).map_err(|_| "This phone would not save that choice.".into())
 }
 
 /// The variant this APK was packed as, read once from the signed
@@ -118,10 +146,7 @@ pub fn verify_hexagon_libs() -> Result<(), String> {
 
 pub fn files() -> Result<(PathBuf, PathBuf), String> {
     let b = PATHS.get().ok_or("Android has not opened its installed bundle")?;
-    let sha256 = variant()?.pin().model_sha256;
-    let model = super::packs::model_with_hash(&b.private, sha256)
-        .unwrap_or_else(|| b.private.join(format!("qwen-{sha256}.gguf")));
-    Ok((model, b.runtime.clone()))
+    Ok((model_path(&b.private, brain()?), b.runtime.clone()))
 }
 
 /// The app-private (no-backup) directory the bundle was registered
@@ -213,7 +238,7 @@ fn extract_pinned(dir: PathBuf, prefix: &str, files: &[(&str, u64, &str)]) -> Re
 
 pub fn expected(kind: &str) -> Result<String, String> {
     match kind {
-        "model_sha256" => Ok(variant()?.pin().model_sha256.into()),
+        "model_sha256" => Ok(brain()?.pin().model_sha256.into()),
         "runtime_sha256" | "runtime_fast_sha256" => {
             let b = PATHS.get().ok_or("Android bundle not initialized")?;
             let mut archive = ZipArchive::new(File::open(&b.apk).map_err(|_| "Cannot open installed APK")?)
@@ -233,7 +258,8 @@ pub fn expected(kind: &str) -> Result<String, String> {
 
 pub fn prepare() -> Result<(PathBuf, PathBuf), String> {
     let _guard = EXTRACT.lock().map_err(|_| "Android model preparation interrupted")?;
-    let pin = variant()?.pin();
+    let brain = brain()?;
+    let pin = brain.pin();
     let (model, generic) = files()?;
     super::verify_file(&generic, &expected("runtime_sha256")?)?;
     // PHONE-SPEED-1: the fast ARM runner (dotprod/fp16/i8mm) when it
@@ -253,8 +279,8 @@ pub fn prepare() -> Result<(PathBuf, PathBuf), String> {
         drop_other_models(&PATHS.get().ok_or("Android bundle not initialized")?.private, &model);
         return Ok((model,runtime));
     }
-    if !carries("model", "") {
-        return Err("Athena's brain on this phone is damaged. Delete it under Downloads and get it again.".into());
+    if !packed_with(brain) {
+        return Err("Athena's brain on this phone is damaged. Delete it under Models and get it again.".into());
     }
     let b = PATHS.get().ok_or("Android bundle not initialized")?;
     let mut archive = ZipArchive::new(File::open(&b.apk).map_err(|_| "Cannot open installed APK")?)

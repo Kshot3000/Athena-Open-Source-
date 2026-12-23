@@ -18,7 +18,9 @@
 //! Athena: verified Qwen3.5-4B served in-process on Hexagon HTP0 or
 //! a reason-coded error — never a silent CPU fallback. Lite, for
 //! slower phones: verified Qwen3.5-0.8B on the bundled fast/generic
-//! CPU runner, no Hexagon libraries. The probe accepts upstream's
+//! CPU runner, no Hexagon libraries. MODEL-CHOICE-1 (Kyle, 2026-12-23):
+//! Standard also runs that 0.8B on its CPU runner when the owner picks
+//! it. The probe accepts upstream's
 //! Available-devices section plus process exit, because
 //! --list-devices exit(0)s before any done marker can be written
 //! (hexagon_plan.rs). Evidence and its limits: phone_variant.rs.
@@ -324,18 +326,18 @@ struct ModelStatus {
 }
 
 fn current_model() -> &'static str {
-    // Android names the variant this APK was packed as; an unreadable
-    // variant asset names no model size at all (status carries the
-    // error), never a guessed one.
+    // Android names the brain this phone runs (android_bundle::brain); an
+    // unreadable variant asset names no model size at all (status carries
+    // the error), never a guessed one.
     #[cfg(target_os = "android")]
-    { android_bundle::variant().map(|v| v.pin().model).unwrap_or("Qwen3.5") }
+    { android_bundle::brain().map(|b| b.pin().model).unwrap_or("Qwen3.5") }
     #[cfg(not(target_os = "android"))]
     { pc_models::active().display }
 }
 /// PROFILE-1: what kind of brain an engine started now runs.
 fn brain_id() -> &'static str {
     #[cfg(target_os = "android")]
-    { match android_bundle::variant() { Ok(phone_variant::PhoneVariant::Standard) => pc_models::PC_MODELS[0].id, Ok(_) => "qwen3.5-0.8b", Err(_) => "" } }
+    { android_bundle::brain().map_or("", |b| b.id()) }
     #[cfg(not(target_os = "android"))]
     { pc_models::active().id }
 }
@@ -487,7 +489,7 @@ async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
             // vanishing at the next status poll. State stays
             // not_installed so a fresh start can retry.
             #[cfg(target_os = "android")]
-            if android_bundle::variant() == Ok(phone_variant::PhoneVariant::Standard) {
+            if android_bundle::brain() == Ok(phone_variant::PhoneVariant::Standard) {
                 if let Some(last) = android_bundle::private_dir().ok()
                     .and_then(|private| android_hexagon::last_result(&private))
                     .filter(|last| last.code != "ok") {
@@ -666,7 +668,7 @@ async fn hexagon_probe_phase() -> Result<PathBuf, hexagon_plan::Attempt> {
 #[cfg(target_os = "android")]
 fn hexagon_error(attempt: &hexagon_plan::Attempt) -> ModelStatus {
     view("error", format!(
-        "Hexagon did not start, so the 4B is not serving on CPU. Reason - {}. Keep Athena open and start Qwen again; phones without working Hexagon use the Lite edition. Details in System readiness.",
+        "Hexagon did not start, so the 4B is not serving on CPU. Reason - {}. Keep Athena open and start Qwen again; phones without working Hexagon use the small brain, Qwen3.5 0.8B, under Models. Details in System readiness.",
         attempt.render()))
 }
 
@@ -678,7 +680,7 @@ fn hexagon_error(attempt: &hexagon_plan::Attempt) -> ModelStatus {
 /// (the backend/op-split lines are the evidence). Context is the
 /// RAM-sized product window (12288 on a Fold7-class phone). No CPU
 /// fallback: a phone without working HTP0 gets the reason, and the
-/// Lite 0.8B edition is the slower-phone option.
+/// 0.8B is the slower-phone option.
 #[cfg(target_os = "android")]
 async fn try_start_hexagon(
     state: &AppState, private: &Path, model: &Path, key: &str, context: usize,
@@ -802,15 +804,17 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     let brain = brain_id();
     // PHONE-SMALL-1: the small phone app has no brain until it is downloaded.
     #[cfg(target_os = "android")]
-    if android_bundle::variant().is_ok() && !android_bundle::has_model() {
-        return Err("Athena's brain is not on this phone yet. Download it first.".into());
+    if android_bundle::variant().is_ok() {
+        if !android_bundle::has_model() { return Err("Athena's brain is not on this phone yet. Download it first.".into()); }
+        // The one that starts now stays hers when another one arrives.
+        let _ = android_bundle::brain().and_then(android_bundle::choose);
     }
-    // Android standard is Hexagon-or-error, and the probe runs before
-    // the expensive model hashing/reconstruction below. Lite skips it
+    // The phone's 4B is Hexagon-or-error, and the probe runs before
+    // the expensive model hashing/reconstruction below. The 0.8B skips it
     // entirely and reaches the proven CPU child spawn; a missing or
     // unknown variant asset fails closed here.
     #[cfg(target_os = "android")]
-    let hexagon_private = match android_bundle::variant() {
+    let hexagon_private = match android_bundle::brain() {
         Ok(phone_variant::PhoneVariant::Standard) => match hexagon_probe_phase().await {
             Ok(private) => Some(private),
             Err(attempt) => return Ok(hexagon_error(&attempt)),
@@ -855,8 +859,8 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     let key = Uuid::new_v4().to_string() + &Uuid::new_v4().to_string();
     // CONTEXT-1: the window this device affords (context_plan.rs).
     let context = context_plan::device_context();
-    // Android serves Hexagon only in the standard variant; the CPU child below is
-    // the PC and the Lite 0.8B, and never spawns for the standard 4B.
+    // Android serves Hexagon only for the 4B; the CPU child below is the PC
+    // and the phone's 0.8B, and never spawns for the phone's 4B.
     #[cfg(target_os = "android")]
     if let Some(private) = &hexagon_private {
         let _ = (&runtime, &eyes);
@@ -1041,6 +1045,22 @@ const SEARCH_FIRST: &str = "For any topic where public evidence would help, sear
 const SEARCH_WHEN_NEEDED: &str = "Answer settled knowledge yourself, without a search: how to do something, what a word means, who invented something, everyday health and food. \
     Search when the answer changes, when they ask you to look something up, or when you are not sure, with web_fetch using";
 
+/// MODEL-CHOICE-1: how the running brain thinks, as the model name of a
+/// request. The bundled server takes any name.
+fn wire_name(brain: &str) -> &'static str {
+    match brain {
+        pc_models::GLIMMER_ID => "glimmer-local",
+        pc_models::GPT_OSS_ID => "gpt-oss-local",
+        pc_models::OWN_ID => "own-local",
+        _ => "qwen-local",
+    }
+}
+/// It has no off switch for its thinking, or nobody knows whether it has one.
+fn always_thinks(model: &str) -> bool {
+    let model = model.to_ascii_lowercase();
+    is_glimmer(&model) || model.contains("gpt-oss") || model == "own-local"
+}
+
 fn glimmer_effort(controls: &ReasoningControls) -> (&'static str, i64) {
     match controls.effort {
         Some("medium") => ("medium", 1_024),
@@ -1050,7 +1070,7 @@ fn glimmer_effort(controls: &ReasoningControls) -> (&'static str, i64) {
 }
 /// The cap for a short reply with thinking off: Glimmer still thinks a little.
 fn short_cap(model: &str, answer: i64) -> i64 {
-    answer + if is_glimmer(model) { GLIMMER_LOW_THINKING_TOKENS } else { 0 }
+    answer + if always_thinks(model) { GLIMMER_LOW_THINKING_TOKENS } else { 0 }
 }
 const GLIMMER_LOW_THINKING_TOKENS: i64 = 512;
 const GLIMMER_MAX_THINKING_TOKENS: i64 = 3_072;
@@ -1058,7 +1078,7 @@ const GLIMMER_MAX_THINKING_TOKENS: i64 = 3_072;
 /// the room input_token_budget leaves for the conversation and the answer.
 #[cfg_attr(target_os = "android", allow(dead_code))]
 fn thinking_room(model_id: &str) -> usize {
-    if model_id == pc_models::GLIMMER_ID { GLIMMER_MAX_THINKING_TOKENS as usize } else { 0 }
+    if always_thinks(wire_name(model_id)) { GLIMMER_MAX_THINKING_TOKENS as usize } else { 0 }
 }
 
 /// The request-side controls one UI reasoning level maps to, for
@@ -1311,7 +1331,7 @@ async fn qwen_connection(state: &AppState) -> Result<QwenConnection, String> {
     Ok(QwenConnection {
         endpoint: format!("http://127.0.0.1:{port}/v1"),
         // The server has one model and takes any name; ours says how it thinks.
-        model: if is_glimmer(current_model()) { "glimmer-local" } else { "qwen-local" }.into(),
+        model: wire_name(inner.brain).into(),
         api_key: Some(inner.api_key.clone().ok_or("Missing runtime session key")?),
     })
 }
@@ -1369,10 +1389,13 @@ fn chat_request_body_for(
         // cache for the common prefix (its default, said out loud).
         body["cache_prompt"] = json!(true);
     }
-    if is_glimmer(model) {
+    if always_thinks(model) {
         let (effort, room) = glimmer_effort(reasoning);
         body["chat_template_kwargs"] = json!({"reasoning_effort": effort});
+        // Templates skip a word they do not know, so an owner's file gets both.
+        if model == "own-local" { body["chat_template_kwargs"]["enable_thinking"] = json!(reasoning.thinking == Some(true)); }
         body["max_tokens"] = json!(max_tokens + room);
+        if !is_glimmer(model) { return body; }
         if let Some(prompt) = body["messages"][0]["content"].as_str().filter(|prompt| prompt.contains(SEARCH_FIRST)) {
             body["messages"][0]["content"] = json!(prompt.replace(SEARCH_FIRST, SEARCH_WHEN_NEEDED));
         }
@@ -2841,7 +2864,14 @@ fn pc_missing_text(model: &pc_models::PcModel, models: &Path) -> String {
 #[tauri::command]
 fn pc_model_list(app: AppHandle) -> Result<Vec<pc_models::PcModelView>, String> {
     #[cfg(target_os = "android")]
-    { let _ = app; return Err("The phone app runs Qwen3.5-4B only.".into()); }
+    {
+        let _ = app;
+        let now = android_bundle::brain()?;
+        return Ok(android_bundle::variant()?.brains().iter().map(|brain| pc_models::PcModelView {
+            id: brain.id(), model: brain.pin().model, bundled: android_bundle::packed_with(*brain), active: *brain == now,
+            source: if android_bundle::has_brain(*brain) { "bundled" } else { "missing" }, picked: false, file: None, expected_file: "",
+        }).collect());
+    }
     #[cfg(not(target_os = "android"))]
     {
         let (config, models) = pc_dirs(&app)?;
@@ -2849,13 +2879,19 @@ fn pc_model_list(app: AppHandle) -> Result<Vec<pc_models::PcModelView>, String> 
     }
 }
 
-/// Switch the PC to one of the chosen models: stop the running
-/// one, remember the choice, and start loading the new one when its
-/// file is on this PC.
+/// Switch to one of this device's brains: stop the running one, remember the
+/// choice, and start loading the new one when its file is here.
 #[tauri::command]
 async fn pc_select_model(app: AppHandle, state: State<'_, AppState>, model_id: String) -> Result<ModelStatus, String> {
     #[cfg(target_os = "android")]
-    { let _ = (app, state, model_id); return Err("The phone app runs Qwen3.5-4B only.".into()); }
+    {
+        let brains = android_bundle::variant()?.brains();
+        let brain = *brains.iter().find(|b| b.id() == model_id).ok_or("This phone app cannot run that brain.")?;
+        if !android_bundle::has_brain(brain) { return Err("That brain is not on this phone yet. Download it first.".into()); }
+        if brain_id() != brain.id() { stop_engine(&state)?; }
+        android_bundle::choose(brain)?;
+        return start_qwen(app, state).await;
+    }
     #[cfg(not(target_os = "android"))]
     {
         let index = pc_models::find(&model_id).ok_or("That model is not one of Athena's PC models")?;
@@ -2883,13 +2919,14 @@ async fn pc_select_model(app: AppHandle, state: State<'_, AppState>, model_id: S
 #[tauri::command]
 async fn pc_choose_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc_models::PcModelView>, String> {
     #[cfg(target_os = "android")]
-    { let _ = (app, model_id); return Err("The phone app runs Qwen3.5-4B only.".into()); }
+    { let _ = (app, model_id); return Err("A phone runs only the brains made for it.".into()); }
     #[cfg(not(target_os = "android"))]
     {
         let index = pc_models::find(&model_id).ok_or("That model is not one of Athena's PC models")?;
-        let model = &pc_models::PC_MODELS[index];
+        let mut model = &pc_models::PC_MODELS[index];
         if model.bundled { return Err(format!("{} ships with the app; no file is needed.", model.display)); }
-        let title = format!("Choose the {} GGUF file", model.display);
+        let own = model.id == pc_models::OWN_ID;
+        let title = if own { "Choose a GGUF model file".to_string() } else { format!("Choose the {} GGUF file", model.display) };
         let dialog = app.clone();
         let picked = tauri::async_runtime::spawn_blocking(move || {
             let _turn = file_window::turn()?;
@@ -2901,9 +2938,28 @@ async fn pc_choose_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc
             let path = picked.into_path().map_err(|_| "That is not a local file".to_string())?;
             let real = std::fs::canonicalize(&path).map_err(|_| "That file could not be opened".to_string())?;
             pc_models::check_gguf(&real)?;
+            if own { model = pc_models::named(&real); }
             choice.files.insert(model.id.to_string(), real.to_string_lossy().into_owned());
             pc_models::save_choice(&config, &choice)?;
         }
+        Ok(pc_models::views(&choice, &models))
+    }
+}
+
+/// Stop using a file the owner picked. The file itself stays where it is.
+#[tauri::command]
+fn pc_forget_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc_models::PcModelView>, String> {
+    #[cfg(target_os = "android")]
+    { let _ = (app, model_id); return Err("A phone runs only the brains made for it.".into()); }
+    #[cfg(not(target_os = "android"))]
+    {
+        let index = pc_models::find(&model_id).ok_or("That model is not one of Athena's PC models")?;
+        let id = pc_models::PC_MODELS[index].id;
+        if pc_models::active().id == id { return Err("She is using that one. Choose another brain first.".into()); }
+        let (config, models) = pc_dirs(&app)?;
+        let mut choice = pc_models::load_choice(&config);
+        choice.files.remove(id);
+        pc_models::save_choice(&config, &choice)?;
         Ok(pc_models::views(&choice, &models))
     }
 }
@@ -3022,7 +3078,7 @@ pub fn run() {
             set_text_size, window_attention,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
-            pc_model_list, pc_select_model, pc_choose_model_file,
+            pc_model_list, pc_select_model, pc_choose_model_file, pc_forget_model_file,
             speech_out::athena_voice_status, speech_out::athena_speak, speech_out::athena_speak_in, speech_out::athena_voice_warm,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             speech_in::languages::athena_languages, speech_in::languages::athena_languages_warm, speech_in::languages::athena_hear_in,
@@ -3888,6 +3944,13 @@ mod tests {
         assert_eq!(quick_body("glimmer-local", &messages)["max_tokens"], json!(712));
         assert_eq!(quick_body("qwen-local", &messages)["max_tokens"], json!(200));
         assert_eq!(thinking_room("qwen3.5-4b"), 0);
+        // MODEL-CHOICE-1: so does gpt-oss, and a file nobody tried gets the same care.
+        for (id, off) in [(pc_models::GPT_OSS_ID, json!({"reasoning_effort": "low"})), (pc_models::OWN_ID, json!({"reasoning_effort": "low", "enable_thinking": false}))] {
+            let body = chat_request_body(wire_name(id), "athena", &messages, &reasoning_controls(Some("off")).unwrap());
+            assert_eq!((&body["chat_template_kwargs"], &body["max_tokens"]), (&off, &json!(1_280)));
+            assert_eq!(thinking_room(id), thinking_room(pc_models::GLIMMER_ID));
+        }
+        for id in ["qwen3.5-9b", "gemma-4-12b", "qwen3.8-27b"] { assert_eq!((wire_name(id), thinking_room(id)), ("qwen-local", 0)); }
     }
 
     #[test]

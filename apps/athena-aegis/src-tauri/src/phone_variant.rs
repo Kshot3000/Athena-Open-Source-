@@ -44,6 +44,21 @@ pub struct VariantPin {
 }
 
 impl PhoneVariant {
+    /// MODEL-CHOICE-1 (Kyle, 2026-12-23): the brains this app can run. The
+    /// standard app carries both engines: Hexagon for the 4B and the CPU
+    /// runner for the 0.8B. The Lite app has no Hexagon part.
+    pub fn brains(self) -> &'static [PhoneVariant] {
+        match self {
+            PhoneVariant::Standard => &[PhoneVariant::Standard, PhoneVariant::Lite],
+            PhoneVariant::Lite => &[PhoneVariant::Lite],
+        }
+    }
+
+    /// Its id in packs.json and the model registry.
+    pub fn id(self) -> &'static str {
+        match self { PhoneVariant::Standard => "qwen3.5-4b", PhoneVariant::Lite => "qwen3.5-0.8b" }
+    }
+
     pub fn pin(self) -> VariantPin {
         match self {
             // unsloth/Qwen3.5-4B-GGUF@e87f176479d0855a907a41277aca2f8ee7a09523
@@ -60,6 +75,21 @@ impl PhoneVariant {
             },
         }
     }
+}
+
+/// Below this a phone starts with the 0.8B: the 4B with its smallest window
+/// needs more than an app may keep on a 6 GB phone.
+const ROOMY_KIB: u64 = 7 * 1024 * 1024;
+
+/// The brain this phone runs now. `chosen` is what the owner picked, `here`
+/// says whether a brain is on the phone, `memory_kib` is its total memory.
+/// A choice whose file is gone does not count, and an app with one brain on
+/// the phone runs that one.
+pub fn brain_of(app: PhoneVariant, chosen: Option<PhoneVariant>, here: impl Fn(PhoneVariant) -> bool, memory_kib: Option<u64>) -> PhoneVariant {
+    let on_phone = |brain: &PhoneVariant| app.brains().contains(brain) && here(*brain);
+    chosen.filter(on_phone)
+        .or_else(|| app.brains().iter().copied().find(on_phone))
+        .unwrap_or(if memory_kib.is_some_and(|m| m < ROOMY_KIB) { PhoneVariant::Lite } else { app })
 }
 
 /// Parse the signed variant asset. Exact words only (the packer's
@@ -87,6 +117,23 @@ mod tests {
                     "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
                     "../lite", "cpu", "hexagon"] {
             assert!(parse_variant(bad).is_err(), "{bad:?} must be refused");
+        }
+    }
+
+    #[test]
+    fn the_owner_picks_between_the_brains_on_the_phone() {
+        use PhoneVariant::{Lite, Standard};
+        let none = |_| false; let both = |_| true; let small = |b| b == Lite;
+        let (roomy, tight) = (Some(11 * 1024 * 1024), Some(5_600_000));
+        assert_eq!(brain_of(Standard, None, none, roomy), Standard, "a new phone starts with the 4B");
+        assert_eq!(brain_of(Standard, None, none, None), Standard);
+        assert_eq!(brain_of(Standard, None, none, tight), Lite, "with little memory the 0.8B is fetched first");
+        assert_eq!(brain_of(Standard, Some(Lite), both, roomy), Lite);
+        assert_eq!(brain_of(Standard, Some(Standard), both, tight), Standard, "the owner's choice wins");
+        assert_eq!(brain_of(Standard, Some(Standard), small, roomy), Lite, "a deleted brain is not started");
+        assert_eq!(brain_of(Standard, None, small, roomy), Lite);
+        for chosen in [None, Some(Lite), Some(Standard)] {
+            assert_eq!(brain_of(Lite, chosen, both, roomy), Lite, "the Lite app has no Hexagon part");
         }
     }
 

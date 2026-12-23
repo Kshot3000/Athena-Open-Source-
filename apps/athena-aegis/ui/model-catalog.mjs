@@ -70,35 +70,108 @@ export function bundledModelIdFor(platform, statusModelName = null) {
   return PRODUCT_MODEL_ID;
 }
 
-/**
- * APP-PC-MODELS-1 (Kyle, 2026-12-08): the PC app lets the owner choose
- * among exactly these brains. The 4B ships with the app; the others are
- * a download or the owner's own GGUF (src-tauri pc_models.rs). Glimmer
- * is the recommended big one (GLIMMER-APP-1, lineup of 2026-12-21). Per Kyle (2026-12-06, docs/MODEL_POLICY.md) these PC
- * editions need no separate eval battery, so on Windows the
- * "compatible only" gate does not apply to them. Their scores stay
- * null and are never claimed. Android stays on the 4B.
- */
-export const PC_MODEL_IDS = Object.freeze(["qwen3.5-4b", "glimmer-30b", "qwen3.8-27b", "qwen4-35b-a3b"]);
+/** Any other GGUF file of the owner's (pc_models.rs OWN_ID). */
+export const OWN_MODEL_ID = "own-model";
+export const OWN_MODEL_NAME = "Your own model";
 
-/** The big brain the PC app recommends, and what the owner should know first. */
+/** The big brain the PC app recommends for a strong PC. */
 export const BIG_MODEL_ID = "glimmer-30b";
-export const BIG_MODEL_NOTE = "Her recommended big brain. It needs a graphics card with 24 GB of memory to answer quickly, and it always thinks a little before it speaks. Its maker, Meta, says it is not for anyone under 18.";
 
-/** What each brain is like, for someone choosing one. */
-export const MODEL_NOTES = Object.freeze({
-  "qwen3.5-4b": "Comes with Athena. Small and quick.",
-  "qwen3.5-0.8b": "The smallest one, for a phone with little memory.",
-  [BIG_MODEL_ID]: BIG_MODEL_NOTE,
-  "qwen3.8-27b": "Another big brain, for a strong graphics card.",
-  "qwen4-35b-a3b": "The largest one. For a PC with 64 GB of memory and a graphics card with 12 GB.",
+/**
+ * APP-PC-MODELS-1 (Kyle, 2026-12-08), MODEL-CHOICE-1 (2026-12-23): the
+ * brains the owner of a PC can choose, and what someone choosing should
+ * know. The 4B ships with the app; the others are a pinned download or the
+ * owner's own GGUF (src-tauri pc_models.rs). Per Kyle (2026-12-06,
+ * docs/MODEL_POLICY.md) these PC editions need no separate eval battery, so
+ * on Windows the "compatible only" gate does not apply to them. Their scores
+ * stay null and are never claimed. Android stays on the 4B.
+ *
+ * `hers`: in the line-up Kyle chose; the others stand apart from it.
+ * `split`: built so that a graphics card and ordinary memory share the work.
+ * `phone`: what to say about it on a phone.
+ */
+export const BRAINS = Object.freeze({
+  "qwen3.5-4b": { name: "Qwen3.5 4B", maker: "Alibaba", hers: true, note: "Small and quick. She starts with this one.", phone: "Her better brain, for a recent, fast phone." },
+  "qwen3.5-9b": { name: "Qwen3.5 9B", maker: "Alibaba", note: "A step up from the 4B, for an everyday graphics card." },
+  "gemma-4-12b": { name: "Gemma 4 12B", maker: "Google", note: "Google's open model, for a graphics card with 10 GB or more." },
+  "gpt-oss-20b": { name: "gpt-oss 20B", maker: "OpenAI", split: true, note: "OpenAI's open model. It always thinks a little before it speaks." },
+  [BIG_MODEL_ID]: { name: "Muse Glimmer 1.5 30B", maker: "Meta", hers: true, note: "Her recommended big brain, for a graphics card with 24 GB. It always thinks a little before it speaks. Meta says it is not for anyone under 18." },
+  "qwen3.8-27b": { name: "Qwen3.8 27B", maker: "Alibaba", hers: true, note: "Another big brain, for a graphics card with 24 GB." },
+  "qwen4-35b-a3b": { name: "Qwen4 35B-A3B", maker: "Alibaba", hers: true, split: true, note: "The largest one, for a PC with 64 GB of memory." },
+  [OWN_MODEL_ID]: { name: OWN_MODEL_NAME, maker: "", note: "Nobody has tried this one with Athena, so it may answer oddly or miss her tools." },
+  "qwen3.5-0.8b": { name: "Qwen3.5 0.8B", maker: "Alibaba", hers: true, note: "The smallest one, for an older phone or one with little memory. It gets more facts wrong." },
 });
 
-/** The PC's own brains first, everyday one on top; the rest as registered. */
-export function pcFirst(rows) {
-  const rank = (row) => (PC_MODEL_IDS.indexOf(row.id) + 1) || PC_MODEL_IDS.length + 1;
-  return [...rows].sort((a, b) => rank(a) - rank(b));
+export const PC_MODEL_IDS = Object.freeze(Object.keys(BRAINS).filter(id => id !== LITE_MODEL_ID));
+
+/** What people call them, as whole phrases. */
+const SAID = Object.entries({
+  [BIG_MODEL_ID]: "(?:muse )?glimmer(?: ?1\\.5)?(?: ?30b)?|meta's",
+  "gemma-4-12b": "(?:google's )?gemma(?: ?4)?(?: ?12b)?|google's(?: open)?",
+  "gpt-oss-20b": "(?:openai's )?gpt[- ]?oss(?:[- ]?20b)?|openai's(?: open)?",
+  "qwen3.5-9b": "qwen ?(?:3\\.5)?[- ]?9b|9b",
+  "qwen3.5-4b": "qwen ?(?:3\\.5)?[- ]?4b|4b",
+  "qwen3.8-27b": "qwen ?3\\.8(?:[- ]?27b)?|(?:qwen )?27b",
+  "qwen4-35b-a3b": "qwen ?4(?:[- ]?35b)?(?:[- ]?a3b)?|(?:qwen )?35b",
+  [LITE_MODEL_ID]: "qwen ?(?:3\\.5)?[- ]?0?\\.8b|0?\\.8b",
+  [OWN_MODEL_ID]: "my(?: own)?",
+}).map(([id, words]) => [id, new RegExp(`^(?:the )?(?:${words})(?: (?:ai |language )?(?:model|brain)(?: file)?)?$`, "i")]);
+/** The brain someone means by "gemma" or "Google's model", or null. */
+export function brainNamed(words) {
+  const text = String(words ?? "").replace(/[’]/g, "'").trim();
+  return /^my(?: own)?$/i.test(text) ? null : SAID.find(([, form]) => form.test(text))?.[0] ?? null;
 }
+
+const GIB = 1024 ** 3;
+/** Beside its file a brain needs room for the conversation, and Windows for itself. */
+const TALK_ROOM = 1.5e9, PC_ROOM = 4e9;
+
+/**
+ * How a brain of this many bytes sits on this PC (`pc` from readPc in
+ * first-run.mjs): "card" in the graphics card's own memory, "near" when most
+ * of it does, "shared" between the card and ordinary memory, "slow" on ordinary
+ * memory, "big" when it does not fit at all, "" when the PC could not be
+ * asked. From file sizes, not from a speed test.
+ */
+export function fitOf(id, bytes, pc) {
+  const video = pc?.card?.dedicated ? pc.card.bytes : 0, memory = pc?.memory ?? 0, need = bytes + TALK_ROOM;
+  if (!memory && !video) return "";
+  if (video >= need) return "card";
+  if (memory && memory + (BRAINS[id]?.split ? video : 0) < need + PC_ROOM) return "big";
+  if (BRAINS[id]?.split && video >= need / 3) return "shared";
+  return video >= need * .7 ? "near" : "slow";
+}
+
+/** The one brain to point out for this PC. */
+export function bestBrain(pc) {
+  const video = pc?.card?.dedicated ? pc.card.bytes : 0, memory = pc?.memory ?? 0;
+  return video >= 22 * GIB ? BIG_MODEL_ID
+    : video >= 11 * GIB && memory >= 60 * GIB ? "qwen4-35b-a3b"
+    : video >= 7.5 * GIB ? "qwen3.5-9b" : PRODUCT_MODEL_ID;
+}
+
+/**
+ * The registry with the owner's own file in it, once they picked one. The
+ * shipped list cannot name it; every gate below then treats it like the rest.
+ */
+export function withOwnModel(registry, pcModels = []) {
+  if (!isPlainObject(registry) || !Array.isArray(registry.models)) return registry;
+  const models = registry.models.filter(m => m.id !== OWN_MODEL_ID);
+  if (pcModels.some(m => m.id === OWN_MODEL_ID && m.source === "owner_file"))
+    models.push({ id: OWN_MODEL_ID, name: OWN_MODEL_NAME, tier: "local", status: "compatible", licence: "", size: "", quant: "", scores: null, roles: null });
+  return { ...registry, models };
+}
+
+/**
+ * MODEL-CHOICE-1 on a phone: `registry` with the brains this phone app can run
+ * (pc_model_list). The standard app runs both, the Lite app only its own.
+ */
+export function withPhoneChoices(registry, models = []) {
+  return isPlainObject(registry) ? { ...registry, phone_choices: models.map(m => m.id) } : registry;
+}
+const isPhoneChoice = (registry, id, platform) => platform === "android" && registry.phone_choices?.length > 1 && registry.phone_choices.includes(id);
+/** True when the native side can switch to this entry on this device. */
+export const isChoice = (registry, id, platform) => isPcChoice(id, platform) || isPhoneChoice(registry, id, platform);
 
 /** True when the owner may choose this entry on the PC. */
 export function isPcChoice(entryId, platform) {
@@ -222,6 +295,8 @@ export function catalogView(registry, { platform = "windows", activeModelId = nu
       select = action(true, entry.id === PRODUCT_MODEL_ID
         ? "bundled with this app"
         : "For a PC, from a download or a model file of your own");
+    } else if (isPhoneChoice(registry, entry.id, platform)) {
+      select = action(true, "one of the brains this phone app can run");
     } else if (!serves(entry, platform, bundledId)) {
       select = action(false, platform === "android"
           && [PRODUCT_MODEL_ID, LITE_MODEL_ID].includes(entry.id)

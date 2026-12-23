@@ -1,4 +1,6 @@
-// PACKS-1 browser proof: the Downloads list in the real app page.
+// PACKS-1 browser proof: the Downloads list in the real app page, and her brain
+// on the page above it. Choosing between brains has its own proof
+// (models-page-browser.mjs).
 // Usage: NODE_PATH=$(npm root -g) node tests/packs-browser.mjs [output folder]
 // The native downloader is a stand-in, so this proves the list and its
 // wiring, not a real download on Windows (cargo test packs covers the engine).
@@ -54,28 +56,29 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   assert.equal(await page.locator("#pack-settings").getAttribute("hidden"), null);
   await page.locator('#first-run [data-first="later"]').click(); // The set-up window has its own proof.
   await openAbility(page, "nav-model");
+  const row = title => page.locator(".pack-row", { hasText: title }), brain = id => page.locator(`[data-brain="${id}"]`);
+  assert.equal(await page.locator(".pack-row", { hasText: /Qwen|Glimmer|Gemma/ }).count(), 0, "her brains stand on the page above");
+  await brain("qwen3.5-4b").getByRole("button", { name: /^Download/ }).click();
+  assert.match(await brain("qwen3.5-4b").locator(".brain-way small").textContent(), /^40% · 1\.1 GB of 2\.7 GB/);
   await page.locator("#pack-settings").scrollIntoViewIfNeeded();
-  const row = title => page.locator(".pack-row", { hasText: title });
-  await row("everyday brain").getByRole("button").click();
-  assert.match(await row("everyday brain").locator("small").textContent(), /^40% · 1\.1 GB of 2\.7 GB/);
   assert.equal(await row("Athena's voice").getByRole("button").isDisabled(), true, "one at a time");
   await page.screenshot({ path: join(out, `${label}-downloading.png`) });
-  await row("everyday brain").getByRole("button", { name: /Pause/ }).click();
-  await page.waitForFunction(() => /Paused at 40%/.test(document.querySelector("#pack-list").textContent));
+  await brain("qwen3.5-4b").getByRole("button", { name: /Pause/ }).click();
+  await page.waitForFunction(() => /Paused at 32%/.test(document.querySelector("#model-catalog").textContent));
   await row("Athena's voice").getByRole("button").click();
   await page.waitForFunction(() => /On this PC · 366 MB/.test(document.querySelector("#pack-list").textContent));
   assert.ok(await page.evaluate(() => athenaCalls.filter(c => c === "athena_voice_status").length >= 2), "her voice is looked for again");
   await row("Hearing").getByRole("button").click();
   assert.match(await row("Hearing").getByRole("alert").textContent(), /Free some space/);
-  await row("everyday brain").getByRole("button", { name: /Carry on/ }).click();
-  await page.waitForFunction(() => /On this PC · 2\.7 GB/.test(document.querySelector("#pack-list").textContent));
+  await brain("qwen3.5-4b").getByRole("button", { name: /Carry on/ }).click();
+  await page.waitForFunction(() => document.querySelector('[data-brain="qwen3.5-4b"]').closest(".brain-group").querySelector("h3").textContent === "On this PC");
   assert.ok(await page.evaluate(() => athenaCalls.includes("start_qwen")), "she wakes when her brain arrives");
   // GLIMMER-APP-1: the big brain is fetched from its own card, with one press.
-  const glimmer = page.locator(".model-row", { hasText: "RECOMMENDED BIG BRAIN" });
+  const glimmer = brain("glimmer-30b");
   assert.match(await glimmer.textContent(), /not for anyone under 18/);
   await glimmer.getByRole("button", { name: /^Download/ }).click();
-  await page.waitForFunction(() => /On this PC · 15\.7 GB/.test(document.querySelector("#pack-list").textContent));
-  await glimmer.getByRole("button", { name: /^Download/ }).waitFor({ state: "detached" });
+  await glimmer.getByRole("button", { name: /^Use/ }).waitFor();
+  assert.equal(await glimmer.getByRole("button", { name: /^Download/ }).count(), 0);
   await page.locator("#pack-settings").scrollIntoViewIfNeeded();
   await page.screenshot({ path: join(out, `${label}-done.png`) });
   assert.deepEqual(errors, []);

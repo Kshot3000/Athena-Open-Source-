@@ -75,7 +75,7 @@ pub fn collect(app: &AppHandle) -> Report {
     // System readiness screenshot. No log, no claim. Lite and PC keep
     // the CPU runner check; an unknown variant asset says so.
     #[cfg(target_os = "android")]
-    let standard = super::android_bundle::variant()
+    let standard = super::android_bundle::brain()
         == Ok(super::phone_variant::PhoneVariant::Standard);
     #[cfg(not(target_os = "android"))]
     let standard = false;

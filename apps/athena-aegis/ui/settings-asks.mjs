@@ -4,6 +4,8 @@
  * said it had. Whole sentences only, so a question about a setting still goes
  * to her. Pure logic, no DOM.
  */
+import { BRAINS, brainNamed } from "./model-catalog.mjs";
+
 const LEAD = "(?:(?:hey|ok|okay|hi)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please |just )*(?:i want you to |i'd like you to |i want to |let me )?(?:please )?";
 const TAIL = "(?:,? (?:please|now|again|for me|athena|thanks|from now on|for now))*";
 const whole = words => new RegExp(`^${LEAD}(?:${words})${TAIL}$`, "iu");
@@ -50,9 +52,23 @@ const SAID = [
   ["version", "", "(?:what|which) version(?: of (?:athena|you|this app))? (?:are you|is this|do i have|am i (?:on|using|running)|is (?:installed|running))|what(?:'s| is) (?:your|the) version(?: number)?|are you (?:up to date|the (?:latest|newest) version|outdated)|do i have the (?:latest|newest) version"],
   ["models", "big", `${SWAP} ?(?:(?:big|bigger|biggest|better|smarter|smartest|strong|stronger) (?:brain|model)|(?:muse )?glimmer(?: brain| model)?)`],
   ["models", "small", `${SWAP} ?(?:(?:small|smaller|smallest|fast|faster|fastest|quick|quicker|normal|default|standard|usual) (?:brain|model)|qwen(?: brain| model)?)`],
-  ["models", "", `${SWAP} ?(?:(?:other|new|different) )?(?:brain|model)`],
+  ["models", "", `${SWAP} ?(?:(?:other|new|different) )?(?:brain|model)|(?:change|swap|switch|pick|choose|select|download|get|install|add|use|try) (?:(?:your|her|the|an?|another|some) )?(?:(?:other|new|different|more) )?(?:(?:ai|language|local) )?(?:brain|model|llm)s?|(?:what|which) (?:(?:other|more|ai|local|language) )*(?:model|brain|llm)s(?: (?:can (?:you|i|we) (?:use|run|choose|pick|download|get|have|switch to)|do you (?:have|support|offer)|(?:are|is) (?:there|available|on (?:my|this) (?:pc|computer))))|(?:show|open|see|list)(?: me)? (?:(?:the|your|my|all) )*(?:(?:ai|local) )?(?:models|brains)|(?:which|what)(?:'s| is)?(?: the)? (?:(?:best|right) )?(?:ai )?(?:model|brain) (?:(?:is |should i use |fits |suits |runs |works )?(?:the )?(?:best )?)(?:for |on )?(?:my|this) (?:pc|computer|laptop|machine)(?: best)?`],
   ["rename", "", "(?:rename|retitle) (?:this|the|my) (?:chat|conversation)|give (?:this|the) (?:chat|conversation) (?:a|another) (?:(?:new|better|different) )?(?:name|title)"],
 ].map(([set, to, words]) => ({ set, to, form: whole(words) }));
+
+/** "Switch to Gemma", "use ChatGPT", "delete gpt-oss": a brain by its name. */
+const NAMED = whole("(?:use|switch(?: back)? to|change(?: back)? to|go(?: back)? to|swap to|run|load|try|think with) (.{2,40}?)(?: instead)?"), GONE = whole("(?:delete|remove|uninstall) (.{2,40}?)(?: from (?:my|this) (?:pc|computer))?");
+/** Brains that only run on their makers' own computers, and one by the same maker that runs here. */
+const FAR = { "chatgpt": ["ChatGPT", "gpt-oss-20b"], "gpt": ["GPT", "gpt-oss-20b"], "gemini": ["Gemini", "gemma-4-12b"], "claude": ["Claude"], "copilot": ["Copilot"] };
+const UNLISTED = /^(?:llama|mistral|mixtral|ministral|deepseek|grok|kimi|nemotron|phi(?=[- ]?\d))(?:[- ]?[\d.]+)?(?: ?\d+b)?$/i;
+function brainAsk(text) {
+  const gone = GONE.exec(text)?.[1], name = (gone ?? NAMED.exec(text)?.[1])?.replace(/^(?:the |an? )/i, ""), id = brainNamed(name);
+  if (!name) return null;
+  if (id) return { set: "models", to: gone ? "delete" : id, name: id };
+  if (gone) return null;
+  const bare = name.replace(/ (?:ai |language )?(?:brain|model)$/i, ""), far = FAR[bare.toLowerCase().replace(/^chat gpt/, "chatgpt").replace(/^gpt-?[\d.]+o?$/, "gpt")];
+  return far ? { set: "models", to: "far", name: far[0], kin: far[1] ?? "" } : UNLISTED.test(bare) ? { set: "models", to: "unlisted", name: bare[0].toUpperCase() + bare.slice(1) } : null;
+}
 
 const TONGUE = whole("(?:change|switch|set) (?:the |your |my )?(?:app(?:'s)? |menu |display )?(?:language|menus?)(?: of (?:the app|athena|this app))?(?: (?:to|into) (\\p{L}+))?|(?:other|different|more) languages|(?:put|show) (?:the )?(?:menus?|app|everything) in (\\p{L}+)");
 const CODES = { english: "en", spanish: "es", español: "es", espanol: "es", french: "fr", français: "fr", francais: "fr", german: "de", deutsch: "de", italian: "it", italiano: "it", portuguese: "pt", português: "pt", portugues: "pt", brazilian: "pt" };
@@ -65,6 +81,8 @@ export function parseSettingAsk(content) {
   if (text.length < 5 || text.length > 100) return null;
   for (const [set, on, off] of SWITCHES) { if (off.test(text)) return { set, to: false }; if (on.test(text)) return { set, to: true }; }
   for (const { set, to, form } of SAID) if (form.test(text)) return { set, to };
+  const brain = brainAsk(text);
+  if (brain) return brain;
   const tongue = TONGUE.exec(text);
   if (tongue) { const name = (tongue[1] ?? tongue[2] ?? "").toLowerCase(); return { set: "language", to: CODES[name] ?? "", name }; }
   return null;
@@ -95,7 +113,7 @@ const CHOICES = new Set(["sounds", "quick", "notices", "think", "graphics"]);
  * Does it and gives the words for it. `host` holds the app's own switches, so
  * what she says is read from what the switch shows afterwards.
  */
-export async function answerSetting({ set, to, name = "" }, host) {
+export async function answerSetting({ set, to, name = "", kin = "" }, host) {
   if (host.child && !FOR_A_CHILD.has(set) && !["wake", "language"].includes(set)) return host.childAnswer;
   if (CHOICES.has(set)) {
     const refused = host.choose(set, to); if (refused) return refused;
@@ -135,7 +153,12 @@ export async function answerSetting({ set, to, name = "" }, host) {
     case "who": return ["Kshot3000 built me. The links to GitHub and X are beside “Built by”.", brain()].filter(Boolean).join(" ");
     case "version": host.updates(); return "The Updates page is open. It shows which version you have, and “Check for updates” looks for a newer one.";
     case "rename": return "Tell me the name too, like this: call this chat Garden.";
-    case "models": return host.useBrain(to);
+    case "models": {
+      if (to === "delete") return host.toModels(`You can delete ${BRAINS[name].name} under Models in Settings.`);
+      if (to === "far") return host.toModels(kin && !host.phone ? `${name} runs only on its maker's computers, so I can't think with it. ${BRAINS[kin].name} is by the same maker and runs on this device.` : `${name} runs only on its maker's computers, so I can't think with it. The ones that run on this device are under Models in Settings.`);
+      if (to === "unlisted") return host.toModels(host.phone ? `${name} does not run in this phone app.` : `${name} is not on my list. If you have it as a GGUF file, choose that file under Models in Settings.`);
+      return host.useBrain(to);
+    }
     case "language": {
       host.languages();
       return to ? `Choose ${host.languageName(to)} here. Athena starts again in it.` : name && !["other", "different", "more", "another", "something", "my"].includes(name) ? "I don't have menus in that language yet. These are the ones I have." : "Choose a language here. Athena starts again in it.";
