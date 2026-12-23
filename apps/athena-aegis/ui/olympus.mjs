@@ -31,6 +31,7 @@ const SETTLE = 260;           // milliseconds for the orb to ease into a new sta
 const FLOAT = 3.6;            // how briskly the orb floats to a new place, and back home
 const RETURN = 6.5;
 const SWELL = 300, EBB = 600; // the orb's light meets a voice this slowly, and lets it go
+const PALE = .7;              // how much of its light the orb gives up while it crosses the words of a chat
 const AURA = 900;             // her own light is slower than her voice, so she glows and never flickers
 const FOLDER_FILES = 400;     // files taken from one chosen folder
 const SUGGEST = 14000;        // milliseconds each idea stays on the home screen
@@ -80,6 +81,12 @@ export function placeHome({ width, height, below = 0, u = 16, phone = false }) {
   return { x, y, across, ring: both(roomy ? SKY.map(({ big }) => big) : FEW), small: roomy ? both(SKY.flatMap(({ small }) => small)) : [] };
 }
 
+/**
+ * How much of the orb still lies over the words of a chat while it floats up to
+ * its place above her: 1 a whole width away or more, 0 where it belongs.
+ */
+export const overWords = (spot, goal) => Math.max(0, Math.min(1, (goal.x - goal.across / 2 - spot.x + spot.across / 2) / Math.max(1, spot.across)));
+
 export function createOlympus(root, host) {
   const $ = id => document.getElementById("oly-" + id);
   const stage = $("stage"), list = $("matches"), search = $("search"), card = $("card"), status = $("status"), panel = $("panel"), find = $("find");
@@ -122,6 +129,9 @@ export function createOlympus(root, host) {
   core?.canvas.addEventListener("webglcontextlost", () => { core_.dataset.still = "true"; });
   // Where it is, and where it is going: its middle and width, in the middle part.
   const spot = { x: 0, y: 0, across: 0 }, goal = { x: 0, y: 0, across: 0 }, speed = { x: 0, y: 0, across: 0 };
+  // PC test, 2026-12-23: on its way up beside her the orb lay behind the first words
+  // of the answer and made them hard to read. It goes pale while it crosses them.
+  let pale = 0;
   const flying = () => Math.hypot(spot.x - goal.x, spot.y - goal.y) > 1 || Math.abs(spot.across - goal.across) > 1;
   // The words and stars of the home screen wait until the orb has flown to its place.
   let arriving = false;
@@ -129,7 +139,7 @@ export function createOlympus(root, host) {
     const on = !now && view === "home" && Math.hypot(spot.x - goal.x, spot.y - goal.y) > goal.across * .3;
     if (on !== arriving) root.dataset.arriving = String(arriving = on);
   }
-  const land = () => { Object.assign(spot, goal); Object.assign(speed, { x: 0, y: 0, across: 0 }); arrive(true); };
+  const land = () => { Object.assign(spot, goal); Object.assign(speed, { x: 0, y: 0, across: 0 }); pale = 0; arrive(true); };
 
   // ── Olympus behind it ───────────────────────────────────────
   const sky = $("night"), gaze = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
@@ -689,6 +699,7 @@ export function createOlympus(root, host) {
     const size = spot.across / ORB.share;
     core_.style.width = core_.style.height = size.toFixed(1) + "px";
     core_.style.transform = `translate3d(${(spot.x - size / 2).toFixed(2)}px,${(spot.y - size / 2).toFixed(2)}px,0)`;
+    core_.style.opacity = pale > .004 ? (1 - pale * PALE).toFixed(3) : "";
     return size;
   }
   function draw() {
@@ -774,6 +785,7 @@ export function createOlympus(root, host) {
       const away = spot[edge] - goal[edge], push = (speed[edge] + pull * away) * time;
       speed[edge] = (speed[edge] - pull * push) * left; spot[edge] = goal[edge] + (away + push) * left;
     }
+    pale += ((root.dataset.orb === "above" ? overWords(spot, goal) : 0) - pale) * (1 - Math.exp(-time / .16));
     if (arriving) arrive();
   }
 

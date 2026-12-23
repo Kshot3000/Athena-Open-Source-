@@ -5218,6 +5218,7 @@ export default {
   "Her brain stopped": "O cérebro dela parou",
   "Her brain is loading on this device.": "O cérebro dela está carregando neste aparelho.",
   "Her brain isn't loaded.": "O cérebro dela não está carregado.",
+  "Ask something and she wakes up.": "Pergunte algo e ela acorda.",
   "Her brain stopped by itself. She is waking up again.": "O cérebro dela parou sozinho. Ela está acordando de novo.",
   "Her brain stopped by itself. She is waking up again and will answer then.": "O cérebro dela parou sozinho. Ela está acordando de novo e vai responder em seguida.",
   "Her brain stopped with its photo file loaded. She is waking up without it.": "O cérebro dela parou com o arquivo de fotos carregado. Ela está acordando sem ele.",
