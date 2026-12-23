@@ -1,8 +1,9 @@
 /**
- * TWO-ASKS-1: a reminder, timer or note asked for beside something else.
- * "What's the weather today and remind me to take an umbrella at 5pm."
+ * TWO-ASKS-1: a reminder, timer, note or something for a list asked for beside
+ * something else. "What's the weather today and remind me to take an umbrella
+ * at 5pm."
  *
- * The model has no reminders and no notes of its own, so left to it that
+ * The model has no reminders, notes or lists of its own, so left to it that
  * reminder is only a promise. This takes such parts out of the message, in the
  * owner's own words, for the app to do first. Pure logic: it decides nothing
  * else, and each part goes through the owner's own door (sendMessage).
@@ -12,12 +13,13 @@
 import { screenInput } from "./aegis-screen.mjs";
 import { parseMemoryCommand } from "./athena-memory.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
+import { parseListRequest } from "./lists.mjs";
 import { parseRoutineCommand } from "./routines.mjs";
 
 const JOIN = /[,.;!?]*\s+(?:and then|and also|and|then|also|plus)\s+|[.;!?]+\s+/gi;
 const POLITE = "(?:(?:please|also|then|athena,?|can you|could you|would you|will you) )*";
-/** Words that can only start a reminder, a timer or a note. */
-const KEEP = new RegExp(`^${POLITE}(?:remind me (?:to|about|at|in|on|today|tonight|tomorrow|this|next|every|each)|(?:set|start)(?: me)?(?: up)? (?:an? |my )?(?:[\\w-]+[ -](?:minute|min|hour)s?[ -])?(?:timer|alarm|reminder)|wake me|don't let me forget|remember that (?:my|i|i'm|we|our))\\b`, "i");
+/** Words that can only start a reminder, a timer, a note or something for a list. */
+const KEEP = new RegExp(`^${POLITE}(?:remind me (?:to|about|at|in|on|today|tonight|tomorrow|this|next|every|each)|(?:set|start)(?: me)?(?: up)? (?:an? |my )?(?:[\\w-]+[ -](?:minute|min|hour)s?[ -])?(?:timer|alarm|reminder)|wake me|don't let me forget|remember that (?:my|i|i'm|we|our)|(?:add|put) (?:(?!\\b(?:to|on) (?:my|our|the)\\b)[^.;!?]){1,160}? (?:to|on) (?:my|our|the) (?:[\\w'-]+ ){0,4}?list)\\b`, "i");
 /** Words that turn back to her once a reminder or note is complete. */
 const TELL = new RegExp(`^${POLITE}(?:tell|show|give|read) me\\b`, "i");
 const QUESTION = new RegExp(`^${POLITE}(?:what's|how's|who's|(?:what|why|who|how|when|where) (?:is|are|was|were|do|does|did))\\b`, "i");
@@ -31,7 +33,7 @@ const MAX_CHARS = 400;
 const tidy = text => text.replace(/^[\s,]+|[\s,;.!]+$/g, "");
 const reminder = (text, now) => { const said = parseReminderCommand(text, now); return said?.action === "set" ? said : null; };
 /** She could do this now, as it stands. */
-const complete = (text, now) => Boolean(reminder(text, now)?.due) || parseRoutineCommand(text)?.kind === "say" || parseMemoryCommand(text)?.action === "remember";
+const complete = (text, now) => Boolean(reminder(text, now)?.due) || parseRoutineCommand(text)?.kind === "say" || parseMemoryCommand(text)?.action === "remember" || parseListRequest(text)?.do === "add";
 
 /**
  * The parts of a message, the ones the app keeps first, or null to leave it as

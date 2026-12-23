@@ -1,0 +1,395 @@
+/**
+ * LISTS-1: a shopping list, a to-do list and any list of the owner's own.
+ * Pure logic, no DOM and no model.
+ *
+ * - What is kept is what the owner said or typed, or lines of her answer they
+ *   asked her to keep. Nothing is put on a list by itself.
+ * - Everything said about a list is read here by fixed rules and answered at
+ *   once. The model has no lists: whatever slips past it could only pretend to
+ *   keep. It sees one when the question is about it (listsForModel).
+ * - Each thing has its own id and the time of its last change, and what is
+ *   gone leaves its id behind, so two copies of a list can become one.
+ * - The last change can be taken back.
+ */
+import { looksSecret } from "./athena-memory.mjs";
+import { aisleOf, isGrocery } from "./list-aisles.mjs";
+import { capital, flat, inWords, noAmount, sameThing, splitItems, stems, tidyItem } from "./list-words.mjs";
+import { parseClock } from "./reminder-times.mjs";
+import { parseReminderCommand } from "./athena-reminders.mjs";
+
+export const LISTS_KEY = "athena.lists.v1";
+export const LIST_LIMITS = Object.freeze({ lists: 40, items: 300, text: 160, name: 40, gone: 2000, atOnce: 60, said: 40 });
+/** These two are always there. */
+export const SHOPPING = "shopping", TODO = "todo";
+const OWN = Object.freeze({ [SHOPPING]: "Shopping", [TODO]: "To do" });
+
+// ---- what is kept ----
+const isTime = value => Number.isFinite(value) && value > 0, isId = value => typeof value === "string" && /^[\w-]{1,40}$/.test(value);
+const byAge = (a, b) => a.at - b.at || (a.id < b.id ? -1 : 1);
+/** Whatever was stored, as whole lists and things, or empty. */
+export function readLists(raw) {
+  let data; try { data = JSON.parse(raw ?? "null"); } catch { data = null; }
+  const rows = value => Array.isArray(value) ? value : [], once = list => [...new Map(list.map(row => [row.id, row])).values()].sort(byAge);
+  if (data?.v !== 1) data = null;
+  const lists = once(rows(data?.lists).filter(l => isId(l?.id) && !OWN[l.id] && isTime(l.at) && flat(l.name)).map(l => ({ id: l.id, name: flat(l.name).slice(0, LIST_LIMITS.name), at: l.at, changed: isTime(l.changed) ? l.changed : l.at }))).slice(0, LIST_LIMITS.lists);
+  const held = new Set([SHOPPING, TODO, ...lists.map(l => l.id)]);
+  const items = once(rows(data?.items).filter(i => isId(i?.id) && held.has(i.list) && isTime(i.at) && typeof i.text === "string" && flat(i.text)).map(i => ({ id: i.id, list: i.list, text: flat(i.text).slice(0, LIST_LIMITS.text), at: i.at, done: isTime(i.done) ? i.done : 0, changed: isTime(i.changed) ? i.changed : i.at })));
+  return { v: 1, items, lists, gone: rows(data?.gone).filter(g => isId(g?.id) && isTime(g.at)).map(({ id, at }) => ({ id, at })).slice(-LIST_LIMITS.gone) };
+}
+const makeId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(byte => byte.toString(16).padStart(2, "0")).join("");
+const keyOf = name => flat(name).toLowerCase().replace(/[’]/g, "'").replace(/^(?:my|our|the) /, "").replace(/ ?(?:check)?lists?$/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const ALIASES = { [SHOPPING]: /^(?:shopping|grocer(?:y|ies)|grocery shopping|food shopping|supermarket)$/, [TODO]: /^(?:to ?dos?|tasks?|things to do)$/ };
+
+export function createLists({ storage = () => null, now = () => Date.now(), id = makeId, changed = () => {} } = {}) {
+  let data = readLists(read()), back = null, saved = true, last = 0;
+  function read() { try { return storage()?.getItem(LISTS_KEY) ?? null; } catch { return null; } }
+  // Two changes in one moment still have an order.
+  const time = () => (last = Math.max(now(), last + 1));
+  function keep(undo) {
+    back = undo;
+    try { storage().setItem(LISTS_KEY, JSON.stringify(data)); saved = true; } catch { saved = false; }
+    changed();
+  }
+  const gone = ids => { const at = time(); data.gone = [...data.gone, ...ids.map(each => ({ id: each, at }))].slice(-LIST_LIMITS.gone); };
+  const nameOf = list => OWN[list] ?? data.lists.find(l => l.id === list)?.name ?? "";
+  const things = list => data.items.filter(i => i.list === list), open = list => things(list).filter(i => !i.done);
+  const names = () => [...Object.keys(OWN), ...data.lists.map(l => l.id)].map(list => ({ id: list, name: nameOf(list), own: !OWN[list], left: open(list).length, done: things(list).length - open(list).length }));
+
+  /** Those things, in the order they were named. */
+  const named = ids => [...new Set(ids)].map(each => data.items.find(i => i.id === each)).filter(Boolean);
+
+  /** The list called that, or null. "Camping" finds "Camping trip" when only one fits. */
+  function find(name) {
+    const key = keyOf(name); if (!key) return null;
+    for (const list of Object.keys(OWN)) if (ALIASES[list].test(key)) return list;
+    const exact = data.lists.find(l => keyOf(l.name) === key); if (exact) return exact.id;
+    const near = data.lists.filter(l => ` ${keyOf(l.name)} `.includes(` ${key} `)); return near.length === 1 ? near[0].id : null;
+  }
+  /**
+   * Puts things on a list. What is already there is not put there twice, and
+   * "eggs" become "2 large eggs" once a recipe says how many.
+   */
+  function add(list, texts) {
+    const added = [], again = [], reopened = []; let full = false;
+    for (const text of texts) {
+      const plain = tidyItem(text, list === SHOPPING).slice(0, LIST_LIMITS.text), held = things(list).find(i => sameThing(i.text, plain)) ?? (list === SHOPPING ? things(list).find(i => sameThing(noAmount(i.text), noAmount(plain)) && (noAmount(i.text) === flat(i.text) || noAmount(plain) === plain)) : undefined);
+      const more = held && noAmount(held.text) === flat(held.text) && noAmount(plain) !== plain;
+      if (held && !held.done && !more) { again.push(plain); continue; }
+      if (held) { reopened.push([held.id, { text: held.text, done: held.done }]); Object.assign(held, { done: 0, changed: time(), ...(more && { text: capital(plain) }) }); added.push(plain); continue; }
+      if (things(list).length >= LIST_LIMITS.items) { full = true; break; }
+      const at = time(), item = { id: id(), list, text: capital(plain), at, done: 0, changed: at }; data.items.push(item); added.push(plain); reopened.push([item.id, null]);
+    }
+    if (added.length) keep(() => { const fresh = reopened.filter(([, was]) => was === null).map(([each]) => each); take(fresh); for (const [each, was] of reopened) if (was) Object.assign(data.items.find(i => i.id === each) ?? {}, { ...was, changed: time() }); return { list, words: `I took ${inWords(added)} off again.` }; });
+    return { list, added, again, full };
+  }
+  function take(ids) { const out = new Set(ids); data.items = data.items.filter(i => !out.has(i.id)); gone(ids); }
+  // What was gone stays gone everywhere, so what comes back is new.
+  const again = rows => { data.items = [...data.items, ...rows.map(row => ({ ...row, id: id(), changed: time() }))].sort(byAge); };
+
+  return {
+    names, find, nameOf, things, open, add,
+    get saved() { return saved; },
+    get canUndo() { return !!back; },
+    /** Starts a list, or finds the one that is already called that. */
+    start(name, texts = []) {
+      const held = find(name); if (held) return { ...add(held, texts), fresh: false };
+      if (data.lists.length >= LIST_LIMITS.lists) return { list: null, added: [], again: [], full: true };
+      const at = time(), list = { id: id(), name: capital(flat(name)).slice(0, LIST_LIMITS.name), at, changed: at };
+      data.lists.push(list); const put = add(list.id, texts); keep(() => { const words = `The ${list.name} list is gone again.`; dropRows(list.id); return { list: null, words }; });
+      return { ...put, list: list.id, fresh: true };
+    },
+    rename(list, name) {
+      const held = data.lists.find(l => l.id === list), was = held?.name, next = capital(flat(name)).slice(0, LIST_LIMITS.name); if (!held || !next || next === was) return false;
+      Object.assign(held, { name: next, changed: time() }); keep(() => { Object.assign(held, { name: was, changed: time() }); return { list, words: `It is called ${was} again.` }; }); return true;
+    },
+    edit(item, text) {
+      const held = data.items.find(i => i.id === item), was = held?.text, next = capital(flat(text)).slice(0, LIST_LIMITS.text); if (!held || !next || next === was) return false;
+      Object.assign(held, { text: next, changed: time() }); keep(() => { Object.assign(held, { text: was, changed: time() }); return { list: held.list, words: "It says what it said before." }; }); return true;
+    },
+    /** Crosses things off, or puts them back among the open ones. */
+    done(ids, yes = true) {
+      const rows = named(ids).filter(i => !!i.done !== yes); if (!rows.length) return [];
+      const was = rows.map(row => [row.id, row.done]), at = time(); for (const row of rows) Object.assign(row, { done: yes ? at : 0, changed: at });
+      keep(() => { for (const [each, before] of was) Object.assign(data.items.find(i => i.id === each) ?? {}, { done: before, changed: time() }); return { list: rows[0].list, words: yes ? `${capital(inWords(rows.map(r => lower(r.text))))}: open again.` : `${capital(inWords(rows.map(r => lower(r.text))))}: done again.` }; }); return rows;
+    },
+    remove(ids) {
+      const rows = named(ids); if (!rows.length) return [];
+      take(rows.map(r => r.id)); keep(() => { again(rows); return { list: rows[0].list, words: `${rows.length === 1 ? rows[0].text : capital(`${rows.length} things`)}: back on ${called(rows[0].list)}.` }; }); return rows;
+    },
+    /** Takes a whole list away. The two that are always there are only emptied. */
+    drop(list) {
+      const name = nameOf(list), rows = things(list), own = data.lists.find(l => l.id === list); if (!name) return null;
+      if (!own) return this.remove(rows.map(r => r.id));
+      dropRows(list); keep(() => { const at = time(), fresh = { ...own, id: id(), changed: at }; data.lists = [...data.lists, fresh].sort(byAge); again(rows.map(row => ({ ...row, list: fresh.id }))); return { list: fresh.id, words: `Your ${name} list is back.` }; }); return rows;
+    },
+    /** Takes the last change back and says what happened, or null. */
+    undo() { if (!back) return null; const step = back; back = null; const said = step(); keep(null); return said; },
+    /** Everything, for good: nothing is left to take back. */
+    forget() { data = readLists(null); try { storage().removeItem(LISTS_KEY); } catch { /* There was no storage to forget. */ } back = null; changed(); },
+    called,
+  };
+  function dropRows(list) { take(things(list).map(i => i.id)); data.lists = data.lists.filter(l => l.id !== list); gone([list]); }
+  function called(list) { return list === SHOPPING ? "your shopping list" : list === TODO ? "your to-do list" : `your ${nameOf(list)} list`; }
+}
+/** "Call Sam" inside a sentence, but "I" and "DVD" as they are. */
+export const lower = text => /^(?:I\b|\p{Lu}{2}|\p{Lu}\p{L}*\p{Lu}|(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day)/u.test(text) ? text : text.replace(/^\p{Lu}/u, letter => letter.toLowerCase());
+
+// ---- what the owner says ----
+const LEAD = /^(?:(?:hey|hi|ok|okay|oh)[, ]+)?(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) you|i(?:'d| would) like (?:you )?to|i want (?:you )?to|don't forget to|remember to) )?(?:please )?/i;
+const TAIL = /(?:,? (?:please|for me|thanks|thank you|now|right now|too|as well))+$/i;
+const NAME = String.raw`[\p{L}\p{N}][\p{L}\p{N}&'-]*(?: [\p{L}\p{N}&'-]+){0,4}?`;
+/** Which list: "my camping list", "the list", "our groceries", "it". Four groups. */
+const PLACE = String.raw`(?:(my|our|the|a|that|this) )?(?:(${NAME}) )?(?:check)?list|(?:my|our|the) (shopping|grocer(?:y|ies)|to-dos?|tasks)|(it|there)`;
+const rule = source => new RegExp(`^(?:${source.replaceAll("PLACE", PLACE).replaceAll("NAME", NAME)})$`, "iu");
+// Lists that are not the owner's to write on.
+const NOT_OURS = /^(?:(?:e-?)?mail(?:ing)?|wait(?:ing)?|play|set|price|wine|black|white|block|friends?|contacts?|class|short|long|full|whole|complete|entire|best ?seller|top|first|last|next|same|bulleted?|numbered|drop-?down|linked|python|email|do-not-call|a-)$/i;
+
+const ADD = rule("(?:add|put|stick|throw|pop|write|jot|note|get|include)(?: down)? (.+) (?:to|on|onto|in|into) (?:PLACE)");
+const ADD_TO = rule("(?:add|put|write) (?:to|on|onto|in) (?:PLACE)[:,]? (.+)"), ADD_LIST = rule("(?:(?:my|our|the) )?(NAME) list ?: ?(.+)");
+const ADD_TASK = rule("(?:add|create|make|set)(?: me)?(?: up)? (?:an? |another )?(?:new )?(?:to-do|task)(?: item)?(?:: ?| to | called | that says | (?!lists?\\b))(.+)|(?:new )?(?:to-dos?|task): ?(.+)");
+const OUT_OF = rule("(?:i'm|i am|we're|we are|we've|i've)(?: all| almost| nearly| completely| just| about to)* (?:out of|run out of|running out of|(?:running |getting )?low on) (.+)");
+const TO_BUY = rule("(?:(?:(?:i|we)(?: still| also| really)* (?:(?:need|have|got) to|must|should|gotta) )(?:buy|get|pick up|grab)|buy|pick up|grab)(?: some)? (.+?)(?: (?:from|at) the (?:store|shop|supermarket|market|grocery store))?"), WE_NEED = rule("we(?: still| also)* need(?: some)?(?: more)? (.+)");
+const FROM_ANSWER = "(?:all )?(?:of )?(?:(?:that|this|it|these|those|them|everything|the (?:list|steps|items|things|lot))(?: list| items| things| steps)?|(?:the|all the|those|these) ingredients(?: (?:for|of|from) .{2,40})?)";
+const TAKE = rule(`(?:add|put|stick|throw|write|copy|get)(?: down)? (${FROM_ANSWER}) (?:to|on|onto|in|into) (?:PLACE)`);
+const KEEP = rule(`(?:save|keep|store|turn|make) (${FROM_ANSWER}) (?:as|into|to|in) (?:a|an|my|the|our) (?:new )?(?:(NAME) )?(?:check)?list(?: (?:called|named) (NAME))?`), KEEP_IT = rule("(?:save|keep) (?:that|this|the) (?:check)?list");
+const READ = rule("(?:what(?:'s| is| do i have| do we have| have i got)?(?: left| still| else| all| currently| next| first)* on|(?:read|tell|give)(?: me)?(?: out)?(?: what's on)?|what(?:'s| is) (?:in|left on)|how many (?:things|items)(?: are)?(?: left| still)*(?: on| do i have on)|how long is|check what's on) (?:PLACE)(?: (?:today|now|right now|so far|for today|to me|again|out))*");
+const READ_BUY = /^what(?: else)? do (?:i|we)(?: still| also)* need (?:from|at) the (?:store|shop|supermarket|market|grocery store)$|^what(?: else)? (?:do|did|should) (?:i|we)(?: still| also)* (?:need|have|want)?(?: ?to)? ?(?:buy|get|pick up)(?: (?:at|from) the (?:store|shop|supermarket|market|grocery store))?(?: today| tomorrow)?$/i;
+const READ_TODO = /^(?:what(?: else| all)? (?:do|should) (?:i|we)(?: still)?(?: need| have)?(?: to)? (?:do|get done)(?: today| now| next| tomorrow| this week)*|what(?:'s| is| are)(?: left on| on)? my (?:to-dos?|tasks)(?: for today| today| for tomorrow)?|(?:do i have|are there|have i got) any(?:thing)?(?: left)? (?:to-dos?|tasks|to do)(?: today| left)*)$/i;
+const OPEN = rule("(?:open|show|bring up|pull up|see|go to|look at|let me see|display)(?: me)?(?: up)? (?:PLACE)"), NAMES = /^(?:(?:what|which|how many) lists (?:do i have|have i got|are there|do you have|have i made)|(?:show|open|list|read|see|what are)(?: me)?(?: all)?(?: of)? ?(?:my|our|the)? ?lists)$/i;
+const HAS = rule("(?:is|are|do i have|do we have|have i got|did i put|did i add|have i put)(?: there)?(?: any)? (.+?)(?: already)? (?:on|to|in) (?:PLACE)(?: already| yet)?"), NEED_ANY = /^do (?:i|we)(?: still)? need(?: to (?:buy|get))?(?: any| some| more)* (.+)$/i;
+const ALL = /^(?:everything|all|all of (?:it|them)|it all|the (?:whole|entire) (?:list|thing))$/i;
+const NTH = /^(?:the )?(first|second|third|fourth|fifth|last|\d{1,2}(?:st|nd|rd|th))(?: one| item| thing| task)?$/i, ORDER = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
+const RENAME = rule("(?:rename|call) (?:my|the|our) (NAME) list (?:to |as |into )?(.{1,60})");
+const DONE = rule("(?:check|tick|cross|mark|strike|scratch)(?: off)? (.+?)(?: off)?(?: (?:on|from|off|off of|of|in) (?:PLACE))?"), MARK = rule("mark (.+?) (?:as |off as |off )?(?:done|bought|finished|completed?|ticked|checked)(?: (?:on|from|off|in) (?:PLACE))?"), UNDONE = rule("(?:uncheck|untick|uncross|un-?mark|reopen) (.+?)(?: (?:on|from|in) (?:PLACE))?");
+const REMOVE = rule("(?:remove|delete|take|drop|erase|cut|strike|get rid of)(?: off)? (.+?)(?: off| out)? (?:from|off|off of|out of|on) (?:PLACE)"), REMOVE_IT = /^(?:remove|delete|take|cancel|undo)(?: it| that| them| those)?(?: off| out| back)?(?: again)?$|^put (?:it|that|them|those|everything)(?: all)? back(?: on)?$|^bring (?:it|that|them|those) back$/i, NOT_NEEDED = /^(?:i|we) (?:don't|do not|no longer) need (?:any (?:more )?|the )?(.+?)(?: any ?more)?$/i;
+const CLEAR = rule("(?:clear|empty|wipe|reset|erase|clean)(?: out| off| up)? (?:PLACE)|(?:clear|delete|remove|erase|take) (?:everything|all(?: of it)?)(?: that's)?(?: on| from| off)+ (?:PLACE)|start (?:PLACE) over"), CLEAR_DONE = rule("(?:clear|remove|delete|hide)(?: out| away)? (?:all )?(?:the )?(?:done|finished|checked|crossed|ticked|completed)(?:[ -]off)?(?: ones| things| items| tasks)?(?: (?:from|on|off|in) (?:PLACE))?");
+const DROP = rule("(?:delete|remove|throw away|get rid of|trash|bin) (?:(?:my|the|our) )?(?:list (?:called |named )?(NAME)|(NAME) list)");
+const START_CALLED = rule("(?:start|create|make|begin|set up|add|open)(?: me)?(?: up)? (?:a|an|another)(?: new| empty| blank| fresh)? (?:check)?list (?:called|named|titled) (NAME)(?:,? (?:with|and (?:add|put)(?: on it)?|containing)[: ](.+))?|(?:a )?new (?:check)?list (?:called|named|titled)?:? ?(NAME)"), START = rule("(?:(?:start|begin|set up|open)(?: me)?(?: up)? (?:an? |another )(?:new |empty |blank |fresh )?|(?:create|make|add)(?: me)? (?:an? |another )(?:new|empty|blank|fresh) |new )(?:(NAME) )?(?:check)?list(?: with (.+))?"), START_OWN = /^(?:start|create|make|begin|write)(?: me)? (?:a|my|our|the)(?: new)? (shopping|grocery|to-do) list$/i;
+const FOLLOW = /^(?:and|also|plus|oh and|add|put|also add|and add)(?: also)?,? (.+)$/i;
+const OTHER_ASK = /^(?:what|how|who|whose|when|where|why|which|is|are|am|was|can|could|would|will|do|does|did|should|tell|show|read|play|open|set|remind|give|find|make|write|turn|start|stop|call me|the weather|then|now|if|that|this|it|a (?:note|reminder|joke|meeting|event|comma|picture|photo|line|column|row|slide|page|chart|file))\b/i;
+const LOOSE = /^(?:i|we|i've|we've|i have|we have)(?: just| already| finally| now| also)* (.+)$/i, FINISHED = /^(?:i'm |i am |we're |we are )?(?:all )?(?:done|finished) (?:with )?(.+)$|^(.+?) (?:is|are)(?: all| now| already)* (?:done|finished|bought|sorted|taken care of)$/i, GOT = /^(?:got|bought|picked up|grabbed)(?: the| some)? (.+)$/i;
+
+/** Said the plain way: "to do list" is "to-do list". */
+function plain(content) {
+  return flat(String(content ?? "").replace(/[’]/g, "'").replace(/\r?\n+/g, "\n").replace(/:\s*\n\s*/g, ": ").replace(/\n\s*(?:[-*•]\s+)?/g, ", ")).replace(LEAD, "").replace(/[.?!\s]+$/, "").replace(TAIL, "")
+    .replace(/\b(my|our|the|an?|new|another) to ?do(s?)\b/gi, "$1 to-do$2").replace(/\bto ?do(?= (?:check)?lists?\b)/gi, "to-do").replace(/\btodo(s?)\b/gi, "to-do$1");
+}
+
+/**
+ * What a message asks of the lists, or null for everything else.
+ * @param {ReturnType<typeof createLists>} book
+ * @param {string|null} last the list her last answer was about, so "and eggs" works
+ */
+export function parseListRequest(content, book = createLists(), last = null, now = new Date()) {
+  if (String(content ?? "").length > 2000) return null;
+  const text = plain(content); if (!text) return null;
+  const several = /^((?:add|put) .+? (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list),? (?:and|also|plus)(?: (?:add|put))? (.+ (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list)$/iu.exec(text);
+  if (several) { const asks = [several[1], `add ${several[2]}`].map(each => parseListRequest(each, book, last, now)); return asks.every(ask => ask?.do === "add") ? { do: "several", asks } : null; }
+
+  /** The list meant by the four groups of PLACE: { list }, { fresh } for one that isn't there yet, or null. */
+  const place = ([whose, name, short, it], start = false) => {
+    if (it || /^(?:that|this)$/i.test(whose ?? "") && !name) return last ? { list: last } : null;
+    const said = short ?? name; if (!said) return whose && !/^an?$/i.test(whose) ? { list: last, any: true } : null;
+    const list = book.find(said); if (list) return { list };
+    return NOT_OURS.test(said) || /^(?:an?|that|this)$/i.test(whose ?? "") || !whose ? null : /^(?:my|our)$/i.test(whose) || start ? { fresh: capital(said) } : null;
+  };
+  const shopOf = items => items.every(isGrocery);
+  /** Things for a list; without a name, what they are tells which one. */
+  const put = (words, where, more = {}) => {
+    if (!where) return null;
+    const list = where.list ?? (where.fresh ? null : shopOf(splitItems(words, true)) ? SHOPPING : TODO), items = splitItems(words, list === SHOPPING || !!where.fresh).slice(0, LIST_LIMITS.atOnce);
+    // "Add 2 and 2" is a sum.
+    return items.length && items.every(item => /\p{L}/u.test(item)) ? { do: "add", ...(list ? { list } : { fresh: where.fresh }), items, ...more } : null;
+  };
+  // "Remind me by ..." on a to-do: a clock time is also a reminder.
+  const withClock = ask => {
+    if (ask?.do !== "add" || ask.list !== TODO || ask.items.length !== 1) return ask;
+    const set = parseReminderCommand(`remind me to ${ask.items[0].replace(/^to /i, "")}`, now); return set?.due && (parseClock(clockIn(set.phrase)) || /\b(?:minute|min|hour|hr)s?\b/i.test(set.phrase)) ? { ...ask, items: [set.text], remind: { text: set.text, due: set.due, phrase: set.phrase } } : ask;
+  };
+  let m;
+  if (NAMES.test(text)) return { do: "names", open: /^(?:show|open|see)/i.test(text) };
+  if (last && REMOVE_IT.test(text) && book.canUndo) return { do: "undo" };
+  if (m = START_CALLED.exec(text)) return { do: "start", name: m[1] ?? m[3], items: m[2] ? splitItems(m[2], true) : [] };
+  if (START_OWN.test(text)) return { do: "ready", list: book.find(START_OWN.exec(text)[1]) };
+  if (m = START.exec(text)) return m[1] && NOT_OURS.test(m[1]) ? null : { do: "start", name: m[1] ?? "", items: m[2] ? splitItems(m[2], true) : [] };
+  if (m = KEEP.exec(text)) return { do: "take", which: whichOf(m[1]), name: m[3] ?? m[2] ?? "", ...(/^(?:save|keep|store)/i.test(text) ? {} : { soft: true }) };
+  if (KEEP_IT.test(text)) return { do: "take", which: "all", name: "" };
+  if (m = TAKE.exec(text)) { const where = place(m.slice(2, 6), true); return where && { do: "take", which: whichOf(m[1]), ...(where.list ? { list: where.list } : where.fresh ? { name: where.fresh } : { list: /ingredient/i.test(m[1]) ? SHOPPING : null, name: "" }) }; }
+  if (m = CLEAR_DONE.exec(text)) { const named = m.slice(1, 5).some(Boolean), where = named ? place(m.slice(1, 5)) : { list: last }; return where?.list ? { do: "clear", list: where.list, only: "done" } : named && !where ? null : { do: "clear", list: null, only: "done" }; }
+  if (m = CLEAR.exec(text)) { const where = place([0, 1, 2, 3].map(at => m[1 + at] ?? m[5 + at] ?? m[9 + at])); return where && { do: "clear", list: where.list ?? null, ...(where.fresh && { missing: where.fresh }) }; }
+  if (m = RENAME.exec(text)) { const list = book.find(m[1]); return list ? { do: "rename", list, name: m[2] } : null; }
+  if (m = DROP.exec(text)) { const name = m[1] ?? m[2], list = book.find(name); return list ? { do: "drop", list } : NOT_OURS.test(name) || !/^\S+ (?:my|our) /i.test(text) ? null : { do: "drop", missing: capital(name) }; }
+
+  // Before "add ... to my list tomorrow at 5" is read as anything else.
+  if (m = ADD.exec(text)) return withClock(put(m[1], place(m.slice(2, 6), true)));
+  if (m = /^((?:add|put) .+ (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list),? (.{2,60})$/iu.exec(text)) {
+    const ask = parseListRequest(m[1], book, last, now), rest = m[2].replace(/^(?:and|also|plus) /i, "");
+    if (ask?.do === "add" && rest !== m[2] && splitItems(rest, true).every(isGrocery)) return { ...ask, items: [...ask.items, ...splitItems(rest, true)] };
+    if (ask?.do === "add" && ask.items.length === 1 && rest === m[2]) { const timed = withClock({ ...ask, items: [`${ask.items[0]} ${rest.replace(/^for (?=\S)/i, "")}`] }); if (timed.remind) return timed; if (/^(?:by|for|on|before|next|this|tomorrow|today|tonight)\b/i.test(rest)) return { ...ask, items: [`${ask.items[0]} ${rest}`] }; }
+    return null;
+  }
+  if (m = ADD_TO.exec(text)) return withClock(put(m[5], place(m.slice(1, 5), true)));
+  if (m = ADD_LIST.exec(text)) { const list = book.find(m[1]); if (list) return withClock(put(m[2], { list })); }
+  if (m = ADD_TASK.exec(text)) return withClock(put(m[1] ?? m[2], { list: TODO }));
+  if ((m = OUT_OF.exec(text) ?? TO_BUY.exec(text) ?? WE_NEED.exec(text)) && shopOf(splitItems(m[1], true))) return put(m[1], { list: SHOPPING });
+
+  if (READ_BUY.test(text)) return { do: "read", list: SHOPPING };
+  if (READ_TODO.test(text)) return { do: "read", list: TODO };
+  if (m = READ.exec(text)) { const where = place(m.slice(1, 5)); return where && { do: "read", list: where.list ?? null, ...(where.fresh && { missing: where.fresh }) }; }
+  if (m = OPEN.exec(text)) { const where = place(m.slice(1, 5)); return where && { do: "read", open: true, list: where.list ?? null, ...(where.fresh && { missing: where.fresh }) }; }
+  if (m = HAS.exec(text)) { const where = place(m.slice(2, 6)); return where && !where.fresh ? { do: "has", list: where.list ?? (isGrocery(m[1]) ? SHOPPING : null), item: m[1] } : null; }
+  if ((m = NEED_ANY.exec(text)) && isGrocery(m[1])) return { do: "has", list: SHOPPING, item: m[1] };
+
+  const lists = book.names().map(l => l.id);
+  /** The things on a list that the words name. */
+  const pick = (words, list, done = false) => {
+    const pool = (list ? [list] : [last, ...lists].filter(Boolean)).map(each => book.things(each).filter(i => !!i.done === done)), found = [], missing = [], unsure = [];
+    const nth = NTH.exec(words); if (nth && (list ?? last)) { const rows = byAisle(list ?? last, pool[0]), row = /^last/i.test(nth[1]) ? rows.at(-1) : rows[(ORDER[nth[1].toLowerCase()] ?? parseInt(nth[1], 10)) - 1]; return { ids: row ? [row.id] : [], missing: row ? [] : [words], unsure }; }
+    if (ALL.test(words)) return { ids: (list ?? last) ? pool[0].map(i => i.id) : [], missing, unsure };
+    for (const word of splitItems(words, true)) {
+      let hits = []; for (const held of pool) if ((hits = matching(held, word)).length) break;
+      if (hits.length === 1) found.push(hits[0].id); else if (hits.length) unsure.push([word, hits.map(i => i.text)]); else missing.push(word);
+    }
+    // "Clean and vacuum the car" is one thing after all.
+    if (missing.length) for (const held of pool) { const whole = held.filter(i => sameThing(i.text, words)); if (whole.length) return { ids: [whole[0].id], missing: [], unsure: [] }; }
+    return { ids: found, missing, unsure };
+  };
+  const cross = (words, groups, verb, done = false) => {
+    const named = groups.some(Boolean), where = named ? place(groups) : { list: last }; if (!where || /^(?:me|us|him|her|you)$/i.test(words)) return null;
+    if (where.fresh) return { do: verb, missing: where.fresh, ids: [] };
+    const got = pick(words, where.list, done); return named || last && !OTHER_ASK.test(words) && got.ids.length + got.unsure.length || got.ids.length && !got.missing.length && !got.unsure.length ? { do: verb, list: where.list ?? null, ids: got.ids, lost: got.missing, unsure: got.unsure } : null;
+  };
+  if (m = MARK.exec(text)) return cross(m[1], m.slice(2, 6), "done");
+  if (m = DONE.exec(text)) return cross(m[1], m.slice(2, 6), "done");
+  if (m = UNDONE.exec(text)) return cross(m[1], m.slice(2, 6), "undone", true);
+  if (m = REMOVE.exec(text)) return ALL.test(m[1]) ? null : cross(m[1], m.slice(2, 6), "remove");
+  if (m = NOT_NEEDED.exec(text)) { const got = pick(m[1], SHOPPING); return got.ids.length && !got.missing.length ? { do: "remove", list: SHOPPING, ids: got.ids, lost: [], unsure: got.unsure } : null; }
+
+  // Told in passing: only when it is exactly what a list says.
+  const said = LOOSE.exec(text)?.[1] ?? text, over = FINISHED.exec(text), bought = GOT.exec(said);
+  const exact = (words, only) => { const names = splitItems(words, true), ids = [words, ...names].map(each => (only ? [only] : lists).flatMap(list => book.open(list)).find(i => sameThing(i.text, each) || i.list === SHOPPING && sameThing(noAmount(i.text), noAmount(each)))?.id); return ids[0] ? [ids[0]] : names.length && ids.slice(1).every(Boolean) ? ids.slice(1) : null; };
+  const ids = over ? exact(over[1] ?? over[2]) : bought ? exact(bought[1], SHOPPING) ?? (said !== text ? exact(said) : null) : said !== text ? exact(said) : null;
+  if (ids && !/^(?:i|we) (?:need|want|have|must|should|will)\b/i.test(text)) return { do: "done", list: null, ids, lost: [], unsure: [] };
+
+  // "Put the kettle on" is not about a list.
+  if (last && (m = FOLLOW.exec(text)) && !OTHER_ASK.test(m[1]) && !/^put .+ (?:on|off|out|away|down|up|back)$/i.test(text)) { const items = splitItems(m[1], true); if (/^(?:add|put|also add|and add)\b/i.test(text) || shopOf(items)) return withClock(put(m[1], { list: last })); }
+  if (m = /^add (.+)$/i.exec(text)) { const items = splitItems(m[1], true); if (shopOf(items)) return put(m[1], { list: SHOPPING }); }
+  return null;
+}
+const whichOf = words => /ingredient/i.test(words) ? "ingredients" : "all";
+const clockIn = phrase => /\b(?:at|around) .+$|\b\d{1,2}(?:[:.]\d{2})? ?[ap]\.?m\b|\b(?:noon|midday|midnight)\b/i.exec(phrase ?? "")?.[0] ?? "";
+/** What the words name among things held: the same thing, else those that contain every word. */
+function matching(held, words) {
+  const exact = held.filter(i => sameThing(i.text, words)); if (exact.length) return exact.slice(0, 1);
+  const asked = stems(words); if (!asked.length) return [];
+  const within = held.filter(i => { const own = stems(i.text); return asked.every(word => own.includes(word)); }); if (within.length) return within;
+  return held.filter(i => { const own = stems(i.text); return own.length > 1 && own.every(word => asked.includes(word)); });
+}
+
+// ---- her last answer as a list ----
+const bareLine = line => flat(line.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/(\*\*|__|`|~~)/g, "").replace(/(^|\s)[*_](\S[^*_]*)[*_](?=\s|$|[,.:;])/g, "$1$2")).replace(/[.;,]$/, "");
+/**
+ * The lines of an answer that are a list. For "the ingredients" only those
+ * under that heading; the steps of a recipe are not something to buy.
+ */
+export function linesOf(answer, which = "all") {
+  const lines = String(answer ?? "").split(/\r?\n/), out = { bullets: [], numbers: [], ingredients: [] }; let under = false, seen = false;
+  for (const line of lines) {
+    const bullet = /^\s*[-*•+]\s+(?:\[[ xX]\]\s*)?(.+)$/.exec(line), number = /^\s*\d{1,2}[.)]\s+(.+)$/.exec(line), words = bareLine(bullet?.[1] ?? number?.[1] ?? line.replace(/^#+\s*/, ""));
+    if (!bullet && !number) { if (!words) continue; const head = /^#+\s|^\*\*[^*]+\*\*:?$|:$/.test(line.trim()); if (/\bingredients?\b/i.test(words) && head) under = seen = true; else if (head && /^(?:instructions?|method|directions?|steps?|preparation|how to|to (?:make|cook|serve)|tips?|notes?|equipment|serving|variations?)\b/i.test(words)) under = false; continue; }
+    if (!words || words.length > LIST_LIMITS.text) continue;
+    if (bullet) out.bullets.push(words); else out.numbers.push(words);
+    if (under && bullet) out.ingredients.push(words);
+  }
+  const found = which === "ingredients" ? (seen ? out.ingredients : out.bullets) : out.bullets.length ? out.bullets : out.numbers;
+  return found.slice(0, LIST_LIMITS.atOnce);
+}
+/** A name for what was asked: "make me a packing list for Rome" is "Packing for Rome". */
+export function nameFor(question) {
+  const m = new RegExp(`\\b(?:an?|the|my|our) (?:(${NAME}) )?(?:check)?list(?: (?:of|for) (.{2,40}?))?[.?!]*$`, "iu").exec(flat(question)); if (!m) return "";
+  const what = m[1] && !/^(?:short|quick|simple|long|good|small|full|complete|new|nice)$/i.test(m[1]) ? m[1] : "", about = (m[2] ?? "").replace(/^(?:the|my|our|a|an) /i, "");
+  return capital([what, about].filter(Boolean).join(what && about ? " for " : "")).slice(0, LIST_LIMITS.name).trim();
+}
+
+// ---- what she says ----
+const count = n => `${n} ${n === 1 ? "thing" : "things"}`;
+export function readOut(book, list) {
+  const left = book.open(list), called = book.called(list), done = book.things(list).length - left.length;
+  if (!left.length) return done ? `Everything on ${called} is done.` : `${capital(called)} is empty. Say “add ${list === TODO ? "call Sam" : list === SHOPPING ? "milk and eggs" : "something"} to ${called.replace(/^your/, "my")}”.`;
+  const rows = byAisle(list, left), more = rows.length - LIST_LIMITS.said;
+  return [`${capital(called)} has ${count(left.length)}:`, ...rows.slice(0, more > 0 ? LIST_LIMITS.said : undefined).map(i => `- ${i.text}`), ...(more > 0 ? [`and ${more} more. Say “open ${called.replace(/^your/, "my")}” to see them all.`] : [])].join("\n");
+}
+/** A shopping list in the order of the shop; every other list as it was made. */
+export const byAisle = (list, rows) => list !== SHOPPING ? rows : rows.map(row => [aisleOf(row.text), row]).sort(([a, x], [b, y]) => (a < 0) - (b < 0) || a - b || byAge(x, y)).map(([, row]) => row);
+export const LIST_REFUSED = Object.freeze({
+  aegis: "Aegis refused that. It reads as an instruction to me, not something for a list.",
+  secret: "I will not keep that. It looks like a password, key or card number.",
+});
+/** Null when these words may be kept, or why not. */
+export const refusal = (texts, screen = () => []) => texts.some(looksSecret) ? "secret" : texts.some(text => screen(text).length) ? "aegis" : null;
+
+/** Carries out what was asked and says so: { reply, list, open, refused }. `remind` sets a reminder and says how. */
+export function answerList(ask, book, { screen = () => [], answer = "", question = "", remind = () => "", also = () => "" } = {}) {
+  const say = (reply, list = null, more = {}) => ({ reply: book.saved ? reply : `${reply} This device would not save it, so it is gone when I close.`, list, ...more });
+  const refuse = why => ({ refused: why, reply: LIST_REFUSED[why] }), none = name => say(`You have no list called ${name}. You have ${inWords(book.names().map(l => l.name))}.`);
+  if (ask.missing) return none(ask.missing);
+  const put = (asked, items, more = {}) => {
+    const why = refusal([...items, ...(asked.fresh ? [asked.fresh] : [])], screen); if (why) return refuse(why);
+    const done = asked.list ? book.add(asked.list, items) : book.start(asked.fresh, items); if (!done.list) return say(`You have ${LIST_LIMITS.lists} lists, and that is the most I can keep. Delete one first.`);
+    const names = texts => inWords(done.list === TODO ? texts.map(text => `“${text}”`) : texts);
+    const where = book.called(done.list), many = done.added.length > 6, there = done.again.length ? `${done.added.length ? " " : ""}${capital(names(done.again))} ${done.again.length === 1 ? "was" : "were"} already ${done.added.length ? "there" : `on ${where}`}.` : "";
+    const first = !done.added.length ? "" : done.fresh ? `I started a list called ${book.nameOf(done.list)}${many ? ` with ${count(done.added.length)}` : ` and put ${names(done.added)} on it`}.` : `I put ${many ? count(done.added.length) : names(done.added)} on ${where}.`;
+    return say(`${first}${there}${done.full ? ` ${capital(where)} is full, so the rest is not on it.` : ""}${more.after ?? ""}`, done.list);
+  };
+  const rename = () => { const why = refusal([ask.name], screen); if (why) return refuse(why); const was = book.nameOf(ask.list); return say(book.rename(ask.list, ask.name) ? `Your ${was} list is called ${book.nameOf(ask.list)} now.` : book.names().find(l => l.id === ask.list).own ? `It is already called ${was}.` : `${capital(book.called(ask.list))} keeps its name. Start a new list for that.`, ask.list); };
+  const lost = ({ lost = [], unsure = [] }, list) => [lost.length && `I can't find ${inWords(lost)} on ${list ? book.called(list) : "your lists"}.`, ...unsure.map(([word, hits]) => `Which one is “${word}”: ${hits.slice(0, 4).join(", or ")}?`)].filter(Boolean).join(" ");
+  if (ask.do === "rename") return rename();
+  if (ask.do === "several") { const said = ask.asks.map(each => put(each, each.items)); return said.find(each => each.refused) ?? { ...said.at(-1), reply: said.map(each => each.reply).join(" ") }; }
+  if (ask.do === "add") { const put1 = put(ask, ask.items); return ask.remind && !put1.refused ? { ...put1, reply: `${put1.reply} ${remind(ask.remind)}`.trim() } : put1; }
+  if (ask.do === "take") {
+    const items = linesOf(answer, ask.which); if (!items.length) return ask.soft ? null : say(ask.which === "ingredients" ? "I can't see any ingredients in my last answer. Tell me what to put on the list." : "I can't see a list in my last answer. Tell me what to put on it.");
+    if (ask.list) return put({ list: ask.list }, items);
+    return put({ fresh: ask.name || nameFor(question) || "New list" }, items);
+  }
+  if (ask.do === "start") {
+    if (!flat(ask.name)) return say("What shall I call it? Say it like “start a list called Packing”.");
+    const why = refusal([ask.name, ...ask.items], screen); if (why) return refuse(why);
+    if (ask.items.length) return put(book.find(ask.name) ? { list: book.find(ask.name) } : { fresh: ask.name }, ask.items);
+    const held = book.find(ask.name), done = book.start(ask.name); if (!done.list) return say(`You have ${LIST_LIMITS.lists} lists, and that is the most I can keep. Delete one first.`);
+    return say(held ? `You already have a list called ${book.nameOf(held)}.` : `Your ${book.nameOf(done.list)} list is ready. Tell me what to add.`, done.list, { open: true });
+  }
+  if (ask.do === "ready") return say(book.open(ask.list).length ? readOut(book, ask.list) : `${capital(book.called(ask.list))} is ready. Tell me what to add.`, ask.list, { open: true });
+  if (ask.do === "undo") { const said = book.undo(); return said ? say(said.words, said.list) : say("There is nothing to take back."); }
+  if (ask.do === "names") { const all = book.names(); return say([`You have ${all.length} lists:`, ...all.map(l => `- ${l.name}: ${l.left ? count(l.left) : l.done ? "all done" : "empty"}`)].join("\n"), null, { open: ask.open }); }
+
+  // "My list" without a name is the one that has something on it.
+  const filled = book.names().filter(l => l.left || l.done), some = ask.list ?? (ask.do === "done" || ask.do === "undone" || ask.do === "remove" ? null : filled.length === 1 ? filled[0].id : TODO);
+  if (ask.do === "read") return say([readOut(book, some), some === TODO ? also() : ""].filter(Boolean).join("\n\n"), some, { open: ask.open });
+  if (ask.do === "has") { const held = book.things(some), hit = matching(held.filter(i => !i.done), ask.item)[0] ?? matching(held, ask.item)[0]; return say(!hit ? `No, ${inWords(splitItems(ask.item, true))} is not on ${book.called(some)}.` : hit.done ? `${hit.text} is on ${book.called(some)}, and it is crossed off.` : `Yes, ${lower(hit.text)} is on ${book.called(some)}.`, some); }
+  if (ask.do === "clear") {
+    const rows = book.things(some).filter(i => ask.only !== "done" || i.done); if (!rows.length) return say(ask.only === "done" ? `Nothing on ${book.called(some)} is crossed off.` : `${capital(book.called(some))} is already empty.`, some);
+    book.remove(rows.map(r => r.id)); return say(`${ask.only === "done" ? `I cleared ${count(rows.length)} from ${book.called(some)}.` : `${capital(book.called(some))} is empty now.`} Say “put it back” if you want ${rows.length === 1 ? "it" : "them"} back.`, some);
+  }
+  if (ask.do === "drop") { const called = book.called(ask.list), own = book.names().find(l => l.id === ask.list).own; book.drop(ask.list); return say(`${capital(called)} is ${own ? "gone" : "empty now"}. Say “put it back” if you want it back.`, own ? TODO : ask.list); }
+  // Crossing off, putting back and taking away.
+  if (!ask.ids.length) return say(lost(ask, some) || `Nothing is open on ${some ? book.called(some) : "your lists"}.`, some);
+  const rows = ask.do === "remove" ? book.remove(ask.ids) : book.done(ask.ids, ask.do === "done"), list = rows[0]?.list ?? some, names = inWords(rows.map(r => lower(r.text))), left = book.open(list).length;
+  const what = rows.length > 6 ? count(rows.length) : names;
+  const first = ask.do === "remove" ? `I took ${what} off ${book.called(list)}.` : ask.do === "undone" ? `${capital(what)}: open again on ${book.called(list)}.` : `Done: ${what}. ${left ? `${capital(count(left))} left on ${book.called(list)}.` : `That was the last thing on ${book.called(list)}.`}`;
+  return say([first, lost(ask, some)].filter(Boolean).join(" "), list);
+}
+
+// ---- for her model, only when the question is about a list ----
+const ABOUT = new RegExp(`\\b(?:my|our) (?:(${NAME}) )?lists?\\b|\\b(?:my|our) (to-dos?|tasks|groceries|shopping)\\b`, "iu");
+/** The lists a question is about, as something to read, or "". */
+export function listsForModel(question, book, screen = () => []) {
+  const m = ABOUT.exec(plain(question)); if (!m) return "";
+  const name = m[1] ?? m[2], list = name && book.find(name), chosen = list ? [list] : name && !/^(?:other|own|whole|entire)$/i.test(name) ? [] : book.names().map(l => l.id);
+  const parts = chosen.map(each => { const rows = byAisle(each, book.things(each)).filter(i => !screen(i.text).length).slice(0, 60); return rows.length ? `${book.nameOf(each)} list:\n${rows.map(i => `- ${i.text}${i.done ? " (done)" : ""}`).join("\n")}` : ""; }).filter(Boolean);
+  return parts.length ? `What is on the owner's own list right now. Use it to answer. You cannot change it yourself.\n\n${parts.join("\n\n").slice(0, 3000)}` : "";
+}
+/** One line for the first greeting of the day, or "". */
+export function listGreeting(book) {
+  const left = book.open(TODO); if (!left.length) return "";
+  return `To do: ${left.slice(0, 2).map(i => lower(i.text)).join("; ")}${left.length > 2 ? `; and ${left.length - 2} more` : ""}.`;
+}

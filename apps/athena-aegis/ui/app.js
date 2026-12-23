@@ -118,6 +118,8 @@ import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
+import { answerList, createLists, listGreeting, listsForModel, parseListRequest } from "./lists.mjs";
+import { createListsView } from "./lists-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
@@ -597,6 +599,10 @@ function renderMessages(){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Calendar";heading.append(tag);
     }
+    if(m.source==="list"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Lists · on this device";heading.append(tag);
+    }
     if(m.source==="translate"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Translator · on this device";heading.append(tag);
@@ -1033,7 +1039,7 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const isLocalCommandText=text=>Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));
+const isLocalCommandText=text=>Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||parseListRequest(text,lists)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
 // Obelisk and voice transcripts — always go to Qwen as written.
@@ -1967,7 +1973,7 @@ function renderGreeting(){
     ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)});
   $("athena-greeting-line").textContent=plan.line;
   const now=new Date(),review=lessons.due();
-  const brief=briefPlan({now,agenda:childHere?"":agendaToday(now),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,
+  const brief=briefPlan({now,agenda:[childHere?"":agendaToday(now),listGreeting(lists)].filter(Boolean).join(" "),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,
     followUps:openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed})});
   // The daily brief already names today's reminders; do not say it twice.
   const reminders=brief.daily&&remindersToday(state.reminders,now).length?"":reminderGreeting(state.reminders,now);
@@ -3120,6 +3126,7 @@ const forgetKept={
   reminders(){state.reminders=[];persistReminders();},
   routines(){dropRoutines([...state.routines]);},
   calendar(){book.forget();},
+  lists(){lists.forget();},
   tasks(){state.tasks=[];saveTasks(state.tasks);olympus.refresh();},
   jobs(){
     if(jobRunner.jobs.some(job=>["running","planning"].includes(job.state)))return "Stop the long job she is working on first.";
@@ -3525,6 +3532,35 @@ function agendaToday(now){
   const found=book.events(dayStart(now),dayStart(now,1)).filter(e=>e.allDay||e.end>now),shown=found.slice(0,4).map(e=>e.allDay?e.title:`${e.title} at ${clockWords(e.start)}`);
   return found.length?`On your calendar: ${shown.join("; ")}${found.length>4?`; and ${found.length-4} more`:""}.`:"";
 }
+// LISTS-1: shopping, to-dos and any list of the owner's own. The app keeps them
+// and answers at once; her model only reads one, when the question is about it.
+const lists=createLists({storage:deviceStorage,changed(){listsView.render();clearTimeout(listsSettle);listsSettle=setTimeout(renderGreeting,400);}});
+let listsSettle=0;
+const listsView=createListsView($("lists"),{book:()=>lists,screen:screenInput,tone:name=>tones.play(name),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false)});
+$("nav-lists").addEventListener("click",()=>{closeMenu();listsView.open();});
+/** The list her last answer was about, so "and eggs" goes on it. */
+function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
+function handleListRequest(request,content,t,options={}){
+  // A photo that was just added is what "these" means.
+  if(request.do==="take"&&t.photo&&!t.photo.message)return false;
+  const now=new Date(),at=t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory"].includes(m.source));
+  const got=answerList(request,lists,{screen:screenInput,answer:t.messages[at]?.content,question:t.messages[at-1]?.content,
+    remind(set){const plan=planReminder(state.reminders,set,{findings:screenInput(set.text),now,whenClosed:""});if(!plan.ok)return plan.reply;state.reminders=plan.reminders;void persistReminders();return `I will remind you ${dueLabel(set.due,now)}.`;},
+    also(){const due=remindersToday(state.reminders,now).slice(0,5).map(r=>`${r.text}, ${dueLabel(r.due,now)}`);return [due.length&&`I will also remind you: ${due.join("; ")}.`,childHere?"":agendaToday(now)].filter(Boolean).join(" ");}});
+  if(!got)return false;
+  if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
+  state.aegisBlock=0;
+  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{})};
+  t.messages.push({role:"user",content,mode:"athena",ts:now},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();
+  if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  renderAll();scrollToLatest();
+  if(got.open)listsView.open(got.list);
+  return true;
+}
 function finishLater(message,reply){
   message.content=reply;persistConversations();
   if(state.voice.autoSpeak||talking())startSpeechStream(message);
@@ -3830,6 +3866,8 @@ async function sendMessage(options={}){
   // Before one-time reminders, which would only say that they can't repeat.
   const routineCommand=!task&&parseRoutineCommand(content);
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
+  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListRequest(content,lists,listLately(),new Date()):null;
+  if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
   const reminderCommand=!task&&parseReminderCommand(content,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(content,new Date()):null;
@@ -3992,6 +4030,8 @@ async function sendMessage(options={}){
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
+  const listed=task?"":listsForModel(question,lists,screenInput);
+  if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
   plan.messages=withPhoto(withDiagramHint(withCutEnd(plan.messages,baseMessages),diagram),photo);
@@ -4045,7 +4085,7 @@ async function sendMessage(options={}){
     }
     // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
     // once. If it fails or runs long, her full brain answers as usual.
-    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo)||documents.length>0});
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
       try{answer=await chatWithQwenStream(mode,[{role:"user",content}],"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}

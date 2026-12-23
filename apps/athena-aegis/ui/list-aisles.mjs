@@ -1,0 +1,51 @@
+/**
+ * LISTS-1: where things are in a shop, so a shopping list can be walked from
+ * the door to the till. Plain words, looked up on this device. They also tell
+ * "we're out of eggs" from "we're out of time".
+ */
+import { stems } from "./list-words.mjs";
+
+/** In the order most shops are walked. */
+export const AISLES = Object.freeze([
+  ["Fruit and vegetables", `apple apricot artichoke arugula asparagus aubergine avocado banana basil beet beetroot berry blackberry blueberry broccoli cabbage cantaloupe carrot cauliflower celery chard cherry chili chive cilantro clementine coriander courgette cranberry cucumber date dill eggplant endive fennel fig fruit garlic ginger grape grapefruit greens herb kale kiwi leek lemon lentil lettuce lime mandarin mango melon mint mushroom nectarine okra onion orange oregano papaya parsley parsnip peach pear pepper persimmon pineapple plum pomegranate potato pumpkin radish raspberry rhubarb rocket rosemary sage salad scallion shallot spinach sprout squash strawberry sweetcorn tangerine thyme tomato turnip veg vegetable veggie watermelon yam zucchini
+    bell pepper; sweet potato; spring onion; green onion; green bean; brussels sprout; bok choy; corn on the cob; flowers`],
+  ["Bakery", `bagel baguette bread brioche bun cake ciabatta cornbread croissant cupcake donut doughnut focaccia loaf muffin naan pastry pie pita roll scone sourdough toast tortilla wrap
+    english muffin; hot dog bun; hamburger bun; burger bun; pizza dough; pie crust`],
+  ["Meat and fish", `anchovy bacon beef brisket chicken chorizo clam cod crab duck fish gammon ham lamb liver lobster meat meatball mince mussel octopus oyster pancetta pepperoni pork prawn prosciutto rib salami salmon sardine sausage scallop shrimp squid steak tilapia trout tuna turkey veal
+    ground beef; ground turkey; ground pork; hot dog; deli meat; lunch meat; cold cuts; fish fillet; chicken breast; chicken thigh; chicken wing; tofu; tempeh; hummus`],
+  ["Milk, cheese and eggs", `brie butter buttermilk camembert cheddar cheese cream creamer egg feta ghee gouda gruyere halloumi kefir margarine mascarpone milk mozzarella parmesan pecorino ricotta skyr yoghurt yogurt
+    half and half; sour cream; cream cheese; cottage cheese; whipping cream; whipped cream; double cream; heavy cream; almond milk; oat milk; soy milk; coconut milk; oat drink; goat cheese; string cheese; greek yogurt`],
+  ["Cupboard", `almond baking barley basmati bean bouillon broth buckwheat bulgur caper cashew cereal chickpea chutney cinnamon cocoa cornflake cornstarch couscous cumin curry flour gnocchi granola gravy hazelnut honey jam jelly ketchup lasagna linguine macaroni maple marmalade marinara mayo mayonnaise molasses muesli mustard noodle nut nutella nutmeg oat oatmeal oil olive paprika pasta peanut pecan penne pesto pickle pistachio quinoa raisin ramen relish rice rigatoni salsa salt sauce seasoning semolina sesame soup soy spaghetti spice stock sugar syrup tahini turmeric vanilla vinegar walnut yeast
+    olive oil; soy sauce; hot sauce; tomato sauce; tomato paste; pasta sauce; canned tomatoes; peanut butter; almond butter; peanut butter and jelly; mac and cheese; salt and pepper; oil and vinegar; baking soda; baking powder; brown sugar; bread crumbs; breadcrumbs; black pepper; chili powder; garlic powder; coconut oil; vegetable oil; maple syrup; vanilla extract; egg noodles; pancake mix; taco shells; canned beans; black beans; chicken broth; chicken stock; beef stock; rice cakes; tinned tomatoes; baby food`],
+  ["Frozen", `frozen gelato icecream popsicle sorbet waffle
+    ice cream; ice cubes; ice; frozen pizza; frozen peas; peas; fish sticks; fish fingers; french fries; fries; pizza; bag of ice`],
+  ["Snacks and sweets", `biscuit candy cereal chip chocolate cookie cracker crisp gum jerky licorice marshmallow popcorn pretzel snack sweets trail
+    potato chips; tortilla chips; protein bar; granola bar; trail mix; dark chocolate`],
+  ["Drinks", `beer champagne cider coffee cola coke cordial espresso gatorade gin juice kombucha lemonade pepsi prosecco rum seltzer soda sprite squash tea tequila vodka water whiskey whisky wine
+    orange juice; apple juice; sparkling water; ginger ale; tonic water; coffee beans; ground coffee; coffee filters; green tea; ginger beer; energy drink`],
+  ["Household", `battery bleach broom bulb candle charcoal cling detergent foil laundry lightbulb matches mop napkin paper parchment scrubber softener sponge stamp tape tinfoil tissue tray
+    paper towel; toilet paper; toilet roll; kitchen roll; trash bag; garbage bag; bin bag; bin liner; dish soap; washing up liquid; dishwasher tablets; dishwasher pods; laundry detergent; fabric softener; light bulb; aluminum foil; cling film; plastic wrap; paper plate; paper cup; ziploc bag; freezer bag; baking paper; parchment paper; cleaning spray; air freshener; duct tape; vacuum bag`],
+  ["Health and beauty", `aspirin bandage chapstick condom conditioner cottonball deodorant floss ibuprofen lipstick lotion makeup medicine mouthwash moisturizer mascara nail paracetamol pad plaster plasters prescription razor shampoo shaving soap sunblock sunscreen tampon toothbrush toothpaste tylenol vitamin
+    band aid; body wash; hand soap; hand cream; shower gel; shaving cream; cotton buds; cotton swabs; cotton pads; cough syrup; cough drops; face wash; hair gel; hair ties; contact solution; bar of soap; dental floss; wet wipes; hand sanitizer; first aid kit`],
+  ["Baby and pets", `diaper formula kibble kitty litter nappy pacifier wipe
+    baby formula; baby wipes; cat food; dog food; cat litter; dog treats; cat treats; bird seed; fish food; poop bags`],
+].map(([name, words]) => Object.freeze({ name, words })));
+
+// "olive oil" is found before "olive": longer names win.
+const PLACE = new Map();
+for (const [aisle, { words }] of AISLES.entries()) {
+  const [single, several = ""] = words.split("\n");
+  for (const word of [...single.split(/\s+/), ...several.split(";")]) { const key = stems(word).join(" "); if (key && !PLACE.has(key)) PLACE.set(key, aisle); }
+}
+
+/** The aisle of something to buy as a number, or -1 when the word is not known. */
+export function aisleOf(text) {
+  const words = stems(text);
+  for (let size = Math.min(words.length, 4); size; size--)
+    // The last word says what a thing is: "chocolate milk" is milk.
+    for (let from = words.length - size; from >= 0; from--) { const hit = PLACE.get(words.slice(from, from + size).join(" ")); if (hit !== undefined) return hit; }
+  return -1;
+}
+
+/** Surely something from a shop: its last words name one. "The bread business" is not. */
+export const isGrocery = text => { const words = stems(text); return words.length <= 5 && words.some((_, from) => PLACE.has(words.slice(from).join(" "))); };
