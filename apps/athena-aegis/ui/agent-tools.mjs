@@ -199,7 +199,7 @@ function approvalPreview(name, args) {
     body: searchQuery(args.url) !== null ? JSON.stringify(searchQuery(args.url)) + "\n" + args.url : args.url });
   if (name === "get_weather") return Object.freeze({
     title: "Ask the National Weather Service for this weather?",
-    body: `${args.place} (${args.latitude}, ${args.longitude})\nOne approval covers Athena's fixed requests to api.weather.gov for this place — forecast and nearest station. Nothing else is sent.` });
+    body: `${args.place} (${args.latitude}, ${args.longitude})\nOnly this place goes to api.weather.gov, for its forecast and nearest station.` });
   if (name === "show_view") return Object.freeze({
     title: isOnlineView(args.view) ? "Look this up on 8 public sites? This exact topic is sent to them:" : "Open this view?",
     body: isOnlineView(args.view) ? args.subject : `${VIEWS[args.view]}${args.subject ? `: ${args.subject}` : ""}` });

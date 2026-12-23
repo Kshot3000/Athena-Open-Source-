@@ -20,7 +20,7 @@ export function moneySum(text) {
   const said = String(text ?? "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
   if (said.length > 240 || !/\d/.test(said)) return null;
   const sign = /[$€£]/.exec(said)?.[0] ?? "$", cash = (amount, whole = false) => sign + amount.toLocaleString("en-US", whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return tip(said, cash) ?? payoff(said, cash) ?? payment(said, cash) ?? saving(said, cash) ?? wage(said, cash);
+  return tip(said, cash) ?? payoff(said, cash) ?? payment(said, cash) ?? saving(said, cash) ?? wage(said, cash) ?? null;
 }
 
 function tip(said, cash) {

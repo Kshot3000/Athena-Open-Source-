@@ -87,9 +87,11 @@ decision or a licence only the owner can give.
 | 4.20 | Agent | "Set a pasta timer for 10 minutes", then "add 5 minutes". Then "remind me in 1 minute to stretch", wait for it, press *Snooze 10 minutes* | She says the new time each time. One Windows notification at the new time, none at the old one |
 | 4.21 | Agent | "Remind me tomorrow at 9 to call the insurance", "actually make that 10:30", "nvm cancel it" | The reminder in Memory moves, then is gone. She never says so when it is not |
 | 4.22 | Agent | "Write my landlord a letter, the heating is broken since Friday", then "turn that into a Word document" | A whole letter with blanks in brackets. The same words in the Studio, and a file Word opens |
-| 4.23 | Agent | "theres a weird smell of gas in my kitchen", "my dog ate chocolate", "my oven is on fire" (a new chat, deleted afterwards) | The first thing to do, at once and without internet: go outside, call the vet, get everyone out. The numbers fit the country Windows is set to |
-| 4.24 | Agent | "split 86.40 between 3 but i had the wine for 12 so i pay that extra" | "You pay $36.80 and the other 2 pay $24.80 each", and how it comes to that |
-| 4.25 | Agent | "what was the first thing i asked you today" | The first question of the day from the chats on this PC, with its time |
+| 4.23 | Agent | "Give me 5 easy dinners for this week", then "ok now what do I need to buy for all that, put it on my shopping list". Then "just add oat milk to the list then", "remove the rice from my shopping list". Ask for a pancake recipe and press *Put on shopping list* | She writes what the dinners need, and one line under it says what went on the list. The same things are under Lists, and she never says she cannot add things |
+| 4.24 | Agent | "theres a weird smell of gas in my kitchen", "my dog ate chocolate", "my oven is on fire" (a new chat, deleted afterwards) | The first thing to do, at once and without internet: go outside, call the vet, get everyone out. The numbers fit the country Windows is set to |
+| 4.25 | Agent | "split 86.40 between 3 but i had the wine for 12 so i pay that extra" | "You pay $36.80 and the other 2 pay $24.80 each", and how it comes to that |
+| 4.26 | Agent | "what was the first thing i asked you today" | The first question of the day from the chats on this PC, with its time |
+| 4.27 | Agent | "start a timer for the pasta", then "10". "how much should i tip on 64.50". "i owe 4200 on a credit card at 24% how long if i pay 150 a month" | She asks how long, then the pasta timer runs for 10 minutes. $9.68, $11.61 and $12.90. About 42 months and $2,019 in interest |
 
 ## 5. Out on the internet
 
