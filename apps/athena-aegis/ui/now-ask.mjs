@@ -99,7 +99,10 @@ export function teamNamed(raw) {
 const LEAGUE_WORDS = LEAGUES.map(league => league.words).join("|");
 const leagueNamed = text => LEAGUES.find(league => new RegExp(`^(?:${league.words})$`, "i").test(text))?.id;
 const SCORES = make(`(?:the |any |today's |tonight's |yesterday's |last night's |latest |live )*(${LEAGUE_WORDS}|sports?)? ?(?:scores?|games?|results?|schedule|scoreboard)(?: today| tonight| last night| yesterday| this week| now| right now)?`);
+// "Who is playing tonight", "what games are on today".
+const WHO_PLAYS = make(`(?:(?:who(?:'s|s| is| all is|'s all)? (?:playing|plays|on)|(?:(?:what|which|any)|(?:are|is) there (?:any|a)) (?:big |good )?(${LEAGUE_WORDS}|sports?)? ?(?:games?|match(?:es)?)(?: are| is)?(?: on| playing| there)?)(?: (?:on )?(?:tv|the tv))?) (?:today|tonight|right now|this evening)`);
 const TEAM_ASKS = [
+  "(?:are|is|do|does) (?:the )?(.{3,30}?) (?:play|playing)(?: today| tonight| this week| this weekend| on \\w+day)+",
   "(?:did|have) (?:the )?(.{3,30}?) (?:win|won|lose|lost|play)(?: (?:last night|yesterday|today|tonight|their game|the game|this week|on \\w+day))*",
   "(?:what(?:'s| is| was) )?(?:the )?(?:final |latest |live )?(?:score )(?:of |for |in )?(?:the )?(.{3,30}?)(?: game)?(?: last night| yesterday| today| tonight| right now)?",
   "(?:what(?:'s| is| was) )?(?:the )?(.{3,30}?)(?:'s?)? (?:game )?(?:score|result|game)(?: last night| yesterday| today| tonight| right now)?",
@@ -174,6 +177,8 @@ export function parseNowRequest(text) {
 
   const scores = SCORES.exec(ask);
   if (scores && (scores[1] || /score/i.test(ask))) return { kind: "topic", topic: "sports", ...(leagueNamed(scores[1] ?? "") ? { league: leagueNamed(scores[1]) } : {}) };
+  const plays = WHO_PLAYS.exec(ask);
+  if (plays) return { kind: "topic", topic: "sports", ...(leagueNamed(plays[1] ?? "") ? { league: leagueNamed(plays[1]) } : {}) };
   for (const pattern of TEAM_ASKS) {
     const hit = pattern.exec(ask), found = hit && teamNamed(hit[1]);
     if (found) return { kind: "team", ...found };

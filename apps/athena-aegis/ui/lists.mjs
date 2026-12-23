@@ -212,7 +212,7 @@ const BARE_ON = rule("(.+) (?:on|onto|to|for) (?:PLACE)"), NOT_THING = /^(?:and|
 // "Do I have anything on my list" asks for the list, not for a thing called anything.
 const ANYTHING = /^(?:any|some)(?:thing| ?things?| stuff| items?)(?: (?:else|left|at all|written(?: down)?))?$|^(?:things?|stuff|items?|much)$/i;
 const AND_NOW = /^(?:(?:and )?what(?:'s| is)?(?: still)? (?:left|else(?: is)?(?: left)?(?: on (?:there|it|the list|my list))?|on (?:there|it)(?: now)?)|anything (?:else|left)(?: on (?:there|it|the list|my list))?|(?:read|show)(?: me)? (?:it|that)(?: back| again)?(?: to me)?)$/i;
-const COPY = rule("(?:copy|share|send|text|print)(?: me)? (?:PLACE)(?: (?:to|with) .{2,40})?"), ONLY_NAME = rule("(?:PLACE)");
+const COPY = rule("(?:copy|share|send|text)(?: me)? (?:PLACE)(?: (?:to|with) .{2,40})?"), ONLY_NAME = rule("(?:PLACE)");
 const OTHER_ASK = /^(?:what|how|who|whose|when|where|why|which|is|are|am|was|can|could|would|will|do|does|did|should|tell|show|read|play|open|set|remind|give|find|make|write|turn|start|stop|call me|the weather|then|now|if|that|this|it|a (?:note|reminder|joke|meeting|event|comma|picture|photo|line|column|row|slide|page|chart|file))\b/i;
 const LOOSE = /^(?:i|we|i've|we've|i have|we have)(?: just| already| finally| now| also)* (.+)$/i, FINISHED = /^(?:i'm |i am |we're |we are )?(?:all )?(?:done|finished) (?:with )?(.+)$|^(.+?) (?:is|are)(?: all| now| already)* (?:done|finished|bought|sorted|taken care of)$/i, GOT = /^(?:got|bought|picked up|grabbed)(?: the| some)? (.+)$/i;
 
