@@ -11,6 +11,7 @@ const MEAT = "(?:chicken|turkey|poultry|duck)", RED = "(?:beef|steaks?|pork|pork
 const FOODS = [
   ["hard-boiled eggs", /\b(?:hard[- ]?(?:boiled|cooked)|boiled) eggs?\b/, WEEKS(1, 1), "are"],
   ["an egg, chicken, tuna or pasta salad", /\b(?:egg|chicken|ham|tuna|macaroni|pasta|potato) salad\b/, DAYS(3, 4), "keeps"],
+  ["eggnog from the shop, once it is open,", /\begg ?nog\b/, DAYS(3, 5), "keeps"],
   ["raw eggs in the shell", /\beggs?\b(?! ?(?:rolls?|nog|noodles?|plants?)\b)/, WEEKS(3, 5), "are"],
   ["raw sausage", /\braw sausages?\b|\buncooked sausages?\b/, DAYS(1, 2), "raw"],
   ["bacon", /\bbacon\b/, DAYS(7, 7), "raw"],
@@ -21,16 +22,17 @@ const FOODS = [
   ["meat", new RegExp(`\\b${RED}\\b`), DAYS(3, 5), "either"],
   ["shrimp", /\b(?:shrimps?|prawns?)\b/, DAYS(3, 5), "either"],
   ["fish", /\b(?:fish|salmon|tuna|cod|tilapia|trout|halibut)\b/, DAYS(1, 3), "either"],
+  ["cooked ham", /\bham\b/, DAYS(3, 5), "keeps"],
   ["soup or stew", /\b(?:soup|stew|chili|broth|curry)\b/, DAYS(3, 4), "keeps"],
-  ["leftovers", /\b(?:leftovers?|left ?over \w+|pizza|(?:cooked |fried )?rice|(?:cooked )?pasta|spaghetti|lasagn[ae]|casserole|mac and cheese|takeout|chinese food|meat ?loaf|meatballs|gravy|mashed potatoes|stuffing|egg ?rolls?|cooked \w+)\b/, DAYS(3, 4), "are"],
+  ["leftovers", /\b(?:leftovers?|left ?over \w+|pizza|(?:cooked |fried )?rice|(?:cooked )?pasta|spaghetti|lasagn[ae]|casserole|mac and cheese|takeout|chinese food|meat ?loaf|meatballs|gravy|(?:mashed|cooked|baked) potatoes|stuffing|egg ?rolls?|cooked \w+)\b/, DAYS(3, 4), "are"],
 ];
 const COOKED = /\b(?:cooked|leftovers?|left ?over|fried|roasted?|grilled|baked|rotisserie|smoked|bbq|barbecued?|nuggets|from (?:dinner|lunch|last night|sunday|monday|tuesday|wednesday|thursday|friday|saturday))\b/, RAW = /\b(?:raw|uncooked|not cooked|fresh|thawed|defrosted)\b/;
 const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, couple: 2, few: 3 };
 const amount = word => NUMBER[word] ?? Number(word);
 const WORD = "(\\d{1,3}(?:\\.\\d)?|an?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(?:a )?(?:couple|few)(?: of)?)";
-const ASKS = /\b(?:still|ok|okay|safe|good|bad|spoiled|spoilt|gone off|eat|use|cook|toss|throw|keeps?|lasts?|how long|expire[ds]?|fine)\b/;
+const ASKS = /\b(?:freeze|still|ok|okay|safe|good|bad|spoiled|spoilt|gone off|eat|use|cook|toss|throw|keeps?|lasts?|how long|expire[ds]?|fine)\b/;
 const FRIDGE = /\b(?:fridge|refrigerator|refrigerated|ice ?box)\b/, FREEZER = /\b(?:freezer|frozen|freeze)\b/;
-const OUT = /\b(?:left|leave|sat|sit|sitting|been|was|were|forgot) (?:\w+ ){0,5}?(?:out(?!side the box| of)|on the (?:counter|table|stove)|in (?:the|my) (?:car|trunk|sink|bag)|at room temp\w*|unrefrigerated)\b|\b(?:on the counter|at room temp\w*) (?:all|over|for)\b/;
+const OUT = /\bhow long can\b.{0,30}\b(?:sit|stay|be|stand|left|leave)\b.{0,16}\b(?:out|on the (?:counter|table))\b|\b(?:ok|okay|safe) to leave\b.{0,24}\bout\b|\b(?:left|leave|sat|sit|sitting|been|was|were|forgot) (?:\w+ ){0,5}?(?:out(?!side the box| of)|on the (?:counter|table|stove)|in (?:the|my) (?:car|trunk|sink|bag)|at room temp\w*|unrefrigerated)\b|\b(?:on the counter|at room temp\w*) (?:all|over|for)\b/;
 const PERISHES = /\b(?:milk|cream|yogh?urt|cheese|butter|mayo\w*|formula|breast ?milk)\b/;
 // Already eaten is a question about a body, and these are about shopping or a recipe.
 const OTHER = /\b(?:ate|eaten|vomit\w*|throwing up|threw up|stomach|sick|recipe|recipes|dog|cat|puppy|buy|price|calories|protein|thaw|defrost|marinat\w*|degrees|temperature should|oven|to put)\b/;
@@ -47,6 +49,13 @@ function kept(said, now) {
   m = new RegExp(`\\b(?:from|since|on|last) (${WEEK.join("|")})\\b`).exec(said);
   if (m) return (now.getDay() - WEEK.indexOf(m[1]) + 7) % 7 || 7;
   return null;
+}
+/** "Can you freeze leftover ham": from the same chart, where the months are for the taste. */
+function freezes(food) {
+  if (/salad|hard-boiled/.test(food)) return `Better not: ${food} do${/eggs/.test(food) ? "" : "es"} not freeze well. That is from the US food safety chart.`;
+  const months = { "raw eggs in the shell": "", "eggnog from the shop, once it is open,": "6 months", "cooked ham": "1 to 2 months", "soup or stew": "2 to 3 months", leftovers: "2 to 6 months", bacon: "1 month", "ground meat": "3 to 4 months", "hot dogs from an open pack": "1 to 2 months", "sliced lunch meat from an open pack": "1 to 2 months", "raw sausage": "1 to 2 months" }[food];
+  if (months === "") return "Yes, but not in the shell. Beat them first, then freeze them, up to a year. That is from the US food safety chart.";
+  return months ? `Yes. It tastes best within **${months}**, and frozen at 0°F (-18°C) it stays safe after that too.\n1. Let it cool, but freeze it within two hours of cooking\n2. Small flat portions in freezer bags, with the air pressed out. Write the date on them\n3. Thaw it in the fridge overnight, then heat it until it steams all through\n\nThe months are from the US food safety chart.` : null;
 }
 const WHERE = "That is from the US food safety chart, for a fridge at 40°F (4°C) or colder.";
 const WHY = "Bad germs can be there when it still smells and looks fine, and cooking does not always make it safe.";
@@ -65,9 +74,11 @@ export function foodKeeps(text, now = new Date()) {
   }
   if (!food) return null;
   if (FREEZER.test(said) && !FRIDGE.test(said)) {
+    if (/\bcan (?:i|you|we) freeze\b|\b(?:ok|okay|safe) to freeze\b/.test(said)) return freezes(food[0]);
     return /\b(?:still|ok|okay|safe|good|bad|how long|lasts?|keeps?)\b/.test(said) && !/\bthaw|refreeze|again\b/.test(said) ? `Food that stayed frozen the whole time, at 0°F (-18°C), stays safe. Only the taste and texture get worse over the months. That is from the US food safety chart.` : null;
   }
-  if (!FRIDGE.test(said)) return null;
+  // "How long is leftover turkey good for" and "is 5 day old chicken still good" mean the fridge.
+  if (!FRIDGE.test(said) && !/\bhow (?:long|many days)\b.{0,50}\b(?:good|lasts?|keeps?|ok|okay|safe|before (?:it|they) (?:goes?|go|spoils?))\b(?! (?:at|with|to))|\b\w+ days? old\b/.test(said) || /\b(?:counter|pantry|shelf|sun|cooked? (?:it|them)|cook|fresh|battery|farm)\b/.test(said) && !FRIDGE.test(said)) return null;
   const [group, words, limit, kind] = food, name = group === "chicken" ? words.exec(said)[0] : group, been = kept(said, now), cooked = COOKED.test(said), raw = RAW.test(said), after = DAYS(3, 4);
   const Name = name[0].toUpperCase() + name.slice(1), verb = kind === "are" ? "keep" : "keeps";
   if (kind === "either" && !cooked && !raw) {
@@ -81,6 +92,15 @@ export function foodKeeps(text, now = new Date()) {
   if (been === null) return `${what} ${verb} ${time(lasts)} in the fridge. ${WHERE}`;
   if (been > lasts.high) return `Throw it away. ${what} ${verb} ${time(lasts)} in the fridge, and yours ${kind === "are" ? "have" : "has"} been there ${days(been)}. ${WHY} ${WHERE}`;
   return `${kind === "are" ? "They" : "It"} should still be fine if ${kind === "are" ? "they were" : "it was"} in the fridge the whole time. ${what} ${verb} ${time(lasts)} there.${been >= lasts.low ? " Use it today, and throw it away if it smells sour or feels slimy." : ""} ${WHERE}`;
+}
+
+// Raw dough: cdc.gov, "Raw Flour and Dough", and its signs of food poisoning, read 2026-12-23.
+const DOUGH = /\b(?:(?:raw|uncooked|unbaked) (?:\w+ ){0,2}(?:dough|batter|flour)|(?:cookie|cake|brownie|pizza|bread) (?:dough|batter))\b/;
+/** "Is it bad to eat raw cookie dough", "my son ate raw cookie dough is he ok". */
+export function rawDough(text) {
+  const said = plain(text).replace(/[?!. ]+$/, ""); if (said.length > 140 || !DOUGH.test(said) || !/\b(?:eat|eating|ate|eaten|lick\w*|tast\w*)\b/.test(said) || /\b(?:dog|cat|puppy|ice cream|recipe|edible|make)\b/.test(said)) return null;
+  const look = "See a doctor for bloody diarrhea, a fever over 102 °F (39 °C), throwing up so often that nothing stays down, diarrhea for more than 3 days, or signs of drying out: hardly peeing, a dry mouth, dizzy when standing up. Go sooner with a small child, someone pregnant, or someone with a weak immune system.";
+  return /\b(?:ate|eaten|licked|tasted|had)\b/.test(said) && !/\b(?:can|bad to|safe to|ok to|should)\b/.test(said) ? `Most likely nothing happens. A little raw dough makes few people sick, but raw flour and raw eggs can carry germs, so watch for a few days. It can start within hours, or up to about 6 days later.\n\n${look}` : `Better not, not even a taste. Raw flour and raw eggs can both carry germs that make people really sick, small children most of all. Dough sold as safe to eat raw is fine: its flour was heated and it has no raw egg.`;
 }
 
 // Baked things, from North Dakota State, Clemson and Maine Extension, read 2026-12-23.
