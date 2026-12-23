@@ -87,6 +87,12 @@ function handy(amount, name) {
   return `, which is ${[table && `${table} tablespoon${table > 1 ? "s" : ""}`, tea && `${tea} teaspoon${tea > 1 ? "s" : ""}`].filter(Boolean).join(" and ")}`;
 }
 function part(said) {
+  const share = new RegExp(`^(\\d{1,3}) ?(?:%|percent) of (${NUMBER}|an?) (?:of an? )?${MEASURE}$`).exec(said);
+  if (share && Number(share[1])) {
+    const value = /^a/.test(share[2]) ? [1, 1] : read(share[2]), name = nameOf(share[3]); if (!value) return null;
+    const out = times(value, cut([Number(share[1]), 100])), spoons = handy(out, name), awkward = out[1] > 16 || out[1] === 5 || out[1] === 10;
+    return `${share[1]}% of ${many(value, name)} is **${awkward ? `about ${neat(out[0] / out[1])} ${name}s` : many(out, name)}**${awkward && name === "cup" ? `, about ${neat(out[0] / out[1] * 16, 1)} tablespoons` : spoons}.`;
+  }
   const m = new RegExp(`^(half|a half|a third|one third|a quarter|one quarter|a fourth|double|twice|triple)(?: of)? (${NUMBER}|an?) (?:of an? )?${MEASURE}$`).exec(said.replace(/\bhalf an? (?=cup)/, "1/2 ")); if (!m) return null;
   const value = /^a/.test(m[2]) ? [1, 1] : read(m[2]), name = nameOf(m[3]); if (!value) return null;
   const out = times(value, PARTS[m[1]]), lead = `${m[1][0].toUpperCase()}${m[1].slice(1)}${/double|twice|triple/.test(m[1]) ? "" : " of"}`;

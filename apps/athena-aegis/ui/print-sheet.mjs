@@ -3,8 +3,8 @@
  * Windows' own print window opens, and nothing prints until the owner presses
  * Print there.
  */
-let sheet = null;
-export function dropSheet() { sheet?.remove(); sheet = null; }
+let sheet = null, named = null;
+export function dropSheet() { sheet?.remove(); sheet = null; if (named) { named.page.title = named.title; named = null; } }
 /** `body` is a node made for the sheet; `print` is a stand-in for tests. */
 export function printSheet(title, body, { page = document, print = () => globalThis.print() } = {}) {
   dropSheet();
@@ -15,6 +15,8 @@ export function printSheet(title, body, { page = document, print = () => globalT
   body.querySelectorAll?.("button, input, [aria-hidden=true]:not(.katex-html), script, audio, video").forEach(node => node.remove());
   body.querySelectorAll?.("[id]").forEach(node => node.removeAttribute("id"));
   sheet.append(body); page.body.append(sheet);
+  // The print window writes the page's title at the top of the paper.
+  if (title) { named = { page, title: page.title }; page.title = title; }
   globalThis.addEventListener?.("afterprint", dropSheet, { once: true });
   print();
 }
