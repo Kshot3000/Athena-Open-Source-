@@ -123,7 +123,7 @@ import { parseMeetingRequest } from "./meeting-source.mjs";
 import { createMeeting } from "./meeting-view.mjs";
 import { packSound, parseTranslateRequest } from "./translate-source.mjs";
 import { createTranslator } from "./translate-view.mjs";
-import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
+import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, parseListRequest } from "./lists.mjs";
@@ -137,13 +137,15 @@ import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-sou
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
-import { documentFrom, titleFrom, wantsDocument } from "./answer-document.mjs";
+import { documentFrom, thenDocument, titleFrom, wantsDocument } from "./answer-document.mjs";
+import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
-import { newestReminder, untrueDone, whatIsTrue, withoutSaveLine } from "./true-done.mjs";
+import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
 import { asksForText, withWriteHint } from "./write-it.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
 import { createSitesView } from "./sites-view.mjs";
@@ -2470,6 +2472,8 @@ function handleReminderCommand(command,content,t,options={}){
   }else{
     const repeating=state.routines.filter(r=>r.kind==="say");
     reply=state.reminders.length||!repeating.length?listReply(state.reminders,now):"";
+    // "Delete that one" said next means one of these.
+    if(state.reminders.length)about={kind:"listed",ids:state.reminders.map(r=>r.id)};
     if(repeating.length)reply+=`${reply?"\n\n":""}These repeat:\n${repeating.map(r=>`- ${routineLine(r)}`).join("\n")}`;
   }
   const message=answerReminder(content,reply,about,t,options);
@@ -3679,11 +3683,19 @@ const studio=createStudio($("studio"),{
 });
 $("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
 /** False when nothing she wrote is there to be saved. */
+const inStudio=(made,done)=>done?`“${made.title}” is in the Studio. Press “Save as Word” there to keep it as a file.`:"She is still writing something in the Studio. Ask again when it is done.";
+/** What she just wrote, kept as a document because the same message asked for it. */
+function documentFromReply(reply,ask,t){
+  // "Make it shorter" has no name in it; what was asked for first does.
+  const named=titleFrom(ask)||titleFrom(t.messages.findLast(m=>m.role==="user"&&!thenDocument(m.content)&&titleFrom(m.content))?.content);
+  const made=!reply.cut&&reply.content.length>40&&documentFrom(reply.content,named);
+  return made?{role:"assistant",content:inStudio(made,studio.take(made,ask)),mode:"athena",ts:new Date(),source:"studio"}:null;
+}
 function handleDocumentRequest(content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(t.messages[at].content,titleFrom(ask));
   if(!made)return false;
   const done=studio.take(made,ask);
-  answerLocally(t,content,done?`“${made.title}” is in the Studio. Press “Save as Word” there to keep it as a file.`:"She is still writing something in the Studio. Ask again when it is done.","studio",options);
+  answerLocally(t,content,inStudio(made,done),"studio",options);
   return true;
 }
 function handleStudioRequest(request,content,t,options={}){
@@ -3897,8 +3909,10 @@ function handleCalendarRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   void calendarReply(request,message).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
+/** What her last answer put on her own calendar, which is what "it" means next. */
+const calendarAbout=new WeakMap(),calendarLately=()=>{const id=calendarAbout.get(current()?.messages.at(-1));return id?book.own.find(e=>e.id===id)??null:null;};
 async function calendarReply(request,message){
-  const now=new Date(),wait=(change,say)=>{if(calendarWaiting)finishLater(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
+  const now=new Date(),clashes=ready=>ready.clash.length?` That is at the same time as ${ready.clash.slice(0,3).map(e=>`${e.title}, ${timeWords(e)}`).join(", and ")}.`:"",wait=(change,say)=>{if(calendarWaiting)finishLater(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
   if(request.do==="open"){calendar.open();return "Your calendar is open.";}
   if(request.do==="add"){
     if(!request.title)return "What should I put on your calendar? Say it like “add dentist Friday at 3 pm to my calendar”.";
@@ -3906,7 +3920,15 @@ async function calendarReply(request,message){
     const linked=book.target();if(linked)return wait({kind:"add",...request},`Is this right? I will put it in ${linked.name} when you press Add it.`);
     const ready=book.prepare({kind:"add",...request});if(ready.refused)return ready.refused;
     await book.commit(ready);
-    return `It is on your calendar: ${eventWords(ready.to,now)}.${ready.clash.length?` That is at the same time as ${ready.clash.slice(0,3).map(e=>`${e.title}, ${timeWords(e)}`).join(", and ")}.`:""}`;
+    calendarAbout.set(message,ready.to.id);
+    return `It is on your calendar: ${eventWords(ready.to,now)}.${clashes(ready)}`;
+  }
+  // "Actually it's Friday", right after she put it there: no second question.
+  if(request.event){
+    const {event}=request,off=request.do==="drop",ready=book.prepare({kind:off?"drop":"move",event,when:off?null:movedTo(event,request.when)});
+    if(ready.refused)return ready.refused;
+    await book.commit(ready);if(!off)calendarAbout.set(message,event.id);
+    return off?`It is off your calendar again: ${eventWords(event,now)}.`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${clashes(ready)}`;
   }
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
   const all=book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
@@ -4208,7 +4230,9 @@ async function sendMessage(options={}){
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
-  if(toList)said="";
+  // ANSWER-DOC-2: "make it shorter and save it as Word". She writes, then the app keeps it.
+  const toWord=!toList&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"?thenDocument(content):"";
+  if(toList||toWord)said="";
   else if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
@@ -4218,6 +4242,8 @@ async function sendMessage(options={}){
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(said,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
+  const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
+  if(calendarFollow&&!screenInput(content).length){const ct=current();if(ct){handleCalendarRequest(calendarFollow,content,ct,options);return;}}
   // Without a linked account she still writes one here in the chat.
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said):null;
   if(mailRequest&&(mail.account||!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
@@ -4369,7 +4395,7 @@ async function sendMessage(options={}){
     info(PHOTO_BLIND);return;
   }
   // A taught task answers the question it was taught with.
-  const question=task?task.ask:toList?toList.ask:content;
+  const question=task?task.ask:toList?toList.ask:toWord||content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
   const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant")?.content});
   // ATHENA-MEANING-1: find what bears on this question, in other words too.
@@ -4388,13 +4414,13 @@ async function sendMessage(options={}){
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
-  const listed=task||toList?"":listsForModel(question,lists,screenInput);
+  const listed=task||toList||toWord?"":listsForModel(question,lists,screenInput);
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
   if(way)forModel=way+"\n\n"+(attached||listed?forModel:"The owner's question:\n"+question);
-  if(toList)forModel=askForList(forModel,toList.heading);
+  if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=withPhoto(withSumHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),photo);
+  plan.messages=withPhoto(withFirstHelp(withWayHint(withSumHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
@@ -4425,12 +4451,12 @@ async function sendMessage(options={}){
     state.agentCancelled=false;state.turnError="";
     const {webTools,...offers}=toolOffers();
     // "A packing list for Rome" is no reason to open Rome over it.
-    const views=offers.views&&!toList,openTools=offers.openTools&&!toList;
+    const views=offers.views&&!toList&&!toWord,openTools=offers.openTools&&!toList&&!toWord;
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
-    const agentOn=!photo&&intent&&!isOwnSum(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    const agentOn=!photo&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[];
     let answer,ran=null,shown=null,found=[];
     if(task){
@@ -4447,10 +4473,10 @@ async function sendMessage(options={}){
     }
     // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
     // once. If it fails or runs long, her full brain answers as usual.
-    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed||toList||way)||documents.length>0});
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed||toList||toWord||way)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
-      try{answer=await chatWithQwenStream(mode,withSumHint([{role:"user",content}],content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
+      try{answer=await chatWithQwenStream(mode,withFirstHelp(withWayHint(withSumHint([{role:"user",content}],content),content),content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
       catch(error){
         if(state.agentCancelled||quickLaneStops(error))throw error;
         quick=false;
@@ -4518,14 +4544,14 @@ async function sendMessage(options={}){
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
     const untrue=!task&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
-    const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task?withoutSaveLine(answer.content,question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+    const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(recalled.length&&!quick?{recalled}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
     if(untrue==="reminder"&&state.reminders.length){const last=newestReminder(state.reminders);reply.source="reminder";reminderAbout.set(reply,{kind:"set",ids:[last.id]});}
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
-    const put=toList&&listFromAnswer(toList,reply);if(put)t.messages.push(put);
+    const put=toList?listFromAnswer(toList,reply):toWord?documentFromReply(reply,question,t):null;if(put)t.messages.push(put);
     state.aegisBlock=0;
     if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(ownAsk);
     const saveNotice=persistConversations(true);
@@ -5219,7 +5245,7 @@ if(packApi.available){
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
-  parseReminderCommand,screenInput,parseCalendarRequest,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
+  parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,

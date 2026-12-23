@@ -119,3 +119,13 @@ test("a reminder is dropped by its name, and only when there is one", () => {
   for (const text of ["cancel the netflix one", "the first thing can go", "nvm", "cancel my insurance"]) assert.equal(parseMoveRequest(text, now, null, open), null, text);
   for (const text of ["nvm cancel it", "never mind, don't remind me", "I don't need it anymore", "scratch that"]) assert.equal(parseMoveRequest(text, now, { kind: "set", ids: ["a"] }, open)?.action, "drop", text);
 });
+
+test("delete that one, right after she read them out", () => {
+  const now = new Date(2026, 11, 23, 10), one = (id, text, hour) => ({ id, text, due: new Date(2026, 11, 23, hour).toISOString(), set: now.toISOString() }), rows = [one("1", "call mom", 17), one("2", "water plants", 19)];
+  const say = (text, ids) => { const lately = { kind: "listed", ids }, command = parseMoveRequest(text, now, lately, rows.filter(r => ids.includes(r.id))); return command && planMove(rows.filter(r => ids.includes(r.id)), command, now, lately); };
+  assert.deepEqual(say("delete that one", ["1"]).reminders, []);
+  assert.match(say("delete that one", ["1", "2"]).reply, /^Which one: /);
+  assert.deepEqual(say("delete the second one", ["1", "2"]).reminders.map(r => r.id), ["1"]);
+  assert.deepEqual(say("cancel the last one", ["1", "2"]).reminders.map(r => r.id), ["1"]);
+  assert.equal(say("nvm", ["1"]), null); assert.equal(say("thanks", ["1"]), null);
+});

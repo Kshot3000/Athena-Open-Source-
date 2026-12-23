@@ -3,11 +3,11 @@
  * the door to the till. Plain words, looked up on this device. They also tell
  * "we're out of eggs" from "we're out of time".
  */
-import { stems } from "./list-words.mjs";
+import { noAmount, stems } from "./list-words.mjs";
 
 /** In the order most shops are walked. */
 export const AISLES = Object.freeze([
-  ["Fruit and vegetables", `apple apricot artichoke arugula asparagus aubergine avocado banana basil beet beetroot berry blackberry blueberry broccoli cabbage cantaloupe carrot cauliflower celery chard cherry chili chive cilantro clementine coriander courgette cranberry cucumber date dill eggplant endive fennel fig fruit garlic ginger grape grapefruit greens herb kale kiwi leek lemon lentil lettuce lime mandarin mango melon mint mushroom nectarine okra onion orange oregano papaya parsley parsnip peach pear pepper persimmon pineapple plum pomegranate potato pumpkin radish raspberry rhubarb rocket rosemary sage salad scallion shallot spinach sprout squash strawberry sweetcorn tangerine thyme tomato turnip veg vegetable veggie watermelon yam zucchini
+  ["Fruit and vegetables", `apple apricot artichoke arugula asparagus aubergine avocado banana basil beet beetroot berry blackberry blueberry broccoli cabbage cantaloupe carrot cauliflower celery chard cherry chili chive cilantro clementine coriander corn courgette cranberry cucumber date dill eggplant endive fennel fig fruit garlic ginger grape grapefruit greens herb kale kiwi leek lemon lentil lettuce lime mandarin mango melon mint mushroom nectarine okra onion orange oregano papaya parsley parsnip peach pear pepper persimmon pineapple plum pomegranate potato pumpkin radish raspberry rhubarb rocket rosemary sage salad scallion shallot spinach sprout squash strawberry sweetcorn tangerine thyme tomato turnip veg vegetable veggie watermelon yam zucchini
     bell pepper; sweet potato; spring onion; green onion; green bean; brussels sprout; bok choy; corn on the cob; flowers`],
   ["Bakery", `bagel baguette bread brioche bun cake ciabatta cornbread croissant cupcake donut doughnut focaccia loaf muffin naan pastry pie pita roll scone sourdough toast tortilla wrap
     english muffin; hot dog bun; hamburger bun; burger bun; pizza dough; pie crust`],
@@ -49,3 +49,21 @@ export function aisleOf(text) {
 
 /** Surely something from a shop: its last words name one. "The bread business" is not. */
 export const isGrocery = text => { const words = stems(text); return words.length <= 5 && words.some((_, from) => PLACE.has(words.slice(from).join(" "))); };
+
+// Said or typed in one breath: "milk eggs and bread", "2 cups flour 3 eggs".
+// Only plain staples are taken apart, because "banana bread" is one thing.
+const STAPLES = new Set("milk eggs bread butter cheese sugar flour coffee tea juice rice pasta cereal yogurt yoghurt bacon ham chicken salt bananas apples oranges grapes lemons onions potatoes tomatoes carrots cucumbers peppers mushrooms lettuce spinach garlic soap shampoo toothpaste".split(" "));
+const ONE_THING = /^(?:rice (?:milk|flour|pasta|cereal)|bread flour|milk (?:tea|coffee)|butter (?:lettuce|chicken|coffee)|chicken (?:rice|pasta|salt)|garlic (?:bread|butter|salt|chicken|cheese|rice|mushrooms|potatoes)|spinach pasta|(?:bacon|ham|tea|coffee) salt)$/i;
+const MORE = /(?<=[\p{L}\d]) (?=(?:\d[\d.,/\u00bc-\u00be\u2150-\u215e]*|an?|one|two|three|four|five|six|half an?) (?:\p{L}+ ){0,3}\p{L})/giu, STILL = /\b(?:of|for|size|type|number|no|x|and|the|with|vitamin|pack|or)$/i, COUNT = /^\S+ (?:rolls?|loa(?:f|ves)|bars?|sheets?|cakes?|wipes?|bulbs?|batter(?:y|ies))$/i;
+export function apart(text) {
+  for (const { index } of text.matchAll(MORE)) {
+    const first = text.slice(0, index), rest = text.slice(index + 1);
+    if (!STILL.test(first) && !COUNT.test(rest) && isGrocery(noAmount(first))) { const more = apart(rest); if (isGrocery(noAmount(more[0]))) return [...apart(first), ...more]; }
+  }
+  const words = text.split(" "), things = [words[0]];
+  for (const [at, word] of words.slice(1).entries()) {
+    const two = [words[at], word];
+    if (two.every(each => STAPLES.has(each.toLowerCase())) && !ONE_THING.test(two.join(" "))) things.push(word); else things[things.length - 1] += ` ${word}`;
+  }
+  return things;
+}

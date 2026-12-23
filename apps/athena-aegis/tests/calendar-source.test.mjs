@@ -1,7 +1,7 @@
 // CALENDAR-1: sentences, her own calendar, linked files.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, loadOwn, lookReply, makeEvent, movedFile, movedTo, newFile, parseCalendarRequest, readBatch, readWhen, saveOwn, timeWords } from "../ui/calendar-source.mjs";
+import { dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, loadOwn, lookReply, makeEvent, movedFile, movedTo, newFile, parseCalendarFollow, parseCalendarRequest, readBatch, readWhen, saveOwn, timeWords } from "../ui/calendar-source.mjs";
 import { parseReminderCommand } from "../ui/athena-reminders.mjs";
 
 const NOW = new Date(2026, 11, 22, 13, 5); // a Tuesday
@@ -89,4 +89,15 @@ test("a new event and a moved one are whole files, and what else was in it stays
 test("notices come before what starts, with names the native side accepts", () => {
   const list = eventNotices([event("Dentist", d(22, 15), d(22, 16)), event("Now", d(22, 13, 10), d(22, 14)), { ...event("Trip", d(23, 0), d(24, 0)), allDay: true }], { now: NOW });
   assert.deepEqual(list.map(({ text, dueMs, event }) => [text, dueMs, event]), [["Dentist at 3 pm", d(22, 14, 45).getTime(), true]]); assert.match(list[0].id, /^[a-z0-9]{3,32}$/); assert.deepEqual(eventNotices([], { now: NOW, lead: 0 }), []); assert.equal(timeWords(event("x", d(22, 23), d(23, 1))), "11 pm to Wednesday 1 am");
+});
+
+test("CALENDAR-3: delete the dentist, and actually it's Friday", () => {
+  const now = new Date(2026, 11, 23, 10), dentist = { id: "a", title: "Dentist", start: new Date(2026, 11, 24, 15), end: new Date(2026, 11, 24, 16), allDay: false, source: "own" }, read = (text, just = dentist) => parseCalendarFollow(text, now, [dentist], just);
+  for (const text of ["actually its friday", "no, friday", "actually make it friday", "it's friday"]) { const got = read(text); assert.equal(got?.do, "move", text); assert.deepEqual([movedTo(dentist, got.when).start, movedTo(dentist, got.when).end], [new Date(2026, 11, 25, 15), new Date(2026, 11, 25, 16)], text); }
+  assert.deepEqual(movedTo(dentist, read("make it 4pm").when).start, new Date(2026, 11, 24, 16));
+  for (const text of ["cancel it", "delete that", "nvm"]) assert.equal(read(text)?.do, "drop", text);
+  for (const text of ["thanks", "its cold on friday", "what about friday", "remove milk from my shopping list"]) assert.equal(read(text), null, text);
+  // Later on, only a name that is on the calendar counts.
+  assert.deepEqual(read("delete the dentist", null), { do: "drop", what: "Dentist", day: null });
+  for (const text of ["actually its friday", "cancel it", "delete the file", "cancel my gym membership", "delete the dentist reminder"]) assert.equal(read(text, null), null, text);
 });

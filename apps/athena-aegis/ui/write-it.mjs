@@ -11,6 +11,11 @@ const ORDER = new RegExp(`^(?:(?:hey|hi|ok|okay|so|and|now)[, ]+)*(?:athena[, ]+
 const ADVICE = /^(?:how|what|why|when|where|should|is|are|do|does)\b|\b(?:tips|advice|ideas|steps|outline|template|how to|code|python|javascript|html)\b/i;
 export const asksForText = text => { const said = String(text ?? "").replace(/[’]/g, "'").trim(); return ORDER.test(said) && !ADVICE.test(said); };
 export const WRITE_HINT = "\n\n(Write the whole text now, ready to use. Take in what was said above. Put anything you do not know in square brackets, such as [your name]. Give no tips, and do not ask first.)";
+// "Make it sound like a kid wrote it", after her own essay. She said that she
+// can't edit it and that the owner should open it where they made it.
+const AGAIN = new RegExp(`^(?:(?:hey|hi|ok|okay|so|and|now|then|great|thanks|nice|good)[,.!]* )*(?:athena[, ]+)?(?:(?:can|could|would|will) you |please |pls )*(?:now |just )?(?:make|rewrite|re-?write|redo|reword|rephrase|shorten|lengthen|simplify|change|improve|fix|polish|translate|turn) (?:it|that|this|(?:the|your|that|this|my) (?:whole |last )?${TEXT})\\b`, "i"), NOT_TEXT = /\b(?:reminder|timer|alarm|louder|quieter|bigger|smaller|picture|image|photo|graph|chart|map|slides?|dark|light|list|calendar)\b/i;
+export const REWRITE_HINT = "\n\n(This is about the text you wrote above. Write the whole text again with that change, ready to use, and nothing before or after it.)";
+export const asksForAgain = text => { const said = String(text ?? "").replace(/[’]/g, "'").trim(); return said.length <= 300 && AGAIN.test(said) && !NOT_TEXT.test(said) && !/\b\d{1,2}(?::\d\d)?(?: ?[ap]\.?m\.?)?(?: instead)?[.!]*$/i.test(said); };
 const DAY = "(monday|tuesday|wednesday|thursday|friday|saturday|sunday)";
 /** Which date "since friday" or "next tuesday" is. The small model works it out wrongly, and it ends up in a letter. */
 export function daysMeant(text, now = new Date()) {
@@ -21,7 +26,8 @@ export function daysMeant(text, now = new Date()) {
 }
 export function withWriteHint(messages, question, now = new Date()) {
   const last = messages.at(-1);
-  if (last?.role !== "user" || !asksForText(question)) return messages;
+  if (last?.role !== "user") return messages;
+  if (!asksForText(question)) return asksForAgain(question) && messages.slice(-7, -1).some(m => m.role === "assistant" && m.content.length > 200) ? [...messages.slice(0, -1), { ...last, content: last.content + REWRITE_HINT }] : messages;
   const days = daysMeant([...messages.filter(m => m.role === "user").slice(-3).map(m => m.content), question].join(". "), now);
   return [...messages.slice(0, -1), { ...last, content: last.content + WRITE_HINT.replace(/\)$/, `${days.length ? ` In it, ${days.join(", and ")}.` : ""} Work out no other date yourself.)`) }];
 }

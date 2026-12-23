@@ -633,8 +633,23 @@ list | shopping list
 chat | what ingredients do I need for lasagna
 chat | make me a shopping list for lasagna
 chat | what did my boss mean yesterday
+# From family use on the PC
+list | put milk eggs and bread on my shopping list
+list | do i have anything on my shopping list
+list | add 2 cups flour 3 eggs and a pinch of salt
+list | do i need anything from the store
 quick | split 86.40 between 3 but i had the wine for 12 so i pay that extra
 quick | dinner was 95.50 split 2 ways but i got dessert for 9.50
 quick | how much should i tip on 64.50
 quick | whats the monthly payment on a 25000 car loan at 6% for 5 years
 quick | i make 23.50 an hour how much is that a year
+quick | how far is denver from chicago
+quick | how long is the drive from boston to nyc
+quick | chicken was in the fridge 5 days raw still ok?
+quick | i left the pizza out all night can i still eat it
+quick | how long does cooked chicken last in the fridge
+chat | were driving to denver from chicago with 2 kids, how long and where do we stop
+chat | my kid has 38.9 fever and wont drink, what do i do
+chat | i lost my job and rent is due in 9 days, i have 400 dollars, im really scared
+chat | need a meal plan for the week for 4 people under 100 dollars
+chat | make it sound like a kid wrote it
