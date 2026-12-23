@@ -160,16 +160,20 @@ test("the stuff from the receipt is read from the receipt", () => {
 // and "put the food from this receipt on my shopping list" found no list in it.
 test("a receipt is read however she writes it down", () => {
   const items = (answer, more) => fromPaper(answer, more).items, real = "This receipt is from Fresh Market in Springfield, dated 12/20/2026. It lists eight items: GV Whole Milk, Bananas, Large Eggs, Wheat Bread, Bounty Paper Towels, Chicken Breast, AA Batteries, and Cheddar Cheese. The total cost was $42.42, paid with Visa.";
-  assert.deepEqual(items(real), ["GV Whole Milk", "Bananas", "Large Eggs", "Wheat Bread", "Bounty Paper Towels", "Chicken Breast", "AA Batteries", "Cheddar Cheese"]);
-  assert.deepEqual(fromPaper(real, { food: true }), { items: ["GV Whole Milk", "Bananas", "Large Eggs", "Wheat Bread", "Chicken Breast", "Cheddar Cheese"], left: ["Bounty Paper Towels", "AA Batteries"] });
+  assert.deepEqual(items(real), ["GV Whole Milk", "Bananas", "large eggs", "wheat bread", "Bounty Paper Towels", "chicken breast", "AA Batteries", "cheddar cheese"]);
+  assert.deepEqual(fromPaper(real, { food: true }), { items: ["GV Whole Milk", "Bananas", "large eggs", "wheat bread", "chicken breast", "cheddar cheese"], left: ["Bounty Paper Towels", "AA Batteries"] });
   assert.equal(readBefore({ question: "what did I buy?", answer: "You bought: GV Whole Milk 1GL, Bananas 2.35 lb, Large Eggs 12CT, Wheat Bread, Bounty Paper Towels, Chicken Breast BNLS, AA Batteries 8PK, Cheddar Cheese 8OZ.\n\nTotal: 42.42." }).length, 8);
-  assert.deepEqual(items("Wheat Bread\nCheddar Cheese 8OZ\n\nShopping list:\nWheat Bread\nCheddar Cheese 8OZ"), ["Wheat Bread", "Cheddar Cheese 8OZ"]);
+  assert.deepEqual(items("Wheat Bread\nCheddar Cheese 8OZ\n\nShopping list:\nWheat Bread\nCheddar Cheese 8OZ"), ["wheat bread", "cheddar cheese 8OZ"]);
   assert.deepEqual(items("GV Whole Milk 1GL: 1\nBananas: 2.35 lb\nBounty Paper Towels: 1\nYogurt: 4\n\nShopping list\nGV Whole Milk 1GL: 1\nBananas: 2.35 lb\n1 lb beef\n1 Butter"), ["GV Whole Milk 1GL", "2.35 lb bananas", "Bounty Paper Towels", "4 yogurt", "1 lb beef", "Butter"]);
   assert.deepEqual(items("**Store:** Walmart\n**Items:**\n- Whole milk 1 gal - $3.48\n- Bananas 2.35 lb @ $0.59/lb - $1.39\n- Bread, wheat $2.50 F\n**Subtotal:** $21.33\n**Total:** $22.07"), ["Whole milk 1 gal", "Bananas 2.35 lb", "Bread, wheat"]);
   assert.deepEqual(items("| Item | Price |\n|---|---|\n| Milk | $3.49 |\n| Brown bread | 2.99 |\n| Total | 6.48 |"), ["Milk", "Brown bread"]);
-  assert.deepEqual(items("Milk 3.49\nEggs 2.99 F\n2 x Yogurt 1.98\nSubtotal 8.46\nThank you for shopping!"), ["Milk", "Eggs", "2 Yogurt"]);
-  assert.deepEqual(items("- Store: Walmart\n- Cashews: $3.48\n- Eggs x2: $4.97\n- Total: $8.45\n- Cash: $10.00\n- Change: $1.55"), ["Cashews", "2 Eggs"]);
+  assert.deepEqual(items("Milk 3.49\nEggs 2.99 F\n2 x Yogurt 1.98\nSubtotal 8.46\nThank you for shopping!"), ["Milk", "Eggs", "2 yogurt"]);
+  assert.deepEqual(items("- Store: Walmart\n- Cashews: $3.48\n- Eggs x2: $4.97\n- Total: $8.45\n- Cash: $10.00\n- Change: $1.55"), ["Cashews", "2 eggs"]);
   assert.deepEqual(items("The receipt lists whole milk ($3.48), bananas ($1.39) and eggs ($4.97), for a total of $9.84."), ["whole milk", "bananas", "eggs"]);
+  // "1 unit" is one of them, and a till's capitals are not a name.
+  assert.deepEqual(items("- 2 lb Chicken Breast\n- 1 unit Orange Juice\n- Butter, 1 unit\n- Lemons, 3 items\n- Greek Yogurt 5.49\n- Paper Towels 1 ea"), ["2 lb chicken breast", "orange juice", "Butter", "3 lemons", "Greek yogurt", "Paper Towels"]);
+  // What she read from three photos when asked for every line with its price.
+  assert.deepEqual(fromPaper("GRK YOGURT 32OZ \u2014 5.49\nLEMONS 3 @ .50 \u2014 1.50\nBUTTER UNSLTD \u2014 4.29\nPOT ROAST \u2014 12.40\nSHAMPOO \u2014 6.49\n\nShopping list\n- GRK YOGURT 32OZ \u2014 1\n- LEMONS \u2014 3\n- BUTTER UNSLTD \u2014 1\n- POT ROAST \u2014 1\n- SHAMPOO \u2014 1", { food: true, name: "Shopping list" }), { items: ["Greek yogurt 32oz", "3 lemons", "butter unsalted", "pot roast"], left: ["shampoo"] });
   for (const none of ["I'm sorry, but I can't see any receipt in this photo. Could you add a clearer one?", "It is blurry, dark, and too small to read.", ""]) assert.deepEqual(items(none), [], none);
 });
 

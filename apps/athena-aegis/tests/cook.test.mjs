@@ -136,3 +136,11 @@ test("whether meat is done comes from the chart", () => {
   const asked = kitchenPrompt({ title: "Tacos", serves: 4, needs, steps: [{ text: "Brown the beef." }] }, 1, "is this too hot?"); assert.match(asked, /I am at step 1\.\nSafe to eat at: Ground meat and sausage: 160°F/); assert.doesNotMatch(asked, /165/);
   assert.match(kitchenPrompt({ title: "Tacos", needs, steps: [] }, 0, "can I use ground turkey instead?"), /Ground poultry: 165°F/);
 });
+
+// On a real PC the three spoons of sugar of a recipe stood in no step.
+test("what the list asks for and no step uses is said", () => {
+  const recipe = first => readRecipe(`## Fluffy pancakes\n\n**Ingredients**\n- 2 cups all-purpose flour\n- 3 tablespoons granulated sugar\n- 1 tbsp baking powder\n- 1 3/4 cups milk\n- 2 large eggs\n- 1 tsp vanilla (optional)\n- Butter for the pan\n\n**Instructions**\n1. ${first}\n2. Beat the milk and eggs in a second bowl.\n3. Bake it in the pan for 2 minutes.`).unsaid;
+  assert.deepEqual(recipe("Whisk the flour and baking powder in a bowl."), ["granulated sugar"]); assert.deepEqual(recipe("Whisk the flour in a bowl."), ["granulated sugar", "baking powder"]);
+  // Said by another name, or together: nothing to say.
+  for (const step of ["Whisk the flour, sugar and baking powder.", "Whisk the dry ingredients.", "Whisk everything but the milk.", "Whisk the flour and the rest of the dry things."]) assert.equal(recipe(step), undefined, step);
+});

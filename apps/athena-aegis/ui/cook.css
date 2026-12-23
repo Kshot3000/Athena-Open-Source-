@@ -46,6 +46,8 @@ dialog.pulse.cook button:is(.cook-need,.cook-star,.cook-off,.cook-before):hover 
 :is(.cook-need[aria-checked=true],.cook-star[aria-current]) svg {filter:drop-shadow(0 0 calc(7*var(--a-px)) #f0c86bcc)}
 
 .cook-changed {margin:calc(20*var(--a-px)) 0 0;font-size:var(--a-type-lead);line-height:1.5;color:var(--a-ink-3)}
+.cook-unsaid {margin:calc(20*var(--a-px)) 0 0;font-size:var(--a-type-lead);line-height:1.5;color:var(--a-ink-2)}
+dialog.pulse.cook .cook-unsaid button {margin-inline-start:calc(8*var(--a-px));padding-inline:calc(18*var(--a-px))}
 
 /* Before there is a recipe */
 .cook-none {width:min(100%,calc(560*var(--a-px)));margin-inline:auto}

@@ -108,8 +108,15 @@ for (const [name, options] of SIZES) {
 
   // Asked for by name: she writes it, then the kitchen opens with it.
   const last = asked.length; await say("cook lasagna with me"); await page.waitForSelector("#cook[data-page=ready]"); assert.equal(await text("title"), "Lasagna"); assert.equal(asked.length, last + 1); assert.match(asked.at(-1).messages.at(-1).content, /^Give me a recipe for lasagna\n\n/i);
-  assert.match(await text("needs"), /12 lasagna noodles/); await page.click(ui("close"));
-  await say("cook the pancakes with me"); await page.waitForSelector("#cook[data-page=ready]"); assert.equal(await text("title"), "Fluffy pancakes"); assert.equal(asked.length, last + 1, "that one is there already"); await page.click(ui("close"));
+  assert.match(await text("needs"), /12 lasagna noodles/);
+  // Its steps forgot the noodles: said before the cooking starts, and she can be asked.
+  assert.equal(await text("missing"), "Not in any step: lasagna noodles."); await page.locator(ui("unsaid")).scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await shot(`${name}-9-forgotten`); assert.deepEqual(await tooWide(page, "#cook, #cook *"), []);
+  await page.click(ui("when")); await page.waitForFunction(() => document.querySelector("#cook .cook-said").textContent.length > 12); assert.match(asked.at(-1).messages.at(-1).content, /My question: When do I add the lasagna noodles\?/);
+  // A short timer that rings once the kitchen is closed stands in the chat, with its name.
+  await page.click(ui("next")); await step(1); await page.fill(ui("question"), "set a timer for 40 seconds"); await page.press(ui("question"), "Enter"); await page.waitForSelector("#cook .cook-timer"); await page.click(ui("close"));
+  await page.evaluate(() => { globalThis.skip += 41_000; }); await page.waitForFunction(() => /^The .+ timer is done\.$/.test([...document.querySelectorAll("#messages .message-athena .message-content")].at(-1)?.textContent.trim())); await page.waitForTimeout(12_000); const rang = page.locator("#messages .message-athena .message-content").last(); assert.match(await rang.innerText(), /timer is done/, "still there later");
+  assert.ok(await rang.evaluate(node => { const at = node.getBoundingClientRect(), room = document.querySelector("#workspace-body").getBoundingClientRect(); return at.top >= room.top && at.bottom <= room.bottom; }), "and in sight, under a long recipe"); await shot(`${name}-10-rang`);
+  await say("cook the pancakes with me"); await page.waitForSelector("#cook[data-page=ready]"); assert.equal(await text("title"), "Fluffy pancakes"); assert.equal(asked.length, last + 2, "that one is there already"); await page.click(ui("close"));
   assert.deepEqual(errors, []); await context.close(); console.log(`${name}: passed`);
 }
 await app.close();
