@@ -17,8 +17,8 @@ const kept = { "athena.keepConversations": "on", "athena.conversations.v1": JSON
 ] }) };
 try {
   const { page, errors, shot, context } = await app.open({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, { storage: { ...kept, "athena.tool.permissions.v1": JSON.stringify({ "web-fetch": "ask" }) } });
-  // Chats kept by an older version get their names too. One the owner gave stays.
-  assert.deepEqual(await rows(page), ["Driving to Denver Friday", "Recipe for banana bread", "Our summer"]);
+  // Chats kept by an older version get their names too. One the owner gave stays. The chat used last stands first.
+  assert.deepEqual(await rows(page), ["Recipe for banana bread", "Driving to Denver Friday", "Our summer"]);
   await page.click("#new-chat"); await ask(page, "hi"); assert.equal((await rows(page))[0], "Hi");
   await ask(page, "what is the best way to learn spanish before our trip to mexico"); assert.equal((await rows(page))[0], "Best way to learn Spanish before our…"); await shot("names");
 

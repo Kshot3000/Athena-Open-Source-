@@ -79,7 +79,9 @@ async function run(label, options) {
 
   // 2. Regenerate asks the full brain, and the label goes.
   await script({ content: "Lima, on the Pacific coast." });
+  // "Try again" offers its ways first (ANOTHER-WAY-1); "Ask again" is the plain new answer.
   await page.locator(last).getByRole("button", { name: /new answer/ }).click();
+  if (await page.locator("#again-ways:popover-open").count()) await page.click("#again-ways [data-way=again]");
   await answered("Pacific");
   sent = await asked();
   assert.deepEqual(sent.map(r => [r.quick, r.tools]), [[undefined, true]]);

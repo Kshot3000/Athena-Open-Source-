@@ -36,7 +36,8 @@ try {
   await ask("turn the sounds back on", /^My sounds are on\.$/); assert.equal(await pressed("drawer-sounds"), "true");
   await ask("use light graphics", /graphics are light now/); assert.equal(await text("graphics-choice"), "Light");
   await ask("think longer", /think longer/); assert.equal(await page.inputValue("#reasoning-select"), "high");
-  await ask("think normally", /decide for myself/); assert.equal(await page.inputValue("#reasoning-select"), "default");
+  // "Normally" is where it stood before she was asked to think longer: Low on a fresh install.
+  await ask("think normally", /back on Low/); assert.equal(await page.inputValue("#reasoning-select"), "low");
   await ask("turn off quick replies", /are off/); assert.equal(await page.isChecked("#quick-replies"), false);
   await ask("keep my chats", /from now on/); assert.equal(await page.isChecked("#keep-conversations"), true);
   await ask("don't keep my chats", /also deletes the chats/); assert.equal(await page.isChecked("#keep-conversations"), true, "she erases nothing by herself");
