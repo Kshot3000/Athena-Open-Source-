@@ -34,7 +34,7 @@ await say("and two lines about the shore"); await answers(4); await page.waitFor
 assert.deepEqual(calls, ["window_attention"]);
 
 // The menu names the keys while the mouse is in it, and is calm when it is not.
-const shown = () => page.evaluate(() => [...document.querySelectorAll("#workspace-menu .oly-tab kbd")].map(key => [key.textContent, getComputedStyle(key).opacity, key.getBoundingClientRect().right <= key.closest("button").getBoundingClientRect().right]));
+const shown = () => page.evaluate(() => [...document.querySelectorAll("#new-chat kbd,#oly-find kbd")].map(key => [key.textContent, getComputedStyle(key).opacity, key.getBoundingClientRect().right <= key.closest("button").getBoundingClientRect().right]));
 await page.mouse.move(700, 500); await page.waitForTimeout(500);
 assert.deepEqual(await shown(), [["Ctrl N", "0", true], ["Ctrl K", "0", true]]);
 await page.mouse.move(120, 620); await page.waitForTimeout(500);
@@ -52,7 +52,7 @@ await page.context().close();
 // In German the key is called Strg, and a phone shows no keys at all.
 const german = await app.open({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce", locale: "de-DE" });
 await german.page.waitForTimeout(2500); await german.page.mouse.move(120, 620); await german.page.waitForTimeout(400);
-const keys = await german.page.evaluate(() => [...document.querySelectorAll("#workspace-menu .oly-tab kbd")].map(key => key.textContent));
+const keys = await german.page.evaluate(() => [...document.querySelectorAll("#new-chat kbd,#oly-find kbd")].map(key => key.textContent));
 assert.deepEqual(keys, ["Strg N", "Strg K"]);
 await german.page.context().close();
 const phone = await app.open({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });

@@ -672,6 +672,19 @@ finished. Owner, 2026-12-23: "improving User experience and interface".
 - The same style as the "Esc" of Find: a key is named by its cap, not drawn
   as a button.
 
+The tabs have keys too (TAB-KEYS-1, `ui/tab-keys.mjs`): Ctrl+1 to Ctrl+8 in
+their order, Ctrl+comma for Settings. The place of the key counts, so they work
+on a French keyboard as well. A tab shows its key only while it is pointed at,
+or the menu would be full of numbers. A new tab gets the next number, in
+`index.html`, in the list of keys under Accessibility and in all languages.
+
+## It is a chat (words)
+
+On screen a talk with her in writing is a "chat", never a "conversation" or a
+"session". The one exception is the translator view, where two people do have a
+conversation. `"New conversation"` in the code is the mark of a chat without a
+name, not a text for the screen.
+
 ## The Chats window, by day (CHATS-BY-DAY-1)
 
 - The window behind the magnifier beside "Recent chats" (Ctrl+F) has the calm

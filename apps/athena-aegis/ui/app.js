@@ -174,6 +174,7 @@ import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
 import { byDay, litPieces, newestWords, plainLine, usedLast, watchEdges, whenFull, whenShort } from "./chat-days.mjs";
 import { watchMenu } from "./menu-fits.mjs";
 import { createHints } from "./hints.mjs";
+import { tabForKey } from "./tab-keys.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -1493,7 +1494,7 @@ function renderAttached(){
   const detail=document.createElement("span");detail.textContent=doc===photo?"She answers from this photo until you take it away":describeDocument(doc);
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
-  remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
+  remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this chat.");});
   box.append(detail);
   if(ask){const first=document.createElement("button");first.type="button";first.className="oly-button attached-ask";first.textContent=ask;first.addEventListener("click",()=>askNow(first.textContent));box.append(first);}
   box.append(remove);
@@ -2547,14 +2548,14 @@ function renderMemory(){
   $("reminder-count").textContent=String(waiting);$("reminder-count").hidden=!waiting;
   $("memory-forget-all").disabled=state.memory.length===0;
   $("history-heading").textContent="Recent chats";
-  el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
+  el.threads.setAttribute("aria-label",state.keepConversations?"Chats on this device":"Temporary chats");
   $("storage-disclosure").textContent=state.keepConversations
     ?"Saved on this device":"They go when Athena closes";
   $("chats-kept").setAttribute("aria-pressed",String(state.keepConversations));
   $("keep-conversations").checked=state.keepConversations;
   $("memory-keep-hint").textContent=state.keepConversations
-    ?"On: conversations are kept on this device. Turning this off erases them."
-    :"Off: conversations are cleared when the app closes.";
+    ?"On: chats are kept on this device. Turning this off erases them."
+    :"Off: chats are cleared when the app closes.";
   $("about-chat-storage").textContent=state.keepConversations?"Saved on this device":"They go when Athena closes";
   $("earlier-chats").checked=state.earlier.on&&meaning.available;
   $("earlier-chats").disabled=!meaning.available;
@@ -2562,7 +2563,7 @@ function renderMemory(){
     ?"Needs the recall by meaning file, which this copy of Athena does not have. She matches your notes by words instead."
     :!state.earlier.on?"Off: Athena uses only your notes and the chat that is open."
     :state.keepConversations?"On: she finds things you told her in any chat kept on this device, and shows you which."
-    :"On: she finds things you told her in this session's chats. Keep conversations to let her look further back.";
+    :"On: she finds things you told her in the chats you have open now. Keep your chats to let her look further back.";
   if(state.keepConversations&&state.historyProblem){
     // Only a storage failure can read differently next launch; damaged
     // or newer data pauses until it is erased, and say so plainly.
@@ -2686,8 +2687,8 @@ function persistConversations(completed=false){
   const notice=result.problem==="oversized"
     ?"Saving paused: a chat is too large to save. Previously saved chats are unchanged. Open Memory to keep that chat in memory only."
     :result.problem?"Saving paused to protect saved chats that could not be read."
-    :!result.saved?"This device would not save the conversation. It lasts until the app closes."
-    :result.omitted&&!state.toldOmitted?`Kept the newest ${result.kept} conversations on this device; ${result.omitted} older ones were left out to stay within storage limits.`
+    :!result.saved?"This device would not save the chat. It lasts until the app closes."
+    :result.omitted&&!state.toldOmitted?`Kept the newest ${result.kept} chats on this device; ${result.omitted} older ones were left out to stay within storage limits.`
     // KEEP-WHOLE-1: the chat on screen is kept without its oldest messages. Said once for each chat.
     :(result.shortenedIds||[]).includes(state.selectedId)&&!toldShortened.has(state.selectedId)?"This chat is too long to keep whole. Its oldest messages stay on screen until Athena closes, and are not saved after that."
     :null;
@@ -3952,7 +3953,7 @@ const forgetKept={
   // ATHENA-MEANING-1: as in the Memory panel, chats so far are not brought up either.
   notes(){state.memory=[];forgetInChats(state.threads.map(t=>t.id));persistMemory();},
   chats(){
-    if(!setKeepConversations(false))return "This device would not delete the saved conversations.";
+    if(!setKeepConversations(false))return "This device would not delete the saved chats.";
     state.historyProblem=null;state.unsavableChatIds=[];state.memoryOnlyChatIds.clear();
     state.threads=[];state.editing=null;state.statements=[];saveEarlier();kitchen?.forget();
     if(state.keepConversations&&!setKeepConversations(true))state.keepConversations=false;
@@ -4185,7 +4186,7 @@ function briefMaterial(brief,budget){
   const t=current();
   if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}))};
   const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
-  return last?{name:"your conversation",pick:()=>last.slice(0,budget)}:null;
+  return last?{name:"your chat",pick:()=>last.slice(0,budget)}:null;
 }
 // MAKE-2: pictures are painted by a program of their own (pictures.rs), so
 // she can go on talking meanwhile. They stay in the app's own data folder.
@@ -5738,6 +5739,9 @@ document.addEventListener("keydown",event=>{
     if(event.key.toLowerCase()==="f"&&!state.busy){
       event.preventDefault();openSearch();
     }
+    // TAB-KEYS-1: Ctrl+1 to 8 open the tabs in their order, Ctrl+comma opens Settings.
+    const tab=event.shiftKey?null:tabForKey(event,document.querySelectorAll(".oly-tab[data-group]"));
+    if(tab){event.preventDefault();tab.click();}
     // OWN-WINDOW-1: Ctrl+P prints the open chat. The browser's own printing shows an empty sheet.
     if(event.key.toLowerCase()==="p"&&!event.shiftKey){
       event.preventDefault();const open=$("olympus").dataset.view==="chat"&&current();if(open)useChat("print",open);
@@ -6264,7 +6268,7 @@ $("keep-conversations").addEventListener("change",event=>{
   state.keepConversations=!!event.target.checked;
   if(!setKeepConversations(state.keepConversations)){
     state.keepConversations=keepConversationsEnabled();
-    info("Conversation storage could not be updated. Previous chats may still be on this device.");
+    info("This device would not save that choice. Earlier chats may still be on it.");
   }
   else if(!state.keepConversations){
     // Off erased the store by the owner's choice; the session's

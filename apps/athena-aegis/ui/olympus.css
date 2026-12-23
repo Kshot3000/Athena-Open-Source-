@@ -45,7 +45,9 @@
 .oly-new:hover{border-color:var(--a-gold);color:#fff}
 /* KEYS-SHOWN-1: the keys for New chat and Find, shown on a PC while the mouse or the keyboard is in the menu. */
 .oly-tab kbd{display:none;margin-left:auto;font:inherit;font-size:max(12px,calc(var(--a-u)*.8));font-weight:500;letter-spacing:.03em;white-space:nowrap;color:var(--a-ink-3);opacity:0;transition:opacity var(--a-quick)}
-@media (min-width:821px) and (hover:hover){.oly-tab kbd{display:inline}#workspace-menu:is(:hover,:focus-within) .oly-tab kbd{opacity:1}}
+@media (min-width:821px) and (hover:hover){.oly-tab kbd{display:inline}#workspace-menu:is(:hover,:focus-within) :is(#new-chat,#oly-find) kbd{opacity:1}
+ /* The other tabs show their key only while they are pointed at, or the menu would be full of numbers. */
+ .oly-tab:is(:hover,:focus-visible) kbd{opacity:1}}
 /* MENU-FITS-1: in a low window the menu gives up room in steps, so that Find and Settings stay on the screen (menu-fits.mjs sets data-room): the list of recent chats shrinks to one row, then the rows of the menu stand closer, then the list goes, and last its heading. Where even that is not enough, the whole menu scrolls, so the list never lies over a tab. */
 .oly-recent{flex:1 1 148px;min-height:auto;display:flex;flex-direction:column;margin-top:var(--a-gap-3)}
 @media (hover:hover) and (pointer:fine){.sidebar[data-room] .oly-tab{min-height:max(34px,calc(var(--a-u)*2.2))}.sidebar[data-room] .oly-recent-head .oly-round{height:34px}}
