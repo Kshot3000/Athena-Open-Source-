@@ -5170,7 +5170,7 @@ syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();};
 // ANYWHERE-1: one key opens a small bar over whatever program is in front, and
 // what is typed there is asked here. Off in a child's profile.
 quickAsk=createQuickAsk({
-  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event.listen(name,then),storage:deviceStorage,
+  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,
   state:()=>({busy:state.busy,pending:!!state.pendingSend,draft:state.progress?.draft??"",approval:state.approval?.step.label??"",hint:$("composer-hint").textContent,
     ear:talking()&&!state.busy?state.voiceIn:"",canTalk:!$("voice-in").hidden,still:motionHeld}),
   current,fresh:()=>{newConversation(false);return current();},select:selectConversation,has:chat=>state.threads.includes(chat),

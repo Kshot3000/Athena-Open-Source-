@@ -37,7 +37,8 @@ const ask = async words => { await bar.fill("#quick-words", words); await bar.pr
 const phase = want => bar.waitForFunction(want => document.body.dataset.phase === want, want);
 const seen = selector => bar.locator(selector).isVisible();
 const text = selector => bar.locator(selector).textContent();
-const chats = () => main.page.evaluate(() => document.querySelectorAll("#messages .message").length);
+// The bar can be a frame ahead of the main window.
+const chats = count => main.page.waitForFunction(count => document.querySelectorAll("#messages .message").length === count, count);
 
 const asked = main.calls.find(([command]) => command === "quick_ask_keys");
 assert.deepEqual(asked[1], { keys: ["Alt+Shift+Space", "Ctrl+Alt+Space", "Ctrl+Alt+Enter"], ready: false }, "the key is asked for when she opens");
@@ -67,7 +68,7 @@ await shot("4-list");
 // Esc and the key again: the answer is still there. A new chat starts empty.
 await bar.keyboard.press("Escape"); await press(); assert.match(await text("#quick-answer"), /shopping list/);
 await bar.click("#quick-fresh"); await phase("rest"); assert.ok(!await seen("#quick-out"));
-await ask("what is the capital of france"); await phase("done"); assert.equal(await chats(), 2);
+await ask("what is the capital of france"); await phase("done"); await chats(2);
 // Windows' print window belongs to the main window, and a minimized one never opens it.
 await main.page.evaluate(() => { window.printed = 0; window.print = () => { window.printed += 1; }; });
 await ask("print that"); await main.page.waitForFunction(() => window.printed === 1);
