@@ -1841,6 +1841,7 @@ export default {
   "Backup file": "Arquivo de backup",
   "Its password": "A senha dele",
   "Open the backup": "Abrir o backup",
+  "Change it back": "Desfazer a mudança",
   "Put it back": "Restaurar",
   "Show the passwords": "Mostrar as senhas",
   "Not in a backup: her downloads, the folders and permissions you gave her, connected devices, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.": "Não vão no backup: os downloads dela, as pastas e permissões que você deu, os aparelhos conectados, os logins em sites e suas ligações com e-mail, calendários, conexões e casa. Configure tudo de novo em um aparelho novo.",

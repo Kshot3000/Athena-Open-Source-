@@ -4,6 +4,7 @@
  * commit() is called, and only the owner's press on the card calls that.
  */
 import { dayKey, moveAll, nextOnes, spread } from "./calendar-repeats.mjs";
+import { restored } from "./take-back.mjs";
 import { LIMITS, dayStart, eventWords, fixedReason, loadOwn, loadSettings, makeEvent, moment, movedFile, newFile, readBatch, saveOwn, saveSettings, within } from "./calendar-source.mjs";
 
 export function createCalendarBook(host) {
@@ -89,6 +90,8 @@ export function createCalendarBook(host) {
     set(change) { settings = { ...settings, ...change }; saveSettings(settings, host.storage()); host.changed(); },
     async link(args) { const made = await host.call("link", args); links = await host.call("links"); host.changed(); await refresh(); return made; },
     async unlink(id) { await host.call("unlink", { id }); links = links.filter(l => l.id !== id); linked = linked.filter(e => e.link !== id); if (settings.target !== "own" && settings.target[0] === id) settings = { ...settings, target: "own" }; saveSettings(settings, host.storage()); host.changed(); await refresh(); },
+    /** Her own entries as they were before one change (see take-back.mjs). */
+    takeBack(change) { keepOwn(restored(own, change)); },
     forget() { own = []; host.changed(); },
   };
 }
