@@ -9,6 +9,10 @@
 //! minus, "World War II" was "World War I I", "call 911" was "nine hundred
 //! and eleven", "2 tbsp" was "two T B S P".
 //!
+//! HELP-LINES-ALOUD-1: a number someone has to dial or type is said digit by
+//! digit: 988, 1-800-222-1222, 116 123, "text HOME to 741741", a ZIP code, a
+//! PIN. She said "nine hundred and eighty eight" for the crisis line.
+//!
 //! A number the old reading already says well stays in digits here, so that
 //! its unit and its ending ("5 km", "23rd", "1,200") keep working. When a
 //! rule is not sure, it leaves the text as written.
@@ -100,12 +104,49 @@ rules! {
     ISO_DATE = r"\b(\d{4})-(\d{2})-(\d{2})\b";
     PHONE = r"(\+?1[-. ])?\(?\b(\d{3})\)?[-. ](\d{3})[-. ](\d{4})\b";
     HELP_LINE = r"(?i)\b((?:call|dial|text|ring|phone)(?:s|ed|led|ing|ling)?\s)(999|112|988|311|411|211|511|811|111)\b";
-    NINE_ONE_ONE = r"\b911\b";
+    NINE_ONE_ONE = r"\b(?:911|988)\b";
+    SPELLED_911 = r"\b9-1-1\b";
+    FIGURE_DATE = r"\b(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b";
+    NEXT_HELP_LINE = r"\b((?:zero|one|two|three|four|five|six|seven|eight|nine),? (?:or|and) )(999|112|111|101|000|911|988|[2-8]11)\b";
+    SERVICE_LINE = r"\b((?i:call|dial|text|ring|phone)[a-z]*(?:[,:]? [A-Za-z']+){0,4}[,:]? )([2-8]11)\b";
+    EU_HELP_LINE = r"\b116[ -]?(\d{3})\b";
+    ZERO_GROUPS = r"(?:\+\d{1,3}|\b0\d{2,4}|\b1[38]00)(?:[ -]\d{1,8}){1,5}\b";
+    AFTER_CALL = r"\b((?i:call|calling|dial|dialing|dialling|ring|text|texting|phone|fax|hotline|helpline|lifeline)\b(?:[,:]? (?:us|them|me|him|her|or|and|text|the|a|an|at|on|to|number|line|free|toll|your|local|emergency|services|hotline|helpline|lifeline|police|now|is|zero|one|two|three|four|five|six|seven|eight|nine|[A-Z][A-Za-z']*)){0,7}[,:]? )(\d{2,4}(?:[ -]\d{2,4}){1,4}|\d{3,})\b";
+    TYPED_CODE = r"\b((?i:zip|zip code|postcode|pin|passcode|code|order|confirmation|tracking|account|routing|reference|ticket|booking)(?: (?:number|no\.|code|is|was))*:? )#?(\d{4,})\b";
+    LONG_RUN = r"\b\d{7,}\b";
     PLAN_401K = r"\b401\s?\(?[kK]\b\)?";
     SCREEN_LINES = r"\b(360|480|720|1080|1440|2160)([pi])\b";
 }
+/// The groups of a number to dial, with a breath between them: "one one six, one two three".
+fn in_groups(written: &str) -> String {
+    written.split(|c: char| !c.is_ascii_digit()).filter(|group| !group.is_empty()).map(singly).collect::<Vec<_>>().join(", ")
+}
+/// Nothing of a longer figure around it: not "$911", "1,911" or "911,000".
+fn stands_alone(before: &str, after: &str) -> bool {
+    !ends_in_digit(before) && !before.ends_with(['$', '£', '€', '#', ',', '.', '-', '/', ':']) && !goes_on(after) && !after.starts_with([':', '/', '-']) && !starts_with_digit(after)
+}
+/// What follows makes the figure an amount: "988 people", "128 GB", "15 %".
+fn measured(after: &str) -> bool {
+    let next = word_after(after);
+    after.trim_start().starts_with(['%', '°']) || measure(next).is_some()
+        || ["percent", "people", "dollars", "times", "minutes", "hours", "days", "calories", "miles", "pounds", "points", "steps", "words", "pages", "AD", "BC", "BCE", "CE"].contains(&next)
+}
+/// An amount, or things in the plural: "311 guests".
+fn counted(after: &str) -> bool {
+    let next = word_after(after);
+    measured(after) || after.starts_with(char::is_alphabetic) || ["men", "women", "children", "feet", "more", "fewer", "each", "per"].contains(&next)
+        || next.len() > 3 && next.ends_with('s') && !next.ends_with("ss") && !next.ends_with("us") && !next.ends_with("is") && next.chars().all(char::is_lowercase) && !NOT_COUNTED.contains(&next)
+}
 fn codes(text: &str) -> String {
-    let t = each(&ISO_DATE, text, |c, before, after| {
+    // "12/25/2026" is a day; the month comes first, unless that cannot be.
+    let t = each(&FIGURE_DATE, text, |c, before, after| {
+        let (first, second, year) = (number(c, 1)?, number(c, 2)?, number(c, 3)?);
+        let (m, d) = if first <= 12 { (first, second) } else { (second, first) };
+        if !(1..=12).contains(&m) || !(1..=31).contains(&d) || ends_in_digit(before) || before.ends_with(['-', '/', '.']) || after.starts_with(['-', '/']) || starts_with_digit(after) { return None; }
+        let year = if got(c, 3).len() == 4 { year } else if year < 70 { 2000 + year } else { 1900 + year };
+        Some(format!("{} {d}{}, {year}", MONTHS[m as usize - 1], nth(d)))
+    });
+    let t = each(&ISO_DATE, &t, |c, before, after| {
         let (m, d) = (number(c, 2)?, number(c, 3)?);
         if !(1..=12).contains(&m) || !(1..=31).contains(&d) || ends_in_digit(before) || before.ends_with(['-', '/']) || after.starts_with(['-', '/']) { return None; }
         Some(format!("{} {d}{}, {}", MONTHS[m as usize - 1], nth(d), got(c, 1)))
@@ -116,9 +157,34 @@ fn codes(text: &str) -> String {
         Some(format!("{lead}{}, {}, {}", singly(got(c, 2)), singly(got(c, 3)), singly(got(c, 4))))
     });
     let t = each(&HELP_LINE, &t, |c, _, after| (!goes_on(after)).then(|| format!("{}{}", got(c, 1), singly(got(c, 2)))));
-    let t = each(&NINE_ONE_ONE, &t, |_, before, after| {
-        (!ends_in_digit(before) && !before.ends_with(['$', '£', '€', '#', ',', '.', '-', '/', ':']) && !goes_on(after) && !after.starts_with([':', '/', '-'])).then(|| "nine one one".to_string())
+    // 911 and 988 are never an amount, unless something is counted: "988 people".
+    let t = each(&NINE_ONE_ONE, &t, |c, before, after| (stands_alone(before, after) && !measured(after)).then(|| singly(got(c, 0))));
+    let t = each(&SPELLED_911, &t, |_, before, after| stands_alone(before, after).then(|| "nine one one".to_string()));
+    // "call or look at 511", and the second of "call 999 or 112".
+    let t = each(&SERVICE_LINE, &t, |c, _, after| (!goes_on(after) && !after.starts_with([':', '/', '-']) && !counted(after)).then(|| format!("{}{}", got(c, 1), singly(got(c, 2)))));
+    let t = each(&NEXT_HELP_LINE, &t, |c, _, after| (!goes_on(after) && !counted(after)).then(|| format!("{}{}", got(c, 1), singly(got(c, 2)))));
+    // The European help lines: 116 123, 116 111, 116 117.
+    let t = each(&EU_HELP_LINE, &t, |c, before, after| (stands_alone(before, after) && !counted(after)).then(|| format!("one one six, {}", singly(got(c, 1)))));
+    // "0800 1110111", "07700 900123", "1800 341 900", "+44 20 7946 0958": every group, not only the first.
+    let t = each(&ZERO_GROUPS, &t, |c, before, after| {
+        let written = got(c, 0);
+        if !stands_alone(before, after) || before.ends_with(char::is_alphabetic) || written.chars().filter(char::is_ascii_digit).count() < 7 || measured(after) { return None; }
+        Some(format!("{}{}", if written.starts_with('+') { "plus " } else { "" }, in_groups(written)))
     });
+    // Right after "call" or "text", with only a name or small words between: "text HOME to 741741", "call 13 11 14", "call 555-0123".
+    let t = each(&AFTER_CALL, &t, |c, _, after| {
+        let written = got(c, 2);
+        let figures = written.chars().filter(char::is_ascii_digit).count();
+        let one_run = figures == written.len();
+        if goes_on(after) || after.starts_with([':', '/', '-']) || counted(after) || !one_run && figures < 6 { return None; }
+        // "call me in 2027" is a year.
+        if one_run && figures == 4 && (1900..=2099).contains(&written.parse::<u64>().unwrap_or(0)) { return None; }
+        Some(format!("{}{}", got(c, 1), in_groups(written)))
+    });
+    // A ZIP code, a PIN, an order: something to type.
+    let t = each(&TYPED_CODE, &t, |c, _, after| (!goes_on(after) && !counted(after)).then(|| format!("{}{}", got(c, 1), singly(got(c, 2)))));
+    // Seven figures or more in a row are dialled or typed; an amount that long has its commas.
+    let t = each(&LONG_RUN, &t, |c, before, after| (stands_alone(before, after) && !before.ends_with(['¥', '+', '*', '^', '=']) && !measured(after)).then(|| singly(got(c, 0))));
     // "1080p" is "ten eighty p" to everyone who owns a screen.
     let t = each(&SCREEN_LINES, &t, |c, before, _| {
         let lines = number(c, 1)?;
@@ -195,6 +261,10 @@ rules! {
 fn clock(text: &str) -> String {
     let t = each(&TIME, text, |c, before, after| {
         if ends_in_digit(before) || before.ends_with([':', '.']) || starts_with_digit(after) || after.starts_with(':') { return None; }
+        // "dilute 1:10" and "a ratio of 1:30" are parts, not a time of day.
+        let half_given = c.get(4).is_some() || c.get(5).is_some();
+        let lead: String = before.chars().rev().take(28).collect::<Vec<_>>().into_iter().rev().collect::<String>().to_lowercase();
+        if !half_given && c.get(3).is_none() && ["ratio", "scale", "odds", "dilut", "mix", "proportion", "parts"].iter().any(|word| lead.contains(word) || after.trim_start().to_lowercase().starts_with(word)) { return None; }
         let (h, m, s) = (number(c, 1)?, number(c, 2)?, number(c, 3).unwrap_or(0));
         let half = format!("{}{}", got(c, 4), got(c, 5)).to_uppercase();
         let minutes = match m { 0 => String::new(), 1..=9 => format!(" oh {}", number_words(m)), _ => format!(" {}", number_words(m)) };
@@ -227,6 +297,8 @@ fn clock(text: &str) -> String {
 rules! {
     SHORT_DAY = format!(r"\b({SHORT_WEEKDAY})\b(\.?)");
     SHORT_DAY_DATE = format!(r"\b({SHORT_WEEKDAY})\b\.?(,?\s(?:(?:{MONTH})\b|\d))");
+    DAY_PAIR = format!(r"\b({SHORT_WEEKDAY})\b\.?(,? (?:and|or|&) |, | & |/)({SHORT_WEEKDAY})\b\.?");
+    NEXT_DAY = r"(\d(?:st|nd|rd|th) (?:or|and|to|through|until) )(\d{1,2})\b";
     MONTH_DOT = r"\b(Jan|Feb|Aug|Sept|Oct|Nov|Dec)\.";
     MONTH_DAY = format!(r"\b({MONTH})\b\.?\s(\d{{1,2}})(?:st|nd|rd|th)?\b(?:,?\s(\d{{4}})\b)?");
     MONTH_YEAR = format!(r"\b({MONTH})\b\.?,?\s(\d{{4}})\b");
@@ -244,13 +316,23 @@ fn dates(text: &str) -> String {
     seen.sort_unstable();
     seen.dedup();
     let all_days = |c: &Captures, _: &str, after: &str| Some(format!("{}{}", weekday(got(c, 1)), if !got(c, 2).is_empty() && ended(after) { "." } else { "" }));
-    let t = if seen.len() > 1 { each(&SHORT_DAY, text, all_days) } else { text.to_string() };
+    // "Sat", "Sun" and "Wed" are words too ("The Sun is hot. Sat down yet?"): they need a short weekday that is none, or to stand next to each other.
+    let surely = seen.iter().any(|day| !matches!(*day, "Saturday" | "Sunday" | "Wednesday"));
+    let t = if seen.len() > 1 && surely { each(&SHORT_DAY, text, all_days) } else {
+        each(&DAY_PAIR, text, |c, _, _| Some(format!("{}{}{}", weekday(got(c, 1)), got(c, 2), weekday(got(c, 3)))))
+    };
     let t = each(&SHORT_DAY_DATE, &t, |c, _, _| Some(format!("{}{}", weekday(got(c, 1)), got(c, 2))));
     let t = each(&MONTH_DOT, &t, |c, _, after| Some(format!("{}{}", month(got(c, 1)), if ended(after) { "." } else { "" })));
     let t = each(&MONTH_DAY, &t, |c, _, after| {
         let day = number(c, 2)?;
         if !(1..=31).contains(&day) || starts_with_digit(after) || after.starts_with([':', '%', '°', '/']) || goes_on(after) && c.get(3).is_none() { return None; }
         Some(format!("{} {day}{}{}", month(got(c, 1)), nth(day), dated_year(c, 3)))
+    });
+    // "January 5 or 6", "June 1 to 15"
+    let t = each(&NEXT_DAY, &t, |c, before, after| {
+        let day = number(c, 2)?;
+        let dated = MONTHS.iter().any(|name| before.trim_end_matches(|c: char| c.is_ascii_digit()).trim_end().ends_with(name));
+        (dated && (1..=31).contains(&day) && !goes_on(after) && !after.starts_with([':', '%', '°', '/']) && !measured(after)).then(|| format!("{}{day}{}", got(c, 1), nth(day)))
     });
     let t = each(&DAY_MONTH, &t, |c, before, _| {
         let day = number(c, 1)?;
@@ -324,9 +406,13 @@ rules! {
     TALL = r#"\b(\d)'\s?(\d{1,2})\b(?:"|”|'')?"#;
     INCHES = r#"\b(\d+(?:\.\d+)?)\s?["”]"#;
     ABOUT = r"\bapprox\b\.?";
+    FLUID = r"(\d\s?)fl\.?\s?oz\b(\.?)";
+    CUP = r"((?:\d/\d{1,2}|[½¼¾⅓⅔⅛⅜⅝⅞]|\b[1-9])\s)[cC]\b(\.?)";
+    MOUNT = r"\b(Mt|Ft)\.\s([A-Z])";
     HOURS_MINUTES = r"\b(\d+)\s?h(?:rs?)?\s?(\d+)\s?m(?:ins?)?\b";
     MILLIONS = r"\b(\d+(?:\.\d+)?)M\b";
     QUANTITY = r"(?:(\d+)\s)?(\d+/\d+|\d*[½¼¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|\d+(?:\.\d+)?|one|a|an)\s$";
+    QUANTITY_BEFORE_PART = r"\d\s?$";
 }
 fn units(text: &str) -> String {
     let t = each(&SPOON, text, |c, before, after| {
@@ -369,8 +455,19 @@ fn units(text: &str) -> String {
     let t = each(&INCHES, &t, |c, before, _| {
         // Inside a quotation the mark closes it: He said "I have 5".
         let open = before.matches('"').count() % 2 == 1 || before.matches('“').count() > before.matches('”').count();
-        (!open && !ends_in_digit(before) && !before.ends_with('.')).then(|| format!("{} {}", got(c, 1), if got(c, 1) == "1" { "inch" } else { "inches" }))
+        // "a 65" screen" and "a 3/8" wrench" say what kind: one inch, as in "a 65 inch screen".
+        let kind = before.ends_with('/') || ["a", "an", "the", "this", "that", "my", "your", "our", "new", "old"].contains(&word_before(before).as_str());
+        (!open && !ends_in_digit(before) && !before.ends_with('.')).then(|| format!("{} {}", got(c, 1), if got(c, 1) == "1" || kind { "inch" } else { "inches" }))
     });
+    let t = each(&FLUID, &t, |c, _, after| Some(format!("{}fluid {}{}", got(c, 1), if got(c, 1).trim() == "1" { "ounce" } else { "ounces" }, if got(c, 2) == "." && ended(after) { "." } else { "" })));
+    // "3/4 c. milk" and "2 c flour" in a recipe; "350 C" is a temperature and was read above.
+    let t = each(&CUP, &t, |c, before, after| {
+        let part = !got(c, 1).starts_with(|ch: char| ch.is_ascii_digit()) || got(c, 1).contains('/');
+        let one = got(c, 1).trim() == "1" || part && !QUANTITY_BEFORE_PART.is_match(before);
+        let recipe = after.starts_with(' ') && after[1..].starts_with(char::is_lowercase) && !after.starts_with(" or ") && !after.starts_with(" and ");
+        (recipe && (part || !ends_in_digit(before) && !before.ends_with(['.', ',', '/', ':', '$']))).then(|| format!("{}{}", got(c, 1), if one { "cup" } else { "cups" }))
+    });
+    let t = each(&MOUNT, &t, |c, _, _| Some(format!("{} {}", if got(c, 1) == "Mt" { "Mount" } else { "Fort" }, got(c, 2))));
     each(&ABOUT, &t, |c, _, after| Some(format!("approximately{}", if got(c, 0).ends_with('.') && ended(after) { "." } else { "" })))
 }
 
@@ -382,6 +479,8 @@ rules! {
     PART_SIGN = r"([½¼¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])(?:(\s)([a-zA-Z]+)\b)?";
     PART = r"\b(?:(\d{1,2})\s)?(\d{1,3})/(\d{1,3})\b(?:(\s)([a-zA-Z]+)\b)?";
     QUANTITY_BEFORE = r"(?:^|[^\d.,/:])\d{1,2}\s$";
+    REST_PART = r"\b(\d{1,3})/(\d{1,3})\b";
+    SUM_WORDS = r"(?i)fraction|numerator|denominator|bottom number|\d/\d+ (?:is|plus|minus|times|equals) (?:\d|(?:an? |one |two |three |four |five |six |seven )?(?:half|halves|third|quarter|fifth|sixth|eighth))|(?:halves?|thirds?|quarters?|fifths?|sixths?|eighths?) (?:is|plus|minus|times|equals) \d+/\d";
 }
 /// What a part is said of in one piece: "half a cup", "a quarter of an inch".
 const WHOLE_THINGS: &[&str] = &["cup", "teaspoon", "tablespoon", "pound", "ounce", "inch", "mile", "hour", "gallon", "quart", "pint", "liter", "litre",
@@ -447,12 +546,19 @@ fn fractions(text: &str) -> String {
         let (over, under) = sign_parts(got(c, 1))?;
         part_words("", over, under, got(c, 2), got(c, 3), after)
     });
-    each(&PART, &t, |c, before, after| {
+    let t = each(&PART, &t, |c, before, after| {
         let (over, under) = (number(c, 2)?, number(c, 3)?);
         if over == 0 || over >= under || ends_in_digit(before) || before.ends_with(['/', '.', ',', ':', '-', '$', '£', '€']) { return None; }
         if c.get(4).is_none() && (after.starts_with('/') || starts_with_digit(after) || goes_on(after)) { return None; }
         let whole = got(c, 1);
         part_words(whole, over, under, got(c, 4), got(c, 5), after)
+    });
+    // In a sum, what is left is a part too: "18/24 is three quarters". "24/7" and "9/11" never are.
+    if !(t.contains('=') || t.contains(" + ") || SUM_WORDS.is_match(&t)) { return t; }
+    each(&REST_PART, &t, |c, before, after| {
+        let (over, under) = (number(c, 1)?, number(c, 2)?);
+        if over == 0 || under < 2 || matches!((over, under), (24, 7) | (9, 11)) || ends_in_digit(before) || before.ends_with(['/', '.', ',', ':', '-', '$', '£', '€']) { return None; }
+        (!after.starts_with('/') && !starts_with_digit(after) && !goes_on(after)).then(|| format!("{over} over {under}"))
     })
 }
 
@@ -464,6 +570,7 @@ rules! {
     TIMES = r"(\d)\s?[×✕✖*]\s?(\d)";
     BY = r"(\d)\s?[xX]\s?(\d)";
     FOLD = r"\b(\d+(?:\.\d+)?)[xX]\b";
+    LONE_TIMES = r"\s?[×✕✖]\s?";
     OVER = r"(\d)\s/\s(\d)";
     POWER = r"\^\(?(-)?(\d+)\)?";
     NEAR = r"(^|[\s(])~\s?(\d)";
@@ -498,6 +605,8 @@ fn sums(text: &str) -> String {
     let t = each(&BY, &t, |c, before, after| {
         (got(c, 1) != "0" || ends_in_digit(before)).then(|| format!("{} {} {}", got(c, 1), if a_sum(after) { "times" } else { "by" }, got(c, 2)))
     });
+    // "5 m × 4 m": the sign between two measures.
+    let t = each(&LONE_TIMES, &t, |_, _, after| Some((if MEASURED.is_match(after) && !a_sum(after) { " by " } else { " times " }).to_string()));
     let t = FOLD.replace_all(&t, "$1 times");
     let t = t.replace('÷', " divided by ");
     let t = OVER.replace_all(&t, "$1 divided by $2");
@@ -532,6 +641,7 @@ fn sums(text: &str) -> String {
 rules! {
     ROMAN = r"\b([A-Z][a-z]+)\s([IVXL]{1,7})\b";
     ROMAN_FORM = r"^(L?X{0,3})(IX|IV|V?I{0,3})$";
+    WORLD_WAR = r"\bWW ?(II|I|2|1)\b";
 }
 /// After these, a Roman number counts: "World War two", "Chapter four".
 const NUMBERED: &[&str] = &["War", "Wars", "Chapter", "Part", "Volume", "Vol", "Book", "Act", "Scene", "Phase", "Type", "Class", "Section", "Appendix", "Article",
@@ -562,6 +672,7 @@ fn roman_value(written: &str) -> Option<u64> {
     (tens + ones > 0).then_some(tens + ones)
 }
 fn roman(text: &str) -> String {
+    let text = &each(&WORLD_WAR, text, |c, _, _| Some(format!("World War {}", if matches!(got(c, 1), "II" | "2") { "two" } else { "one" })));
     // In a passage that is all capitals, capitals mean nothing.
     if !text.chars().any(char::is_lowercase) { return text.to_string(); }
     each(&ROMAN, text, |c, _, after| {
@@ -609,6 +720,44 @@ pub fn plain(text: &str) -> String {
 mod tests {
     use super::plain;
     fn check(pairs: &[(&str, &str)]) { for (written, said) in pairs { assert_eq!(plain(written), *said, "{written}"); } }
+
+    // ── HELP-LINES-ALOUD-1 ───────────────────────────────────────
+    #[test]
+    fn a_number_to_dial_or_type_is_said_digit_by_digit() {
+        check(&[("talk to people who listen, free of charge: 988 (call or text).", "talk to people who listen, free of charge: nine eight eight (call or text)."),
+            ("Call 9-1-1.", "Call nine one one."), ("911 dispatchers stay on the line", "nine one one dispatchers stay on the line"),
+            ("call 999 or 112", "call nine nine nine or one one two"), ("call or look at 511", "call or look at five one one"),
+            ("Samaritans, 116 123", "Samaritans, one one six, one two three"), ("call 0800 1110111", "call zero eight zero zero, one one one zero one one one"),
+            ("My phone number is 07700 900123.", "My phone number is zero seven seven zero zero, nine zero zero one two three."),
+            ("text HOME to 741741", "text HOME to seven four one seven four one"), ("Text SHOUT to 85258", "Text SHOUT to eight five two five eight"),
+            ("Forward the text to 7726, then delete it.", "Forward the text to seven seven two six, then delete it."),
+            ("Call 13 11 14 any time", "Call one three, one one, one four any time"), ("1800 341 900", "one eight zero zero, three four one, nine zero zero"),
+            ("1-800-799-7233 (or text START to 88788)", "one, eight zero zero, seven nine nine, seven two three three (or text START to eight eight seven eight eight)"),
+            ("call 3919", "call three nine one nine"), ("0808 2000 247", "zero eight zero eight, two zero zero zero, two four seven"), ("call 555-0123", "call five five five, zero one two three"),
+            ("ZIP 60601", "ZIP six zero six zero one"), ("PIN 1234", "PIN one two three four"), ("Order #48213.", "Order four eight two one three."),
+            ("Parcel 4827193650 is on its way", "Parcel four eight two seven one nine three six five zero is on its way")]);
+        // Amounts and plain numbers stay what they were.
+        for same in ["988 people came", "It was 988,000", "call back in 15 minutes", "call 2 friends", "the phone has 128 GB", "text me 100 times",
+            "about 300 guests", "311 guests", "Call a doctor at 103 °F", "call at 101 °F (38.3 °C) or more", "Call the doctor today for a fever of 102 °F",
+            "100 to 125 is called prediabetes, 126 or more needs a proper test", "it stays at 300 or more", "45 + 67 is 112.", "200 + 111 is 311.",
+            "8,336,817 people", "room 12", "order 5000 units"] {
+            assert_eq!(plain(same).replace(" plus ", " + ").replace("°F", " °F").replace("°C", " °C").replace("  ", " "), same, "{same}");
+        }
+        assert_eq!(plain("call 911 if it stays at 300 or more"), "call nine one one if it stays at 300 or more");
+        assert_eq!(plain("a Porsche for $911"), "a Porsche for 911 dollars");
+        assert_eq!(plain("In 811 AD"), "In eight eleven AD");
+    }
+    #[test]
+    fn slips_of_the_first_reading() {
+        check(&[("The Sun is hot. I Sat down.", "The Sun is hot. I Sat down."), ("Sat and Sun we rest", "Saturday and Sunday we rest"), ("Mon, Wed, Fri", "Monday, Wednesday, Friday"),
+            ("Dilute 1:10 with water.", "Dilute 1 to 10 with water."), ("a ratio of 1:30", "a ratio of 1 to 30"), ("at 1:10 we leave", "at one ten we leave"),
+            ("12/25/2026", "December 25th, twenty twenty six"), ("on 1/2/27", "on January 2nd, twenty twenty seven"), ("January 5 or 6", "January 5th or 6th"),
+            ("a 65\" TV", "a 65 inch TV"), ("a 3/8\" wrench", "a three eighths of an inch wrench"), ("It is 65\" wide", "It is 65 inches wide"),
+            ("3/4 c. milk", "three quarters of a cup milk"), ("2 c flour", "2 cups flour"), ("350 C for an hour", "350°C for an hour"), ("8 fl oz", "8 fluid ounces"),
+            ("Mt. Everest and Ft. Worth", "Mount Everest and Fort Worth"), ("WWII and WWI", "World War two and World War one"),
+            ("Area = 5 m × 4 m = 20 m²", "Area equals 5 m times 4 m equals 20 m squared"), ("18/24 is 3/4.", "18 over 24 is three quarters."),
+            ("open 24/7, so 1 + 1 = 2", "open 24/7, so 1 plus 1 equals 2")]);
+    }
 
     #[test]
     fn a_price_is_said_in_dollars_and_cents() {
@@ -663,7 +812,8 @@ mod tests {
             ("a 3/4-inch board", "a three quarter-inch board"), ("is 1/2.", "is one half."), ("1/2 lb beef", "half a pound beef"), ("1 1/2 lb beef", "1 and a half pounds beef"),
             ("7/10", "7 out of 10"), ("4/5 stars", "4 out of 5 stars"), ("4.5/5", "4.5 out of 5"), ("10/10", "10 out of 10"), ("2 4/5 miles", "2 and four fifths miles"),
             ("120/80 is normal", "120 over 80 is normal")]);
-        check(&[("24/7", "24/7"), ("9/11", "9/11"), ("50/50", "50/50"), ("and/or", "and/or"), ("12/25/2024", "12/25/2024"), ("1/2/2024", "1/2/2024")]);
+        check(&[("24/7", "24/7"), ("9/11", "9/11"), ("50/50", "50/50"), ("and/or", "and/or"),
+            ("12/25/2024", "December 25th, twenty twenty four"), ("1/2/2024", "January 2nd, twenty twenty four")]);
     }
     #[test]
     fn a_span_is_said_with_to_and_a_sum_with_its_signs() {
@@ -675,10 +825,10 @@ mod tests {
             ("C++ and A+", "C plus plus and A plus"), ("E = mc²", "E equals m c squared"), ("E = mc^2", "E equals m c squared"), ("name@home", "name at home"), ("5 @ $2", "5 at 2 dollars"), ("#1", "number 1"), ("No. 5", "number 5"),
             ("<5 minutes", "less than 5 minutes"), ("Settings > Display > Night light", "Settings, then Display, then Night light"),
             ("60 km/h", "60 km per hour"), ("3 times/week", "3 times per week"), ("350 F", "350°F"), ("20 C", "20°C"), ("She is 5'10\" tall", "She is 5 foot 10 tall"),
-            ("a 15\" screen", "a 15 inches screen"), ("2 L of water", "2 litres of water"), ("approx. 5", "approximately 5"), ("w/ cheese", "with cheese"), ("5%-10%", "5% to 10%"), ("60°–70°F", "60° to 70°F"), ("1st–3rd", "1st to 3rd"),
+            ("a 15\" screen", "a 15 inch screen"), ("2 L of water", "2 litres of water"), ("approx. 5", "approximately 5"), ("w/ cheese", "with cheese"), ("5%-10%", "5% to 10%"), ("60°–70°F", "60° to 70°F"), ("1st–3rd", "1st to 3rd"),
             ("2h 30m", "2 hours 30 minutes"), ("1 hr 5 min", "1 hour 5 minutes"), ("5M users", "5 million users"), ("H₂O and 10⁶", "H2O and 10 to the power of 6")]);
         check(&[("a 3-2 win", "a 3-2 win"), ("COVID-19", "COVID-19"), ("a 10-year-old", "a 10-year-old"), ("3-4-5", "3-4-5"), ("He said \"I have 5\"", "He said \"I have 5\""),
-            ("well-known", "well-known"), ("1 C flour", "1 C flour"), ("the F-150", "the F-150"), ("- 5 eggs", "- 5 eggs")]);
+            ("well-known", "well-known"), ("1 C flour", "1 cup flour"), ("the F-150", "the F-150"), ("- 5 eggs", "- 5 eggs")]);
     }
     #[test]
     fn numbers_that_are_names_are_said_digit_by_digit() {
@@ -719,4 +869,5 @@ mod tests {
             assert_eq!(plain(same), same);
         }
     }
+
 }

@@ -134,6 +134,13 @@ function splitSentences(clean) {
   const masked = clean
     .replace(/\b(?:[A-Za-z]\.){2,}/g, m => m.replaceAll(".", dot))
     .replace(/(\d)\.(?=\d)/g, `$1${dot}`)
+    // "consumerfinance.gov", "report.pdf": the dot inside a name is
+    // said as "dot" and never ends the sentence.
+    .replace(/([A-Za-z0-9])\.(?=[a-z0-9])/g, `$1${dot}`)
+    // "1 tsp. salt", "Dec. 25", "Mt. Hood": short forms in the
+    // middle of a sentence.
+    .replace(/\b(tsp|tbsp|Tbsp|oz|lb|lbs|approx|Mt|Ft|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec|Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|vs|No)\.(?=\s[a-z0-9])/g, `$1${dot}`)
+    .replace(/\b(Mt|Ft|Jan|Feb|Aug|Sept|Oct|Nov|Dec)\.(?=\s[A-Z0-9])/g, `$1${dot}`)
     .replace(/\b(\d{1,3})\.(?=\s)/g, `$1${dot}`)
     .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St)\.(?=\s)/g, `$1${dot}`);
   const sentences = [];
