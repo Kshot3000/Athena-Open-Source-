@@ -298,6 +298,14 @@ const state = {
 // voice that reads Athena's text, PC and phone. No Kokoro means
 // silence with the reason shown — never another voice.
 const voiceAvailable=()=>state.neuralVoice.available;
+// VOICE-WARM-1: her voice is loaded before the first answer that is read aloud,
+// so that answer does not wait for it. Asked once; native does nothing after that.
+let voiceWarm=false;
+function warmVoice(){
+  if(voiceWarm||!voiceAvailable()||!nativeAvailable())return;
+  voiceWarm=true;
+  void globalThis.__TAURI__.core.invoke("athena_voice_warm").catch(()=>{voiceWarm=false;});
+}
 let neuralPlayer=null;
 const tongues=createTongues((name,args)=>globalThis.__TAURI__.core.invoke(name,args));
 const hearWords=audio=>tongues.hear(audio,packSound);
@@ -1692,8 +1700,8 @@ function toggleVoiceIn(){
     stopMic();
     voiceSession++;wokenByName=false;
     state.aegisBlock=0;state.turnError="";state.hearingError="";
-    // Loading her hearing now keeps the first answer quick.
-    void tongues.warm().catch(()=>{});
+    // Loading her hearing now keeps the first answer quick. She answers aloud, so her voice too.
+    void tongues.warm().catch(()=>{});warmVoice();
     state.voiceIn=voiceInSessionPlan({ownerStarted:true}).state;
     info("Go ahead. Your voice stays on this device and isn't saved.");
     renderVoiceIn();
@@ -1799,7 +1807,7 @@ async function startWake(announce=false){
     if(!state.wake)return;
     state.wakeReady=true;
     // Her hearing is loaded now, so the first answer is quick.
-    void tongues.warm().catch(()=>{});
+    void tongues.warm().catch(()=>{});warmVoice();
     if(announce)info(platform==="android"?"Say “Athena” any time this app is open. Your voice never leaves this device."
       :"Say “Athena” any time, even from another window. Your voice never leaves this device.");
   }catch(error){state.wakeReady=false;info(String(error?.message??error));}
@@ -2114,7 +2122,7 @@ function readEarly(){
   const ahead=e.message?e.growing.plan.chunks.length-state.speechIndex-(state.speechWaits?0:1):0;
   if(ahead>=EARLY_AHEAD)return;
   const text=withoutSaveLine(withoutAside(draft,e.question),e.question);
-  if(untrueDone(text,e.calls,asksForText(e.question))||!e.growing.feed(text,ahead))return;
+  if(untrueDone(text,e.calls,asksForText(e.question))||!e.growing.feed(text,ahead,!!state.speechWaits))return;
   if(e.message){e.message.content=text;return readOn();}
   e.message={role:"assistant",content:text,mode:e.mode,ts:new Date()};
   if(!startSpeechStream(e.message,e.growing.plan)){e.over=true;e.message=null;}
@@ -5462,6 +5470,7 @@ $("nav-voice").addEventListener("click",()=>{
   }
   state.voice=saveVoiceSettings({...state.voice,autoSpeak:!state.voice.autoSpeak});
   renderVoice();
+  if(state.voice.autoSpeak)warmVoice();
   if(state.voice.autoSpeak && state.speechStream==="speaking"){
     // Keep the current answer in control of both sound and lip motion.
     infoBriefly("Voice on. Athena will read future answers aloud.");
@@ -6066,7 +6075,7 @@ function readVoiceParts(){
   voiceAsked=globalThis.__TAURI__.core.invoke("athena_voice_status")
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
-    .finally(()=>{renderVoice();});
+    .finally(()=>{renderVoice();if(state.voice.autoSpeak||state.wake)warmVoice();});
   void meaning.check().then(()=>{renderMemory();syncMeaning(4000);});
   globalThis.__TAURI__.core.invoke("athena_hearing_status")
     .then(raw=>{
