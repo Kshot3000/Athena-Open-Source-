@@ -4,6 +4,7 @@
  */
 import { abilityWords, addonAddress, newer, wantsMore } from "./addons.mjs";
 import { createSandbox } from "./workshop-sandbox.mjs";
+import { seatForm, startPage } from "./start-page.mjs";
 
 export function createAddonsView(root, host) {
   const $ = name => root.querySelector(`[data-addons="${name}"]`);
@@ -16,7 +17,7 @@ export function createAddonsView(root, host) {
   const endRun = () => { session?.close(); box?.close(); session = box = null; };
 
   function renderList() {
-    root.dataset.empty = String(!all().installed.length);
+    root.dataset.any = String(all().installed.length > 0);
     ui.list.replaceChildren(...all().installed.map(addon => {
       const row = make("li"), pick = button("", () => select(addon.id), "jobs-pick"), words = make("span");
       pick.dataset.state = "done"; pick.style.setProperty("--done", 1); pick.setAttribute("aria-pressed", String(addon.id === selected));
@@ -66,16 +67,13 @@ export function createAddonsView(root, host) {
     own.show(addon.source, addon.data, { ask: addon.uses.mind, get: addon.uses.web.length > 0 });
   }
   function renderStore() {
-    const box = make("section", "jobs-sheet"), grid = make("div", "links-starters"), actions = make("div", "pulse-actions");
-    box.append(make("h3", "", "Add-ons people have made"), make("p", "jobs-lead", "New screens and skills for Athena, free. You see what each one can do before you add it, and it runs in a closed box."));
-    for (const entry of all().catalog) {
-      const have = all().find(entry.id), pick = button("", () => have && !all().updateFor(have) ? select(entry.id) : propose(() => all().fromList(entry)), "links-starter");
-      pick.append(make("strong", "", entry.name), make("span", "", entry.about), make("em", "", have ? all().updateFor(have) ? `Update to ${entry.version}` : "Added" : `${entry.kind === "skill" ? "Skill" : "Screen"} by ${entry.author}`)); grid.append(pick);
-    }
-    const look = button(all().online ? "Look again" : "Look for new ones online", async () => { look.disabled = true; say("Reading the public list"); try { await all().browse(true); say("This is the newest list."); drawn = ""; render(); } catch (error) { wrong(error); look.disabled = false; } });
+    const actions = make("div", "pulse-actions"), look = button(all().online ? "Look again" : "Look for new ones online", async () => { look.disabled = true; say("Reading the public list"); try { await all().browse(true); say("This is the newest list."); drawn = ""; render(); } catch (error) { wrong(error); look.disabled = false; } });
     actions.append(look, button("Add a file", () => ui.file.click()));
-    box.append(grid, actions, make("p", "pulse-note", "Looking online reads the list from the project's page on GitHub. To make your own, build an app in the Workshop and press “Share as an add-on”."));
-    return box;
+    return startPage(root.ownerDocument, { picture: "addons", title: "Add-ons people have made", words: "New screens and skills for Athena, free. You see what each one can do before you add it, and it runs in a closed box.",
+      ideas: all().catalog.map(entry => {
+        const have = all().find(entry.id), newer = have && all().updateFor(have);
+        return { title: entry.name, line: entry.about, icon: entry.kind === "skill" ? "skills" : "float", tag: have ? newer ? `Update to ${entry.version}` : "Added" : `${entry.kind === "skill" ? "Skill" : "Screen"} by ${entry.author}`, act: () => have && !newer ? select(entry.id) : propose(() => all().fromList(entry)) };
+      }), more: [actions, make("p", "pulse-note", "Looking online reads the list from the project's page on GitHub. To make your own, build an app in the Workshop and press “Share as an add-on”.")] });
   }
   async function propose(find) {
     say("");
@@ -87,7 +85,8 @@ export function createAddonsView(root, host) {
     const addon = all().find(selected), key = JSON.stringify(offer ? ["offer", offer.addon.id, offer.addon.version] : addon ? [addon.id, addon.version, all().updateFor(addon)?.version] : ["store", all().online, all().catalog.length, all().installed.map(each => each.id + each.version)]);
     if (key === drawn) return;
     drawn = key; endRun();
-    ui.body.replaceChildren(offer ? renderOffer() : addon ? renderOne(addon) : renderStore());
+    const page = offer ? renderOffer() : addon ? renderOne(addon) : renderStore();
+    ui.body.replaceChildren(page); seatForm(ui.form, root.querySelector(".pulse-bar"), page);
     if (addon && !offer && addon.kind === "view") run(addon);
   }
   function select(id) { offer = null; selected = id; drawn = ""; root.dataset.picked = String(!!id); ui.body.scrollTop = 0; render(); }

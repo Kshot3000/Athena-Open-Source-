@@ -3,7 +3,7 @@
 Say "compare prices for a cast iron pan on a.com and b.com" or "book a table
 for two on opentable.com", or open Websites from the Constellation. You check
 the task and the sites, add what she needs to know, and press Start. She works
-in a browser window of her own, one step at a time, and lists every step.
+in a browser window of her own, one step at a time, and lists every step on a card for each website.
 
 **What needs your yes.** Pressing anything that sends a form, books, buys,
 posts, agrees, deletes, or that she cannot place. The card shows the button,

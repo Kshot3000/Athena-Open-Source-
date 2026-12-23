@@ -36,7 +36,7 @@ function scriptedNative() {
       return { title: url.includes("cycletest") ? "Twelve e-bikes on one steep loop" : "Long-term owners on hills", url, withheld: 0,
         text: "Mid-drive bikes went 38 to 52 miles on a loop with 600 meters of climbing.\nHub motors stopped at 27 miles.\nPads lasted about 700 miles.\nThe same model is $2,450. Batteries cost $550 to $800." };
     },
-    tool_file_write: args => { rig.saved = args; return { text: `Created ${args.path}` }; },
+    save_made_file: args => { rig.saved = args; return args.name; },
     job_ready_notice: () => false,
     cancel_generation: () => { rig.cancelled++; rig.stop?.(new Error("Generation cancelled")); },
     qwen_chat_stream: async ({ request }) => {
@@ -49,7 +49,7 @@ function scriptedNative() {
         if (text.startsWith("These are the findings")) return { content: "For steep hills, buy a mid-drive bike: they went 38 to 52 miles on a hard loop where hub motors stopped at 27 [1, 2]. Expect to pay from $1,899 [3], and budget for brake pads about every 700 miles [2]. Still open: how they hold up after a second winter." };
         if (text.startsWith("You check")) return { content: text.includes("What wears") && !text.includes("about 700 miles [2], and one") ? "all supported" : text.includes("What wears") ? "On long descents pads lasted about 700 miles [2], and one tester measured 41 Nm less torque once the motor was hot [1]." : "all supported" };
         if (text.startsWith("This is one part") && text.includes("A checker found")) return { content: "Riders mostly report worn brake pads. On long descents pads lasted about 700 miles [2], and one tester measured 41 Nm less torque [1]." };
-        if (text.startsWith("This is one part")) return { content: notes[["How far", "What do good", "What wears"].findIndex(q => text.includes(`Question: ${q}`))] };
+        if (text.startsWith("This is one part")) return { content: notes[["How far", "What do good", "What wears"].findIndex(q => text.includes(`Question: ${q}`))] ?? "Owners pay about $550 a year [1]." };
         return { content: "Tomorrow looks clear, so yes." };
       } finally { rig.busy = false; }
     },
@@ -98,7 +98,9 @@ async function run(label, options) {
   await shot("working");
   // The helpers take turns at the search engine, so the third is a moment behind.
   await page.waitForFunction(() => /ThaliaWaiting to write/.test(document.querySelector("#jobs").textContent), null, { timeout: 12000 });
-  assert.match(await page.textContent(".jobs-parts"), /ClioDone.*UraniaWriting.*ThaliaWaiting to write/s);
+  assert.match(await page.textContent(".team-helpers"), /ClioDone.*UraniaWriting.*ThaliaWaiting to write/s);
+  assert.equal(await page.locator(".team-lines path.runs").count(), 1, "one line runs: from the helper who writes to the checker");
+  assert.equal(await page.locator(".jobs-parts > li").count(), 1, "what is written stands below");
   await press("Back to chat");
   assert.equal(await page.locator('.oly-orb[data-group="day"]').getAttribute("data-working"), "true", "My day lights up while her helpers work");
   assert.match(await page.textContent("#oly-presence"), /team is working/);
@@ -132,10 +134,17 @@ async function run(label, options) {
   await page.locator(".jobs-short .pulse-cite").first().click();
   assert.equal(await page.evaluate(() => document.activeElement.dataset.source), "1");
   await shot("sources");
-  await press("Save as a file");
-  await page.waitForFunction(() => rig.saved);
-  await page.waitForFunction(() => { const said = document.querySelector("[data-jobs=status]"); return said.offsetHeight && /^Created/.test(said.textContent); });
-  assert.match(await page.evaluate(() => rig.saved.path), /^e-bikes-for-steep-hills-.*\.md$/);
+  await press("Save as Word");
+  await page.waitForFunction(() => rig.saved && /^Saved /.test(document.querySelector("[data-jobs=status]").textContent));
+  assert.match(await page.evaluate(() => rig.saved.name), /^e-bikes-for-steep-hills-.*\.docx$/); assert.ok(await page.evaluate(() => atob(rig.saved.data).startsWith("PK")), "a real Word file");
+
+  // 5. One more question for the same report: the owner sees the search first, and only that one leaves.
+  await page.locator(".jobs-open").click(); assert.match(await page.inputValue(".jobs-more input"), /second winter/);
+  await page.fill(".jobs-more input", "What do people pay for insurance?"); assert.equal(await page.inputValue(".jobs-more label:last-of-type input"), "e-bikes for steep hills people pay insurance");
+  await page.evaluate(() => { rig.web = []; rig.hold = text => text.includes("insurance"); }); await press("Send a helper");
+  await page.waitForFunction(() => /EratoWriting/.test(document.querySelector(".team-helpers")?.textContent)); await shot("more");
+  await page.evaluate(() => { rig.hold = null; rig.go?.(); }); await page.waitForFunction(() => document.querySelectorAll(".jobs-report .jobs-parts > li").length === 4);
+  assert.deepEqual(await page.evaluate(() => rig.web.filter(url => url.includes("duckduckgo")).map(url => new URL(url).searchParams.get("q"))), ["e-bikes for steep hills people pay insurance"]);
   await press("Ask about this");
   await page.waitForFunction(() => !document.querySelector("#jobs").open && /Report: e-bikes/.test(document.querySelector("#attached-document").textContent));
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);

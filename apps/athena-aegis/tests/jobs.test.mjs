@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { approvePlan, decodeJobs, encodeJobs, finishedReply, jobStatus, makeJob, parseJobRequest, nameSources, parsePlan, readCites, reportDocument, reportFileName, reportMarkdown,
-  searchProblem, standardPlan, statusReply, topicProblem, unmatchedFigures } from "../ui/jobs.mjs";
+import { addQuestion, approvePlan, decodeJobs, encodeJobs, finishedReply, jobStatus, makeJob, parseJobRequest, nameSources, parsePlan, readCites, reportDocument, reportFileName, reportMarkdown,
+  searchFor, searchProblem, standardPlan, statusReply, stillOpen, topicProblem, unmatchedFigures } from "../ui/jobs.mjs";
 import { createJobRunner, fits, webSearchUrl, wikipediaHits } from "../ui/job-runner.mjs";
 import { busyHelpers, parseCheck, teamOf } from "../ui/job-team.mjs";
 import { pickPassages } from "../ui/document-passages.mjs";
@@ -92,7 +92,7 @@ test("a job searches only after the yes, opens only what the search returned, an
   assert.match(finishedReply(job), /^Your report on e-bikes for hills is ready\. It goes 48 miles\. Still open/);
   const report = reportMarkdown(job);
   for (const want of ["# e-bikes for hills", "## The short answer", "Not found in the pages she read: $9,999", "2. Shut, https://b.example/ (search preview only)"]) assert.ok(report.includes(want), want);
-  assert.equal(reportFileName(job), "e-bikes-for-hills-2026-12-22.md");
+  assert.equal(reportFileName(job), "e-bikes-for-hills-2026-12-22");
   assert.match(pickPassages(reportDocument(job), "How far does it go?", { budget: 3000 }).text, /48 miles/);
   assert.equal(decodeJobs(seen.saved).jobs[0].state, "done");
 });
@@ -109,6 +109,26 @@ test("the owner always gets the model back, and the step is done again", async (
   busy(false);
   await until(() => job.state === "done");
   assert.equal(tries, 4, "the interrupted step ran again, and then the check");
+});
+
+test("a finished report takes one more question, and its first answers stay", async () => {
+  const made = rig({ ask: async prompt => prompt.includes("Question: ") ? "It went 48 miles [1]." : "It goes 48 miles [1]. Still open: how the brakes wear after a year." });
+  const { runner, seen } = made, { job } = runner.plan("tea", { quick: true });
+  assert.match(runner.more(job.id, { question: "What does it cost?", search: "" }), /not finished/);
+  runner.approve(job.id, [{ question: "One of them?", search: "tea one" }]);
+  await until(() => job.state === "done");
+  assert.equal(stillOpen(job), "how the brakes wear after a year");
+  const first = job.parts[0].text; seen.fetched.length = 0;
+  assert.match(runner.more(job.id, { question: " ", search: "" }), /Write the question/); assert.match(runner.more(job.id, { question: "What now?", search: "kim@example.com" }), /plain words|Aegis/); assert.equal(job.parts.length, 1);
+  assert.equal(runner.more(job.id, { question: "What does it cost?", search: "tea price" }), "");
+  await until(() => job.state === "done" && job.parts.length === 2 && job.parts[1].state === "done");
+  assert.deepEqual(seen.fetched, [webSearchUrl("tea price")]); assert.equal(job.parts[0].text, first);
+});
+
+test("the search for one more question names the topic and leaves small words out", () => {
+  assert.equal(searchFor("e-bikes for steep hills", "What do people pay for insurance?"), "e-bikes for steep hills people pay insurance"); assert.equal(searchFor("tea", " "), "");
+  assert.equal(searchProblem(searchFor("the best tents", "Which ones keep out rain on a mountain, and what do the owners of them say about their weight and price after some years?")), "");
+  const job = makeJob("tea", { id: "j", now: new Date() }); while (job.parts.length < 40 && !addQuestion(job, { question: "What is it like?", search: "" })); assert.match(addQuestion(job, { question: "What is it like?", search: "" }), /A report holds \d+ questions/);
 });
 
 test("a job stops, goes on, and survives a restart without repeating finished work", async () => {

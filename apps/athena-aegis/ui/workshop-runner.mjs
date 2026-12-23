@@ -4,7 +4,7 @@
  */
 import { createTurns } from "./model-turn.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { KINDS, WORKSHOP_LIMITS, appProblems, applyChanges, changePrompt, continuePrompt, fileNameOf, fixPrompt, joinCut, makePrompt, nameOf, readCode, scriptProblems } from "./workshop.mjs";
+import { KINDS, WORKSHOP_LIMITS, appProblems, applyChanges, changePrompt, continuePrompt, fileNameOf, fixPrompt, joinCut, liveCode, makePrompt, nameOf, readCode, scriptProblems } from "./workshop.mjs";
 
 const STOPPED = Symbol("stopped");
 const BUSY = ["queued", "writing", "testing", "fixing"];
@@ -20,13 +20,13 @@ export function createWorkshop(host, projects = []) {
   const queue = [], busy = project => BUSY.includes(project.state);
   const live = project => { if (!busy(project)) throw STOPPED; };
   const changed = () => host.changed();
-  const turns = createTurns({ ...host, ask: prompt => host.ask(prompt, { onText: text => { if (active) { active.live = active.before + text; host.typed(active); } } }) }, { live, stopped: STOPPED, changed });
+  const turns = createTurns({ ...host, ask: prompt => host.ask(prompt, { onText: text => { if (active) { active.live = active.before + liveCode(text); host.typed(active); } } }) }, { live, stopped: STOPPED, changed });
   const say = (project, line) => { project.log.push(line.slice(0, 600)); project.log.splice(0, project.log.length - 30); changed(); };
   const move = (project, state, reason = "") => { project.state = state; project.reason = reason; changed(); };
   const save = () => host.save(projects);
   const heads = project => project.files.map(({ name, bytes }) => ({ name, head: new TextDecoder().decode(bytes.subarray(0, 1200)).split("\n").slice(0, 6).join("\n") }));
-  async function think(project, prompt) {
-    project.live = project.before = ""; active = project;
+  async function think(project, prompt, before = "") {
+    project.live = project.before = before; active = project;
     try { return await turns.think(project, prompt, "off"); } finally { active = null; }
   }
 
@@ -36,7 +36,7 @@ export function createWorkshop(host, projects = []) {
     if (!code) ({ code, cut } = readCode(await think(project, prompt), project.kind));
     for (let more = 0; cut && code && more < 3 && code.length < host.room(); more++) {
       say(project, "It is a long one. Writing the rest.");
-      const rest = readCode(await think(project, continuePrompt({ kind: project.kind, ask: project.ask, code })), project.kind);
+      const rest = readCode(await think(project, continuePrompt({ kind: project.kind, ask: project.ask, code }), `${code}\n`), project.kind);
       // The rest of a page has no opening of its own to look for.
       if (!rest.code) break;
       code = joinCut(code, rest.code); cut = rest.cut;

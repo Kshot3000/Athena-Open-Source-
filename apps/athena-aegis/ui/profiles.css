@@ -16,4 +16,4 @@
 .who-door h1 {margin:0 0 18px;font:500 30px/1.2 "Cinzel",Georgia,serif;color:var(--a-gold);text-align:center}
 .profiles [hidden] {display:none!important}
 .profiles [data-profiles=mypin] .who-remove {display:block;margin-top:var(--a-gap-3)}
-[data-empty=true],.oly-orb[hidden],.oly-tab[hidden] {display:none!important}
+[id^=page-][data-empty=true],.oly-orb[hidden],.oly-tab[hidden] {display:none!important}

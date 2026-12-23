@@ -3043,11 +3043,12 @@ const jobsView=createJobsView($("jobs"),{
   when:date=>new Intl.DateTimeFormat(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"}).format(date),
   copy:copyText,page:url=>openPage(url),
   attach:doc=>{const t=current();if(!t)return;t.document=doc;renderComposer();info("Ask anything about this report.");el.prompt.focus();},
-  saveFile:async(name,text)=>{
-    if(!state.writeShared.length)return{ok:false,text:"First choose “Share a folder for writing” in the + menu beside the Ask bar. Copy works without one."};
-    if(new TextEncoder().encode(text).length>16*1024)return{ok:false,text:"This report is too long for her to save as one file. Use Copy instead."};
-    try{return{ok:true,text:(await agentInvoke("tool_file_write",{path:name,content:text})).text};}
-    catch(error){return{ok:false,text:String(error?.message??error)};}
+  canSpeak:voiceAvailable,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  /** The report as a Word file, through the save window. */
+  saveWord:async(name,text)=>{
+    const {makeFile}=await import("./studio-files.mjs"),made=documentFrom(text,name);
+    if(!made)throw new Error("There is nothing to save yet.");
+    return saveMadeFile(`${name}.docx`,await makeFile({...made,kind:"document"},"docx"));
   },
 });
 $("nav-jobs").addEventListener("click",()=>{closeMenu();jobsView.open();});
@@ -4204,7 +4205,7 @@ async function calendarReply(request,message){
 // them join what the model reads in later turns, when it has its tools.
 const withoutLetters=messages=>messages.some(m=>m.source==="mail")?messages.map(m=>m.source==="mail"&&m.role==="assistant"?{...m,content:"(I answered this from the owner's email. The letters themselves are not kept here.)"}:m):messages;
 let mailWaiting=null;
-const mail=createMailView($("mail"),{now:()=>new Date(),native:nativeAvailable,call:mailCall,ask:askAside,wait:ms=>new Promise(done=>setTimeout(done,ms)),modelReady:()=>state.model.state==="ready",
+const mail=createMailView($("mail"),{now:()=>new Date(),native:nativeAvailable,call:mailCall,ask:askAside,wait:ms=>new Promise(done=>setTimeout(done,ms)),modelReady:()=>state.model.state==="ready",canSpeak:voiceAvailable,speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   secret:text=>holdsSecret(text)||looksSecret(text),ownerName:()=>ownerNameFromNotes(state.memory)??"",
   answered(done){const waiting=mailWaiting;mailWaiting=null;if(waiting)finishLater(waiting,done??"I did not send it.");}});
 $("nav-mail").addEventListener("click",()=>{closeMenu();void mail.open();});

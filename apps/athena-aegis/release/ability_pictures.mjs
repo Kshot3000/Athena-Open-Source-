@@ -7,6 +7,12 @@
 //
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
+//
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons
+//
+// writes the same scenes with nothing behind them, cut to their edges. They
+// stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
+// in ui/assets/start.
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -128,6 +134,15 @@ const SCENES = {
 
   wiki: () => page("left:134px;top:86px;transform:rotateY(28deg) translateZ(-90px);opacity:.7", -1) + page("left:334px;top:86px;transform:rotateY(-28deg) translateZ(-90px);opacity:.7", -1)
     + panel("left:186px;top:66px;width:268px;height:264px;padding:24px;transform:translateZ(40px)", `${line(46, "bright", "height:12px;margin-bottom:18px")}<div class="mars"></div>${range(8, at => line(at < 4 ? [46, 52, 40, 50][at] : [96, 90, 98, 62][at - 4], at === 5 ? "gold" : "", at === 4 ? "clear:both" : ""))}`, "front"),
+  // These three have no card of their own; they stand on a first page.
+  workshop: () => panel("left:104px;top:58px;width:330px;height:250px;transform:rotateY(20deg) rotateX(4deg) translateZ(-50px)", bar() + `<div style="padding:18px 22px">${[[0, 40, "gold"], [1, 62, ""], [1, 48, "bright"], [2, 54, ""], [2, 36, "gold"], [1, 30, ""], [1, 66, "bright"], [0, 22, ""]].map(([deep, wide, tone], at) => `<div class="row" style="margin-bottom:13px;gap:8px;padding-left:${deep * 22}px">${line(wide, tone)}${at % 3 === 1 ? line(16, "dim") : ""}</div>`).join("")}</div>`)
+    + panel("left:330px;top:104px;width:206px;height:236px;padding:24px;border-radius:20px;transform:rotateY(-14deg) translateZ(60px)", `${line(62, "bright", "height:11px;margin-bottom:18px")}<div style="height:54px;border-radius:12px;background:rgb(6 24 66/.5);margin-bottom:16px;display:flex;align-items:center;padding:0 14px">${line(44, "gold", "height:13px;margin:0")}</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">${range(6, at => `<i style="height:32px;border-radius:9px;background:${at === 4 ? "linear-gradient(160deg,#fff0c8,#ffc45a);box-shadow:0 0 22px #ffc45a" : "rgb(228 244 255/.42)"}"></i>`)}</div>`, "front"),
+  links: () => svg(`<g fill="none" stroke="#9ad8ff" stroke-width="3.5" stroke-dasharray="1 9" stroke-linecap="round">${[[150, 110], [130, 262], [320, 58], [500, 118], [506, 268], [322, 346]].map(([x, y]) => `<path d="M${x} ${y}L320 202"/>`).join("")}</g>
+      <circle cx="320" cy="202" r="86" fill="#4aa8ff" opacity=".4" filter="url(#soft)"/><circle cx="320" cy="202" r="48" fill="url(#ice)" filter="url(#glow)"/><circle cx="320" cy="202" r="66" fill="none" stroke="#a9dcff" stroke-width="2" opacity=".5"/>`)
+    + [[150, 110], [130, 262], [320, 58], [500, 118], [506, 268], [322, 346]].map(([x, y], at) => `<s class="tile ${at === 3 ? "gold" : ""}" style="left:${x - 34}px;top:${y - 27}px;width:68px;height:54px;border-radius:14px"></s>`).join(""),
+  addons: () => svg(`<g transform="translate(320 196)"><circle r="150" fill="#2f8cff" opacity=".2" filter="url(#soft)"/>${[[-112, -96, ""], [4, -96, ""], [-112, 20, ""]].map(([x, y]) => `<rect x="${x}" y="${y}" width="106" height="106" rx="20" fill="url(#pane)" stroke="#c4e8ff" stroke-width="2.5" filter="url(#glow)"/>`).join("")}
+      <path transform="translate(26 40) rotate(9)" d="M14 0h30a17 17 0 1 1 26 0h28q14 0 14 14v28a17 17 0 1 1 0 26v28q0 14-14 14H14Q0 110 0 96V68a17 17 0 1 0 0-26V14Q0 0 14 0z" fill="url(#gold)" stroke="#fff3d6" stroke-width="2.5" filter="url(#glow)"/></g>`),
 };
 
 const STYLE = `*{box-sizing:border-box}body{margin:0;width:640px;height:400px;overflow:hidden;background:radial-gradient(90% 90% at 50% 46%,#1f58b8 0,#123478 34%,#091b44 68%,#040b20 100%);position:relative}
@@ -150,12 +165,12 @@ const STYLE = `*{box-sizing:border-box}body{margin:0;width:640px;height:400px;ov
 
 const [folder, ...only] = process.argv.slice(2);
 mkdirSync(folder, { recursive: true });
-const browser = await chromium.launch(), tab = await browser.newPage({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 });
+const clear = !!process.env.CLEAR, browser = await chromium.launch(), tab = await browser.newPage({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 });
 const stars = range(46, at => `<circle cx="${chance(at) * 640}" cy="${chance(at + 100) * 400}" r="${.4 + chance(at + 200) * 1.1}" opacity="${.2 + chance(at + 300) * .6}"/>`);
 for (const [name, scene] of Object.entries(SCENES)) {
   if (only.length && !only.includes(name)) continue;
-  await tab.setContent(`<style>${STYLE}</style>${DEFS}<svg class="sky" viewBox="0 0 640 400">${stars}</svg><div class="scene">${scene()}</div>`);
+  await tab.setContent(`<style>${STYLE}</style>${DEFS}${clear ? "<style>body{background:none}</style>" : `<svg class="sky" viewBox="0 0 640 400">${stars}</svg>`}<div class="scene">${scene()}</div>`);
   await tab.waitForTimeout(60);
-  await tab.screenshot({ path: join(folder, `${name}.png`) });
+  await tab.screenshot({ path: join(folder, `${name}.png`), omitBackground: clear });
 }
 await browser.close();

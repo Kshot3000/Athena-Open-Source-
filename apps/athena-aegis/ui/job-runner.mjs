@@ -15,7 +15,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { checkPrompt, fixPrompt, parseCheck, stillThere } from "./job-team.mjs";
 import { REFUSED, fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl } from "./search-service.mjs";
-import { JOB_LIMITS, approvePlan, makeJob, nameSources, notesPrompt, parsePlan, planPrompt, readCites, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
+import { JOB_LIMITS, addQuestion, approvePlan, makeJob, nameSources, notesPrompt, parsePlan, planPrompt, readCites, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
 
 export { fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl };
 const STOPPED = Symbol("stopped");
@@ -240,6 +240,15 @@ export function createJobRunner(host, jobs = []) {
       for (const part of job.parts) if (part.state === "failed") Object.assign(part, { state: "waiting", note: "" }, web ? {} : { search: "" });
       Object.assign(job, { state: "running", summary: "", finished: "", web: job.parts.some(part => part.search) });
       changed(); turn();
+    },
+    /** Send one more helper out for a finished report. Returns what is wrong, or "". */
+    more(id, row) {
+      const job = find_(id);
+      if (job?.state !== "done") return "This report is not finished yet.";
+      if (row.search?.trim() && host.permission() === "deny") return "Web access is set to Deny in Tool permissions. Turn it on, or leave the search empty.";
+      const problem = addQuestion(job, row);
+      if (!problem) { changed(); turn(); }
+      return problem;
     },
     remove(id) {
       const job = find_(id);
