@@ -24,7 +24,7 @@ test("Ask stays usable while she loads, and the message waits instead of being r
   const gate = send.slice(0, send.indexOf("const t=current();if(!t)return;"));
   assert.match(gate, /if\(modelLoading\(\)&&!Object\.keys\(options\)\.length\)\{\s*state\.pendingSend=\{thread:current\(\),draft\};/,
     "a plain send while loading is not queued");
-  assert.match(gate, /Load the included Qwen model first/, "a stopped model no longer explains itself");
+  assert.match(gate, /Load her brain first/, "a stopped model no longer explains itself");
   // Regenerate and edit carry options and must not be queued.
   assert.match(gate, /!Object\.keys\(options\)\.length/);
 });
@@ -33,7 +33,7 @@ test("a queued message is sent once on ready and never dropped silently", () => 
   const flush = app.slice(app.indexOf("function flushPendingSend(){"), app.indexOf("async function refreshStatus("));
   assert.match(flush, /if\(!state\.pendingSend\|\|state\.busy\|\|document\.hidden\)return;/);
   assert.match(flush, /state\.model\.state==="ready"\)\{state\.pendingSend=false;renderComposer\(\);sendComposerMessage\(\);\}/);
-  assert.match(flush, /could not finish loading, so your message was not sent\. Your draft is ready/);
+  assert.match(flush, /could not finish loading, so your message was not sent\. It is still here/);
   const refresh = app.slice(app.indexOf("async function refreshStatus("), app.indexOf("async function startModel("));
   assert.match(refresh, /flushPendingSend\(\);/, "status changes never deliver the queued message");
   const start = app.slice(app.indexOf("async function startModel("), app.indexOf("async function sendMessage("));

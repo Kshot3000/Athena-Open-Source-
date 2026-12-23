@@ -126,19 +126,15 @@ export function recapForRequest(transcript, recap) {
 }
 
 /**
- * The truthful line about what Qwen received. `plan` is the
- * prepareRecentMessages result for this request; `recap` the recap sent
+ * The truthful line about how much of a long chat she worked from. `plan` is
+ * the prepareRecentMessages result for this request; `recap` the recap sent
  * with it (or null).
  */
 export function recapNotice(plan, recap) {
   if (!plan?.omittedMessages) return "";
-  const exchanges = (plan.messages.length - 1) / 2;
-  const recent = exchanges
-    ? `the last ${exchanges} completed ${exchanges === 1 ? "exchange" : "exchanges"}`
-    : "only your current message";
-  if (!recap) return `Qwen received ${recent}. Earlier messages are still in this chat.`;
+  if (!recap) return "This chat is long, so she worked from its newest part. Every message is still here.";
   const gap = plan.omittedMessages - recap.covered;
   return gap > 0
-    ? `Qwen received ${recent} and her recap of the start of this chat; ${gap} ${gap === 1 ? "message" : "messages"} in between are not in the recap yet. Every message is still in this chat.`
-    : `Qwen received ${recent} and her recap of the earlier ones. Every message is still in this chat.`;
+    ? `This chat is long, so she worked from its newest part and her recap of the start. Not in the recap yet: ${gap}. Every message is still here.`
+    : "This chat is long, so she worked from its newest part and her recap of the rest. Every message is still here.";
 }
