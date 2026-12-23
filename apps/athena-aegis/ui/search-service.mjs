@@ -53,6 +53,33 @@ export function wikipediaHits(raw) {
     }));
   } catch { return []; }
 }
+// SEARCH-NEWS-1: an encyclopedia has nothing of this year, so "what are the
+// best board games of 2026" got no answer at all when the web search said no.
+// On a real PC that was 10 of 11 searches in two test rounds. Then a news
+// search is asked that offers its results to programs as a feed, the one the
+// Right now and Last 30 days views already read. That feed is there to show
+// its headlines to the person who asked, so she shows them as they stand:
+// site, day and headline, with the link. Nobody opens the articles, and she
+// does not say what is in them.
+export const newsSearchUrl = search => `https://news.google.com/rss/search?q=${encodeURIComponent(search)}&hl=en-US&gl=US&ceid=US:en`;
+const plainText = text => String(text).replace(/<!\[CDATA\[([^]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/<[^>]*>/g, "")
+  .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+/** The headlines of the feed that fit the search, in its own order: {url, title, site, day}. */
+export function newsHits(raw, search, most = 5) {
+  const want = [...stems(search)], hits = [];
+  for (const [, item] of String(raw ?? "").matchAll(/<item>([^]*?)<\/item>/g)) {
+    const part = name => plainText(new RegExp(`<${name}\\b[^>]*>([^]*?)</${name}>`).exec(item)?.[1] ?? "");
+    const site = part("source").slice(0, 60), when = new Date(part("pubDate")), url = part("link");
+    const title = (site && part("title").endsWith(` - ${site}`) ? part("title").slice(0, -site.length - 3) : part("title")).slice(0, 160);
+    // Only an article of that feed, with a name, a site and a day.
+    if (!title || !site || Number.isNaN(when.getTime()) || !/^https:\/\/news\.google\.com\/rss\/articles\/[\w-]{20,400}(?:\?oc=5)?$/.test(url)) continue;
+    const there = stems(title);
+    if (want.length && want.filter(word => there.has(word)).length < Math.ceil(want.length / 2)) continue;
+    hits.push({ url, title, site, day: when.toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }) });
+    if (hits.length === most) break;
+  }
+  return hits;
+}
 /** A page that would not open, after a search that worked: the lines of the search are still there to answer from. */
 export const pageClosed = (text, tool, before) => tool === "web_fetch" && before.some(step => step.call.name === "web_fetch" && step.state === "done" && /^Untrusted data fetched from the web[^\n]*\nSearch snippets only/.test(step.text))
   ? `${text} The search results above are still yours to use: answer from them, name the site they are from, and say that its page would not open.` : text;
