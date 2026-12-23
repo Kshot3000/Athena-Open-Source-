@@ -594,3 +594,5 @@ app | delete the chat about the landlord
 app | delete all my chats
 app | rename this chat to Trip to Rome
 chat | how do I delete my history in Chrome
+chat | write my landlord a letter, the heating is broken since friday and he doesnt answer my calls
+chat | can you write a birthday message for my sister

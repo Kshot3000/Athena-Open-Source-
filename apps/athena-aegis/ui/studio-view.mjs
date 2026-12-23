@@ -111,7 +111,7 @@ export function createStudio(root, host) {
     if (work.subtitle) paper.append(line("p", work.subtitle, work, ["subtitle"], "Subtitle")); paper.lastChild.classList.add("studio-under");
     work.pieces.forEach((piece, i) => {
       const part = make("section"); part.dataset.at = i; part.toggleAttribute("data-on", i === at);
-      part.append(line("h4", piece.heading, piece, ["heading"], `Heading ${i + 1}`));
+      if (piece.heading || piece.state !== "done") part.append(line("h4", piece.heading, piece, ["heading"], `Heading ${i + 1}`));
       let list = null;
       if (piece.state === "done") piece.blocks.forEach((block, b) => {
         if (block.type !== "ul" && block.type !== "ol") list = null;
@@ -437,6 +437,15 @@ export function createStudio(root, host) {
     if (busy) { say("She is still writing the last one. Press Stop first, or wait.", "error"); return null; }
     return begin(request);
   }
+  /** ANSWER-DOC-1: something she already wrote, as it stands. False while she is writing another. */
+  function take({ title, pieces: parts }, brief = "") {
+    if (busy) return false;
+    stopTalk(); showing = false;
+    work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind: "document", brief: (brief || title).slice(0, LIMITS.brief), title, subtitle: "", theme: "olympus", source: "", at: Date.now(), pieces: parts };
+    dropOld([work, ...works]); at = 0; keep();
+    if (!root.open) root.showModal();
+    root.removeAttribute("data-browse"); say("Change any words here, then save it."); render(); return true;
+  }
   function close() { stopTalk(); showing = false; if (root.open) root.close(); }
 
   ui.form.addEventListener("submit", e => {
@@ -459,5 +468,5 @@ export function createStudio(root, host) {
     if (by && !(e.key === " " && e.target.localName === "button")) { e.preventDefault(); showing ? step(by) : pick(at + by); }
   });
   render();
-  return Object.freeze({ open, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
+  return Object.freeze({ open, take, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
 }

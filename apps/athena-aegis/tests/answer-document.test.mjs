@@ -1,0 +1,35 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { documentFrom, onlyTheText, titleFrom, wantsDocument } from "../ui/answer-document.mjs";
+import { makeFile } from "../ui/studio-files.mjs";
+import { parseStudioRequest, workMarkdown } from "../ui/studio-source.mjs";
+
+test("asking for her last answer as a Word document is told from asking for a new one", () => {
+  for (const text of ["ok turn that invitation into a word document", "save this as a word doc", "can you put that in a document for me", "make it a word file", "export that as docx please", "Turn the letter into a Word document so I can print it."])
+    assert.equal(wantsDocument(text), true, text);
+  for (const text of ["make a document about cats", "turn that into a spreadsheet", "put this in my notes", "open the document", "make that document shorter", "how do I turn a pdf into a word document", "turn it into a poem"])
+    assert.equal(wantsDocument(text), false, text);
+  assert.ok(parseStudioRequest("make a document about cats"));
+});
+const INVITE = "Here is your invitation:\n\n**You are invited!**\n\nDear friends,\nJoin us at 3 pm.\n\n- Cake\n- Games\n\nWarmly,\n[Your name]\n\nWould you like me to change it?";
+test("the words stay as she wrote them, without what was said around them", () => {
+  assert.doesNotMatch(onlyTheText(INVITE), /Here is|Would you/);
+  const made = documentFrom(INVITE, "Party");
+  assert.equal(made.title, "You are invited!");
+  assert.deepEqual(made.pieces[0].blocks.map(block => [block.type, block.text]), [["p", "Dear friends,"], ["p", "Join us at 3 pm."], ["ul", "Cake"], ["ul", "Games"], ["p", "Warmly,"], ["p", "[Your name]"]]);
+  assert.equal(documentFrom("Dear Sam, thank you.", "Letter to Sam").title, "Letter to Sam");
+  const parts = documentFrom("# Trip\n\nIntro.\n\n## Day 1\n\nRome.\n\n## Day 2\n\n| A | B |\n|---|---|\n| 1 | 2 |");
+  assert.deepEqual([parts.title, ...parts.pieces.map(piece => piece.heading)], ["Trip", "", "Day 1", "Day 2"]);
+  assert.equal(parts.pieces[2].blocks[0].type, "table");
+  assert.equal(documentFrom("  "), null);
+});
+test("the title comes from what was asked for", () => {
+  for (const [ask, title] of [["write a letter to Sam about the parcel", "Letter to Sam about the parcel"], ["write my landlord a letter, the heating is broken", "Letter"], ["can you make a birthday invitation for my son, he turns 6", "Birthday invitation for my son"], ["hello", ""]])
+    assert.equal(titleFrom(ask), title);
+});
+test("a part without a heading leaves no empty heading in the file", async () => {
+  const work = { kind: "document", subtitle: "", ...documentFrom(INVITE) };
+  assert.doesNotMatch(workMarkdown(work), /^##\s*$/m);
+  const bytes = await makeFile(work, "docx");
+  assert.equal(String.fromCharCode(...bytes.slice(0, 2)), "PK");
+});

@@ -91,7 +91,9 @@ const AGAIN = /^(?:remind|tell|ask) me(?: (?:about|of) (?:it|that|this))?(?: aga
 const RESTART = /^(?:restart|reset|rerun|redo|start|run|begin)(?: (.{1,90}?))?(?: (?:again|over|over again|from the (?:start|beginning)|anew))?$/i;
 const PAUSE = /^(?:pause|freeze|hold|resume|unpause)(?: (.{1,90}))$/i;
 const NOT_NOW = /^(?:(?:remind me |ask me |tell me )?(?:again )?(later|in a (?:bit|little while|while|minute|moment|sec(?:ond)?))|not (?:now|yet|right now))(?:[,.]? (.{1,60}))?$/i;
-const DROP_IT = /^(?:cancel|delete|remove|scrap|drop|stop|forget)(?: about)? (?:it|that|this|that one|this one|the (?:last|new) one)$|^never ?mind(?:,? (?:it|that|about (?:it|that)|(?:that|the) (?:reminder|timer|alarm)))?$/i;
+// "Nvm cancel it", "never mind, don't remind me".
+const NVM = /^(?:nvm|nm|never ?mind|forget it|scratch that)[,.!]* (?=\S)/i;
+const DROP_IT = /^(?:don't|do not|no need to) (?:remind|wake|tell) me(?: (?:about|of) (?:it|that|this))?(?: any ?more| after all| then)?$|^(?:i )?(?:don't|do not|no longer) need (?:it|that|that one|the (?:reminder|timer|alarm)|a (?:reminder|timer|alarm))(?: any ?more| after all)?$|^(?:nvm|scratch (?:it|that)|cancel|cancel (?:it|that) then)$|^(?:cancel|delete|remove|scrap|drop|stop|forget)(?: about)? (?:it|that|this|that one|this one|the (?:last|new) one)$|^never ?mind(?:,? (?:it|that|about (?:it|that)|(?:that|the) (?:reminder|timer|alarm)))?$/i;
 const TAKE_BACK = /^(?:undo(?: it| that)?|take (?:it|that) back|(?:put|move|change) (?:it|that) back(?: (?:again|to (?:how|where|what) it was))?|never ?mind)$/i;
 const NTH = /^(?:the )?(first|second|third|fourth|last|next)(?: one)?$/i, ORDER = ["first", "second", "third", "fourth"];
 
@@ -109,7 +111,7 @@ const inOrder = text => text.replace(/^(\w+) (back|forward|off|up|out) ((?:my|th
 export function parseMoveRequest(content, now = new Date(), lately = null, open = []) {
   const raw = flat(content);
   if (!raw || raw.length > 240) return null;
-  const led = raw.replace(/[.?!\s]+$/, "").replace(LEAD, "").replace(TAIL, ""), fixes = FIXES.test(led) || / instead$/i.test(led), text = inOrder(led.replace(FIXES, "").replace(LEAD, "").replace(/,? instead$/i, ""));
+  const led = raw.replace(/[.?!\s]+$/, "").replace(LEAD, "").replace(TAIL, ""), fixes = FIXES.test(led) || / instead$/i.test(led), text = inOrder(led.replace(lately ? NVM : /(?!)/, "").replace(FIXES, "").replace(LEAD, "").replace(/,? instead$/i, ""));
   if (!text) return null;
   const told = lately?.kind === "told", held = lately && !told;
 

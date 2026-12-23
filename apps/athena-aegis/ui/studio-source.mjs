@@ -300,7 +300,7 @@ export function pieceText(piece) {
   return piece.notes ? `${main}\n\nNotes: ${piece.notes}` : main;
 }
 export function workMarkdown(work) {
-  return [`# ${work.title}`, ...(work.subtitle ? [work.subtitle] : []), ...work.pieces.filter(p => p.state === "done").flatMap(p => [...(work.kind === "sheet" ? [] : [`## ${p.heading}`]), pieceText(p)])].join("\n\n") + "\n";
+  return [`# ${work.title}`, ...(work.subtitle ? [work.subtitle] : []), ...work.pieces.filter(p => p.state === "done").flatMap(p => [...(work.kind === "sheet" || !p.heading ? [] : [`## ${p.heading}`]), pieceText(p)])].join("\n\n") + "\n";
 }
 export const fileName = (work, ext = KINDS[work.kind].ext) => `${(work.title || KINDS[work.kind].name).replace(/[<>:"/\\|?*\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "").slice(0, 80) || "Athena"}.${ext}`;
 
