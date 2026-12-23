@@ -1,16 +1,13 @@
-"""Make the two pictures of the phone's home screen (PHONE-ORB-1).
+"""Make the picture behind the phone's home screen (PHONE-ORB-1).
 
-    python release/derive_phone_home.py <real-esrgan-x4.onnx> <three-globe img folder>
+    python release/derive_phone_home.py <real-esrgan-x4.onnx>
 
-Needs numpy, Pillow and onnxruntime. Both pictures are made from what is
-already ours or free to use; nothing is drawn while the app runs.
+Needs numpy, Pillow and onnxruntime. It is made from artwork
+that is already ours.
 
 - olympus-night.webp: the temple on its cliff from Athena's own artwork
   (ui/assets/athena.jpg), made finer with Real-ESRGAN (a build tool, not
   shipped), darkened, under a plain night sky.
-- earth-light.webp: two grey maps, one above the other. Above: land and sea.
-  Below: the lights of cities at night. The maps are NASA's (Blue Marble, Black
-  Marble, topography), from the npm package three-globe, folder example/img.
 """
 from __future__ import annotations
 
@@ -84,24 +81,8 @@ def olympus(model: str) -> Image.Image:
     return Image.fromarray(out.clip(0, 255).astype(np.uint8))
 
 
-def earth(maps: Path) -> Image.Image:
-    size = 1024, 512
-
-    def read(path: Path, mode: str = "L") -> np.ndarray:
-        return np.asarray(Image.open(path).convert(mode).resize(size, Image.LANCZOS), np.float32) / 255
-
-    land, day = 1 - read(maps / "earth-water.png"), read(UI / "vendor" / "planets" / "earth.webp")
-    height, night = read(maps / "earth-topology.png"), read(maps / "earth-night.jpg", "RGB")
-    height /= np.percentile(height, 99.7)
-    # The sea stays under .4 and land above .46, so one map holds both.
-    ground = land * (.46 + .54 * np.clip(.6 * height + .45 * day, 0, 1)) + (1 - land) * .4 * np.clip(day * 2, 0, 1)
-    lights = np.clip((night[..., 0] - .16) * 1.9, 0, 1) ** .8 * land
-    return Image.fromarray((np.vstack([ground, lights]).clip(0, 1) * 255).astype(np.uint8)).convert("RGB")
-
-
 def main() -> None:
     olympus(sys.argv[1]).save(OUT / "olympus-night.webp", quality=82, method=6)
-    earth(Path(sys.argv[2])).save(OUT / "earth-light.webp", quality=80, method=6)
 
 
 if __name__ == "__main__":

@@ -373,7 +373,7 @@ async function coreStates(label, options, phone, orb = false) {
   await context.close();
 }
 
-// PHONE-ORB-1: on Android the home screen is planet Earth and nothing else.
+// PHONE-ORB-1: on Android the home screen is one orb of light and nothing else.
 // The shape is a Galaxy Z Fold7, closed and then opened while it runs.
 const ANDROID = { userAgent: "Mozilla/5.0 (Linux; Android 16; SM-F966U) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36", hasTouch: true, isMobile: true };
 const CLOSED = { width: 411, height: 960 }, OPEN = { width: 750, height: 832 };
@@ -382,7 +382,7 @@ async function phoneHome() {
   const shot = name => page.screenshot({ path: join(out, `phone-home-${name}.png`) });
   await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
   await page.waitForFunction(() => document.querySelector("#oly-core canvas").width > 300);
-  assert.equal(await page.getAttribute("#oly-core", "data-still"), "false", "the planet is drawn");
+  assert.equal(await page.getAttribute("#oly-core", "data-still"), "false", "the orb is drawn");
   assert.equal(await page.locator(".oly-orb").count(), 0, "no orbs");
   for (const id of ["#hero", "#oly-cosmos", "#oly-sky", "#oly-near"]) assert.equal(await page.isVisible(id), false, `${id} is not drawn on a phone`);
   assert.equal(await page.evaluate(() => [...document.querySelectorAll(".oly-stage canvas")].filter(node => node.getClientRects().length && getComputedStyle(node).opacity !== "0").length), 1, "one picture moves");
@@ -412,7 +412,7 @@ async function phoneHome() {
   await shot("menu");
   await page.keyboard.press("Escape");
 
-  // A touch on the planet opens the microphone, and the next one closes it.
+  // A touch on the orb opens the microphone, and the next one closes it.
   await page.waitForFunction(() => document.querySelector(".oly-touch").textContent === "Tap to talk");
   await page.tap(".oly-touch");
   await page.waitForFunction(() => rig.openMics() === 1);

@@ -36,14 +36,15 @@ is a rig migration, not part of the app collapse.
   the state the cycle wrote.
 - The local-server connection: the PC app reads the same checked-in
   product registry (`athena/models.json`) as `athena doctor`. When
-  the launch environment provides the registry's API key
+  the launch environment says `ATHENA_LOCAL_SERVER=1` (the launcher
+  sets it) and provides the registry's API key
   (`LLM_SERVER_API_KEY`), the app connects to the local Qwen server
   at the registry's loopback endpoint and confirms the served model
   before chatting. That is how the rig serves the PC model: the
-  rig's server is already running the shipping Qwen3.5-4B. With no
-  key in the environment — every customer install — the app uses
-  its bundled runtime instead, so the server path is inert for
-  customers and can never redirect them: the endpoint is loopback
+  rig's server is already running the shipping Qwen3.5-4B. Without
+  both, which is every customer install, the app uses its bundled
+  runtime instead. The key alone is not enough, because other
+  programs set a variable of that name too. The endpoint is loopback
   only, comes from the checked-in registry, and the served model
   must match the registry entry.
 

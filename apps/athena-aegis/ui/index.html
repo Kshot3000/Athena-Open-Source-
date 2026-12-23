@@ -62,195 +62,128 @@
 </head>
 <body class="mode-athena">
 <a href="#prompt" class="skip-link">Skip to Ask Athena</a>
-<main id="olympus" class="olympus" aria-labelledby="oly-title">
+<main id="olympus" class="olympus" data-view="home" aria-labelledby="oly-title">
   <header class="oly-header">
-    <div class="oly-brand">
-      <h1 id="oly-title" tabindex="-1">Athena</h1>
-      <p id="oly-presence" role="status">Standing by</p>
-      <div id="oly-calm" class="oly-calm" hidden><p></p><div class="oly-actions"></div></div>
-      <div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p><ul id="athena-follow-ups" class="athena-follow-ups"></ul></div></div>
-    </div>
-    <button id="oly-find" aria-label="Find" type="button" class="oly-round oly-find" aria-expanded="false" aria-controls="oly-panel"><i class="oly-glyph" aria-hidden="true"></i><span>Find</span></button>
     <button id="mobile-menu" type="button" class="oly-round" aria-label="Open menu" aria-expanded="false" aria-controls="workspace-menu">☰</button>
+    <h1 id="oly-title" tabindex="-1">Athena</h1>
+    <button id="oly-find-top" aria-label="Find" type="button" class="oly-round"><i class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></i></button>
   </header>
-  <div class="oly-workspace">
-    <section id="oly-stage" class="oly-stage" aria-label="Athena, with your things orbiting her. Use the arrow keys to move between orbs.">
-      <canvas id="oly-cosmos" class="oly-sky oly-cosmos" aria-hidden="true"></canvas>
-      <canvas id="oly-sky" class="oly-sky" aria-hidden="true"></canvas>
-      <canvas id="oly-weather" class="oly-sky oly-weather" aria-hidden="true"></canvas>
-      <div id="hero" class="oly-portrait" aria-hidden="true">
-        <img id="hero-portrait" src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536" fetchpriority="high">
-        <canvas id="oly-statue"></canvas>
-      </div>
-      <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas><img src="./assets/olympus/aegis.svg" alt="" width="480" height="480"></div>
-      <canvas id="oly-near" class="oly-sky oly-near" aria-hidden="true"></canvas>
-      <div id="oly-nodes" class="oly-nodes"></div>
-      <div id="oly-empty" class="oly-empty" hidden></div>
+  <div class="oly-middle">
+    <section id="oly-stage" class="oly-stage" aria-label="Athena">
+      <svg id="oly-links" class="oly-links" aria-hidden="true"></svg>
+      <button id="oly-touch" type="button" class="oly-touch"></button>
+      <nav id="oly-nodes" class="oly-nodes" aria-label="What she can do"></nav>
+      <div class="oly-under"><div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p><ul id="athena-follow-ups" class="athena-follow-ups"></ul></div></div>
+        <button id="oly-try" type="button" class="oly-try" hidden></button></div>
+      <div id="oly-voice" class="oly-voice"><p id="oly-voice-does"></p><p id="oly-voice-words"></p><button id="oly-voice-close" type="button" class="oly-button">Show the conversation</button></div>
     </section>
     <section id="oly-scene" class="oly-scene" aria-live="polite" hidden></section>
-    <section id="oly-panel" class="oly-panel" aria-label="Find your things" hidden>
-      <div class="oly-panel-head">
-        <label class="sr-only" for="oly-search">Search your things</label>
-        <input id="oly-search" type="search" placeholder="Search your things" autocomplete="off" maxlength="120">
-        <button id="oly-panel-close" type="button" class="oly-round" aria-label="Close search">×</button>
-      </div>
-      <div id="oly-filters" class="oly-filters" role="group" aria-label="Show one kind"></div>
-      <p id="oly-count" class="oly-count"></p>
-      <p id="oly-withheld" class="oly-withheld" hidden></p>
-      <ul id="oly-matches"></ul>
-      <div class="oly-panel-foot">
-        <div class="oly-tools">
-          <button id="oly-add-files" type="button" class="oly-button">Choose files</button>
-          <button id="oly-add-photos" type="button" class="oly-button">Choose photos</button>
-          <input id="oly-file-input" type="file" multiple hidden>
-          <input id="oly-folder-input" type="file" webkitdirectory multiple hidden>
-          <input id="oly-photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden>
+    <canvas id="oly-weather" class="oly-weather" aria-hidden="true"></canvas>
+    <div class="oly-pages" tabindex="-1" hidden>
+      <header class="oly-explore">
+        <h2>Explore</h2>
+        <p class="oly-page-line">Everything Athena can do. Press a card to open it, or ask for it in your own words.</p>
+        <label class="sr-only" for="oly-explore">Search everything she can do</label>
+        <input id="oly-explore" type="search" placeholder="What would you like to do?" autocomplete="off" maxlength="80">
+        <p id="oly-explore-none" class="oly-page-line" role="status" hidden>Nothing here matches that. Ask Athena below, she may still know.</p>
+      </header>
+      <section class="oly-page" id="page-files" aria-labelledby="page-files-title" hidden>
+        <h2 id="page-files-title">Files</h2>
+        <p class="oly-page-line">Your files, photos and this computer.</p>
+        <div class="oly-abilities">
+          <button type="button" id="nav-files" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Files</b></strong><span class="ability-line">Choose files to ask about</span></span></button>
+          <button type="button" id="nav-folders" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Folders</b></strong><span class="ability-line">Open a whole folder at once</span></span></button>
+          <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
+          <button type="button" id="nav-pc" class="ability" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Your PC</b></strong><span class="ability-line">Find files, tidy folders and open apps</span></span></button>
         </div>
-        <div class="oly-tools">
-          <button id="oly-pause" type="button" class="oly-button" aria-pressed="false">Pause orbit</button>
-          <button id="oly-reset" type="button" class="oly-button">Reset view</button>
-        </div>
-        <label class="oly-zoom">Size <input id="oly-zoom" type="range" min="60" max="130" step="5" value="100"></label>
-      </div>
-    </section>
-    <aside class="oly-side" aria-label="From Athena">
-      <section id="oly-aegis" class="oly-aegis" role="alert" hidden>
-        <img src="./assets/olympus/aegis.svg" alt="Aegis, a Spartan shield" width="120" height="120">
-        <h3></h3>
-        <p id="oly-aegis-reason"></p>
-        <div id="oly-aegis-preview" class="oly-preview"></div>
-        <div class="oly-actions"></div>
       </section>
-      <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
-      <section id="oly-card" class="oly-card" aria-label="Selected item" hidden></section>
-    </aside>
-    <section class="oly-console" aria-label="Talk with Athena">
-      <section id="oly-talk" class="oly-talk" aria-labelledby="oly-talk-title" hidden>
-        <header class="oly-talk-head">
-          <h2 id="oly-talk-title">Conversation</h2>
-          <button id="oly-talk-new" type="button" class="oly-button">New</button>
-          <button id="oly-talk-size" type="button" class="oly-button" aria-pressed="false">Expand</button>
-          <button id="oly-talk-close" type="button" class="oly-round" aria-label="Hide conversation">×</button>
-        </header>
-        <div class="workspace-body" id="workspace-body">
-          <section class="conversation" id="conversation" role="log" aria-label="Chat messages" aria-live="polite" aria-relevant="additions" tabindex="-1">
-            <div id="messages" class="messages"></div>
-          </section>
+      <section class="oly-page" id="page-world" aria-labelledby="page-world-title" hidden>
+        <h2 id="page-world-title">World</h2>
+        <p class="oly-page-line">See what is happening, near and far.</p>
+        <div class="oly-abilities">
+          <button type="button" id="nav-now" class="ability" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Right now</b></strong><span class="ability-line">Weather, news, sports and markets</span></span></button>
+          <button type="button" id="nav-world" class="ability" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">World</b></strong><span class="ability-line">Events and places on a turning Earth</span></span></button>
+          <button type="button" id="nav-map" class="ability" aria-haspopup="dialog" aria-controls="map"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Maps</b></strong><span class="ability-line">Find a street or a town, even offline</span></span></button>
+          <button type="button" id="nav-places" class="ability" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Real places</b></strong><span class="ability-line">Walk around real places in 3D</span></span></button>
+          <button type="button" id="nav-sky" class="ability" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Night sky</b></strong><span class="ability-line">The stars above you tonight</span></span></button>
+          <button type="button" id="nav-solar" class="ability" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Solar system</b></strong><span class="ability-line">Visit the planets</span></span></button>
+          <button type="button" id="nav-pulse" class="ability" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Last 30 days</b></strong><span class="ability-line">What people are saying about a topic</span></span></button>
         </div>
-        <button id="jump-latest" class="jump-latest" type="button" hidden>Latest message <span aria-hidden="true">↓</span></button>
       </section>
-      <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Show conversation</button>
-      <div id="shared-folders" class="shared-folders" aria-label="Folders Athena can read" hidden></div>
-      <div id="attached-document" class="attached-document" role="status" hidden></div>
-      <input id="attach-file" type="file" hidden aria-label="Document to ask about">
-      <input id="attach-photo-file" type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label="Photo to ask about">
-      <form id="composer" class="oly-ask" aria-label="Message Athena">
-        <details id="oly-more" class="oly-more">
-          <summary class="oly-button" aria-label="Add something">+</summary>
-          <div class="oly-more-list">
-            <button id="open-photos" type="button" aria-haspopup="dialog" aria-controls="photo-dialog">Photos</button>
-            <button id="attach-document" type="button">Ask about a document</button>
-            <button id="attach-photo" type="button" hidden>Ask about a photo</button>
-            <button id="look-screen" type="button" title="One picture of your screen, without Athena in it. It stays on this device." hidden>Look at my screen</button>
-            <button id="document-open" type="button" aria-haspopup="dialog" aria-controls="document-dialog">Add text</button>
-            <button id="skill-open" type="button" aria-haspopup="dialog" aria-controls="skill-dialog">Add skill</button>
-            <button id="share-folder" type="button" title="Let Athena read a folder you choose (read-only)" hidden>Share a folder</button>
-            <button id="share-folder-writing" type="button" title="Let Athena create new text files in a folder you choose (new files only, each approved by you)" hidden>Share a folder for writing</button>
-            <button id="vision-look" type="button" aria-pressed="false" aria-describedby="composer-hint" hidden>Look <small id="vision-look-state">Off</small></button>
-            <button id="clear-prompt" type="button">Clear draft</button>
-          </div>
-        </details>
-        <label for="prompt" class="sr-only">Ask Athena</label>
-        <textarea id="prompt" rows="1" maxlength="12000" placeholder="Ask Athena" aria-describedby="composer-hint" autocomplete="off"></textarea>
-        <button id="voice-in" type="button" class="oly-button" aria-pressed="false" aria-describedby="composer-hint" hidden>Talk</button>
-        <button id="read-aloud" type="button" class="oly-button" hidden>Stop speaking</button>
-        <button id="cancel-chat" type="button" class="oly-button oly-send" hidden>Stop</button>
-        <button id="send-button" type="submit" class="oly-button oly-send" disabled>Ask</button>
-      </form>
-      <p class="oly-note"><span id="composer-model">Local Qwen</span> <span id="composer-hint" role="status"></span></p>
-    </section>
-  </div>
-  <p id="oly-status" class="oly-status" role="status"></p>
-</main>
-<aside class="sidebar" id="workspace-menu" aria-label="Menu"
-  data-persona="athena" data-model-state="preview" data-activity="idle">
-  <header class="oly-drawer-head">
-    <div class="model-status"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div>
-    <button id="info-button" type="button" class="oly-button" title="About this model">About</button>
-    <button id="menu-close" type="button" class="oly-round" aria-label="Close menu">×</button>
-  </header>
-  <div class="sidebar-group history-group">
-    <div class="history-heading"><p class="sidebar-label" id="history-heading">Conversations</p><span class="history-tools"><span id="history-count">1 chat</span><button id="new-chat" type="button" class="new-chat-mini" aria-label="New conversation" title="New conversation (Ctrl N)">+ New</button></span></div>
-    <nav id="threads" aria-label="Temporary conversations" class="threads"></nav>
-  </div>
-  <div class="sidebar-group">
-    <p class="sidebar-label">Your workspace</p>
-    <nav class="sidebar-links" aria-label="Workspace views">
-      <button type="button" id="nav-files" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span> Files</button>
-      <button type="button" id="nav-pc" class="sidebar-link" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span> Your PC</button>
-      <button type="button" id="nav-photos" class="sidebar-link" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span> Photos</button>
-      <button type="button" id="nav-folders" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span> Folders</button>
-      <button type="button" id="nav-model" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-models.svg)" aria-hidden="true"></span> Models</button>
-      <button type="button" id="nav-skills" class="sidebar-link" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span> Skills</button>
-      <button type="button" id="nav-tools" class="sidebar-link" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span> Tools</button>
-      <button type="button" id="nav-jobs" class="sidebar-link" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span> Long jobs</button>
-      <button type="button" id="nav-sites" class="sidebar-link" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span> Websites</button>
-      <button type="button" id="nav-workshop" class="sidebar-link" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span> Workshop</button>
-      <button type="button" id="nav-home" class="sidebar-link" aria-haspopup="dialog" aria-controls="home"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-home.svg)" aria-hidden="true"></span> Home</button>
-      <button type="button" id="nav-links" class="sidebar-link" aria-haspopup="dialog" aria-controls="links"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-links.svg)" aria-hidden="true"></span> Connections</button>
-      <button type="button" id="nav-addons" class="sidebar-link" aria-haspopup="dialog" aria-controls="addons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-addons.svg)" aria-hidden="true"></span> Add-ons</button>
-      <button type="button" id="nav-now" class="sidebar-link" aria-haspopup="dialog" aria-controls="now"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-now.svg)" aria-hidden="true"></span> Right now</button>
-      <button type="button" id="nav-world" class="sidebar-link" aria-haspopup="dialog" aria-controls="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span> World</button>
-      <button type="button" id="nav-calendar" class="sidebar-link" aria-haspopup="dialog" aria-controls="calendar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span> Calendar</button>
-      <button type="button" id="nav-mail" class="sidebar-link" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span> Email</button>
-      <button type="button" id="nav-studio" class="sidebar-link" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span> Studio</button>
-      <button type="button" id="nav-meeting" class="sidebar-link" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span> Meeting notes</button>
-      <button type="button" id="nav-wiki" class="sidebar-link" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span> Wikipedia</button>
-      <button type="button" id="nav-draw" class="sidebar-link" aria-haspopup="dialog" aria-controls="whiteboard"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-draw.svg)" aria-hidden="true"></span> Whiteboard</button>
-      <button type="button" id="nav-map" class="sidebar-link" aria-haspopup="dialog" aria-controls="map"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-map.svg)" aria-hidden="true"></span> Maps</button>
-      <button type="button" id="nav-translate" class="sidebar-link" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span> Translator</button>
-      <button type="button" id="nav-lessons" class="sidebar-link" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span> Lessons <small id="lessons-due"></small></button>
-      <button type="button" id="nav-pulse" class="sidebar-link" aria-haspopup="dialog" aria-controls="pulse"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pulse.svg)" aria-hidden="true"></span> Last 30 days</button>
-      <button type="button" id="nav-sky" class="sidebar-link" aria-haspopup="dialog" aria-controls="sky"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span> Night sky</button>
-      <button type="button" id="nav-molecules" class="sidebar-link" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span> Molecules</button>
-      <button type="button" id="nav-music" class="sidebar-link" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> Music</button>
-      <button type="button" id="nav-graphs" class="sidebar-link" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span> Graphs</button>
-      <button type="button" id="nav-chess" class="sidebar-link" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span> Chess</button>
-      <button type="button" id="nav-hands" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-hands.svg)" aria-hidden="true"></span> Hand control</button>
-      <button type="button" id="nav-solar" class="sidebar-link" aria-haspopup="dialog" aria-controls="solar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-solar.svg)" aria-hidden="true"></span> Solar system</button>
-      <button type="button" id="nav-places" class="sidebar-link" aria-haspopup="dialog" aria-controls="places"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-places.svg)" aria-hidden="true"></span> Real places</button>
-      <button type="button" id="nav-body" class="sidebar-link" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span> Human body</button>
-      <button type="button" id="nav-water" class="sidebar-link" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span> Living water</button>
-      <button type="button" id="nav-physics" class="sidebar-link" aria-haspopup="dialog" aria-controls="physics"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-physics.svg)" aria-hidden="true"></span> Physics playground</button>
-      <button type="button" id="nav-play" class="sidebar-link" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span> Instruments</button>
-      <button type="button" id="nav-room" class="sidebar-link" aria-haspopup="dialog" aria-controls="room"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-room.svg)" aria-hidden="true"></span> In your room</button>
-    </nav>
-  </div>
-  <div class="sidebar-group">
-    <p class="sidebar-label">System</p>
-    <nav class="sidebar-links" aria-label="System views">
-      <button type="button" id="find-conversations" class="sidebar-link" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+F Meta+F"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Find conversations</span> <small class="shortcut" aria-hidden="true">Ctrl F</small></button>
-      <button type="button" id="nav-updates" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-updates.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Updates &amp; versions</span> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></button>
-      <button type="button" id="nav-diagnostics" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-readiness.svg)" aria-hidden="true"></span> System readiness</button>
-      <button type="button" id="nav-license" class="sidebar-link" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span> License</button>
-      <button type="button" id="nav-memory" class="sidebar-link" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span> Memory <small id="memory-count">0</small></button>
-      <button type="button" id="nav-privacy" class="sidebar-link" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span> Privacy <small id="privacy-state"></small></button>
-      <button type="button" id="nav-language" class="sidebar-link" aria-haspopup="dialog" aria-controls="language"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-language.svg)" aria-hidden="true"></span> Language</button>
-      <button type="button" id="nav-profiles" class="sidebar-link" aria-haspopup="dialog" aria-controls="profiles"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-profiles.svg)" aria-hidden="true"></span> Profiles <small id="profile-name"></small></button>
-      <button type="button" id="nav-backup" class="sidebar-link" aria-haspopup="dialog" aria-controls="backup"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span> Backup</button>
-      <button type="button" id="nav-access" class="sidebar-link" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-access.svg)" aria-hidden="true"></span> Accessibility</button>
-      <button type="button" id="drawer-motion" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Pause motion</span></button>
-      <button type="button" id="drawer-sounds" class="sidebar-link" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mute sounds</span></button>
-      <button type="button" id="nav-voice" class="sidebar-link"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span> Voice <small id="voice-state">Off</small></button>
-      <button type="button" id="nav-wake" class="sidebar-link" aria-pressed="false" title="The microphone stays on and listens for her name, on this device only" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span> Say “Athena” <small id="wake-state">Off</small></button>
-      <button type="button" id="mic-motion" class="sidebar-link" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span> <span class="sidebar-link-label">Mic motion</span></button>
-      <button type="button" id="float-athena" class="sidebar-link" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-float.svg)" aria-hidden="true"></span> Float on the desktop</button>
-      <span id="mic-explain" class="sr-only">React to sound locally for one minute. No recording or transcription.</span>
-    </nav>
-  </div>
-  <div class="sidebar-group">
-    <p class="sidebar-label">Preferences</p>
-    <div class="reasoning-row voice-row">
+      <section class="oly-page" id="page-create" aria-labelledby="page-create-title" hidden>
+        <h2 id="page-create-title">Create</h2>
+        <p class="oly-page-line">Make something new together.</p>
+        <div class="oly-abilities">
+          <button type="button" id="nav-studio" class="ability" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Studio</b></strong><span class="ability-line">Slides, documents, sheets and pictures</span></span></button>
+          <button type="button" id="nav-draw" class="ability" aria-haspopup="dialog" aria-controls="whiteboard"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-draw.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Whiteboard</b></strong><span class="ability-line">Draw and plan together</span></span></button>
+          <button type="button" id="nav-workshop" class="ability" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workshop</b></strong><span class="ability-line">Describe an app and she builds it</span></span></button>
+          <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">See any formula as a curve</span></span></button>
+          <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
+        </div>
+      </section>
+      <section class="oly-page" id="page-learn" aria-labelledby="page-learn-title" hidden>
+        <h2 id="page-learn-title">Learn</h2>
+        <p class="oly-page-line">Understand anything, one step at a time.</p>
+        <div class="oly-abilities">
+          <button type="button" id="nav-lessons" class="ability" aria-haspopup="dialog" aria-controls="lessons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lessons</b> <small id="lessons-due"></small></strong><span class="ability-line">Learn a subject step by step</span></span></button>
+          <button type="button" id="nav-wiki" class="ability" aria-haspopup="dialog" aria-controls="wiki"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-wiki.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Wikipedia</b></strong><span class="ability-line">Look things up, even offline</span></span></button>
+          <button type="button" id="nav-translate" class="ability" aria-haspopup="dialog" aria-controls="translate"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-translate.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Translator</b></strong><span class="ability-line">Talk with someone in another language</span></span></button>
+          <button type="button" id="nav-body" class="ability" aria-haspopup="dialog" aria-controls="body-view"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Human body</b></strong><span class="ability-line">Explore the body in 3D</span></span></button>
+          <button type="button" id="nav-molecules" class="ability" aria-haspopup="dialog" aria-controls="molecules"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-molecules.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Molecules</b></strong><span class="ability-line">Turn molecules around in 3D</span></span></button>
+          <button type="button" id="nav-physics" class="ability" aria-haspopup="dialog" aria-controls="physics"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-physics.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Physics playground</b></strong><span class="ability-line">Drop, push and swing things</span></span></button>
+        </div>
+      </section>
+      <section class="oly-page" id="page-play" aria-labelledby="page-play-title" hidden>
+        <h2 id="page-play-title">Play</h2>
+        <p class="oly-page-line">Take a break.</p>
+        <div class="oly-abilities">
+          <button type="button" id="nav-chess" class="ability" aria-haspopup="dialog" aria-controls="chess"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Chess</b></strong><span class="ability-line">Play a game against her</span></span></button>
+          <button type="button" id="nav-music" class="ability" aria-haspopup="dialog" aria-controls="music"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Music</b></strong><span class="ability-line">Watch your music as light</span></span></button>
+          <button type="button" id="nav-water" class="ability" aria-haspopup="dialog" aria-controls="water"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Living water</b></strong><span class="ability-line">Touch the water and breathe</span></span></button>
+          <button type="button" id="nav-room" class="ability" aria-haspopup="dialog" aria-controls="room"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-room.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">In your room</b></strong><span class="ability-line">See Athena in your own room</span></span></button>
+          <button type="button" id="nav-hands" class="ability" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-hands.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Hand control</b></strong><span class="ability-line">Steer with your hands and the webcam</span></span></button>
+        </div>
+      </section>
+      <section class="oly-page" id="page-day" aria-labelledby="page-day-title" hidden>
+        <h2 id="page-day-title">My day</h2>
+        <p class="oly-page-line">Your plans, your mail and the work she does for you.</p>
+        <div class="oly-abilities">
+          <button type="button" id="nav-calendar" class="ability" aria-haspopup="dialog" aria-controls="calendar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Calendar</b></strong><span class="ability-line">See your week and plan it</span></span></button>
+          <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
+          <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
+          <button type="button" id="nav-jobs" class="ability" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Long jobs</b></strong><span class="ability-line">Research that ends in a report</span></span></button>
+          <button type="button" id="nav-sites" class="ability" aria-haspopup="dialog" aria-controls="sites"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sites.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Websites</b></strong><span class="ability-line">She fills in forms and compares prices</span></span></button>
+          <button type="button" id="nav-home" class="ability" aria-haspopup="dialog" aria-controls="home"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-home.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Home</b></strong><span class="ability-line">Lights, heating and locks</span></span></button>
+        </div>
+      </section>
+      <section class="oly-page" id="page-settings" aria-labelledby="page-settings-title" hidden>
+        <h2 id="page-settings-title">Settings</h2>
+        <p class="oly-page-line">Make Athena yours.</p>
+        <div class="oly-abilities">
+          <button type="button" id="nav-voice" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-voice.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Voice</b> <small id="voice-state">Off</small></strong><span class="ability-line">Read her answers aloud</span></span></button>
+          <button type="button" id="nav-wake" class="ability" aria-pressed="false" title="The microphone stays on and listens for her name, on this device only" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Say “Athena”</b> <small id="wake-state">Off</small></strong><span class="ability-line">Call her by name, hands free</span></span></button>
+          <button type="button" id="nav-language" class="ability" aria-haspopup="dialog" aria-controls="language"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-language.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Language</b></strong><span class="ability-line">Menus and answers in your language</span></span></button>
+          <button type="button" id="nav-access" class="ability" aria-haspopup="dialog" aria-controls="access" aria-keyshortcuts="F1"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-access.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Accessibility</b></strong><span class="ability-line">Bigger text, captions and contrast</span></span></button>
+          <button type="button" id="nav-profiles" class="ability" aria-haspopup="dialog" aria-controls="profiles"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-profiles.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Profiles</b> <small id="profile-name"></small></strong><span class="ability-line">One for each person at home</span></span></button>
+          <button type="button" id="nav-memory" class="ability" aria-haspopup="dialog" aria-controls="memory-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-memory.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Memory</b> <small id="memory-count">0</small></strong><span class="ability-line">What she remembers for you</span></span></button>
+          <button type="button" id="nav-privacy" class="ability" aria-haspopup="dialog" aria-controls="privacy"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-privacy.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Privacy</b> <small id="privacy-state"></small></strong><span class="ability-line">What she keeps and what goes online</span></span></button>
+          <button type="button" id="nav-backup" class="ability" aria-haspopup="dialog" aria-controls="backup"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-backup.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Backup</b></strong><span class="ability-line">Save everything in one locked file</span></span></button>
+          <button type="button" id="nav-model" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-models.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Models</b></strong><span class="ability-line">The brain she thinks with</span></span></button>
+          <button type="button" id="nav-skills" class="ability" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Skills</b></strong><span class="ability-line">Ways of working you teach her</span></span></button>
+          <button type="button" id="nav-tools" class="ability" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tools</b></strong><span class="ability-line">Every tool she can use</span></span></button>
+          <button type="button" id="nav-links" class="ability" aria-haspopup="dialog" aria-controls="links"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-links.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Connections</b></strong><span class="ability-line">Link her to your other tools</span></span></button>
+          <button type="button" id="nav-addons" class="ability" aria-haspopup="dialog" aria-controls="addons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-addons.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Add-ons</b></strong><span class="ability-line">Screens and skills by other people</span></span></button>
+          <button type="button" id="nav-updates" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-updates.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Updates &amp; versions</b> <span id="nav-updates-badge" class="update-badge" role="status" hidden></span></strong><span class="ability-line">Check for a newer version</span></span></button>
+          <button type="button" id="nav-diagnostics" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-readiness.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">System readiness</b></strong><span class="ability-line">See if everything works</span></span></button>
+          <button type="button" id="nav-license" class="ability" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">License</b></strong><span class="ability-line">Your license for this app</span></span></button>
+          <button type="button" id="drawer-motion" class="ability" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Pause motion</b></strong><span class="ability-line">Hold every picture still</span></span></button>
+          <button type="button" id="drawer-sounds" class="ability" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Mute sounds</b></strong><span class="ability-line">The soft sounds when something happens</span></span></button>
+          <button type="button" id="mic-motion" class="ability" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Mic motion</b></strong><span class="ability-line">She moves with the sound in the room</span></span></button>
+          <button type="button" id="float-athena" class="ability" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-float.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Float on the desktop</b></strong><span class="ability-line">A small Athena on your desktop</span></span></button>
+        </div>
+        <div class="oly-prefs">
+          <div class="oly-brain"><div class="model-status"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div><button id="info-button" type="button" class="oly-button" title="About this model">About</button></div>
+<div class="reasoning-row voice-row">
       <label for="voice-select"><span aria-hidden="true">♪</span> Speaking voice</label>
       <select id="voice-select" aria-describedby="voice-hint"></select>
       <small id="voice-hint">Checking for Athena's Kokoro voice…</small>
@@ -287,11 +220,122 @@
       <div id="model-catalog"></div>
       <small id="model-catalog-hint">Installed and registered models appear here. Available actions depend on your device and runtime; disabled actions explain their limitations. Default model promotion remains evaluation-gated.</small>
     </div>
-  </div>
-  <div class="sidebar-bottom">
+          <span id="mic-explain" class="sr-only">React to sound locally for one minute. No recording or transcription.</span>
+        </div>
+        <div class="oly-page-foot">
     <p class="side-disclosure" id="license-row">Checking this device for a license…</p>
     <p class="side-disclosure" id="storage-disclosure">Conversations are cleared when the app closes.</p>
   </div>
+      </section>
+    </div>
+      <section id="oly-talk" class="oly-talk" aria-labelledby="oly-talk-title" hidden>
+        <h2 id="oly-talk-title" class="sr-only">Conversation</h2>
+        <div class="workspace-body" id="workspace-body">
+          <section class="conversation" id="conversation" role="log" aria-label="Chat messages" aria-live="polite" aria-relevant="additions" tabindex="-1">
+            <div id="messages" class="messages"></div>
+          </section>
+        </div>
+        <button id="jump-latest" class="jump-latest" type="button" hidden>Latest message <span aria-hidden="true">↓</span></button>
+      </section>
+    <section class="oly-console" aria-label="Talk with Athena">
+      <div id="oly-calm" class="oly-calm" hidden><p></p><div class="oly-actions"></div></div>
+      <section id="oly-aegis" class="oly-aegis" role="alert" hidden>
+        <img src="./assets/olympus/aegis.svg" alt="Aegis, a Spartan shield" width="120" height="120">
+        <h3></h3>
+        <p id="oly-aegis-reason"></p>
+        <div id="oly-aegis-preview" class="oly-preview"></div>
+        <div class="oly-actions"></div>
+      </section>
+      <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
+      <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Back to the conversation</button>
+      <div id="shared-folders" class="shared-folders" aria-label="Folders Athena can read" hidden></div>
+      <div id="attached-document" class="attached-document" role="status" hidden></div>
+      <input id="attach-file" type="file" hidden aria-label="Document to ask about">
+      <input id="attach-photo-file" type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label="Photo to ask about">
+      <form id="composer" class="oly-ask" aria-label="Message Athena">
+        <details id="oly-more" class="oly-more">
+          <summary class="oly-button" aria-label="Add something">+</summary>
+          <div class="oly-more-list">
+            <button id="open-photos" type="button" aria-haspopup="dialog" aria-controls="photo-dialog">Photos</button>
+            <button id="attach-document" type="button">Ask about a document</button>
+            <button id="attach-photo" type="button" hidden>Ask about a photo</button>
+            <button id="look-screen" type="button" title="One picture of your screen, without Athena in it. It stays on this device." hidden>Look at my screen</button>
+            <button id="document-open" type="button" aria-haspopup="dialog" aria-controls="document-dialog">Add text</button>
+            <button id="skill-open" type="button" aria-haspopup="dialog" aria-controls="skill-dialog">Add skill</button>
+            <button id="share-folder" type="button" title="Let Athena read a folder you choose (read-only)" hidden>Share a folder</button>
+            <button id="share-folder-writing" type="button" title="Let Athena create new text files in a folder you choose (new files only, each approved by you)" hidden>Share a folder for writing</button>
+            <button id="vision-look" type="button" aria-pressed="false" aria-describedby="composer-hint" hidden>Look <small id="vision-look-state">Off</small></button>
+            <button id="clear-prompt" type="button">Clear draft</button>
+          </div>
+        </details>
+        <label for="prompt" class="sr-only">Ask Athena</label>
+        <textarea id="prompt" rows="1" maxlength="12000" placeholder="Ask Athena" aria-describedby="composer-hint" autocomplete="off"></textarea>
+        <span id="oly-seat" class="oly-seat"><button id="voice-in" type="button" class="oly-button" aria-pressed="false" aria-describedby="composer-hint" hidden>Talk</button></span>
+        <button id="read-aloud" type="button" class="oly-button" hidden>Stop speaking</button>
+        <button id="cancel-chat" type="button" class="oly-button oly-send" hidden>Stop</button>
+        <button id="send-button" type="submit" class="oly-button oly-send" disabled>Ask</button>
+      </form>
+      <p class="oly-note"><span id="composer-model">Local Qwen</span> <span id="composer-hint" role="status"></span></p>
+    </section>
+    <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas><img src="./assets/olympus/aegis.svg" alt="" width="480" height="480"></div>
+    <div id="oly-veil" class="oly-veil" hidden></div>
+    <section id="oly-panel" class="oly-panel" role="dialog" aria-label="Find" hidden>
+      <div class="oly-panel-head">
+        <label class="sr-only" for="oly-search">Search your things</label>
+        <input id="oly-search" type="search" placeholder="Find anything" autocomplete="off" maxlength="120">
+        <button id="oly-panel-close" type="button" class="oly-round" aria-label="Close search">×</button>
+      </div>
+      <div id="oly-filters" class="oly-filters" role="group" aria-label="Show one kind"></div>
+      <p id="oly-count" class="oly-count"></p>
+      <p id="oly-withheld" class="oly-withheld" hidden></p>
+      <div id="oly-empty" class="oly-empty" hidden></div>
+      <section id="oly-card" class="oly-card" aria-label="Selected item" hidden></section>
+      <ul id="oly-matches"></ul>
+      <div class="oly-panel-foot">
+        <div class="oly-tools">
+          <button id="oly-add-files" type="button" class="oly-button">Choose files</button>
+          <button id="oly-add-photos" type="button" class="oly-button">Choose photos</button>
+          <input id="oly-file-input" type="file" multiple hidden>
+          <input id="oly-folder-input" type="file" webkitdirectory multiple hidden>
+          <input id="oly-photo-input" type="file" multiple accept="image/jpeg,image/png,image/webp" hidden>
+        </div>
+      </div>
+    </section>
+  </div>
+  <aside id="oly-her" class="oly-her" aria-label="Athena">
+    <div id="hero" class="oly-portrait" aria-hidden="true">
+      <img id="hero-portrait" src="./assets/goddess/athena-launch.webp?v=235de49a" alt="" width="1024" height="1536">
+      <canvas id="oly-statue"></canvas>
+    </div>
+    <p id="oly-presence" role="status">Standing by</p>
+  </aside>
+  <p id="oly-status" class="oly-status" role="status"></p>
+</main>
+<aside class="sidebar" id="workspace-menu" aria-label="Menu"
+  data-persona="athena" data-model-state="preview" data-activity="idle">
+  <header class="oly-rail-head">
+    <p class="oly-rail-name" aria-hidden="true">Athena</p>
+    <button id="menu-close" type="button" class="oly-round" aria-label="Close menu">×</button>
+  </header>
+  <button id="new-chat" type="button" class="oly-tab oly-new" aria-keyshortcuts="Control+N Meta+N"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-new-session.svg)" aria-hidden="true"></span><span>New chat</span></button>
+  <nav class="oly-tabs" aria-label="Main">
+    <button type="button" class="oly-tab" data-group="chat"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-sessions.svg)" aria-hidden="true"></span><span>Chat</span></button>
+    <button type="button" class="oly-tab" data-group="explore"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-explore.svg)" aria-hidden="true"></span><span>Explore</span></button>
+    <button type="button" class="oly-tab" data-group="files"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-files.svg)" aria-hidden="true"></span><span>Files</span></button>
+    <button type="button" class="oly-tab" data-group="world"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-world.svg)" aria-hidden="true"></span><span>World</span></button>
+    <button type="button" class="oly-tab" data-group="create"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span><span>Create</span></button>
+    <button type="button" class="oly-tab" data-group="learn"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lessons.svg)" aria-hidden="true"></span><span>Learn</span></button>
+    <button type="button" class="oly-tab" data-group="play"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span><span>Play</span></button>
+    <button type="button" class="oly-tab" data-group="day"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span><span>My day</span></button>
+  </nav>
+  <div class="oly-recent">
+    <div class="oly-recent-head"><p id="history-heading">Recent chats</p><span id="history-count" class="sr-only">1 chat</span><button type="button" id="find-conversations" class="oly-round oly-find-chat" aria-haspopup="dialog" aria-controls="search-dialog" aria-keyshortcuts="Control+F Meta+F" aria-label="Find conversations" title="Find conversations"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span></button></div>
+    <nav id="threads" aria-labelledby="history-heading" class="threads"></nav>
+  </div>
+  <nav class="oly-tabs oly-tabs-end" aria-label="Find and settings">
+    <button type="button" class="oly-tab" id="oly-find" aria-expanded="false" aria-controls="oly-panel" aria-keyshortcuts="Control+K Meta+K"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span><span>Find</span></button>
+    <button type="button" class="oly-tab" data-group="settings"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-settings.svg)" aria-hidden="true"></span><span>Settings</span></button>
+  </nav>
 </aside>
 <button id="menu-backdrop" class="menu-backdrop" type="button" aria-label="Close workspace menu" tabindex="-1" hidden></button>
 
