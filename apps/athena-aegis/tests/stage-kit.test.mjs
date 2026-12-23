@@ -1,5 +1,6 @@
 // STAGE-1: the parts the full-screen 3D views share.
 import assert from "node:assert/strict";
+import { introduced } from "../ui/stage-kit.mjs";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import test from "node:test";
 import { FINE } from "../ui/planet-maps.mjs";
@@ -38,4 +39,13 @@ test("a view is ready before its first picture, and big pictures come decoded an
   assert.match(read("ui/physics-view.mjs"), /await picture\.ready\(\); if \(!picture \|\| !root\.open\) return; picture\.start\(/);
   const maps = read("ui/planet-maps.mjs"); assert.doesNotMatch(maps, /new Image\(/); assert.match(maps, /createImageBitmap\([^\n]*imageOrientation[^\n]*premultiplyAlpha: "none", colorSpaceConversion: "none"/);
   assert.equal((maps.match(/inTurn\(\(\) => put\(image, 2\)\)/g) ?? []).length, 2);
+});
+
+test("every material is drawn once on one dot before the first picture, a few at a time, and all is as it was after", async () => {
+  const port = { at: [0, 0, 800, 600], clone() { return { at: [...this.at] }; }, set(...at) { this.at = at; }, copy(other) { this.at = [...other.at]; } }, material = name => ({ name, visible: true }), [a, b, c, off] = ["a", "b", "c", "off"].map(material); off.visible = false;
+  const things = [{ material: a, frustumCulled: true }, { material: [a, b], frustumCulled: false }, { material: c, frustumCulled: true }, { material: off, frustumCulled: true }, {}], drawn = []; let time = 0, waits = 0, lost = false;
+  const into = { viewport: port }, renderer = { shadowMap: { autoUpdate: true }, getContext: () => ({ isContextLost: () => lost }), getRenderTarget: () => null, setRenderTarget() {}, render() { time += 5; drawn.push([a, b, c, off].filter(m => m.visible).map(m => m.name).join("")); assert.deepEqual(port.at, [0, 0, 1, 1]); assert.equal(renderer.shadowMap.autoUpdate, false); } }, scene = { traverse: act => things.forEach(act) };
+  const run = () => introduced(renderer, scene, {}, into, { most: 6, wait: async () => { waits++; }, clock: () => time });
+  await run(); assert.deepEqual(drawn, ["a", "b", "c"]); assert.equal(waits, 1); assert.deepEqual([a, b, c, off].map(m => m.visible), [true, true, true, false]); assert.deepEqual(things.map(t => t.frustumCulled), [true, false, true, true, undefined]); assert.deepEqual(port.at, [0, 0, 800, 600]); assert.equal(renderer.shadowMap.autoUpdate, true);
+  lost = true; await run(); assert.equal(drawn.length, 3, "a picture that is gone is not drawn on"); assert.ok(a.visible);
 });

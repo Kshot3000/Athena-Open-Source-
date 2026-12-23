@@ -49,8 +49,8 @@ export function skyAnswer(request, place, now) {
     const { rise } = riseSet(target, date, place), later = rise && new Date(rise.getTime() + 60 * MINUTE);
     if (later && sunAltitude(later, place) < -6 && skyAt(later, place).at(target).alt > 0) { date = later; sky = skyAt(date, place); }
   }
-  const at = whenLabel(date, place, now), look = request.near && sky.at(target).alt > 0 ? lookWords(sky, target.name) : "";
-  return { near: Boolean(look), best: { date, why: date === best.date ? best.why : "later" }, target, text: `From ${place.name} at ${at}: ${tell(target, sky, now)}${LORE[target.code] ? ` ${LORE[target.code].find}` : ""}${look ? ` ${look}` : ""}` };
+  const at = whenLabel(date, place, now, true), look = request.near && sky.at(target).alt > 0 ? lookWords(sky, target.name) : "";
+  return { near: Boolean(look), best: { date, why: date === best.date ? best.why : "later" }, target, text: `From ${place.name} ${at}: ${tell(target, sky, now)}${LORE[target.code] ? ` ${LORE[target.code].find}` : ""}${look ? ` ${look}` : ""}` };
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -84,7 +84,7 @@ export function createSky(root, host) {
   const button = (text, act) => { const node = make("button", "", text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["canvas", "labels", "form", "find", "names", "status", "place", "placeform", "city", "cities", "list", "events", "detail", "caption", "line", "time", "track", "stamp", "date", "light", "up", "soon", "now", "play", "figures", "tour", "back", "close", "facing"].map(name => [name, $(name)]));
   const now = host.now ?? (() => new Date());
-  let place = null, date = null, why = "now", sky = null, selected = null, start = null, scene = null, pending = null, touring = false, tour = 0, near = false, playing = 0, figures = true, following = false, timer = 0, settle = 0;
+  let place = null, date = null, why = "now", sky = null, selected = null, start = null, scene = null, pending = null, touring = false, tour = 0, near = 0, playing = 0, figures = true, following = false, visiting = false, timer = 0, settle = 0;
 
   ui.names.replaceChildren(...["Moon", "Venus", "Mars", "Jupiter", "Saturn", "Orion", "Ursa Major", "Cassiopeia", "Scorpius", "Lyra", "Cygnus", "Sirius", "Vega", "Polaris"].map(name => { const o = make("option"); o.value = name; return o; }));
   ui.cities.replaceChildren(...PLACE_NAMES.map(name => { const o = make("option"); o.value = name; return o; }));
@@ -104,7 +104,9 @@ export function createSky(root, host) {
   /** Tells the scene what the buttons and cards cover. */
   function panels() {
     const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar");
-    scene?.setPanels(wide ? { left: side.offsetWidth + 18, right: selected ? ui.detail.offsetWidth + 18 : 0, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - foot.offsetTop } : { left: 0, right: 0, top: bar.offsetTop + bar.offsetHeight, bottom: 0 });
+    const left = side.offsetWidth + 18, right = selected ? ui.detail.offsetWidth + 18 : 0; root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
+    // Her words stand in the free part too, and the scene keeps clear of them.
+    const low = ui.caption.hidden ? foot : ui.caption; scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - low.offsetTop } : { left: 0, right: 0, top: bar.offsetTop + bar.offsetHeight, bottom: 0 });
   }
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel, step }); }
 
@@ -172,12 +174,12 @@ export function createSky(root, host) {
     if (event) parts.push(make("p", "", eventText(event, place, now())));
     const where = at.alt < 0 ? "Below the horizon at this time" : `${whereText(at)}`;
     parts.push(make("p", "sky-where", `${where[0].toUpperCase()}${where.slice(1)}`));
-    if (near) parts.push(make("p", "sky-lore", lookWords(sky, target.name)));
+    if (near) parts.push(make("p", "sky-lore", lookWords(sky, target.name, near)));
     if (target.kind === "constellation" && !event) { if (target.en !== target.name && !lore) parts.push(make("p", "sky-en", target.en)); if (lore) parts.push(make("p", "sky-lore", lore.line), make("p", "sky-find", lore.find)); }
     const table = make("dl", "sky-facts"); for (const [name, value] of lines) table.append(make("dt", "", name), make("dd", "", value)); parts.push(table);
     if (target.kind === "sun") parts.push(make("p", "sky-warning", "Never look straight at the Sun. It can blind you."));
     const actions = make("div", "pulse-actions");
-    if (target.id.startsWith("body:") && at.alt > 0) { const look = button(near ? "Step back" : "Look closer", () => { endTour(); closer(!near); ui.detail.querySelector("[data-look]")?.focus({ preventScroll: true }); }); look.dataset.look = ""; actions.append(look); }
+    if (target.id.startsWith("body:") && at.alt > 0) { const step = (words, level) => { const node = button(words, () => { endTour(); closer(level); ui.detail.querySelector("[data-look]")?.focus({ preventScroll: true }); }); node.dataset.look = ""; actions.append(node); }; if (near < (target.name === "Jupiter" ? 2 : 1)) step("Look closer", near + 1); if (near) step("Step back", near - 1); }
     if (at.alt < 0 && rise) actions.append(button("Go to when it's up", () => { following = false; setDate(new Date(rise.getTime() + 60 * MINUTE)); scene?.focus(target); }));
     const what = event ? `look for the ${event.title}` : `look for ${target.kind === "moon" ? "the Moon" : target.name}`, due = event ? event.date : at.alt < 0 ? rise : date;
     const draft = due ? reminderDraft(what, due, now()) : "";
@@ -190,13 +192,13 @@ export function createSky(root, host) {
     ui.figures.setAttribute("aria-pressed", String(figures));
     ui.tour.textContent = touring ? "Stop" : "Talk me through it"; ui.now.disabled = following;
   }
-  const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; };
+  const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; panels(); };
 
   /** The look through a telescope, or back out of it. */
-  function closer(on) { near = on; scene?.focus(selected, { instant: !host.motion(), near }); renderDetail(); }
+  function closer(level) { near = level; scene?.focus(selected, { instant: !host.motion(), near }); renderDetail(); }
   function select(target, { byOwner = false, for: shown = null, near: close = false } = {}) {
     if (byOwner) endTour();
-    selected = target; event = shown; near = close && Boolean(target?.id.startsWith("body:")) && sky.at(target).alt > 0; panels(); root.removeAttribute("data-lost");
+    selected = target; event = shown; near = Number(close && Boolean(target?.id.startsWith("body:")) && sky.at(target).alt > 0); panels(); root.removeAttribute("data-lost");
     if (target && sky.at(target).alt < 0) scene?.lookAt(sky.at(target).az, 28); else scene?.focus(target, { instant: !host.motion(), near });
     for (const node of ui.list.querySelectorAll("button")) { const on = node.dataset.target === target?.id; node.setAttribute("aria-pressed", String(on)); if (on) node.scrollIntoView({ block: "nearest" }); }
     renderDetail();
@@ -224,7 +226,7 @@ export function createSky(root, host) {
       if (mine !== tour) return;
       if (!stop.look) continue;
       // Then in close, for what the eye alone cannot see.
-      closer(true); caption(stop.look); const again = speaking ? await host.speak(stop.look) : "silent";
+      closer(1); caption(stop.look); const again = speaking ? await host.speak(stop.look) : "silent";
       if (mine !== tour) return;
       if (again === "stopped") break;
       if (again === "silent") await host.wait(readingTime(stop.look));
@@ -243,9 +245,11 @@ export function createSky(root, host) {
   function open(request = { target: null }, { aloud = host.autoSpeak(), tell: talk = false } = {}) {
     if (!root.open) root.showModal();
     endTour(); playing = 0;
-    if (!place) usePlace(loadPlace(), { save: false }); else renderEvents();
+    // A place that was only asked about is not kept as the owner's own.
+    if (request.place) usePlace(request.place, { save: false }); else if (!place || visiting) usePlace(loadPlace(), { save: false }); else renderEvents();
+    visiting = Boolean(request.place);
     const answer = skyAnswer(request, place, now());
-    why = answer.best.why; following = why === "now"; selected = null; event = null; near = false; listing(false);
+    why = answer.best.why; following = why === "now"; selected = null; event = null; near = 0; listing(false);
     setDate(answer.best.date); openScene(); wake(); tick();
     if (answer.event) showEvent(answer.event);
     else if (answer.target) select(answer.target, { near: answer.near }); else aim();
@@ -266,7 +270,7 @@ export function createSky(root, host) {
   ui.placeform.addEventListener("submit", e => {
     e.preventDefault(); const next = findPlace(ui.city.value, zone());
     if (!next) { root.dataset.lost = ""; ui.status.textContent = "Type a large city near you, or coordinates like 41.9, -87.6."; return; }
-    endTour(); usePlace(next); ui.placeform.closest("details").open = false;
+    endTour(); usePlace(next); visiting = false; ui.placeform.closest("details").open = false;
     const best = bestTime(now(), place); why = best.why; following = why === "now"; setDate(best.date); select(null); aim();
   });
   function listing(soon) { ui.up.setAttribute("aria-pressed", String(!soon)); ui.soon.setAttribute("aria-pressed", String(soon)); ui.list.hidden = soon; ui.events.hidden = !soon; }
@@ -285,7 +289,7 @@ export function createSky(root, host) {
   ui.back.addEventListener("click", () => select(null, { byOwner: true }));
   addEventListener("resize", panels);
   ui.close.addEventListener("click", close);
-  root.addEventListener("cancel", e => { if (near) { e.preventDefault(); endTour(); closer(false); } else if (selected || touring) { e.preventDefault(); select(null, { byOwner: true }); } });
+  root.addEventListener("cancel", e => { if (near) { e.preventDefault(); endTour(); closer(near - 1); } else if (selected || touring) { e.preventDefault(); select(null, { byOwner: true }); } });
   root.addEventListener("keydown", e => {
     const by = { ArrowLeft: -12, ArrowRight: 12 }[e.key];
     if (by && !/^(?:INPUT|TEXTAREA)$/.test(e.target.tagName)) { scene?.turnBy(by); e.preventDefault(); }
