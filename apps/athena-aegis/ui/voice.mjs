@@ -21,10 +21,10 @@ function defaultStorage() {
 }
 
 // Settings keep their v1 shape (autoSpeak / rate / voiceURI) so a
-// stored choice from an older build still loads cleanly. Only
-// autoSpeak is consulted now: rate and voiceURI belonged to the
-// removed engine and can never select or pace a voice again —
-// Kokoro bf_isabella at its natural pace is the only reading voice.
+// stored choice from an older build still loads cleanly. voiceURI
+// belonged to the removed engine and can never select a voice again:
+// Kokoro bf_isabella is the only reading voice. PACE-1: rate is how
+// fast she speaks, 1 unless the owner asked for something else.
 export function defaultVoiceSettings() {
   return { autoSpeak: false, rate: 1, voiceURI: null };
 }

@@ -382,7 +382,7 @@
 .oly-set .ability-copy :is(small,.update-badge){grid-area:1/2/3;margin:0;color:var(--a-ink-2);font-size:var(--a-type-small)}
 /* What a row does: it opens something, it goes to the next choice, or it is a switch. */
 .oly-set .ability::after{content:"";flex:none;width:.5em;height:.5em;border:solid var(--a-ink-3);border-width:2px 2px 0 0;rotate:45deg;margin-inline:.1em .3em}
-.oly-set #drawer-graphics::after{width:.62em;height:1em;border:0;rotate:none;margin-inline:0 .2em;background:var(--a-ink-3);clip-path:polygon(50% 0,100% 38%,0 38%,0 62%,100% 62%,50% 100%,0 62%,0 38%)}
+.oly-set :is(#drawer-graphics,#voice-pace)::after{width:.62em;height:1em;border:0;rotate:none;margin-inline:0 .2em;background:var(--a-ink-3);clip-path:polygon(50% 0,100% 38%,0 38%,0 62%,100% 62%,50% 100%,0 62%,0 38%)}
 .oly-set .ability[aria-pressed]::after,.oly-pref input[type=checkbox]{appearance:none;box-sizing:border-box;flex:none;width:calc(var(--a-u)*2.7);height:calc(var(--a-u)*1.55);margin:0;border:1px solid var(--a-line-strong);border-radius:var(--a-pill);rotate:none;cursor:pointer;
  background:radial-gradient(circle at calc(var(--a-u)*.76) 50%,var(--a-ink-2) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-panel);transition:background var(--a-quick)}
 .oly-set .ability[aria-pressed=true]::after,.oly-pref input[type=checkbox]:checked{border-color:var(--a-gold);background:radial-gradient(circle at calc(100% - var(--a-u)*.76) 50%,var(--a-gold-ink) calc(var(--a-u)*.5),transparent calc(var(--a-u)*.55)) var(--a-gold)}

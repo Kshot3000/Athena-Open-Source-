@@ -10,7 +10,7 @@ const NEW = whole(`(?:(?:start|open|begin|make|create|have) )?(?:a |an )?(?:new|
 const SETTINGS = whole("(?:(?:open|show(?: me)?|go to|see|find|change) )?(?:the |your |my )?(?:settings|preferences|options)(?: (?:page|menu))?|where (?:are|do i find) (?:the |your |my )?settings");
 const HOME = whole("(?:go|take me|back|go back|return) (?:to )?(?:the )?(?:home(?: ?(?:screen|page))?|main (?:screen|page))|home ?screen|home");
 const OLD = whole(`(?:open|show(?: me)?|see|find|search|look (?:at|through)|go to)(?: (?:in|through))? (?:(?:my|the|our|all|all my|all the) )?(?:(?:old|past|earlier|previous|recent|saved|other) )*(?:${CHAT}|(?:chat )?history)`);
-const ABOUT = new RegExp(`^${LEAD}(?:open|show(?: me)?|find|search(?: for)?|look for|go (?:back )?to|bring up) (?:(?:my|the|our|that|a) )?(?:(?:old|past|earlier|previous|last) )*(?:chat|conversation) (?:about|on|where we (?:talked|spoke) about|with) (?:the |my |our |a )?(.{2,60}?)${TAIL}$`, "i");
+const ABOUT = new RegExp(`^${LEAD}(?:open|show(?: me)?|find|search(?: for)?|look for|go (?:back )?to|bring up) (?:(?:my|the|our|that|a) )?(?:(?:old|past|earlier|previous|last) )*(?:chat|conversation) (?:about|on|where we (?:talked|spoke) about|with) (?:the |my |our |a )?(.{2,60}?)${TAIL}$`, "i"), SEARCH = new RegExp(`^${LEAD}(?:search|look(?: (?:in|through))?|go through) (?:(?:all|my|the|our|old|past|saved) )*(?:chats|conversations|(?:chat )?history) (?:for|about) (?:the |my |our |a )?(.{2,60}?)${TAIL}$`, "i");
 // TIDY-CHATS-1: one chat, all of them, or everything she keeps.
 const DROP = "(?:delete|remove|erase|trash|throw away|get rid of)";
 const DELETE = whole(`${DROP} (?:this|the current|this whole|this entire) (?:chat|conversation|session)`);
@@ -57,7 +57,7 @@ export function parseAppRequest(content) {
   if (DELETE_DATA.test(text)) return { do: "privacy" };
   const name = RENAME.exec(text);
   if (name) return { do: "rename", title: name[1] };
-  const about = ABOUT.exec(text) ?? DELETE_SOME.exec(text);
+  const about = ABOUT.exec(text) ?? SEARCH.exec(text) ?? DELETE_SOME.exec(text);
   if (about) return { do: "chats", about: about[1] };
   if (OLD.test(text)) return { do: "chats", about: "" };
   if (AGAIN.test(text)) return { do: "again" };

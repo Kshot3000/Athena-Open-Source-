@@ -7,7 +7,6 @@ const LEAD = /^(?:(?:hey|ok|okay),? )?(?:athena,? )?(?:(?:can|could|would|will) 
 /** Other everyday ways to say it, by the menu button they open. */
 const ALSO = [
   ["nav-updates", /^(?:is there|are there|do you have)(?: any| an| a)?(?: new)? (?:updates?|versions?)(?: (?:of|for) (?:you|yourself|athena|this app))?$|^(?:check|look) for(?: any| an)? updates?$|^update (?:yourself|athena|this app)$/i],
-  ["nav-voice", /^(?:change|pick|choose|set) (?:your|her|the) (?:voice|speaking speed)$|^(?:talk|speak) (?:a (?:bit|little) )?(?:slower|faster|more slowly)$/i],
   ["nav-model", /^(?:change|switch|pick|choose) (?:your |the )?(?:brains?|(?:ai )?models?)$|^use (?:a|the|your) (?:big(?:ger)?|small(?:er)?|other|different) (?:brain|model)$/i],
   ["nav-links", /^connect (?:yourself )?(?:to|with) (?:notion|github|my (?:other )?(?:tools|apps))$/i],
   ["nav-addons", /^(?:add|get|install|make|share) (?:an?|the|my) add-?ons?$/i],

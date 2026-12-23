@@ -292,3 +292,13 @@ ordinary words came out exactly as a dictionary has them; 482 and 296 when
 stress and vowel length are not counted. So an unusual name can still be said
 wrongly, but it is said as a word. Both files are made by
 `scripts/build-pronunciation.py`.
+
+## How fast she speaks (PACE-1)
+
+Her voice is always the same one. Its speed is the owner's: "speak slower",
+"speak faster" and "speak at normal speed" move it one step at a time, and so
+does the Speaking speed row in Settings, which says one line at the new speed.
+The five steps are `PACES` in `ui/settings-asks.mjs` (0.75 to 1.3). The page
+sends the step with every passage, and `speed_for` in `speech_out.rs` keeps it
+between 0.7 and 1.4, where words stay clear. The translator keeps the natural
+speed.
