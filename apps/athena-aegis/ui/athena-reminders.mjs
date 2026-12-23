@@ -102,6 +102,7 @@ const morning = phrase => (new RegExp(`\\b${PART}\\b|\\btonight\\b`, "i").test(p
 const TIME_LEFT = /^(?:how (?:much(?: more)? time|long|many (?:more )?minutes)(?: is| are| do (?:i|we) have|'?s)? ?(?:left|to go|remaining)(?: (?:on|for) (?:it|that|this))?|how much longer(?: (?:is it|do i have))?|(?:what(?:'s| is) the )?time (?:left|remaining))$/i;
 export const asksTimeLeft = (text, open) => TIME_LEFT.test(flatten(text).replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |and |so )?(?:athena[,:]? )?/i, "")) && open.some(r => isKind(r, "timer"));
 
+const NIGHT = /\b(?:wake|alarm|timer|baby|feed\w*|bottle|pump|pills?|meds?|medicine|medication|dose|oven|turkey|smoker|brisket|roast|night|sleep|bed|shift|check on|laundry|dryer|washer)\b/i;
 /** Parse an owner command. Returns null for ordinary chat. */
 export function parseReminderCommand(text, now) {
   const flat = plainAsk(text);
@@ -131,7 +132,10 @@ export function parseReminderCommand(text, now) {
   if (joined) { phrase = joined; what = later[1]; }
   // "Call Sam next week at 5" names a day this can't read. Today would be wrong.
   if (OPEN_DAY.test(what) && addDayTo("tomorrow", phrase)) return { action: "set", text: what.trim(), due: null, reason: "which_day" };
-  const resolved = resolveTime(phrase, now);
+  let resolved = resolveTime(phrase, now);
+  // Late in the evening "at 3" is the next afternoon, unless the night is meant.
+  const clock = parseClock(/\d{1,2}(?::\d{2})?/.exec(phrase)?.[0] ?? ""), late = now.getHours() >= 20 || now.getHours() < 4;
+  if (late && clock && clock.hour >= 1 && clock.hour <= 4 && resolved.due && new Date(resolved.due).getHours() === clock.hour && /^(?:at )?\d{1,2}(?::\d{2})?$/i.test(phrase.trim()) && !NIGHT.test(what)) resolved = { ...resolved, due: new Date(+new Date(resolved.due) + 12 * 3600e3) };
   return { action: "set", text: what.trim(), due: resolved.due, reason: resolved.reason, phrase };
 }
 

@@ -106,33 +106,50 @@ export function moveWords(move, mine) {
   else if (move.captured) text = `${who} take ${its} ${PIECES[move.captured]} on ${move.to} with ${my} ${PIECES[move.piece]}${move.isEnPassant?.() ? ", in passing" : ""}`; else text = `${who} move ${my} ${PIECES[move.piece]} to ${move.to}`;
   return `${text}${move.promotion ? ` and it becomes a ${PIECES[move.promotion]}` : ""}.`;
 }
-/** How the game stands, or null while it goes on. `you` is w or b. */
+/** How the game stands, or null while it goes on. `you` is w, b or both. */
 export function ending(game, you) {
+  if (you === "both" && game.isCheckmate()) return { result: "won", text: `Checkmate. ${game.turn() === "w" ? "Black" : "White"} wins.` };
   if (game.isCheckmate()) return game.turn() === you ? { result: "lost", text: "Checkmate. I win this one. Shall we play again?" } : { result: "won", text: "Checkmate. You win. Well played." };
-  if (game.isStalemate()) return { result: "drawn", text: `Stalemate. ${game.turn() === you ? "You have" : "I have"} no legal move, so it is a draw.` }; if (game.isThreefoldRepetition()) return { result: "drawn", text: "The same position has come up three times, so it is a draw." };
-  if (game.isInsufficientMaterial()) return { result: "drawn", text: "Neither of us has enough left to checkmate, so it is a draw." }; if (game.isDrawByFiftyMoves()) return { result: "drawn", text: "Fifty moves without a capture or a pawn move, so it is a draw." }; return null;
+  if (game.isStalemate()) return { result: "drawn", text: `Stalemate. ${you === "both" ? game.turn() === "w" ? "White has" : "Black has" : game.turn() === you ? "You have" : "I have"} no legal move, so it is a draw.` }; if (game.isThreefoldRepetition()) return { result: "drawn", text: "The same position has come up three times, so it is a draw." };
+  if (game.isInsufficientMaterial()) return { result: "drawn", text: you === "both" ? "Neither side has enough left to checkmate, so it is a draw." : "Neither of us has enough left to checkmate, so it is a draw." }; if (game.isDrawByFiftyMoves()) return { result: "drawn", text: "Fifty moves without a capture or a pawn move, so it is a draw." }; return null;
 }
 /** What Athena says after her own move. */
 export function afterMine(game, move, you, { newOpening = null } = {}) {
   const end = ending(game, you), parts = [moveWords(move, true)]; if (end) return `${parts[0]} ${end.text}`; if (newOpening) parts.push(`This is the ${newOpening}.`);
   if (game.isCheck()) parts.push("Check."); else { const [threat] = loose(game, you); if (threat && threat.type !== "p") parts.push(`Your ${PIECES[threat.type]} on ${threat.square} is under attack.`); } return parts.join(" ");
 }
-/** Why a suggested move is worth a look, from what it plainly does. */
-export function hintWords(game, move) {
-  const next = newGame(); next.load(game.fen()); const made = next.move({ from: move.from, to: move.to, promotion: move.promotion ?? "q" }), me = made.color, saved = loose(game, me).find(p => p.square === made.from && p.type !== "p");
-  const why = next.isCheckmate() ? "It is checkmate." : made.captured ? `It takes my ${PIECES[made.captured]}.` : next.isCheck() ? "It gives check." : made.san.startsWith("O-O") ? "It tucks your king away." : saved ? `Your ${PIECES[saved.type]} is under attack where it is.` : "nb".includes(made.piece) && /[18]$/.test(made.from) ? "It brings a new piece into play." : made.piece === "p" && /[de][45]$/.test(made.to) ? "It takes space in the centre." : "";
-  return `${made.san.startsWith("O-O") ? `Try castling on the ${made.san.startsWith("O-O-O") ? "queen's" : "king's"} side` : `Try your ${PIECES[made.piece]} from ${made.from} to ${made.to}`}. ${why}`.trim();
+/** What a move plainly does, or "" when that needs more words than this.
+ * `mine` when it is Athena's move, `was` when it is about a move not played. */
+export function reasonFor(game, move, { mine = false, was = false } = {}) {
+  const next = newGame(); next.load(game.fen()); const made = next.move({ from: move.from, to: move.to, promotion: move.promotion ?? "q" }), me = made.color, saved = loose(game, me).find(p => p.square === made.from && p.type !== "p"), my = mine ? "my" : "your", its = mine ? "your" : "my", say = (now, then) => was ? then : now;
+  if (next.isCheckmate()) return say("It is checkmate.", "It was checkmate."); if (made.captured) return `${say("It takes", "It took")} ${its} ${PIECES[made.captured]}.`; if (next.isCheck()) return say("It gives check.", "It gave check."); if (made.san.startsWith("O-O")) return `${say("It tucks", "It tucked")} ${my} king away.`;
+  if (saved) return `${mine ? "My" : "Your"} ${PIECES[saved.type]} ${say("is", "was")} under attack where it ${say("is", "was")}.`; if ("nb".includes(made.piece) && /[18]$/.test(made.from)) return say("It brings a new piece into play.", "It brought a new piece into play."); return made.piece === "p" && /[de][45]$/.test(made.to) ? say("It takes space in the centre.", "It took space in the centre.") : "";
 }
-export function whoIsAhead(game, you) { const points = balance(game) * (you === "w" ? 1 : -1); return points === 0 ? "Even on pieces" : `${points > 0 ? "You are" : "Athena is"} ahead by ${Math.abs(points)} ${Math.abs(points) === 1 ? "point" : "points"}`; }
+export function hintWords(game, move) {
+  const next = newGame(); next.load(game.fen()); const made = next.move({ from: move.from, to: move.to, promotion: move.promotion ?? "q" });
+  return `${made.san.startsWith("O-O") ? `Try castling on the ${made.san.startsWith("O-O-O") ? "queen's" : "king's"} side` : `Try your ${PIECES[made.piece]} from ${made.from} to ${made.to}`}. ${reasonFor(game, move)}`.trim();
+}
+/** With two people at the board: "White takes the pawn on d5 with the bishop." */
+export function sideWords(move) { const who = move.color === "w" ? "White" : "Black"; if (move.san.startsWith("O-O")) return `${who} castles.`; return `${who} ${move.captured ? `takes the ${PIECES[move.captured]} on ${move.to} with the ${PIECES[move.piece]}` : `moves the ${PIECES[move.piece]} to ${move.to}`}.`; }
+/** What stands in danger for the side to move, and what it could win. */
+export function dangerWords(game, you) {
+  const both = you === "both", side = both ? game.turn() : you, own = loose(game, side).slice(0, 2), theirs = loose(game, other(side)).slice(0, 2);
+  return [...own.length ? own.map(p => `${both ? "The" : "Your"} ${PIECES[p.type]} on ${p.square} is in danger.`) : ["Nothing of yours is in danger."], ...theirs.map(p => `You could take ${both ? "the" : "my"} ${PIECES[p.type]} on ${p.square}.`)].join(" ");
+}
+export function whoIsAhead(game, you) { const points = balance(game) * (you === "b" ? -1 : 1); if (you === "both" && points) return `${points > 0 ? "White" : "Black"} is ahead by ${Math.abs(points)} ${Math.abs(points) === 1 ? "point" : "points"}`; return points === 0 ? "Even on pieces" : `${points > 0 ? "You are" : "Athena is"} ahead by ${Math.abs(points)} ${Math.abs(points) === 1 ? "point" : "points"}`; }
 
+// The names of the pieces in the languages her menus speak.
+const CALLED = Object.entries({ n: "knight|horse|springer|pferd|caballo|cavalier|cavallo|cavalo", b: "bishop|läufer|laeufer|alfil|fou|alfiere|bispo", r: "rook|castle|turm|torre|tour", q: "queen|dame|dama|reina|regina|rainha", k: "king|könig|koenig|rey|roi|re|rei", p: "pawn|bauer|peón|peon|pion|pedone|peão|peao" }).map(([id, names]) => [id, new RegExp(`(?<!\\p{L})(?:${names})(?!\\p{L})`, "u")]);
 /** "e4", "Nf3", "knight to f3", "bishop takes f7", "castle": the legal
  * move meant, { problem } when it is unclear, null when it is no move. */
 export function readMove(game, words) {
   const text = String(words ?? "").trim().replace(/[?!.\s]+$/, ""); if (!text || text.length > 60) return null; const all = game.moves({ verbose: true }), plain = s => s.replace(/[+#=x-]/g, "").replace(/0/g, "O"), exact = all.filter(m => plain(m.san) === plain(text)); if (exact.length === 1) return { move: exact[0] };
-  const t = text.toLowerCase().replace(/^(?:i(?:'ll| will)? )?(?:play|move|try) /, ""); let fits;
+  const t = text.toLowerCase().replace(/^(?:i(?:'ll| will)? )?(?:play|move|try) /, "").replace(/^(?:rochade|enroque|roque|arrocco)\b/, "castle"); let fits;
   if (/^(?:castles?|o-?o(?:-?o)?|0-0(?:-0)?)\b/.test(t)) { const long = /queen|long|o-?o-?o|0-0-0/.test(t), short = /king|short/.test(t); fits = all.filter(m => m.san.startsWith("O-O") && (!long || m.san.startsWith("O-O-O")) && (!short || !m.san.startsWith("O-O-O"))); if (!fits.length) return { problem: "You can't castle there now." }; }
-  else { const squares = t.replace(/\s/g, " ").match(/[a-h][1-8]/g); if (!squares) return null; const name = Object.entries(PIECES).find(([, n]) => t.includes(n))?.[0], to = squares.at(-1), from = squares.length > 1 ? squares[0] : null, become = /(?:=|becomes? (?:a )?|promotes? to (?:a )?|to a )\s*(q|r|b|n|queen|rook|bishop|knight)\b/.exec(t)?.[1]; const as = become ? become === "knight" ? "n" : become[0] : null;
-    if (!/^(?:my |the |a )?(?:(?:king|queen|rook|bishop|knight|pawn)\b.*|[a-h][1-8][\s-]*(?:to|x|takes)?\s*(?:[a-h][1-8])?(?:\s*=?\s*[qrbn])?)$/.test(t)) return null;
+  else { const squares = t.replace(/\s/g, " ").match(/[a-h][1-8]/g); if (!squares) return null; const name = CALLED.map(([id, n]) => ({ id, at: t.search(n) })).filter(n => n.at >= 0).sort((a, b) => a.at - b.at)[0]?.id, to = squares.at(-1), from = squares.length > 1 ? squares[0] : null, become = /(?:=|becomes? (?:a )?|promotes? to (?:a )?|to a )\s*(q|r|b|n|queen|rook|bishop|knight)\b/.exec(t)?.[1]; const as = become ? become === "knight" ? "n" : become[0] : null;
+    const lead = t.replace(/^(?:my|the|a|meinen?|den|die|der|mi|el|la|mon|ma|le|il|lo|mio|mia|o|meu|minha) /, ""), hers = /^(?:take|capture|grab)s? /.test(t); // "take the knight on f6" names hers, "knight takes f6" his.
+    if (hers) { fits = all.filter(m => m.to === to && m.captured && (!name || m.captured === name)); if (!fits.length) return { problem: `Nothing of yours can take on ${to} now.` }; const [one] = fits; return fits.every(m => m.from === one.from) ? { move: fits.find(m => !m.promotion || m.promotion === "q") } : { problem: `More than one piece can do that. Say where from, such as "${one.from} to ${one.to}".` }; }
+    if (!(name && CALLED.find(([id]) => id === name)[1].exec(lead)?.index === 0) && !/^(?:[a-h][1-8][\s-]*(?:to|x|takes)?\s*(?:[a-h][1-8])?(?:\s*=?\s*[qrbn])?)$/.test(t)) return null;
     const piece = as && name === as ? "p" : name; fits = all.filter(m => m.to === to && (!from || m.from === from) && (!piece || m.piece === piece) && (!as || m.promotion === as)); if (!piece && !from) { const pawns = fits.filter(m => m.piece === "p"); if (pawns.length) fits = pawns; else fits = []; } if (!fits.length) return { problem: `${piece ? `No ${PIECES[piece]} of yours` : "Nothing of yours"} can go to ${to} now.` }; if (fits.length > 1 && fits.every(m => m.promotion && m.from === fits[0].from)) return { move: fits.find(m => m.promotion === "q") }; }
   return fits.length === 1 ? { move: fits[0] } : { problem: `More than one piece can do that. Say where from, such as "${fits[0].from} to ${fits[0].to}".` };
 }
@@ -140,8 +157,13 @@ export function readMove(game, words) {
 /** { side, strength, fresh } for "let's play chess", else null. */
 export function parseChessRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120) return null; const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/[?!.\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?/, "").replace(/^(?:(?:can|could|would|will) you |(?:do you )?(?:want|wanna) (?:to )?|please )*/, "").replace(/ please$/, "");
+  if (/^(?:(?:play|set up|start) )?(?:a (?:game of )?)?(?:two[- ]players?|2[- ]players?) chess(?: game)?$|^(?:let'?s |can we |we want to )?(?:play|have) (?:a game of )?chess (?:for two|(?:with|against) (?:a|my|another) (?:friend|guest|person|son|daughter|kid|child|brother|sister|wife|husband|partner|mom|mum|mother|dad|father|grandson|granddaughter|grandpa|grandma)|(?:with )?two (?:players|people))$/.test(text.replace(/^let'?s /, ""))) return { side: "both", strength: null, fresh: false };
   const match = /^(?:\/chess|chess|(?:let'?s |let us |can we |could we |shall we |i want to |i'd like to )?(?:play|start|have|begin) (?:me at |me in |me a )?(?:some |a |another |a new |a quick )?(?:game of |round of |match of )?(?:3d )?chess(?: game| match)?|(?:a |another )?(?:new )?(?:game of chess|chess game)|(?:open|show(?: me)?|bring up|pull up|set up) (?:the |a |our |your )?chess ?(?:board|game|set)?)((?: (?:with|against) (?:me|you|athena)| (?:as|with|i'?ll be|i'm|i am) (?:the )?(?:white|black)(?: pieces)?| (?:on|at) (?:gentle|easy|steady|strong|hard|full strength)| in 3d|,)*)$/.exec(text); if (!match) return null; const rest = match[1] ?? "";
   return { side: /black/.test(rest) ? "b" : /white/.test(rest) ? "w" : null, strength: /gentle/.test(rest) ? "gentle" : /easy/.test(rest) ? "easy" : /steady/.test(rest) ? "steady" : /hard|strong/.test(rest) ? "strong" : /full/.test(rest) ? "full" : null, fresh: /\bnew\b|\banother\b|\bstart\b|\bbegin\b/.test(text) };
 }
-/** A saved game, checked move by move; null if any of it is off. */
-export function readSaved(text) { try { const { moves, you, strength: id } = JSON.parse(text); if (!Array.isArray(moves) || moves.length > 1000 || !["w", "b"].includes(you)) return null; return { game: newGame(moves), you, strength: strength(id).id }; } catch { return null; } }
+/** A saved game, checked move by move; null if any of it is off. `past` is the
+ *  game before it, for a look back. */
+export function readSaved(text) {
+  const sides = ["w", "b", "both"], played = kept => { if (!Array.isArray(kept?.moves) || kept.moves.length > 1000 || !sides.includes(kept.you)) throw new Error("not a game"); return { game: newGame(kept.moves), you: kept.you }; };
+  try { const kept = JSON.parse(text), { game, you } = played(kept); let past = null; try { if (kept.past) past = played(kept.past); } catch { /* The game itself is fine. */ } return { game, you, strength: strength(kept.strength).id, past }; } catch { return null; }
+}

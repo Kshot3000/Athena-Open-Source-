@@ -635,6 +635,8 @@ export const siteCall = (command, args = {}) => ["open", "look", "act", "show", 
 export const pcState = () => nativeCall("pc_state");
 /** {percent, muted} of the sound Windows plays through, after the change asked for. */
 export const pcVolume = ({ to = null, by = null, mute = null } = {}) => nativeCall("pc_volume", { to, by, mute });
+/** PC-HOWTO-1: open one page of Windows Settings, by the name in ui/pc-howto.mjs. */
+export const openSettingsPage = page => nativeCall("pc_settings", { page });
 export const openWebPage = address => nativeCall("page_open", { address });
 /** ACCESS-1: the webview's own zoom, in percent. */
 export const setTextSize = percent => nativeCall("set_text_size", { percent });

@@ -7,6 +7,7 @@
  * own words. A piece it cannot read is reported as failed, never filled in.
  */
 import { sheetShape } from "./sheet-shapes.mjs";
+import { WHOLE, blockText, keptBlock } from "./studio-text.mjs";
 import { PICTURE_LIMITS, SHAPES, parsePictureRequest } from "./picture-source.mjs";
 
 export const KINDS = Object.freeze({
@@ -16,7 +17,7 @@ export const KINDS = Object.freeze({
   picture: Object.freeze({ name: "Picture", one: "picture", many: "pictures", file: "a picture", ext: "png", count: 1, max: PICTURE_LIMITS.versions }),
 });
 export const LAYOUTS = Object.freeze(["points", "steps", "compare", "table", "idea"]);
-export const LIMITS = Object.freeze({ brief: 900, heading: 90, line: 260, paragraph: 1600, notes: 700, points: 6, columns: 8, rows: 60, cell: 120, works: 40 });
+export const LIMITS = Object.freeze({ brief: 900, heading: 90, line: 260, paragraph: 8000, notes: 700, points: 6, columns: 12, rows: 200, cell: 120, works: 40 });
 
 const squeeze = text => String(text ?? "").replace(/\s+/g, " ").trim();
 /** Drop Markdown marks the model adds. The words stay. */
@@ -302,7 +303,7 @@ export function sheetCells({ rows, formulas = [] }) {
 // ── Words out ─────────────────────────────────────────────────
 const tableText = rows => rows.map((row, i) => `| ${row.map(cell => String(cell).replace(/\|/g, "\\|")).join(" | ")} |${i ? "" : `\n|${row.map(() => "---").join("|")}|`}`).join("\n");
 export function pieceText(piece) {
-  if (piece.blocks) return piece.blocks.map((b, i) => (b.type === "table" ? tableText(b.rows) : b.type === "h" ? `### ${b.text}` : b.type === "p" ? b.text : `${b.type === "ol" ? "1." : "-"} ${b.text}`) + (["ul", "ol"].includes(b.type) && piece.blocks[i + 1]?.type === b.type ? "" : "\n")).join("\n").trim();
+  if (piece.blocks) return piece.blocks.map((b, i) => (b.type === "table" ? tableText(b.rows) : blockText(b)) + (["ul", "ol"].includes(b.type) && ["ul", "ol"].includes(piece.blocks[i + 1]?.type) && (piece.blocks[i + 1].type === b.type || (piece.blocks[i + 1].level ?? 0) !== (b.level ?? 0)) ? "" : "\n")).join("\n").trim();
   if (piece.id) return piece.words;
   if (piece.sheet) return tableText(piece.sheet.rows);
   const side = s => `${s.name}\n${s.points.map(p => `- ${p}`).join("\n")}`;
@@ -317,7 +318,7 @@ export const fileName = (work, ext = KINDS[work.kind].ext) => `${(work.title || 
 // ── Kept on this device ───────────────────────────────────────
 const KEY = "athena.studio.works.v1";
 const text = (value, limit) => typeof value === "string" ? value.slice(0, limit) : "";
-const grid = rows => Array.isArray(rows) && rows.length > 1 && rows.every(Array.isArray) ? rows.slice(0, LIMITS.rows + 1).map(row => row.slice(0, LIMITS.columns).map(cell => text(cell, LIMITS.cell))) : null;
+const grid = rows => Array.isArray(rows) && rows.length > 1 && rows.every(Array.isArray) ? rows.slice(0, LIMITS.rows + 1).map(row => row.slice(0, LIMITS.columns).map(cell => text(cell, 2000))) : null;
 const list = points => Array.isArray(points) ? points.slice(0, 8).map(p => text(p, LIMITS.line)) : [];
 const pictureId = value => typeof value === "string" && /^[0-9a-f-]{36}$/.test(value) ? value : "";
 function keptPiece(kind, p) {
@@ -325,7 +326,7 @@ function keptPiece(kind, p) {
   if (kind === "picture") return p.state === "done" && pictureId(p.id) ? { heading: text(p.heading, LIMITS.heading), covers: "", state: "done", id: p.id, words: text(p.words, PICTURE_LIMITS.words), change: text(p.change, 300), seed: Number(p.seed) >>> 0, shape: Object.hasOwn(SHAPES, p.shape) ? p.shape : "wide", large: p.large === true, seconds: Number(p.seconds) || 0 } : null;
   const base = { heading: text(p.heading, LIMITS.heading), covers: text(p.covers, 200), state: p.state === "done" ? "done" : "waiting", ...(kind === "slides" ? { layout: LAYOUTS.includes(p.layout) ? p.layout : "points", notes: text(p.notes, LIMITS.notes), ...(pictureId(p.picture) ? { picture: p.picture } : {}) } : {}) };
   if (base.state !== "done") return base;
-  if (kind === "document") return Array.isArray(p.blocks) ? { ...base, blocks: p.blocks.slice(0, 40).map(b => b?.type === "table" ? { type: "table", rows: grid(b.rows) } : { type: ["p", "h", "ul", "ol"].includes(b?.type) ? b.type : "p", text: text(b?.text, LIMITS.paragraph) }).filter(b => b.text || b.rows) } : null;
+  if (kind === "document") return Array.isArray(p.blocks) ? { ...base, blocks: p.blocks.slice(0, WHOLE.blocks).map(b => b?.type === "table" ? { type: "table", rows: grid(b.rows), ...(Array.isArray(b.aligns) ? { aligns: b.aligns.slice(0, LIMITS.columns).map(side => ["left", "center", "right"].includes(side) ? side : "") } : {}) } : keptBlock(b)).filter(b => b.text || b.rows) } : null;
   if (kind === "sheet") { const rows = grid(p.sheet?.rows); return rows && { ...base, sheet: { rows, formulas: (Array.isArray(p.sheet.formulas) ? p.sheet.formulas : []).filter(f => [f?.column, f?.left, f?.right].every(n => Number.isInteger(n) && n >= 0 && n < rows[0].length) && ["+", "-", "*", "/"].includes(f.op)).map(({ column, left, op, right }) => ({ column, left, op, right })) } }; }
   if (base.layout === "table") { const rows = grid(p.rows); return rows && { ...base, rows }; }
   if (base.layout === "idea") return { ...base, line: text(p.line, LIMITS.line) };
@@ -337,7 +338,7 @@ export function loadWorks(storage) {
   try { kept = JSON.parse(storage?.getItem(KEY) ?? "[]"); } catch { return []; }
   return (Array.isArray(kept) ? kept : []).slice(0, LIMITS.works).flatMap(w => {
     if (!w || !Object.hasOwn(KINDS, w.kind) || !Array.isArray(w.pieces)) return [];
-    const pieces = w.pieces.slice(0, 24).map(p => keptPiece(w.kind, p)).filter(Boolean);
+    const pieces = w.pieces.slice(0, 80).map(p => keptPiece(w.kind, p)).filter(Boolean);
     return pieces.length ? [{ id: text(w.id, 40) || String(w.at), kind: w.kind, brief: text(w.brief, LIMITS.brief), title: text(w.title, LIMITS.heading), subtitle: text(w.subtitle, 140), theme: text(w.theme, 20), source: text(w.source, 120), at: Number(w.at) || 0, pieces }] : [];
   });
 }

@@ -62,7 +62,7 @@ export const WORDS = Object.freeze({
   "nav-draw": "sketch diagram drawing paint plan flowchart board", "nav-workshop": "code website program build tool game make software", "nav-graphs": "math maths plot function equation calculator algebra",
   "nav-play": "music keyboard synth song learn", "nav-lessons": "teach study school course quiz homework tutor teacher", "nav-wiki": "encyclopedia facts search article offline",
   "nav-translate": "language spanish french speak interpreter foreign travel", "nav-body": "anatomy heart brain bones organ muscle skeleton health", "nav-molecules": "chemistry atom protein science drug",
-  "nav-physics": "gravity simulation science experiment blocks", "nav-chess": "board opponent strategy", "nav-music": "song player visualizer sound mp3 audio listen piano compose relax sleep focus",
+  "nav-physics": "gravity simulation science experiment blocks", "nav-chess": "board opponent strategy puzzle checkmate tactics review two players", "nav-music": "song player visualizer sound mp3 audio listen piano compose relax sleep focus",
   "nav-water": "relax meditation calm breathing stress sleep", "nav-room": "ar augmented reality camera hologram", "nav-hands": "gesture camera wave touchless",
   "nav-calendar": "appointment schedule event meeting date", "nav-reminders": "alarm timer remind alert routine repeat daily notify", "nav-lists": "shopping list groceries grocery to-do todo tasks chores checklist packing buy", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
   "nav-jobs": "research agent background task report team helpers automate", "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",

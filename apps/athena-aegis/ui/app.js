@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, pcState, pcVolume, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -48,7 +48,7 @@ import { splitAsks } from "./two-asks.mjs";
 import { parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
 import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
-import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
+import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
@@ -84,6 +84,7 @@ import { careAnswer, careNeeded, withCareHint } from "./care.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
+import { followMoney, moneyLast } from "./money-abroad.mjs";
 import { createNow } from "./now-view.mjs";
 import { sceneOf } from "./answer-scene.mjs";
 import { createTones } from "./tones.mjs";
@@ -95,7 +96,7 @@ import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-source.mjs";
 import { createGraphs } from "./graph-view.mjs";
-import { parseChessRequest } from "./chess-source.mjs";
+import { parseChessAsk } from "./chess-review.mjs";
 import { createChess } from "./chess-view.mjs";
 import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
@@ -142,11 +143,15 @@ import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from 
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp } from "./everyday-help.mjs";
-import { beforeDue } from "./before-due.mjs";
+import { beforeDue, beforeEvent } from "./before-due.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
+import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
+import { copyAnswer, createWays, letterFrom, sign, waysFor } from "./answer-keep.mjs";
+import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
@@ -1053,23 +1058,49 @@ function listenButton(m){
   const speaking=state.speaking===m;
   const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
   // The sign is drawn beside the word, so the word itself can be translated.
-  listen.textContent=listenLabel.label;listen.dataset.glyph=listenLabel.glyph;
+  listen.append(sign(document,listenLabel.sign),listenLabel.label);
   listen.setAttribute("aria-label",listenLabel.ariaLabel);
   if(listenLabel.interrupted)listen.dataset.speechInterrupted="true";
   listen.addEventListener("click",()=>toggleSpeak(m));
   return listen;
 }
-// Listen and Copy for every answer; Regenerate for the newest one, which
-// asks Qwen again with the same message (the old answer is replaced).
+// Copy says so on its own button, and takes its sign back after it.
+async function copyFrom(m,button){
+  try{
+    await copyAnswer(m.content);
+    if(!button){infoBriefly("Copied to the clipboard.");return;}
+    button.replaceChildren(sign(document,"done"),"Copied");setTimeout(()=>button.replaceChildren(sign(document,"copy"),"Copy"),1400);
+  }catch{info("This device did not allow copying to the clipboard.");}
+}
+// ANSWER-KEEP-1: the answer as a document, a sheet, a page or a letter.
+const answerWays=createWays($("answer-ways"));
+function useAnswer(way,thread,m){
+  const at=thread.messages.indexOf(m);if(at<0)return;
+  const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=titleFrom(ask)||conversationTitle(ask).replace(/…$/,"");
+  if(way==="print"){printAnswer(thread,at,title);return;}
+  if(way==="mail"){void mail.letter(letterFrom(m.content,title));return;}
+  const made=way==="sheet"?sheetFrom(m.content,title):documentFrom(m.content,title);
+  if(!made||!studio.take(made,ask))infoBriefly("She is making something in the Studio. Let her finish, or press Stop there.");
+}
+// Listen, Copy and Save or send for every answer; Try again for the newest one,
+// which asks Qwen again with the same message (the old answer is replaced).
 function messageActions(thread,m){
   const bar=document.createElement("div");bar.className="message-actions";
   if(state.speaking===m)bar.dataset.speaking="true";
   bar.append(listenButton(m));
   const copy=document.createElement("button");
-  copy.type="button";copy.className="message-action";copy.textContent="Copy";
+  copy.type="button";copy.className="message-action";copy.append(sign(document,"copy"),"Copy");
   copy.setAttribute("aria-label","Copy this answer");
-  copy.addEventListener("click",()=>copyText(m.content,copy));
+  copy.addEventListener("click",()=>copyFrom(m,copy));
   bar.append(copy);
+  const ways=m.cut?[]:waysFor(m.content,{pc:platform!=="android",child:childHere,app:!!m.source});
+  if(ways.length){
+    const keep=document.createElement("button");
+    keep.type="button";keep.className="message-action message-keep";keep.append(sign(document,"save"),"Save or send");
+    keep.setAttribute("aria-haspopup","menu");keep.setAttribute("aria-expanded","false");
+    keep.addEventListener("click",()=>answerWays.show(keep,ways,way=>useAnswer(way,thread,m)));
+    bar.append(keep);
+  }
   const rang=m.source==="reminder"?reminderAbout.get(m):null;
   if(rang?.mine?.text&&rang.told.includes(rang.mine)&&Date.now()-m.ts<TOLD_FOR_MS){
     const snooze=document.createElement("button");
@@ -1077,6 +1108,13 @@ function messageActions(thread,m){
     // Only this one, when several came due together.
     snooze.addEventListener("click",()=>handleMoveRequest({action:"snooze",it:true,when:{by:SNOOZE_MS}},"Snooze for 10 minutes",thread,{keepDraft:el.prompt.value},{kind:"told",told:[rang.mine],together:rang.told}));
     bar.prepend(snooze);
+  }
+  const page=thread.messages.at(-1)===m&&!childHere&&settingsFor.get(m);
+  if(page){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent="Open it in Windows Settings";
+    go.addEventListener("click",async()=>{const wrong=await openSettings(page);if(wrong)answerLocally(thread,"Open it",wrong,"pc",{keepDraft:el.prompt.value});});
+    bar.prepend(go);
   }
   // A recipe is one press away from the shopping list.
   if(!m.source&&!m.cut&&thread.messages.at(-1)===m&&recipeNeeds(m.content).length>2){
@@ -1089,7 +1127,7 @@ function messageActions(thread,m){
   // asking again would repeat the command, not produce a new answer.
   if(!m.source&&thread.messages.at(-1)===m&&thread.messages.at(-2)?.role==="user"){
     const again=document.createElement("button");
-    again.type="button";again.className="message-action";again.textContent="Regenerate";
+    again.type="button";again.className="message-action";again.append(sign(document,"again"),"Try again");
     again.setAttribute("aria-label","Ask again for a new answer to the same message");
     again.disabled=state.busy||state.model.state!=="ready";
     again.addEventListener("click",()=>regenerate(thread));
@@ -1098,7 +1136,7 @@ function messageActions(thread,m){
   // QUICK-REPLY-1: say which model gave a quick reply.
   if(m.quick){
     const tag=document.createElement("span");tag.className="reply-stats reply-quick";
-    tag.textContent="Quick reply · "+m.quick;tag.title="Answered at once, without thinking first. Regenerate asks her full brain.";
+    tag.textContent="Quick reply · "+m.quick;tag.title="Answered at once, without thinking first. Try again asks her full brain.";
     bar.append(tag);
   }
   // PERF-STATS-1: speed and context use, from the runtime's timings.
@@ -1175,7 +1213,7 @@ function userMessageActions(thread,m){
     button.textContent=EDIT_LABELS.cancel;button.setAttribute("aria-label",EDIT_LABELS.cancelAria);
     button.addEventListener("click",()=>cancelEdit(true));
   }else{
-    button.textContent=EDIT_LABELS.edit;button.setAttribute("aria-label",EDIT_LABELS.editAria);
+    button.append(sign(document,"edit"),EDIT_LABELS.edit);button.setAttribute("aria-label",EDIT_LABELS.editAria);
     button.disabled=state.busy;
     button.addEventListener("click",()=>startEdit(thread));
   }
@@ -1251,7 +1289,7 @@ function regenerate(thread){
   if(state.busy||state.model.state!=="ready"||current()!==thread)return;
   const last=thread.messages.at(-1),ask=thread.messages.at(-2);
   if(last?.role==="user"||ask?.role!=="user")return;
-  // The button already hides Regenerate for app-answered replies;
+  // The button already hides Try again for app-answered replies;
   // the function refuses them too, so no caller can redo a store
   // record (memory/reminder) as if it were a model answer. Every
   // refusal runs before an open edit is ended, so a refused
@@ -1265,6 +1303,8 @@ function regenerate(thread){
   void sendMessage({restoreOnFailure:removed,keepDraft});
 }
 const modelLoading=()=>state.model.state==="starting"||state.startingModel;
+// WAKE-SELF-1: her own brain can be woken from here. A server the owner runs cannot.
+const canWake=()=>nativeAvailable()&&state.model.runtime_source!=="local_server";
 // A queued Ask belongs to one exact draft in one conversation. Inputs,
 // shortcuts and tool insertions can all change the composer during load.
 function queuedDraftMatches(){
@@ -1444,7 +1484,7 @@ function renderComposer(){
   // queue, and an edit always reaches submitPrompt, which explains a
   // refusal instead of leaving a silently dead button.
   const draft=asTyped(el.prompt.value.trim());
-  const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
+  const canAsk=state.editing||state.model.state==="ready"||modelLoading()||canWake()||
     (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
       (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
@@ -2182,7 +2222,7 @@ async function loadRegistry(){
 }
 // ATHENA-ALIVE-1: her greeting, the Memory panel, and persistence.
 function renderGreeting(){
-  const kept=state.threads.find(t=>t.messages.length&&t!==current());
+  const kept=state.threads.find(t=>t.messages.length&&t!==current()&&!isPrivate(t));
   const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
   const plan=greetingPlan({now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
     memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
@@ -2467,6 +2507,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
 // What was asked last, also after "another one" or "roll again".
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
+// MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
+const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>m.content));
 function handleQuickRequest({answer,source="exact"},content,t,options={}){
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})};
   state.aegisBlock=0;
@@ -3193,7 +3235,9 @@ function pcContext(){
   return {folders:state.pcFolders.map(f=>f.name),found:last?.found??[],tidied:last?.source==="pc"&&last.tidied===true};
 }
 function handleCare(kind,content,t,options={}){
-  const message={role:"assistant",content:careAnswer(kind,{child:childHere}).map(inLanguage).join(" "),mode:"athena",ts:new Date(),source:"care",care:kind};
+  // What to do with your hands until help comes stands below it.
+  const steps=kind==="urgent"?firstAidSteps(content):"";
+  const message={role:"assistant",content:careAnswer(kind,{child:childHere}).map(inLanguage).join(" ")+(steps&&"\n\n"+steps),mode:"athena",ts:new Date(),source:"care",care:kind};
   state.aegisBlock=0;stopSpeech();
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -3237,8 +3281,14 @@ function handleAppRequest(request,content,t,options={}){
   if(request.do==="window"){answerLocally(t,content,"The buttons at the top right of my window do that. I can't press them myself.","access",options);return true;}
   if(!last)return false;
   done();
-  if(request.do==="copy")void copyText(last.content);else{stopSpeech();startSpeechStream(last);}
+  if(request.do==="copy")void copyFrom(last);else{stopSpeech();startSpeechStream(last);}
   return true;
+}
+/** The answer at `at` as a printed page: as it stands on the screen, with its formulas, but without "Here is your letter:". */
+function printAnswer(t,at,title){
+  const m=t.messages[at],own=onlyTheText(m.content),drawn=own.trim()===m.content.trim()&&standing.get(m)?.node.querySelector(".message-content"),node=drawn?drawn.cloneNode(true):document.createElement("div");
+  if(!drawn)node.append(renderMarkdown(document,own));
+  requestAnimationFrame(()=>printSheet(title,node));
 }
 // THIS-PC-1: what the owner asks of the computer itself. False when it is
 // about something else here, so the words go on to her.
@@ -3259,14 +3309,11 @@ async function handleThisPc(request,content,t,options={}){
     if(request.list&&!list||!request.list&&at<0)return request.list?false:say("There is nothing here to print yet. Ask me for something first, then say “print that”.");
     if(platform==="android")return say("Printing works on the PC. Here you can copy the text and print it from another app.");
     if(list&&!things.length)return say("That list is empty, so there is nothing to print.");
-    const title=list?lists.nameOf(list):titleFrom(t.messages.slice(0,at).findLast(m=>m.role==="user")?.content);
-    // As it stands on the screen, with its formulas, but without "Here is your letter:".
-    const words=!list&&t.messages[at].content,own=!list&&onlyTheText(words),drawn=!list&&own.trim()===words.trim()&&standing.get(t.messages[at])?.node.querySelector(".message-content"),node=list?listNode(things):drawn?drawn.cloneNode(true):document.createElement("div");
-    if(!list&&!drawn)node.append(renderMarkdown(document,own));
     say("Windows' print window is open. Choose the printer there and press Print.");
     quickAsk.front();
     // The page is drawn before the print window takes its picture of it.
-    requestAnimationFrame(()=>printSheet(title,node));
+    if(list)requestAnimationFrame(()=>printSheet(lists.nameOf(list),listNode(things)));
+    else printAnswer(t,at,titleFrom(t.messages.slice(0,at).findLast(m=>m.role==="user")?.content));
     return true;
   }
   if(!onPc())return false;
@@ -3274,6 +3321,18 @@ async function handleThisPc(request,content,t,options={}){
     if(request.do==="volume")return say(volumeReply(await pcVolume(request)));
     return say(stateReply(request.about,await pcState()));
   }catch(error){return say(String(error?.message??error));}
+}
+// PC-HOWTO-1: how something is done in Windows, and the page of Windows Settings
+// that belongs to it, one press away. A child's profile gets the steps only.
+const settingsFor=new WeakMap();
+/** What went wrong, or nothing. */
+const openSettings=page=>openSettingsPage(page).then(()=>"",error=>String(error?.message??error));
+async function handleSettingsPage(page,content,t,options={}){
+  answerLocally(t,content,childHere?"Ask a grown-up to open Windows Settings.":await openSettings(page)||(page==="home"?"Windows Settings is open.":`Windows Settings is open at *${SETTINGS_PAGES[page]}*.`),"pc",options);
+}
+function handleHowTo(how,content,t,options={}){
+  answerLocally(t,content,how.answer,"pc",options);
+  if(how.page){settingsFor.set(t.messages.at(-1),how.page);renderMessages();}
 }
 const ALSO_APPS=/^(?:spotify|discord|whatsapp|telegram|netflix|outlook|apple music|disney plus)$/i;
 async function handlePageRequest({name,address,known},content,said,t,options={}){
@@ -3477,7 +3536,7 @@ const chess=createChess($("chess"),{
   autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  draft:draftFromView,
+  draft:draftFromView,tone:name=>tones.play(name),
 });
 $("nav-chess").addEventListener("click",()=>{closeMenu();chess.open();});
 function handleChessRequest(request,content,t,options={}){
@@ -3519,6 +3578,7 @@ const forgetKept={
   lessons(){lessons.forget();renderGreeting();},
   places(){rightNow.forgetPlace();sky.forgetPlace();},
   chess(){chess.forget();},
+  chessPuzzles(){chess.forgetPuzzles();},
   board(){whiteboard.forget();},
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
 };
@@ -3750,7 +3810,7 @@ const studio=createStudio($("studio"),{
   source:brief=>briefMaterial(brief,Math.min(6000,documentBudget(historyTokenBudget(state.model.context_tokens),brief))),
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  copy:copyText,save:saveMadeFile,pictures,
+  copy:copyAnswer,save:saveMadeFile,pictures,
 });
 $("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
 /** False when nothing she wrote is there to be saved. */
@@ -3829,7 +3889,7 @@ const meeting=createMeeting($("meeting"),$("meeting-badge"),{
   warm:()=>tongues.warm().catch(()=>{}),transcribe:hearWords,
   quiet(){stopTalking();stopMic();ear.close();},speaking:speakingAloud,changed:()=>queueMicrotask(syncEar),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
-  screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),info,copy:copyText,save:saveMadeFile,
+  screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),info,copy:copyAnswer,save:saveMadeFile,
 });
 $("nav-meeting").addEventListener("click",()=>{closeMenu();meeting.open();});
 function handleMeetingRequest(request,content,t,options={}){
@@ -4176,11 +4236,24 @@ async function refreshStatus(force=false){
   try{state.model=await getQwenStatus();state.lastStatusAt=Date.now();}
   catch(error){state.model={...state.model,state:"error",description:String(error)};}
   finally{
-    state.loading=false;renderStatus();renderModels();prepareModel();
+    state.loading=false;if(!wakeAgain())renderStatus();renderModels();prepareModel();
     clearTimeout(state.poll);
     state.poll=setTimeout(()=>void refreshStatus(),state.model.state==="starting"?STARTING_POLL_MS:IDLE_POLL_MS);
     flushPendingSend();
   }
+}
+// WAKE-SELF-1: her brain stopped by itself. She wakes it again, and the
+// question that lost its answer goes out once more if it still stands there.
+const selfWake=createSelfWake();
+let lostTurn=null;
+function wakeAgain(){
+  const lost=lostTurn;if(!state.busy)lostTurn=null;
+  if(state.busy||state.startingModel||!nativeAvailable()||!selfWake.may(state.model))return false;
+  const again=!!lost&&lost.thread===current()&&lost.draft===el.prompt.value&&!state.editing&&!state.pendingSend;
+  if(again){state.pendingSend={thread:lost.thread,draft:lost.draft};state.turnError="";}
+  info(wakeWords(state.model,again));
+  void startModel().then(()=>{if(!again&&state.model.state==="ready")infoBriefly("She is awake again.");});
+  return true;
 }
 async function startModel(){
   if(state.model.state==="ready"||state.model.state==="starting"||state.loading||state.startingModel)return;
@@ -4335,7 +4408,7 @@ async function sendMessage(options={}){
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
-  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
+  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeEvent(said,new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
   const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(asksTimeLeft(said,state.reminders)?{action:"list"}:null));
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
@@ -4381,6 +4454,11 @@ async function sendMessage(options={}){
   if(appRequest){const at=current();if(at&&handleAppRequest(appRequest,content,at,options))return;}
   const thisPc=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseThisPc(said,{playing:!!music.player.playing}):null;
   if(thisPc){const at=current();if(at&&await handleThisPc(thisPc,content,at,options))return;}
+  const inWindows=!task&&onPc()&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
+  const settingsRequest=inWindows?parseSettingsPage(said)??(opensThat(said)?settingsFor.get(current()?.messages.at(-1)):null):null;
+  if(settingsRequest){const at=current();if(at){await handleSettingsPage(settingsRequest,content,at,options);return;}}
+  const howTo=inWindows?parseHowTo(said):null;
+  if(howTo){const at=current();if(at){handleHowTo(howTo,content,at,options);return;}}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
   // What the home's own things are called decides, so nothing else is caught.
@@ -4434,7 +4512,7 @@ async function sendMessage(options={}){
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
   const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(asked):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
-  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current()))):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
@@ -4444,7 +4522,7 @@ async function sendMessage(options={}){
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
   if(handsRequest){const ct=current();if(ct){if(platform==="android"){answerLocally(ct,content,TOO_HEAVY_WORDS,"access",options);return;}handleHandsRequest(handsRequest,content,ct,options);return;}}
-  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(asked):null;
+  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessAsk(asked):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   // PAST-ASKS-1: what was asked before, from the chats on this device.
   const pastAsk=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePastAsk(said):null;
@@ -4482,6 +4560,12 @@ async function sendMessage(options={}){
       return;
     }
     if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){void firstRun.open();return;}
+    // Asked while she sleeps: she wakes up for it.
+    if(canWake()&&!Object.keys(options).length){
+      state.pendingSend={thread:current(),draft};void startModel();renderComposer();
+      info("She is waking up. Your message goes out as soon as she is awake.");
+      return;
+    }
     info("Load her brain first, under Models in Settings. She never uses the cloud instead.");return;
   }
   const t=current();if(!t)return;
@@ -4718,12 +4802,14 @@ async function sendMessage(options={}){
       t.draft=options.failureDraft??options.keepDraft??"";
       el.prompt.value=t.draft;
     }else if(options.restoreOnFailure){
-      // A failed Regenerate keeps the answer the owner already had.
+      // A failed Try again keeps the answer the owner already had.
       t.messages.push(...options.restoreOnFailure);
       t.draft=options.failureDraft??options.keepDraft??"";
       el.prompt.value=t.draft;
     }else if(!(state.agentCancelled&&state.pendingSend))giveBack(t,options.shown??draft);
     const message=String(error);
+    // Asked again by itself only when nothing was done for it yet.
+    if(!Object.keys(options).some(key=>key!=="keepDraft")&&!state.agentCancelled&&!state.progress?.steps?.length&&brainGone(message))lostTurn={thread:t,draft};
     // Aegis delivers his own verdict, in his own cast voice, when
     // the user has voice on. The words stay laconic by design.
     if(message.includes("Aegis blocked this message")||/^(?:Error: )?Aegis (?:withheld|refused)/.test(message)){
@@ -4971,7 +5057,7 @@ document.addEventListener("keydown",event=>{
 });
 // PHONE-BACK-1: Android's back gesture, asked by MainActivity.kt.
 if(platform==="android")globalThis.athenaBack=()=>goBack(document,{
-  menu(){if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
+  menu(){if(answerWays.close())return true;if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
   home(){
     if($("oly-more").open){$("oly-more").open=false;return true;}
     if($("olympus").dataset.view==="home"&&$("oly-panel").hidden)return false;
@@ -5422,10 +5508,10 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parseDictateRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parseDictateRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
-  parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
+  parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen
 ]),3000);

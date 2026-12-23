@@ -4,6 +4,8 @@
  * reminder can be set. Null when the answer names no day, or several and none
  * of them is the one something is due.
  */
+import { resolveTime } from "./reminder-times.mjs";
+
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const NUMBER = { a: 1, an: 1, one: 1, the: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, "a couple of": 2, "a few": 3 };
 const AMOUNT = "(\\d{1,2}|an?|one|the|two|three|four|five|six|seven|a couple of|a few) (days?|weeks?|hours?)", MARK = "(?:(?:it|that|this|the (?:form|bill|paper|payment|deadline|due date|appointment|test|project|homework|assignment|letter|rent))(?:'?s| is| are)?(?: due| over| up)?|then|the date|due)";
@@ -46,4 +48,29 @@ export function beforeDue(text, answer, now = new Date()) {
   if (due <= now && !n) return { reply: "It is due today." };
   if (due <= now) return { reply: `It is due on ${long(day.date)}, so ${n === 1 ? "the day before" : `${n} ${amount[1]} before`} has gone by already. Tell me another time, such as “remind me tomorrow at 9”.` };
   return { action: "set", text: what, due, reason: null };
+}
+
+// "Dentist on january 5 at 2pm, remind me the day before": the day and the reminder in one message.
+const EVENT = new RegExp(`^(?:(?:hey|ok|okay|so|athena)[, ]+)*(.{3,120}?)[,.;:!]* (?:(?:and|so|but|please|pls|can you|could you|then)[, ]+)*remind me (?:about (?:it|that) )?(?:the (day|night|evening|morning) (before|of)|${AMOUNT} (?:before|ahead|early))(?:hand)?(?: (?:it|that))?$`, "i");
+const DAY = new RegExp(`\\b(?:on |this |is |for )*((?:(?:${MONTHS.map(m => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join("|")}|sept)\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?)|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\\b`, "i");
+const HOUR = /\b(?:at |@ ?)(\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m\.|p\.m\.)?(?=$|[\s,.])/i;
+/** { action: "set", ... } like above, { reply }, or null. */
+export function beforeEvent(text, now = new Date()) {
+  const m = EVENT.exec(String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "")); if (!m || /^(?:can|could|will|would|do|does|is|what|when|how|why)\b/i.test(m[1])) return null;
+  const day = DAY.exec(m[1]); if (!day) return null;
+  const word = day[1].toLowerCase(), slash = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(word), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let date = daysIn(day[1], now)[0]?.date ?? null;
+  if (slash && !slash[3]) { date = new Date(now.getFullYear(), slash[1] - 1, Number(slash[2])); if (date < today) date.setFullYear(date.getFullYear() + 1); if (date.getMonth() !== slash[1] - 1) return null; }
+  if (!date) { const due = resolveTime(`${word} at 11:59 pm`, now).due; if (!due) return null; date = new Date(due); date.setHours(0, 0, 0, 0); }
+  const hour = HOUR.exec(m[1]), h = hour ? Number(hour[1]) : null; if (hour && (h < 1 || h > 12 || Number(hour[2] ?? 0) > 59)) return null;
+  // A bare 2 is the afternoon, a bare 9 the morning.
+  const at = hour ? (h % 12 + (/^p/i.test(hour[3] ?? "") || !hour[3] && (h < 7 || h === 12) ? 12 : 0)) * 60 + Number(hour[2] ?? 0) : null;
+  const n = m[4] ? NUMBER[m[4].toLowerCase()] ?? Number(m[4]) : 0, unit = m[5]?.[0].toLowerCase(), clock = new Date(date); clock.setMinutes(at ?? 0);
+  if (unit === "h" && at === null) return null;
+  const due = unit === "h" ? new Date(+clock - n * 3600e3) : new Date(date.getFullYear(), date.getMonth(), date.getDate() - (m[4] ? n * (unit === "w" ? 7 : 1) : m[3].toLowerCase() === "before" ? 1 : 0), /night|evening/i.test(m[2] ?? "") ? 19 : /morning/i.test(m[2] ?? "") && m[3].toLowerCase() === "of" ? 8 : 9);
+  const what = m[1].replace(day[0], " ").replace(HOUR, " ").replace(/^(?:i|we)(?:'ve| have|'ve got| have got| got)? (?:an? |my )?|^(?:there's|there is|it's|its) (?:an? )?/i, "").replace(/\b(?:is|are|on|at|and)\s*$/i, "").replace(/\s+([,.])/g, "$1").replace(/\s+/g, " ").replace(/[\s,;:.]+$/, "").trim();
+  if (what.length < 2) return null;
+  const when = `${long(date)}${at === null ? "" : ` at ${new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(clock)}`}`;
+  if (due <= now) return { reply: `${what[0].toUpperCase()}${what.slice(1)} is on ${when}, so that time has gone by already. Tell me another one, such as “remind me in an hour”.` };
+  return { action: "set", text: `${what} (${when})`, due, reason: null };
 }

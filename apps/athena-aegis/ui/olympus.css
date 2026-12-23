@@ -69,6 +69,8 @@
 .oly-keep button{padding:0 9px}
 .oly-keep[hidden]{display:none}
 .oly-keep p{flex:1 0 100%;margin:0;color:var(--a-ink-3);font:400 var(--a-type-small)/1.3 var(--a-face)}
+/* While music plays its small player needs the room in a normal window, or "Built by" would leave it. The question about old chats waits until then. */
+@media(max-height:960px){.oly-recent:has(+.oly-playing:not([hidden])){flex-basis:80px}.oly-recent:has(+.oly-playing:not([hidden])) .oly-keep{display:none}}
 .search-results li{display:flex;align-items:center;gap:4px}
 #search-dialog .search-results .thread-delete{width:44px;min-width:44px;min-height:44px;padding:0;border-color:transparent;background:none;text-align:center;font-size:20px;line-height:1}
 #search-dialog .search-results .thread-delete:is(:hover,:focus-visible){background:#ffffff14;color:var(--a-bad)}
@@ -202,7 +204,20 @@
 .olympus .message-user .message-actions{position:absolute;right:0;top:100%;margin:2px 0 0}
 .olympus .message-user:not(:hover,:focus-within) .message-actions{opacity:0}
 .olympus :is(.message-action,.message-listen,.md-code-copy){min-height:max(30px,calc(var(--a-u)*1.9));padding:0 .8em;border:0;border-radius:var(--a-pill);background:none;box-shadow:none;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face)}
-.message-listen::before{content:attr(data-glyph);margin-right:.35em}
+.olympus :is(.message-action,.message-listen):has(>.act-sign){display:inline-flex;align-items:center;gap:.45em}
+.act-sign{flex:none;width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+/* On a phone the words alone fit in one row. */
+@media(max-width:480px){.message-actions .act-sign{display:none}}
+/* "Save or send": the ways to take an answer along, in one small list by the button. */
+.answer-ways{position:fixed;inset:auto;width:max-content;max-width:calc(100vw - 16px);margin:0;padding:var(--a-gap-2);border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:var(--a-panel);box-shadow:var(--a-shade);color:var(--a-ink)}
+.answer-ways:popover-open{animation:ways-in .16s ease-out}
+.answer-ways button{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:var(--a-gap-3);width:100%;min-height:max(var(--a-tap),calc(var(--a-u)*3.3));padding:var(--a-gap-2) var(--a-gap-4) var(--a-gap-2) var(--a-gap-3);border:0;border-radius:var(--a-round-s);background:none;color:var(--a-ink);font:inherit;text-align:left;cursor:pointer}
+.answer-ways button:is(:hover,:focus-visible){background:#ffffff14}
+.answer-ways .act-sign{grid-row:span 2;width:calc(var(--a-u)*1.5);height:calc(var(--a-u)*1.5);color:var(--a-light)}
+.answer-ways strong{align-self:end;font-size:var(--a-type);font-weight:500;line-height:1.3}
+.answer-ways small{align-self:start;font-size:var(--a-type-small);line-height:1.3;color:var(--a-ink-3)}
+@keyframes ways-in{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){.answer-ways:popover-open{animation:none}}
 .olympus :is(.message-action,.message-listen,.md-code-copy):not(:disabled):hover{background:#ffffff14;color:#fff}
 .olympus :is(.message-athena,.message-aegis) .message-actions{margin:var(--a-gap-1) 0 0 -.8em}
 /* What can be done with an answer: in sight under the newest one, and under an

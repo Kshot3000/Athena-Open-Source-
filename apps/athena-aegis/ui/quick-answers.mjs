@@ -9,6 +9,7 @@ import { scamAnswer } from "./first-help.mjs";
 import { foodKeeps } from "./food-keeps.mjs";
 import { cookingTimes } from "./cooking-times.mjs";
 import { petFood } from "./pet-foods.mjs";
+import { burnAnswer, safetyAnswer } from "./first-aid.mjs";
 import { timesTrick, wordChoice } from "./word-choice.mjs";
 import { everydaySum } from "./everyday-sums.mjs";
 import { holidayAnswer } from "./holidays.mjs";
@@ -199,6 +200,8 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 export function parseQuickRequest(text, now = new Date(), before = "") {
   const chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
+  const safe = safetyAnswer(text) ?? burnAnswer(text);
+  if (safe) return { answer: safe, source: "" };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };
   const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text) ?? foodKeeps(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now);

@@ -100,6 +100,8 @@ const DROP_NTH = /^(?:cancel|delete|remove|scrap|drop) (?:the )?(first|second|th
 const TAKE_BACK = /^(?:undo(?: it| that)?|take (?:it|that) back|(?:put|move|change) (?:it|that) back(?: (?:again|to (?:how|where|what) it was))?|never ?mind)$/i;
 const NTH = /^(?:the )?(first|second|third|fourth|last|next)(?: one)?$/i, ORDER = ["first", "second", "third", "fourth"];
 
+const BARE_CLOCK = /^((?:(?:no|actually|ok|okay|wait|sorry|oops|hmm|nvm|and)[, ]+)*(?:(?:can|could) you )?(?:please )?(?:(?:make|change|move|set|push|do) (?:it|that)(?: to| for)? )?)(?:at )?(1[0-2]|[1-9]):?([0-5]\d)( ?[ap]\.?m\.?| instead| please| tomorrow| today| tonight)*[.!]*$/i;
+
 /** One order for what people put in two: "push back my reminder" and "5 more minutes". */
 const inOrder = text => text.replace(/^(\w+) (back|forward|off|up|out) ((?:my|the|that|this) .{0,90}?\b(?:reminder|timer|alarm)|it|that|this)\b/i, "$1 $3 $2")
   .replace(/^(\w+ )(?:the )?time (?:of|for|on) (?=(?:my|the|that|this|it)\b)/i, "$1").replace(/\b(reminder|timer|alarm)(?:'s)? time (?=to |back |forward )/i, "$1 ")
@@ -112,7 +114,8 @@ const inOrder = text => text.replace(/^(\w+) (back|forward|off|up|out) ((?:my|th
  * @param {object[]} open the reminders she holds, so "add 5 minutes" and "the dentist one" can be read
  */
 export function parseMoveRequest(content, now = new Date(), lately = null, open = []) {
-  const raw = flat(content);
+  // "Make it 330", said of a reminder, is half past three.
+  const raw = flat(content).replace(lately && !["open", "listed"].includes(lately.kind) ? BARE_CLOCK : /(?!)/, (all, before, hour, minute, after = "") => `${before}at ${hour}:${minute}${after}`);
   if (!raw || raw.length > 240) return null;
   // She asked how long a timer should run (timer-ask.mjs): there is no reminder yet.
   if (lately?.kind === "open") lately = null;

@@ -2882,7 +2882,7 @@ pub fn run() {
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             speech_in::languages::athena_languages, speech_in::languages::athena_languages_warm, speech_in::languages::athena_hear_in,
             made_file::save_made_file,
-            backup::backup_save, backup::backup_open, screen_look::look_at_screen, this_pc::pc_state, this_pc::pc_volume,
+            backup::backup_save, backup::backup_open, screen_look::look_at_screen, this_pc::pc_state, this_pc::pc_volume, this_pc::pc_settings,
             music_folder::music_folder, music_folder::music_read, music_folder::music_forget,
             pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
             wake_word::athena_wake_start, wake_word::athena_wake_hear,

@@ -58,3 +58,13 @@ Heard by the app, never by the model (`ui/this-pc.mjs`, `src-tauri/src/this_pc.r
 A child's profile gets none of this.
 
 To ask her while you work in another program, see [Ask from anywhere](ANYWHERE.md).
+
+## "How do I" about Windows (PC-HOWTO-1)
+
+Her model knows an older Windows and mixes its menus up. `ui/pc-howto.mjs` holds the steps of Windows 11 for the things people ask most, from Microsoft's own support pages: the Wi-Fi password, a screenshot, bigger text, copy and paste, a second monitor, a printer, no sound, a stuck program, a deleted file, a fake virus warning and more.
+
+- Where a page of Windows Settings belongs to the answer, a button under it opens that page. "Open it" and "open wifi settings" do the same. Opening a page changes nothing.
+- The page is asked for by a name from a fixed list in `src-tauri/src/this_pc.rs`. No address and nothing the owner typed ever reaches Windows.
+- A child's profile gets the steps and no button.
+- Another device or a program with its own way of doing it ("on my iphone", "in excel") goes on to her model.
+- On the phone these questions go to her model.
