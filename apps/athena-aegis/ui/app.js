@@ -136,7 +136,7 @@ import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest, refusal } from "./lists.mjs";
 import { askForRecipe, asksForRecipe, dishOf, parseCookRequest, recipeAmong } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
-import { ONLINE, askFirst, askForList, linesOf, recipeNeeds } from "./list-from-answer.mjs";
+import { ONLINE, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
@@ -4212,7 +4212,12 @@ const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","re
 function herFirst(request,t){
   if(request.do!=="take")return null;
   // A photo that was just added is what "these" means.
-  const photo=t.photo&&!t.photo.message,answer=t.messages[answerAt(t)]?.content??"",ask=request.from?t.photo||t.document?`List every ${request.list===SHOPPING?"product on it that can be bought":"thing on it"}: only the names, and how many where it says so. No prices, totals or shop names.`:"":photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
+  const photo=t.photo&&!t.photo.message,at=answerAt(t),answer=t.messages[at]?.content??"",paper=request.from&&(t.photo??t.document);
+  // What she read a moment ago is on the screen; only what she hasn't read yet she looks at again.
+  const read=paper&&at>=paper.since?{question:t.messages[at-1]?.content,answer,food:request.food}:null,shop=request.list===SHOPPING;
+  if(read&&shop&&readBefore(read).length)return null;
+  if(read)request={...request,had:fromPaper(answer,{shop,food:request.food}).items};
+  const ask=request.from?paper?`List every ${!shop?"thing on it":request.food?"food and drink on it":"product on it that can be bought"}: only the names, and how many where it says so. No prices, totals or shop names.`:"":photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
   if(!ask)return null;
   const name=request.list?lists.nameOf(request.list):request.name||nameFor(ask)||"List";
   return {...request,which:"asked",ask,heading:request.list===SHOPPING?"Shopping list":name,...(request.list?{}:{name})};

@@ -15,7 +15,7 @@
 import { asksDevices } from "./app-asks.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { aisleOf, apart, isGrocery } from "./list-aisles.mjs";
-import { THAT, linesOf, toBuy } from "./list-from-answer.mjs";
+import { THAT, fromPaper, linesOf, readBefore, toBuy } from "./list-from-answer.mjs";
 import { capital, flat, inWords, noAmount, sameThing, splitItems as split, stems, tidyItem } from "./list-words.mjs";
 import { parseClock } from "./reminder-times.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
@@ -190,7 +190,7 @@ const NEEDS = "(?:(?:everything|anything|whatever|what|all|(?:all )?(?:of )?the 
 const PUT_NEEDS = rule(`(?:add|put|stick|throw|write|copy|get)(?: down)? (${NEEDS}) (?:to|on|onto|in|into) (?:PLACE)`);
 // "The stuff from the receipt" is what she can read on a photo or a file, not a thing called that.
 const PAPER = "receipt|bill|photo|picture|pic|image|screenshot|scan|document|pdf|file|flyer|leaflet|cookbook page";
-const FROM_PAPER = rule(`(?:add|put|stick|throw|write|copy|get)(?: down)? (?:(?:all )?(?:of )?(?:the |those |these )?(?:stuff|things|items|food|groceries|products|ingredients|list)|everything|all|whatever|what(?:'?s)?)(?: (?:i|we) (?:bought|got|buy))?(?: (?:that(?:'s| is| are)|which (?:is|are)|is|are))?(?: written| listed)? (?:on|from|in|off|off of) (?:(?:the|this|that|my|our|your) )?(?:(?:new|old|last|grocery|shopping|store|supermarket) )?(${PAPER})(?:(?: that)? (?:i|we) (?:just )?(?:added|attached|sent(?: you)?|uploaded|took|gave you|showed you))? (?:to|on|onto|in|into) (?:PLACE)`);
+const FROM_PAPER = rule(`(?:add|put|stick|throw|write|copy|get)(?: down)? (?:(?:only |just )?(?:all )?(?:of )?(?:the |those |these )?(?:stuff|things|items|food(?: items| stuff| and drinks?)?|groceries|products|ingredients|list)|everything|all|whatever|what(?:'?s)?)(?: (?:i|we) (?:bought|got|buy))?(?: (?:that(?:'s| is| are)|which (?:is|are)|is|are))?(?: written| listed)? (?:on|from|in|off|off of) (?:(?:the|this|that|my|our|your) )?(?:(?:new|old|last|grocery|shopping|store|supermarket) )?(${PAPER})(?:(?: that)? (?:i|we) (?:just )?(?:added|attached|sent(?: you)?|uploaded|took|gave you|showed you))? (?:to|on|onto|in|into) (?:PLACE)`);
 const THEN = "(?:[,.;:!?]+ ?(?:(?:and|then|also|please|now|just|ok|can you|could you|would you|will you) )*|(?: (?:and|then|also|please|just|now))+ )";
 const AND_PUT = rule(`(.{6,}?)${THEN}(?:add|put|stick|throw|write|copy|get|save)(?: down)? (?:(${NEEDS})|${FROM_ANSWER}) (?:to|on|onto|in|into) (?:PLACE)`), AND_KEEP = rule(`(.{6,}?)${THEN}(?:save|keep|store|make|turn) (?:it|that|them|this|those)(?: all)? (?:(?:as|into|in) (?:an?|my) (?:new )?(?:(NAME) )?(?:check)?list(?: (?:called|named) (NAME))?|(?:to|in|with|under) my lists)`);
 const LIST_FOR = /^(?:make|write|create|build|do|give|get)(?: me| us)? (an?|my|our|the) (?:shopping|grocery|groceries)(?: list)? (?:for|from|with|out of|of|based on) (.{2,60})$/i;
@@ -274,7 +274,7 @@ export function parseListRequest(content, book = createLists(), last = null, now
     if (to && !FOR_APP.test(m[1]) && (m[2] || FOR_HER.test(m[1]))) return { do: "take", which: "asked", ask: m[1], ...to };
   }
   if ((m = AND_KEEP.exec(text)) && FOR_HER.test(m[1]) && (/\blist\b/i.test(m[1]) || m[2] || m[3])) return { do: "take", which: "asked", ask: m[1], name: m[3] ?? m[2] ?? "" };
-  if (m = FROM_PAPER.exec(text)) { const where = place(m.slice(2, 6), true); if (where) return { do: "take", which: "asked", from: m[1].toLowerCase(), ...(where.list ? { list: where.list } : where.fresh ? { name: where.fresh } : { list: SHOPPING }) }; }
+  if (m = FROM_PAPER.exec(text)) { const where = place(m.slice(2, 6), true); if (where) return { do: "take", which: "asked", from: m[1].toLowerCase(), ...(/^\S+(?: down)?(?: (?:only|just|all|of|the|those|these))* food\b/i.test(text) ? { food: true } : {}), ...(where.list ? { list: where.list } : where.fresh ? { name: where.fresh } : { list: SHOPPING }) }; }
   if (m = KEEP.exec(text)) return { do: "take", which: whichOf(m[1]), name: m[3] ?? m[2] ?? "", ...(/^(?:save|keep|store)/i.test(text) ? {} : { soft: true }) };
   if (KEEP_IT.test(text)) return { do: "take", which: "all", name: "" };
   const needs = PUT_NEEDS.exec(text), to = needs && place(needs.slice(3, 7), true);
@@ -443,12 +443,14 @@ export function answerList(ask, book, { screen = () => [], answer = "", question
   if (ask.do === "several") { const said = ask.asks.map(each => put(each, each.items)); return said.find(each => each.refused) ?? { ...said.at(-1), reply: said.map(each => each.reply).join(" ") }; }
   if (ask.do === "add") { const put1 = put(ask, ask.items); return ask.remind && !put1.refused ? { ...put1, reply: `${put1.reply} ${remind(ask.remind)}`.trim() } : put1; }
   if (ask.do === "none") return say("All right, I left it as it was.", ask.list);
-  if (ask.do === "take" && ask.from && !ask.ask && !(new RegExp(`\\b${ask.from}`, "i").test(`${question} ${answer}`) && linesOf(answer, "asked").length)) return say(`I don't see a ${ask.from === "pdf" ? "PDF" : ask.from} in this chat. ${photos || !/^(?:receipt|bill|photo|pic|image|screenshot|flyer|leaflet|cookbook)/.test(ask.from) ? `Press + beside the Ask bar and add ${/^(?:receipt|bill|flyer|leaflet|cookbook)/.test(ask.from) ? "a photo of it" : "it"}` : "This brain can't read photos yet, but it reads a PDF. Press + beside the Ask bar and add it"}, then say that again.`);
+  if (ask.do === "take" && ask.from && !ask.ask && !(new RegExp(`\\b${ask.from}`, "i").test(`${question} ${answer}`) && fromPaper(answer).items.length) && !readBefore({ question, answer, food: ask.food }).length) return say(`I don't see a ${ask.from === "pdf" ? "PDF" : ask.from} in this chat. ${photos || !/^(?:receipt|bill|photo|pic|image|screenshot|flyer|leaflet|cookbook)/.test(ask.from) ? `Press + beside the Ask bar and add ${/^(?:receipt|bill|flyer|leaflet|cookbook)/.test(ask.from) ? "a photo of it" : "it"}` : "This brain can't read photos yet, but it reads a PDF. Press + beside the Ask bar and add it"}, then say that again.`);
   if (ask.do === "take") {
-    const lines = linesOf(answer, ask.which, ask.heading), items = ask.list === SHOPPING ? toBuy(lines) : lines;
+    const shop = ask.list === SHOPPING, paper = ask.from && fromPaper(answer, { shop, food: ask.food, name: ask.heading }), lines = paper ? [] : linesOf(answer, ask.which, ask.heading);
+    const items = paper ? paper.items.length ? paper.items : ask.had ?? [] : shop ? toBuy(lines.length || !ask.ask ? lines : fromPaper(answer).items) : lines;
+    if (!items.length && paper) return say(`I can't make out ${ask.food ? "any food" : "what is"} on ${/^(?:photo|picture|pic|image|screenshot|scan)$/.test(ask.from) ? "it" : `that ${ask.from === "pdf" ? "PDF" : ask.from}`}. Tell me what to put on ${ask.list ? book.called(ask.list) : "the list"}, or add a closer photo.`);
     if (!items.length && ask.ask) return say(`There was no list in that answer, so I put nothing on ${ask.list ? book.called(ask.list) : "a list"}.`);
     if (!items.length) return ask.soft ? null : say(ask.which === "ingredients" ? "I can't see any ingredients in my last answer. Tell me what to put on the list." : "I can't see a list in my last answer. Tell me what to put on it.");
-    if (ask.list) return put({ list: ask.list }, items);
+    if (ask.list) return put({ list: ask.list }, items, paper?.left.length ? { after: ` I left out ${inWords(paper.left.map(lower))}, because you asked for the food.` } : {});
     return put({ fresh: ask.name || nameFor(question) || "New list" }, items);
   }
   if (ask.do === "start") {
