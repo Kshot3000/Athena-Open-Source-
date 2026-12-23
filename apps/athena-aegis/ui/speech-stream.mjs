@@ -142,9 +142,13 @@ function splitSentences(clean) {
     .replace(/\b(tsp|tbsp|Tbsp|oz|lb|lbs|approx|Mt|Ft|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec|Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|vs|No)\.(?=\s[a-z0-9])/g, `$1${dot}`)
     .replace(/\b(Mt|Ft|Jan|Feb|Aug|Sept|Oct|Nov|Dec)\.(?=\s[A-Z0-9])/g, `$1${dot}`)
     .replace(/\b(\d{1,3})\.(?=\s)/g, `$1${dot}`)
-    .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St)\.(?=\s)/g, `$1${dot}`);
+    .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St)\.(?=\s)/g, `$1${dot}`)
+    // "(Samsung, Pixel, etc.) are good": a bracket that closes in mid sentence.
+    .replace(/\.(?=[)\]]+\s+[a-z])/g, dot);
   const sentences = [];
-  const re = /[^.!?…]+[.!?…]+["')\]]*|[^.!?…]+$/g;
+  // "(Samsung, Pixel, etc.). Next": the full stop after the bracket belongs to
+  // this sentence. Left over, it was dropped, and she read on without a pause.
+  const re = /[^.!?…]+[.!?…]+(?:["')\]]+[.!?…]*)?|[^.!?…]+$/g;
   for (const match of masked.matchAll(re)) {
     const s = match[0].split(dot).join(".").trim();
     if (s) sentences.push(s);
@@ -270,7 +274,11 @@ export function createGrowingPlan() {
       if (!plan.open) return 0;
       // An open code block would be read out as words.
       const closed = draft.split("```").length % 2 ? draft : draft.slice(0, draft.lastIndexOf("```"));
-      const sentences = sentencesOf(closed).slice(0, -1);
+      // A row of a table is whole only when its line is. The one still being written
+      // has empty places, and they would be read out as "blank" (TABLE-ALOUD-1).
+      const lines = closed.split("\n");
+      if (lines.at(-1).includes("|")) lines.pop();
+      const sentences = sentencesOf(lines.join("\n")).slice(0, -1);
       if (!goesOn(sentences)) return 0;
       const cap = chunks.length ? MAX_CHUNK_CHARS : FIRST_CHUNK_CHARS;
       let text = "", taken = 0, full = false;
@@ -328,6 +336,6 @@ export function speechBargeIn({ spokenChunks = 0, totalChunks = 0 } = {}) {
     discardQueue: true,
     unspokenChunks: totalChunks - spokenChunks,
     resume: "never-silent",
-    reason: "She stopped speaking. Press Listen to hear it from the start.",
+    reason: "She stopped speaking. Press Replay to hear it from the start.",
   });
 }

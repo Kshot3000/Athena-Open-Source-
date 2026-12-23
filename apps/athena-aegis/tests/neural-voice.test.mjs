@@ -426,3 +426,39 @@ test("closing without statechange cannot leave a stale source on the recreated c
   assert.equal(await playing, false);
   assert.equal(player.level(), 0);
 });
+
+// PACE-2: a new speed in the middle of an answer. What was made ahead at the old
+// speed is thrown away and made again; the passage sounding now ends as it began.
+test("a new speed is heard from her next passage, and every passage still once", async () => {
+  let pace = 1;
+  const made = [], pending = [], sources = [];
+  const player = createNeuralPlayer({
+    invoke: (c, a) => { made.push(`${a.text}@${pace}`); return new Promise(resolve => pending.push(() => resolve(wav(100 + made.length)))); },
+    makeContext: () => ({
+      state: "running", destination: {},
+      createAnalyser: () => ({ fftSize: 0, connect() {}, getFloatTimeDomainData(d) { d.fill(0.1); } }),
+      decodeAudioData: async buf => ({ duration: 1, bytes: buf.byteLength }),
+      createBufferSource() { const src = { connect() {}, start() { sources.push(src); }, stop() {} }; return src; },
+    }),
+  });
+  const chunks = planOf("One.", "Two.", "Three.", "Four."), give = async () => { pending.shift()(); await flush(); };
+  const first = player.speakChunk(chunks, 0);
+  await flush(); await give();              // One is heard
+  await give();                             // Two is ready, Three is being made
+  assert.deepEqual(made, ["One.@1", "Two.@1", "Three.@1"]);
+  pace = 1.3; player.remake();
+  await give();                             // the old Three comes back and is not used
+  assert.equal(made[3], "Two.@1.3", "the passage after the one sounding is made again");
+  sources[0].onended(); assert.equal(await first, true);
+  const second = player.speakChunk(chunks, 1);
+  await give(); await flush();
+  assert.equal(sources.length, 2); assert.equal(sources[1].buffer.bytes, 44 + 100 + 4, "what she says next is the passage made at the new speed");
+  await give(); sources[1].onended(); assert.equal(await second, true);
+  const third = player.speakChunk(chunks, 2);
+  await flush(); assert.equal(sources.length, 3); await give(); sources[2].onended(); assert.equal(await third, true);
+  const fourth = player.speakChunk(chunks, 3);
+  await flush(); sources[3].onended(); assert.equal(await fourth, true);
+  assert.deepEqual(made, ["One.@1", "Two.@1", "Three.@1", "Two.@1.3", "Three.@1.3", "Four.@1.3"]);
+  // With nothing being read, a new speed has nothing to make again.
+  player.stop(); player.remake(); await flush(); assert.equal(made.length, 6);
+});

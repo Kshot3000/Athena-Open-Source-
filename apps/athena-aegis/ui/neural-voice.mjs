@@ -276,6 +276,17 @@ export function createNeuralPlayer({ invoke, makeContext = () => new AudioContex
     },
     /** The plan being read has grown (SPEAK-EARLY-1): make the next chunk ready now. */
     more() { if (plan) kick(plan); },
+    /**
+     * The speed she speaks at has changed (PACE-2): what was made ahead but is
+     * not yet heard is made again. The passage sounding now ends as it began.
+     */
+    remake() {
+      const p = plan;
+      if (!p || p.error) return;
+      for (const index of [...p.entries.keys()]) if (index > p.current) p.entries.delete(index);
+      p.next = Math.min(p.next, p.current + 1);
+      kick(p);
+    },
     /** Lower her voice while someone may be speaking to her. */
     soften(on) {
       soft = on === true;

@@ -342,3 +342,41 @@ The five steps are `PACES` in `ui/settings-asks.mjs` (0.75 to 1.3). The page
 sends the step with every passage, and `speed_for` in `speech_out.rs` keeps it
 between 0.7 and 1.4, where words stay clear. The translator keeps the natural
 speed.
+
+A new speed in the middle of an answer is heard from her next passage (PACE-2):
+`remake` in `ui/neural-voice.mjs` throws away what was made ahead at the old
+speed and makes it again. The passage sounding at that moment ends as it began,
+because a voice that changes speed inside a sentence sounds broken.
+
+## What stops her, and what she reads on through (VOICE-TURNS-1, 2026-12-23)
+
+One voice at a time, and quiet within a quarter of a second of being stopped.
+`tests/voice-turns-browser.mjs` holds her to it in the real page: every sound
+that starts, ends or is cut is written down with its time and its words.
+
+| The owner | Her voice |
+|---|---|
+| asks something new, presses Try again, sends a changed question | stops at once; the new answer is read from its start, and no more of the old one |
+| starts a new chat or opens another one | stops |
+| presses the button under another answer | stops, and reads that answer |
+| presses Stop, Stop speaking, or Escape | stops. Escape does only that on this press; a second Escape closes what is open |
+| types "stop" | stops, and the word is not sent to her as a question |
+| changes a question without sending it yet | goes on until it is sent |
+| types a question while she is still writing | finishes writing, then stops for the new answer |
+
+A passage that was still being made when she was stopped is never heard: its
+sound is thrown away when it arrives. New chat while she is still writing an
+answer is refused with a line that says to press Stop first.
+
+## Tables aloud (TABLE-ALOUD-1, 2026-12-23)
+
+A listener has no columns to look down. From three columns on, a row is read
+as its first cell and then each value with the name of its column: "Seats.
+Small car: four. Van: seven." The names are not read out as a row of their own.
+With two columns a row is "name: value" and the two headings are said once. An
+empty cell is "blank", so nothing shifts. A column without a name gives the
+bare value. The rule is the `table` case of `spokenBlock` in `ui/voice.mjs`.
+
+While a table is still being written its last line is left out of what she
+reads early (`feed` in `ui/speech-stream.mjs`): the row being written has empty
+places, and they were read as "blank" before she began the answer again.

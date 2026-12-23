@@ -24,7 +24,21 @@ test("a one-column table is spoken as a table, delimiter never read", () => {
 
 test("an empty table cell is spoken as blank, never shifted away", () => {
   const { text: spoken } = speechText("| A | B | C |\n|---|--|--|\n| 1 |  | 3 |");
-  assert.equal(spoken, "A, B, C. 1, blank, 3.");
+  assert.equal(spoken, "1. B: blank. C: 3.");
+  assert.equal(speechText("| Item | Price |\n|---|---|\n| Eggs | |").text, "Item, Price. Eggs: blank.");
+});
+
+// TABLE-ALOUD-1: a listener has no columns to look down, so each value comes with its column's name.
+test("a table is read row by row, each value with the name of its column", () => {
+  const plan = "| Day | Exercise | Sets |\n|---|---|---|\n| **Monday** | Squats, slow | 3 |\n| Wednesday | Push-ups | 4 |";
+  assert.equal(speechText(plan).text, "Monday. Exercise: Squats, slow. Sets: 3. Wednesday. Exercise: Push-ups. Sets: 4.");
+  // Two columns are a name and its value; the two headings are said once.
+  assert.equal(speechText("| Item | Price |\n|---|---|\n| Milk | $2.50 |\n| Eggs: | $3 |").text, "Item, Price. Milk: $2.50. Eggs: $3.");
+  // A column with no name has nothing to be called by.
+  assert.equal(speechText("| | Mon | Tue |\n|---|---|---|\n| Rain | 20% | 60% |").text, "Rain. Mon: 20%. Tue: 60%.");
+  assert.equal(speechText("| City | | High |\n|---|---|---|\n| Oslo | cold | 3 |").text, "Oslo. cold. High: 3.");
+  // What stands before and after the table is said as before.
+  assert.equal(speechText("Here it is:\n\n| A | B | C |\n|---|---|---|\n| 1 | 2 | 3 |\n\nThat is all.").text, "Here it is: 1. B: 2. C: 3. That is all.");
 });
 
 test("task state and strikethrough survive into speech", () => {
