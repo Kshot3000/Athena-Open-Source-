@@ -20,6 +20,7 @@ const NAMES = Object.freeze({
   translate: ["Translator · on this device", "nav-translate"],
   meeting: ["Meeting notes · on this device", "nav-meeting"],
   lesson: ["Lessons · on this device", "nav-lessons"],
+  cook: ["Cook with me", "nav-cook"],
   pc: ["On this PC", "nav-pc"],
   job: ["Long job · on this device", "nav-jobs"],
   home: ["Your home", "nav-home"],

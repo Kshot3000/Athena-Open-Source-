@@ -22,6 +22,14 @@ try {
     assert.deepEqual(await places(page), before, `${name}: something moved`);
     assert.deepEqual(errors, []); await context.close();
   }
+  // Before the app's own code runs there is a clean page: no picture, no state nobody has checked.
+  const bare = await (await app.open({ viewport: { width: 1396, height: 889 } })).context.newPage(); await bare.route("**/app.js*", route => route.abort());
+  await bare.goto("http://localhost/"); await bare.waitForTimeout(300); await bare.screenshot({ path: `${app.out}/bare.png` });
+  assert.deepEqual(await bare.evaluate(() => [document.querySelector("#hero-portrait").checkVisibility(), document.querySelector("#oly-presence").textContent]), [false, ""]); await bare.context().close();
+  // Then the orb comes up softly, and the stars do not all twinkle in one beat.
+  const alive = await app.open({ viewport: { width: 1396, height: 889 } }); await alive.page.waitForFunction(() => getComputedStyle(document.querySelector("#oly-core canvas")).opacity === "1");
+  assert.ok(await alive.page.evaluate(() => new Set([...document.querySelectorAll(".oly-star")].map(star => getComputedStyle(star, "::before").animationDelay)).size) >= 3); await alive.context.close();
+
   // A question asked while she wakes waits, and is answered.
   const { page, errors } = await app.open({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, { init });
   await page.waitForFunction(() => /I am still waking up/.test(document.body.innerText)); await page.fill("#prompt", "what should i cook tonight"); await page.press("#prompt", "Enter");

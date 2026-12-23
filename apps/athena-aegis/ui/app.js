@@ -481,10 +481,27 @@ function latestTop(){
 }
 const nearLatest = () => el.workspace.scrollTop>=latestTop()-32;
 let scrolledIn=null;
+// STILL-ANSWER-1: a question she writes an answer to goes to the top at once,
+// with empty room below it. The answer grows into that room, so no line moves
+// while it is being read. The room is as large as it has to be, and no larger.
+let writtenTo=null,spare=0;
+function keepRoom(){
+  const thread=current(),asked=thread?.messages.findLast(m=>m.role==="user");
+  if(state.progress&&state.progress.threadId===thread?.id)writtenTo=asked;
+  const node=asked&&asked===writtenTo?[...el.messages.querySelectorAll(".message-user")].at(-1):null;
+  let need=0;
+  if(node){
+    const top=node.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop-20;
+    need=Math.max(0,Math.ceil(el.workspace.clientHeight-(el.workspace.scrollHeight-spare-top)));
+  }
+  if(need===spare)return;
+  spare=need;el.messages.style.paddingBottom=spare?`${spare}px`:"";
+}
 function updateLatestControl(){
   el.jumpLatest.hidden=!el.messages.children.length||endOfChat()-el.workspace.scrollTop<=32;
 }
 function scrollToLatest(){
+  keepRoom();
   // Never back up in the conversation he is reading.
   const top=latestTop();
   if(scrolledIn!==state.selectedId||el.workspace.scrollTop<top) el.workspace.scrollTop=top;
@@ -740,10 +757,10 @@ function messageNode(thread,m){
   if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow(m));
   if(m.role!=="user") right.append(messageActions(thread,m));
   else{
-    if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
     const edit=userMessageActions(thread,m);if(edit)right.append(edit);
   }
   node.append(avatar,right);
+  if(m.role==="user"&&m.memoryProposal&&m.memoryProposal.state!=="dismissed") node.append(memoryProposalRow(m));
   if(key)standing.set(m,{key,node});else standing.delete(m);
   return node;
 }
@@ -787,6 +804,7 @@ function renderMessages(){
       fillStreamingDraft(text);
       right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
       el.workspace.classList.add("has-messages");
+      keepRoom();
       el.workspace.scrollTop=scrollTop;
       updateLatestControl();
       return;
@@ -799,6 +817,7 @@ function renderMessages(){
     right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
   }
   el.workspace.classList.toggle("has-messages",thread.messages.length>0||!!state.progress);
+  keepRoom();
   el.workspace.scrollTop=scrollTop;
   updateLatestControl();
 }
@@ -864,7 +883,7 @@ function onStreamEvent(thread,id,event){
     syncOlympus();
     const followLatest=nearLatest();
     const text=document.getElementById("chat-progress-content");
-    if(text&&state.progress.draft&&text.closest(".message-streaming")) fillStreamingDraft(text);
+    if(text&&state.progress.draft&&text.closest(".message-streaming")){fillStreamingDraft(text);keepRoom();}
     else renderMessages();
     if(followLatest) scrollToLatest();
   });
@@ -1152,7 +1171,7 @@ function memoryProposalRow(m){
     else{p.state="refused";p.reply=plan.reply;}
     renderAll();
   });
-  const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="message-action memory-proposal-dismiss";
+  const dismiss=document.createElement("button");dismiss.type="button";dismiss.className="message-action";
   dismiss.textContent=PROPOSAL_LABELS.dismiss;dismiss.setAttribute("aria-label","Do not remember this");
   dismiss.addEventListener("click",()=>{p.state="dismissed";state.declinedProposals.add(p.note);renderMessages();});
   row.append(ask,note,keep,dismiss);
@@ -5189,7 +5208,7 @@ el.jumpLatest.addEventListener("click",()=>{
   $("conversation").focus({preventScroll:true});
   el.workspace.scrollTop=endOfChat();updateLatestControl();
 });
-window.addEventListener("resize",updateLatestControl);
+window.addEventListener("resize",()=>{keepRoom();updateLatestControl();});
 document.addEventListener("keydown",event=>{
   if(event.defaultPrevented||event.isComposing||document.querySelector("dialog:modal")) return;
   if((event.ctrlKey||event.metaKey)&&!event.altKey){

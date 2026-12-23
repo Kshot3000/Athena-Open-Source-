@@ -1,7 +1,7 @@
 // PANELS-1: one look for everything that opens over the Constellation.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { access, readFile } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 
 const ui = new URL("../ui/", import.meta.url);
 const read = name => readFile(new URL(name, ui), "utf8");
@@ -28,4 +28,8 @@ test("nothing in a pane moves unless motion is on", () => {
   assert.ok(moving.length > 0);
   for (const line of moving) assert.match(line, /:root\[data-motion=running\]/);
   assert.equal(css.match(/prefers-reduced-motion:no-preference/g).length, moving.length);
+});
+
+test("a ::before or ::after stands outside :is(), where a browser would drop it without a word", async () => {
+  for (const name of (await readdir(ui)).filter(name => name.endsWith(".css"))) assert.doesNotMatch(await read(name), /:(?:is|where|not|has)\([^(){}]*::/, name);
 });
