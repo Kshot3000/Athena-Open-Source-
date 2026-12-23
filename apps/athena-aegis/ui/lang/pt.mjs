@@ -4392,4 +4392,10 @@ export default {
   "Listening": "Ouvindo",
   "Asleep": "Dormindo",
   "Asking the live source": "Consultando a fonte ao vivo",
+  "Working": "Trabalhando",
+  "Failed": "Falhou",
+  "Refused": "Recusado",
+  "and {} more": "e mais {}",
+  "She read this on the web": "Ela leu isto na web",
+  "From these search results": "Destes resultados de busca",
 };

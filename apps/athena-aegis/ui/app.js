@@ -63,6 +63,7 @@ import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from 
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
+import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
@@ -828,6 +829,7 @@ function messageNode(thread,m){
   // DOCS-READ-1: the passages she was given, under the answer.
   for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
   if(m.recalled?.length)right.append(recalledRow(m.recalled));
+  if(m.web?.length)right.append(sourcesRow(document,m.web,openPage));
   if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow(m));
   if(m.role!=="user") right.append(messageActions(thread,m));
   else{
@@ -968,8 +970,13 @@ function renderSteps(steps,finished){
   const box=document.createElement(finished?"details":"div");
   box.className="agent-steps";
   if(finished){
-    const sum=document.createElement("summary");
-    sum.textContent=`Athena used ${steps.length} ${steps.length===1?"step":"steps"}`;
+    // What she did, by name. A step that did not work says so here too.
+    const sum=document.createElement("summary"),said=stepWords(steps);
+    for(const {label,state:how,went} of said.shown){
+      const one=document.createElement("span");one.className="agent-step-name";one.textContent=label;sum.append(one);
+      if(!went){const not=document.createElement("small");not.className="agent-step-not";not.dataset.state=how;not.textContent=STEP_STATES[how]||how;sum.append(not);}
+    }
+    if(said.more){const rest=document.createElement("small");rest.textContent=`and ${said.more} more`;sum.append(rest);}
     box.append(sum);
   }
   const list=document.createElement("ol");
@@ -1091,13 +1098,15 @@ async function copyFrom(m,button){
 }
 // ANSWER-KEEP-1: the answer as a document, a sheet, a page or a letter.
 const answerWays=createWays($("answer-ways"));
+/** An answer as it goes on paper: with the pages it came from at the end. */
+const onPaper=m=>m.web?.length?withSources(onlyTheText(m.content),m.web,inLanguage("Sources")):m.content;
 function useAnswer(way,thread,m){
   const at=thread.messages.indexOf(m);if(at<0)return;
   const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=answerName(thread.messages,at);
   if(way==="print"){printAnswer(thread,at,title);return;}
   if(way==="mail"){void mail.letter(letterFrom(m.content,title));return;}
   if(way==="list"){listOfAnswer(m.content,title);return;}
-  const made=way==="sheet"?sheetFrom(m.content,title):documentFrom(m.content,title);
+  const made=way==="sheet"?sheetFrom(m.content,title):documentFrom(onPaper(m),title);
   if(!made||!studio.take(made,ask))infoBriefly("She is making something in the Studio. Let her finish, or press Stop there.");
 }
 // TICK-1: the lines of an answer as a list with stars to cross off.
@@ -2720,7 +2729,7 @@ function handleTaskCommand(command,content,t,options={}){
 }
 // Runs a taught task inside a turn. Returns the results for her answer, or
 // the words she ends on when the owner says no or a step goes differently.
-async function runTaughtTask(task,id,steps,recordings,documents){
+async function runTaughtTask(task,id,steps,recordings,documents,web){
   const live=()=>{
     if(id!==state.requestSeq)return false;
     if(state.agentCancelled)throw new Error("Generation cancelled");
@@ -2753,6 +2762,7 @@ async function runTaughtTask(task,id,steps,recordings,documents){
     if(stopped)return {reply:stoppedReply(task,index,outcome.text)};
     if(outcome.recording)recordings.push(outcome.recording);
     if(outcome.document)documents.push(outcome.document);
+    if(outcome.web)web.push(...outcome.web);
     exchanges.push({call,text:outcome.text});
   }
   renderMessages();scrollToLatest();
@@ -3362,7 +3372,7 @@ function handleAppRequest(request,content,t,options={}){
 }
 /** The answer at `at` as a printed page: as it stands on the screen, with its formulas, but without "Here is your letter:". */
 function printAnswer(t,at,title){
-  const m=t.messages[at],own=onlyTheText(m.content),drawn=own.trim()===m.content.trim()&&standing.get(m)?.node.querySelector(".message-content"),node=drawn?drawn.cloneNode(true):document.createElement("div");
+  const m=t.messages[at],own=onlyTheText(onPaper(m)),drawn=own.trim()===m.content.trim()&&standing.get(m)?.node.querySelector(".message-content"),node=drawn?drawn.cloneNode(true):document.createElement("div");
   if(!drawn)node.append(renderMarkdown(document,own));
   requestAnimationFrame(()=>printSheet(title,node));
 }
@@ -3895,11 +3905,11 @@ const inStudio=(made,done)=>done?`“${made.title}” is in the Studio. Press �
 function documentFromReply(reply,ask,t){
   // "Make it shorter" has no name in it; what was asked for first does.
   const named=titleFrom(ask)||titleFrom(t.messages.findLast(m=>m.role==="user"&&!thenDocument(m.content)&&titleFrom(m.content))?.content);
-  const made=!reply.cut&&reply.content.length>40&&documentFrom(reply.content,named);
+  const made=!reply.cut&&reply.content.length>40&&documentFrom(onPaper(reply),named);
   return made?{role:"assistant",content:inStudio(made,studio.take(made,ask)),mode:"athena",ts:new Date(),source:"studio"}:null;
 }
 function handleDocumentRequest(content,t,options){
-  const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(t.messages[at].content,answerName(t.messages,at));
+  const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(onPaper(t.messages[at]),answerName(t.messages,at));
   if(!made)return false;
   const done=studio.take(made,ask);
   answerLocally(t,content,inStudio(made,done),"studio",options);
@@ -4759,12 +4769,12 @@ async function sendMessage(options={}){
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
     const agentOn=!photo&&!about&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
-    const exchanges=[],steps=[],recordings=[],calls=[];
+    const exchanges=[],steps=[],recordings=[],calls=[],pages=[];
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
     let answer,ran=null,shown=null,found=[];
     if(task){
-      ran=await runTaughtTask(task,id,steps,recordings,documents);
+      ran=await runTaughtTask(task,id,steps,recordings,documents,pages);
       if(!ran)return;
       calls.push(...(ran.exchanges?task.steps.map(step=>({...step,state:"done"})):[]));
       if(ran.reply)answer={content:ran.reply};
@@ -4837,6 +4847,7 @@ async function sendMessage(options={}){
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;syncOlympus();
           if(outcome.recording)recordings.push(outcome.recording);
           if(outcome.document)documents.push(outcome.document);
+          if(outcome.web)pages.push(...outcome.web);
           if(outcome.found)found=outcome.found.files;
           shown=outcome.shown??null;
           if(shown)early=reading=null;   // the view talks
@@ -4852,9 +4863,9 @@ async function sendMessage(options={}){
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
     if(rewrites)answer={...answer,content:newText(answer.content,about.text,about.reply)||answer.content};
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
-    const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question);
+    const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:webSources(pages,answer.content,ownAsk);
     const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task&&!about?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
-      ...(leaned.length?{recalled:leaned}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
+      ...(leaned.length?{recalled:leaned}:{}),...(from.length?{web:from}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     const reply=reading?.message?Object.assign(reading.message,written):written;
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
