@@ -45,7 +45,9 @@ void main(){
   c*=lit/max(top,1e-4);
   a=smoothstep(R,R-max(.005,fwidth(r)*1.5),r);c*=a;
  }
- float d=max(0.,r-R),angle=atan(q.y,q.x),far=smoothstep(1.,.72,r),edge=step(R-.006,r);
+ float d=max(0.,r-R),angle=atan(q.y,q.x),far=smoothstep(1.,.72,r);
+ // The glow takes over exactly where the ball fades, or a small orb gets a dark hairline.
+ float edge=1.-a;
  float breath=1.+.10*sin(time*.9)+energy*.7+sound*abs(ripple)*.8;
  float glow=exp(-d*48.)*.80+exp(-d*13.)*.34*breath+exp(-d*5.2)*.17*breath;
  c+=mix(SKY,tint,.35)*glow*edge*far*(1.-.65*fault);
