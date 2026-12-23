@@ -38,7 +38,7 @@ import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote } from "./athena-memory.mjs";
+import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote, noteFromChat, planForgetLast, NOTHING_TO_KEEP } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, steadyEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
@@ -2717,11 +2717,23 @@ function rejectLocalCommand(plan,t,options){
   renderAll();
   info(plan.reply);refusedLine=plan.reply;
 }
+// NOTE-WORDS-1: the note her last answer says she kept, so that "forget that"
+// right after it removes that note and no other.
+const noteKept=new WeakMap();
+const justKept=t=>noteKept.get(t?.messages.at(-1));
 function handleMemoryCommand(command,content,t,options={},score=null){
   const mode="athena";
-  let reply;
+  let reply,kept;
   if(command.action==="remember"){
-    const plan=planRemember(state.memory,command.note,{findings:screenInput(command.note)});
+    // "Remember that." alone keeps what the owner said just before.
+    const note=command.from?noteFromChat(t.messages,isLocalCommandText):command.note;
+    if(!note)return rejectLocalCommand(NOTHING_TO_KEEP,t,options);
+    const plan=planRemember(state.memory,note,{findings:screenInput(note)});
+    if(!plan.ok)return rejectLocalCommand(plan,t,options);
+    state.memory=plan.notes;reply=plan.reply;
+    if(plan.reason==="stored")kept=plan.notes.at(-1).id;
+  }else if(command.action==="forget_last"){
+    const plan=planForgetLast(state.memory,command.just?justKept(t)??"":undefined);
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
     state.memory=plan.notes;reply=plan.reply;
   }else if(command.action==="forget"){
@@ -2741,7 +2753,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
   state.aegisBlock=0;
   t.messages.push({role:"user",content,mode,ts:new Date()});
   const message={role:"assistant",content:reply,mode,ts:new Date(),source:"memory"};
-  t.messages.push(message);
+  t.messages.push(message);if(kept)noteKept.set(message,kept);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistMemory();persistConversations();
@@ -4984,7 +4996,8 @@ async function sendMessage(options={}){
       state.busy=true;
       try{score=await meaning.ask(memoryCommand.query);}finally{state.busy=false;}
     }
-    handleMemoryCommand(memoryCommand,content,mt,options,score);return;
+    // "Forget it" is ordinary talk unless she has just kept a note.
+    if(!memoryCommand.loose||justKept(mt)){handleMemoryCommand(memoryCommand,content,mt,options,score);return;}
   }
   // Asked again or edited, a question keeps the picture it was asked with.
   const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(said):null;

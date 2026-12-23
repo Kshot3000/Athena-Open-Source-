@@ -77,12 +77,83 @@ const KEEP = new RegExp(LEAD + String.raw`(?:(?:keep|bear) in mind(?: that)?|mak
 const KEEP_LAST = /^((?:my|i|i'm|we|our)\b[\s\S]{3,400}?)(?:[,.;]| and)? (?<!\byou )(?:please )?(?:remember|don't forget|keep in mind|make a note of) (?:that|this|it)(?: please)?\.?$/i;
 const FORGET_ALL = new RegExp(LEAD + String.raw`(?:forget everything(?: (?:i told you|you remember|you know|about me))?(?: about me)?|(?:delete|erase|clear|wipe) everything you (?:know|remember|have)(?: about me)?)\s*\.?$`, "i");
 
+// NOTE-WORDS-1: the everyday ways to ask for a note. Her model has no tool
+// for notes, so a wording missed here ends in a promise and nothing kept.
+// "Take notes" (no "a") stays the meeting tool, and a sentence with
+// "remind me" in it stays a reminder.
+const A_NOTE = String.raw`(?:(?:a|another|one more|a new|a quick|this) )?(?:quick )?(?:note|memo)`;
+const NOTE_TAIL = String.raw`(?: of this| for me| for myself| saying| that says)?`;
+// A note FOR somebody or IN some other place is not hers to keep: "add a
+// note to the whiteboard", "make a note in my calendar".
+const NOT_FOR = String.raw`(?! (?:(?:on|in|into|to|for|at) (?:my|the|our|a|an|this|that|his|her|their)\b|of (?!this\b|that\b|it\b)))`;
+// Heads that need no colon: nothing else in the app starts this way.
+const NOTE_OPEN = [
+  String.raw`take (?:down )?${A_NOTE}${NOT_FOR}${NOTE_TAIL}`,
+  String.raw`take note${NOTE_TAIL}(?= that\b|\s*:)`,
+  String.raw`(?:make|add|save|create|store)(?: me)? ${A_NOTE}${NOT_FOR}${NOTE_TAIL}`,
+  String.raw`(?:note|memo|message) to (?:self|myself)`,
+  String.raw`write (?:this|that|it) down`,
+  String.raw`write down(?= that\b)`,
+  String.raw`(?:jot|note) (?:(?:this|that|it) )?down`,
+  String.raw`for (?:future|later) reference`,
+];
+// Heads that are ordinary words without a colon after them.
+const NOTE_COLON = [
+  String.raw`(?:new |quick )?(?:note|memo)`, "write down", "save this", "keep this", "keep (?:this )?in mind",
+  "remember this", String.raw`(?:don'?t|do not|never) forget(?: this)?`,
+];
+const NOTE_SAVE = new RegExp(LEAD + String.raw`(?:(?:${NOTE_OPEN.join("|")})\s*[:,–—-]?|(?:${NOTE_COLON.join("|")})\s*:)\s+(?:that\s+)?([\s\S]{1,2000})$`, "i");
+// "Remember that." alone points at what the owner said just before.
+const NOTE_THAT = new RegExp(LEAD + String.raw`(?:remember (?:that|this|it)|(?:save|keep|note|store) (?:that|this|it)(?: for (?:me|later))?|write (?:that|this|it) down|(?:jot|note) (?:that|this|it) down|keep (?:that|this|it) in mind|(?:make|take) a note of (?:that|this|it)|(?:don'?t|do not) forget (?:that|this|it))(?:,? please)?\s*[.!]?$`, "i");
+const NOTE_BARE = new RegExp(LEAD + String.raw`(?:(?:take|make|add|save|create|write)(?: me)? ${A_NOTE}|(?:new )?note|(?:note|memo) to (?:self|myself)|(?:write|jot|note) (?:something )?down|take a memo)(?:,? please)?\s*[.:!]?$`, "i");
+const NOT_A_NOTE = /\bremind me\b|\b(?:don'?t|do not) let me forget\b/i;
+const NOTES_ASKED = new RegExp(LEAD + String.raw`(?:what did i (?:ask|tell|want) you to (?:remember|keep|note|save)|what have i (?:asked|told) you to (?:keep|note|save)|what have you (?:got )?(?:saved|kept|noted|stored|written down)(?: for me| about me)?|what (?:notes|memories) (?:do you (?:have|hold|keep)|have you (?:got|kept|saved))(?: for me| about me| of mine)?|what (?:are|were) my notes|what(?:'s| is) in your memory|(?:read|list|tell me|give me|recite|go through)(?: me)?(?: back)? (?:all )?(?:of )?(?:my|your|the) (?:saved )?notes(?: to me| out| back(?: to me)?| aloud| out loud)?|how many notes (?:do you (?:have|hold)|do i have|have i (?:got|saved)))(?:,? please)?\s*[?.!]?$`, "i");
+const REMOVE = String.raw`(?:forget|delete|remove|erase|drop|get rid of|throw away)`;
+const NOTE_LAST = new RegExp(LEAD + String.raw`${REMOVE} (?:(?:the|my|that|your) )?(?:last|latest|newest|most recent) (?:note|memo|memory|one|thing)(?: (?:i|you) [\w' ]{1,40})?(?:,? please)?\s*[.!]?$`, "i");
+// Only right after a note was kept; "delete that" alone can mean anything,
+// and "forget it" (marked loose) is ordinary talk at any other moment.
+const NOTE_JUST = new RegExp(LEAD + String.raw`(?:forget (?:that|it|this)(?: one| note| again)?|forget what i (?:just )?(?:told you|said)|${REMOVE} (?:that|this) (?:note|memo)|(?:never ?mind|scratch) that (?:note|memo))(?:,? please)?\s*[.!]?$`, "i");
+const NOTE_ABOUT = new RegExp(LEAD + String.raw`(?:delete|remove|erase|drop|get rid of|throw away) (?:the|my|that|your) (?:note|memo) (?:about|on|that says|saying|with|for)\s+([\s\S]{1,400})$`, "i");
+
+/** NOTE-WORDS-1: what to say when a note was asked for and no words came with it. */
+export const NOTHING_TO_KEEP = Object.freeze({ ok: false, reason: "empty", reply: "Tell me what to keep: say “take a note”, then the words." });
+const QUESTION = /\?\s*$|^(?:what|who|whom|whose|when|where|why|how|which|is|are|was|were|am|can|could|do|does|did|will|would|should|shall|may|have|has)\b/i;
+// Something asked of her ("write a poem about my cat") is not a fact to keep.
+const ASKED_OF_HER = /^(?:athena[,:]? )?(?:please |can you |could you |would you |will you |let'?s |i (?:want|need|would like|'d like) you to )*(?:write|tell|give|show|make|draw|find|open|play|search|look|explain|translate|summari[sz]e|read|create|help|plan|list|set|start|stop|turn|add|put|send|check|call|go|do|say|sing|describe|compare|calculate|convert|define|spell|teach|quiz|take|remind|run|build|fix|pick|flip|roll|count|name|suggest|recommend|generate|imagine|try|keep|save|delete|remove|forget|remember|note|thanks?|hello|hi|hey|ok|okay|yes|no|good)\b/i;
+/** The owner's own last sentence in this chat, when it is something to keep: a statement, not a question or an errand. */
+export function noteFromChat(messages, isErrand = () => false) {
+  const last = [...(messages ?? [])].reverse().find(m => m.role === "user");
+  const said = flatten(last?.content).replace(/’/g, "'");
+  if (said.split(" ").length < 3 || said.length > MEMORY_LIMITS.maxNoteChars || QUESTION.test(said) || ASKED_OF_HER.test(said) || isErrand(said)) return null;
+  return said;
+}
+/** Remove the newest note. `only` (an id) is the note kept a moment ago: nothing else may go. */
+export function planForgetLast(notes, only) {
+  if (!notes.length) return { ok: true, notes, reason: "not_found", reply: "I hold no notes, so there is nothing to forget." };
+  const newest = only === undefined
+    ? notes.reduce((a, b) => (String(b.ts) >= String(a.ts) ? b : a))
+    : notes.find(n => n.id === only);
+  if (!newest) return { ok: false, notes, reason: "unclear", reply: "Tell me which note to forget: say “forget”, then a few of its words." };
+  return { ok: true, notes: notes.filter(n => n !== newest), reason: "forgotten", removed: newest, reply: `Forgotten. ${newest.text}` };
+}
+
 export function parseMemoryCommand(text) {
-  const flat = flatten(text);
+  const flat = flatten(text).replace(/’/g, "'");
   if (!flat) return null;
-  if (RECALL.test(flat)) return { action: "recall" };
+  if (RECALL.test(flat) || NOTES_ASKED.test(flat)) return { action: "recall" };
   if (FORGET_ALL.test(flat)) return { action: "forget_all" };
-  let m = flat.match(FORGET);
+  if (NOTE_LAST.test(flat)) return { action: "forget_last" };
+  if (NOTE_JUST.test(flat)) return { action: "forget_last", just: true, ...(/^(?:athena[,:]? )?(?:please )?forget (?:that|it|this)\b(?! note| one)/i.test(flat) ? { loose: true } : {}) };
+  if (NOTE_THAT.test(flat)) return { action: "remember", from: "last" };
+  if (NOTE_BARE.test(flat)) return { action: "remember", note: "" };
+  let m = flat.match(NOTE_ABOUT);
+  if (m) return { action: "forget", query: m[1].replace(/[.?!]+$/, "").trim() };
+  m = flat.match(NOTE_SAVE);
+  if (m) {
+    const note = m[1].replace(/^to (?=\w)/i, "").replace(/[\s.,]+$/, "").trim();
+    return NOT_A_NOTE.test(flat) || !note ? null : { action: "remember", note };
+  }
+  m = flat.match(FORGET);
   if (m) return { action: "forget", query: m[1].replace(/[.?]+$/, "").trim() };
   // RELIABLE-1: the other everyday ways to say it.
   m = flat.match(KEEP) ?? flat.match(KEEP_LAST);
