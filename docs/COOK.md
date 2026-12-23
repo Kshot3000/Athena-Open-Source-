@@ -57,6 +57,6 @@ With no recipe open, Cook with me shows a picture, one sentence about what it do
 - `NODE_PATH=$(npm root -g) node tests/cook-browser.mjs` (from a question to the last step, with timers and voice, on a laptop, a large screen and a phone)
 - `NODE_PATH=$(npm root -g) node tests/cook-knows-browser.mjs` (what the recipe answers by itself, the amounts for more people, the way back from the ingredients, and being quiet, typed and by voice)
 - `NODE_PATH=$(npm root -g) node tests/sound-amounts-browser.mjs` (the lasagna with salt by the cup, as her model wrote it on a test PC: every picture of the answer while it is written, the finished answer and the kitchen)
-- [PC_TEST.md](PC_TEST.md), the row about cooking, on a real PC
+- [PC_TEST.md](PC_TEST.md), the rows about cooking (4.180 is about what the recipe answers by itself and the amounts for more people), on a real PC
 
 Not yet: starting it in other languages by sentence, and a photo for each step.
