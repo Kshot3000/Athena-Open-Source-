@@ -4441,4 +4441,5 @@ export default {
   "She did not write that one in steps. Ask for the recipe again, then press Cook with me.": "Das hat sie nicht in Schritten geschrieben. Frag noch einmal nach dem Rezept und drücke dann Koch mit mir.",
   "You are cooking together. Close the kitchen first.": "Ihr kocht gerade zusammen. Schließ zuerst die Küche.",
   "Cook pancakes with me": "Back mit mir Pfannkuchen",
+  "Another dish": "Anderes Gericht",
 };

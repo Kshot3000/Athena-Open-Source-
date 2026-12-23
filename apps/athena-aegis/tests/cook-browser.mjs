@@ -101,6 +101,9 @@ for (const [name, options] of SIZES) {
   await page.click(ui("close")); assert.equal(await page.locator("#cook[open]").count(), 0); await page.locator(".message-action", { hasText: "Cook with me" }).count();
   await openAbility(page, "nav-cook"); await page.waitForSelector("#cook[data-page=step]"); await step(5);
   await page.click(ui("next")); await page.click(ui("next")); await page.waitForSelector("#cook[data-page=end]"); await page.waitForTimeout(400); await shot(`${name}-7-end`); await page.click(ui("next")); assert.equal(await page.locator("#cook[open]").count(), 0);
+  // Done with that one, so the kitchen asks what comes next and knows the recipes of the chats.
+  await openAbility(page, "nav-cook"); await page.waitForSelector("#cook[data-page=none]"); await page.locator("#cook .cook-before", { hasText: "Fluffy pancakes" }).waitFor(); await page.waitForTimeout(400); await shot(`${name}-8-what`);
+  await page.locator("#cook .cook-before").first().click(); await page.waitForSelector("#cook[data-page=ready]"); await page.click(ui("back")); await page.waitForSelector("#cook[data-page=none]"); await page.click(ui("close"));
 
   // Asked for by name: she writes it, then the kitchen opens with it.
   const last = asked.length; await say("cook lasagna with me"); await page.waitForSelector("#cook[data-page=ready]"); assert.equal(await text("title"), "Lasagna"); assert.equal(asked.length, last + 1); assert.match(asked.at(-1).messages.at(-1).content, /^Give me a recipe for lasagna\n\n/i);

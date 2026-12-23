@@ -1,7 +1,7 @@
 // COOK-1: reading a recipe, what each step needs, and what is said with floury hands.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { RECIPE_WAY, amountOf, askForRecipe, asksForRecipe, clock, cookWords, dishOf, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, timerName, timesIn } from "../ui/cook.mjs";
+import { RECIPE_WAY, amountOf, askForRecipe, asksForRecipe, clock, cookWords, dishOf, dishSaid, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, timerName, timesIn } from "../ui/cook.mjs";
 
 // As her real 4B writes it.
 const COOKIES = `Sugar Cookie
@@ -115,4 +115,9 @@ test("in the other languages of her menus: the headings, the minutes and the wor
   for (const [said, what] of [["Weiter.", "next"], ["Siguiente", "next"], ["étape suivante", "next"], ["Zurück", "back"], ["Nochmal", "again"], ["Avvia il timer", "timer"]]) assert.equal(cookWords(said)?.do, what, said);
   assert.ok(asksForRecipe("Rezept für Pfannkuchen")); assert.deepEqual(parseCookRequest("Koche das mit mir"), { do: "cook" }); assert.deepEqual(parseCookRequest("Cocina una tortilla conmigo"), { do: "cook", dish: "una tortilla" });
   assert.deepEqual(parseCookRequest("Cook with me: Pancakes for four"), { do: "cook", dish: "Pancakes for four" }); assert.deepEqual(parseCookRequest("cook some chili with me for dinner"), parseCookRequest("cook chili with me"));
+});
+
+test("an answer to What are we cooking", () => {
+  for (const [said, dish] of [["Chili.", "Chili"], ["Let's make chicken soup", "chicken soup"], ["um, maybe some banana bread", "banana bread"], ["I want to bake cookies", "cookies"], ["Cook lasagna with me", "lasagna"], ["how do i make pancakes?", "Pancakes"], ["bibimbap", "bibimbap"]]) assert.equal(dishSaid(said).toLowerCase(), dish.toLowerCase(), said);
+  for (const said of ["Who wants juice?", "Honey, did you feed the dog?", "I have to be at the school before four o'clock today", ""]) assert.equal(dishSaid(said), "", said);
 });

@@ -224,6 +224,14 @@ export function parseCookRequest(text) {
   return LOOSE.some(ask => ask.test(said)) ? { do: "cook", loose: true } : null;
 }
 
+/** What was named when the kitchen asked "What are we cooking?", or "". */
+export function dishSaid(text) {
+  const said = flat(text).replace(/[’]/g, "'").replace(/[?.!\s]+$/, ""), dish = parseCookRequest(said)?.dish || dishOf(said);
+  if (dish) return dish;
+  const bare = said.replace(/^(?:(?:um|uh|ok|okay|well|athena|maybe|hey|hmm)[, ]+)*(?:(?:let's|we're|we are|i'm|i am|i want|i'd like|we want|how about|what about|can we|could we)(?: (?:to|going to|gonna))?(?: (?:make|making|cook|cooking|bake|baking|have|having|do))? ?)?(?:some |an? |the )?/i, "");
+  return bare.length > 2 && bare.length <= 50 && !FAMILY.test(said.toLowerCase()) && (isDish(bare) || bare.split(" ").length <= 3) ? bare : "";
+}
+
 // ── A recipe worth cooking from ───────────────────────────────
 const ASKS = [/\b(?:recipes?|rezept|receta|recette|ricetta|receita)\b/i, /^(?:.{0,24}\b)?how (?:do|can|should|would) (?:i|you|we) (?:make|cook|bake|prepare|roast|grill|fry|glaze|braise|smoke) (.{3,70})$/i, /^(?:.{0,12}\b)?how to (?:make|cook|bake|prepare|roast|grill|fry|glaze|braise) (.{3,70})$/i];
 const NOT_ONE = /\b(?:recipes? (?:app|book|box|card|site|website|blog|ideas?|names?)|(?:\d+|some|a few|several|two|three|four|five|other|more) (?:\w+ ){0,3}recipes|recipes(?! for\b)|recipe (?:is|was|says|said|calls|makes|serves|needs)|(?:this|that|my|your|the|her|his|grandma's) recipe|lose|money|disaster|success|save|print|find my|how long|how much|how many|calories|temperature|online|search|website|link|ideas?|what can i (?:make|cook)|something|anything|wine|friends|sense|bed|time for)\b/i;
