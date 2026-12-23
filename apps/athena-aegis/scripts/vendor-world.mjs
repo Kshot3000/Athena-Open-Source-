@@ -41,7 +41,7 @@ mkdirSync(join(out, "cesium"), { recursive: true });
 const build = join(from, "cesium", "Build", "Cesium");
 // Left out: widgets, map pins, lens flares, and the 3D-model, point-cloud and
 // KML decoders. The World view uses none of them.
-for (const part of ["Workers", "Assets/approximateTerrainHeights.json", "Assets/IAU2006_XYS", "Assets/Images", "Assets/Textures/NaturalEarthII",
+for (const part of ["Workers", "Assets/approximateTerrainHeights.json", "Assets/IAU2006_XYS", "Assets/Images",
   "Assets/Textures/SkyBox", "Assets/Textures/moonSmall.jpg", "Assets/Textures/waterNormalsSmall.jpg"])
   cpSync(join(build, part), join(out, "cesium", part), { recursive: true });
 cpSync(join(from, "cesium", "LICENSE.md"), join(out, "cesium", "LICENSE.md"));
