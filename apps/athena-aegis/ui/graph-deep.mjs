@@ -78,3 +78,22 @@ export function eyeOf({ x, y }) {
   const re = 1 - 4 * x, im = -4 * y, far = Math.hypot(re, im), a = Math.sqrt((far + re) / 2), b = Math.sqrt((far - re) / 2) * (im < 0 ? -1 : 1);
   const near = { x: (1 - a) / 2, y: -b / 2 }, other = { x: (1 + a) / 2, y: b / 2 }; return 2 * Math.hypot(near.x, near.y) > 1.02 ? near : other;
 }
+
+/** Each picture on the way of a flight is this much narrower than the one before. */
+export const GROW = 0.62;
+/** In a flight, how wide the next picture to work out is, or 0 when enough lie
+ *  ahead. `widths` are the full pictures there are, `kept` how many may stay.
+ *  Without the limit a fast graphics card runs on to the goal while the eye is
+ *  still far out, and nothing is left for the way between. */
+export function aheadInFlight(widths, view, goal, kept) {
+  const near = widths.filter(w => w <= view * 1.7);
+  if (!near.length) return Math.max(goal, view);
+  const finest = Math.min(...near), w = Math.max(goal, finest * GROW);
+  return w < finest * 0.999 && w >= view * GROW ** (kept - 2) * 0.999 ? w : 0;
+}
+/** In a flight, which picture to give up: the widest, while another one still
+ *  lies around all that is seen. -1 when there is no such pair. */
+export function behindInFlight(widths, view) {
+  const around = widths.map((w, i) => [w, i]).filter(([w]) => w >= view);
+  return around.length < 2 ? -1 : around.reduce((a, b) => b[0] > a[0] ? b : a)[1];
+}

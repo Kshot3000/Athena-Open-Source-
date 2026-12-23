@@ -157,11 +157,11 @@ export function createPhysics(root, host) {
   function open(request = {}, { tell = false, aloud = host.autoSpeak() } = {}) {
     if (!root.open) root.showModal(); talk++; kind = request.scene ?? "temple"; world = worldById(request.world ?? "earth"); slow = asked = wind = false; air = true; mark(); const words = physicsAnswer({ scene: kind, world: world.id }), mine = talk; say(words);
     void wake().then(async ready => {
-      if (!ready) return; show(kind, { act: false, instant: true }); await picture.ready(); if (!picture || !root.open) return; picture.start({ tick, motion: host.motion, voice: host.voiceLevel }); if (mine !== talk) return; const start = () => { if (mine === talk && root.open && ["tower", "temple", "dominoes", "cradle"].includes(kind) && host.motion()) due = { at: 0.6, run: doIt }; };
+      if (!ready) return; show(kind, { act: false, instant: true }); await picture.ready(); if (!picture || !root.open) return; picture.start({ tick, motion: host.motion, voice: host.voiceLevel }); const first = picture; void host.wait(900).then(() => { if (picture === first && root.open) void first.warm({ orbits: createOrbits({ dust: host.phone ? 600 : 5200 }), chaos: createChaos({ gravity: 9.81 }), silk: createSilk({ gravity: 9.81, many: host.phone ? 31 : 61, edge: VIEWS.silk.plate }) }); }); if (mine !== talk) return; const start = () => { if (mine === talk && root.open && ["tower", "temple", "dominoes", "cradle"].includes(kind) && host.motion()) due = { at: 0.6, run: doIt }; };
       if (tell && aloud) void Promise.race([host.speak(words), host.wait(16000)]).then(start); else if (tell) void host.wait(Math.min(3500, readingTime(words))).then(start);
     });
     return words;
   }
   restWhenClosed(root, ui.canvas, () => { if (!picture) return false; picture.dispose(); pile = pieces = cradle = chaos = orbits = silk = null; picture = loading = null; return true; });
-  mark(); return Object.freeze({ open, close: () => root.close(), get isOpen() { return root.open; }, get state() { return { kind, world: world.id, down, balls: pile ? pile.bodies.length - pile.count : 0, still: pile?.still ?? silk?.still ?? null, past: pile?.past ?? 0, turning: Boolean(turning), split: chaos?.split ?? 0, worlds: orbits?.bodies.length ?? 0, phase, ready: Boolean(picture) }; } });
+  mark(); return Object.freeze({ open, close: () => root.close(), get isOpen() { return root.open; }, get state() { return { kind, world: world.id, down, balls: pile ? pile.bodies.length - pile.count : 0, still: pile?.still ?? silk?.still ?? null, waiting: picture?.waiting ?? true, past: pile?.past ?? 0, turning: Boolean(turning), split: chaos?.split ?? 0, worlds: orbits?.bodies.length ?? 0, phase, ready: Boolean(picture) }; } });
 }
