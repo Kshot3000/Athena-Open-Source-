@@ -48,6 +48,8 @@ const BARE = /^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]? )?(?:(?:can|could|woul
 export const bareReminder = text => BARE.test(flat(text)) ? { kind: "reminder", what: "" } : null;
 
 export function reminderQuestion(open) {
+  // Asked for in another language (reminder-tongues.mjs): one plain text around the owner's own words.
+  if (open.own) return open.what ? `${open.past ? "That time has already passed. " : ""}When should I remind you to ${open.what.replace(/^to /, "")}?` : "What should I remind you of?";
   if (!open.what) return open.when ? `What should I remind you of ${/^(?:at|in|on|by|to|today|tonight|tomorrow|this|next|after|before)\b/i.test(open.when) ? "" : "at "}${open.when}?` : "What should I remind you of?";
   const joined = /^(?:to|about|that|of) /i.test(open.what);
   if (open.none) return `${open.none} Tell me when, and I will set one.`;

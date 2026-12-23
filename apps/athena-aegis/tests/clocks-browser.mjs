@@ -67,7 +67,7 @@ async function room(options, more) {
   assert.deepEqual(errors, []); await page.close();
 }
 { // In German the page says it in German, and the owner's own word stays.
-  const { page, errors, told } = await room(PC, { storage: { "athena.language.v1": "de" } }); await told("set a pasta timer for 10 minutes", /^Dein Timer \(pasta\) läuft: 10 Minuten, bis 11:40 am\. Du bekommst eine Mitteilung/); await told("start a stopwatch", /^Los\. Die Stoppuhr läuft\.$/);
+  const { page, errors, told } = await room(PC, { storage: { "athena.language.v1": "de" } }); await told("set a pasta timer for 10 minutes", /^Dein Timer \(pasta\) läuft: 10 Minuten, bis 11:40 Uhr\. Du bekommst eine Mitteilung/); await told("start a stopwatch", /^Los\. Die Stoppuhr läuft\.$/);
   await page.waitForFunction(() => /Stoppuhr/.test(document.querySelector("#running-clocks").textContent)); assert.deepEqual(await page.$$eval("#running-clocks strong", all => all.map(node => node.textContent)), ["Pasta", "Stoppuhr"]);
   assert.deepEqual(await page.$$eval("#running-clocks button", all => all.map(node => node.getAttribute("aria-label"))), ["Pause", "Timer beenden", "Pause", "Stoppuhr schließen"]);
   assert.deepEqual(errors, []); await page.close();
