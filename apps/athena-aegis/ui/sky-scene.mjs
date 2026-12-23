@@ -34,10 +34,11 @@ export function starColor(bv) {
 /** Width of view that frames a target, in degrees. */
 export const framing = target => !target ? 74 : target.kind === "constellation" ? Math.min(74, Math.max(26, target.spread * 3.4)) : target.kind === "moon" ? 13 : target.kind === "sun" ? 26 : 34;
 /** Width of view of a telescope that shows a body well. With Jupiter it takes
- *  in three of the four moons, as long as Jupiter itself stays a fair size. */
-export function telescope({ name, radius, moons }) {
-  const third = moons.map(moon => moon.hidden ? 0 : Math.hypot(...moon.offset)).sort((a, b) => b - a)[1] ?? 0;
-  return 2 * radius / RAD / (name === "Moon" ? 0.66 : name === "Sun" ? 0.5 : name === "Jupiter" ? Math.max(0.12, Math.min(0.24, 0.85 / Math.max(1, third))) : name === "Saturn" ? 0.26 : 0.3);
+ *  in at least two of the four moons, as long as Jupiter itself stays a fair
+ *  size. `room` is half the free width against the free height. */
+export function telescope({ name, radius, moons }, room = 0.6) {
+  const second = moons.filter(moon => !moon.hidden).map(moon => Math.hypot(...moon.offset)).sort((a, b) => a - b)[1] ?? 9;
+  return 2 * radius / RAD / (name === "Moon" ? 0.66 : name === "Sun" ? 0.5 : name === "Jupiter" ? Math.max(0.07, Math.min(0.24, 1.7 * room / second)) : name === "Saturn" ? 0.26 : 0.3);
 }
 /** What the air takes from low light: near the horizon it turns gold, then red. */
 export function throughAir(alt) {
@@ -150,7 +151,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     if (next !== target) drawIn = instant ? 1 : 0; target = next; held = null; close = near && isBody(next);
     uniforms.uPick.value = next?.kind === "constellation" ? FIGURES.indexOf(next) : -1;
     let wide = framing(next);
-    if (isBody(next) && sky) { const seen = closeUp(sky, next.name); if (planets[next.name]) glass.set(next.name, seen, throughAir(sky.bodies[next.name].alt)); if (close) { wide = telescope(seen); glass.finer(next.name); } }
+    if (isBody(next) && sky) { const seen = closeUp(sky, next.name); if (planets[next.name]) glass.set(next.name, seen, throughAir(sky.bodies[next.name].alt)); if (close) { wide = telescope(seen, (canvas.clientWidth - panel.left - panel.right) / 2 / Math.max(1, canvas.clientHeight * tall())); glass.finer(next.name); } }
     goal = { ...goal, fov: Math.min(widest(), next ? wide / tall() : 78) };
     if (next && sky) { follow(); goal.yaw = held.az; goal.pitch = Math.max(isBody(next) ? -4 : 8, held.alt - (close || camera.aspect < 1 ? 0 : 2)); } else goal.pitch = Math.min(38, Math.max(24, goal.pitch));
     if (instant) { yaw = goal.yaw; pitch = goal.pitch; fov = goal.fov; }

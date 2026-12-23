@@ -99,7 +99,7 @@ test("from the wide view to a telescope: true size once the view is narrow", () 
   assert.equal(magnify(74), 6); assert.equal(magnify(1), 1);
   for (let fov = 1; fov < 80; fov += 3) assert.ok(magnify(fov + 3) / (fov + 3) < magnify(fov) / fov, "coming closer always makes the Moon larger");
   const sky = S.skyAt(NIGHT, chicago);
-  for (const name of ["Moon", "Jupiter", "Saturn", "Neptune"]) { const seen = S.closeUp(sky, name), wide = telescope(seen), share = 2 * seen.radius * 180 / Math.PI / wide; assert.ok(share >= 0.11 && share < 0.7, `${name} ${share}`); }
+  for (const name of ["Moon", "Jupiter", "Saturn", "Neptune"]) { const seen = S.closeUp(sky, name), wide = telescope(seen), share = 2 * seen.radius * 180 / Math.PI / wide; assert.ok(share >= 0.06 && share < 0.7, `${name} ${share}`); }
   const low = throughAir(1), high = throughAir(80); assert.ok(high.every(n => n > 0.88) && low[0] > low[1] && low[1] > low[2] && low[2] < 0.3, "low light is red");
 });
 
