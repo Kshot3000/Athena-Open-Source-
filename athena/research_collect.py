@@ -614,6 +614,9 @@ __all__ = [
     "aur_search_url",
     "parse_aur_items",
     "collect_aur",
+    "gdelt_search_url",
+    "parse_gdelt_items",
+    "collect_gdelt",
     "ALL_KEYS",
     "collect_all",
     "items_to_json",
@@ -9312,10 +9315,209 @@ def collect_aur(query: str, days: int = 30,
     in_window.sort(key=lambda item: item["date"], reverse=True)
     return in_window[:limit]
 
+# --- RESEARCH-COLLECT-GDELT-1: GDELT Doc API news articles ---
+#
+# RESEARCH-COLLECT-GDELT-1 adds the fifty-first keyless
+# collector: GDELT news article search via the public Doc
+# API (``api.gdeltproject.org/api/v2/doc/doc``; no key, no
+# account), at the end of this module under the same
+# contract.
+#
+# Verified live at build time (2026-12-22): the Doc API was
+# boarded as 429-blocked earlier the same day (issue #22) —
+# on re-probe a first request answered HTTP 429 with
+# GDELT's own "limit requests to one every 5 seconds"
+# notice (this network's shared address is a heavy GDELT
+# user), and a single spaced request then answered
+# HTTP 200 keyless with real articles carrying ``title``,
+# ``url`` and ``seendate``. The contract differences,
+# stated plainly:
+#
+# - this collector makes exactly one request per collect,
+#   like every other collector in this module — which is
+#   also what GDELT's rate notice asks of keyless users.
+#   A 429 still fails loud through the fetcher and
+#   ``collect_all`` isolates this source by name; a later
+#   spaced run can succeed,
+# - unlike most collectors here, the Doc API takes an
+#   explicit server window: the URL carries
+#   ``startdatetime``/``enddatetime`` built from the
+#   caller's reference date (the first window day at
+#   00:00:00 UTC through the reference day at 23:59:59
+#   UTC), ``mode=ArtList``, ``format=json``,
+#   ``sort=DateDesc`` and ``maxrecords`` at the shared
+#   cap. No server window or sort is trusted:
+#   ``collect_gdelt`` re-checks the exact ``days`` days
+#   up to ``reference`` (inclusive) client-side on each
+#   article's ``seendate`` calendar date and sorts
+#   newest-first client-side,
+# - the item date is the calendar date of the article's
+#   ``seendate`` timestamp (``YYYYMMDDTHHMMSSZ``, when
+#   GDELT first saw the article, named as what it is). An
+#   article whose ``seendate`` is missing or not in that
+#   exact shape is skipped: it cannot be windowed
+#   honestly,
+# - the item title is the article ``title`` with markup
+#   stripped and entities unescaped; an article with no
+#   title is skipped. The item text is honestly empty:
+#   ArtList carries no snippet field, and no other field
+#   is briefed in its place,
+# - the item URL is the served ``url`` only when it
+#   parses as an http(s) URL with a dotted host — any
+#   other shape has no honest link and is skipped. The
+#   ``url_mobile``, ``socialimage``, ``domain``,
+#   ``language`` and ``sourcecountry`` fields are never
+#   read, stored or briefed,
+# - engagement is honestly 0: the Doc API returns no
+#   engagement metric,
+# - a response that is not a JSON object carrying an
+#   ``articles`` list (including GDELT's plain-text rate
+#   notice served with a 200) fails loud, never a guessed
+#   parse,
+# - nothing is screened here either — Aegis still
+#   screens at the brief door.
+
+GD_SOURCE = "GDELT"
+_GDELT_DOC = "https://api.gdeltproject.org/api/v2/doc/doc"
+_GDELT_LIMIT_MAX = 50
+_GDELT_SEEN = re.compile(r"\d{8}T\d{6}Z")
+
+
+def gdelt_search_url(query: str, days: int = 30,
+                     reference: date | None = None,
+                     limit: int = 50) -> str:
+    """The GDELT Doc API ArtList URL for ``query``. The
+    URL carries the whitespace-normalised query, the
+    explicit ``startdatetime``/``enddatetime`` window
+    built from ``reference`` (the first window day at
+    00:00:00 UTC through the reference day at 23:59:59
+    UTC), ``mode=ArtList``, ``format=json``,
+    ``sort=DateDesc`` and ``maxrecords`` at the shared
+    cap; ``limit`` is the client-side take after the
+    window re-check, validated for contract parity
+    (1..50, the shared cap). No API key is ever sent."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("research query must not be empty")
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GDELT_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GDELT_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    params = {
+        "query": " ".join(query.split()),
+        "mode": "ArtList",
+        "maxrecords": str(_GDELT_LIMIT_MAX),
+        "format": "json",
+        "sort": "DateDesc",
+        "startdatetime": start.strftime("%Y%m%d") + "000000",
+        "enddatetime": reference.strftime("%Y%m%d") + "235959",
+    }
+    return f"{_GDELT_DOC}?{urllib.parse.urlencode(params)}"
+
+
+def _gdelt_seen_date(article):
+    """An article's ``seendate`` value -> its calendar
+    date, or None when the value is missing or not in
+    the served ``YYYYMMDDTHHMMSSZ`` shape — an undated
+    article cannot be windowed honestly."""
+    raw = article.get("seendate")
+    if not isinstance(raw, str) or _GDELT_SEEN.fullmatch(raw) is None:
+        return None
+    try:
+        return datetime.strptime(raw, "%Y%m%dT%H%M%SZ").date()
+    except ValueError:
+        return None
+
+
+def parse_gdelt_items(text: str) -> list:
+    """GDELT Doc API response text -> research item
+    dicts. Raises ValueError on a response that is not a
+    JSON object carrying an ``articles`` list — a
+    collector must fail loud, never brief a guessed
+    parse. An article with no usable title, no
+    ``seendate`` in the served shape, or no http(s)
+    ``url`` with a dotted host is skipped, and the
+    response's ``url_mobile``, ``socialimage``,
+    ``domain``, ``language`` and ``sourcecountry``
+    fields are never read."""
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError as e:
+        raise ValueError(f"GDELT response is not JSON: {e}") from None
+    if not isinstance(data, dict) \
+            or not isinstance(data.get("articles"), list):
+        raise ValueError("GDELT response carries no articles list")
+    items = []
+    for article in data["articles"]:
+        if not isinstance(article, dict):
+            continue
+        title = " ".join(html.unescape(
+            re.sub(r"<[^>]+>", " ",
+                   str(article.get("title") or ""))).split())
+        if not title:
+            continue  # no title: no story, no honest link
+        stamp = _gdelt_seen_date(article)
+        if stamp is None:
+            continue  # no full date: cannot window it honestly
+        url = " ".join(str(article.get("url") or "").split())
+        parts = urllib.parse.urlparse(url)
+        if parts.scheme not in ("http", "https") \
+                or "." not in parts.netloc:
+            continue  # not an article link: no honest link
+        items.append({
+            "source": GD_SOURCE,
+            "date": stamp.isoformat(),
+            "title": title,
+            "text": "",
+            "url": url,
+            "engagement": 0,
+        })
+    return items
+
+
+def collect_gdelt(query: str, days: int = 30,
+                  reference: date | None = None,
+                  limit: int = 50,
+                  fetcher=None) -> list:
+    """Collect GDELT news articles for ``query``: the
+    Doc API is asked for the explicit window, and
+    ``collect_gdelt`` re-checks the exact ``days`` days
+    up to ``reference`` (inclusive) client-side on each
+    article's ``seendate`` date, sorts newest-first
+    client-side and caps at ``limit``. ``fetcher`` is
+    injectable for tests; the default fetcher is the
+    only code path in this module that touches the
+    network, and this collector makes exactly one
+    request per collect."""
+    if days <= 0:
+        raise ValueError(f"research window must be positive: {days!r}")
+    if limit <= 0 or limit > _GDELT_LIMIT_MAX:
+        raise ValueError(
+            f"research limit must be 1..{_GDELT_LIMIT_MAX}: {limit!r}")
+    if reference is None:
+        reference = date.today()
+    url = gdelt_search_url(query, days=days,
+                           reference=reference,
+                           limit=limit)
+    text = (fetcher or _urllib_fetcher)(url)
+    if not isinstance(text, str):
+        raise ValueError("GDELT fetcher returned no text")
+    from datetime import timedelta
+    start = reference - timedelta(days=days - 1)
+    in_window = [item for item in parse_gdelt_items(text)
+                 if start <= date.fromisoformat(item["date"]) <= reference]
+    in_window.sort(key=lambda item: item["date"], reverse=True)
+    return in_window[:limit]
+
+
 # --- RESEARCH-COLLECT-ALL-1: every keyless collector, one brief ---
 #
 # The research spec asks for one brief across the public sources,
-# not fifty separate runs. ``collect_all`` runs each collector
+# not fifty-one separate runs. ``collect_all`` runs each collector
 # above once for the same query and window, with the differences
 # stated plainly:
 #
@@ -9341,7 +9543,7 @@ ALL_KEYS = ("hn", "github", "polymarket", "arxiv", "crossref",
             "wordpress", "mixcloud", "googlenews", "peertube", "hex", "nvd",
             "dailymotion", "tvmaze", "musicbrainz", "openalex", "lemmy",
             "metacpan", "openlibrary", "gbif", "ghsa", "usgs",
-            "dailymed", "inaturalist", "aur")
+            "dailymed", "inaturalist", "aur", "gdelt")
 
 _COLLECTORS = {
     "hn": (HN_SOURCE, collect_hn),
@@ -9394,6 +9596,7 @@ _COLLECTORS = {
     "dailymed": (DMD_SOURCE, collect_dailymed),
     "inaturalist": (INAT_SOURCE, collect_inaturalist),
     "aur": (AUR_SOURCE, collect_aur),
+    "gdelt": (GD_SOURCE, collect_gdelt),
 }
 
 

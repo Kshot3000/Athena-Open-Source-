@@ -1526,6 +1526,43 @@ served URL field is ever used), and engagement is the
 record's `NumVotes` when it is a non-negative integer,
 otherwise honestly 0; the record's `Maintainer` account
 field is never read, stored or briefed.
+The fifty-first live collector also exists
+(RESEARCH-COLLECT-GDELT-1, `python -m athena
+research-collect gdelt <query>`): GDELT news article
+search via the public Doc API
+(`api.gdeltproject.org/api/v2/doc/doc`; no key, no
+account), one request per collect (boarded as
+429-blocked earlier on 2026-12-22, issue #22; on
+re-probe a first request answered HTTP 429 with
+GDELT's own "limit requests to one every 5 seconds"
+notice — this network's shared address is a heavy
+GDELT user — and a single spaced request then answered
+HTTP 200 keyless with real articles); unlike most
+collectors here, the Doc API takes an explicit server
+window, so the URL carries `startdatetime`/`enddatetime`
+built from the reference date (the first window day at
+00:00:00 UTC through the reference day at 23:59:59 UTC),
+`mode=ArtList`, `format=json`, `sort=DateDesc` and
+`maxrecords` at the shared cap — but no server window
+or sort is trusted: the exact window is re-checked
+client-side against the calendar date of each article's
+`seendate` timestamp (when GDELT first saw the article,
+named as what it is), with the in-window items sorted
+newest-first client-side; an article whose `seendate`
+is missing or not in the served `YYYYMMDDTHHMMSSZ`
+shape is skipped, because it cannot be windowed
+honestly; the item title is the article `title` with
+markup stripped and entities unescaped, the item text
+is honestly empty because ArtList carries no snippet
+field, the item URL is the served `url` only when it
+parses as an http(s) URL with a dotted host, and
+engagement is honestly 0 because the Doc API returns
+no engagement metric; a response that is not a JSON
+object carrying an `articles` list (including the
+plain-text rate notice) fails loud, and the response's
+`url_mobile`, `socialimage`, `domain`, `language` and
+`sourcecountry` fields are never read, stored or
+briefed.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for
@@ -1568,8 +1605,10 @@ on the look.
    story's location as it is told, and accepts "take me to
    number three" style navigation through the existing ask bar
    and Talk (ATHENA-HEARS). Stories come from Athena's own
-   keyless research collectors — GDELT when it unblocks (issue
-   #22, currently 429), USGS earthquakes (already shipped as a
+   keyless research collectors — GDELT (shipped as a
+   collector, RESEARCH-COLLECT-GDELT-1; a spaced single
+   request answers keyless, a burst can still meet its
+   429), USGS earthquakes (already shipped as a
    collector), and the news-capable collectors already merged;
    every card cites its sources.
 3. **Live layers, each clickable with a detail card:** flights
