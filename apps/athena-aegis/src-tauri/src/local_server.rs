@@ -37,7 +37,7 @@ fn select_model(registry: &str, chosen: &str) -> Result<RegistryModel, String> {
         return Err("The PC app requires the Windows Qwen product model as the registry default".into());
     }
     // ...and the served entry is the owner's choice among the PC models.
-    let wanted = pc_models::find(chosen).map(|i| pc_models::PC_MODELS[i].id)
+    let wanted = pc_models::find(chosen).map(|i| pc_models::at(i).id)
         .ok_or("That model is not one of Athena's PC models")?;
     let qwen = registry.models.into_iter().find(|entry| entry.id.eq_ignore_ascii_case(wanted))
         .filter(|entry| !entry.model.trim().is_empty())
