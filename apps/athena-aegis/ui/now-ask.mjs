@@ -112,12 +112,14 @@ const TEAM_ASKS = [
 // ---- Weather --------------------------------------------------------------
 const WHEN = "(?: (?:for |on )?(?:right now|now|today|tonight|tomorrow|this week|this weekend|the week|the weekend|next week|currently|outside|like))*";
 const WEATHER = [
-  `(?:what(?:'s| is|s)|how(?:'s| is|s)) (?:the )?(?:current |local |today's |tomorrow's )?(?:weather|forecast|temperature|temp)(?: forecast| like| looking| going to be| gonna be| be)*${WHEN}(?: (?:in|for|at|near|around) (.+?))?${WHEN}`,
-  `(?:the )?(?:current |local |today's |tomorrow's )?(?:weather|forecast)(?: forecast| report| update)?${WHEN}(?: (?:in|for|at|near|around) (.+?))?${WHEN}`,
+  `(?:what(?:'s| is|s)|how(?:'s| is|s)) (?:the )?(?:current |local |today's |tomorrow's |weekend(?:'s)? |this weekend's )?(?:weather|forecast|temperature|temp)(?: forecast| like| looking| going to be| gonna be| be)*${WHEN}(?: (?:in|for|at|near|around) (.+?))?${WHEN}`,
+  `(?:the )?(?:current |local |today's |tomorrow's |weekend(?:'s)? |this weekend's )?(?:weather|forecast)(?: forecast| report| update)?${WHEN}(?: (?:in|for|at|near|around) (.+?))?${WHEN}`,
   `(?:is it |will it |is it going to |is it gonna )(?:be )?(?:rain|snow|raining|snowing|storm|cold|hot|warm|sunny|windy)(?:ing)?${WHEN}(?: (?:in|at|near|around) (.+?))?${WHEN}`,
   `(?:do i need|should i (?:bring|take)) (?:an umbrella|a coat|a jacket)${WHEN}(?: (?:in|at) (.+?))?${WHEN}`,
   `how (?:hot|cold|warm) is it(?: going to be| gonna be)?${WHEN}(?: (?:in|at|near|around) (.+?))?${WHEN}`,
 ].map(make);
+// Nothing but the day may follow on its own: "what should I wear to a wedding" is another question.
+const WEAR = /^(?:what|how) should (?:i|we|the kids) (?:wear|dress)(?: outside)?(?: (?:today|tonight|tomorrow|this weekend|right now))?$|(?:[,.?]| and| so)+ (?:(?:what|how) (?:should|do|can) (?:i|we|they|the kids) (?:wear|dress|put on)|should (?:i|we|they|the kids) (?:wear|take|bring) an? (?:coat|jacket|umbrella|sweater|hat))\b.*$/i;
 const PLACE_FIRST = make(`([\\p{L}][\\p{L}'., -]{1,38}?) (?:weather|forecast)${WHEN}`.replaceAll("\\p{L}", "A-Za-zÀ-ɏ"));
 const NOT_A_PLACE = /\b(?:space|solar|bad|severe|extreme|cold|hot|warm|nice|good|crazy|rainy|winter|summer|spring|fall|sales|revenue|budget|earnings|financial|weather|my|your|about|under|over|aurora|the)\b/i;
 
@@ -141,9 +143,12 @@ export function parseNowRequest(text) {
   const slash = /^\/now (.+)$/i.exec(ask);
   if (slash) return parseNowQuery(slash[1]);
 
+  // "What's the weekend weather and what should I wear, we're going to the zoo".
+  const wear = WEAR.exec(ask), sky = wear ? ask.slice(0, wear.index).trim() : ask;
+  if (wear && !sky) return { ...weather(ask, ""), wear: true };
   for (const pattern of WEATHER) {
-    const hit = pattern.exec(ask);
-    if (hit) return weather(ask, hit[1]);
+    const hit = pattern.exec(sky);
+    if (hit) { const asked = weather(sky, hit[1]); return asked && wear ? { ...asked, wear: true } : asked; }
   }
   const placed = PLACE_FIRST.exec(ask);
   if (placed && !NOT_A_PLACE.test(placed[1])) return weather(ask, placed[1]);
@@ -195,7 +200,7 @@ const topicAsk = topic => ({ kind: "topic", topic });
 function weather(ask, place) {
   const named = place?.trim().replace(/^the /i, "");
   if (named && !/^(?:here|there|my area|me)$/i.test(named) && PRONOUN.test(named)) return null;
-  return { kind: "weather", place: named && !/^(?:here|there|my area|me)$/i.test(named) ? named : "", when: /tomorrow/i.test(ask) ? "tomorrow" : /week/i.test(ask) ? "week" : "now" };
+  return { kind: "weather", place: named && !/^(?:here|there|my area|me)$/i.test(named) ? named : "", when: /tomorrow/i.test(ask) ? "tomorrow" : /weekend/i.test(ask) ? "weekend" : /week/i.test(ask) ? "week" : "now" };
 }
 
 /** The view's own box: anything typed there is a lookup, so a bare name counts. */

@@ -8,7 +8,7 @@
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
 import { admitNow, admitNowPlace, aroundNow, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
-  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, weatherDetail, weatherWords } from "./now-feeds.mjs";
+  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, weatherDetail, weatherWords } from "./now-feeds.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
@@ -108,7 +108,7 @@ const moving = coin => Math.abs(coin.price - 1) > 0.25 || Math.abs(coin.change ?
 export function planCards(request, look, place) {
   const news = (topic, more = {}) => ({ id: `news-${topic}`, title: labelOf(topic), kind: "news", load: () => look.news(topic), say: d => d.items.length ? `${topic === "top" ? "Top stories" : labelOf(topic)}. ${headlineSpeech(d.items)}` : `No ${labelOf(topic)} headlines came back.`, write: d => `${topic === "top" ? "Top stories" : labelOf(topic)} right now, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}`, ...more });
   const search = (query, more = {}) => ({ id: "search", title: `News: ${query}`, kind: "news", deeper: query, load: () => look.search(query), say: d => d.items.length ? `Here is the latest on ${query}. ${headlineSpeech(d.items)}` : `I found no headlines about ${query} in the last week.`, write: d => d.items.length ? `The latest on ${query}, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}` : `I found no headlines about ${query} in the last week.`, ...more });
-  const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", load: async () => look.weather(await place()), say: d => weatherWords(d.place, d.items[0], when), ...more });
+  const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", when, load: async () => look.weather(await place()), say: d => weatherWords(d.place, d.items[0], when, more.wear), ...more });
   const markets = (more = {}) => ({ id: "markets", title: "Markets", kind: "prices", load: () => look.quotes(INDEXES.map(i => i.symbol)), say: d => `Markets. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Markets: ${marketsWords(d.items)}`, ...more });
   const stocks = { id: "stocks", title: "Widely held stocks", kind: "prices", load: () => look.quotes(WATCH), say: d => marketsWords(d.items) };
   const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: async () => { const all = await look.crypto(); return { ...all, items: all.items.filter(moving) }; }, say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
@@ -117,7 +117,7 @@ export function planCards(request, look, place) {
     write: d => d.items.length ? `${league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, 8).map(g => `- ${gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
 
   switch (request.kind) {
-    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true })] };
+    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: true }) })] };
     case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
     case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
     case "team": return { topic: "sports", cards: [
@@ -159,21 +159,22 @@ export function createNow(root, host) {
   function delta(change) { const node = make("span", "now-delta", changeText(change)); node.dataset.way = direction(change); return node; }
   const draw = {
     weather(data, card) {
-      const w = data.items[0], f = usesFahrenheit(data.place), sky = skyFor(w.code), out = make("div", "now-weather"), scene = make("canvas", "now-sky"), top = make("div", "now-temp"), words = make("div");
-      scene.setAttribute("aria-hidden", "true"); painters.push(weatherSky(scene, sky.icon, w.day)); out.dataset.sky = sky.icon; out.dataset.day = String(w.day);
-      words.append(make("strong", "", sky.label), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
-      top.append(make("b", "", degrees(w.temp, f)), skyMark(sky.icon, w.day), words);
+      const w = data.items[0], f = usesFahrenheit(data.place), about = card.big ? daysAsked(w, card.when) : [], ahead = dayAhead(w, card.when, card.big), bright = !!ahead || w.day, sky = skyFor((ahead ?? w).code), out = make("div", "now-weather"), scene = make("canvas", "now-sky"), top = make("div", "now-temp"), words = make("div");
+      scene.setAttribute("aria-hidden", "true"); painters.push(weatherSky(scene, sky.icon, bright)); out.dataset.sky = sky.icon; out.dataset.day = String(bright);
+      // Asked about a day to come, that day is the large one and now is a line below.
+      words.append(make("strong", "", ahead ? aheadLabel(w, ahead, card.when) : sky.label), make("span", "", placeLabel(data.place)), ...(data.place.guess ? [make("small", "", "Guessed from your time zone")] : []));
+      top.append(make("b", "", degrees(ahead ? ahead.high : w.temp, f)), skyMark(sky.icon, bright), words);
       const hours = lineChart(w.hours.map(h => h.temp), { name: "Temperature, next 24 hours", rest: 0, format: v => degrees(v, f), label: i => `${placeTime(w.hours[i].time, w.offset, { hour: "numeric" })}${w.hours[i].rain === null ? "" : `, ${Math.round(w.hours[i].rain)}% wet`}` });
       const axis = make("div", "now-axis"); axis.setAttribute("aria-hidden", "true");
       for (const i of [0, 6, 12, 18, 23]) if (w.hours[i]) axis.append(make("span", "", i ? placeTime(w.hours[i].time, w.offset, { hour: "numeric" }) : "Now"));
-      const facts = make("dl", "now-facts"); for (const [name, value] of weatherDetail(data.place, w)) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
+      const facts = make("dl", "now-facts"); for (const [name, value] of ahead ? dayDetail(data.place, w, ahead) : weatherDetail(data.place, w)) { const pair = make("div"); pair.append(make("dt", "", name), make("dd", "", value)); facts.append(pair); }
       const low = Math.min(...w.days.map(d => d.low)), range = Math.max(...w.days.map(d => d.high)) - low || 1, days = make("ul", "now-days");
       w.days.slice(0, card.big ? 7 : 4).forEach((day, i) => {
         const row = make("li"), bar = make("span", "now-range"), mark = make("i"), rain = make("small", "", day.rain ? `${Math.round(day.rain)}%` : "");
         bar.setAttribute("aria-hidden", "true"); mark.style.left = `${(day.low - low) / range * 100}%`; mark.style.right = `${100 - (day.high - low) / range * 100}%`; bar.append(mark);
         const sr = make("span", "sr-only", `${skyFor(day.code).label}${day.rain ? `, ${Math.round(day.rain)}% chance of rain or snow` : ""}`); rain.setAttribute("aria-hidden", "true");
         row.append(make("span", "", i ? placeTime(day.time, w.offset, { weekday: "short" }) : "Today"), skyMark(skyFor(day.code).icon), sr, rain, make("span", "now-low", degrees(day.low, f)), bar, make("span", "", degrees(day.high, f)));
-        days.append(row);
+        row.toggleAttribute("data-asked", !!i && about.includes(i)); days.append(row);
       });
       const main = make("div", "now-main"); main.append(top, facts, hours, axis);
       const form = make("form", "now-place"), label = make("label", "sr-only", "City for the weather"), input = make("input"), set = make("button", "", "Set city");
@@ -350,7 +351,7 @@ export function createNow(root, host) {
     (gate => gate.ok && !gate.ask)(planNow(wordsOf(next), { permission: host.permission(), native: host.native() }));
   async function answer(next) {
     const [card] = planCards(next, look, next.kind === "weather" && next.place ? () => look.place(next.place) : homePlace).cards;
-    try { const data = await card.load(); return { kind: card.kind, data, spoken: card.say(data), text: written({ card, data }) }; }
+    try { const data = await card.load(); return { kind: card.kind, when: card.when, data, spoken: card.say(data), text: written({ card, data }) }; }
     catch (error) { const text = written({ card, error: reasonOf(error) }); return { kind: card.kind, data: null, spoken: text, text }; }
   }
 

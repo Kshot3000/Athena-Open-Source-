@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { COINS, LEAGUES, NEWS_TOPICS, WATCH, INDEXES, parseNowQuery, parseNowRequest, teamNamed } from "../ui/now-ask.mjs";
-import { admitNow, admitNowPlace, aroundNow, gameWords, marketOpen, money, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather, priceWords, splitPlace, teamIn, teamWords, weatherWords } from "../ui/now-feeds.mjs";
+import { admitNow, admitNowPlace, aroundNow, dayDetail, daysAsked, placeTime, wearWords, gameWords, marketOpen, money, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather, priceWords, splitPlace, teamIn, teamWords, weatherWords } from "../ui/now-feeds.mjs";
 import { createLookups, planCards, planNow } from "../ui/now-view.mjs";
 import { parseWorldRequest } from "../ui/world-brief.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
@@ -15,6 +15,8 @@ const text = value => typeof value === "string" ? value : JSON.stringify(value);
 test("plain asks name one lookup", () => {
   for (const [ask, want] of [
     ["What's the weather like in Denver tomorrow?", { kind: "weather", place: "Denver", when: "tomorrow" }],
+    ["What's the weekend weather gonna be and what should i wear, we're going to the zoo with the kids", { kind: "weather", place: "", when: "weekend", wear: true }],
+    ["what should I wear tomorrow", { kind: "weather", place: "", when: "tomorrow", wear: true }],
     ["Athena, will it snow tonight", { kind: "weather", place: "", when: "now" }], ["Portland, Maine weather", { kind: "weather", place: "Portland, Maine", when: "now" }],
     ["do I need an umbrella", { kind: "weather", place: "", when: "now" }], ["weather this week in Paris", { kind: "weather", place: "Paris", when: "week" }],
     ["bitcoin price", { kind: "coin", id: "bitcoin" }], ["how much is ethereum right now?", { kind: "coin", id: "ethereum" }],
@@ -64,6 +66,12 @@ test("weather is worded from the reported values, in the place's own units and c
   assert.match(words, /^It's 28° in Denver, Colorado with light snow, and it feels like 19°\. Today's high is 34° and the low is 18°, 80% chance of rain or snow\. Tomorrow: cloudy, high 39°, low 21°, 10%/);
   assert.match(weatherWords({ ...denver, code: "FR", country: "France" }, w, "tomorrow"), /^Tomorrow in Denver, France: cloudy, high 4°, low -6°/);
   assert.match(weatherWords(denver, w, "week"), /warmest is Friday at 52°.*Rain or snow is likely on Tuesday, Saturday, and Sunday\./);
+  assert.match(weatherWords(denver, w, "weekend"), /^This weekend in Denver, Colorado: Saturday .*, high .* Sunday .*, high /);
+  assert.deepEqual(daysAsked(w, "weekend").map(i => placeTime(w.days[i].time, w.offset, { weekday: "short" })), ["Sat", "Sun"]);
+  assert.deepEqual([daysAsked(w, "tomorrow"), daysAsked(w, "now"), daysAsked({ ...w, days: [] }, "tomorrow")], [[1], [], []]);
+  assert.match(weatherWords(denver, w, "tomorrow", true), /Right now it's 28°\. Wear a warm coat/);
+  assert.equal(wearWords([{ high: 30, low: 18, rain: 60 }]), "Light clothes and something against the sun, with a layer for when it cools down, and take something for the rain or snow.");
+  assert.deepEqual(dayDetail(denver, w, w.days[1]).map(([name]) => name), ["Low", "Rain or snow", "Sunrise", "Right now"]);
   assert.equal(w.hours.length, 24);
   assert.ok(w.hours[0].time >= F.NOW - 3600000);
   assert.throws(() => parseWeather('{"reason":"limit"}'), /changed its answer/);

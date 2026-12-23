@@ -611,7 +611,7 @@ export function createWorld(dialog, deps) {
     if (plan.action !== "stop" && plan.action !== "layer") stopBriefing();
     if (plan.action === "brief") return startBriefing(plan.country);
     if (plan.action === "stop") { stopBriefing(); if (riding) choose(null); caption(""); return; }
-    if (plan.action === "zoom") { await ready(); caption(""); return globe?.step(plan.closer, plan.far); }
+    if (plan.action === "zoom") { await ready(); caption(""); const at = await globe?.step(plan.closer, plan.far); if (at === "widest") caption("This is the whole Earth. I can't go farther out here. For the planets, say “show me the solar system”."); return; }
     if (plan.action === "look") { await ready(); return setLook(plan.look); }
     if (plan.action === "ride") return rideTo(plan);
     if (plan.action === "quakes") return tremors(plan);

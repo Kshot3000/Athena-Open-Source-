@@ -52,6 +52,7 @@
 .now-axis {display:flex;justify-content:space-between;font-size:var(--a-type-small);color:#a9c0cf;margin-top:4px}
 .now-days {margin-top:calc(14*var(--a-px))!important}
 .now-days li {display:grid;grid-template-columns:calc(44*var(--a-px)) calc(22*var(--a-px)) calc(34*var(--a-px)) calc(34*var(--a-px)) minmax(calc(40*var(--a-px)),1fr) calc(34*var(--a-px));gap:calc(8*var(--a-px));align-items:center;min-height:calc(34*var(--a-px));font-size:var(--a-type-small);color:#fff;font-variant-numeric:tabular-nums}
+.now-days li[data-asked] {color:var(--a-gold,#f0cd79);font-weight:600}
 .now-days small {font-size:var(--a-type-small);color:#9fdcf0}
 .now-low {color:#a9c0cf;text-align:right}
 .now-range {height:calc(6*var(--a-px));border-radius:3px;background:#62e5ff1f;position:relative}
