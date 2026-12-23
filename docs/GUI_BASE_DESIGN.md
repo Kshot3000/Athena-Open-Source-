@@ -342,3 +342,23 @@ has one "…", drawn when it is pointed at and always on a phone: rename, keep a
 the top, save as Word, print, delete. The right mouse button, F2 and Delete do
 the same. A whole chat on paper has each question as a heading over its answer.
 A name being typed stays in its field while she answers.
+
+## Another answer (ANOTHER-WAY-1)
+
+"Try again" under the newest answer asks what should be different: ask again,
+think longer, shorter, more detail, simpler words (`waysAgain` in
+`ui/answer-takes.mjs`; only what makes sense for that answer). For the last
+three her model gets its own answer back with one sentence about what to change,
+without tools and without thinking first, so it starts at once.
+
+No answer is lost. They stay on the message (`takes`), up to six, and the arrows
+"‹ 2 of 3 ›" turn to them; so does "go back to the first answer". The one on the
+screen is the one she goes on from, that is copied, printed and searched.
+
+Proof: `tests/answer-takes-browser.mjs`.
+
+## Boxes that were asked for (BOXES-1)
+
+"With tick boxes", "a checklist for the move": her model is told how to write
+one, and `ui/list-repair.mjs` opens up what still comes as one lump, also while
+she writes. It changes where lines begin, never a word.

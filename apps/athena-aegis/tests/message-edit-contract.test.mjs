@@ -115,7 +115,7 @@ test("Esc cancels an open edit outside the composer too, not only in it", () => 
 });
 
 test("regenerate itself refuses an app-answered tail, like its button does", () => {
-  const regenBody = app.match(/function regenerate\(thread\)\{[\s\S]*?\n\}/)?.[0] ?? "";
+  const regenBody = app.match(/function regenerate\(thread,way="again"\)\{[\s\S]*?\n\}/)?.[0] ?? "";
   assert.match(regenBody, /if\(last\?\.source\)return;/);
 });
 
