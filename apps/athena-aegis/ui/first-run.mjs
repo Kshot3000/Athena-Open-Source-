@@ -106,7 +106,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
     if (dialog.dataset.step !== step) $("files").open = step === "loading";
     dialog.dataset.step = step;
     $("files").hidden = whole;
-    $("title").textContent = whole ? awake() ? "Athena is awake" : why ? "Athena did not wake up" : "Athena is waking up" : running ? "Getting Athena ready" : "Let's wake Athena";
+    $("title").textContent = whole ? awake() ? "Athena is awake" : why ? "Athena did not wake up" : "Athena is waking up" : running ? "Getting Athena ready" : awake() ? "Finish setting up Athena" : "Let's wake Athena";
     // A question already typed is the first question.
     const waiting = whole && !why && !!draft();
     $("intro").textContent = waiting ? "Your question is still in the message box. Close this and press Ask."
@@ -116,6 +116,8 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
       : running && awake() && !phone ? "She is awake, so you can close this window and talk to her. The rest keeps arriving."
       : running && phone ? "Keep Athena on the screen. If you switch away, Android may stop the download. It carries on from the same place."
       : running ? "You can close this window. The download carries on while Athena is open."
+      // Her brain is here and something else is not: nothing in this window wakes her.
+      : awake() ? `She is awake and answers already. What is still missing is downloaded once.${phone ? " Use Wi-Fi for this." : ""}`
       : `She lives on this ${place}. What is missing is downloaded once, and then she answers without the internet.${phone ? " Use Wi-Fi for this." : ""}`;
     $("pc").hidden = !!running || whole && awake();
     $("note").textContent = running ? "" : advice.note;
@@ -151,7 +153,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
     go.hidden = !queue.length && !waking || !!running;
     go.disabled = !waking && !queue.length;
     go.dataset.short = short > 0;
-    go.textContent = waking ? "Wake her again" : short ? "I made room, check again" : trouble ? "Try again" : begun ? `Carry on, ${sizeText(left)} left` : `Download ${sizeText(left)}${whole ? "" : " and wake her"}`;
+    go.textContent = waking ? "Wake her again" : short ? "I made room, check again" : trouble ? "Try again" : begun ? `Carry on, ${sizeText(left)} left` : `Download ${sizeText(left)}${whole || awake() ? "" : " and wake her"}`;
     $("pause").hidden = !running;
     $("pause").disabled = pausing;
     $("later").textContent = whole || running ? "Close" : "Not now";
@@ -249,8 +251,9 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
   }));
   return Object.freeze({
     open, refresh: async () => { if (!running) await refresh(); else draw(); },
-    /** Open by itself on the first launch, and while she has no brain at all. */
-    async offer({ first = false } = {}) { await list(); if (brainMissing(packs) || first && packs.length) await open(); },
+    /** Open by itself on the first launch, and while she has no brain at all. `first` is asked at the last
+     *  moment: her brain may have taken a while to load, and the welcome never opens over a chat that has begun. */
+    async offer({ first = () => false } = {}) { await list(); if (brainMissing(packs) || packs.length && first()) await open(); },
     needed: () => brainMissing(packs),
     arriving,
     /** On with a paused download, without the window unless something is in the way. */
