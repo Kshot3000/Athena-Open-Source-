@@ -61,3 +61,9 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  dialog.pulse .pulse-info {width:calc(280*var(--a-px))} dialog.pulse .pulse-side {width:calc(270*var(--a-px))}
  dialog.pulse .pulse-caption {width:calc(var(--view-w) - 80px);min-width:0}
 }
+/* On a narrow screen the arrow is enough; a screen reader still hears the words. */
+@media (max-width:760px) {
+ dialog button[data-frame=back]:is(.pulse-close,.w-close) {width:var(--a-tap);padding:0;justify-content:center}
+ dialog [data-frame=back] span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font-size:calc(21*var(--a-px))}
+}
