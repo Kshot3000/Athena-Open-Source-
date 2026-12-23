@@ -109,7 +109,7 @@ Title: name of the spreadsheet, under 8 words
 |---|---|---|
 | cell | cell | cell |
 Formula: Column = Column * Column
-Write 2 to 7 columns and 5 to 14 rows. A budget needs planned and actual columns; a list of things to buy needs quantity, unit price and a cost column. Write numbers as plain digits with no currency signs or units; put the unit in the column name. If a figure was not given to you, leave that cell empty for the owner to fill in. Write a Formula line only for a column that is worked out from two other columns with +, -, * or /, and leave that column's cells empty. Do not write a total row: totals are added for you. ${source ? GROUNDED : ""}${from(source)}`;
+Write 2 to 7 columns and 5 to 14 rows. A budget needs planned and actual columns; a list of things to buy needs quantity, unit price and a cost column. Write numbers as plain digits with no currency signs or units; put the unit in the column name. If a figure was not given to you, leave that cell empty for the owner to fill in. Write a Formula line only for a column that is worked out from two other columns with +, -, * or /, and leave that column's cells empty. Every row is one thing with its figures: write no rows for notes or remarks. Do not write a total row: totals are added for you. ${source ? GROUNDED : ""}${from(source)}`;
 }
 
 // ── Reading what came back ────────────────────────────────────
@@ -211,14 +211,25 @@ export function readSheet(text) {
       formulas.push({ column, left, op: { "×": "*", "÷": "/" }[got[3]] ?? got[3], right });
   }
   // A total the model wrote anyway would be counted twice by ours.
-  const body = rows.slice(1).filter(row => !/^(?:grand |sub-? ?|net )?totals?\b(?! (?:of|for)\b)|^net (?:balance|total|income)$/i.test(row[0]) && row.some(Boolean));
+  const body = rows.slice(1).filter(row => !/^(?:grand |sub-? ?|net )?totals?\b(?! (?:of|for)\b)|^net (?:balance|total|income)$/i.test(row[0]) && row.some(Boolean))
+    // "Food Notes", with no figure in it, is a remark on the row "Food".
+    .filter((row, _, all) => !(/.\bnotes?$/i.test(row[0]) && row.slice(1).every(cell => cellNumber(cell) === null) && all.some(other => other !== row && row[0].toLowerCase().startsWith(other[0].toLowerCase()) && other[0])));
   if (!body.length) return null;
   return { title: clip(labelled(text, "Title"), LIMITS.heading), rows: [rows[0], ...body], formulas };
 }
 const letter = i => String.fromCharCode(65 + i);
+// What comes in is not added to what goes out.
+const COMES_IN = /^(?:(?:my|our|your|total|gross|net|take-?home|monthly|annual|yearly|household|other|extra|side) )*(?:income|salary|salaries|wages?|pay(?:check|cheque)?|earnings|revenue)\b(?!\s+tax)/i;
+/** Rows 2 and on as few ranges as they fit in: B2:B4,B7. */
+function ranges(column, rows) {
+  const runs = [];
+  for (const r of rows) { const last = runs.at(-1); if (last && last[1] === r - 1) last[1] = r; else runs.push([r, r]); }
+  return runs.map(([from, to]) => from === to ? `${column}${from + 2}` : `${column}${from + 2}:${column}${to + 2}`).join(",");
+}
 /**
  * Every cell of a sheet as shown and as saved: {value} or {formula, value}.
- * Row 1 is the header. The last row adds up the number columns.
+ * Row 1 is the header. The last row adds up the number columns;
+ * where money comes in and goes out, it says what is left over.
  */
 export function sheetCells({ rows, formulas = [] }) {
   const [head, ...body] = rows, worked = new Map(formulas.map(f => [f.column, f]));
@@ -234,8 +245,11 @@ export function sheetCells({ rows, formulas = [] }) {
     && (worked.has(c) ? worked.get(c).op !== "/" : /\b(?:cost|amount|total|spent|budget|actual|planned|paid|income|expenses?|savings?|hours)\b/i.test(name) || cells.some(row => typeof row[c].value === "number"))
     && cells.every(row => row[c].formula || row[c].value === "" || typeof row[c].value === "number"));
   if (!adds.some(Boolean)) return { head, cells, total: null };
-  const total = head.map((_, c) => !c ? { value: "Total" } : !adds[c] ? { value: "" }
-    : { formula: `SUM(${letter(c)}2:${letter(c)}${body.length + 1})`, value: cells.reduce((sum, row) => sum + (Number(row[c].value) || 0), 0) });
+  const all = [...body.keys()], into = all.filter(r => COMES_IN.test(body[r][0])), out = all.filter(r => !into.includes(r)), both = into.length > 0 && out.length > 0;
+  const sum = (rows, c) => rows.reduce((so, r) => so + (Number(cells[r][c].value) || 0), 0);
+  const total = head.map((_, c) => !c ? { value: both ? "Left over" : "Total" } : !adds[c] ? { value: "" }
+    : both ? { formula: `SUM(${ranges(letter(c), into)})-SUM(${ranges(letter(c), out)})`, value: sum(into, c) - sum(out, c) }
+      : { formula: `SUM(${ranges(letter(c), all)})`, value: sum(all, c) });
   return { head, cells, total };
 }
 
