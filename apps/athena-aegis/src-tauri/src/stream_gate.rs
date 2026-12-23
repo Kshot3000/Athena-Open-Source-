@@ -233,7 +233,9 @@ impl StreamGate {
         self.hint = crate::own_words::hint_of(question);
         let own = question.rfind("\n\n(").map_or(question, |at| &question[..at]).to_lowercase();
         self.may_repeat = ["times", "repeat", "again and again", "over and over", "song", "lyric", "poem", "chant", "carol", "sing", "mantra",
-            "affirmation", "chorus", "rhyme", "refrain", "verse", "lullaby", "prayer", "tongue twister"].iter().any(|word| own.contains(word));
+            "affirmation", "chorus", "rhyme", "refrain", "verse", "lullaby", "prayer", "tongue twister",
+            // What is done in rounds says the same sentences in each of them.
+            "breath", "meditat", "relax", "yoga", "stretch", "workout", "work out", "exercise", "drill", "warm up", "warm-up", "rounds", "reps", "countdown", "count down"].iter().any(|word| own.contains(word));
         self.question = own;
     }
 
@@ -815,6 +817,16 @@ mod tests {
                 assert!(result.is_ok() && !gate.enough, "{text}");
                 assert_eq!(gate.finish().unwrap(), text, "{size}");
             }
+        }
+        // Asked for, the same three sentences may come round as often as they like.
+        let breath = "Breathe in slowly through your nose. Hold it for four seconds. Breathe out slowly through your mouth.";
+        let text = format!("Sit down and close your eyes. {breath} {breath} {breath} {breath} Open your eyes when you are ready.");
+        for (question, whole) in [("a breathing exercise to calm down before bed", true), ("walk me through a short meditation", true), ("how do i fall asleep", false)] {
+            let mut asked = StreamGate::new();
+            asked.asked(question);
+            let (mut gate, _, _, _) = stream_into(asked, &text, 6);
+            assert_eq!(gate.enough, !whole, "{question}");
+            assert_eq!(gate.finish().unwrap() == text, whole, "{question}");
         }
     }
 

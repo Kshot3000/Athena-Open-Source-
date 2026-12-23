@@ -4999,6 +4999,7 @@ export default {
   "Went into the shop": "Entró en la tienda",
   "The web search service refused this search, because it wants to see a person.": "El servicio de búsqueda rechazó esta búsqueda porque quiere ver a una persona.",
   "The web search refused, so she asked Wikipedia": "La búsqueda web la rechazó, así que preguntó a Wikipedia",
+  "The web search refused, so she looked for news headlines": "La búsqueda web la rechazó, así que buscó titulares de noticias",
   "Paste a longer text, or open a text file. Then ask anything about it in the chat. It stays on this device.": "Pega un texto largo o abre un archivo de texto. Después pregunta lo que quieras en el chat. Se queda en este dispositivo.",
   "Paste your text here": "Pega aquí tu texto",
   "Your text": "Tu texto",
