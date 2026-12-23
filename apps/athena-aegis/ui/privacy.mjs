@@ -11,8 +11,8 @@
 export const KEPT = Object.freeze([
   { id: "notes", label: "Things you asked her to remember", keys: ["athena.memory.v1"], one: "note", many: "notes", open: "nav-memory" },
   { id: "chats", label: "Conversations", keys: ["athena.conversations.v1"], one: "conversation", many: "conversations", open: "find-conversations" },
-  { id: "reminders", label: "Reminders", keys: ["athena.reminders.v1"], one: "reminder", many: "reminders", open: "nav-memory" },
-  { id: "routines", label: "Routines", keys: ["athena.routines.v1"], one: "routine", many: "routines", open: "nav-memory" },
+  { id: "reminders", label: "Reminders", keys: ["athena.reminders.v1"], one: "reminder", many: "reminders", open: "nav-reminders" },
+  { id: "routines", label: "Routines", keys: ["athena.routines.v1"], one: "routine", many: "routines", open: "nav-reminders" },
   { id: "calendar", label: "Her own calendar", keys: ["athena.calendar.v1"], one: "event", many: "events", open: "nav-calendar" },
   { id: "lists", label: "Your lists", keys: ["athena.lists.v1"], one: "thing", many: "things", open: "nav-lists" },
   { id: "tasks", label: "Tasks you taught her", keys: ["athena.tasks.v1"], one: "task", many: "tasks" },

@@ -30,12 +30,12 @@ test("automatic and manual update checks never overlap; install requires confirm
     assert.equal(element("update-check").disabled,false);
     assert.equal(element("update-install").disabled,true);
     element("nav-updates").listeners.click();await tick();
-    assert.match(element("update-status").textContent,/found previously.*verify before installing/);
+    assert.match(element("update-status").textContent,/found earlier\. Press Check for updates/);
     const pending=element("update-check").listeners.click();await tick();
     assert.equal(checks,2);
     timer();await tick();assert.equal(checks,2);
     element("nav-updates").listeners.click();await tick();
-    assert.match(element("update-status").textContent,/Checking/);
+    assert.match(element("update-status").textContent,/Looking for a new version/);
     release();await pending;
     assert.equal(element("update-install").disabled,false);
     await element("update-install").listeners.click();
@@ -48,10 +48,10 @@ test("automatic and manual update checks never overlap; install requires confirm
     releaseCap({...cap,enabled:false});await tick();
     assert.equal(element("update-install").disabled,true);
     assert.equal(element("nav-updates-badge").hidden,true);
-    assert.match(element("update-details").textContent,/Aegis security layer/);
+    assert.match(element("update-details").textContent,/cannot update itself/);
     element("nav-updates").listeners.click();await tick();
     releaseCap({...cap,platform:"android",enabled:false});await tick();
-    assert.match(element("update-details").textContent,/same app signing identity/);
+    assert.match(element("update-details").textContent,/same signature as this one/);
     assert.equal(element("update-install").disabled,true);
   }finally{Object.assign(globalThis,old)}
 });

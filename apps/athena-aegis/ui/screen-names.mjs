@@ -12,7 +12,8 @@ const ALSO = [
   ["nav-links", /^connect (?:yourself )?(?:to|with) (?:notion|github|my (?:other )?(?:tools|apps))$/i],
   ["nav-addons", /^(?:add|get|install|make|share) (?:an?|the|my) add-?ons?$/i],
   ["nav-profiles", /^(?:switch|change) to (?:(?:my|the) )?[\p{L}\p{N}' -]{1,40} profile$/iu],
-  ["nav-memory", /^(?:open|show(?: me)?) (?:my |the )?(?:memory|notes|reminders)$/i],
+  ["nav-memory", /^(?:open|show(?: me)?) (?:my |the )?(?:memory|notes)$/i],
+  ["nav-reminders", /^(?:open|show(?: me)?) (?:my |the )?(?:reminders|routines)$/i],
 ];
 /** @param tools {name, target} of the screens there are here. Returns one, or null. */
 export function parseScreenName(content, tools) {

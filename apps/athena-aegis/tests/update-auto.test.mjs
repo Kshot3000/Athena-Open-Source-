@@ -36,7 +36,7 @@ test("an update downloads quietly, waits for closing time, and the switch stops 
     await $("update-auto").listeners.change(); await settle();
     assert.equal(calls.at(-1), "discard_app_update");
     assert.equal(storage.get("athena.updates.auto.v1"), "off");
-    assert.equal($("update-install").textContent, "Install signed release");
+    assert.equal($("update-install").textContent, "Install the update");
     // Checking by hand still works, shows what is new and downloads nothing.
     await $("update-check").listeners.click(); await settle();
     assert.match($("update-notes").textContent, /Faster answers/);

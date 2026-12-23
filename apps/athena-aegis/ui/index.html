@@ -72,9 +72,9 @@
     <button id="oly-find-top" aria-label="Find" type="button" class="oly-round"><i class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></i></button>
   </header>
   <div class="oly-middle">
+    <button id="oly-touch" type="button" class="oly-touch"></button>
     <section id="oly-stage" class="oly-stage" aria-label="Athena">
       <svg id="oly-links" class="oly-links" aria-hidden="true"></svg>
-      <button id="oly-touch" type="button" class="oly-touch"></button>
       <nav id="oly-nodes" class="oly-nodes" aria-label="What she can do"></nav>
       <div class="oly-under"><div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p><ul id="athena-follow-ups" class="athena-follow-ups"></ul></div></div>
         <button id="oly-try" type="button" class="oly-try" hidden></button></div>
@@ -152,6 +152,7 @@
         <p class="oly-page-line">Your plans, your mail and the work she does for you.</p>
         <div class="oly-abilities">
           <button type="button" id="nav-calendar" class="ability" aria-haspopup="dialog" aria-controls="calendar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Calendar</b></strong><span class="ability-line">See your week and plan it</span></span></button>
+          <button type="button" id="nav-reminders" class="ability" aria-haspopup="dialog" aria-controls="reminders"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reminders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Reminders</b> <small id="reminder-count" hidden></small></strong><span class="ability-line">What she reminds you of, once or every day</span></span></button>
           <button type="button" id="nav-lists" class="ability" aria-haspopup="dialog" aria-controls="lists"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lists.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lists</b></strong><span class="ability-line">Shopping, to-dos and your own lists</span></span></button>
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
@@ -225,9 +226,9 @@
               <div id="model-catalog"></div>
               <small id="model-catalog-hint">She thinks on this device, with the brain you choose here. A bigger one knows more and needs a stronger graphics card.</small>
               <div class="reasoning-row">
-              <label for="reasoning-select"><span aria-hidden="true">◐</span> Reasoning</label>
+              <label for="reasoning-select"><span aria-hidden="true">◐</span> Thinking</label>
               <select id="reasoning-select" aria-describedby="reasoning-hint">
-              <option value="default">Model default</option>
+              <option value="default">Automatic</option>
               <option value="off">Off</option>
               <option value="low">Low</option>
               <option value="medium">Medium</option>
@@ -313,6 +314,9 @@
         <button id="send-button" type="submit" class="oly-button oly-send" disabled>Ask</button>
       </form>
       <p class="oly-note"><span id="composer-model">Athena</span> <span id="composer-hint" role="status"></span></p>
+      <p class="oly-made oly-made-here"><span>Built by</span>
+      <button type="button" data-page="https://github.com/Kshot3000" aria-label="Kshot3000 on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span translate="no">Kshot3000</span></button>
+      <button type="button" data-page="https://x.com/kshot9000" aria-label="@kshot9000 on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span translate="no">@kshot9000</span></button></p>
     </section>
     <div id="oly-core" class="oly-core" aria-hidden="true"><canvas></canvas><img src="./assets/olympus/aegis.svg" alt="" width="480" height="480"></div>
     <div id="oly-veil" class="oly-veil" hidden></div>
@@ -374,6 +378,9 @@
     <button type="button" class="oly-tab" id="oly-find" aria-expanded="false" aria-controls="oly-panel" aria-keyshortcuts="Control+K Meta+K"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span><span>Find</span></button>
     <button type="button" class="oly-tab" data-group="settings"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-settings.svg)" aria-hidden="true"></span><span>Settings</span></button>
   </nav>
+  <p class="oly-made"><span>Built by</span>
+    <button type="button" data-page="https://github.com/Kshot3000" aria-label="Kshot3000 on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span translate="no">Kshot3000</span></button>
+    <button type="button" data-page="https://x.com/kshot9000" aria-label="@kshot9000 on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span translate="no">@kshot9000</span></button></p>
 </aside>
 <button id="menu-backdrop" class="menu-backdrop" type="button" aria-label="Close workspace menu" tabindex="-1" hidden></button>
 
@@ -1057,7 +1064,7 @@
   </footer>
 </dialog>
 
-<dialog id="language" class="about-dialog access-dialog language" aria-labelledby="language-title">
+<dialog id="language" class="about-dialog access-dialog language" aria-labelledby="language-title" closedby="any">
   <div class="dialog-head"><h2 id="language-title" tabindex="-1" autofocus>Language</h2><button type="button" data-language="close" aria-label="Close language">×</button></div>
   <fieldset data-language="list" aria-labelledby="language-title"></fieldset>
   <p>Menus and buttons change, and she answers in this language unless you write to her in another one.</p>
@@ -1120,7 +1127,7 @@
   <label class="backup-show"><input type="checkbox" data-backup="show">Show the passwords</label>
   <p>Not in a backup: her downloads, the folders and permissions you gave her, connected devices, website sign-ins, and your links to email, calendars, connections and your home. Set those up again on a new device.</p>
 </dialog>
-<dialog id="access" class="about-dialog access-dialog" aria-labelledby="access-title">
+<dialog id="access" class="about-dialog access-dialog" aria-labelledby="access-title" closedby="any">
   <div class="dialog-head"><h2 id="access-title" tabindex="-1" autofocus>Accessibility</h2><button type="button" data-access="close" aria-label="Close accessibility">×</button></div>
   <div class="access-row" data-access="sizes"><div><strong>Text size</strong><span data-access="hint">Everything grows with it. Ctrl and plus or minus works on every screen.</span></div>
     <div class="access-size" role="group" aria-label="Text size"><button type="button" data-access="smaller" aria-label="Smaller text">A−</button><output data-access="size" aria-live="polite">100%</output><button type="button" data-access="larger" aria-label="Larger text">A+</button></div></div>
@@ -1173,7 +1180,7 @@
     </section>
   </div>
 </dialog>
-<dialog id="search-dialog" class="about-dialog search-dialog" aria-labelledby="search-title">
+<dialog id="search-dialog" class="about-dialog search-dialog" aria-labelledby="search-title" closedby="any">
   <div class="dialog-head">
     <h2 id="search-title">Chats</h2>
     <button id="session-new" type="button">New chat</button>
@@ -1186,7 +1193,7 @@
   <button type="button" id="delete-chats" class="delete-chats" hidden>Delete all chats</button>
 </dialog>
 
-<dialog id="memory-dialog" class="about-dialog memory-dialog" aria-labelledby="memory-title">
+<dialog id="memory-dialog" class="about-dialog memory-dialog" aria-labelledby="memory-title" closedby="any">
   <div class="dialog-head">
     <h2 id="memory-title">What Athena remembers</h2>
     <button type="button" id="memory-close" aria-label="Close memory">×</button>
@@ -1218,16 +1225,6 @@
     </form>
     <p id="share-status" class="memory-hint" role="status"></p>
   </section>
-  <h3 class="memory-subhead">Reminders</h3>
-  <p class="memory-hint">Say <strong>remind me to</strong> … with a time, such as “at 3pm”, “tomorrow” or “in 20 minutes”. Athena speaks up when one comes due.</p>
-  <ul id="reminder-list" class="memory-list" aria-label="Reminders"></ul>
-  <p id="reminder-empty">No reminders set.</p>
-  <h3 class="memory-subhead">Routines</h3>
-  <p class="memory-hint">What Athena does by herself. Say <strong>every weekday at 7:30 tell me the weather, my calendar and the news</strong>, or <strong>remind me every day at 8 to take my pills</strong>.</p>
-  <ul id="routine-list" class="memory-list" aria-label="Routines"></ul>
-  <p id="routine-empty">No routines set.</p>
-  <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due and I am not in Athena</label>
-  <p id="reminder-notices-hint" class="memory-hint">Off: reminders appear in the chat while Athena is open.</p>
   <label class="memory-keep"><input type="checkbox" id="keep-conversations"> Keep conversations on this device between launches</label>
   <p id="memory-keep-hint" class="memory-hint">Off: conversations are cleared when the app closes.</p>
   <p id="unsavable-chat-hint" class="memory-hint" role="status" hidden></p>
@@ -1237,7 +1234,27 @@
   <div class="memory-actions"><button type="button" id="memory-forget-all" class="runtime-action">Forget all notes</button></div>
 </dialog>
 
-<dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
+<dialog id="reminders" class="about-dialog memory-dialog reminders" aria-labelledby="reminders-title" closedby="any">
+  <div class="dialog-head"><h2 id="reminders-title">Reminders</h2><button type="button" data-remind="close" aria-label="Close reminders">×</button></div>
+  <form data-remind="add" class="remind-add" novalidate>
+    <label class="sr-only" for="remind-what">What should she remind you of?</label>
+    <input id="remind-what" data-remind="what" type="text" maxlength="200" autocomplete="off" placeholder="Call mum tomorrow at 5">
+    <label>Day<input type="date" data-remind="day"></label>
+    <label>Time<input type="time" data-remind="time"></label>
+    <label>Repeat<select data-remind="repeat"><option value="">Once</option><option value="daily">Every day</option><option value="weekdays">Every weekday</option><option value="weekly">Every week</option></select></label>
+    <button type="submit" class="primary">Add</button>
+  </form>
+  <p data-remind="status" class="remind-status" role="status"></p>
+  <h3>Coming up</h3>
+  <ul id="reminder-list" data-remind="next" class="memory-list" aria-label="Reminders"></ul>
+  <p id="reminder-empty" data-remind="none">No reminders set.</p>
+  <h3>Again and again</h3>
+  <ul id="routine-list" data-remind="repeats" class="memory-list" aria-label="Routines"></ul>
+  <p id="routine-empty" data-remind="never">Nothing repeats yet. In the chat, say <strong>every weekday at 7:30 tell me the weather, my calendar and the news</strong>.</p>
+  <label class="memory-keep"><input type="checkbox" id="reminder-notices"> Notify me when a reminder comes due and I am not in Athena</label>
+  <p id="reminder-notices-hint" class="memory-hint">Off: reminders appear in the chat while Athena is open.</p>
+</dialog>
+<dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title" closedby="any">
   <div class="dialog-head"><p class="eyebrow">Athena</p><button type="button" id="dialog-close" aria-label="Close information">×</button></div>
   <h2 id="about-title">Your own AI,<br><em>on your own computer.</em></h2>
   <p>Athena answers from this computer, with a model that runs on it. Aegis is her guardian. He steps in only when something looks unsafe, such as a blocked message or an action you denied, and says so in the conversation.</p>
@@ -1245,35 +1262,32 @@
   <p class="about-warning" id="about-runtime">Her model is not running yet. System readiness shows what is missing.</p>
   <button type="button" id="about-done" class="dialog-done">Continue</button>
 </dialog>
-<dialog id="update-dialog" class="update-dialog" aria-labelledby="update-heading">
-  <h2 id="update-heading">Updates</h2>
+<dialog id="update-dialog" class="update-dialog" aria-labelledby="update-heading" closedby="any">
+  <div class="dialog-head"><h2 id="update-heading">Updates</h2><button type="button" id="update-close" aria-label="Close updates">×</button></div>
   <p class="update-copy" id="update-current-version">Checking installed version…</p>
-  <p class="update-status" id="update-status" role="status" aria-live="polite">Updates require an approved, signed release.</p>
-  <p class="update-progress" id="update-progress" hidden aria-live="polite">Downloading an approved signed package…</p>
+  <p class="update-status" id="update-status" role="status" aria-live="polite">Looking for a new version…</p>
+  <p class="update-progress" id="update-progress" hidden aria-live="polite">Downloading…</p>
   <p class="update-copy" id="update-notes" hidden></p>
   <label class="update-auto"><input type="checkbox" id="update-auto" disabled> <span>Keep Athena up to date. New versions download quietly and go in when you close her.</span></label>
   <div class="update-buttons">
     <button type="button" id="update-check" disabled>Check for updates</button>
-    <button type="button" id="update-install" disabled>Install signed release</button>
-    <button type="button" id="update-close">Close</button>
+    <button type="button" id="update-install" disabled>Install the update</button>
   </div>
-  <p class="update-footnote" id="update-details">No remote model inference is used for update checks.</p>
+  <p class="update-footnote" id="update-details"></p>
   <p class="update-footnote">Athena looks for a new version when she opens and once a day, and sends nothing about you or your chats. Every update must carry the signature this copy was built to trust. Her brain, voice and hearing are separate, so an update never downloads them again.</p>
 </dialog>
-<dialog class="diagnostics-dialog" id="diagnostics-dialog" aria-labelledby="diagnostics-heading">
-  <p class="diagnostic-kicker">YOUR DEVICE / LOCAL SYSTEM PREFLIGHT</p>
-  <h2 id="diagnostics-heading">System Readiness</h2>
+<dialog class="diagnostics-dialog" id="diagnostics-dialog" aria-labelledby="diagnostics-heading" closedby="any">
+  <div class="dialog-head"><h2 id="diagnostics-heading">System readiness</h2><button type="button" id="diagnostics-close" aria-label="Close system readiness">×</button></div>
   <p id="diagnostics-device" class="diagnostics-device">Device information pending</p>
   <p id="diagnostics-status" class="diagnostics-status" role="status" aria-live="polite">Only this device is checked. No information is uploaded.</p>
   <ul id="diagnostics-details" class="diagnostics-list" aria-label="Readiness checks"></ul>
   <div class="diagnostics-actions">
     <button type="button" id="diagnostics-run">Run checks again</button>
     <button type="button" id="diagnostics-filter" aria-pressed="false" disabled>Show blockers only</button>
-    <button type="button" id="diagnostics-close">Close</button>
   </div>
 </dialog>
 <dialog id="document-dialog" class="about-dialog document-dialog" aria-labelledby="document-title">
-  <h2 id="document-title">Add a document excerpt</h2>
+  <div class="dialog-head"><h2 id="document-title">Add a document excerpt</h2><button type="button" id="document-close" aria-label="Close documents">×</button></div>
   <p>Choose a local text file or paste a passage. Review the numbered lines before adding them to your draft. A call or video transcript (.vtt, .srt) can be asked about by time.</p>
   <label for="document-file">Text file (UTF-8, up to 512 KB)</label><input id="document-file" type="file" accept=".txt,.md,.csv,.json,.log,.py,.js,.rs,.vtt,.srt,text/plain,text/csv,text/vtt">
   <label for="document-text">Source text</label><textarea id="document-text" rows="4" maxlength="524288"></textarea>
@@ -1289,10 +1303,10 @@
   <div class="skill-actions" aria-label="Data inspection"><button type="button" id="document-inspect">Inspect data</button></div>
   <p>Inspection runs locally and reports counts and shape only — it never copies file content into the report. Review the report before adding it to your draft.</p>
   <p id="document-status" role="status"></p>
-  <button type="button" id="document-close">Cancel</button> <button type="button" class="dialog-done" id="document-insert" disabled>Add to draft</button>
+  <button type="button" class="dialog-done" id="document-insert" disabled>Add to draft</button>
 </dialog>
 <dialog id="skill-dialog" class="about-dialog document-dialog skill-dialog" aria-labelledby="skill-title">
-  <h2 id="skill-title">Skills</h2>
+  <div class="dialog-head"><h2 id="skill-title">Skills</h2><button type="button" id="skill-close" aria-label="Close skills">×</button></div>
   <p>Reuse instructions in Athena. Review them in your chat draft before sending.</p>
   <label for="skill-select">Choose a skill</label>
   <select id="skill-select"></select>
@@ -1305,20 +1319,18 @@
   <textarea id="skill-instructions" rows="6" maxlength="6000"></textarea>
   <p id="skill-status" role="status"></p>
   <div class="skill-actions">
-    <button type="button" id="skill-close">Close</button>
     <button type="button" id="skill-remove" hidden>Remove saved skill</button>
     <button type="button" id="skill-save">Save on this device</button>
     <button type="button" class="dialog-done" id="skill-apply">Add skill to draft</button>
   </div>
 </dialog>
 <dialog id="license-dialog" class="about-dialog document-dialog" aria-labelledby="license-title">
-  <h2 id="license-title">License</h2>
+  <div class="dialog-head"><h2 id="license-title">License</h2><button type="button" id="license-close" aria-label="Close license">×</button></div>
   <p>Athena is free and open source — no token is required. This optional signed-token utility verifies a token offline on this device against the issuer's public key and stores it only here; verification never phones home.</p>
   <label for="license-token">License token</label>
   <textarea id="license-token" rows="4" autocomplete="off" spellcheck="false" placeholder="Paste your token…"></textarea>
   <p id="license-status" role="status"></p>
   <div class="skill-actions">
-    <button type="button" id="license-close">Close</button>
     <button type="button" id="license-remove" hidden>Remove token</button>
     <button type="button" class="dialog-done" id="license-activate">Verify &amp; save</button>
   </div>
@@ -1499,7 +1511,7 @@
 </dialog>
 <dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
   <header><h2 id="photo-title">Photos</h2><button type="button" id="photo-close" aria-label="Close photos">×</button></header>
-  <p>Preview on this device. Athena can use the size and colors you add to a draft. She cannot see the picture.</p>
+  <p id="photo-note">Your photos stay on this device. Choose one and ask her about it.</p>
   <label for="photo-files">Choose photos</label>
   <input id="photo-files" type="file" multiple accept="image/jpeg,image/png,image/webp">
   <p id="photo-status" role="status"></p>
@@ -1515,7 +1527,7 @@
     <button type="button" id="photo-add">Add size and colors to draft</button>
   </div>
 </dialog>
-<dialog id="tool-library-dialog" class="tool-library-dialog" aria-labelledby="tool-library-title">
+<dialog id="tool-library-dialog" class="tool-library-dialog" aria-labelledby="tool-library-title" closedby="any">
   <header><h2 id="tool-library-title">Athena's tools</h2><button id="tool-library-close" type="button" aria-label="Close tools">×</button></header>
   <p>Open a feature or review a tool request. Aegis permissions apply before anything runs.</p>
   <label for="tool-library-search">Find a tool</label><input id="tool-library-search" type="search" placeholder="Search tools and engines" maxlength="120" autocomplete="off"><label for="tool-library-availability">Availability</label><select id="tool-library-availability"><option value="all">All tools</option><option value="ready">Available now</option><option value="planned">Planned integrations</option></select><button type="button" class="composer-tool" id="tool-library-clear" disabled>Clear filters</button><p id="tool-library-count" role="status"></p>

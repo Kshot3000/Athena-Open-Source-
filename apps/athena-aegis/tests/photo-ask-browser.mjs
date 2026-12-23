@@ -80,7 +80,7 @@ async function run(label, options) {
   assert.equal(await page.locator("#attach-photo").evaluate(node => node.hidden), false);
   await page.setInputFiles("#attach-photo-file", file("receipt.jpg"));
   await chip.waitFor();
-  assert.match(await chip.textContent(), /^receipt\.jpgNo tools until removed×$/);
+  assert.match(await chip.textContent(), /^receipt\.jpgShe answers from this photo until you take it away×$/);
   await shot("attached");
   // A first try that fails keeps the photo and the question.
   await ask("What is this?", { fail: "Qwen did not answer" }, 0);
