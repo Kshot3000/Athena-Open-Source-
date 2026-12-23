@@ -76,6 +76,7 @@ mod packs;
 mod went_online;
 mod speech_lexicon;
 mod speech_plain;
+mod speech_sense;
 mod speech_letters;
 mod meaning;
 mod vision;

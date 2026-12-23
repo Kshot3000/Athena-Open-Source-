@@ -125,6 +125,16 @@ impl Lexicon {
 
     fn get(&self, w: &str) -> Option<String> { self.words.get(w).or_else(|| self.names.get(w)).cloned() }
 
+    /// SAY-BY-MEANING-1: the other sound of a word that is said two ways, made
+    /// from words this dictionary has. None when it does not have them.
+    fn other(&self, reading: &crate::speech_sense::Reading) -> Option<String> {
+        if reading.from.is_empty() { return Some(reading.add.to_string()); }
+        let whole = self.words.get(reading.from)?;
+        if reading.drop.is_empty() { return Some(format!("{whole}{}", reading.add)); }
+        let base = reading.drop.iter().find_map(|end| whole.strip_suffix(end))?;
+        Some(format!("{base}{}", reading.add))
+    }
+
     fn spell(&self, w: &str) -> String {
         w.chars().filter(|c| c.is_ascii_alphabetic())
             .map(|c| LETTERS[(c.to_ascii_lowercase() as u8 - b'a') as usize])
@@ -197,6 +207,8 @@ impl Lexicon {
         let text = crate::speech_plain::plain(text);
         let chars: Vec<char> = text.nfc().map(|c| if matches!(c, '’' | 'ʼ' | '‘') { '\'' } else { c }).collect();
         let at = |i: usize| chars.get(i).copied().unwrap_or(' ');
+        // "I live here" and "live music": which sound a word has by the words around it.
+        let senses = crate::speech_sense::Words::of(&chars);
         let mut i = 0;
         // The end of the last number, for "5 km" and "3rd".
         let mut number_end = None;
@@ -269,6 +281,8 @@ impl Lexicon {
                 } else if small == "a" && at(i) == ' ' && at(i + 1).is_alphanumeric() && (w == "a" || out.is_empty() || out.ends_with(['.', '?', ' '])) {
                     // "a dog", not "ay dog"; the letter in "vitamin A" stays.
                     push_word(&mut out, "ɐ");
+                } else if let Some(said) = senses.other(start).and_then(|reading| self.other(&reading)) {
+                    push_word(&mut out, &said);
                 } else {
                     push_word(&mut out, &self.word(if loud && !matches!(w.as_str(), "AM" | "PM") { &small } else { &w }));
                 }
@@ -436,6 +450,46 @@ mod tests {
         let l = lex();
         let text = "The file logged two seconds";
         assert_eq!(l.phonemize(text).split(' ').count(), text.split(' ').count());
+    }
+
+    // ── SAY-BY-MEANING-1: one spelling, two sounds ───────────────
+    #[test]
+    fn a_word_said_two_ways_takes_its_sound_from_the_words_around_it() {
+        let l = Lexicon::from_sources(&["i ˈI\nlive lˈIv\nliving lˈɪvɪŋ\nhere hˈɪə\nmusic mjˈuːzɪk\nhave hˈav\nread ɹˈiːd\nred ɹˈɛd\nit ɪt\nclose klˈQs\nclosed klˈQzd\nthe ðə\nwindow wˈɪndQ\nto tə\nme mˈiː\nresume ɹɪzjˈuːm\nmy mI"]);
+        assert_eq!(l.phonemize("I live here"), "ˈI lˈɪv hˈɪə");
+        assert_eq!(l.phonemize("live music"), "lˈIv mjˈuːzɪk");
+        assert_eq!(l.phonemize("I have read it"), "ˈI hˈav ɹˈɛd ɪt");
+        assert_eq!(l.phonemize("Read it"), "ɹˈiːd ɪt");
+        assert_eq!(l.phonemize("Close the window"), "klˈQz ðə wˈɪndQ");
+        assert_eq!(l.phonemize("close to me"), "klˈQs tə mˈiː");
+        // A sound that no word here can lend is written out.
+        assert_eq!(l.phonemize("my resume"), "mI ɹˈɛzjʊmˌA");
+        // Without the word it is made from, she keeps the sound she has.
+        let bare = Lexicon::from_sources(&["i ˈI\nlive lˈIv\nhere hˈɪə"]);
+        assert_eq!(bare.phonemize("I live here"), "ˈI lˈIv hˈɪə");
+    }
+
+    /// With her real dictionary (ATHENA_VOICE_DIR, the British one): the sound each of these gets.
+    #[cfg(feature = "neural-voice")]
+    #[test]
+    fn her_real_dictionary_lends_the_other_sound() {
+        let Some(dir) = std::env::var_os("ATHENA_VOICE_DIR") else { return };
+        let l = crate::speech_out::lexicon(std::path::Path::new(&dir)).unwrap();
+        for (text, said) in [
+            ("I live on your own device.", "lˈɪv"), ("She lives in Denver.", "lˈɪvz"), ("I lived there.", "lˈɪvd"), ("Enjoy live music.", "lˈIv"),
+            ("A cat has nine lives.", "lˈIvz"), ("I have read it.", "ɹˈɛd"), ("Read this first.", "ɹˈiːd"), ("Old lead pipes.", "lˈɛd"),
+            ("Close the window.", "klˈQz"), ("Stay close to me.", "klˈQs"), ("The use of force.", "jˈuːs"), ("I used to sing.", "jˈuːst"),
+            ("It has many uses.", "jˈuːsɪz"), ("Tear it open.", "tˈɛː"), ("Wind the clock.", "wˈInd"), ("He wound up the clock.", "wˈWnd"),
+            ("Turn up the bass.", "bˈAs"), ("Take a bow.", "bˈW"), ("He bowed.", "bˈWd"), ("The content of the file.", "kˈɒntɛnt"),
+            ("The contents of the file.", "kˈɒntɛnts"), ("Report abuse here.", "əbjˈuːs"), ("That is no excuse.", "ɪkskjˈuːs"),
+            ("A deliberate choice.", "dɪlˈɪbəɹət"), ("A rough estimate.", "ˈɛstɪmət"), ("Separate the eggs.", "sˈɛpəɹAt"), ("I will record it.", "ɹɪkˈɔːd"),
+            ("I will present it.", "pɹɪzˈɛnt"), ("I object.", "əbʤˈɛkt"), ("We conduct a survey.", "kəndˈʌkt"), ("I suspect that.", "səspˈɛkt"),
+            ("Symptoms can progress quickly.", "pɹQɡɹˈɛs"), ("They project growth of two percent.", "pɹəʤˈɛkt"), ("I cannot permit that.", "pəmˈɪt"),
+            ("She coordinates the team.", "kQˈɔːdɪnAts"), ("Fresh produce.", "pɹˈɒdjuːs"), ("Update your resume.", "ɹˈɛzjʊmˌA"),
+        ] {
+            let got = l.phonemize(text);
+            assert!(got.split(' ').any(|w| w.trim_matches(|c: char| ".,!?".contains(c)) == said), "{text}: wanted {said} in {got}");
+        }
     }
 
     // ── NAMES-1, with the files the app ships ────────────────────

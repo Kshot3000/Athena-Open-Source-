@@ -296,6 +296,88 @@ stress and vowel length are not counted. So an unusual name can still be said
 wrongly, but it is said as a word. Both files are made by
 `scripts/build-pronunciation.py`.
 
+## One spelling, two sounds (SAY-BY-MEANING-1, 2026-12-23)
+
+Kyle, hearing her in a video: "She does mispronounced I live", and "Its
+almost like she says I alive". The voice's dictionary has one sound for each
+spelling, and for "live" it is the sound of "live music". So "I live", "she
+lives" and "I lived" all had the vowel of "five". The same held for "I have
+read it" (said like "reed"), "close the window" (with the s of "close to
+me"), "the use of" (with a z), "lead pipes", "tear it open" and "wind the
+clock".
+
+`src-tauri/src/speech_sense.rs` now chooses the sound from the words around
+the word, for 61 words:
+
+- live, lives, read, lead, close, use, uses, used (to), tear, tears, wind,
+  winds, wound, bass, bow, bows;
+- content, abuse, misuse, excuse, excuses, extract, produce, refuse, resume,
+  Polish, suspect;
+- the words that end in "-ate" (deliberate, elaborate, estimate, separate,
+  graduate, duplicate, moderate, associate, coordinate, advocate, delegate,
+  alternate, and their forms in "-s");
+- the words whose stress moves (record, present, object, project, contract,
+  conduct, permit, perfect, progress, and records, presents, objects,
+  permits).
+
+How it decides: by the neighbours of the word inside its own clause (three
+words before, three after; a comma, a bracket or a full stop ends what counts
+as near), and for a few words by what the sentence is about ("bass" in a
+sentence with "lake" or "grilled" is the fish). A rule is written only for a
+cue that is nearly always right: "to close", "the close of", "have read",
+"she read", "a live show", "go live", "used to". Without a cue the word keeps
+the sound the dictionary has, or the one that is far more usual when she
+speaks ("I live", "the content").
+
+The other sound is borrowed from a word the dictionary has, so no sign is
+invented: "read" like "red", "lead" like "led", "tear" like "tare", "bass"
+like "base", "bow" like "bough", "live" is "living" without its ending,
+"close" is "closed" without its d, "use" is "useful" without "-ful", and the
+doing words ("to record", "to present", "to separate") are their own "-ed"
+form without the ending. Seven sounds that no word can lend are written out
+(content, extract, produce, refuse, resume, Polish, misuse). When the word to
+borrow from is missing, she keeps the sound she had.
+
+Seven words that have one sound, and had the wrong one or none, went into
+`src-tauri/voice/athena-lexicon.txt`: lived, livestream, bowed, contents,
+separates, conducts, progresses.
+
+Proof:
+
+- 529 example sentences in the tests of `speech_sense.rs`, each word both
+  ways and what it must leave alone ("Is it live?", "Stay close to me", "It
+  is used to make bread", "The wound is healing").
+- `a_word_said_two_ways_takes_its_sound_from_the_words_around_it` in
+  `speech_lexicon.rs` checks the signs with a small dictionary;
+  `her_real_dictionary_lends_the_other_sound` checks 37 lines with her real
+  one (`ATHENA_VOICE_DIR=<her voice folder> cargo test --lib --features
+  neural-voice her_real`).
+- Her real voice, measured in the recording of "I live on your own device":
+  before, the vowel of "live" had its first resonance near 1,000 Hz for 120
+  ms, the "eye" sound; now it stays near 500 Hz for 100 ms, the short sound
+  of "give", with a clear "l" of 140 ms between "I" and "live". Her hearing
+  cannot tell the two apart (it writes "live" both times), so the printed
+  signs and the recording are the proof: `ˈI lˈIv ˌɒn` before, `ˈI lˈɪv ˌɒn`
+  now.
+- 700,000 letters of her guides and of real answers of her model were read
+  through the rules and the choices looked at by hand: `ATHENA_SENSE=<a text
+  file> cargo test --lib shows_its_choices -- --nocapture` prints every such
+  word with the choice made and the words around it. Use it before changing
+  a rule.
+
+What it cannot do. It reads neighbours and does not understand the sentence,
+so an unusual wording can still get the wrong sound. A name as the first
+word of a sentence is not known as a name ("Mara graduates in May" is said
+like "college graduates"; "my niece Mara graduates" is right). Her speech is
+made passage by passage; passages end at punctuation, so the neighbours are
+nearly always in the same passage, but a very long clause cut at a space can
+lose them. Pairs that differ only in stress (import, increase, refund) stay
+as the dictionary has them. Not heard by a person on a real PC yet
+(PC_TEST 4.164).
+
+To add a word: write its sentences in the tests first, both ways, then the
+rule in `reading`, and its name in `TWO_WAYS`.
+
 ## Prices, years, times and signs (SAY-IT-RIGHT-1, 2026-12-23)
 
 Forty everyday questions were put to the 4B and its answers read by her real
