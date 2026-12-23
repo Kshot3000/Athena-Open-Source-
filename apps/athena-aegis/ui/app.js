@@ -26,7 +26,7 @@ import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
 import { orbsOf } from "./light-trails.mjs";
-import { heroFrameRate, paceViews, viewFrameRate } from "./pace.mjs";
+import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
@@ -4436,6 +4436,15 @@ const renderSounds=()=>{
 };
 $("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
 renderSounds();
+// ULTRA-1: how richly the main screen is drawn. Automatic reads the graphics card.
+let graphics=GRAPHICS.find(choice=>choice===deviceStorage()?.getItem(GRAPHICS_KEY))??"auto";
+const renderGraphics=()=>{$("graphics-choice").textContent={auto:"Automatic",ultra:"Ultra",light:"Light"}[graphics];};
+$("drawer-graphics").addEventListener("click",()=>{
+  graphics=GRAPHICS[(GRAPHICS.indexOf(graphics)+1)%GRAPHICS.length];
+  try{deviceStorage()?.setItem(GRAPHICS_KEY,graphics);}catch{/* It holds until the app closes. */}
+  renderGraphics();
+});
+renderGraphics();
 /** What she is really doing now, for every picture of her. */
 function spokenWords(){return state.speechStream==="speaking"?state.speechMessage?.content??"":"";}
 function olympusSignals(){return{
@@ -4461,7 +4470,8 @@ const olympus=createOlympus($("olympus"),{
   // OLYMPUS-STATE-1: the real signals behind the core's state.
   signals:olympusSignals,
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
-  pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
+  graphics:()=>graphics,
+  pace:card=>({fps:heroFrameRate({platform,busy:state.busy,graphics:graphics==="ultra"||graphics==="auto"&&strongCard(card)?"ultra":"standard"}),busy:state.busy}),
   // The words she is saying aloud right now, so her face can fit them.
   saying:spokenWords,
   soundLevel:olympusSound,

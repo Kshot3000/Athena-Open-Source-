@@ -14,7 +14,7 @@ export const GROUPS = Object.freeze([
   group("day", "My day", "calendar", ["nav-calendar", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "nav-privacy", "nav-backup",
     "nav-model", "nav-skills", "nav-tools", "nav-links", "nav-addons", "nav-updates", "nav-diagnostics", "nav-license",
-    "drawer-motion", "drawer-sounds", "mic-motion", "float-athena"]),
+    "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
 ]);
 /** The groups that also float round the orb. */
 export const ORB_GROUPS = Object.freeze(GROUPS.filter(({ id }) => id !== "settings"));

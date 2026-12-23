@@ -11,11 +11,12 @@
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
 import { GROUPS, ORB_GROUPS, TRY, groupOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
+import { createNight } from "./night.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, gestureOf, headPose, statuePose } from "./statue.mjs";
 import { toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
-import { createDetail, createPace, IDLE_FPS } from "./pace.mjs";
+import { createDetail, createPace, graphicsLevel, IDLE_FPS } from "./pace.mjs";
 import { rekindle } from "./kindle.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
@@ -93,6 +94,17 @@ export function createOlympus(root, host) {
   if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore()); });
   // Where it is, and where it is going: its middle and width, in the middle part.
   const spot = { x: 0, y: 0, across: 0 }, goal = { x: 0, y: 0, across: 0 };
+
+  // ── Olympus behind it ───────────────────────────────────────
+  const sky = $("night"), gaze = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
+  let night = null, painted = false;
+  const wakeNight = () => {
+    night = createNight(sky); painted = false;
+    void night?.ready.then(() => { sky.hidden = night.lost; root.dataset.night = night.lost ? "still" : "alive"; if (!frame) draw(); });
+  };
+  if (!simple) { rekindle(sky, wakeNight); wakeNight(); }
+  /** How much may be drawn: the owner's choice, his card and how it copes. */
+  const graphicsNow = () => graphicsLevel({ choice: host.graphics?.() ?? "auto", card: core?.card, sharpness: detail.sharpness });
 
   // ── Tabs, orbs and pages ────────────────────────────────────
   for (const tab of document.querySelectorAll(".oly-tab[data-group]")) {
@@ -503,7 +515,13 @@ export function createOlympus(root, host) {
     core_.style.width = core_.style.height = size.toFixed(1) + "px";
     core_.style.transform = `translate3d(${(spot.x - size / 2).toFixed(2)}px,${(spot.y - size / 2).toFixed(2)}px,0)`;
     $("presence").style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
-    core?.draw({ ...look, size, sharpness: detail.sharpness, seconds, heat, sound, level });
+    const graphics = graphicsNow(), coarse = graphics === "light" ? .62 : detail.sharpness;
+    core?.draw({ ...look, size, sharpness: coarse, deep: graphics === "ultra" && size > 300, seconds, heat, sound, level });
+    // Olympus rests while there are words to read, and on the light setting.
+    const awake = view === "home" || view === "voice";
+    if (night && (!painted || awake && graphics !== "light" && (graphics === "ultra" || turn % 2 === 0)))
+      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse,
+        orb: { x: middle.offsetLeft + spot.x, y: middle.offsetTop + spot.y, across: awake ? spot.across : goal.across } });
     if (scene.open) scene.paint(performance.now());
     // She is small and calm, so every second picture of her is enough.
     if (!running() || turn++ % 2 === 0) drawAthena(level);
@@ -568,7 +586,7 @@ export function createOlympus(root, host) {
   function step(now) {
     frame = 0;
     if (!running()) return;
-    const { fps: usual, busy } = host.pace();
+    const { fps: usual, busy } = host.pace(core?.card);
     // After a while with nobody there and nothing going on, half the pictures do.
     if (busy || mood.state !== "standby" || working.length) stirred = now;
     const covered = document.querySelector("dialog[open]");
@@ -590,6 +608,7 @@ export function createOlympus(root, host) {
     heat += elapsed / 1000 * look.churn;
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!simple) lookAbout(now, elapsed);
+    for (const axis of ["x", "y"]) gaze[axis] += (aim[axis] - gaze[axis]) * (1 - Math.exp(-elapsed / 420));
     draw();
     frame = requestAnimationFrame(step);
   }
@@ -626,6 +645,7 @@ export function createOlympus(root, host) {
     glance.x = reach((event.clientX - box.x - box.width / 2) / (innerWidth * .5));
     glance.y = reach((box.y + box.height * .5 - event.clientY) / (innerHeight * .6));
     glance.until = performance.now() + 2500;
+    aim.x = event.clientX / innerWidth * 2 - 1; aim.y = event.clientY / innerHeight * 2 - 1;
   });
   touch.addEventListener("click", () => host.touch());
   $("voice-close").addEventListener("click", () => { showTalk(); host.focusAsk(); });
@@ -724,7 +744,7 @@ export function createOlympus(root, host) {
   const fit = new ResizeObserver(() => {
     arrange();
     // A new window size is a new screen: the orb is in its place at once.
-    if (shape.width !== root.clientWidth || shape.height !== root.clientHeight) { shape.width = root.clientWidth; shape.height = root.clientHeight; Object.assign(spot, goal); }
+    if (shape.width !== root.clientWidth || shape.height !== root.clientHeight) { shape.width = root.clientWidth; shape.height = root.clientHeight; painted = false; Object.assign(spot, goal); }
     draw();
   });
   for (const box of [root, stage, consoleBox, her, greeting, seat]) fit.observe(box);

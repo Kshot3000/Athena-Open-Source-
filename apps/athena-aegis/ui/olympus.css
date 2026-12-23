@@ -20,6 +20,11 @@
  -webkit-mask:linear-gradient(90deg,transparent,#000 55%),linear-gradient(transparent 25%,#000 60%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 55%) intersect,linear-gradient(transparent 25%,#000 60%)}
 .olympus:is([data-view=chat],[data-view=group],[data-view=scene])::after{opacity:.22}
 .olympus>*{position:relative;z-index:1}
+/* The same night, alive (night.mjs). It dims and stops behind words. */
+.olympus>.oly-night{position:absolute;inset:0;z-index:0;width:100%;height:100%;pointer-events:none;transition:opacity .6s}
+.olympus[data-night=alive]:is(::before,::after){opacity:0}
+.olympus[data-night=alive]::after{display:none}
+.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.42}
 
 /* The tabs. */
 .sidebar{position:fixed;inset:0 auto 0 0;z-index:30;width:var(--a-rail-w);display:flex;flex-direction:column;gap:2px;padding:var(--a-gap-4) var(--a-gap-3) var(--a-gap-3);background:var(--a-rail);border-right:1px solid var(--a-line);box-shadow:none}
@@ -84,6 +89,7 @@
  box-shadow:inset 0 0 1.1em #7fd2ff88,0 0 0 1px #9fdcff77,0 0 1.8em #3b9dff55;transition:scale var(--a-calm),box-shadow var(--a-calm)}
 .oly-glass .oly-glyph{width:1.6em;height:1.6em;color:#fff}
 .oly-orb:is(:hover,:focus-visible,[data-working=true]) .oly-glass{scale:1.08;box-shadow:inset 0 0 1.3em #a5e4ff,0 0 0 2px #cdefff,0 0 2.6em #4fb0ffaa}
+.oly-name{text-shadow:0 0 .4em var(--a-night),0 0 .8em var(--a-night)}
 .oly-orb:hover .oly-name{color:#fff}
 :is(.oly-orb,.oly-links){transition:opacity .35s}
 .oly-stage:not([data-ring=true]) :is(.oly-orb,.oly-links){opacity:0;visibility:hidden}

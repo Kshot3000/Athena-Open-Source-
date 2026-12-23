@@ -62,6 +62,7 @@
 <body class="mode-athena">
 <a href="#prompt" class="skip-link">Skip to Ask Athena</a>
 <main id="olympus" class="olympus" data-view="home" aria-labelledby="oly-title">
+  <canvas id="oly-night" class="oly-night" aria-hidden="true" hidden></canvas>
   <header class="oly-header">
     <button id="mobile-menu" type="button" class="oly-round" aria-label="Open menu" aria-expanded="false" aria-controls="workspace-menu">☰</button>
     <h1 id="oly-title" tabindex="-1">Athena</h1>
@@ -176,6 +177,7 @@
           <button type="button" id="nav-diagnostics" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-readiness.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">System readiness</b></strong><span class="ability-line">See if everything works</span></span></button>
           <button type="button" id="nav-license" class="ability" aria-haspopup="dialog" aria-controls="license-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-document.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">License</b></strong><span class="ability-line">Your license for this app</span></span></button>
           <button type="button" id="drawer-motion" class="ability" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-recording.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Pause motion</b></strong><span class="ability-line">Hold every picture still</span></span></button>
+          <button type="button" id="drawer-graphics" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphics</b> <span id="graphics-choice" class="update-badge" role="status">Automatic</span></strong><span class="ability-line">How richly Olympus is drawn</span></span></button>
           <button type="button" id="drawer-sounds" class="ability" aria-pressed="false"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Mute sounds</b></strong><span class="ability-line">The soft sounds when something happens</span></span></button>
           <button type="button" id="mic-motion" class="ability" aria-pressed="false" aria-describedby="mic-explain"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mic.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Mic motion</b></strong><span class="ability-line">She moves with the sound in the room</span></span></button>
           <button type="button" id="float-athena" class="ability" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-float.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Float on the desktop</b></strong><span class="ability-line">A small Athena on your desktop</span></span></button>
