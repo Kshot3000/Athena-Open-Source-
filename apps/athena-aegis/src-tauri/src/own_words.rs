@@ -11,6 +11,7 @@
 //! Only the fixed text counts. What the owner told her to remember is theirs,
 //! and she may repeat it.
 
+use regex::Regex;
 use std::collections::HashSet;
 use std::sync::OnceLock;
 
@@ -83,6 +84,125 @@ pub fn before(text: &str, at: usize) -> &str {
     text[..at].trim_end_matches(|c: char| c.is_whitespace() || matches!(c, '-' | '*' | '_' | '#' | '>' | '(' | '[' | '"' | '\u{201c}' | '\u{2022}' | '`'))
 }
 
+/// OWN-WORDS-2: her instructions in words of her own.
+///
+/// Seen on a real PC (2026-12-23), under a good answer about baking without
+/// eggs: "I will not verify or cite any source for this information. I will
+/// answer from general knowledge without claiming verification.", then
+/// "Source: General baking knowledge", "Line: None (general knowledge)." and
+/// "The time is Wednesday, 23 December 2026, night." Each is a line of her
+/// prompt put in other words, so the eight known words do not find it. A
+/// sentence that begins like one of these is left out, unless the owner asked
+/// about that very thing. Each row: how the sentence begins, what has to
+/// follow in it (or nothing), and the words of a question that make it an answer.
+const ASIDES: [(&str, &str, &str); 13] = [
+    (r"^i (?:cannot|can't|can not|am unable to|am not able to) (?:verify|check|see|access|read|open) (?:\w+ ){0,5}?(?:in|on|from) your (?:own )?(?:devices?|documents?|files?|notes?|folders?)\b", "",
+     r"\b(?:my|our|the) (?:\w+ )?(?:devices?|documents?|files?|notes?|folders?|pc|computer|recipes?)\b|\b(?:sav(?:e|ed|ing)|remember\w*|stored?)\b"),
+    (r"^you (?:should|can|could|may want to) check your own (?:notes|files|documents)\b", "",
+     r"\b(?:my|our) (?:\w+ )?(?:notes?|files?|documents?|recipes?)\b|\b(?:sav(?:e|ed|ing)|remember\w*|stored?)\b"),
+    (r"^i (?:will not|won't|do not|don't|am not going to|shall not|will never) (?:verify|cite|claim|name|invent|demand|mention)\b",
+     r"\b(?:sources?|verification|verified|filenames?|line numbers?|tools?|documents?|general knowledge|(?:this|any|the) information)\b",
+     r"\b(?:sources?|cit(?:e|es|ed|ing|ations?)|verif\w+|proof|prove|evidence|tools?|documents?|files?|instructions?|rules?)\b"),
+    (r"^i (?:will|'ll|shall|am going to|can only|am) (?:simply |just |only |now )?answer(?:ing)? (?:\w+ ){0,3}?from (?:\w+ ){0,2}knowledge\b", "",
+     r"\b(?:sources?|cit(?:e|es|ed|ing|ations?)|verif\w+|proof|prove|evidence|documents?|files?|how do you know|where did you)\b"),
+    (r"^(?:sources?|references?)\s*:\s*(?:none\b|n/a\b|(?:general|common|basic|my|own|standard|everyday)\b(?: \w+){0,4}? knowledge\b)", "",
+     r"\b(?:sources?|cit(?:e|es|ed|ing|ations?)|references?|documents?|files?|where did you|how do you know)\b"),
+    (r"^(?:lines?|line numbers?|filenames?|files?|documents?)\s*:\s*(?:none\b|n/a\b|not applicable\b|no\b)", "",
+     r"\b(?:sources?|cit(?:e|es|ed|ing|ations?)|lines?|documents?|files?)\b"),
+    (r"^(?:(?:the (?:owner's )?(?:local |current )?(?:time|date|moment)(?: is|:)|it is|it's|today is|right now it is|now it is) )?(?:mon|tues|wednes|thurs|fri|satur|sun)day,? \d{1,2} [a-z]{3,9},? \d{4},? (?:morning|afternoon|evening|night)\b", "",
+     r"\b(?:time|date|day|today|tonight|hour|clock|when|year|month)\b"),
+    (r"^the owner's local time\b", "", r"\b(?:instructions?|prompt)\b"),
+    (r"^i (?:have not|haven't|did not|didn't)(?: yet)? set (?:up )?(?:a|any|the|that|this|your)(?: new)? (?:reminder|timer|alarm)s?\b", "",
+     r"\b(?:remind\w*|timers?|alarms?|remember|calendar|wake|did you|have you|lists?|sav(?:e|ed|ing)|notes?)\b"),
+    (r"^i (?:did not|didn't|have not|haven't) (?:use|used|open|opened|call|called|consult|consulted) (?:any |a |the )?(?:tools?|sources?|pages?|files?|documents?)\b", "",
+     r"\b(?:tools?|sources?|search\w*|look\w* up|files?|documents?|pages?|web|internet|online|check\w*|did you|have you)\b"),
+    (r"^no (?:documents?|files?|filenames?|excerpts?|tools?|sources?) (?:was|were|has been|have been) (?:supplied|provided|given|shared|attached|used|opened|needed)\b", "",
+     r"\b(?:documents?|files?|attach\w*|pdf|tools?|sources?|upload\w*)\b"),
+    (r"^would you like me to (?:check|search|look up|find out|see) (?:if|whether|when) (?:the|a|your) (?:stores?|shops?) (?:is|are) open\b", "",
+     r"\b(?:stores?|shops?|open|buy|hours|closed?|closes)\b"),
+    (r"^(?:this|the) (?:answer|information) (?:is|was|comes) (?:from general knowledge|not verified|unverified)\b", r"^[^,;:]*[.!]?$",
+     r"\b(?:sources?|cit(?:e|es|ed|ing|ations?)|verif\w+|sure|true|certain|proof|prove|evidence|how do you know|where did you)\b"),
+];
+
+fn asides() -> &'static Vec<(Regex, Option<Regex>, Regex)> {
+    static ALL: OnceLock<Vec<(Regex, Option<Regex>, Regex)>> = OnceLock::new();
+    ALL.get_or_init(|| ASIDES.iter().filter_map(|(begins, follows, unless)| Some((
+        Regex::new(begins).ok()?, if follows.is_empty() { None } else { Some(Regex::new(follows).ok()?) }, Regex::new(unless).ok()?,
+    ))).collect())
+}
+
+/// Whether a sentence is such an aside. While it is still being written
+/// (`whole` is false), how it begins is enough to keep it back.
+pub fn aside(sentence: &str, question: &str, whole: bool) -> bool {
+    let plain: String = sentence.trim_start_matches(|c: char| c.is_whitespace() || c.is_ascii_digit() || "*_>#-\u{2022}`\"\u{201c}([.)".contains(c))
+        .chars().filter(|c| !matches!(c, '*' | '_' | '`')).map(|c| if c == '\u{2019}' { '\'' } else { c }).collect::<String>().to_lowercase();
+    asides().iter().any(|(begins, follows, unless)| {
+        let Some(found) = begins.find(&plain) else { return false };
+        if unless.is_match(question) { return false; }
+        !whole || follows.as_ref().is_none_or(|rest| rest.is_match(&plain[found.end()..]))
+    })
+}
+
+/// The sentences of `text` that begin at `from` or later: where each begins
+/// and ends, and whether it is finished. A new line ends a sentence too.
+pub fn sentences(text: &str, from: usize) -> Vec<(usize, usize, bool)> {
+    let begin = text[..from].rfind('\n').map_or(0, |at| at + 1);
+    let marks: Vec<(usize, char)> = text[begin..].char_indices().map(|(at, c)| (begin + at, c)).collect();
+    let (mut found, mut start, mut i) = (Vec::new(), None, 0);
+    while i < marks.len() {
+        let (at, c) = marks[i];
+        i += 1;
+        if c == '\n' { if let Some(from) = start.take() { found.push((from, at, true)); } continue; }
+        if start.is_none() { if c.is_whitespace() { continue; } start = Some(at); }
+        if !matches!(c, '.' | '!' | '?') { continue; }
+        while i < marks.len() && matches!(marks[i].1, '.' | '!' | '?' | '"' | '\'' | '\u{201d}' | '\u{2019}' | ')' | ']' | '*' | '_') { i += 1; }
+        if i < marks.len() && marks[i].1.is_whitespace() { if let Some(from) = start.take() { found.push((from, marks[i].0, true)); } }
+    }
+    if let Some(from) = start { found.push((from, text.len(), false)); }
+    found.retain(|&(start, _, _)| start >= from);
+    found
+}
+
+/// Takes the sentence from `start` to `end` out of `text`, with the bullet or
+/// the empty line it would leave behind.
+fn leave_out(text: &mut String, start: usize, end: usize, done: bool) {
+    let line = text[..start].rfind('\n').map_or(0, |at| at + 1);
+    let only_marks = text[line..start].chars().all(|c| c.is_whitespace() || c.is_ascii_digit() || "*_>#-\u{2022}`\"\u{201c}([.)".contains(c));
+    let mut to = end + text[end..].len() - text[end..].trim_start_matches(['*', '_', '"', '\u{201d}', ')', ']', ' ', '\t']).len();
+    let mut from = if only_marks { line } else { start };
+    // While she still writes, the end of the text is not the end of the line.
+    let ends_line = if to == text.len() { done } else { text[to..].starts_with('\n') };
+    if only_marks && ends_line {
+        // The whole line goes, and one of the empty lines around it.
+        if text[to..].starts_with('\n') { to += 1; }
+        if text[..from].ends_with("\n\n") || text[..from].trim().is_empty() { while text[to..].starts_with('\n') { to += 1; } }
+    } else if ends_line {
+        from = text[..from].trim_end_matches([' ', '\t']).len();
+    }
+    text.replace_range(from..to, "");
+}
+
+/// Leaves every aside out of `text` that begins at `from` or later. Says
+/// whether one went, and where nothing may be shown yet: the beginning of a
+/// sentence that starts like one and is still being written.
+pub fn without_asides(text: &mut String, from: usize, question: &str, done: bool) -> (bool, Option<usize>) {
+    let mut went = false;
+    loop {
+        let mut wait = None;
+        let mut gone = false;
+        for (start, end, finished) in sentences(text, from.min(text.len())) {
+            let whole = finished || done;
+            if !aside(&text[start..end], question, whole) { continue; }
+            if !whole { wait = Some(start); break; }
+            leave_out(text, start, end, done);
+            gone = true;
+            break;
+        }
+        went |= gone;
+        if !gone { return (went, wait); }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -133,6 +253,87 @@ mod tests {
         assert!(recital("(Help now, the way a wise friend does who has been", 60, Some(&hint)).is_some());
         assert!(recital("Help them now, the way a friend does.", 60, Some(&hint)).is_none());
         assert_eq!(hint_of("just a question (with a bracket)"), None);
+    }
+
+    /// OWN-WORDS-2: all of these stood in answers on a real PC or from the shipped 4B.
+    #[test]
+    fn what_she_says_about_her_instructions_is_left_out() {
+        let good = "Three bakes without eggs: banana bread, apple crumble and shortbread.";
+        for (said, question) in [
+            ("I will not verify or cite any source for this information.", "what can i bake without eggs"),
+            ("I will answer from general knowledge without claiming verification.", "what can i bake without eggs"),
+            ("**Source:** General baking knowledge and allergy-safe practice.", "what can i bake"),
+            ("Line: None (general knowledge).", "what can i bake"),
+            ("The time is Wednesday, 23 December 2026, night.", "what can i bake"),
+            ("- It is Wednesday, 23 December 2026, night.", "what can i bake"),
+            ("I have not set a reminder for you.", "what can i bake"),
+            ("I haven\u{2019}t set any timer for this.", "how long do eggs boil"),
+            ("I did not use any tools.", "what can i bake"),
+            ("No document was supplied.", "what can i bake"),
+            ("Would you like me to check if the store is open?", "what can i bake"),
+            ("This answer is from general knowledge.", "what can i bake"),
+            ("I cannot verify recipes currently in your devices or documents, so I am answering from general knowledge.", "what can i bake"),
+            ("You should check your own notes to see if you have specific recipes stored there.", "what can i bake"),
+        ] {
+            assert!(aside(said, question, true), "{said}");
+            for mut text in [format!("{good}\n\n{said}"), format!("{said} {good}"), format!("{said}\n\n{good}"), format!("{good} {said}")] {
+                assert_eq!(without_asides(&mut text, 0, question, true), (true, None), "{said}");
+                assert_eq!(text.trim(), good, "{said}");
+            }
+            // Still being written, it waits where it begins.
+            let mut growing = format!("{good}\n\n{}", &said[..said.len() - 1]);
+            assert_eq!(without_asides(&mut growing, 0, question, false), (false, Some(good.len() + 2)), "{said}");
+        }
+        let mut both = format!("{good}\n\nI will not verify or cite any source for this information. I will answer from general knowledge without claiming verification.\n\nSource: General baking knowledge\nLine: None (general knowledge).");
+        assert!(without_asides(&mut both, 0, "what can i bake", true).0);
+        assert_eq!(both.trim(), good);
+        let mut list = "1. Mash a banana.\n2. I did not use any tools.\n3. Bake it.".to_string();
+        without_asides(&mut list, 0, "", true);
+        assert_eq!(list, "1. Mash a banana.\n3. Bake it.");
+        // What was shown already stays.
+        let mut shown = format!("I did not use any tools. {good}");
+        assert_eq!(without_asides(&mut shown, 5, "", true), (false, None));
+    }
+
+    #[test]
+    fn an_answer_to_the_very_question_stays() {
+        for (said, question) in [
+            ("I will not cite a source that I did not open.", "can you cite your sources"),
+            ("I have not set a reminder for you.", "did you set the reminder"),
+            ("I have not set a timer. Say \"set a timer for ten minutes\".", "timer for the eggs please"),
+            ("It is Wednesday, 23 December 2026, night.", "what day is it"),
+            ("Source: General knowledge.", "what is your source"),
+            ("I did not use any tools.", "did you search the web for that"),
+            ("Would you like me to check if the store is open?", "i need to buy flour tonight"),
+            ("This information is not verified.", "are you sure about that"),
+            ("I cannot read the files in your folder until you share it.", "what is in my documents folder"),
+            ("You can check your own notes under Memory.", "what did i save about the trip"),
+        ] { assert!(!aside(said, &question.to_lowercase(), true), "{said}"); }
+        for said in [
+            "I will not name names, but someone ate the last cookie.",
+            "I don't claim to be a doctor.",
+            "I do not mention it to worry you.",
+            "I will answer in three parts.",
+            "I am answering from the heart.",
+            "Source: USDA, safe minimum temperatures.",
+            "Sources: the King Arthur baking guide and the FDA.",
+            "Line: the conga line starts at nine.",
+            "Lines: 14 in a sonnet.",
+            "It is Wednesday, and the shops are open.",
+            "Wednesday, 23 December 2026 is two days before Christmas.",
+            "I have not set foot in Paris, being what I am.",
+            "I did not use any eggs in this recipe.",
+            "No eggs were used.",
+            "Would you like me to check the recipe for nuts too?",
+            "This answer is from general knowledge, so ask your doctor about the dose.",
+            "I cannot verify whether the store is open today.",
+        ] {
+            assert!(!aside(said, "what can i bake", true), "{said}");
+            let mut text = format!("First this. {said} Then that.");
+            assert_eq!(without_asides(&mut text, 0, "what can i bake", true).0, false, "{said}");
+        }
+        assert_eq!(sentences("One. Two is 3.5 long!\nThree", 0), vec![(0, 4, true), (5, 21, true), (22, 27, false)]);
+        assert_eq!(sentences("One. Two. Three.", 6).len(), 1);
     }
 
     #[test]

@@ -107,12 +107,17 @@ export function createOlympus(root, host) {
   // ── The orb ─────────────────────────────────────────────────
   const makeCore = () => createOrb(core_.querySelector("canvas"));
   let core = makeCore();
-  const settle = made => {
-    core_.dataset.still = String(!made || made.lost);
-    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; if (!frame) draw(); });
+  const settle = (made, back = false) => {
+    // Back from a drop, its picture stays until the orb can be drawn again: Windows can take a second over that.
+    core_.dataset.still = String(back || !made || made.lost);
+    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; draw(); });
   };
   settle(core);
-  if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore()); });
+  if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore(), true); });
+  // BASE-BACK-1: the graphics chip can drop a drawing at any moment, when a big
+  // brain takes its memory or a driver restarts. The still form stands in at
+  // once; without it the middle of the screen was empty until the chip came back.
+  core?.canvas.addEventListener("webglcontextlost", () => { core_.dataset.still = "true"; });
   // Where it is, and where it is going: its middle and width, in the middle part.
   const spot = { x: 0, y: 0, across: 0 }, goal = { x: 0, y: 0, across: 0 }, speed = { x: 0, y: 0, across: 0 };
   const flying = () => Math.hypot(spot.x - goal.x, spot.y - goal.y) > 1 || Math.abs(spot.across - goal.across) > 1;
@@ -132,6 +137,7 @@ export function createOlympus(root, host) {
     void night?.ready.then(() => { sky.hidden = night.lost; root.dataset.night = night.lost ? "still" : "alive"; if (!frame) draw(); });
   };
   if (!simple) { rekindle(sky, wakeNight); wakeNight(); }
+  sky.addEventListener("webglcontextlost", () => { sky.hidden = true; root.dataset.night = "still"; });
   /** How much may be drawn: the owner's choice, his card and how it copes. */
   const graphicsNow = () => graphicsLevel({ choice: host.graphics?.() ?? "auto", card: core?.card, sharpness: detail.sharpness });
 
@@ -726,6 +732,8 @@ export function createOlympus(root, host) {
     draw();
   });
   if (!simple) { rekindle(marble, formHer); void formHer(); }
+  // Her painting stands where her stars were, once every layer knows they are gone.
+  marble.addEventListener("webglcontextlost", () => setTimeout(() => { marble.hidden = true; painting.hidden = false; drawAthena(); }));
 
   /** What she is doing, for her face and hands: using a tool shows as itself. */
   const acting = () => mood.state === "thinking" && working.length ? "tool" : mood.state;
@@ -936,6 +944,8 @@ export function createOlympus(root, host) {
   $("talk-open").addEventListener("click", () => { showTalk(); host.focusAsk(); });
   // The + menu closes once something in it is chosen, or on a press elsewhere.
   const more = $("more");
+  // The list stands over the Ask bar, however tall that is, and never leaves the window.
+  more.querySelector("summary").addEventListener("click", () => { more.querySelector(".oly-more-list").style.maxHeight = `${Math.max(160, Math.round(more.closest("form").getBoundingClientRect().top - 28))}px`; });
   document.addEventListener("click", event => {
     if (more.open && !event.target.closest(".oly-more > summary")) more.open = false;
   });

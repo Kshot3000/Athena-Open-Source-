@@ -82,9 +82,26 @@ export function planeItem(text) {
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"], monthOf = word => MONTHS.findIndex(name => name.startsWith(word.slice(0, 3)));
 const MONTH = `(${MONTHS.map(name => `${name}|${name.slice(0, 3)}`).join("|")}|sept)`, MEXICO = /\b(?:mexico|cancun|cabo|cozumel|tulum|puerto vallarta|playa del carmen|riviera maya|tijuana)\b/;
+const OURS = /\b(?:puerto rico|san juan|(?:us )?virgin islands|st ?thomas|st ?croix|st ?john|guam|northern marianas?|saipan|hawaii|honolulu|maui|alaska)\b/, NEAR = /\b(?:canada|toronto|vancouver|montreal|quebec|niagara|bahamas|nassau|jamaica|bermuda|aruba|dominican republic|punta cana|caribbean|barbados|cayman)\b/;
+const ID_LIST = "- a passport or the smaller passport card\n- an enhanced driver's license (Michigan, Minnesota, New York, Vermont and Washington make them; a REAL ID isn't one)\n- a trusted traveler card such as NEXUS or SENTRI\n- for children under 16 the birth certificate is enough";
+/**
+ * "Do i need a passport for mexico", asked by a US citizen. US Customs and Border
+ * Protection, Western Hemisphere Travel Initiative, usa.gov on US territories, and
+ * travel.state.gov on how long one takes. Read 2026-12-23.
+ */
+function needsPassport(said) {
+  if (said.length > 140 || !/\bpassports?\b/.test(said) || !/\b(?:need|needs|have to have|required?|without|must (?:i|we) have)\b/.test(said) || /\b(?:expir\w*|valid|renew\w*|photos?|months?|visa|green card|apply|how (?:long|much|do)|lost|stolen)\b/.test(said)) return null;
+  const cruise = /\bcruises?\b/.test(said), byRoad = /\balaska\b/.test(said) && /\b(?:driv\w*|by car|road ?trip|rv)\b/.test(said);
+  if (OURS.test(said) && !cruise && !byRoad) return `**You don't need one** as a US citizen. ${/\b(?:hawaii|alaska)\b/.test(said) ? "It's a state" : "It belongs to the United States"}, so it's like any flight at home: a REAL ID driver's license or another accepted ID for everyone from 18 on. Children need none when they fly with you.\n\nA passport is needed only if the way there has a stop in another country${/\balaska\b/.test(said) ? ", such as the drive through Canada" : ""}.`;
+  if (cruise) return `**Mostly you don't need one**, if the ship starts and ends in the same US port. US citizens may use a government photo ID **and** their birth certificate, children under 16 only the birth certificate.\n\nTake a passport anyway if you have one: if you miss the ship or get sick on the way, you can't fly home without it. And ask the cruise line, some ports and some lines want one.`;
+  if (byRoad || MEXICO.test(said) || NEAR.test(said) || /\b(?:mexican|canadian) border\b/.test(said)) { const land = byRoad || MEXICO.test(said) || /\b(?:canad\w*|toronto|vancouver|montreal|quebec|niagara|mexican)\b/.test(said);
+    return `${byRoad ? "**Through Canada, yes, or one of the cards below.** Flying straight there you need none, it's a state." : "**On a plane you need one.** Every US citizen, babies too, and it has to be the passport book. The card isn't enough there."}\n\n**${land ? "By car, on foot or by boat" : "By boat"}** one of these is enough to come home:\n${ID_LIST}\n\nA new passport takes 4 to 6 weeks and the mail on top, 2 to 3 weeks for an extra fee. Is the trip within 14 days? Then make an appointment at a passport agency on travel.state.gov. A child who travels with only one parent should have a signed letter from the other.`; }
+  return null;
+}
 /** "My passport expires in feb, can i fly to cancun in january". The Mexican consulate in Washington, visa page, read 2026-12-23. */
 export function passportFor(text, today = new Date()) {
-  const said = plain(text); if (said.length > 200 || !/\bpassports?\b/.test(said) || !MEXICO.test(said) || !/\b(?:expir\w*|valid|runs? out|good (?:until|till|for)|six months?|6 months?|renew\w*)\b/.test(said) || /\b(?:visa for|green card|cruise)\b/.test(said)) return null;
+  const said = plain(text), need = needsPassport(said); if (need) return need;
+  if (said.length > 200 || !/\bpassports?\b/.test(said) || !MEXICO.test(said) || !/\b(?:expir\w*|valid|runs? out|good (?:until|till|for)|six months?|6 months?|renew\w*)\b/.test(said) || /\b(?:visa for|green card|cruise)\b/.test(said)) return null;
   const ends = new RegExp(`\\b(?:expir\\w*|runs? out|valid|good)\\b[^.,;]{0,24}?\\b${MONTH}\\b`).exec(said), rest = ends ? said.replace(ends[0], " ") : said, goes = new RegExp(`\\b${MONTH}\\b`).exec(rest);
   const rule = "Mexico itself only asks that it is valid for your whole trip, until you are home again. There is no six-month rule there.", airline = "Some airlines ask for more, so call yours before you go. And renew it soon after: many other countries want three to six months left on it.";
   if (!ends || !goes) return `${rule}\n\n${airline}`;

@@ -31,6 +31,13 @@ import { kitchenHelp } from "./kitchen-help.mjs";
 import { holidayTrouble } from "./holiday-trouble.mjs";
 import { familyPeace } from "./family-peace.mjs";
 import { familyEvening } from "./family-evening.mjs";
+import { newPresent } from "./new-presents.mjs";
+import { weekOfDinners } from "./week-of-dinners.mjs";
+import { cardWords } from "./card-words.mjs";
+import { giftIdeas } from "./gift-ideas.mjs";
+import { afterChristmas } from "./after-christmas.mjs";
+import { smallWorry } from "./small-worries.mjs";
+import { withoutEggs } from "./without-eggs.mjs";
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextDate } from "./named-days.mjs";
@@ -244,12 +251,13 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 
 /** { answer } with the exact answer in words, or null when Athena should answer. `earlier` holds the last few things asked, for "what time do i put it in". */
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = []) {
-  const chance = parseChance(text, before);
+  // The Ask bar tries the unfinished words with only the text: nothing may be remembered then.
+  const sent = arguments.length > 1, chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
   const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? bodyFacts(text, earlier) ?? safeHome(text);
-  if (safe) return { answer: safe, source: "" };
+  if (safe) return { answer: safe, source: "", urgent: true };
   const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? crisisAnswer(text);
-  if (dose) return { answer: dose, source: "" };
+  if (dose) return { answer: dose, source: "", urgent: true };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };
   // "N how many weeks is that", after "how many days until march 1".
@@ -260,7 +268,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   }
   const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
-  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text, earlier, now) ?? foodKeeps(text, now) ?? rawDough(text) ?? bakedKeeps(text) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier);
+  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? withoutEggs(text) ?? cookingTimes(text, earlier, now) ?? foodKeeps(text, now) ?? rawDough(text) ?? bakedKeeps(text) ?? kitchenHelp(text) ?? holidayTrouble(text) ?? familyPeace(text) ?? familyEvening(text) ?? newPresent(text) ?? weekOfDinners(text, before, sent) ?? cardWords(text, before, sent, now) ?? giftIdeas(text, now) ?? afterChristmas(text, now) ?? smallWorry(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };

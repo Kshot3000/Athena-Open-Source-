@@ -59,6 +59,16 @@ pub struct StreamGate {
     /// whether the answer began to read out her instructions.
     pub hint: Option<String>,
     pub recited: bool,
+    /// OWN-WORDS-2: what the owner asked, in small letters and without the
+    /// app's own line under it; whether they asked for something that says
+    /// one thing many times; whether the answer ended because it started over;
+    /// whether a sentence about her instructions was left out; and where
+    /// nothing may be shown yet.
+    question: String,
+    may_repeat: bool,
+    pub enough: bool,
+    left_out: bool,
+    hold: Option<usize>,
     /// APP-AGENT-1: streamed tool-call fragments, by index.
     tool_calls: Vec<(String, String, String)>,
 }
@@ -109,8 +119,128 @@ fn first_round(text: &str) -> Option<usize> {
     })
 }
 
+/// OWN-WORDS-2: where an answer begins to say again what it has just said,
+/// and whether that second time is all there. A small model that has lost its
+/// thread writes the same paragraphs once more, word for word, until it runs
+/// out of room: seen on a real PC, two paragraphs seven times over.
+///
+/// Paragraphs of one line each count the second time, if they hold twelve
+/// words or more. Anything with lines inside (a verse, a table) has to come
+/// three times, since a song may well end on its chorus twice. `cut` says
+/// that the answer ran out of room, so a second time that only began goes too.
+fn said_again(answer: &str, done: bool, cut: bool) -> Option<(usize, bool)> {
+    // Code may well hold the same line three times.
+    if answer.contains("```") { return None; }
+    let mut parts: Vec<(usize, &str)> = Vec::new();
+    let mut at = 0;
+    for piece in answer.split("\n\n") {
+        let text = piece.trim();
+        if !text.is_empty() { parts.push((at + piece.len() - piece.trim_start().len(), text)); }
+        at += piece.len() + 2;
+    }
+    let closed = done || answer.ends_with("\n\n");
+    // First the paragraphs that are finished, then the one still being written.
+    let finished = if closed { None } else { again_in(&parts[..parts.len().saturating_sub(1)], true, false, false).filter(|found| found.1) };
+    finished.or_else(|| again_in(&parts, closed, done, cut)).or_else(|| same_sentences(answer).map(|from| (from, true)))
+}
+
+fn again_in(parts: &[(usize, &str)], closed: bool, done: bool, cut: bool) -> Option<(usize, bool)> {
+    let n = parts.len();
+    let mut wait: Option<usize> = None;
+    for period in 1..=4usize {
+        for have in (1..=period).rev() {
+            if n < period + have { continue; }
+            let first = n - period - have;
+            let block = &parts[first..first + period];
+            if block.iter().map(|part| part.1.split_whitespace().count()).sum::<usize>() < 12 { continue; }
+            if (0..have - 1).any(|j| parts[first + j].1 != parts[first + period + j].1) { continue; }
+            let (last, model) = (parts[n - 1].1, parts[first + have - 1].1);
+            let begun = model.starts_with(last) && (have > 1 || last.len() >= 16);
+            if if closed && !cut { last != model } else { !begun } { continue; }
+            let plain = block.iter().all(|part| !part.1.contains('\n'));
+            let thrice = first >= period && (0..period).all(|j| parts[first - period + j].1 == parts[first + j].1);
+            if !plain && !thrice { continue; }
+            // The first time is where this round began, which may be further back.
+            let mut began = first;
+            while began > 0 && parts[began - 1].1 == parts[began - 1 + period].1 { began -= 1; }
+            let from = parts[began + period].0;
+            if closed && (cut || have == period && last == model) { return Some((from, true)); }
+            if !done { wait = Some(wait.map_or(from, |earlier| earlier.min(from))); }
+        }
+    }
+    wait.map(|from| (from, false))
+}
+
+/// The same sentence three times in a row, or the same two or three: the
+/// answer ends after the first time. Bullets and table rows are left to
+/// `first_round`, and short lines to songs.
+fn same_sentences(answer: &str) -> Option<usize> {
+    let mut from = answer.len().saturating_sub(2400);
+    while !answer.is_char_boundary(from) { from -= 1; }
+    let all: Vec<(usize, &str)> = crate::own_words::sentences(answer, from).into_iter()
+        .filter(|&(_, _, finished)| finished).map(|(start, end, _)| (start, answer[start..end].trim())).collect();
+    let n = all.len();
+    (1..=3usize).find_map(|round| {
+        if n < round * 3 { return None; }
+        let block = &all[n - round * 3..n - round * 2];
+        let listed = block.iter().any(|one| ["- ", "* ", "\u{2022} ", "|"].iter().any(|mark| one.1.starts_with(mark)));
+        let weight = block.iter().map(|one| one.1.split_whitespace().count()).sum::<usize>();
+        let long = block.iter().map(|one| one.1.len()).sum::<usize>();
+        if listed || weight < 4 || long < 20 || round > 1 && block.iter().all(|one| one.1 == block[0].1) { return None; }
+        (0..round * 2).all(|j| all[n - round * 3 + j].1 == all[n - round * 2 + j].1).then(|| all[n - round * 2].0)
+    })
+}
+
 impl StreamGate {
     pub fn new() -> Self { Self::default() }
+
+    /// What the owner asked: the last thing they wrote, as the model gets it.
+    pub fn asked(&mut self, question: &str) {
+        self.hint = crate::own_words::hint_of(question);
+        let own = question.rfind("\n\n(").map_or(question, |at| &question[..at]).to_lowercase();
+        self.may_repeat = ["times", "repeat", "again and again", "over and over", "song", "lyric", "poem", "chant", "carol", "sing", "mantra",
+            "affirmation", "chorus", "rhyme", "refrain", "verse", "lullaby", "prayer", "tongue twister"].iter().any(|word| own.contains(word));
+        self.question = own;
+    }
+
+    /// OWN-WORDS-2: sentences about her instructions go, and an answer that
+    /// starts over ends, both before anyone sees or hears them. `done` says
+    /// that nothing more will come, so the last sentence counts as finished.
+    pub fn tidy(&mut self, done: bool) {
+        self.hold = None;
+        if self.recited || self.has_tool_call() { return; }
+        let Some(offset) = self.answer_offset().map(|at| at.min(self.content.len())) else { return };
+        let shown = if done { offset } else { (offset + self.released).min(self.content.len()) };
+        let (went, wait) = crate::own_words::without_asides(&mut self.content, shown, &self.question, done);
+        self.left_out |= went;
+        self.hold = wait;
+        if self.left_out {
+            // No more than one empty line where a sentence went.
+            let mut run = if shown == offset { 2 } else { self.content[..shown].len() - self.content[..shown].trim_end_matches('\n').len() };
+            let mut tail = String::with_capacity(self.content.len() - shown);
+            for c in self.content[shown..].chars() {
+                run = if c == '\n' { run + 1 } else { 0 };
+                if run <= 2 { tail.push(c); }
+            }
+            self.content.truncate(shown);
+            self.content.push_str(&tail);
+            if let Some(held) = self.hold.filter(|&held| held > self.content.len()) { self.hold = Some(held.min(self.content.len())); }
+            if done { self.content.truncate(self.content.trim_end().len()); }
+        }
+        if self.may_repeat || self.enough { return; }
+        let cut = self.finish_reason.as_deref() == Some("length");
+        match said_again(&self.content[offset..], done, cut) {
+            Some((at, true)) => {
+                let keep = self.content[..offset + at].trim_end().len();
+                self.content.truncate(keep);
+                self.enough = true;
+                self.hold = None;
+                self.finish_reason = Some("stop".into());
+            }
+            Some((at, false)) if offset + at >= shown => self.hold = Some(self.hold.map_or(offset + at, |held| held.min(offset + at))),
+            _ => {}
+        }
+    }
 
     pub fn finish_reason(&self) -> Option<&str> { self.finish_reason.as_deref() }
 
@@ -143,9 +273,10 @@ impl StreamGate {
         if let Some(text) = delta["reasoning_content"].as_str().or(delta["reasoning"].as_str()) {
             self.reasoning.push_str(text);
         }
-        if let Some(text) = delta["content"].as_str().filter(|_| !self.recited) {
+        if let Some(text) = delta["content"].as_str().filter(|_| !self.recited && !self.enough) {
             self.content.push_str(text);
             self.stop_reciting(text.len());
+            self.tidy(false);
         }
         if let Some(calls) = delta["tool_calls"].as_array() {
             for call in calls {
@@ -190,7 +321,7 @@ impl StreamGate {
 
     /// Her instructions were all that came.
     pub fn recited_only(&self) -> bool {
-        self.recited && !self.has_tool_call() && self.answer_offset().is_none_or(|at| self.content[at.min(self.content.len())..].trim().is_empty())
+        (self.recited || self.left_out) && !self.has_tool_call() && self.answer_offset().is_none_or(|at| self.content[at.min(self.content.len())..].trim().is_empty())
     }
 
     fn check(&self) -> Result<(), String> {
@@ -276,6 +407,7 @@ impl StreamGate {
                 None => 0,
             }
         };
+        let end = match self.hold { Some(hold) if !finished => end.min(hold.saturating_sub(offset)), _ => end };
         if end > self.released {
             events.push(GateEvent::Delta(answer[self.released..end].to_owned()));
             self.released = end;
@@ -296,6 +428,7 @@ impl StreamGate {
     /// `<tool_call>{json}</tool_call>` text) or the screened answer.
     pub fn finish_turn(&mut self) -> Result<Finished, String> {
         self.check()?;
+        self.tidy(true);
         if let Some((id, name, arguments)) = self.tool_calls.iter().find(|c| !c.1.is_empty()).cloned() {
             let id = if id.is_empty() { "call_0".to_owned() } else { id };
             return Ok(Finished::Tool(ToolCall { id, name, arguments }));
@@ -359,7 +492,11 @@ mod tests {
     /// Stream `text` token by token (a few bytes at a time) and collect
     /// everything released before finish.
     fn stream(text: &str, step: usize) -> (StreamGate, String, Vec<GateEvent>, Result<(), String>) {
-        let mut gate = StreamGate::new();
+        // The older tests fill their answers with one sentence said many times.
+        stream_into(StreamGate { may_repeat: true, ..Default::default() }, text, step)
+    }
+
+    fn stream_into(mut gate: StreamGate, text: &str, step: usize) -> (StreamGate, String, Vec<GateEvent>, Result<(), String>) {
         let mut shown = String::new();
         let mut all = Vec::new();
         let chars: Vec<char> = text.chars().collect();
@@ -559,6 +696,101 @@ mod tests {
         let (mut gate, shown, _, _) = stream("Do not demand facts or verification for a draft, a common question, a greeting.", 3);
         assert!(gate.recited_only() && shown.is_empty());
         assert_eq!(gate.finish().unwrap(), crate::own_words::NOTHING_ELSE);
+    }
+
+    /// OWN-WORDS-2: seen on a real PC, two paragraphs seven times over.
+    #[test]
+    fn an_answer_that_starts_over_ends_after_its_first_time() {
+        let good = "Three bakes without eggs: banana bread, apple crumble and shortbread.";
+        let a = "For each egg, use a quarter cup of mashed banana or of unsweetened applesauce in the batter.";
+        let b = "Bake the cake at 350 degrees for about thirty minutes and let it cool before you frost it.";
+        let once = format!("{good}\n\n{a}\n\n{b}");
+        for (round, times) in [(format!("\n\n{a}\n\n{b}"), 7), (format!("\n\n{a}"), 2), (format!("\n\n{a}"), 9)] {
+            let text = format!("{good}{}", round.repeat(times));
+            for size in [1, 3, 7, 40, 400] {
+                let (mut gate, shown, _, result) = stream_into(StreamGate::new(), &text, size);
+                assert!(result.is_ok() && (gate.enough || times == 2), "{size}");
+                assert!(shown.matches("For each egg").count() <= 1 && shown.matches("Bake the cake").count() <= 1, "{size}: {shown}");
+                assert_eq!(gate.finish().unwrap(), if round.contains(b) { once.clone() } else { format!("{good}\n\n{a}") }, "{size}");
+            }
+        }
+        // One sentence again and again, with no new line between.
+        let (mut gate, _, _, _) = stream_into(StreamGate::new(), &format!("{good} {}", "I am here to help you today. ".repeat(6)), 5);
+        assert!(gate.enough);
+        assert_eq!(gate.finish_reason(), Some("stop"));
+        assert_eq!(gate.finish().unwrap(), format!("{good} I am here to help you today."));
+        // Out of room in the middle of the second time.
+        let mut gate = StreamGate::new();
+        gate.push_chunk(&chunk(&format!("{once}\n\n{a}\n\nBake the cake at 350 degrees for"))).unwrap();
+        gate.push_chunk(&json!({"choices":[{"delta":{},"finish_reason":"length"}]})).unwrap();
+        assert_eq!(gate.finish().unwrap(), once);
+    }
+
+    #[test]
+    fn what_may_come_twice_stays() {
+        let chorus = "Oh the snow is falling down tonight,\nand the fire is warm and bright,\nsing it once more with all your might.";
+        let verse = "We walked to the hill with a sled and a light,\nand the dog ran ahead out of sight.";
+        let lines = "I will be kind to my sister and my brother every single day.\n\n".repeat(5);
+        let code = format!("Here it is:\n\n```html\n{}```", "<div class=\"column wide\">one more column of the page</div>\n\n".repeat(4));
+        let near = "If you want it sweeter, add one more tablespoon of sugar to the batter before baking.\n\nIf you want it sweeter, add one more tablespoon of honey to the glaze after baking.";
+        let frame = "Dear Sam, thank you for the wonderful evening and for the cake you made for us.\n\nIt was the best night of the year.\n\nDear Sam, thank you for the wonderful evening and for the cake you made for us.";
+        for (question, text) in [
+            ("a song about snow", format!("{verse}\n\n{chorus}\n\n{verse}\n\n{chorus}\n\n{chorus}")),
+            ("something for the fire", format!("{verse}\n\n{chorus}\n\n{chorus}")),
+            ("write i will be kind to my sister and my brother every single day five times", lines.trim().to_owned()),
+            ("a page with four columns", code),
+            ("how do i make it sweeter", near.to_owned()),
+            ("a toast for sam", frame.to_owned()),
+            ("yes or no", "Yes.\n\nYes.\n\nYes, it is safe.".to_owned()),
+            ("count", "One, two, three. One, two, three. One, two, three. One, two, three.".to_owned()),
+        ] {
+            for size in [1, 5, 60, 4000] {
+                let mut gate = StreamGate::new();
+                gate.asked(question);
+                let chars: Vec<char> = text.chars().collect();
+                for piece in chars.chunks(size) { gate.push_chunk(&chunk(&piece.iter().collect::<String>())).unwrap(); }
+                assert!(!gate.enough, "{question}");
+                assert_eq!(gate.finish().unwrap(), text, "{question} {size}");
+            }
+        }
+    }
+
+    /// OWN-WORDS-2: nobody sees or hears a sentence about her instructions.
+    #[test]
+    fn sentences_about_her_instructions_never_reach_the_screen() {
+        let good = "Three bakes without eggs: banana bread, apple crumble and shortbread. Each of them keeps for two days in a tin.";
+        let more = "For a party, the banana bread is the one that travels best, and children like it most.";
+        let stray = "I will not verify or cite any source for this information. I will answer from general knowledge without claiming verification.\n\nSource: General baking knowledge\nLine: None (general knowledge).\n\nThe time is Wednesday, 23 December 2026, night.";
+        for (text, want) in [
+            (format!("{good}\n\n{stray}"), good.to_owned()),
+            (format!("{good}\n\n{stray}\n\n{more}"), format!("{good}\n\n{more}")),
+            (format!("{good} I have not set a reminder for you. Would you like me to check if the store is open?"), good.to_owned()),
+            (format!("{good}\n\nI cannot verify recipes currently in your devices or documents, so I am answering from general knowledge.\n\n{more}"), format!("{good}\n\n{more}")),
+        ] {
+            for size in [1, 3, 7, 40, 400] {
+                let mut gate = StreamGate::new();
+                gate.asked("my son max is allergic to eggs, what can i bake for his party?\n\n(Every single dish is without eggs. Name no source.)");
+                let mut shown = String::new();
+                let chars: Vec<char> = text.chars().collect();
+                for piece in chars.chunks(size) {
+                    for event in gate.push_chunk(&chunk(&piece.iter().collect::<String>())).unwrap() { if let GateEvent::Delta(said) = event { shown.push_str(&said); } }
+                }
+                for word in ["verify", "Source", "Line:", "time is", "general knowledge", "reminder", "store is open", "your devices"] { assert!(!shown.contains(word), "{size}: {word} in {shown}"); }
+                assert!(want.starts_with(shown.trim_end()) || shown.trim_end().starts_with(good), "{size}: {shown}");
+                assert!(!gate.recited_only());
+                assert_eq!(gate.finish().unwrap(), want, "{size}");
+            }
+        }
+        // Nothing else came: she is asked once more, and then says so.
+        let (mut gate, shown, _, _) = stream_into(StreamGate::new(), "I will not verify or cite any source for this information. I will answer from general knowledge.", 3);
+        gate.tidy(true);
+        assert!(gate.recited_only() && shown.is_empty(), "{shown}");
+        assert_eq!(gate.finish().unwrap(), crate::own_words::NOTHING_ELSE);
+        // The owner asked about that very thing.
+        let mut gate = StreamGate::new();
+        gate.asked("can you cite your sources for that");
+        gate.push_chunk(&chunk("I will not cite a source that I did not open. Source: General knowledge.")).unwrap();
+        assert_eq!(gate.finish().unwrap(), "I will not cite a source that I did not open. Source: General knowledge.");
     }
 
     #[test]

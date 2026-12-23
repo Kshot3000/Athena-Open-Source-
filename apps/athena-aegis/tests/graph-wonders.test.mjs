@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { JULIAS, NARROW, PLACES, bigWords, eyeOf, fixed, pathOf, plain, sizeOf, stepsFrom } from "../ui/graph-deep.mjs";
+import { GROW, JULIAS, NARROW, PLACES, aheadInFlight, behindInFlight, bigWords, eyeOf, fixed, pathOf, plain, sizeOf, stepsFrom } from "../ui/graph-deep.mjs";
 import { LIFE, lifeById, lifeStart, paidOff, saved, throwPath } from "../ui/graph-life.mjs";
 import { lineThrough, numberFacts, parseNumbersRequest, readNumber, readNumbers } from "../ui/graph-numbers.mjs";
 import { FLOWS, SHAPES, createPair, flowById, flowPath, shapeById } from "../ui/graph-space.mjs";
@@ -88,4 +88,20 @@ test("the list, its pictures and its texts are whole", () => {
   const wide = name => { const b = readFileSync(new URL(`../ui/assets/graphs/${name}.webp`, import.meta.url)), kind = b.toString("latin1", 12, 16); return kind === "VP8 " ? b.readUInt16LE(26) & 0x3fff : kind === "VP8X" ? b.readUIntLE(24, 3) + 1 : (b.readUInt32LE(21) & 0x3fff) + 1; };
   assert.equal(wide("list"), THINGS.length * 96, "run release/graph_pictures.mjs again"); assert.equal(wide("places"), PLACES.length * 240, "run release/graph_pictures.mjs again"); assert.ok(existsSync(new URL("../ui/assets/abilities/graphs.webp", import.meta.url)));
   const view = read("../ui/graph-view.mjs"), html = read("../ui/index.html"); for (const name of ["deep", "tabs", "fly", "save"]) assert.ok(html.includes(`data-graph="${name}"`), name); assert.match(view, /restWhenClosed\(root, ui\.deep/); assert.match(read("../ui/graph-deep-scene.mjs"), /requestAnimationFrame\(loop\); if \(!pace\.due\(now\)\) return;/);
+});
+
+test("a flight always has a sharp picture around what is seen, however fast the graphics card", () => {
+  // Alien, 2026-12-23: its card finished every picture at once, ran on to the goal, and the way there was a blur and then one colour.
+  for (const [kept, perPicture] of [[5, 1], [5, 40], [3, 1], [3, 12]]) {
+    const goal = 3e-11; let view = 3.7, widths = [3.7], busy = 0, worst = 1, pictures = 0;
+    for (let frame = 0; view > goal * 1.0005; frame++) {
+      view = Math.max(goal, view * 2 ** -(0.62 / 144));
+      if (busy) { if (--busy === 0) { widths.push(pictures); pictures = 0; while (widths.length > kept) { const old = widths.slice(0, -1), behind = behindInFlight(old, view); widths.splice(behind >= 0 ? behind : old.indexOf(old.reduce((a, b) => Math.abs(Math.log2(b / view)) > Math.abs(Math.log2(a / view)) ? b : a)), 1); } } }
+      if (!busy) { const w = aheadInFlight(widths, view, goal, kept); if (w) { pictures = w; busy = perPicture; } }
+      const around = widths.filter(w => w >= view * 0.999); assert.ok(around.length, `kept ${kept}: nothing around what is seen at ${view}`); worst = Math.max(worst, Math.min(...around) / view);
+      assert.ok(widths.length <= kept && Math.min(...widths) >= view * GROW ** (kept - 1) * 0.99, `kept ${kept}: ran ahead to ${Math.min(...widths)} at ${view}`);
+    }
+    assert.ok(worst < (perPicture > 20 ? 2.4 : 1 / GROW + 0.02), `kept ${kept}, ${perPicture} pictures of the screen for one of hers: enlarged ${worst} times`); assert.ok(widths.includes(goal), "the goal itself is there on arriving");
+  }
+  assert.equal(aheadInFlight([], 2, 1e-9, 5), 2); assert.equal(aheadInFlight([2, 2 * GROW], 2, 2 * GROW, 5), 0); assert.equal(behindInFlight([4, 3, 1], 2), 0); assert.equal(behindInFlight([4, 1], 2), -1);
 });

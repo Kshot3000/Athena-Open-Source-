@@ -99,3 +99,17 @@ test("Every hidden line passes the same check as what people type", () => {
   for (const text of ["our kids are fighting nonstop again", "my in laws are driving me crazy", "uncle keeps talking politics at dinner", "how do i cancel on my friend"]) assert.deepEqual(screenInput(`${text}\n\n(${familyHint(text)})`), [], text);
   assert.deepEqual(screenInput(`first christmas without mom\n\n(${helpHint("first christmas without mom")})`), []);
 });
+
+// Round 3 on the test PC: each of these got an answer that did not fit who asked.
+test("Round 3: no scraper, tired of cooking, two guests who fight, and a mother-in-law who is named", () => {
+  assert.match(said("windshield is iced over no scraper"), /With no scraper:\*\* an old plastic card[^]*rubber spatula[^]*Nothing of metal/);
+  assert.doesNotMatch(said("windshield is iced over"), /With no scraper/);
+  for (const text of ["so tired of cooking lol", "im sick of cooking every night", "i dont feel like cooking tonight", "too tired to cook"]) assert.match(said(text), /^Every evening, for everyone[^]*Breakfast for dinner[^]*plan a week of dinners/, text);
+  for (const text of ["im tired of cooking shows", "i am a chef and tired of cooking for a living", "tired of cooking, any restaurant near me"]) assert.doesNotMatch(said(text) ?? "", /Tonight nobody cooks/, text);
+  for (const text of ["my husband and my uncle always fight about politics at dinner", "my dad and my brother argue about politics every christmas"]) assert.match(familyPeace(text), /^It's your table[^]*each of them alone[^]*Not at my table tonight, you two/, text);
+  for (const text of ["uncle keeps talking politics at dinner", "my uncle and i always fight about politics"]) assert.match(familyPeace(text), /^You don't have to win/, text);
+  assert.match(familyPeace("how do i tell my mother in law we are not hosting this year"), /With your mother-in-law, say it on the phone or face to face[^]*From your partner it lands softer/);
+  assert.doesNotMatch(familyPeace("how do i tell my mother in law we are not hosting this year"), /Who asks you/);
+  assert.match(familyPeace("how do i tell my family we are not hosting this year"), /Send the message to all early/);
+  assert.match(familyPeace("how do i say no to hosting christmas"), /Who asks you\?/);
+});
