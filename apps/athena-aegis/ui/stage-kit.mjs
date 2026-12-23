@@ -20,8 +20,10 @@ export async function readied(T, renderer, scene, camera, { into = null, more = 
   const ask = (what, target, place = null) => { if (!what.isScene || what.children.length || what === scene) { renderer.setRenderTarget(target); built.push(renderer.compileAsync(what, camera, place)); } };
   ask(scene, into); ask(later, into, scene); for (const thing of more) if (!thing.isMaterial) ask(thing, into, scene); ask(steps, into); ask(ends, null); ask(shadowed(T, renderer, [scene, ...more.filter(thing => !thing.isMaterial)]), into, scene); renderer.setRenderTarget(was);
   // A lost picture never says that it is done.
-  await Promise.race([Promise.all([...built, scene.environment?.filtered]), new Promise(done => setTimeout(done, 8000))]); for (const one of spare) one.dispose();
-  await introduced(renderer, scene, camera, into);
+  const from = performance.now(); await Promise.race([Promise.all([...built, scene.environment?.filtered]), new Promise(done => setTimeout(done, 8000))]); for (const one of spare) one.dispose();
+  const between = performance.now(); await introduced(renderer, scene, camera, into);
+  // How long the programs took and how long their first use, so a wait seen on a real PC can be told apart.
+  return { built: Math.round(between - from), used: Math.round(performance.now() - between) };
 }
 /** Have the graphics card build the programs of things that are not in the scene
  *  yet, while the scene goes on being drawn. Nothing is drawn for it. Keep the
@@ -132,7 +134,7 @@ export async function hall(T, renderer, { warm = 1, cool = 1 } = {}) {
       float lamp(vec3 v, vec3 at, vec2 half_, float soft){ vec3 f=normalize(at), r=normalize(cross(vec3(0.0,1.0,0.0),f)), u=cross(f,r); float z=dot(v,f); if(z<=0.0) return 0.0; vec2 p=vec2(dot(v,r),dot(v,u))/z; vec2 e=smoothstep(half_+soft,half_-soft,abs(p)); return e.x*e.y; }
       void main(){ vec3 v=normalize(d);
         vec3 c=mix(vec3(0.045,0.052,0.066),vec3(0.13,0.155,0.19),smoothstep(-0.5,0.9,v.y));
-        c+=vec3(0.13,0.15,0.17)*exp(-pow(v.y*5.0,2.0));
+        c+=vec3(0.13,0.15,0.17)*exp(-v.y*v.y*25.0);
         c+=vec3(9.0,7.6,5.6)*uWarm*lamp(v,vec3(0.75,0.95,0.55),vec2(0.42,0.30),0.06);
         c+=vec3(1.1,1.7,2.3)*uCool*lamp(v,vec3(-0.95,0.55,0.35),vec2(0.16,0.60),0.10);
         c+=vec3(3.4,2.3,1.1)*uWarm*lamp(v,vec3(-0.35,0.42,-1.0),vec2(0.55,0.10),0.07); c+=vec3(2.6,1.9,1.1)*uWarm*lamp(v,vec3(-0.25,0.12,1.0),vec2(0.75,0.28),0.22);

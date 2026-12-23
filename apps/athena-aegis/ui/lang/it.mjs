@@ -4941,7 +4941,7 @@ export default {
   "The update is in. Windows starts her again.": "L’aggiornamento è installato. Windows la riavvia.",
   "The update did not go in, and this version stays: {}": "L’aggiornamento non è stato installato e questa versione resta: {}",
   "Everything on the screen moves": "Tutto sullo schermo si muove",
-  "Fetch a web page starts at Allow, so she can search the internet and look things up. Words from your question may then go to DuckDuckGo or Google. Whatever you choose here, Aegis stops anything that deletes files or looks like a password, and she cannot run commands.": "«Aprire una pagina web» parte da Consenti, così può cercare su internet. Parole della tua domanda possono allora arrivare a DuckDuckGo o Google. Qualunque cosa tu scelga, Aegis ferma tutto ciò che elimina file o somiglia a una password, e lei non può eseguire comandi.",
+  "Fetch a web page starts at Allow, so she can search the internet and look things up. Words from your question may then go to DuckDuckGo, Wikipedia or Google, or to Tavily if you saved a search key of your own. Whatever you choose here, Aegis stops anything that deletes files or looks like a password, and she cannot run commands.": "«Aprire una pagina web» parte da Consenti, così può cercare su internet. Parole della tua domanda possono allora arrivare a DuckDuckGo, Wikipedia o Google, oppure a Tavily se hai salvato una tua chiave di ricerca. Qualunque cosa tu scelga, Aegis ferma tutto ciò che elimina file o somiglia a una password, e lei non può eseguire comandi.",
   "Her mind and voice": "La sua mente e la sua voce",
   "Look and sound": "Aspetto e suono",
   "More she can do": "Altro che può fare",
@@ -5017,6 +5017,7 @@ export default {
   "The web search refused, so she asked Wikipedia": "La ricerca web ha rifiutato, così ha chiesto a Wikipedia",
   "The web search refused, so she looked for news headlines": "La ricerca web ha rifiutato, così ha cercato i titoli delle notizie",
   "The web search service turned this search away. It can be asked again in half an hour.": "Il servizio di ricerca web ha respinto questa ricerca. Si può richiedere tra mezz’ora.",
+  "Web access is off in Settings, so nothing was looked up.": "L’accesso al web è disattivato nelle Impostazioni, quindi non è stato cercato nulla.",
   // SEARCH-KEY-1: the field in Settings for the owner's own search key.
   "Searched the web with your own key": "Ha cercato sul web con la tua chiave",
   "\"{}\" These words go to tavily.com, the search service of your own key. If it does not answer, they go to duckduckgo.com.": "«{}» Queste parole vengono inviate a tavily.com, il servizio di ricerca della tua chiave. Se non risponde, vengono inviate a duckduckgo.com.",
@@ -5609,4 +5610,5 @@ export default {
   "Open setting: {}. {}": "Apri impostazione: {}. {}",
   "I keep your chats on this device already.": "Conservo già le tue chat su questo dispositivo.",
   "My thinking is back on {}, where you had it.": "Il mio modo di pensare è di nuovo su {}, come l'avevi impostato.",
+  "Esc": "Esc",
 };

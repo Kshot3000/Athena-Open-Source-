@@ -68,6 +68,7 @@ mod made_file;
 mod music_folder;
 mod pictures;
 mod screen_look;
+mod window_frame;
 mod this_pc;
 mod pc_open;
 mod packs;
@@ -2972,6 +2973,9 @@ pub fn run() {
             }
             #[cfg(target_os = "windows")]
             stay::begin(app.handle(), quiet);
+            // FRAME-1: the window's own frame in her night blue.
+            #[cfg(target_os = "windows")]
+            if let Some(window) = app.get_webview_window("main") { window_frame::dress(&window); }
             Ok(())
         })
         .on_window_event(|window, event| {

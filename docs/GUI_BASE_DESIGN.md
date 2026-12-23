@@ -518,3 +518,31 @@ old one.
 
 The orb is not changed. Tests: `tests/holo-lines.test.mjs`. Not yet seen on a
 real PC.
+
+## The window's own frame (FRAME-1)
+
+Owner, 2026-12-23: "The main focus should be improving visuals, improving Gui,
+improving the tools, improving User experience and interface."
+
+- **The title bar is hers.** By default Windows draws a grey or a white bar
+  over her night blue. On Windows 11 the bar takes the menu column's colour
+  (`--a-rail`), her name in it the pale blue of small print, and the window a
+  thin blue border (`src-tauri/src/window_frame.rs`, three colours of the
+  desktop window manager). The frame itself stays the system's: moving,
+  snapping and resizing are untouched, which a self-drawn bar would have to
+  rebuild. Windows 10 knows no such colours; there the bar is dark grey.
+- **Dark whatever Windows is set to.** The window's theme is "Dark" in
+  `tauri.conf.json`, so the three buttons are light on a light Windows too.
+  Her page is dark in any case (`color-scheme` in `index.html`).
+- **The orb leaves a page briskly.** Into a chat it floats up slowly, as the
+  owner asked. Over a page of cards or switches the same slow way had it hang
+  over what is being read, so there it goes at the pace it comes home
+  (`RETURN` in `olympus.mjs`).
+- **One cross in Find.** The search field has its own cross for emptying it.
+  The second cross beside it, for closing, read as the same thing; on a PC it
+  is the key's name, "Esc". Where there is no keyboard the cross stays.
+- **A link says its site once.** The site beside a link shows where it really
+  leads. When the link's words already are that address, it is not repeated
+  (`wordsNameSite` in `markdown.mjs`); any other words keep it.
+- Not seen on a real PC yet: the bar's colours. They compile for Windows and
+  the colour order is tested, but only a Windows 11 screen shows them.

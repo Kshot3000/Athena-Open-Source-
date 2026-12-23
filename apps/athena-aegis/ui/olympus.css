@@ -496,6 +496,9 @@
 .oly-panel>*{flex:none}
 .oly-panel-head{display:flex;gap:var(--a-gap-2);align-items:center}
 #oly-search{margin:0;background:var(--a-night)}
+/* The search field has its own sign for emptying it. Beside it a second cross read as the same thing, so on a PC closing is named by its key. */
+#oly-panel-close kbd{display:none;font:inherit;font-size:max(12px,calc(var(--a-u)*.82));font-weight:600;letter-spacing:.03em;color:var(--a-ink-2)}
+@media (min-width:821px) and (hover:hover){#oly-panel-close{width:auto;height:calc(var(--a-u)*2);padding:0 var(--a-gap-3);border-radius:var(--a-round-s);background:var(--a-card)}#oly-panel-close kbd{display:inline}#oly-panel-close span{display:none}}
 .oly-filters{display:flex;flex-wrap:wrap;gap:var(--a-gap-1)}
 .oly-filter[hidden]{display:none}
 .oly-filter{display:flex;align-items:center;gap:.45em;min-height:36px;padding:0 var(--a-gap-3);border:0;border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1 var(--a-face);cursor:pointer}

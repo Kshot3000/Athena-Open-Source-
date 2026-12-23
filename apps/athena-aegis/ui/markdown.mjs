@@ -397,6 +397,18 @@ function formulaNode(doc, piece) {
   return node;
 }
 
+/**
+ * Whether the words of a link already say where it leads: the address itself,
+ * with or without "https://" and "www.", or just its site. Then the site is
+ * not written a second time beside them. Any other words get the site, so a
+ * link can never name one site and lead to another.
+ */
+export function wordsNameSite(words, url) {
+  const bare = text => text.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/$/, "");
+  const said = bare(words), address = bare(url);
+  return said === address || said === address.split(/[/?#]/)[0];
+}
+
 function appendInline(doc, parent, pieces, options) {
   for (const piece of pieces) {
     if (piece.type === "text") { parent.append(doc.createTextNode(piece.text)); continue; }
@@ -412,7 +424,7 @@ function appendInline(doc, parent, pieces, options) {
         node.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); options.onLink(piece.url); } });
       }
       appendInline(doc, node, piece.inside, options);
-      if (plainWords(piece.inside) !== piece.url) { const small = doc.createElement("small"); small.textContent = site; node.append(doc.createTextNode(" "), small); }
+      if (!wordsNameSite(plainWords(piece.inside), piece.url)) { const small = doc.createElement("small"); small.textContent = site; node.append(doc.createTextNode(" "), small); }
       parent.append(node); continue;
     }
     const node = doc.createElement(piece.type);
