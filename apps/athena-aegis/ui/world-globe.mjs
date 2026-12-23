@@ -36,6 +36,23 @@ void main() {
   }
 }`;
 
+/** Clouds, and the sun shining back from the sea. `sky` holds the clouds in
+ *  red and the water in green; `near` fades both out close to the ground. */
+const SKY = `czm_material czm_getMaterial(czm_materialInput here) {
+  czm_material m = czm_getDefaultMaterial(here);
+  vec2 seen = texture(sky, here.st).rg;
+  vec3 up = here.normalEC;
+  float sun = dot(up, czm_sunDirectionEC), day = smoothstep(-0.12, 0.35, sun);
+  float cloud = seen.r * mix(0.12, 0.97, day);
+  float shine = max(dot(reflect(-czm_sunDirectionEC, up), normalize(here.positionToEyeEC)), 0.0);
+  float glint = seen.g * (1.0 - cloud) * day * (0.34 * pow(shine, 30.0) + 0.07 * pow(shine, 6.0));
+  vec3 dusk = mix(vec3(1.0, 0.72, 0.5), vec3(1.0), smoothstep(0.0, 0.3, sun));
+  vec3 white = mix(vec3(0.10, 0.14, 0.24), dusk * (0.55 + 0.45 * clamp(sun * 1.6, 0.0, 1.0)), day);
+  m.diffuse = mix(vec3(1.0, 0.95, 0.84), white, cloud / max(cloud + glint, 0.001));
+  m.alpha = (cloud + glint) * near;
+  return m;
+}`;
+
 /** A soft light with a bright heart, drawn once per colour. */
 function glow(color, ring) {
   const canvas = document.createElement("canvas");
@@ -73,7 +90,9 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   scene.globe.baseColor = color("#0a1a2c");
   scene.globe.nightFadeInDistance = 1e9;
   scene.backgroundColor = color("#050b14");
-  scene.skyAtmosphere.hueShift = -0.04;
+  // A thin haze over the ground, a clear blue edge against space.
+  scene.globe.atmosphereLightIntensity = 5;
+  scene.skyAtmosphere.atmosphereLightIntensity = 75;
   scene.screenSpaceCameraController.minimumZoomDistance = FLOOR;
   scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
   scene.screenSpaceCameraController.enableTilt = false;
@@ -86,9 +105,18 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   const earth = (name, maximumLevel, options) => widget.imageryLayers.add(new C.ImageryLayer(new C.UrlTemplateImageryProvider({
     url: `${EARTH}${name}/{z}/{y}_{x}.webp`, tilingScheme: new C.GeographicTilingScheme(), tileWidth: 512, tileHeight: 512, maximumLevel,
   }), options));
-  earth("day", 3, { brightness: 1.25, contrast: 0.95, saturation: 1.1, gamma: 1.25 });
+  earth("day", 3, { brightness: 1.08, saturation: 1.15, gamma: 1.05 });
   // Cesium shows the night side at three tenths of its light; this gives it back.
-  earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 2.1, gamma: 1.15, saturation: 0.75 });
+  earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 2, gamma: 1.1 });
+  const sky = new C.EllipsoidSurfaceAppearance({ aboveGround: true, flat: true, translucent: true,
+    material: new C.Material({ translucent: true, fabric: { type: "AthenaSky", uniforms: { sky: `${EARTH}sky.webp`, near: 1 }, source: SKY } }) });
+  // Under the coast lines and the marks, so a cloud never hides an event.
+  const clouds = scene.primitives.add(new C.Primitive({ asynchronous: false, allowPicking: false, appearance: sky,
+    geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 3000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }) }));
+  scene.preUpdate.addEventListener(() => {
+    const near = Math.min(1, Math.max(0, (camera.positionCartographic.height - 3_000_000) / 6_000_000));
+    clouds.show = near > 0; sky.material.uniforms.near = near;
+  });
   let pictures = null;
 
   // Points closer than a fifth of a degree add weight, not detail, at the
@@ -104,7 +132,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     }));
     return scene.primitives.add(new C.Primitive({ geometryInstances: instances, asynchronous: false, allowPicking: false, appearance: new C.PolylineMaterialAppearance({ translucent: true, material: C.Material.fromType("Color", { color: color(css, alpha) }) }) }));
   };
-  const drawn = [lines(outlines.coast, "#62e5ff", 0.7, 1.4), lines(outlines.border, "#d9bd85", 0.55, 1)];
+  const drawn = [lines(outlines.coast, "#8fdcff", 0.28, 1.2), lines(outlines.border, "#e8cf9a", 0.32, 1)];
   // The bundled outlines are a few kilometres coarse: right from space, wrong
   // against a close-up picture of the same shore.
   scene.preUpdate.addEventListener(() => {
@@ -435,7 +463,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     if (shells.size) { stepShells(); draw(); }
     if (riding) stepRide(now);
     // The idle world turns slowly. A touch, a flight or a chosen place stops it.
-    if (motion() && !light && !flying && !held && now - touched > 8000) { camera.rotate(C.Cartesian3.UNIT_Z, -elapsed * 0.00002); draw(); }
+    if (motion() && !flying && !held && now - touched > 8000) { camera.rotate(C.Cartesian3.UNIT_Z, -elapsed * 0.00002); draw(); }
     onFrame?.(now);
     if (streams?.on) streams.frame(sight(), elapsed / 1000, { moving: motion(), look: lensLook });
     frame = requestAnimationFrame(tick);
