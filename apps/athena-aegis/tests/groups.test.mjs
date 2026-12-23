@@ -11,7 +11,7 @@ import { graphicsLevel, heroFrameRate, strongCard } from "../ui/pace.mjs";
 const page = readFileSync(new URL("../ui/index.html", import.meta.url), "utf8");
 const all = GROUPS.flatMap(group => group.abilities);
 // These are on the main screen itself: the rail, or the + in the Ask bar.
-const ELSEWHERE = ["new-chat", "find-conversations", "attach-document", "document-open", "tool-permissions", "reasoning-select"];
+const ELSEWHERE = ["new-chat", "find-conversations", "attach-document", "document-open", "reasoning-select"];
 
 test("every ability has a card on exactly one page, with a line that says what it does", () => {
   assert.equal(new Set(all).size, all.length, "nothing is on two pages");

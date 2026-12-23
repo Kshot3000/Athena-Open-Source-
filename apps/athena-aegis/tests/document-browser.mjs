@@ -87,12 +87,12 @@ try {
       await page.waitForFunction(() => document.getElementById("cancel-chat").hidden && !document.getElementById("prompt").disabled);
     };
 
-    await openPage(page,"settings");
+    await openAbility(page,"nav-model");
     const reasoning = page.getByRole("combobox",{name:/Reasoning/});
     assert.equal(await reasoning.inputValue(),"low");
     await reasoning.selectOption("high");
     await page.reload();
-    await openPage(page,"settings");
+    await openAbility(page,"nav-model");
     assert.equal(await reasoning.inputValue(),"high");
     await openPage(page,"chat");
 

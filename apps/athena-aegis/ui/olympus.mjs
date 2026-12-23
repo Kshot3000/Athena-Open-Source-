@@ -189,14 +189,18 @@ export function createOlympus(root, host) {
   }
 
   /** Open a page by its tab, "explore" for all of them, or "chat". */
-  function open(id) {
+  function open(id, part = "all") {
     for (const over of document.querySelectorAll("dialog:is(.pulse,.world)[open]")) over.close();
     if (scene.open) showScene(null);
     voiceLeft = true; voice = false;
     group = id === "chat" ? "" : id;
     if (id === "chat") talkShown = true;
+    // Settings is one short list; its two longer pages open from there.
+    for (const node of parts) node.hidden = node.id !== `settings-${part}`;
+    settings.dataset.part = part;
     show();
     if (group) { pages.scrollTop = 0; if (id === "explore") explore.focus({ preventScroll: true }); }
+    if (part !== "all") document.getElementById(`${part}-title`).focus({ preventScroll: true });
   }
   const explore = $("explore"), allPages = [...pages.querySelectorAll(".oly-page")];
   /** Everyday words find a card by its name, its line, its page or its example. */
@@ -218,6 +222,11 @@ export function createOlympus(root, host) {
     $("explore-none").hidden = !all || found > 0;
   }
   explore.addEventListener("input", filterCards);
+  const settings = document.getElementById("page-settings"), parts = [...settings.querySelectorAll(":scope>:is(.oly-settings,.oly-part)")];
+  for (const back of settings.querySelectorAll(".oly-back")) back.addEventListener("click", () => {
+    const from = settings.dataset.part === "models" ? "nav-model" : "nav-permissions";
+    open("settings"); document.getElementById(from).focus({ preventScroll: true });
+  });
 
   /** Give the middle to what should have it now. */
   function show() {
