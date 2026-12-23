@@ -53,6 +53,10 @@ const SCENES = {
     + panel("left:290px;top:108px;width:270px;height:186px;transform:rotateY(-16deg) translateZ(30px)", bar() + `<div style="padding:16px 20px">${range(5, at => `<div class="row"><s class="dot ${at === 1 ? "gold" : ""}"></s>${line([62, 74, 48, 68, 55][at], at === 1 ? "gold" : "")}</div>`)}</div>`, "front")
     + svg(pointer(318, 236)),
 
+  dictate: () => panel("left:120px;top:56px;width:400px;height:300px;transform:translateZ(-60px)", bar(true) + `<div style="padding:26px 34px">${range(6, at => line([54, 92, 86, 95, 78, 44][at], at > 2 ? "bright" : "dim", "height:8px"))}</div>`)
+    + `<i style="position:absolute;left:306px;top:204px;width:3px;height:24px;border-radius:2px;background:#ffd27a;box-shadow:0 0 14px #ffc45a;transform:translateZ(-50px)"></i>`
+    + panel("left:170px;top:294px;width:300px;height:58px;border-radius:29px;display:flex;align-items:center;gap:6px;padding:0 24px 0 8px;transform:translateZ(60px)", `<img src="${picture("assets/orb-small.webp")}" style="width:46px;height:46px;margin-right:12px;filter:drop-shadow(0 0 14px #59c4ff)">${range(17, at => `<i style="flex:1;height:${8 + Math.round(26 * chance(at) * Math.sin((at + 1) / 18 * Math.PI))}px;border-radius:3px;background:#9ee2ff;box-shadow:0 0 8px #59c4ff"></i>`)}`, "front"),
+
   anywhere: () => panel("left:110px;top:64px;width:420px;height:270px;transform:translateZ(-90px);opacity:.8", bar(true) + `<div style="padding:22px 30px">${range(9, at => line([62, 94, 88, 96, 71, 90, 95, 84, 52][at], "dim"))}</div>`)
     + panel("left:142px;top:112px;width:356px;height:54px;border-radius:27px;display:flex;align-items:center;gap:14px;padding:0 18px 0 8px;transform:translateZ(50px)", `<img src="${picture("assets/orb-small.webp")}" style="width:44px;height:44px;filter:drop-shadow(0 0 12px #59c4ff)">${line(52, "bright", "margin:0;height:9px")}<i class="line gold" style="width:44px;height:22px;margin:0 0 0 auto;border-radius:12px"></i>`, "front")
     + panel("left:142px;top:178px;width:356px;height:104px;padding:20px 24px;transform:translateZ(50px)", range(4, at => line([92, 78, 86, 48][at], "bright", "height:8px")), "front"),

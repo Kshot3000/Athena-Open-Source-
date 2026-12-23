@@ -158,16 +158,17 @@ export function createQuickAsk(host) {
   };
 }
 
-/** The small window with the key in it. */
-export function createQuickView(root, quick) {
+/** The small window with the key in it. `works` says what the key does. */
+export function createQuickView(root, quick, { works = key => `${key} opens the bar now.`, drawn = () => {} } = {}) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-quick]")].map(node => [node.dataset.quick, node]));
   let asking = false;
   function draw(status = "") {
     ui.switch.setAttribute("aria-checked", String(quick.on));
     ui.keys.replaceChildren(...(asking ? [] : quick.key.split("+").filter(Boolean)).map(part => { const key = document.createElement("kbd"); key.textContent = part === "Space" ? "Space bar" : part; return key; }));
-    ui.keys.hidden = !quick.on; ui.change.hidden = !quick.on; ui.try.hidden = !quick.on || asking;
+    ui.keys.hidden = !quick.on; ui.change.hidden = !quick.on; if (ui.try) ui.try.hidden = !quick.on || asking;
     ui.change.textContent = asking ? "Keep the old key" : "Change the key";
     ui.status.textContent = status || (asking ? "Now press the keys you want, for example Ctrl, Alt and K together." : quick.on && !quick.key ? "Other programs already use the keys I tried. Choose another one." : "");
+    drawn(ui);
   }
   async function stop(status) { asking = false; await quick.again(); draw(status); }
   ui.switch.addEventListener("click", async () => { asking = false; const kept = await quick.turn(!quick.on); draw(kept ? "" : "This device would not save it. It lasts until Athena closes."); });
@@ -180,11 +181,11 @@ export function createQuickView(root, quick) {
     event.preventDefault(); event.stopPropagation();
     if (key === null) return draw("That key can't be used. Hold Ctrl or Alt, and Shift if you like, and press one more key.");
     asking = false;
-    try { draw(await quick.change(key) ? `Done. ${keyWords(key)} opens the bar now.` : `Another program already uses ${keyWords(key)}. Try another one.`); }
+    try { draw(await quick.change(key) ? `Done. ${works(keyWords(key))}` : `Another program already uses ${keyWords(key)}. Try another one.`); }
     catch (error) { await stop(String(error?.message ?? error)); }
   }, true);
   root.addEventListener("close", () => { if (asking) void stop(); });
   ui.close.addEventListener("click", () => root.close());
-  ui.try.addEventListener("click", () => { root.close(); void quick.try(); });
+  ui.try?.addEventListener("click", () => { root.close(); void quick.try(); });
   return { open(status = "") { draw(status); if (!root.open) root.showModal(); }, draw };
 }
