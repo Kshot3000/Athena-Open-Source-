@@ -35,7 +35,7 @@ const CHILD_MAY: &[&str] = &[
     "athena_languages", "athena_languages_warm", "athena_speak_in", "athena_hear_in",
     "athena_wake_start", "athena_wake_hear", "athena_meaning_status", "athena_meaning",
     "schedule_reminder_notices", "set_reminder_notices_enabled",
-    "stay_state", "stay_words", "stay_close",
+    "stay_state", "stay_words", "stay_close", "window_attention",
 ];
 const ALWAYS: &[&str] = &["profile_list", "profile_switch", "set_text_size"];
 /// Notes are shared between the owner's own devices, nobody else's.

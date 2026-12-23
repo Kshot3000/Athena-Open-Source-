@@ -612,3 +612,31 @@ maximised, or on a second screen, set that up again at every start. Owner,
 - Not seen on a real PC yet. The rules are tested (`rustc --test` on the file
   alone, `tests/window-frame.test.mjs` for the wiring) and it compiles for
   Windows.
+
+## An answer that is ready while you are elsewhere (ANSWER-READY-1)
+
+Her brain runs on this PC, and a long answer takes its time. The owner goes on
+with something else and had to keep looking back to see whether she had
+finished. Owner, 2026-12-23: "improving User experience and interface".
+
+- **Her button on the taskbar glows** when an answer is ready while her window
+  is not the one in front, until the owner comes back. It is the gentle kind:
+  the window does not jump to the front and nothing sounds.
+- **Only an answer she was writing counts.** `ui/answer-ready.mjs` watches the
+  list of messages: what she is writing gives way to an answer. A chat that is
+  merely drawn again (opened, restored at the start), or an answer the app
+  gives at once, calls nobody.
+- Native side: the command `window_attention` in `lib.rs`. A child's profile
+  may use it too. A phone has no such button and the command does nothing
+  there.
+- Hidden by the clock she has no button on the taskbar, so nothing shows.
+  That case is left as it is: her reminders already use system notices.
+
+## The menu names its keys (KEYS-SHOWN-1)
+
+- "New chat" shows "Ctrl N" and "Find" shows "Ctrl K" at the right of their
+  rows, in small print, while the mouse or the keyboard is in the menu
+  column. With the mouse elsewhere the column is as calm as before.
+- Only on a PC (a mouse, and wider than 820 px). German keyboards say "Strg".
+- The same style as the "Esc" of Find: a key is named by its cap, not drawn
+  as a button.

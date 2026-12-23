@@ -5626,4 +5626,6 @@ export default {
   "Copy answer": "Copiar respuesta",
   "Copy message": "Copiar mensaje",
   "What you can do here": "Lo que puedes hacer aquí",
+  "Ctrl N": "Ctrl N",
+  "Ctrl K": "Ctrl K",
 };

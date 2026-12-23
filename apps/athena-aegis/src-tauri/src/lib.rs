@@ -2915,6 +2915,17 @@ fn set_text_size(window: tauri::WebviewWindow, percent: u32) -> Result<(), Strin
     window.set_zoom(f64::from(percent.clamp(100, 200)) / 100.0).map_err(|_| "This device would not change the text size.".into())
 }
 
+/// ANSWER-READY-1: her button on the taskbar glows until the owner comes back
+/// to her window. Asked for by the page when an answer is ready while they
+/// are somewhere else. A phone has no such button.
+#[tauri::command]
+fn window_attention(window: tauri::WebviewWindow) -> Result<(), String> {
+    #[cfg(desktop)]
+    window.request_user_attention(Some(tauri::UserAttentionType::Informational)).map_err(|_| "This device has no way to call you back.".to_string())?;
+    let _ = &window;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     #[cfg_attr(not(target_os = "windows"), allow(unused_mut))]
@@ -3008,7 +3019,7 @@ pub fn run() {
             maps_shelf::map_areas, maps_shelf::map_plan, maps_shelf::map_download, maps_shelf::map_stop, maps_shelf::map_remove, maps_shelf::map_tile, maps_shelf::map_lights, maps_shelf::map_find,
             maps_shelf::map_route, maps_shelf::map_reach, maps_shelf::map_here,
             share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_clouds, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_open::page_open, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
-            set_text_size,
+            set_text_size, window_attention,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
