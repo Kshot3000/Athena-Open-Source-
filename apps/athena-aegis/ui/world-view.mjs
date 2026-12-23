@@ -12,9 +12,11 @@ import { sunnySide, coordinates, countryShapes, distanceKm, eventsIn, eventsNear
 import { createLabels } from "./world-labels.mjs";
 import { crowd, GAMES, gamesScript, matchDays, parseGames, parseReports, stories, thin } from "./world-live.mjs";
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
+import { liveClouds } from "./world-clouds.mjs";
+import { isLight } from "./light.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
-export const CONSENT_KEY = "athena.world.sources.v4";
+export const CONSENT_KEY = "athena.world.sources.v5";
 const PARSE = { quakes: parseQuakes, events: parseEvents, disasters: parseDisasters, exploited: parseExploited };
 const NAMES = { "news-un": "UN News", "news-bbc": "BBC News", "news-aljazeera": "Al Jazeera", quakes: "USGS", events: "NASA EONET", disasters: "GDACS", stations: "CelesTrak",
   reports: "NOAA", starlink: "CelesTrak", aurora: "NOAA", exploited: "CISA", military: "adsb.lol", aircraft: "adsb.lol" };
@@ -119,6 +121,19 @@ export function createWorld(dialog, deps) {
     await ready();
     // Pictures are fetched by the globe itself, tile by tile, as it needs them.
     if (id === "imagery") { layer.state = globe ? "ready" : "error"; layer.at = Date.now(); paint(id); renderLayers(); return; }
+    if (id === "clouds") {
+      try {
+        const raw = await liveClouds(deps.invoke, { small: isLight() });
+        if (run !== layer.run || !layer.on) return;
+        // A picture is out within the hour; an older one is a kept copy.
+        Object.assign(layer, { raw, at: Date.now(), state: "ready", failed: [], stale: Date.now() - raw.time > 4 * 3_600_000 ? ["NOAA"] : [], note: `Seen ${ago(raw.time)}.` });
+      } catch (error) {
+        if (run !== layer.run || !layer.on) return;
+        Object.assign(layer, { state: layer.raw ? "ready" : "error", failed: ["NOAA"], note: String(error?.message ?? error) });
+      }
+      if (dialog.open) layer.timer = setTimeout(() => void load(id), (layer.raw ? LAYER[id].refresh : 120) * 1000);
+      paint(id); renderLayers(); return;
+    }
     if (WINDS.has(id)) {
       try {
         const field = parseWind(await deps.invoke("world_wind", { level: id }), id);
@@ -196,6 +211,13 @@ export function createWorld(dialog, deps) {
         if (field !== layer.drawn || !field) { layer.drawn = field; if (!globe.setWind(field)) layer.note = "This device could not draw the wind."; }
       }
     }
+    else if (id === "clouds") {
+      // Clouds of today do not belong over last Tuesday.
+      const cover = at !== null ? false : layer.on ? layer.raw : null;
+      if (cover !== layer.drawn) { layer.drawn = cover; void globe.setClouds(cover); }
+      const live = cover && at === null;
+      $("clouds-credit").textContent = at !== null ? "" : live ? "Clouds: NOAA satellites." : "Clouds: NOAA satellites, December 22, 2026, not live.";
+    }
     else if (id === "imagery") globe.setImagery(layer.on ? tile : null, text => { if (layer.on && layer.note !== text) { layer.note = text; renderLayers(); } });
     else if (id === "aurora") globe.setAurora(hide ? null : layer.raw);
     else if (id === "gps") globe.setGps(showing(id));
@@ -209,7 +231,7 @@ export function createWorld(dialog, deps) {
     for (const spec of LAYERS) {
       const layer = layers.get(spec.id), row = $(`layer-${spec.id}`), box = row.querySelector("input"), count = row.querySelector("b"), note = row.querySelector("small");
       box.checked = layer.on;
-      const total = ORBITS.has(spec.id) ? layer.count ?? layer.raw?.length : ["aurora", "imagery", ...WINDS].includes(spec.id) ? null : showing(spec.id).length;
+      const total = ORBITS.has(spec.id) ? layer.count ?? layer.raw?.length : ["aurora", "imagery", "clouds", ...WINDS].includes(spec.id) ? null : showing(spec.id).length;
       count.textContent = !layer.on ? "" : layer.state === "loading" ? "…" : layer.state === "error" && !layer.at ? "!" : at !== null && LIVE_ONLY.has(spec.id) ? "live only" : total === null ? "on" : (total ?? 0).toLocaleString("en-US");
       note.textContent = [spec.note, layer.on ? layer.note : `Source: ${spec.hosts}`, layer.withheld ? `Aegis withheld ${layer.withheld}.` : ""].filter(Boolean).join(" ");
       row.dataset.state = layer.state;

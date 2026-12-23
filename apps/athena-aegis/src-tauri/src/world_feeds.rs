@@ -150,7 +150,7 @@ pub fn plan(id: &str, latitude: Option<f64>, longitude: Option<f64>, name: Optio
     })
 }
 
-fn unix_ms(time: SystemTime) -> u64 {
+pub(crate) fn unix_ms(time: SystemTime) -> u64 {
     time.duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
 }
 
@@ -160,19 +160,19 @@ fn read_kept(path: &Path) -> Option<(String, SystemTime)> {
 }
 
 /// Replace the kept copy whole: a crash mid-write leaves the older one.
-fn keep(path: &Path, text: impl AsRef<[u8]>) -> std::io::Result<()> {
+pub(crate) fn keep(path: &Path, text: impl AsRef<[u8]>) -> std::io::Result<()> {
     if let Some(dir) = path.parent() { std::fs::create_dir_all(dir)?; }
     let part = path.with_extension("part");
     std::fs::write(&part, text)?;
     std::fs::rename(&part, path)
 }
 
-fn is_fresh(written: SystemTime, now: SystemTime, fresh_secs: u64) -> bool {
+pub(crate) fn is_fresh(written: SystemTime, now: SystemTime, fresh_secs: u64) -> bool {
     // A clock moved backwards makes the age unknown: ask the provider again.
     now.duration_since(written).is_ok_and(|age| age.as_secs() < fresh_secs)
 }
 
-fn may_ask(url: &str) -> bool {
+pub(crate) fn may_ask(url: &str) -> bool {
     static LAST: Mutex<Option<HashMap<String, Instant>>> = Mutex::new(None);
     let Ok(mut last) = LAST.lock() else { return false };
     let last = last.get_or_insert_with(HashMap::new);
@@ -183,7 +183,7 @@ fn may_ask(url: &str) -> bool {
 }
 
 /// A client pinned to the public addresses this URL's host resolves to now.
-async fn client_for(target: String) -> Result<(reqwest::Client, reqwest::Url, String), String> {
+pub(crate) async fn client_for(target: String) -> Result<(reqwest::Client, reqwest::Url, String), String> {
     let (url, host, addrs) = tauri::async_runtime::spawn_blocking(move || plan_fetch(&target))
         .await.map_err(|_| "The feed was interrupted.".to_string())??;
     let client = reqwest::Client::builder()
@@ -198,7 +198,7 @@ async fn client_for(target: String) -> Result<(reqwest::Client, reqwest::Url, St
     Ok((client, url, host))
 }
 
-async fn body(client: &reqwest::Client, url: reqwest::Url, host: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
+pub(crate) async fn body(client: &reqwest::Client, url: reqwest::Url, host: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
     bounded(client.get(url), host, max_bytes).await
 }
 

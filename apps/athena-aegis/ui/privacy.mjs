@@ -40,7 +40,7 @@ export const SETTINGS = Object.freeze([
   // bring up again. Never any words from them.
   "athena.earlierChats.v1",
   "athena.access.v1", "athena.language.v1", "athena.backup.v1", "athena.keepConversations", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.graphics.v1", "athena.wake-word.v1", "athena.translator.pair.v1", "athena.calendar.settings.v1", "athena.reasoning.settings.v1",
-  "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v4",
+  "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v5",
   "athena.music.scene.v1", "athena.obelisk-launcher.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
 ]);
 
@@ -76,7 +76,7 @@ const SITES = Object.freeze({ __proto__: null,
   "huggingface.co": ["Hugging Face", "Download of her brain, voice, hearing or eyes"], "github.com": ["GitHub", "Check for a newer Athena"],
   "api.weather.gov": ["US National Weather Service", "Weather"], "api.open-meteo.com": ["Open-Meteo", "Weather"], "geocoding-api.open-meteo.com": ["Open-Meteo", "Finding a place"],
   "site.api.espn.com": ["ESPN", "Scores"], "query1.finance.yahoo.com": ["Yahoo Finance", "Stock prices"], "api.coingecko.com": ["CoinGecko", "Crypto prices"], "api.coinbase.com": ["Coinbase", "Crypto prices"],
-  "s3.us-west-2.amazonaws.com": ["Protomaps", "Download of a map"], "tiles.maps.eox.at": ["EOX maps", "Satellite pictures"], "noaa-gfs-bdp-pds.s3.amazonaws.com": ["NOAA", "Wind on the globe"], "services.swpc.noaa.gov": ["NOAA", "Space weather"], "aviationweather.gov": ["NOAA", "Airport weather"],
+  "s3.us-west-2.amazonaws.com": ["Protomaps", "Download of a map"], "tiles.maps.eox.at": ["EOX maps", "Satellite pictures"], "noaa-gfs-bdp-pds.s3.amazonaws.com": ["NOAA", "Wind on the globe"], "noaa-gmgsi-pds.s3.amazonaws.com": ["NOAA", "Clouds on the globe"], "services.swpc.noaa.gov": ["NOAA", "Space weather"], "aviationweather.gov": ["NOAA", "Airport weather"],
   "earthquake.usgs.gov": ["US Geological Survey", "Earthquakes"], "eonet.gsfc.nasa.gov": ["NASA", "Natural events"], "www.gdacs.org": ["GDACS", "Disaster alerts"],
   "api.adsb.lol": ["adsb.lol", "Aircraft"], "celestrak.org": ["CelesTrak", "Satellites"], "www.cisa.gov": ["CISA", "Security alerts"],
   "news.un.org": ["UN News", "World news"], "feeds.bbci.co.uk": ["BBC News", "World news"], "www.aljazeera.com": ["Al Jazeera", "World news"], "en.wikipedia.org": ["Wikipedia", "Reading about a subject"],
