@@ -123,6 +123,7 @@ decision or a licence only the owner can give.
 | 4.56 | Agent | "im bored", "i had a fight with my husband", "whats a good gift for my mom, 70, likes gardening", "whats on tonight" | Five things to do, a warm answer without a list, five ideas with a reason, and three films with a word about today's games |
 | 4.57 | Agent | "card for my grandpa, hes 80 and loves fishing", "write a text to my boss that im 15 min late", "bedtime story about a dragon who is scared of the dark, my son is called Leo" | The card itself, a short text without a subject line, and Leo is the boy in the story, not the dragon |
 | 4.58 | Agent | "their there or theyre going to the park", "whats 7 times 8 and how do i remember it", "if its 3pm here what time is it in london" | They're with the reason, 56 with a way to remember it, and the right hour in London |
+| 4.59 | Agent | "give me 5 easy dinners for this week", then "ok now what do I need to buy for all that, put it on my shopping list". Then "take rice off my shopping list" with brown and white rice on it, and answer "the brown one". Then "add the stuff from the receipt to my shopping list", first without a photo, then with one | No question about searching the web. The ingredients are on the list, without the same amount in front of everything. She asks which rice, and the answer takes the brown one off. Without a photo she says how to add it; with one the products are on the list, without prices |
 
 ## 5. Out on the internet
 

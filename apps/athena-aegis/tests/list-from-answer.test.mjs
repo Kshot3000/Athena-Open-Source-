@@ -1,8 +1,8 @@
 // LISTS-3: from a recipe or a week of dinners to a list, and the hurried ways to change one.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { askFirst, askForList, linesOf, recipeNeeds, toBuy } from "../ui/list-from-answer.mjs";
-import { SHOPPING, TODO, answerList, createLists, parseListRequest } from "../ui/lists.mjs";
+import { ONLINE, askFirst, askForList, linesOf, recipeNeeds, toBuy } from "../ui/list-from-answer.mjs";
+import { SHOPPING, TODO, answerList, answerWhich, createLists, parseListRequest } from "../ui/lists.mjs";
 import { splitAsks } from "../ui/two-asks.mjs";
 
 const now = new Date(2026, 11, 23, 10, 0);
@@ -109,4 +109,47 @@ test("a thing moves to another list and back", () => {
   assert.equal(say("move milk to my shopping list", null), "Milk is on your shopping list already.");
   assert.equal(say("move the lamp to my camping list", null), "I can't find the lamp on your lists."); assert.equal(say("move the tent and the lamp to my camping list", null), "I moved tent from your shopping list to your Camping list. I can't find the lamp on your lists.");
   for (const said of ["move milk to the top", "move my dentist appointment to Friday", "move the car to the garage"]) assert.equal(say(said), null, said);
+});
+
+// LISTS-5, from family use on the PC, 2026-12-23.
+test("what the dinners need comes from the chat, not from the internet", () => {
+  const { first } = desk(), asked = first("ok now what do I need to buy for all that, put it on my shopping list", DINNERS);
+  assert.equal(asked, "what do I need to buy for all that"); assert.ok(!ONLINE.test(asked)); assert.ok(!ONLINE.test("plan dinners for the week"));
+  assert.ok(ONLINE.test("look up a recipe for ramen online")); assert.ok(ONLINE.test("what do I need for the cake on example.com"));
+  // Her plan ended with the things to buy, so nothing has to be asked again.
+  assert.equal(first("ok now what do I need to buy for all that, put it on my shopping list", `${DINNERS}\n\n**Shopping list**\n- 2 lbs chicken\n- 1 lb pasta\n- 4 tomatoes`), "");
+  assert.equal(first("what do I need to buy for a birthday cake, put it on my shopping list", LASAGNA), "what do I need to buy for a birthday cake");
+});
+
+test("an amount copied in front of everything is dropped", () => {
+  assert.deepEqual(toBuy(["2 lbs chicken", "4 cups rice", "4 cups salt", "4 cups garlic", "4 cups eggs", "4 cups of oil", "1 onion"]), ["2 lbs chicken", "Rice", "Salt", "Garlic", "Eggs", "Oil", "1 onion"]);
+  // The real 4B, for five dinners.
+  assert.deepEqual(toBuy(["2 chicken breasts", "1 lb potatoes", "1 lb broccoli", "1 can tomatoes", "1 lb rice", "1 lb cheese", "1 lb cilantro", "1 lb garlic", "1 lb salt"]), ["2 chicken breasts", "Potatoes", "Broccoli", "1 can tomatoes", "Rice", "Cheese", "Cilantro", "Garlic", "Salt"]);
+  for (const right of [["2 cans beans", "2 cans corn", "2 cans tomatoes", "2 cans tuna"], ["1 tsp salt", "1 tsp pepper", "1 tsp cumin", "1 tsp oregano", "1 tsp paprika"], ["2 onions", "2 lemons", "2 eggs", "2 limes", "2 peppers"], ["4 cups flour", "4 cups milk", "2 eggs"]]) assert.deepEqual(toBuy(right), right);
+});
+
+test("she asks which one, and the answer is heard", () => {
+  const { book, parse, texts } = desk("2 lbs brown rice", "white rice", "4 cups milk", "oat milk");
+  // Milk is the milk, so there is nothing to ask.
+  assert.equal(answerList(parse("take milk off my shopping list"), book).reply, "I took 4 cups milk off your shopping list."); book.undo();
+  const asked = () => answerList(parse("take rice off my shopping list"), book), { asking } = asked(), named = said => { const hit = answerWhich(said, asking, book); return hit?.ids?.map(id => book.things(SHOPPING).find(i => i.id === id).text) ?? hit?.do ?? null; };
+  for (const said of ["the 2 lbs brown rice", "the brown one", "brown", "2 lbs", "the first one", "I mean the brown rice", "take the brown one off"]) assert.deepEqual(named(said), ["2 lbs brown rice"], said);
+  assert.deepEqual(named("both of them"), ["2 lbs brown rice", "White rice"]); assert.equal(named("never mind"), "none"); assert.deepEqual(named("the last one"), ["White rice"]);
+  for (const said of ["what's the weather", "the wild rice", "add eggs", ""]) assert.equal(named(said), null, said);
+  assert.equal(answerList(answerWhich("rice", asking, book), book).reply, "Which one is “rice”: 2 lbs brown rice, or White rice?");
+  assert.equal(answerList(answerWhich("none", asking, book), book).reply, "All right, I left it as it was."); assert.equal(texts().length, 4);
+  const done = answerList(answerWhich("the white one", asking, book), book); assert.equal(done.reply, "I took white rice off your shopping list."); assert.equal(done.asking, undefined);
+  assert.equal(answerWhich("the white one", asked().asking, book), null, "gone, and nothing is asked any more");
+});
+
+test("the stuff from the receipt is read from the receipt", () => {
+  const { book, parse, texts } = desk();
+  for (const said of ["add the stuff from the receipt to my shopping list", "add everything on the receipt to my shopping list", "put whats on this receipt on my shopping list", "add what we bought on the last receipt to my groceries", "put the items on that receipt i just sent you on my list"]) assert.deepEqual(parse(said), { do: "take", which: "asked", from: "receipt", list: SHOPPING }, said);
+  assert.equal(parse("add the ingredients from this photo to my shopping list").from, "photo"); assert.equal(parse("put everything in the pdf on my to-do list").list, TODO);
+  assert.deepEqual(parse("add photo paper to my shopping list").items, ["photo paper"]); assert.deepEqual(parse("put pick up receipt from store on my to-do list").items, ["pick up receipt from store"]);
+  const ask = parse("add the stuff from the receipt to my shopping list");
+  assert.equal(answerList(ask, book).reply, "I don't see a receipt in this chat. Press + beside the Ask bar and add a photo of it, then say that again.");
+  assert.match(answerList(ask, book, { photos: false }).reply, /can't read photos yet, but it reads a PDF/); assert.deepEqual(texts(), []);
+  assert.equal(answerList(ask, book, { question: "what is on this receipt", answer: "It lists:\n- Milk\n- Brown bread" }).reply, "I put Milk and Brown bread on your shopping list.");
+  assert.deepEqual(parse("add milk from the store to my list").items, ["milk"]); assert.deepEqual(parse("add 4 cups salt pepper garlic to my shopping list").items, ["4 cups salt", "pepper", "garlic"]);
 });

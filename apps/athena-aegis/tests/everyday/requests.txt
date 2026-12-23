@@ -689,6 +689,10 @@ reminder | remind me tomorow at 730 to take my pills
 chat | can i take ibuprofen and tylenol together
 chat | what is a sunset
 chat | my wife texted me to get a gift card for the teacher
+list | ok now what do i need to buy for all that, put it on my shopping list
+list | add the stuff from the receipt to my shopping list
+list | put whats on this receipt on my shopping list
+list | add 4 cups salt pepper garlic to my shopping list
 quick | how long do i cook a 14 pound turkey
 quick | we eat at 5 when do i put a 16 lb turkey in
 quick | what temp for pork chops
