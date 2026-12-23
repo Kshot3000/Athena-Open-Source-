@@ -137,3 +137,16 @@ test("asking for it by name is understood, and other phone talk is not", () => {
   for (const said of ["share my lists with my phone", "sync my shopping list with my phone", "put my shopping list on my phone", "can I see my shopping list on my phone?", "connect my phone", "is my shopping list on my phone too?", "how do I connect my phone?", "sync my phone and PC", "pair my phone with my computer", "sync my lists and notes"]) { assert.equal(parseAppRequest(said)?.do, "devices", said); assert.equal(parseListRequest(said, createLists(), SHOPPING), null, said); }
   for (const said of ["call my phone", "find my phone", "connect my phone to the wifi", "send my shopping list to my wife", "what phone should I buy", "is my phone charged", "put my notes in a table", "open my shopping list", "share my screen with my phone", "copy my notes to the clipboard"]) assert.notEqual(parseAppRequest(said)?.do, "devices", said);
 });
+
+test("LISTS-6: a list has the same order on both, and the last move wins", () => {
+  const pc = device("pc"), phone = device("ph"), order = (one, list = TODO) => one.book.walk(list).map(i => i.text); pc.book.add(TODO, ["Stamps", "Call Sam", "Lamp"]); pc.book.add(SHOPPING, ["bananas", "bread", "dragon powder"]); meet(pc, phone);
+  assert.ok(pc.book.place([find(pc, "sam", TODO)], { end: "first" })); assert.ok(pc.book.place([find(pc, "dragon")], { before: find(pc, "bread") })); meet(pc, phone);
+  assert.deepEqual(order(phone), ["Call Sam", "Stamps", "Lamp"]); assert.deepEqual(order(phone, SHOPPING), ["Bananas", "Dragon powder", "Bread"]);
+  // Both move something before they meet again; crossing off is its own change.
+  phone.clock.at = pc.clock.at + 5000; assert.ok(phone.book.place([find(phone, "lamp", TODO)], { end: "first" })); pc.book.done([find(pc, "lamp", TODO)]); meet(pc, phone); assert.equal(state(pc), state(phone)); assert.deepEqual(order(pc), ["Call Sam", "Stamps"]); pc.book.done([find(pc, "lamp", TODO)], false); assert.equal(order(pc)[0], "Lamp");
+  // What was taught goes along, for things written later too, and an older Athena that knows nothing of it takes nothing away.
+  phone.book.remove([find(phone, "dragon")]); phone.book.add(SHOPPING, ["Dragon powder"]); assert.equal(order(phone, SHOPPING).indexOf("Dragon powder"), 2);
+  const old = JSON.parse(shareDocument([], [], phone.book.whole())).lists; delete old.shelves; for (const item of old.items) { delete item.place; delete item.placed; } const got = mergeLists(pc.book.whole(), old, { now: NOW + 9e6 }); assert.equal(got.whole.shelves.length, 1); assert.ok(got.whole.items.find(i => i.text === "Lamp").placed);
+  // Everything deleted here is not handed back.
+  meet(pc, phone); pc.clock.at = phone.clock.at + 5000; pc.book.forget(); meet(pc, phone); assert.equal(phone.book.whole().shelves, undefined); assert.equal(phone.book.whole().items.length, 0);
+});

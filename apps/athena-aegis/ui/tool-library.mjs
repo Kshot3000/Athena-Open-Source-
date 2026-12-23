@@ -116,6 +116,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-lists"
   },
   {
+    "name": "Keep track",
+    "description": "Spending, water, weight, blood pressure, sleep and a journal, on this device",
+    "target": "nav-track"
+  },
+  {
     "name": "Cook with me",
     "description": "Any recipe, one big step at a time, with timers and hands free",
     "target": "nav-cook"

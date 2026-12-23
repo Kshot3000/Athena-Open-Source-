@@ -30,7 +30,7 @@ test("the bill, a date next year, another joke, and what stands still", () => {
   const now = new Date(2026, 11, 22, 21), answer = (text, before) => parseQuickRequest(text, now, before)?.answer;
   assert.equal(answer("split 126.40 between 5 people with 20% tip"), "With a 20% tip it comes to $151.68. Each of the 5 pays $30.34.");
   assert.equal(answer("split $100 3 ways"), "Each of the 3 pays $33.34.", "never a cent short");
-  assert.equal(answer("divide 126 by 5"), undefined);
+  assert.equal(answer("divide 126 by 5"), "126 ÷ 5 is 25.2.", "a sum, no bill");
   assert.match(answer("what day is july 4th next year"), /^Sunday, July 4, 2027/); assert.match(answer("what day is christmas in 2027"), /^Saturday, December 25, 2027/);
   assert.ok(answer("another one", "tell me a joke")); assert.equal(answer("another one", "What is a quark?"), undefined);
   assert.match(answer("where am i"), /never look at your location/);

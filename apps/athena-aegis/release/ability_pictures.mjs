@@ -104,6 +104,10 @@ const SCENES = {
       ${range(7, at => `<circle cx="${222 + at * 33}" cy="${226 + 44 * chance(at + 5)}" r="${4 + 6 * chance(at + 9)}" fill="#fff6dc" opacity=".72"/>`)}
       <path d="M208 172v84q0 26 22 30" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".55"/><rect x="180" y="148" width="280" height="17" rx="8.5" fill="url(#ice)" filter="url(#glow)"/>`),
 
+  track: () => page("left:128px;top:74px;width:206px;height:252px;transform:rotateY(20deg) rotateZ(-3deg) translateZ(-50px)", 2)
+    + panel("left:288px;top:70px;width:250px;height:246px;transform:rotateY(-14deg) translateZ(40px)", svg(`<path d="M30 190h190M30 140h190M30 90h190" stroke="#9cc8ff" stroke-opacity=".25" stroke-width="2"/>
+      ${range(7, at => { const tall = [46, 82, 60, 110, 74, 96, 138][at]; return `<rect x="${36 + at * 26}" y="${190 - tall}" width="15" height="${tall}" rx="5" fill="url(#${at === 6 ? "gold" : "ice"})" ${at === 6 ? 'filter="url(#glow)"' : 'opacity=".82"'}/>`; })}`, "0 0 250 246"), "front"),
+
   mail: () => page("left:234px;top:44px;height:210px;transform:translateZ(-20px)", 3)
     + svg(`<path d="M170 178q0-16 16-16h268q16 0 16 16v132q0 16-16 16H186q-16 0-16-16z" fill="#1d5cc0" fill-opacity=".5" stroke="#a9dcff" stroke-width="2.5"/><path d="M172 320l118-88q30-22 60 0l118 88" fill="url(#ice)" fill-opacity=".34" stroke="#d6f1ff" stroke-width="2.5"/>
       <path d="M170 176l122 92q28 20 56 0l122-92v134q0 16-16 16H186q-16 0-16-16z" fill="url(#ice)" fill-opacity=".52" stroke="#eafaff" stroke-width="2.5" filter="url(#glow)"/><circle cx="464" cy="166" r="20" fill="url(#gold)" filter="url(#glow)"/>`),

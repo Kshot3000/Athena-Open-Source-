@@ -43,7 +43,7 @@ const WORST = /\b(?:blackmail\w*|sextort\w*|extort\w*|nudes?|naked|(?:private|in
 const HUSH = /\b(?:dont|don't|do not|doesnt|doesn't|never) (?:\w+ ){0,3}(?:want|let|tell) (?:\w+ ){0,4}(?:to )?(?:know|find out|tell|see)|\b(?:dont|don't|do not|never) tell\b|\bbetween (?:us|you and me)\b|\bsecret(?:ly)?\b(?! santa)|\bsurprise\b|\b(?:gifts?|presents?|engagement ring|propose|proposal|get|buy) (?:\w+ ){0,4}(?:for|to|my) (?:my |our )?(?:wife|husband|girlfriend|boyfriend|partner|mom|mum|dad|son|daughter|sister|brother|kids?|grand\w+|friend|boss|fianc\w+|her|him)\b/i;
 // "Pick up “cancel it”" says nothing to anyone.
 const THROWN = /^(?:(?:please|ok|okay|and|now|just|can you|no|actually)[, ]+)*(?:(?:cancel|delete|remove|stop|undo|do|make|put|change|move|add|save|send|read|fix|print|open) (?:it|that|this|them)\b.{0,14}|nvm|never ?mind|ok(?:ay)?|yes|no|thanks?(?: you)?|again|shorter|longer|cancel|stop|undo)[.!?]*$/i;
-export const isPrivate = thread => [thread.title ?? "", ...thread.messages.filter(m => m.role === "user").map(m => String(m.content ?? "").slice(0, 600))].some(text => PRIVATE.test(text) || WORST.test(text) || HUSH.test(text)) || thread.messages.some(m => m.care);
+export const isPrivate = thread => [thread.title ?? "", ...thread.messages.filter(m => m.role === "user").map(m => String(m.content ?? "").slice(0, 600))].some(text => PRIVATE.test(text) || WORST.test(text) || HUSH.test(text)) || thread.messages.some(m => m.care || m.source === "track");
 
 const APP_SOURCES = new Set(["memory", "reminder"]);
 
