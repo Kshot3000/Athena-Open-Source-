@@ -174,6 +174,7 @@ import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
 import { byDay, litPieces, newestWords, plainLine, usedLast, watchEdges, whenFull, whenShort } from "./chat-days.mjs";
 import { watchMenu } from "./menu-fits.mjs";
 import { createHints } from "./hints.mjs";
+import { tabForKey } from "./tab-keys.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -5728,6 +5729,9 @@ document.addEventListener("keydown",event=>{
     if(event.key.toLowerCase()==="f"&&!state.busy){
       event.preventDefault();openSearch();
     }
+    // TAB-KEYS-1: Ctrl+1 to 8 open the tabs in their order, Ctrl+comma opens Settings.
+    const tab=event.shiftKey?null:tabForKey(event,document.querySelectorAll(".oly-tab[data-group]"));
+    if(tab){event.preventDefault();tab.click();}
     // OWN-WINDOW-1: Ctrl+P prints the open chat. The browser's own printing shows an empty sheet.
     if(event.key.toLowerCase()==="p"&&!event.shiftKey){
       event.preventDefault();const open=$("olympus").dataset.view==="chat"&&current();if(open)useChat("print",open);
