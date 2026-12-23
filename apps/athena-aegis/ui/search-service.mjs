@@ -49,3 +49,6 @@ export function wikipediaHits(raw) {
     }));
   } catch { return []; }
 }
+/** A page that would not open, after a search that worked: the lines of the search are still there to answer from. */
+export const pageClosed = (text, tool, before) => tool === "web_fetch" && before.some(step => step.call.name === "web_fetch" && step.state === "done" && /^Untrusted data fetched from the web[^\n]*\nSearch snippets only/.test(step.text))
+  ? `${text} The search results above are still yours to use: answer from them, name the site they are from, and say that its page would not open.` : text;

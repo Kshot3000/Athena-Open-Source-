@@ -36,7 +36,7 @@ test("the approval preview is the full call; the persisted step is not", () => {
   assert.equal(fetch.label, "Fetch example.com/p", "no query string in the step");
   const weather = planAgentToolCall(call("get_weather", WEATHER), ALLOW);
   assert.match(weather.preview.body, /Chicago, IL \(41\.88, -87\.63\)/);
-  assert.match(weather.preview.body, /One approval covers Athena's fixed requests to api\.weather\.gov/);
+  assert.match(weather.preview.body, /Only this place goes to api\.weather\.gov/);
   // The app holds the preview only on the transient approval.
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   assert.match(app, /state\.approval=\{step,preview,resolve\}/);

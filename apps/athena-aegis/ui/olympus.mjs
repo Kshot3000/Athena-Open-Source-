@@ -431,9 +431,9 @@ export function createOlympus(root, host) {
   // ── What Athena is doing ────────────────────────────────────
   const ACTIONS = {
     "dismiss-aegis": ["Dismiss", () => { ownRefusal = ""; host.dismissRefusal(); sync(); host.focusAsk(); }],
-    "retry-model": ["Load her model", () => host.retryModel()],
+    "retry-model": ["Wake her up", () => host.retryModel()],
     "set-up": ["Set up Athena", () => host.retryModel()],
-    diagnostics: ["Open diagnostics", host.openDiagnostics],
+    diagnostics: ["See what is wrong", host.openDiagnostics],
     "edit-again": ["Edit and ask again", () => { host.dismissError(); host.focusAsk(); }],
     "dismiss-error": ["Dismiss", () => host.dismissError()],
   };
@@ -460,12 +460,13 @@ export function createOlympus(root, host) {
       : mood.actions.map(id => action(...ACTIONS[id]));
     const box = guarded ? $("aegis") : failed ? $("fault") : $("calm");
     for (const other of [$("aegis"), $("fault"), $("calm")]) other.hidden = other !== box || (!mood.detail && !buttons.length);
-    box.querySelector("h3")?.replaceChildren(mood.label);
-    box.querySelector("p").textContent = mood.detail;
+    // The question itself is the headline of what she asks.
+    box.querySelector("h3")?.replaceChildren(request?.preview?.title ?? mood.label);
+    box.querySelector("p").textContent = request?.preview ? "" : mood.detail;
     const tools = box.querySelector(".oly-actions");
     // Everything being approved is shown in full, exactly as the chat shows it.
-    const preview = request?.preview ? [make("strong", "", request.preview.title), make("pre", "", request.preview.body)] : [];
-    if (preview.length) preview[1].tabIndex = 0;
+    const preview = request?.preview ? [make("pre", "", request.preview.body)] : [];
+    if (preview.length) preview[0].tabIndex = 0;
     if (guarded) $("aegis-preview").replaceChildren(...preview);
     tools.replaceChildren(...buttons);
   }
@@ -632,7 +633,7 @@ export function createOlympus(root, host) {
     core_.style.transform = `translate3d(${(spot.x - size / 2).toFixed(2)}px,${(spot.y - size / 2).toFixed(2)}px,0)`;
     $("presence").style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
     const graphics = graphicsNow(), coarse = graphics === "light" ? .62 : detail.sharpness;
-    core?.draw({ ...look, size, sharpness: coarse, deep: graphics === "ultra" && !simple && size > 120, phone: simple, seconds, heat, sound, level });
+    core?.draw({ ...look, size, sharpness: coarse, large: graphics === "ultra", phone: simple, seconds, heat, sound, level });
     // Olympus rests while there are words to read, and on the light setting.
     const awake = view === "home" || view === "voice";
     if (night && (!painted || (awake || flying()) && graphics !== "light" && (graphics === "ultra" || turn % 2 === 0)))

@@ -120,10 +120,10 @@ test("the notice says truthfully what she worked from", () => {
   const t = chat(30, 600);
   const plan = prepareRecentMessages(t, "Next?", { reserveTokens: RECAP_RESERVE_TOKENS });
   assert.equal(recapNotice({ omittedMessages: 0, messages: [{}] }, null), "");
-  assert.match(recapNotice(plan, null), /^This chat is long, so she worked from its newest part\. Every message is still here\.$/);
+  assert.match(recapNotice(plan, null), /^This is a long chat, so she worked from its newest part\. All of it is still here\.$/);
   assert.match(recapNotice(plan, { covered: plan.omittedMessages }), /newest part and her recap of the rest\./);
-  assert.match(recapNotice(plan, { covered: plan.omittedMessages - 3 }), /Not in the recap yet: 3\./);
-  assert.match(recapNotice(plan, { covered: plan.omittedMessages - 1 }), /Not in the recap yet: 1\./);
+  assert.match(recapNotice(plan, { covered: plan.omittedMessages - 3 }), /a recap that doesn't have everything yet\./);
+  assert.match(recapNotice(plan, { covered: plan.omittedMessages - 1 }), /a recap that doesn't have everything yet\./);
 });
 
 test("the request carries the recap and refuses a malformed one", () => {

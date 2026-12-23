@@ -1,12 +1,13 @@
+// `line` is for people, `instructions` for the model.
 export const BUILTIN_SKILLS = [
-  {id:"document", name:"Document analysis", instructions:"Answer using the supplied excerpts when excerpts were supplied. Cite the filename and line numbers for each material claim those excerpts support; never invent a filename or line number. If no excerpt was supplied, answer from knowledge plainly. If a source does not support a conclusion, say what evidence is missing."},
-  {id:"compare", name:"Decision brief", instructions:"Summarize the decision, compare the options against the stated criteria, and identify tradeoffs. Label assumptions and give a recommendation with one reason it might change."},
-  {id:"plan", name:"Project planning", instructions:"Turn the goal into milestones. For each milestone, give a deliverable, its dependency, and a concrete acceptance check. Identify the first action to take."},
-  {id:"review", name:"Code quality review", instructions:"Review the supplied code for correctness, usability, and maintainability. Prioritize concrete findings, cite locations, propose fixes, and list regression tests."},
-  {id:"aegis", name:"Aegis risk review", instructions:"Identify the assets, trust boundaries, likely failure modes, and observable warning signs. Prioritize practical mitigations and define when to escalate to a human."},
-  {id:"data", name:"Data reconciliation", instructions:"Compare the supplied records. List missing entries, discrepancies, and how totals were calculated. Keep assumptions and unresolved items separate."},
-  {id:"edit", name:"Editorial pass", instructions:"Revise the supplied writing for the stated audience and tone. Keep factual claims and meaning intact, then flag any ambiguities that need the author's decision."},
-  {id:"verify", name:"Evidence checklist", instructions:"List the important claims in the supplied material. For each, give supporting evidence, conflicting evidence, and a concrete check to resolve uncertainty."},
+  {id:"document", name:"Document analysis", line:"Answers from your document and shows the lines", instructions:"Answer using the supplied excerpts when excerpts were supplied. Cite the filename and line numbers for each material claim those excerpts support; never invent a filename or line number. If no excerpt was supplied, answer from knowledge plainly. If a source does not support a conclusion, say what evidence is missing."},
+  {id:"compare", name:"Decision brief", line:"Weighs the options and recommends one", instructions:"Summarize the decision, compare the options against the stated criteria, and identify tradeoffs. Label assumptions and give a recommendation with one reason it might change."},
+  {id:"plan", name:"Project planning", line:"Turns a goal into steps and names the first one", instructions:"Turn the goal into milestones. For each milestone, give a deliverable, its dependency, and a concrete acceptance check. Identify the first action to take."},
+  {id:"review", name:"Code quality review", line:"Finds mistakes in code and says how to fix them", instructions:"Review the supplied code for correctness, usability, and maintainability. Prioritize concrete findings, cite locations, propose fixes, and list regression tests."},
+  {id:"aegis", name:"Aegis risk review", line:"Looks for what could go wrong and how to prevent it", instructions:"Identify the assets, trust boundaries, likely failure modes, and observable warning signs. Prioritize practical mitigations and define when to escalate to a human."},
+  {id:"data", name:"Data reconciliation", line:"Compares two lists and shows what doesn't match", instructions:"Compare the supplied records. List missing entries, discrepancies, and how totals were calculated. Keep assumptions and unresolved items separate."},
+  {id:"edit", name:"Editorial pass", line:"Improves your writing and keeps its meaning", instructions:"Revise the supplied writing for the stated audience and tone. Keep factual claims and meaning intact, then flag any ambiguities that need the author's decision."},
+  {id:"verify", name:"Evidence checklist", line:"Checks which claims have evidence behind them", instructions:"List the important claims in the supplied material. For each, give supporting evidence, conflicting evidence, and a concrete check to resolve uncertainty."},
 ];
 const encoder = new TextEncoder();
 export const MAX_SKILL_BYTES = 6_000;
@@ -51,4 +52,24 @@ export function readCustomSkills(raw) {
   } catch {
     return [];
   }
+}
+
+/** What the model is told on every question while a skill is on. */
+export const skillForModel = ({ name, instructions }) => `The owner chose the skill "${name}" for this chat. Work this way:\n${instructions}`;
+
+const plain = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const USE = /^(?:(?:please|can you|could you|athena) )*(?:use|start|turn on|switch on|switch to|apply) (?:the |my |your )?(.+?) skill(?: (?:please|now|here|for this|for this chat|in this chat))?$/u;
+const STOP = /^(?:(?:please|can you|could you|athena) )*(?:stop using|stop|turn off|switch off|drop|remove|end) (?:the |my |your |this |that )?(?:(.+?) )?skill(?: (?:please|now))?$/u;
+/**
+ * "Use the decision brief skill", "stop using the skill".
+ * @returns {{do:"use",skill:object}|{do:"stop"}|null} null when no skill goes by that name
+ */
+export function parseSkillRequest(text, skills = BUILTIN_SKILLS) {
+  const said = plain(text), use = USE.exec(said);
+  if (use) {
+    const skill = skills.find(({ name }) => plain(name) === use[1]) ?? skills.find(({ name }) => plain(name).startsWith(use[1] + " "));
+    return skill ? { do: "use", skill } : null;
+  }
+  const stop = STOP.exec(said);
+  return stop && (!stop[1] || skills.some(({ name }) => plain(name) === stop[1])) ? { do: "stop" } : null;
 }

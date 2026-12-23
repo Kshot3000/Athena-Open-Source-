@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CORE_LOOKS, CORE_STATES, OLYMPUS_STATE_CONTRACT, blendLook, olympusState } from "../ui/olympus-state.mjs";
+import { CORE_LOOKS, CORE_STATES, OLYMPUS_STATE_CONTRACT, blendLook, olympusState, plainRefusal } from "../ui/olympus-state.mjs";
 import { resolvePresence } from "../ui/athena-presence.mjs";
 
 const ready = { state: "ready" };
@@ -27,9 +27,18 @@ test("each live state follows the app's one presence signal", () => {
 test("Aegis shows only with a reason or a waiting approval, above everything else", () => {
   assert.equal(stateOf({ activity: "blocked", model: ready }), "standby", "a block with no reason is not dressed up");
   const refused = olympusState({ refusal: "Error: Aegis blocked this message (x)", approval: { label: "Read" }, activity: "speaking" });
-  assert.deepEqual([refused.state, refused.detail, refused.actions], ["aegis", "Aegis blocked this message (x)", ["dismiss-aegis"]]);
+  assert.deepEqual([refused.state, refused.actions], ["aegis", ["dismiss-aegis"]]);
+  assert.match(refused.detail, /safety rules/);
   const waiting = olympusState({ approval: { label: "Read notes.md" }, activity: "thinking" });
   assert.deepEqual([waiting.state, waiting.detail, waiting.actions], ["aegis", "Read notes.md", ["allow", "deny"]]);
+});
+
+test("what Aegis stopped is said in everyday words", () => {
+  const rule = plainRefusal("Error: Aegis blocked this message (ignore-instructions, reveal-system-prompt): it matches a known injection or secret-fishing pattern.");
+  assert.equal(plainRefusal("Aegis blocked those words (ignore-instructions). It was not sent."), rule);
+  assert.doesNotMatch(rule, /injection|pattern|-instructions|Error/);
+  assert.match(plainRefusal("Error: Aegis blocked this message: it looks like a credential. Remove secrets from the conversation."), /password or a key.*Take it out/);
+  assert.equal(plainRefusal("Error: Aegis withheld a file."), "Aegis withheld a file.", "any other reason stands as it is");
 });
 
 test("every error says what failed and offers a next step", () => {

@@ -632,3 +632,4 @@ list | move milk to my camping list
 list | shopping list
 chat | what ingredients do I need for lasagna
 chat | make me a shopping list for lasagna
+chat | what did my boss mean yesterday

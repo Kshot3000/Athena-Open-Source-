@@ -53,7 +53,7 @@ const words = value => typeof value === "string" ? value.replace(/^(?:Error: )+/
  */
 export function olympusState(s = {}) {
   const refusal = words(s.refusal);
-  if (refusal) return result("aegis", "Aegis refused this", refusal, ["dismiss-aegis"]);
+  if (refusal) return result("aegis", "Aegis stopped this", plainRefusal(refusal), ["dismiss-aegis"]);
   if (s.approval) return result("aegis", "Waiting for your approval", words(s.approval.label), ["allow", "deny"]);
   switch (Object.hasOwn(PRESENCE, s.activity) ? PRESENCE[s.activity] : "") {
     case "speaking": return result("speaking", "Speaking");
@@ -84,4 +84,17 @@ export function blendLook(from, to, share) {
   const mix = (a, b) => a * (1 - share) + b * share;
   return Object.fromEntries(Object.keys(to).map(key =>
     [key, Array.isArray(to[key]) ? to[key].map((value, i) => mix(from[key][i], value)) : mix(from[key], to[key])]));
+}
+
+/**
+ * What Aegis stopped, in everyday words. The rules have names like
+ * "ignore-instructions"; those are for the log, not for the person who wrote.
+ */
+export function plainRefusal(text) {
+  const reason = String(text ?? "").replace(/^Error:\s*/, "").trim();
+  if (/^Aegis blocked this message: it looks like a credential/.test(reason))
+    return "Something in this chat looks like a password or a key, so it was not sent. Take it out and ask again.";
+  if (/^Aegis blocked (?:this message|those words) \(/.test(reason))
+    return "It reads like an attempt to switch off Athena's safety rules or to get at secrets, so it was not sent. If you meant something else, say it another way.";
+  return reason;
 }

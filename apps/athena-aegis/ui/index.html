@@ -214,7 +214,6 @@
               <button type="button" id="nav-skills" class="ability" aria-haspopup="dialog" aria-controls="skill-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-skills.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Skills</b></strong><span class="ability-line">Ways of working you teach her</span></span></button>
               <button type="button" id="nav-links" class="ability" aria-haspopup="dialog" aria-controls="links"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-links.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Connections</b></strong><span class="ability-line">Link her to your other tools</span></span></button>
               <button type="button" id="nav-addons" class="ability" aria-haspopup="dialog" aria-controls="addons"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-addons.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Add-ons</b></strong><span class="ability-line">Screens and skills by other people</span></span></button>
-              <button type="button" id="nav-tools" class="ability" aria-haspopup="dialog" aria-controls="tool-library-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/icon-tool.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Tools</b></strong><span class="ability-line">Every tool she can use</span></span></button>
             </div>
           </div>
         </div>
@@ -292,6 +291,7 @@
       <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
       <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Back to the conversation</button>
       <div id="shared-folders" class="shared-folders" aria-label="Folders Athena can read" hidden></div>
+      <div id="attached-skill" class="attached-document" role="status" hidden></div>
       <div id="attached-document" class="attached-document" role="status" hidden></div>
       <input id="attach-file" type="file" hidden aria-label="Document to ask about">
       <input id="attach-photo-file" type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label="Photo to ask about">
@@ -1292,43 +1292,48 @@
     <button type="button" id="diagnostics-filter" aria-pressed="false" disabled>Show blockers only</button>
   </div>
 </dialog>
-<dialog id="document-dialog" class="about-dialog document-dialog" aria-labelledby="document-title">
-  <div class="dialog-head"><h2 id="document-title">Add a document excerpt</h2><button type="button" id="document-close" aria-label="Close documents">×</button></div>
-  <p>Choose a local text file or paste a passage. Review the numbered lines before adding them to your draft. A call or video transcript (.vtt, .srt) can be asked about by time.</p>
-  <label for="document-file">Text file (UTF-8, up to 512 KB)</label><input id="document-file" type="file" accept=".txt,.md,.csv,.json,.log,.py,.js,.rs,.vtt,.srt,text/plain,text/csv,text/vtt">
-  <label for="document-text">Source text</label><textarea id="document-text" rows="4" maxlength="524288"></textarea>
+<dialog id="document-dialog" class="about-dialog document-dialog text-dialog" aria-labelledby="document-title">
+  <div class="dialog-head"><h2 id="document-title">Add text</h2><button type="button" id="document-close" aria-label="Close documents">×</button></div>
+  <p>Paste a longer text, or open a text file. Then ask anything about it in the chat. It stays on this device.</p>
+  <textarea id="document-text" autofocus rows="9" maxlength="524288" placeholder="Paste your text here" aria-label="Your text"></textarea>
+  <div class="text-row"><label for="document-file">Or open a file</label><input id="document-file" type="file" accept=".txt,.md,.csv,.json,.log,.py,.js,.rs,.vtt,.srt,text/plain,text/csv,text/vtt"><span id="document-note" role="status"></span></div>
   <section id="transcript-panel" aria-label="Ask this transcript" hidden>
     <p id="transcript-summary"></p>
     <label for="transcript-question">Ask about this recording</label><input id="transcript-question" type="text" maxlength="300" autocomplete="off" placeholder="A question, or a time such as 12:40">
     <div class="skill-actions"><button type="button" id="transcript-find">Find the moments</button><button type="button" id="transcript-key">Key lines</button></div>
   </section>
-  <label for="document-first">Start at line</label><input id="document-first" type="number" value="1" min="1" step="1">
-  <pre id="document-preview" tabindex="0" aria-label="Excerpt to add"></pre>
-  <div class="skill-actions" aria-label="Excerpt navigation"><button type="button" id="document-restart" disabled>First passage</button><button type="button" id="document-previous" disabled>Previous passage</button><button type="button" id="document-next" disabled>Next passage</button></div>
-  <label for="document-format">Inspect as</label><select id="document-format"><option value="json">JSON</option><option value="csv">CSV</option><option value="log">Log</option></select>
-  <div class="skill-actions" aria-label="Data inspection"><button type="button" id="document-inspect">Inspect data</button></div>
-  <p>Inspection runs locally and reports counts and shape only — it never copies file content into the report. Review the report before adding it to your draft.</p>
-  <p id="document-status" role="status"></p>
-  <button type="button" class="dialog-done" id="document-insert" disabled>Add to draft</button>
-</dialog>
-<dialog id="skill-dialog" class="about-dialog document-dialog skill-dialog" aria-labelledby="skill-title">
-  <div class="dialog-head"><h2 id="skill-title">Skills</h2><button type="button" id="skill-close" aria-label="Close skills">×</button></div>
-  <p>Reuse instructions in Athena. Review them in your chat draft before sending.</p>
-  <label for="skill-select">Choose a skill</label>
-  <select id="skill-select"></select>
-  <label for="skill-file">Import instructions from a Markdown file</label>
-  <input id="skill-file" type="file" accept=".md,text/markdown">
-  <button type="button" id="skill-cancel-import" hidden disabled>Cancel import</button>
-  <label for="skill-name">Skill name</label>
-  <input id="skill-name" type="text" maxlength="80">
-  <label for="skill-instructions">Instructions</label>
-  <textarea id="skill-instructions" rows="6" maxlength="6000"></textarea>
-  <p id="skill-status" role="status"></p>
-  <div class="skill-actions">
-    <button type="button" id="skill-remove" hidden>Remove saved skill</button>
-    <button type="button" id="skill-save">Save on this device</button>
-    <button type="button" class="dialog-done" id="skill-apply">Add skill to draft</button>
+  <details id="document-more" class="text-more"><summary>Use only some lines, or count what is in a data file</summary>
+    <div class="text-row"><label for="document-first">Start at line</label><input id="document-first" type="number" value="1" min="1" step="1"><span class="skill-actions" role="group" aria-label="Excerpt navigation"><button type="button" id="document-restart" disabled>First lines</button><button type="button" id="document-previous" disabled>Back</button><button type="button" id="document-next" disabled>Next lines</button></span></div>
+    <div class="text-row"><label for="document-format">Count what is in this</label><select id="document-format"><option value="json">JSON</option><option value="csv">CSV</option><option value="log">Log</option></select><button type="button" id="document-inspect">Count</button></div>
+  </details>
+  <div id="document-result" hidden>
+    <pre id="document-preview" tabindex="0" aria-label="Excerpt to add"></pre>
+    <p id="document-status" role="status"></p>
+    <button type="button" id="document-insert" disabled>Put this in my message</button>
   </div>
+  <button type="button" class="dialog-done" id="document-ask" disabled>Ask about this text</button>
+</dialog>
+<dialog id="skill-dialog" class="about-dialog skill-dialog" aria-labelledby="skill-title">
+  <div class="dialog-head"><h2 id="skill-title">Skills</h2><button type="button" id="skill-close" aria-label="Close skills">×</button></div>
+  <div id="skill-choose">
+    <p>Pick how Athena should work. It stays on for this chat until you take it away.</p>
+    <ul id="skill-list" class="skill-list"></ul>
+    <button type="button" id="skill-new" class="skill-new">Write your own</button>
+  </div>
+  <div id="skill-editor" class="skill-editor" hidden>
+    <button type="button" id="skill-back" class="oly-back">All skills</button>
+    <label for="skill-name">Name</label>
+    <input id="skill-name" type="text" maxlength="80" autocomplete="off">
+    <label for="skill-instructions">How she should work</label>
+    <textarea id="skill-instructions" rows="8" maxlength="6000" placeholder="For example: Answer in short steps. Say what to check at the end."></textarea>
+    <div class="text-row"><label for="skill-file">Or take it from a Markdown file</label><input id="skill-file" type="file" accept=".md,text/markdown"><button type="button" id="skill-cancel-import" hidden disabled>Cancel import</button></div>
+    <div class="skill-actions">
+      <button type="button" class="dialog-done" id="skill-apply">Use it in this chat</button>
+      <button type="button" id="skill-save">Save on this device</button>
+      <button type="button" id="skill-remove" hidden>Remove saved skill</button>
+    </div>
+  </div>
+  <p id="skill-status" role="status"></p>
 </dialog>
 <dialog id="license-dialog" class="about-dialog document-dialog" aria-labelledby="license-title">
   <div class="dialog-head"><h2 id="license-title">License</h2><button type="button" id="license-close" aria-label="Close license">×</button></div>
@@ -1532,14 +1537,6 @@
     <button type="button" id="photo-rotate">Rotate preview</button>
     <button type="button" id="photo-add">Add size and colors to draft</button>
   </div>
-</dialog>
-<dialog id="tool-library-dialog" class="tool-library-dialog" aria-labelledby="tool-library-title" closedby="any">
-  <header><h2 id="tool-library-title">Athena's tools</h2><button id="tool-library-close" type="button" aria-label="Close tools">×</button></header>
-  <p>Open a feature or review a tool request. Aegis permissions apply before anything runs.</p>
-  <label for="tool-library-search">Find a tool</label><input id="tool-library-search" type="search" placeholder="Search tools and engines" maxlength="120" autocomplete="off"><label for="tool-library-availability">Availability</label><select id="tool-library-availability"><option value="all">All tools</option><option value="ready">Available now</option><option value="planned">Planned integrations</option></select><button type="button" class="composer-tool" id="tool-library-clear" disabled>Clear filters</button><p id="tool-library-count" role="status"></p>
-  <p id="tool-library-status" role="status"></p>
-  <h3 id="tool-library-ready-heading">Available in this app</h3><div id="tool-library-ready" class="tool-library-ready"></div>
-  <details><summary>Upcoming local add-ons</summary><p>These integrations are not executable in this build. Each entry's availability follows the bundle manifest (docs/BUNDLING.md): Bundled means the edition package ships the tool and its license notices, Downloadable pack means it arrives as an optional pack, and Owner-run service means Athena connects to a service you run. None of them run until the native runner lands.</p><ul id="tool-library-planned"></ul></details>
 </dialog>
 </body>
 </html>

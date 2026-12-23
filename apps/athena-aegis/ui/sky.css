@@ -15,7 +15,7 @@
 .sky-compass {font:500 var(--a-type)/calc(20*var(--a-px)) "Cinzel",Georgia,serif;color:#f3d08a}
 .sky-tag[data-on] {color:#ffd98f;font-size:var(--a-type);font-weight:600}
 .sky .pulse-list {flex:none;overflow:visible;max-height:none}
-.sky-scroll {overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.sky-scroll {overflow:auto;min-height:0;}
 .sky-place {position:relative;font-size:var(--a-type-small)}
 .sky summary {cursor:pointer;list-style:none;min-height:calc(34*var(--a-px));padding:calc(4*var(--a-px)) 0;color:var(--a-ink-2);text-shadow:0 1px 4px #020812}
 .sky summary::-webkit-details-marker {display:none}

@@ -1,6 +1,6 @@
 # BACKUP-1 — one locked file with everything she keeps
 
-Open **Backup** from the menu, the tool library or the Constellation, or say
+Open **Backup** from Settings or Find, or say
 "make a backup" or "restore my backup". (`ui/backup.mjs` is something else: the
 plan for copying the owner's own folders with restic.)
 
