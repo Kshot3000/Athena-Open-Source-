@@ -8,7 +8,7 @@ use zip::ZipArchive;
 // phone-variant asset selects one of the two models pinned in
 // phone_variant.rs (standard 4B Hexagon / lite 0.8B CPU); it never
 // supplies a hash or path, and a missing/unknown word fails closed.
-use super::phone_variant::{brain_of, parse_variant, PhoneVariant};
+use super::phone_variant::{brain_of, parse_choice, parse_variant, PhoneVariant};
 const CHUNK: u64 = 256 * 1024 * 1024;
 struct Bundle { apk: PathBuf, runtime: PathBuf, libs: PathBuf, private: PathBuf }
 static PATHS: OnceLock<Bundle> = OnceLock::new();
@@ -85,15 +85,14 @@ const CHOICE: &str = "phone-brain";
 /// variant says what the app can run, the owner's choice picks one of those.
 pub fn brain() -> Result<PhoneVariant, String> {
     let app = variant()?;
-    let chosen = fs::read_to_string(private_dir()?.join(CHOICE)).ok().and_then(|word| parse_variant(&word).ok());
+    let chosen = fs::read_to_string(private_dir()?.join(CHOICE)).ok().and_then(|id| parse_choice(&id));
     let memory = fs::read_to_string("/proc/meminfo").ok().as_deref().and_then(super::context_plan::mem_total_kib);
-    Ok(brain_of(app, chosen, has_brain, memory))
+    Ok(brain_of(app, chosen, has_brain, packed_with(app), memory))
 }
 
-/// Keep `brain` as the one to start, also after another one arrives.
+/// Keep the owner's pick as the one to start, also after another one arrives.
 pub fn choose(brain: PhoneVariant) -> Result<(), String> {
-    let word = match brain { PhoneVariant::Standard => "standard", PhoneVariant::Lite => "lite" };
-    fs::write(private_dir()?.join(CHOICE), word).map_err(|_| "This phone would not save that choice.".into())
+    fs::write(private_dir()?.join(CHOICE), brain.id()).map_err(|_| "This phone would not save that choice.".into())
 }
 
 /// The variant this APK was packed as, read once from the signed

@@ -5355,7 +5355,7 @@ async function sendMessage(options={}){
   plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),question),question),question),question),question),photo);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
   // LOOK-UP-1: "look up", "search for" and "google" are a search, not a wish she may pass over.
-  const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&mode==="athena"?lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language}):null;
+  const lookUp=!task&&!about&&!attached&&!toList&&!toWord&&!recipeAsked&&!photo&&!reshape&&mode==="athena"?lookUpAsk(content,{before:baseMessages.findLast(m=>m.role==="user")?.content,code:language,fresh:platform==="android"}):null;
   const webOff=!!lookUp&&lookUp.kind!=="record"&&(privacy.offline||state.toolPermissions["web-fetch"]==="deny");
   plan.messages=withWebOffHint(plan.messages,webOff);
   // Nothing to think over when she says her own answer another way.
@@ -5395,9 +5395,10 @@ async function sendMessage(options={}){
     const {webTools:web,...offers}=toolOffers(),webTools=web&&(!toList||ONLINE.test(toList.ask))&&(!recipeAsked||ONLINE.test(content));
     // "A packing list for Rome" is no reason to open Rome over it.
     const views=offers.views&&!toList&&!toWord&&!recipeAsked,openTools=offers.openTools&&!toList&&!toWord&&!recipeAsked;
-    // Retain the phone intent optimization when web fetching is disabled.
+    // PHONE-2B-1: her tools are four times as much to read as the rest of her instructions, so a phone
+    // hears about them only when the message may need one. What changes is searched by the app (lookUp).
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
-    const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
+    const intent=platform!=="android"||!!lookUp||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
     const agentOn=!photo&&!about&&!reshape&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[],pages=[];let offline=false;
@@ -5436,7 +5437,7 @@ async function sendMessage(options={}){
     }
     for(let step=0;!task&&!quick;step++){
       if(state.agentCancelled)throw new Error("Generation cancelled");
-      const offer=agentOn&&canContinueAgent(exchanges);
+      const offer=agentOn&&canContinueAgent(exchanges)&&!(platform==="android"&&searchFirst&&step>0);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
       answer=step===0&&searchFirst?{content:"",tool_call:lookUpCall(lookUp.query)}:await chatWithQwenStream(mode,work,reasoning,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});

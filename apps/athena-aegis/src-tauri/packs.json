@@ -19,6 +19,23 @@
       ]
     },
     {
+      "id": "qwen3.5-2b",
+      "kind": "model",
+      "title": "Qwen3.5 2B, Athena's everyday brain on a phone",
+      "phone_only": true,
+      "starter": false,
+      "folder": "models",
+      "license": "Apache-2.0",
+      "files": [
+        {
+          "name": "Qwen3.5-2B-Q4_K_M.gguf",
+          "url": "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf",
+          "bytes": 1280835840,
+          "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+        }
+      ]
+    },
+    {
       "id": "qwen3.5-0.8b",
       "kind": "model",
       "title": "Qwen3.5 0.8B, for slower phones. It gets more facts wrong than the 4B",

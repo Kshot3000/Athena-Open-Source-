@@ -8,7 +8,7 @@ import { readFile } from "node:fs/promises";
 import { PHONE, launch, tooWide } from "./view-harness.mjs";
 
 const shipped = JSON.parse(await readFile(new URL("../src-tauri/packs.json", import.meta.url), "utf8")).packs;
-const listFor = (phone, ...ready) => shipped.filter(p => phone ? ["qwen3.5-4b", "qwen3.5-0.8b", "voice-kokoro"].includes(p.id) : !p.phone_only).map(p => {
+const listFor = (phone, ...ready) => shipped.filter(p => phone ? ["qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "voice-kokoro"].includes(p.id) : !p.phone_only).map(p => {
   const total = p.files.reduce((n, f) => n + f.bytes, 0), here = ready.includes(p.id);
   return { id: p.id, kind: p.kind, title: p.title, model: p.model ?? null, starter: p.starter, license: p.license, state: here ? "ready" : "missing", bytes_done: here ? total : 0, bytes_total: total, active: false };
 });
@@ -16,7 +16,7 @@ const HERS = ["qwen3.5-4b", "vision-qwen3.5-4b", "voice-kokoro"];
 // A PC with an 8 GB graphics card, or a phone. A download waits for `rig.go()`.
 const init = ([list, brains]) => {
   const core = globalThis.__TAURI__.core, GIB = 1024 ** 3, rig = globalThis.rig = { active: "qwen3.5-4b", own: null, calls: [], go: null };
-  const NAMES = { "qwen3.5-4b": "Qwen3.5-4B", "qwen3.5-0.8b": "Qwen3.5-0.8B", "glimmer-30b": "Muse Glimmer 1.5 30B", "qwen3.5-9b": "Qwen3.5-9B", "gemma-4-12b": "Gemma 4 12B", "gpt-oss-20b": "gpt-oss 20B", "qwen3.8-27b": "Qwen3.8-27B", "qwen4-35b-a3b": "Qwen4-35B-A3B", "own-model": "Your own model" };
+  const NAMES = { "qwen3.5-4b": "Qwen3.5-4B", "qwen3.5-2b": "Qwen3.5-2B", "qwen3.5-0.8b": "Qwen3.5-0.8B", "glimmer-30b": "Muse Glimmer 1.5 30B", "qwen3.5-9b": "Qwen3.5-9B", "gemma-4-12b": "Gemma 4 12B", "gpt-oss-20b": "gpt-oss 20B", "qwen3.8-27b": "Qwen3.8-27B", "qwen4-35b-a3b": "Qwen4-35B-A3B", "own-model": "Your own model" };
   const invoke = core.invoke, find = id => list.find(p => p.id === id);
   const models = () => brains.map(id => ({ id, model: NAMES[id], bundled: id === "qwen3.5-4b", active: id === rig.active, expected_file: "",
     source: id === "own-model" ? rig.own ? "owner_file" : "missing" : find(id)?.state === "ready" ? id === "qwen3.5-4b" ? "bundled" : "owner_file" : "missing", picked: id === "own-model" && !!rig.own, ...(rig.own && id === "own-model" ? { file: rig.own } : {}) }));
@@ -100,9 +100,9 @@ try {
   assert.doesNotMatch(words, /\b(?:the|with|your|this|she|her|download a|free space)\b/i, words); assert.deepEqual(await tooWide(small.page, "#model-catalog, #model-catalog *"), []); assert.deepEqual(small.errors, []);
 
   // A phone has the two brains made for it, and switches between them.
-  const phone = await start({ ...PHONE, reducedMotion: "reduce" }, listFor(true, "qwen3.5-4b", "voice-kokoro"), ["qwen3.5-4b", "qwen3.5-0.8b"]);
+  const phone = await start({ ...PHONE, reducedMotion: "reduce" }, listFor(true, "qwen3.5-4b", "voice-kokoro"), ["qwen3.5-2b", "qwen3.5-0.8b", "qwen3.5-4b"]);
   await phone.page.evaluate(() => document.getElementById("nav-model").click()); await phone.row("qwen3.5-0.8b").waitFor();
-  assert.deepEqual(await phone.groups(), { "On this phone": ["qwen3.5-4b"], "More to download": ["qwen3.5-0.8b"] }); assert.equal(await phone.page.locator(".brain-pc, .brain-own, .brain-fit").count(), 0);
+  assert.deepEqual(await phone.groups(), { "On this phone": ["qwen3.5-4b"], "More to download": ["qwen3.5-2b", "qwen3.5-0.8b"] }); assert.equal(await phone.page.locator(".brain-pc, .brain-own, .brain-fit").count(), 0);
   await phone.press("qwen3.5-0.8b", /^Download/); await phone.page.waitForTimeout(100); await phone.page.evaluate(() => rig.go()); await phone.press("qwen3.5-0.8b", /^Use/); await phone.page.waitForFunction(() => /In use/.test(document.querySelector('[data-brain="qwen3.5-0.8b"]').textContent)); await phone.shot("phone");
   await phone.press("qwen3.5-4b", /^Use/); await phone.page.waitForFunction(() => rig.active === "qwen3.5-4b"); assert.deepEqual(await phone.told(), ["pack_download qwen3.5-0.8b", "pc_select_model qwen3.5-0.8b", "pc_select_model qwen3.5-4b"]);
   assert.deepEqual(await tooWide(phone.page, "#model-catalog, #model-catalog *"), []); assert.deepEqual(phone.errors, []);

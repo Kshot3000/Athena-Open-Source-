@@ -8,6 +8,7 @@ import {
   MODEL_STATUSES,
   OWN_MODEL_ID,
   PC_MODEL_IDS,
+  PHONE_MODEL_ID,
   activeModelIdFor,
   bestBrain,
   brainNamed,
@@ -206,8 +207,8 @@ test("the bundled registry snapshot renders through the real catalog rules", () 
     platform: "windows",
     activeModelId: activeModelIdFor(snapshot, "Qwen3.5-4B"),
   });
-  assert.deepEqual(rows.map((r) => r.id), ["qwen4-35b-a3b", "qwen3.8-27b", "glimmer-30b", "qwen3.5-4b", "qwen3.5-0.8b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b"]);
-  for (const row of rows.slice(5)) { assert.equal(row.actions.select.allowed, true, row.id); assert.equal(row.scores, null); }
+  assert.deepEqual(rows.map((r) => r.id), ["qwen4-35b-a3b", "qwen3.8-27b", "glimmer-30b", "qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "qwen3.5-9b", "gemma-4-12b", "gpt-oss-20b"]);
+  for (const row of rows.slice(6)) { assert.equal(row.actions.select.allowed, true, row.id); assert.equal(row.scores, null); }
   assert.equal(rows[0].isDefault, false); // Qwen4 stays listed; product model is Qwen3.5 4B (Kshot 2026-12-06)
   assert.equal(rows[0].isActive, false);
   // APP-PC-MODELS-1 (Kyle 2026-12-08): on PC the owner may choose Qwen4
@@ -239,16 +240,17 @@ test("the bundled registry snapshot renders through the real catalog rules", () 
   assert.equal(phoneIdle[3].actions.select.allowed, true); // standard 4B
   assert.equal(phoneIdle[4].actions.select.allowed, false);
   const liteIdle = catalogView(snapshot, { platform: "android", activeModelId: null, statusModelName: "Qwen3.5-0.8B" });
-  assert.equal(liteIdle[4].actions.select.allowed, true);
-  assert.match(liteIdle[4].actions.select.reason, /not been logged/);
+  assert.equal(liteIdle[5].actions.select.allowed, true);
+  assert.match(liteIdle[5].actions.select.reason, /not been logged/);
   assert.equal(liteIdle[3].actions.select.allowed, false); // 4B not in the Lite APK
   const phoneRows = catalogView(snapshot, { platform: "android", activeModelId: "qwen3.5-0.8b" });
-  assert.equal(phoneRows[4].isActive, true);
-  assert.equal(phoneRows[4].actions.unload.allowed, true);
+  assert.equal(phoneRows[5].isActive, true);
+  assert.equal(phoneRows[5].actions.unload.allowed, true);
   assert.equal(phoneRows[3].isActive, false);
   assert.deepEqual(snapshot.models[0].roles, ["pc"]);
   assert.deepEqual(snapshot.models[3].roles, ["pc-lite", "phone"]);
-  assert.deepEqual(snapshot.models[4].roles, ["phone-fallback"]);
+  assert.deepEqual(snapshot.models[4].roles, ["phone"]);
+  assert.deepEqual(snapshot.models[5].roles, ["phone-fallback"]);
   assert.equal(phoneRows[3].isDefault, true); // registry default stays the 4B
   assert.equal(phoneRows[0].actions.select.allowed, false); // local tier on phone
   assert.equal(activeModelIdFor(snapshot, "Qwen3.5-0.8B"), "qwen3.5-0.8b");
@@ -262,17 +264,18 @@ test("the native list and this one name the same brains", () => {
   const rust = readFileSync(new URL("../src-tauri/src/pc_models.rs", import.meta.url), "utf8");
   const ids = [...rust.split("pub const PC_MODELS")[1].split("\n];")[0].matchAll(/\bid: (?:"([^"]+)"|(\w+))/g)].map(m => m[1] ?? new RegExp(`${m[2]}: &str = "([^"]+)"`).exec(rust)[1]);
   assert.deepEqual([...PC_MODEL_IDS].sort(), ids.sort());
-  // Kyle's line-up, 2026-12-23: four for a PC, two for a phone.
-  assert.deepEqual(Object.keys(BRAINS).filter(id => BRAINS[id].hers).sort(), ["glimmer-30b", "qwen3.5-0.8b", "qwen3.5-4b", "qwen3.8-27b", "qwen4-35b-a3b"]);
+  // Kyle's line-up, 2026-12-23: four for a PC, two for a phone, then the 2B for the phone (PHONE-2B-1).
+  assert.deepEqual(Object.keys(BRAINS).filter(id => BRAINS[id].hers).sort(), ["glimmer-30b", "qwen3.5-0.8b", "qwen3.5-2b", "qwen3.5-4b", "qwen3.8-27b", "qwen4-35b-a3b"]);
 });
 
-test("the standard phone app switches between its two brains, the Lite app has one", () => {
+test("the standard phone app switches between its brains, the Lite app has one", () => {
   const snapshot = JSON.parse(readFileSync(new URL("../ui/model-registry.json", import.meta.url), "utf8"));
   const allowed = (registry, statusModelName) => catalogView(registry, { platform: "android", activeModelId: activeModelIdFor(registry, statusModelName), statusModelName })
     .filter(r => r.actions.select.allowed).map(r => r.id);
-  const both = withPhoneChoices(snapshot, [{ id: "qwen3.5-4b" }, { id: LITE_MODEL_ID }]), lite = withPhoneChoices(snapshot, [{ id: LITE_MODEL_ID }]);
-  assert.deepEqual(allowed(both, "Qwen3.5-4B"), [LITE_MODEL_ID]);
-  assert.deepEqual(allowed(both, "Qwen3.5-0.8B"), ["qwen3.5-4b"]);
+  const both = withPhoneChoices(snapshot, [{ id: PHONE_MODEL_ID }, { id: LITE_MODEL_ID }, { id: "qwen3.5-4b" }]), lite = withPhoneChoices(snapshot, [{ id: LITE_MODEL_ID }]);
+  assert.deepEqual(allowed(both, "Qwen3.5-4B"), [PHONE_MODEL_ID, LITE_MODEL_ID]);
+  assert.deepEqual(allowed(both, "Qwen3.5-0.8B"), ["qwen3.5-4b", PHONE_MODEL_ID]);
+  assert.deepEqual(allowed(both, "Qwen3.5-2B"), ["qwen3.5-4b", LITE_MODEL_ID]);
   assert.deepEqual(allowed(lite, "Qwen3.5-0.8B"), []);
   assert.equal(snapshot.phone_choices, undefined, "the shipped list is not changed");
 });
@@ -296,7 +299,7 @@ test("one brain is pointed out for each PC", () => {
 
 test("a brain is known by what people call it", () => {
   for (const [said, id] of [["Glimmer", "glimmer-30b"], ["Glimmer 1.5 30B", "glimmer-30b"], ["Muse Glimmer 1.5 30B", "glimmer-30b"], ["Qwen4", "qwen4-35b-a3b"], ["Qwen4 35B-A3B", "qwen4-35b-a3b"], ["Qwen4 35B A3B", "qwen4-35b-a3b"], ["Glimmer1.5 30B", "glimmer-30b"],
-    ["Qwen3.8 27B", "qwen3.8-27b"], ["qwen 3.8", "qwen3.8-27b"], ["Qwen3.5 4B", "qwen3.5-4b"], ["Qwen3.5 0.8B", LITE_MODEL_ID], ["Qwen3.5 9B", "qwen3.5-9b"], ["gemma", "gemma-4-12b"], ["the Google model", null], ["Google\u2019s model", "gemma-4-12b"],
+    ["Qwen3.8 27B", "qwen3.8-27b"], ["qwen 3.8", "qwen3.8-27b"], ["Qwen3.5 4B", "qwen3.5-4b"], ["Qwen3.5 0.8B", LITE_MODEL_ID], ["Qwen3.5 2B", PHONE_MODEL_ID], ["the 2B model", PHONE_MODEL_ID], ["Qwen3.5 9B", "qwen3.5-9b"], ["gemma", "gemma-4-12b"], ["the Google model", null], ["Google\u2019s model", "gemma-4-12b"],
     ["gpt-oss 20B", "gpt-oss-20b"], ["GPT OSS", "gpt-oss-20b"], ["my own model", OWN_MODEL_ID], ["my", null], ["qwen", null], ["gemstone", null], ["", null]]) assert.equal(brainNamed(said), id, said);
   for (const id of Object.keys(BRAINS)) if (id !== OWN_MODEL_ID) assert.equal(brainNamed(BRAINS[id].name), id, "each goes by the name on its row");
 });

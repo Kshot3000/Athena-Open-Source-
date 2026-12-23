@@ -7,6 +7,7 @@ local data folder, so an app update never downloads them again.
 | Pack | Size | Where it goes |
 | --- | --- | --- |
 | Qwen3.5 4B, the everyday brain | 2.7 GB | `models/` |
+| Qwen3.5 2B, only on a phone | 1.28 GB | `models/` |
 | Qwen3.5 0.8B, only on a phone | 533 MB | `models/` |
 | Athena's voice (Kokoro) | 366 MB | `voice/kokoro/` |
 | Hearing (Whisper base.en) | 161 MB | `voice/hearing/` |
@@ -57,9 +58,9 @@ Both downloads are small, and everything above comes from inside the app, once.
 - **Windows:** the small installer (`release/build_easy_installer.py`).
 - **Android (PHONE-SMALL-1):** a small APK (`build_android.py pack --small`).
   The phone offers only what it uses: its brain, voice, hearing and
-  remembering by meaning, 3.4 GB together, and the other languages if wanted. The
-  standard app can also fetch the small Qwen3.5 0.8B and switch to it under Models;
-  a phone with less than 7 GB of memory starts with that one. The Lite app for slower
+  remembering by meaning, 1.9 GB together, and the other languages if wanted. The
+  standard app starts with Qwen3.5 2B, and can also fetch the 0.8B or the 4B and
+  switch under Models; a phone with less than 5 GB of memory starts with the 0.8B. The Lite app for slower
   phones has only Qwen3.5 0.8B, 1.2 GB together. They go to the app's private
   folder, which Android does not back up. The screen stays on while a download
   runs, because Android stops an app's work soon after it goes dark. If it is

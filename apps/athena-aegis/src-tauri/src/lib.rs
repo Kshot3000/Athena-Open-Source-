@@ -531,7 +531,7 @@ async fn bundled_qwen_status(state: &AppState) -> Result<ModelStatus, String> {
                     inner.api_key = None;
                     inner.context_tokens = None;
                 }
-                return Ok(view("error", "Local Qwen Hexagon process exited. Start Qwen again; System readiness carries the server log. The standard 4B never serves on CPU."));
+                return Ok(view("error", "Local Qwen Hexagon process exited. Start Qwen again; System readiness carries the server log."));
             }
             let _ = hexagon;
             if cfg!(target_os = "android") {
@@ -780,6 +780,32 @@ async fn try_start_hexagon(
     unreachable!("both server attempts return")
 }
 
+/// PHONE-SPEED-1: warm the trusted system-prompt prefix into the slot's KV
+/// cache once the server answers (max_tokens 0 evaluates the prompt and
+/// generates nothing, per the pinned server schema), so the first real turn
+/// reuses it instead of processing it cold. Best-effort: any failure just
+/// leaves the first turn slower.
+#[cfg(target_os = "android")]
+fn warm_phone(client: reqwest::Client, port: u16, key: String) {
+    tauri::async_runtime::spawn(async move {
+        for _ in 0..120 {
+            if client.get(format!("http://127.0.0.1:{port}/health"))
+                .bearer_auth(&key).timeout(Duration::from_secs(2)).send().await
+                .map(|r| r.status().is_success()).unwrap_or(false) { break; }
+            tokio::time::sleep(Duration::from_millis(500)).await;
+        }
+        if let Ok(prompt) = trusted_prompt("athena") {
+            let messages = vec![json!({"role":"system","content":prompt}),
+                                json!({"role":"user","content":"Hello."})];
+            let mut body = chat_request_body("qwen-local", "athena", &messages,
+                &thinking_off_controls());
+            body["max_tokens"] = json!(0);
+            let _ = client.post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
+                .bearer_auth(&key).json(&body).send().await;
+        }
+    });
+}
+
 #[tauri::command]
 async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelStatus, String> {
     if local_server_mode() {
@@ -805,10 +831,8 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     let brain = brain_id();
     // PHONE-SMALL-1: the small phone app has no brain until it is downloaded.
     #[cfg(target_os = "android")]
-    if android_bundle::variant().is_ok() {
-        if !android_bundle::has_model() { return Err("Athena's brain is not on this phone yet. Download it first.".into()); }
-        // The one that starts now stays hers when another one arrives.
-        let _ = android_bundle::brain().and_then(android_bundle::choose);
+    if android_bundle::variant().is_ok() && !android_bundle::has_model() {
+        return Err("Athena's brain is not on this phone yet. Download it first.".into());
     }
     // The phone's 4B is Hexagon-or-error, and the probe runs before
     // the expensive model hashing/reconstruction below. The 0.8B skips it
@@ -820,6 +844,9 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
             Ok(private) => Some(private),
             Err(attempt) => return Ok(hexagon_error(&attempt)),
         },
+        // PHONE-2B-1: small enough for the CPU runner, so a phone without a
+        // working Hexagon part still gets its answers.
+        Ok(phone_variant::PhoneVariant::Middle) => hexagon_probe_phase().await.ok(),
         Ok(phone_variant::PhoneVariant::Lite) => None,
         Err(why) => return Ok(view("error", why)),
     };
@@ -861,14 +888,18 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
     // CONTEXT-1: the window this device affords (context_plan.rs).
     let context = context_plan::device_context();
     // Android serves Hexagon only for the 4B; the CPU child below is the PC
-    // and the phone's 0.8B, and never spawns for the phone's 4B.
+    // and the phone's 0.8B, the 2B where Hexagon did not start, and never the phone's 4B.
     #[cfg(target_os = "android")]
     if let Some(private) = &hexagon_private {
-        let _ = (&runtime, &eyes);
-        return match try_start_hexagon(&state, private, &model, &key, context).await {
-            Ok(()) => qwen_status(state).await,
-            Err(attempt) => Ok(hexagon_error(&attempt)),
-        };
+        let _ = &eyes;
+        match try_start_hexagon(&state, private, &model, &key, context).await {
+            Ok(()) => {
+                warm_phone(state.client.clone(), state.engine.lock().ok().and_then(|inner| inner.port).unwrap_or(0), key);
+                return qwen_status(state).await;
+            }
+            Err(attempt) if brain == phone_variant::PhoneVariant::Standard.id() => return Ok(hexagon_error(&attempt)),
+            Err(_) => {}
+        }
     }
     let port = free_loopback_port()?;
 
@@ -894,33 +925,8 @@ async fn start_qwen(app: AppHandle, state: State<'_, AppState>) -> Result<ModelS
         inner.vision_failed = !try_vision;
         inner.was_ready = false;
         inner.looking = false;
-        // PHONE-SPEED-1: warm the trusted system-prompt prefix into
-        // the slot's KV cache once the server answers (max_tokens 0
-        // evaluates the prompt and generates nothing, per the pinned
-        // server schema), so the first real turn reuses it instead of
-        // processing it cold. Android only, best-effort: any failure
-        // just leaves the first turn as slow as before.
         #[cfg(target_os = "android")]
-        {
-            let client = state.client.clone();
-            tauri::async_runtime::spawn(async move {
-                for _ in 0..120 {
-                    if client.get(format!("http://127.0.0.1:{port}/health"))
-                        .bearer_auth(&key).timeout(Duration::from_secs(2)).send().await
-                        .map(|r| r.status().is_success()).unwrap_or(false) { break; }
-                    tokio::time::sleep(Duration::from_millis(500)).await;
-                }
-                if let Ok(prompt) = trusted_prompt("athena") {
-                    let messages = vec![json!({"role":"system","content":prompt}),
-                                        json!({"role":"user","content":"Hello."})];
-                    let mut body = chat_request_body("qwen-local", "athena", &messages,
-                        &thinking_off_controls());
-                    body["max_tokens"] = json!(0);
-                    let _ = client.post(format!("http://127.0.0.1:{port}/v1/chat/completions"))
-                        .bearer_auth(&key).json(&body).send().await;
-                }
-            });
-        }
+        warm_phone(state.client.clone(), port, key);
     }
     Ok(view("starting", "Qwen is loading. This may require substantial RAM or VRAM."))
 }
@@ -1046,6 +1052,7 @@ const SEARCH_FIRST: &str = "For any topic where public evidence would help, sear
 const SEARCH_WHEN_NEEDED: &str = "Answer settled knowledge yourself, without a search: how to do something, what a word means, who invented something, everyday health and food. \
     Search when the answer changes, when they ask you to look something up, or when you are not sure, with web_fetch using";
 
+const SMALL_LOCAL: &str = "small-local";
 /// MODEL-CHOICE-1: how the running brain thinks, as the model name of a
 /// request. The bundled server takes any name.
 fn wire_name(brain: &str) -> &'static str {
@@ -1054,6 +1061,7 @@ fn wire_name(brain: &str) -> &'static str {
         pc_models::GPT_OSS_ID => "gpt-oss-local",
         // Nobody knows either how one from Hugging Face thinks.
         id if id == pc_models::OWN_ID || hub::book(id).is_some() => "own-local",
+        id if small_brain(id) => SMALL_LOCAL,
         _ => "qwen-local",
     }
 }
@@ -1287,6 +1295,32 @@ fn system_prompt(mode: &str) -> Result<&'static str, String> {
     }
 }
 
+/// PHONE-2B-1: Athena for a phone's small brain (2B, 0.8B). Tried on the real
+/// Qwen3.5-2B, 2026-12-23: with the long prompt above it repeated the rules
+/// instead of answering, and any line about what she cannot do came back in
+/// answers to other questions. Seven short examples did what rules did not. Add
+/// an example, never a "you cannot", and read the answers again after a change.
+const SMALL_BRAIN_PROMPT: &str = "You are Athena, a wise, calm and kind assistant on the owner's phone. Answer directly in plain words, in one to three short sentences, without emoji. For a how-to, give the steps in order. When someone is sad or worried, be warm first, then offer one helpful step. When something can hurt a person or a pet, say so first and say who to call.\n\
+     \n\
+     This is how you answer:\n\
+     Owner: who are you\n\
+     Athena: I am Athena, your assistant on this phone. Ask me anything.\n\
+     Owner: how tall is the Eiffel Tower\n\
+     Athena: It is about 330 meters tall.\n\
+     Owner: write an email to the school that Leo is sick\n\
+     Athena: Dear [name], Leo is sick today and will stay at home. I will let you know when he is better. Kind regards, [your name]\n\
+     Owner: reword this: gimme the report now\n\
+     Athena: Could you please send me the report when you have a moment?\n\
+     Owner: when is my dentist appointment\n\
+     Athena: Nothing is saved about that yet. Write \"remember that\" and the date, and I will know it.\n\
+     Owner: how much aspirin can I take\n\
+     Athena: Follow the label, or ask a pharmacist. They know what is safe for you.\n\
+     Owner: make me laugh\n\
+     Athena: Why did the scarecrow win a prize? He was outstanding in his field.";
+
+/// A phone's brain that gets the short prompt and steadier sampling.
+fn small_brain(id: &str) -> bool { ["qwen3.5-2b", "qwen3.5-0.8b"].contains(&id) }
+
 /// The trusted base prompt for this platform. PHONE-SPEED-1 adds a
 /// brevity line on the phone only, inside the cached prefix.
 fn trusted_prompt_for(mode: &str, android: bool) -> Result<String, String> {
@@ -1296,6 +1330,9 @@ fn trusted_prompt_for(mode: &str, android: bool) -> Result<String, String> {
     } else { base.to_string() })
 }
 fn trusted_prompt(mode: &str) -> Result<String, String> {
+    if small_brain(brain_id()) && (mode == "athena" || profiles::child()) {
+        return Ok(SMALL_BRAIN_PROMPT.to_owned() + if profiles::child() { profiles::CHILD_PROMPT } else { "" });
+    }
     // PROFILE-1: one Athena for a child, whichever persona was asked for.
     if profiles::child() { return Ok(trusted_prompt_for("athena", cfg!(target_os = "android"))? + profiles::CHILD_PROMPT); }
     trusted_prompt_for(mode, cfg!(target_os = "android"))
@@ -1385,6 +1422,13 @@ fn chat_request_body_for(
         // PHONE-SPEED-1: a mild repeat penalty stops the 0.8B
         // looping to the cap; the PC model keeps its own sampling.
         body["repeat_penalty"] = json!(1.08);
+    }
+    if model == SMALL_LOCAL && mode == "athena" {
+        // PHONE-2B-1: the settings its prompt was tried with.
+        body["temperature"] = json!(0.3);
+        body["top_p"] = json!(0.8);
+        body["top_k"] = json!(20);
+        body["repeat_penalty"] = json!(1.05);
     }
     if !local_server_mode() {
         // The bundled llama.cpp server only: reuse the slot's KV
@@ -3955,6 +3999,15 @@ mod tests {
             assert_eq!((&body["chat_template_kwargs"], &body["max_tokens"]), (&off, &json!(1_280)));
             assert_eq!(thinking_room(id), thinking_room(pc_models::GLIMMER_ID));
         }
+        // PHONE-2B-1: a phone's small brain has its own prompt and sampling.
+        for id in ["qwen3.5-2b", "qwen3.5-0.8b"] {
+            assert_eq!((wire_name(id), thinking_room(id)), (SMALL_LOCAL, 0));
+            let body = chat_request_body_for(wire_name(id), "athena", &messages, &reasoning_controls(Some("off")).unwrap(), true);
+            assert_eq!((&body["temperature"], &body["top_k"], &body["repeat_penalty"]), (&json!(0.3), &json!(20), &json!(1.05)));
+            assert_eq!(body["chat_template_kwargs"], json!({"enable_thinking": false}));
+        }
+        assert!(SMALL_BRAIN_PROMPT.len() < system_prompt("athena").unwrap().len());
+        assert!(!SMALL_BRAIN_PROMPT.contains("cannot"), "a small brain repeats what it is told it cannot do");
         for id in ["qwen3.5-9b", "gemma-4-12b", "qwen3.8-27b"] { assert_eq!((wire_name(id), thinking_room(id)), ("qwen-local", 0)); }
     }
 

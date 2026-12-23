@@ -33,15 +33,16 @@ const ENGINE: &str = "b13636";
 /// src/llama-arch.cpp without those that only listen, look, speak, draft or
 /// turn text into numbers, and without diffusion models, which its server
 /// cannot run.
-const KINDS: &str = "llama llama4 deci falcon grok gpt2 gptj gptneox mpt baichuan starcoder refact bloom stablelm qwen qwen2 qwen2moe \
-qwen2vl qwen3 qwen3moe qwen3next qwen3vl qwen3vlmoe qwen35 qwen35moe qwen4exp phi2 phi3 phimoe plamo plamo2 plamo3 codeshell orion \
-internlm2 minicpm minicpm3 minicpm5_moe gemma gemma2 gemma3 gemma3n gemma4 starcoder2 mamba mamba2 jamba falcon-h1 xverse command-r \
-cohere2 cohere2moe dbrx olmo olmo2 olmoe muse-glimmer muse-spark openelm arctic deepseek deepseek2 deepseek32 deepseek4 deepseek41 \
-chatglm glm4 glm4moe glm-dsa glm5-next bitnet jais jais2 nemotron nemotron_h nemotron_h_moe exaone exaone4 exaone-moe rwkv6 rwkv6qwen2 \
-rwkv7 arwkv7 granite granitemoe granitehybrid chameleon plm bailingmoe bailingmoe2 bailingmoe3 dots1 arcee afmoe ernie4_5 ernie4_5-moe \
-hunyuan-moe hunyuan-dense hunyuan_vl hy_v3 hy_v4 hy_v4_flash smollm3 gpt-oss lfm2 lfm2moe lfm3 smallthinker seed_oss grovemoe apertus \
-minimax-m2 minimax-m3 cogvlm mistral3 mistral4 mistral-large4 mimo2 step35 maincoder kimi-linear kimi-k3 kimi-k31 mellum nanbeige inkling2 \
-inkling2_loop";
+const KINDS: &str = "llama llama4 deci falcon grok gpt2 gptj gptneox mpt baichuan starcoder refact bloom stablelm qwen qwen2 qwen2moe qwen2vl qwen3 aion flint \
+qwen3moe clover_moe qwen3next qwen3vl qwen3vlmoe qwen35 qwen35moe clef clef-omni clef2 qwen4exp phi2 phi3 phimoe plamo plamo2 plamo3 \
+codeshell orion internlm2 minicpm minicpm3 gemma gemma2 gemma3 gemma3n gemma4 starcoder2 mamba mamba2 maple jamba falcon-h1 xverse command-r \
+cohere2 cohere2moe dbrx olmo olmo2 olmoe muse-glimmer muse-spark openelm arctic deepseek deepseek2 deepseek32 deepseek4 deepseek41 xing4_0 \
+chatglm glm4 glm4moe glm-dsa bitnet jais jais2 nemotron nemotron_h nemotron_h_moe metis16 exaone exaone4 exaone-moe rwkv6 rwkv6qwen2 rwkv7 \
+arwkv7 granite granitemoe granitehybrid graniteswitch granite_swa chameleon plm bailingmoe bailingmoe2 bailingmoe3 dots1 dots3note arcee \
+afmoe minicpm5_moe laguna ernie4_5 ernie4_5-moe hunyuan-moe hunyuan-dense hunyuan_vl hy_v3 hy_v4 hy_v4_flash smollm3 gpt-oss lfm2 lfm2moe \
+lfm3 quark zaya1 smallthinker seed_oss grovemoe apertus minimax-01 limite minimax-m2 minimax-m3 cogvlm pangu-embedded mistral3 mistral4 \
+mistral-large4 nemochonk mimo2 step35 spark2_5 maincoder maion-coder kimi-linear kimi-k3 kimi-k31 raon1 glm5-next talkie mellum nanbeige \
+k2-horizon beam ergo bienenelfe1 kolibri1 ricursive inkling2 inkling2_loop domynedge";
 
 fn runs(kind: &str) -> bool { KINDS.split_whitespace().any(|k| k == kind) }
 
@@ -148,7 +149,7 @@ fn id_of(size: &Size) -> String { format!("hub-{}", size.files.first().map_or(""
 
 impl Book {
     fn gone(&self) -> bool { self.gone.load(Ordering::SeqCst) }
-    fn view(&self) -> HubView {
+    fn view(&'static self) -> HubView {
         HubView { repo: &self.kept.repo, name: &self.brain.title, quant: &self.kept.size.quant, license: &self.kept.license, tools: self.kept.tools, unguarded: self.kept.unguarded }
     }
 }
@@ -191,7 +192,7 @@ pub fn packs() -> Vec<&'static Pack> { books().into_iter().flat_map(|b| std::ite
 const ADULT: [&str; 6] = ["nsfw", "erotic", "erotica", "porn", "hentai", "smut"];
 const UNGUARDED: [&str; 9] = ["uncensored", "abliterated", "ablated", "heretic", "derestricted", "decensored", "unfiltered", "unrestricted", "jailbroken"];
 /// Kinds of page that are not for talking, also when their file could be loaded.
-const OTHER_WORK: [&str; 8] = ["embedding", "embeddings", "reranker", "rerank", "guard", "ocr", "tts", "lora"];
+const OTHER_WORK: [&str; 10] = ["embedding", "embeddings", "reranker", "rerank", "guard", "ocr", "tts", "lora", "diffusion", "testing"];
 
 /// One entry of a search, or None when she could not talk with it.
 fn hit(entry: &Value) -> Option<Hit> {
