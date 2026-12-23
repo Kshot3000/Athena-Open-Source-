@@ -3,7 +3,7 @@ import { OWNER, drawPeople, erasePerson, readPeople } from "./who.mjs";
 
 /** Menu buttons a child keeps. A new screen stays closed until it is added here. */
 export const CHILD_SCREENS = Object.freeze(["nav-studio", "nav-lessons", "nav-sky", "nav-molecules", "nav-music", "nav-graphs", "nav-chess", "nav-solar", "nav-physics", "nav-play", "nav-places", "nav-water", "nav-draw", "nav-lists",
-  "find-conversations", "new-chat", "nav-memory", "nav-reminders", "nav-access", "nav-language", "nav-profiles", "nav-voice", "nav-wake", "mic-motion", "drawer-motion", "drawer-sounds"]);
+  "find-conversations", "new-chat", "nav-memory", "nav-reminders", "nav-access", "nav-language", "nav-profiles", "nav-voice", "voice-pace", "nav-wake", "mic-motion", "drawer-motion", "drawer-sounds"]);
 /** Windows inside those screens that are not opened from the menu. */
 const CHILD_WINDOWS = Object.freeze(["mic-confirm", "about-dialog"]);
 export const CHILD_ANSWER = "I leave that to grown-ups. Shall we look at the stars, play chess or make a story instead?";
@@ -21,7 +21,7 @@ export function closeForChild(root, notify) {
 /** "Switch profile", "who is using you?", "add a profile for my daughter". Whole sentences only. */
 export function parseProfileRequest(content) {
   const text = String(content).trim().toLowerCase().replace(/[.!?]+$/, "").replace(/^(?:hey |ok(?:ay)? )?athena,? /, "").replace(/^(?:please |can you |could you |i want to )+/, "").replace(/ please$/, "");
-  return /^(?:switch|change|open|show|manage)(?: me)?(?: the| my)? (?:profiles?|users?)(?: page)?$|^(?:add|make|create|set up) (?:a|another|a new) (?:child(?:'s)? |kids?(?:'s?)? )?profile(?: for .{1,40})?$|^(?:turn|switch) on (?:the )?kids'? mode$|^\/profiles?$/.test(text);
+  return /^(?:switch|change|open|show|manage)(?: me)?(?: the| my)? (?:profiles?|users?)(?: page)?$|^(?:(?:add|make|create|set up|i need|i'd like|i want) )?(?:a|another|a new|new) (?:child(?:'s)? |kids?(?:'s?)? )?profile(?: for .{1,40})?$|^(?:turn|switch) on (?:the )?kids'? mode$|^\/profiles?$/.test(text);
 }
 
 export function createProfiles(root, host) {

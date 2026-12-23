@@ -1,0 +1,84 @@
+// SETTINGS-WORDS-1: her settings in plain words, and how fast she speaks.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { PACES, PACE_NAMES, answerSetting, nextPace, paceAt, parseSettingAsk } from "../ui/settings-asks.mjs";
+import { makeTranslator } from "../ui/language.mjs";
+import { parseAppRequest } from "../ui/app-asks.mjs";
+import { parsePrivacyRequest } from "../ui/privacy.mjs";
+import { parseProfileRequest } from "../ui/profiles-view.mjs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const MEANT = [
+  ["turn off the sounds", "sounds", false], ["no more beeps", "sounds", false], ["Turn the sounds back on, please", "sounds", true],
+  ["high contrast on", "contrast", true], ["turn off quick replies", "quick", false], ["quick replies on", "quick", true],
+  ["Athena, listen for your name", "wake", true], ["turn off hey athena", "wake", false], ["turn off all notifications", "notices", false],
+  ["read your answers out loud", "aloud", true], ["stop reading out loud", "aloud", false], ["don't read your answers aloud", "aloud", false], ["voice off", "aloud", false],
+  ["keep my chats", "keep", true], ["don't keep my chats", "keep", false],
+  ["think longer", "think", "high"], ["think harder before you answer", "think", "high"], ["stop thinking so long", "think", "low"], ["turn off thinking", "think", "off"], ["think normally", "think", "default"],
+  ["use less graphics", "graphics", "light"], ["turn graphics to ultra", "graphics", "ultra"], ["automatic graphics", "graphics", "auto"], ["why are you so slow?", "slow", ""], ["make the app run faster", "slow", ""],
+  ["talk slower", "pace", -1], ["can you speak a bit slower please", "pace", -1], ["you’re talking too fast", "pace", -1], ["speak faster", "pace", 1], ["speak at normal speed", "pace", 0],
+  ["can you talk louder", "volume", 1], ["you are too loud", "volume", -1], ["change your voice", "voice", ""], ["can you sound like a man", "voice", ""],
+  ["who made you", "who", ""], ["Hey Athena, who built you?", "who", ""], ["what model are you using", "brain", ""], ["are you ChatGPT?", "brain", "not"], ["what version are you", "version", ""],
+  ["switch to glimmer", "models", "big"], ["use the bigger model", "models", "big"], ["switch to the small brain", "models", "small"], ["rename this chat", "rename", ""],
+  ["change the language to Spanish", "language", "es"], ["change the language to Japanese", "language", ""], ["change the language", "language", ""],
+];
+test("a setting asked for in plain words is understood", () => {
+  for (const [text, set, to] of MEANT) { const { set: gotSet, to: gotTo } = parseSettingAsk(text) ?? {}; assert.deepEqual([gotSet, gotTo], [set, to], text); }
+});
+test("a sentence about something else goes on to her", () => {
+  for (const text of ["turn off the sound", "what does high contrast mean", "turn off the lights", "how do i change the language on my phone", "keep my plants alive", "read the news to me", "read this out loud", "say that again",
+    "what is the best graphics card", "think of a name for my dog", "think about it", "who made the mona lisa", "what model of car should i buy", "which version of windows do i have", "is my pc slow", "the internet is slow", "make dinner faster",
+    "speak spanish", "talk to me", "stop", "voice", "load the dishwasher", "use qwen to write a poem", "turn on subtitles on netflix", "are you a robot", "switch to german", "stop the music", "what is a language model", "rename this chat to Garden", ""]) assert.equal(parseSettingAsk(text), null, text);
+});
+test("the other settings it does not hold reach their own pages", () => {
+  assert.deepEqual(parsePrivacyRequest("stop using the internet"), { action: "offline" }); assert.equal(parsePrivacyRequest("stop using the internet explorer icon"), null);
+  assert.ok(parseProfileRequest("new profile for my daughter")); assert.ok(!parseProfileRequest("write a new profile for my dating app page and more"));
+  assert.deepEqual(parseAppRequest("search my chats for Lisbon"), { do: "chats", about: "Lisbon" });
+});
+test("her speed goes one step at a time and stops where words stay clear", () => {
+  assert.equal(PACES.length, PACE_NAMES.length); assert.equal(PACES[2], 1); assert.equal(PACE_NAMES[2], "Normal");
+  assert.deepEqual(nextPace(1, -1), { rate: PACES[1], end: false }); assert.deepEqual(nextPace(PACES[0], -1), { rate: PACES[0], end: true });
+  assert.deepEqual(nextPace(PACES.at(-1), 1), { rate: PACES.at(-1), end: true }); assert.deepEqual(nextPace(1.3, 0), { rate: 1, end: false });
+  // An older build could store any number.
+  assert.equal(paceAt(1), 2); assert.equal(paceAt(2), 4); assert.equal(paceAt(NaN), 2); assert.equal(paceAt(1.02), 2);
+  // Native code stops at the same place, so a changed page cannot ask for more.
+  const [, low, high] = /clamp\(([\d.]+), ([\d.]+)\)/.exec(/pub fn speed_for[^\n]*/.exec(read("../src-tauri/src/speech_out.rs"))[0]); assert.ok(PACES[0] >= low && PACES.at(-1) <= high);
+});
+
+function host(over = {}) {
+  const done = [], act = name => (...args) => { done.push([name, ...args]); return ""; };
+  return { done, child: false, childAnswer: "CHILD", access: act("access"), choose: act("choose"), graphics: () => "auto", voiceProblem: () => "", aloud: act("aloud"), pace: () => 1, setPace: act("setPace"), wake: async on => { done.push(["wake", on]); return ""; },
+    keepsChats: () => true, keepChats: act("keepChats"), showKeep: act("showKeep"), brain: () => ({ model: "Qwen3.5-4B", server: false }), updates: act("updates"), languages: act("languages"), languageName: code => ({ es: "Español" })[code] ?? "", useBrain: () => "Choose my brain here.", ...over };
+}
+test("she does what she says, and says when she could not", async () => {
+  let h = host(); assert.equal(await answerSetting({ set: "sounds", to: false }, h), "My sounds are off."); assert.deepEqual(h.done, [["choose", "sounds", false]]);
+  h = host({ choose: () => "No." }); assert.equal(await answerSetting({ set: "quick", to: true }, h), "No.");
+  h = host({ voiceProblem: () => "Not here." });
+  for (const ask of [{ set: "aloud", to: true }, { set: "pace", to: -1 }]) assert.equal(await answerSetting(ask, h), "Not here."); assert.deepEqual(h.done, []);
+  assert.match(await answerSetting({ set: "aloud", to: false }, h), /don't read/); assert.deepEqual(h.done, [["aloud", false]]);
+  h = host({ wake: async () => "No microphone." }); assert.equal(await answerSetting({ set: "wake", to: true }, h), "No microphone.");
+  h = host({ pace: () => PACES[0] }); assert.match(await answerSetting({ set: "pace", to: -1 }, h), /as slow as/);
+});
+test("she never erases kept chats on her own", async () => {
+  let h = host(); assert.match(await answerSetting({ set: "keep", to: false }, h), /also deletes the chats/); assert.deepEqual(h.done, [["showKeep"]]);
+  h = host({ keepsChats: () => false }); assert.match(await answerSetting({ set: "keep", to: false }, h), /go when Athena closes/); assert.deepEqual(h.done, []);
+});
+test("a child's profile keeps its own switches and leaves the rest to grown-ups", async () => {
+  const h = host({ child: true });
+  for (const [set, to] of [["models", "big"], ["keep", true], ["version", ""], ["think", "high"], ["notices", false]]) assert.equal(await answerSetting({ set, to }, h), "CHILD", set);
+  assert.deepEqual(h.done, []); assert.equal(await answerSetting({ set: "sounds", to: false }, h), "My sounds are off.");
+  assert.doesNotMatch(await answerSetting({ set: "brain", to: "" }, h), /Models/);
+});
+test("every answer is there in all her languages", async () => {
+  const asks = MEANT.map(([, set, to]) => ({ set, to })).filter(({ set }) => !["volume", "contrast"].includes(set)).concat({ set: "language", to: "", name: "japanese" }, { set: "models", to: "" });
+  const hosts = [host(), host({ keepsChats: () => false }), host({ pace: () => PACES[0] }), host({ pace: () => PACES.at(-1) }), host({ graphics: () => "light" }), host({ brain: () => ({ model: "", server: false }) }), host({ brain: () => ({ model: "My own", server: true }) })];
+  const says = new Set([...PACE_NAMES, "Speaking speed", "How fast she reads to you", "This is how fast I speak now.", "Voice is in Settings. Press it to switch it on or off.",
+    ...read("../ui/app.js").split("const settingsHost={")[1].split("\n};")[0].matchAll(/(?:return |[?:|])"([A-Z][^"]{12,})"/g)].map(each => typeof each === "string" ? each : each[1]));
+  for (const h of hosts) for (const ask of asks) says.add(await answerSetting(ask, h));
+  assert.ok(says.size > 45, `${says.size}`);
+  for (const code of ["es", "fr", "de", "it", "pt"]) {
+    const inTongue = makeTranslator((await import(`../ui/lang/${code}.mjs`)).default);
+    assert.deepEqual([...says].filter(text => { const got = inTongue(text); return got === null || /\b(?:the|my|this|your|you|is|are)\b/.test(got.replace(/[“„].*?[”“]/g, "").replace("call this chat", "")); }), [], code);
+  }
+});
