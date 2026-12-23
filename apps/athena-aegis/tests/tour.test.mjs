@@ -38,7 +38,7 @@ test("every stop shows something that is really in the app", () => {
 });
 
 test("she says all of it in every language of the menus", async () => {
-  const texts = [...STOPS.flatMap(stop => [stop.title, stop.text]), ...TOUR_ASKS, ...TOUR_ASKS_CHILD, "Show me around", "Not now", "End the tour", "Done"];
+  const texts = [...STOPS.flatMap(stop => [stop.title, stop.text, stop.phone ?? stop.text]), ...TOUR_ASKS, ...TOUR_ASKS_CHILD, "Show me around", "Not now", "End the tour", "Done"];
   for (const code of ["es", "fr", "de", "it", "pt"]) {
     const pack = (await import(`../ui/lang/${code}.mjs`)).default;
     assert.deepEqual(texts.filter(text => !pack[text]), [], code);
