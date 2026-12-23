@@ -28,7 +28,7 @@ test("stains by what they are, and only on cloth", () => {
   all([["how do i get red wine out of a white shirt", /^Blot it, don't rub[^]*cold water[^]*oxygen bleach[^]*dryer/], ["how do i get gum out of hair", /^Don't cut it[^]*peanut butter/], ["gum in my daughters hair help", /^Don't cut it/], ["blood stain on sheets", /^Cold water only/], ["grease stain on my shirt", /dish soap/],
     ["dog peed on the rug how do i get the smell out", /enzymes[^]*No ammonia/], ["i spilled red wine on the rug help", /Press a dry white cloth/], ["candle wax on the tablecloth how do i get it out", /paper towels[^]*warm iron/]]);
   assert.doesNotMatch(stainAnswer("spilled coffee on the carpet"), /dryer/);
-  none(["how do i get out of debt", "get milk from the store", "remove coffee from my shopping list", "i spilled my coffee today what a day", "my son threw up what do i do", "how do i get coffee stains out of mugs", "wood stain colors", "how do i take off my wedding ring"]);
+  none(["how do i get out of jury duty", "get milk from the store", "remove coffee from my shopping list", "i spilled my coffee today what a day", "my son threw up what do i do", "how do i get coffee stains out of mugs", "wood stain colors", "how do i take off my wedding ring"]);
   assert.equal(stainAnswer("how do i get wine out of the bottle without a corkscrew"), null); assert.match(quick("how do i get wine out of the bottle without a corkscrew"), /Push it in/);
   assert.doesNotMatch(parseQuickRequest("blood in my urine what do i do", now).answer, /stain|wash|bleach/i);
 });
