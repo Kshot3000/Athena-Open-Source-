@@ -12,3 +12,5 @@ apps/athena-aegis/ui/vendor/** -text linguist-vendored
 apps/athena-aegis/tests/everyday/requests.txt text eol=lf merge=union
 # Every thread adds new texts at the end of these five: both sides stay.
 apps/athena-aegis/ui/lang/*.mjs merge=union
+# Test rows are added by several people at once: keep both sides.
+docs/PC_TEST.md merge=union

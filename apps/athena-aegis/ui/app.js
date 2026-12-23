@@ -149,6 +149,7 @@ import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, sign, waysFor } from "./answer-keep.mjs";
+import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
@@ -1300,6 +1301,8 @@ function regenerate(thread){
   void sendMessage({restoreOnFailure:removed,keepDraft});
 }
 const modelLoading=()=>state.model.state==="starting"||state.startingModel;
+// WAKE-SELF-1: her own brain can be woken from here. A server the owner runs cannot.
+const canWake=()=>nativeAvailable()&&state.model.runtime_source!=="local_server";
 // A queued Ask belongs to one exact draft in one conversation. Inputs,
 // shortcuts and tool insertions can all change the composer during load.
 function queuedDraftMatches(){
@@ -1479,7 +1482,7 @@ function renderComposer(){
   // queue, and an edit always reaches submitPrompt, which explains a
   // refusal instead of leaving a silently dead button.
   const draft=asTyped(el.prompt.value.trim());
-  const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
+  const canAsk=state.editing||state.model.state==="ready"||modelLoading()||canWake()||
     (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
       (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
@@ -4227,11 +4230,24 @@ async function refreshStatus(force=false){
   try{state.model=await getQwenStatus();state.lastStatusAt=Date.now();}
   catch(error){state.model={...state.model,state:"error",description:String(error)};}
   finally{
-    state.loading=false;renderStatus();renderModels();prepareModel();
+    state.loading=false;if(!wakeAgain())renderStatus();renderModels();prepareModel();
     clearTimeout(state.poll);
     state.poll=setTimeout(()=>void refreshStatus(),state.model.state==="starting"?STARTING_POLL_MS:IDLE_POLL_MS);
     flushPendingSend();
   }
+}
+// WAKE-SELF-1: her brain stopped by itself. She wakes it again, and the
+// question that lost its answer goes out once more if it still stands there.
+const selfWake=createSelfWake();
+let lostTurn=null;
+function wakeAgain(){
+  const lost=lostTurn;if(!state.busy)lostTurn=null;
+  if(state.busy||state.startingModel||!nativeAvailable()||!selfWake.may(state.model))return false;
+  const again=!!lost&&lost.thread===current()&&lost.draft===el.prompt.value&&!state.editing&&!state.pendingSend;
+  if(again){state.pendingSend={thread:lost.thread,draft:lost.draft};state.turnError="";}
+  info(wakeWords(state.model,again));
+  void startModel().then(()=>{if(!again&&state.model.state==="ready")infoBriefly("She is awake again.");});
+  return true;
 }
 async function startModel(){
   if(state.model.state==="ready"||state.model.state==="starting"||state.loading||state.startingModel)return;
@@ -4536,6 +4552,12 @@ async function sendMessage(options={}){
       return;
     }
     if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){void firstRun.open();return;}
+    // Asked while she sleeps: she wakes up for it.
+    if(canWake()&&!Object.keys(options).length){
+      state.pendingSend={thread:current(),draft};void startModel();renderComposer();
+      info("She is waking up. Your message goes out as soon as she is awake.");
+      return;
+    }
     info("Load her brain first, under Models in Settings. She never uses the cloud instead.");return;
   }
   const t=current();if(!t)return;
@@ -4778,6 +4800,8 @@ async function sendMessage(options={}){
       el.prompt.value=t.draft;
     }else if(!(state.agentCancelled&&state.pendingSend))giveBack(t,options.shown??draft);
     const message=String(error);
+    // Asked again by itself only when nothing was done for it yet.
+    if(!Object.keys(options).some(key=>key!=="keepDraft")&&!state.agentCancelled&&!state.progress?.steps?.length&&brainGone(message))lostTurn={thread:t,draft};
     // Aegis delivers his own verdict, in his own cast voice, when
     // the user has voice on. The words stay laconic by design.
     if(message.includes("Aegis blocked this message")||/^(?:Error: )?Aegis (?:withheld|refused)/.test(message)){

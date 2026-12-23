@@ -168,10 +168,14 @@ async function run(label, options) {
   await part("asks").waitFor();
   await fits();
   await shot("done");
-  // Her brain stops: the window says so and wakes her, instead of waiting for ever.
-  await page.evaluate(() => { rig.model = "error"; rig.why = "Athena's brain stopped by itself. Start it again."; });
+  // Her brain ends by itself: she is started again without being asked (WAKE-SELF-1).
+  const starts = await page.evaluate(() => { rig.model = "error"; rig.why = "Athena's brain stopped by itself. Start it again."; return rig.calls.filter(c => c === "start_qwen").length; });
+  await page.waitForFunction(starts => rig.calls.filter(c => c === "start_qwen").length === starts + 1, starts, { timeout: 20000 });
+  await page.waitForFunction(() => /is awake/.test(document.querySelector('[data-first="title"]').textContent));
+  // It cannot run at all: the window says why and offers to try, instead of waiting for ever.
+  await page.evaluate(() => { rig.model = "error"; rig.why = "Her model file could not be read."; });
   await page.waitForFunction(() => /did not wake up/.test(document.querySelector('[data-first="title"]').textContent), null, { timeout: 20000 });
-  assert.match(await part("intro").textContent(), /stopped by itself/);
+  assert.match(await part("intro").textContent(), /could not be read/);
   await fits();
   await shot("stopped");
   await part("go").click();

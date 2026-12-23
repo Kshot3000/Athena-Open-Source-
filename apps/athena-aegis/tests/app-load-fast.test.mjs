@@ -18,12 +18,14 @@ test("readiness is checked often while loading and rarely when idle", () => {
 test("Ask stays usable while she loads, and the message waits instead of being refused", () => {
   // Ready, loading (the message queues), an edit (submitPrompt explains
   // a refusal), or a local memory/routine/reminder command, which needs no model.
-  assert.match(app, /const canAsk=state\.editing\|\|state\.model\.state==="ready"\|\|modelLoading\(\)\|\|\s*\(draft && \(parseRoutineCommand\(draft\)\|\|listOrMove\(draft\)\|\|parseReminderCommand\(draft,new Date\(\)\)\|\|parseMemoryCommand\(draft\)\|\|\s*\(parseTaskCommand\(draft,state\.tasks\)\?\.action\?\?"run"\)!=="run"\|\|\s*\(!state\.editing&&\(matchOwnerTool\(draft\)\|\|parseAppRequest\(draft\)\|\|parsePageRequest\(draft\)\|\|parseQuickRequest\(draft\)\|\|parseWorldRequest\(plainView\(draft\)\)\|\|parseNowRequest\(plainView\(draft\)\)\)\)\)\);/);
+  assert.match(app, /const canAsk=state\.editing\|\|state\.model\.state==="ready"\|\|modelLoading\(\)\|\|canWake\(\)\|\|\s*\(draft && \(parseRoutineCommand\(draft\)\|\|listOrMove\(draft\)\|\|parseReminderCommand\(draft,new Date\(\)\)\|\|parseMemoryCommand\(draft\)\|\|\s*\(parseTaskCommand\(draft,state\.tasks\)\?\.action\?\?"run"\)!=="run"\|\|\s*\(!state\.editing&&\(matchOwnerTool\(draft\)\|\|parseAppRequest\(draft\)\|\|parsePageRequest\(draft\)\|\|parseQuickRequest\(draft\)\|\|parseWorldRequest\(plainView\(draft\)\)\|\|parseNowRequest\(plainView\(draft\)\)\)\)\)\);/);
   assert.match(app, /el\.send\.disabled=state\.busy\|\|!draft\|\|!canAsk;/);
   const send = app.slice(app.indexOf("async function sendMessage("));
   const gate = send.slice(0, send.indexOf("const t=current();if(!t)return;"));
   assert.match(gate, /if\(modelLoading\(\)&&!Object\.keys\(options\)\.length\)\{\s*state\.pendingSend=\{thread:current\(\),draft\};/,
     "a plain send while loading is not queued");
+  // WAKE-SELF-1: asked while she sleeps, she wakes up for it.
+  assert.match(gate, /if\(canWake\(\)&&!Object\.keys\(options\)\.length\)\{\s*state\.pendingSend=\{thread:current\(\),draft\};void startModel\(\);/, "a question does not wake her");
   assert.match(gate, /Load her brain first/, "a stopped model no longer explains itself");
   // Regenerate and edit carry options and must not be queued.
   assert.match(gate, /!Object\.keys\(options\)\.length/);
