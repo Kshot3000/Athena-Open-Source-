@@ -254,3 +254,29 @@ Windows, so a first-compile MSVC CRT clash is possible. That exact
 gate, with fix-forward options and observed-numbers reporting, is
 `council/handoffs/kokoro_windows_gate_2026-12-12.md`. Until it runs,
 the PC path is fail-closed and wired, not proven.
+
+## Names and new words (NAMES-1, 2026-12-22)
+
+Kyle, listening on his PC: "She doesnt try to pronounce names and certain
+words she just spells them out." The voice's two dictionaries lack many
+names (Olivia, Gaza, Huawei), and every missing word was read letter by
+letter. Now a word is looked up, in this order:
+
+1. `src-tauri/voice/athena-lexicon.txt`, Athena's own list, for names whose
+   spelling misleads (Nguyen, Siobhan). Add a line here to correct one.
+2. The voice's British, then American dictionary.
+3. `src-tauri/voice/names.txt.gz`: 60,823 words, mostly names, from the CMU
+   Pronouncing Dictionary, turned into the voice's signs with British sounds.
+   A word in small letters is first tried as a form of a known one ("verified").
+4. Its letters (`src/speech_letters.rs`): a small model learned from the
+   dictionaries above reads the whole word.
+
+Letter by letter remains for abbreviations (FBI, AI, HTML) and for words
+without a vowel. Also said as words now: 1st, 5 km, 20°C, the 1990s, "Dr."
+and "St.", names with accents, and the dot in a web address.
+
+Measured on words held back from learning: 414 of 800 names and 266 of 400
+ordinary words came out exactly as a dictionary has them; 482 and 296 when
+stress and vowel length are not counted. So an unusual name can still be said
+wrongly, but it is said as a word. Both files are made by
+`scripts/build-pronunciation.py`.

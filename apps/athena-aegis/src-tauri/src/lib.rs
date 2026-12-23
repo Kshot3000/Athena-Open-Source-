@@ -64,6 +64,7 @@ mod pc_open;
 mod packs;
 mod went_online;
 mod speech_lexicon;
+mod speech_letters;
 mod meaning;
 mod vision;
 mod workshop;

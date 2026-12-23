@@ -5,18 +5,51 @@
 //! 2026-12-08: "carries", "logged", "passes" vanished from the British
 //! lexicon). Arbitrary answers are full of such words, so Athena
 //! phonemizes herself: lexicon lookup, then inflection rules from the
-//! base word, then numbers and acronyms spelled out, then letter by
-//! letter as the last resort. The result is fed to the engine as
-//! phoneme codepoints, so what is spoken is exactly what was shown.
+//! base word, then the word sounded out from its letters
+//! (speech_letters.rs, NAMES-1). Only abbreviations such as FBI, and
+//! things nobody could say, such as "zxqv", are spelled out. The result
+//! is fed to the engine as phoneme codepoints, so what is spoken is
+//! exactly what was shown.
+use crate::speech_letters::Letters;
 use std::collections::HashMap;
+use unicode_normalization::{char::is_combining_mark, UnicodeNormalization};
 
 pub struct Lexicon {
     words: HashMap<String, String>,
+    /// Names and rarer words. Kept apart: in capitals they decide nothing.
+    names: HashMap<String, String>,
+    letters: Option<Letters>,
 }
+
+/// Capitals that are said letter by letter although they also make a word.
+const SPELLED: &[&str] = &["AARP", "ALS", "COO", "EMF", "EMS", "EST", "ETA", "LAX", "LED", "NAACP", "SEC", "WHO"];
+/// Two capitals are an abbreviation (AI, US, IT, TV), but not these.
+const SHORT_WORDS: &[&str] = &["AN", "AS", "AT", "BE", "BY", "DO", "GO", "HE", "IF", "IN", "IS", "ME", "MY", "NO", "OF", "OH", "OK", "ON", "OR", "SO", "TO", "UP", "WE"];
+/// Short forms whose full stop does not end anything.
+const TITLES: &[&str] = &["mr", "mrs", "ms", "dr", "prof", "sr", "jr", "st", "vs"];
+/// What stands right after a number, as in "5 km" and "20mph".
+const MEASURES: &[(&str, &str)] = &[("km", "kilometres"), ("m", "metres"), ("cm", "centimetres"), ("mm", "millimetres"), ("kg", "kilograms"),
+    ("g", "grams"), ("mg", "milligrams"), ("lb", "pounds"), ("lbs", "pounds"), ("oz", "ounces"), ("ft", "feet"), ("mi", "miles"),
+    ("mph", "miles per hour"), ("kph", "kilometres per hour"), ("ml", "millilitres"), ("hr", "hours"), ("hrs", "hours"), ("min", "minutes"),
+    ("mins", "minutes"), ("sec", "seconds"), ("secs", "seconds"), ("ms", "milliseconds"), ("kb", "kilobytes"), ("mb", "megabytes"),
+    ("gb", "gigabytes"), ("tb", "terabytes"), ("hz", "hertz"), ("khz", "kilohertz"), ("mhz", "megahertz"), ("ghz", "gigahertz"),
+    ("mbps", "megabits per second"), ("gbps", "gigabits per second"), ("kw", "kilowatts"), ("kwh", "kilowatt hours")];
 
 const ONES: [&str; 20] = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
     "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS: [&str; 10] = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+
+/// "one" to "first", "twenty two" to "twenty second".
+fn ordinal(spoken: &str) -> String {
+    let (head, last) = spoken.rsplit_once(' ').map_or(("", spoken), |(head, last)| (head, last));
+    let last = match last {
+        "one" => "first".into(), "two" => "second".into(), "three" => "third".into(), "five" => "fifth".into(),
+        "eight" => "eighth".into(), "nine" => "ninth".into(), "twelve" => "twelfth".into(),
+        ty if ty.ends_with('y') => format!("{}ieth", &ty[..ty.len() - 1]),
+        other => format!("{other}th"),
+    };
+    format!("{head} {last}").trim().to_string()
+}
 
 fn number_words(n: u64) -> String {
     match n {
@@ -61,10 +94,17 @@ impl Lexicon {
                 words.entry(word.to_lowercase()).or_insert(phones);
             }
         }
-        Self { words }
+        Self { words, names: HashMap::new(), letters: None }
     }
 
-    fn get(&self, w: &str) -> Option<String> { self.words.get(w).cloned() }
+    /// What to fall back on when no source has the word.
+    pub fn with_names(mut self, names: &str, letters: Option<Letters>) -> Self {
+        self.names = Self::from_sources(&[names]).words;
+        self.letters = letters;
+        self
+    }
+
+    fn get(&self, w: &str) -> Option<String> { self.words.get(w).or_else(|| self.names.get(w)).cloned() }
 
     fn spell(&self, w: &str) -> String {
         w.chars().filter(|c| c.is_ascii_alphabetic())
@@ -72,45 +112,57 @@ impl Lexicon {
             .collect::<Vec<_>>().join(" ")
     }
 
-    /// One word (letters/apostrophes only) to phonemes; never empty.
+    /// One word (letters/apostrophes only) to phonemes; never empty for
+    /// Latin letters.
     pub fn word(&self, raw: &str) -> String {
+        let raw = &plain_letters(raw);
+        // GPU, VRAM, AI: capitals first, because "ai" and "us" are words too.
+        if self.is_abbreviation(raw) { return self.spell(raw); }
+        if let Some(base) = raw.strip_suffix('s') {
+            if base.len() > 1 && is_capitals(base) { return format!("{}z", self.spell(base)); }
+        }
         let w = raw.to_lowercase();
-        if let Some(p) = self.get(&w) { return p; }
-        // Short all-caps tokens are acronyms: GPU, VRAM, PR.
-        if is_acronym(raw) { return self.spell(raw); }
-        if let Some(base) = raw.strip_suffix("'s") {
-            if is_acronym(base) { return format!("{}z", self.spell(base)); }
-            if let Some(p) = self.get(&base.to_lowercase()) { return format!("{p}z"); }
+        if let Some(p) = self.words.get(&w) { return p.clone(); }
+        if raw == "Ms" { return "mˈɪz".into(); }
+        if let Some((base, end)) = raw.rsplit_once('\'') {
+            let said = self.word(base);
+            let tail = match end.to_lowercase().as_str() {
+                "s" => plural(&said),
+                "d" => if said.ends_with(['t', 'd']) { "ɪd" } else { "d" },
+                "ll" => "əl", "re" => "ə", "ve" => "əv", "m" => "m",
+                // O'Brien, D'Angelo, rock'n'roll
+                _ => return format!("{said}{}", self.word(end)),
+            };
+            return format!("{said}{tail}");
         }
-        if let Some(base) = w.strip_suffix("ies") { if let Some(p) = self.get(&format!("{base}y")) { return format!("{p}z"); } }
-        if let Some(base) = w.strip_suffix("es") {
-            if let Some(p) = self.get(base) { if base.ends_with(['s', 'x', 'z']) || base.ends_with("ch") || base.ends_with("sh") { return format!("{p}ᵻz"); } }
+        // iPhone, OpenAI, ChatGPT, McGonagall: a capital inside starts a new part.
+        if let Some(cut) = inner_capital(raw) {
+            let (first, rest) = raw.split_at(cut);
+            return format!("{}{}{}", self.word(first), if matches!(first, "Mc" | "Mac") { "" } else { " " }, self.word(rest));
         }
-        if let Some(base) = w.strip_suffix('s') {
-            if let Some(p) = self.get(base) {
-                let voiceless = p.ends_with(['p', 't', 'k', 'f', 'θ']);
-                return format!("{p}{}", if voiceless { "s" } else { "z" });
-            }
-        }
-        if let Some(base) = w.strip_suffix("ied") { if let Some(p) = self.get(&format!("{base}y")) { return format!("{p}d"); } }
-        for (suffix, add_e) in [("ed", false), ("d", true)] {
-            if let Some(base) = w.strip_suffix(suffix) {
-                let cands = if add_e { vec![format!("{base}")] } else { vec![base.to_string(), dedouble(base)] };
-                for b in cands {
-                    if let Some(p) = self.get(&b) {
-                        let tail = if p.ends_with(['t', 'd']) { "ᵻd" } else if p.ends_with(['p', 'k', 'f', 's', 'ʃ', 'ʧ', 'θ']) { "t" } else { "d" };
-                        return format!("{p}{tail}");
-                    }
-                }
-            }
-        }
-        if let Some(base) = w.strip_suffix("ing") {
-            for b in [base.to_string(), format!("{base}e"), dedouble(base)] {
-                if let Some(p) = self.get(&b) { return format!("{p}ɪŋ"); }
-            }
-        }
-        if let Some(base) = w.strip_suffix("ly") { if let Some(p) = self.get(base) { return format!("{p}li"); } }
-        self.spell(raw)
+        // "Hastings" is a name first; "verified" is a form of "verify" first.
+        let named = || self.names.get(&w).cloned();
+        let formed = || from_ending(&w, |base| self.words.get(base).cloned());
+        let said = if raw.starts_with(|c: char| c.is_uppercase()) { named().or_else(formed) } else { formed().or_else(named) };
+        said.or_else(|| from_ending(&w, |base| self.get(base)))
+            .or_else(|| self.sound_out(raw))
+            .unwrap_or_else(|| self.spell(raw))
+    }
+
+    /// Letters with no vowel among them are not a word anyone can say, and two
+    /// small letters ("qa") are an abbreviation.
+    fn sound_out(&self, raw: &str) -> Option<String> {
+        let w = &raw.to_lowercase();
+        if w.len() < 2 || *w == raw && w.len() == 2 || !w.contains(['a', 'e', 'i', 'o', 'u', 'y']) { return None; }
+        self.letters.as_ref()?.read(w)
+    }
+
+    /// Said letter by letter: FBI and AI, but not NASA, FIFA or a loud "NOT".
+    fn is_abbreviation(&self, raw: &str) -> bool {
+        if !is_capitals(raw) { return false; }
+        if SPELLED.contains(&raw) { return true; }
+        if raw.len() == 2 { return !SHORT_WORDS.contains(&raw); }
+        !self.words.contains_key(&raw.to_lowercase()) && (raw.len() == 3 || !looks_sayable(raw))
     }
 
     /// A whole sentence to a phoneme string with Kokoro punctuation.
@@ -120,8 +172,13 @@ impl Lexicon {
             if !out.is_empty() && !out.ends_with(' ') { out.push(' '); }
             out.push_str(p);
         };
-        let chars: Vec<char> = text.chars().collect();
+        let chars: Vec<char> = text.nfc().map(|c| if matches!(c, '’' | 'ʼ' | '‘') { '\'' } else { c }).collect();
+        let at = |i: usize| chars.get(i).copied().unwrap_or(' ');
+        // "WE MADE IT": with every word in capitals, capitals mean nothing.
+        let loud = !text.chars().any(char::is_lowercase) && text.split_whitespace().filter(|w| w.chars().any(char::is_alphabetic)).count() > 2;
         let mut i = 0;
+        // The end of the last number, for "5 km" and "3rd".
+        let mut number_end = None;
         while i < chars.len() {
             let c = chars[i];
             if c.is_ascii_digit() {
@@ -136,14 +193,64 @@ impl Lexicon {
                     let frac: Vec<String> = chars[s..i].iter().map(|c| ONES[c.to_digit(10).unwrap() as usize].to_string()).collect();
                     spoken = format!("{spoken} point {}", frac.join(" "));
                 }
+                let tail: String = chars[i..].iter().take_while(|c| c.is_alphabetic()).collect::<String>().to_lowercase();
+                if matches!(tail.as_str(), "st" | "nd" | "rd" | "th") { spoken = ordinal(&spoken); i += 2; }
+                // the 1990s, in her 20s
+                else if tail == "s" {
+                    // "in the 90s" and "under-18s", but "took 15s".
+                    let before: String = chars[..start].iter().rev().skip_while(|c| !c.is_alphanumeric()).take_while(|c| c.is_alphabetic()).collect::<Vec<_>>().into_iter().rev().collect();
+                    let years = !spoken.contains(" point ") && (digits.len() == 4 || start > 0 && chars[start - 1] == '\''
+                        || ["the", "her", "his", "their", "my", "your", "early", "mid", "late", "under", "over"].contains(&before.to_lowercase().as_str()));
+                    if years && digits.len() == 4 && !digits.starts_with("200") {
+                        let (century, rest) = (&digits[..2], &digits[2..]);
+                        spoken = format!("{} {}", number_words(century.parse().unwrap_or(0)), if rest == "00" { "hundred".into() } else { number_words(rest.parse().unwrap_or(0)) });
+                    }
+                    spoken = if !years { format!("{spoken} seconds") } else { match spoken.strip_suffix('y') { Some(ten) => format!("{ten}ies"), None => format!("{spoken}s") } };
+                    i += 1;
+                }
                 for w in spoken.split(' ') { push_word(&mut out, &self.word(w)); }
+                number_end = Some(i);
             } else if c.is_alphabetic() {
                 let start = i;
                 while i < chars.len() && (chars[i].is_alphabetic() || (chars[i] == '\'' && i + 1 < chars.len() && chars[i + 1].is_alphabetic())) { i += 1; }
-                let w: String = chars[start..i].iter().collect();
-                push_word(&mut out, &self.word(&w));
+                let mut w: String = chars[start..i].iter().collect();
+                // U.S., e.g., a.m.: letters, without a pause at each full stop.
+                if w.chars().count() == 1 && at(i) == '.' && at(i + 1).is_alphabetic() && !at(i + 2).is_alphabetic() {
+                    while at(i) == '.' && at(i + 1).is_alphabetic() && !at(i + 2).is_alphabetic() { w.push(at(i + 1)); i += 2; }
+                    push_word(&mut out, &self.spell(&w));
+                    if at(i) == '.' && chars[i + 1..].iter().any(|c| c.is_alphanumeric()) { i += 1; }
+                    continue;
+                }
+                let small = w.to_lowercase();
+                let after_number = number_end.is_some_and(|end| end == start || end + 1 == start && matches!(chars[end], ' ' | '\u{a0}' | '\u{202f}'));
+                let measure = MEASURES.iter().find(|(short, _)| after_number && *short == small && (w.chars().any(char::is_lowercase) || small.ends_with('b') || small.ends_with("hz")));
+                if let Some((_, full)) = measure {
+                    let one = out.ends_with(&self.word("one"));
+                    for part in full.split(' ') {
+                        let part = match part { "feet" if one => "foot", "hertz" => part, _ if one => part.strip_suffix('s').unwrap_or(part), _ => part };
+                        push_word(&mut out, &self.word(part));
+                    }
+                } else if TITLES.contains(&small.as_str()) && at(i) == '.' {
+                    let name_next = at(i + 1) == ' ' && at(i + 2).is_uppercase();
+                    let street = small == "st" && !name_next;
+                    push_word(&mut out, &self.word(if street { "street" } else if small == "st" { "saint" } else if small == "ms" { "Ms" } else { &small }));
+                    if at(i + 1) == ' ' && (name_next || at(i + 2).is_alphanumeric()) { i += 1; }
+                } else if small == "a" && at(i) == ' ' && at(i + 1).is_alphanumeric() && (w == "a" || out.is_empty() || out.ends_with(['.', '?', ' '])) {
+                    // "a dog", not "ay dog"; the letter in "vitamin A" stays.
+                    push_word(&mut out, "ɐ");
+                } else {
+                    push_word(&mut out, &self.word(if loud { &small } else { &w }));
+                }
             } else {
+                let inside = i > 0 && chars[i - 1].is_alphanumeric();
                 match c {
+                    // example.com, report.pdf
+                    '.' if inside && (at(i + 1).is_lowercase() || at(i + 1).is_ascii_digit()) => push_word(&mut out, &self.word("dot")),
+                    '°' => {
+                        push_word(&mut out, &self.word("degrees"));
+                        let scale = match at(i + 1) { 'C' => "celsius", 'F' => "fahrenheit", _ => "" };
+                        if !scale.is_empty() && !at(i + 2).is_alphanumeric() { push_word(&mut out, &self.word(scale)); i += 1; }
+                    }
                     '.' | '!' | '?' | ',' | ';' | ':' => { while out.ends_with(' ') { out.pop(); } out.push(if c == '!' { '.' } else { c }); out.push(' '); }
                     '—' | '–' => { while out.ends_with(' ') { out.pop(); } out.push_str(", "); }
                     '-' | '/' | '_' => out.push(' '),
@@ -158,8 +265,82 @@ impl Lexicon {
     }
 }
 
-fn is_acronym(raw: &str) -> bool {
+/// "carries", "logged", "walking": the word an ending was added to, when
+/// `known` has it, and the sound of the ending.
+fn from_ending(w: &str, known: impl Fn(&str) -> Option<String>) -> Option<String> {
+    if let Some(base) = w.strip_suffix("ies") { if let Some(p) = known(&format!("{base}y")) { return Some(format!("{p}z")); } }
+    if let Some(base) = w.strip_suffix("es") {
+        if let Some(p) = known(base) { if base.ends_with(['s', 'x', 'z']) || base.ends_with("ch") || base.ends_with("sh") { return Some(format!("{p}ᵻz")); } }
+    }
+    if let Some(base) = w.strip_suffix('s') {
+        if let Some(p) = known(base) {
+            return Some(format!("{p}{}", plural(&p)));
+        }
+    }
+    if let Some(base) = w.strip_suffix("ied") { if let Some(p) = known(&format!("{base}y")) { return Some(format!("{p}d")); } }
+    for (suffix, add_e) in [("ed", false), ("d", true)] {
+        if let Some(base) = w.strip_suffix(suffix) {
+            let cands = if add_e { vec![format!("{base}")] } else { vec![base.to_string(), dedouble(base)] };
+            for b in cands {
+                if let Some(p) = known(&b) {
+                    let tail = if p.ends_with(['t', 'd']) { "ᵻd" } else if p.ends_with(['p', 'k', 'f', 's', 'ʃ', 'ʧ', 'θ']) { "t" } else { "d" };
+                    return Some(format!("{p}{tail}"));
+                }
+            }
+        }
+    }
+    if let Some(base) = w.strip_suffix("ing") {
+        for b in [base.to_string(), format!("{base}e"), dedouble(base)] {
+            if let Some(p) = known(&b) { return Some(format!("{p}ɪŋ")); }
+        }
+    }
+    if let Some(base) = w.strip_suffix("ly") { if let Some(p) = known(base) { return Some(format!("{p}li")); } }
+    None
+}
+
+fn is_capitals(raw: &str) -> bool {
     (2..=5).contains(&raw.len()) && raw.chars().all(|c| c.is_ascii_uppercase())
+}
+
+/// EONET can be said as a word; HTML, USGS and NCAA cannot.
+fn looks_sayable(raw: &str) -> bool {
+    let is_vowel = |c: char| "AEIOU".contains(c);
+    let runs: Vec<String> = raw.chars().fold(Vec::<String>::new(), |mut runs, c| {
+        match runs.last_mut() {
+            Some(run) if run.chars().all(is_vowel) == is_vowel(c) => run.push(c),
+            _ => runs.push(c.to_string()),
+        }
+        runs
+    });
+    let edge = |run: &String, known: &[&str]| run.len() == 1 || is_vowel(run.chars().next().unwrap_or(' ')) || known.contains(&run.as_str());
+    runs.len() > 2 && runs.iter().all(|run| run.len() < 3)
+        && edge(&runs[0], &["BL", "BR", "CH", "CL", "CR", "DR", "FL", "FR", "GL", "GR", "PL", "PR", "SC", "SH", "SK", "SL", "SM", "SN", "SP", "ST", "SW", "TH", "TR", "TW", "WH"])
+        && edge(&runs[runs.len() - 1], &["CH", "CK", "CT", "FT", "LD", "LL", "LT", "MP", "ND", "NG", "NK", "NT", "PS", "PT", "RD", "RK", "RM", "RN", "RT", "SH", "SK", "SS", "ST", "TH", "TS"])
+}
+
+/// Where a second part begins: after a small letter (iPhone), or at the last
+/// of several capitals (GPTBot).
+fn inner_capital(raw: &str) -> Option<usize> {
+    let c: Vec<char> = raw.chars().collect();
+    if !raw.is_ascii() || !c.iter().any(|c| c.is_ascii_lowercase()) { return None; }
+    (1..c.len()).find(|&i| c[i].is_ascii_uppercase() && (c[i - 1].is_ascii_lowercase() || c.get(i + 1).is_some_and(|n| n.is_ascii_lowercase())))
+}
+
+/// Beyoncé, Łódź and Ōarai in the 26 letters the dictionaries use.
+fn plain_letters(raw: &str) -> String {
+    if raw.is_ascii() { return raw.to_string(); }
+    raw.nfkd().filter(|c| !is_combining_mark(*c)).flat_map(|c| {
+        let plain = match c {
+            'ø' => "o", 'Ø' => "O", 'ł' => "l", 'Ł' => "L", 'đ' | 'ð' => "d", 'Đ' | 'Ð' => "D", 'ß' => "ss", 'æ' => "ae", 'Æ' => "Ae",
+            'œ' => "oe", 'Œ' => "Oe", 'þ' => "th", 'Þ' => "Th", 'ı' => "i", 'ħ' => "h", 'Ħ' => "H", _ => return vec![c],
+        };
+        plain.chars().collect()
+    }).collect()
+}
+
+/// The s of "cats", "dogs" and "buses".
+fn plural(said: &str) -> &'static str {
+    if said.ends_with(['s', 'z', 'ʃ', 'ʒ', 'ʧ', 'ʤ']) { "ɪz" } else if said.ends_with(['p', 't', 'k', 'f', 'θ']) { "s" } else { "z" }
 }
 
 fn dedouble(base: &str) -> String {
@@ -197,7 +378,8 @@ mod tests {
         let l = lex();
         assert_eq!(l.word("GPU"), "ʤˈi pˈi jˈu");
         assert_eq!(l.word("GPU's"), "ʤˈi pˈi jˈuz");
-        assert!(!l.word("zxqv").is_empty());
+        assert_eq!(l.word("GPUs"), l.word("GPU's"));
+        assert_eq!(l.word("zxqv"), "zˈɛd ˈɛks kjˈu vˈi", "nobody can say this");
     }
     #[test]
     fn numbers_and_punctuation_are_spoken() {
@@ -212,5 +394,82 @@ mod tests {
         let l = lex();
         let text = "The file logged two seconds";
         assert_eq!(l.phonemize(text).split(' ').count(), text.split(' ').count());
+    }
+
+    // ── NAMES-1, with the files the app ships ────────────────────
+    fn shipped() -> Lexicon {
+        use crate::speech_letters::{unpack, Letters};
+        let names = String::from_utf8(unpack(include_bytes!("../voice/names.txt.gz"))).unwrap();
+        Lexicon::from_sources(&[include_str!("../voice/athena-lexicon.txt"),
+            "ai ˈɑːi\nus ˌʌs\nit ɪt\nthe ðə\nnot nˈɒt\nwho hˌuː\nnasa nˈasə\nopen ˈQpᵊn\nchat ʧˈat\none wˈʌn\ntwo tˈuː\nthree θɹˈiː\nfive fˈIv\ntwenty twˈɛnti\nthird θˈɜːd\nfirst fˈɜːst\nkilometres kˈɪləmˌiːtəz\ndot dˈɒt\ndoctor dˈɒktə\ndr dˈɒktə\nstreet stɹˈiːt\nmain mˈAn\nwe wiː\nmade mˈAd\nplan plˈan\na A\ndog dˈɒɡ\nvitamin vˈɪtəmɪn\ndegrees dɪɡɹˈiːz\ncelsius sˈɛlsɪəs\ncom kˈɒm\nkilometre kˈɪləmˌiːtə\nthe ðə\nnineteen nˌIntˈiːn\nnineties nˈIntiz\ntwenties twˈɛntiz\npoint pˈYnt\nseconds sˈɛkᵊndz\nverify vˈɛɹɪfI"])
+            .with_names(&names, Letters::load(&unpack(include_bytes!("../voice/letters.bin.gz"))))
+    }
+    fn is_spelled(l: &Lexicon, word: &str) -> bool { l.word(word) == l.spell(word) }
+
+    #[test]
+    fn names_and_new_words_are_said_not_spelled() {
+        let l = shipped();
+        // Known names, then words no dictionary here has ever seen.
+        for name in ["Olivia", "Jayden", "Netanyahu", "Yoshikawa", "Saitama", "Jazeera", "Schwarzenegger",
+            "Tarkhanyan", "Velociprint", "Zarnovia", "Kwabenaki", "blorptastic", "Zarya", "Oaxacatown"] {
+            assert!(!is_spelled(&l, name) && !l.word(name).contains(' '), "{name}: {}", l.word(name));
+        }
+        assert_eq!(l.word("Brayden"), "bɹˈAdᵊn", "read from its letters");
+        assert_eq!(l.word("Huawei's"), "wˈɑːwAz");
+        assert_eq!(l.phonemize("Huawei’s"), "wˈɑːwAz", "a curly apostrophe does not split it");
+        assert_eq!(l.word("verified"), "vˈɛɹɪfId", "a form of a word she knows, before the names");
+        assert_eq!(l.phonemize("Ms. Hastings"), "mˈɪz hˈAstɪŋz");
+        assert_eq!(l.word("Beyoncé"), l.word("Beyonce"));
+        assert!(!l.phonemize("Ōarai").contains(' '));
+        assert_eq!(l.phonemize("Beyonce\u{301}"), l.word("Beyonce"));
+    }
+    #[test]
+    fn abbreviations_are_still_spelled() {
+        let l = shipped();
+        for short in ["FBI", "AI", "US", "IT", "WHO", "HTML", "USGS", "ESPN", "NCAA", "PC"] { assert!(is_spelled(&l, short), "{short}"); }
+        for said in ["NASA", "NOT", "GDACS", "EONET", "NOAA"] { assert!(!is_spelled(&l, said), "{said}"); }
+        assert_eq!(l.phonemize("WE MADE IT"), "wiː mˈAd ɪt");
+        assert_eq!(l.phonemize("U.S. dog"), format!("{} dˈɒɡ", l.spell("US")));
+        assert_eq!(l.word("ChatGPT"), format!("ʧˈat {}", l.spell("GPT")));
+    }
+    #[test]
+    fn endings_after_numbers_and_short_forms_are_words() {
+        let l = shipped();
+        assert_eq!(l.phonemize("1st"), "fˈɜːst");
+        assert_eq!(l.phonemize("the 23rd"), "ðə twˈɛnti θˈɜːd");
+        assert_eq!(l.phonemize("5 km"), "fˈIv kˈɪləmˌiːtəz");
+        assert_eq!(l.phonemize("1km"), "wˈʌn kˈɪləmˌiːtə");
+        assert_eq!(l.phonemize("the 1990s"), "ðə nˌIntˈiːn nˈIntiz");
+        assert_eq!(l.phonemize("the 20s"), "ðə twˈɛntiz");
+        assert_eq!(l.phonemize("2.5s"), "tˈuː pˈYnt fˈIv sˈɛkᵊndz");
+        assert_eq!(l.phonemize("2°C"), "tˈuː dɪɡɹˈiːz sˈɛlsɪəs");
+        assert_eq!(l.phonemize("Dr. Olivia, Main St."), "dˈɒktə Qlˈɪviə, mˈAn stɹˈiːt.");
+        assert_eq!(l.phonemize("wikipedia.com"), "wˌɪkɪpˈiːdɪə dˈɒt kˈɒm");
+        assert_eq!(l.phonemize("a dog. A dog, vitamin A plan"), "ɐ dˈɒɡ. ɐ dˈɒɡ, vˈɪtəmɪn A plˈan");
+    }
+    #[test]
+    fn every_sound_is_one_her_voice_knows() {
+        let l = shipped();
+        // The signs of kokoro-multi-lang-v1_0's tokens.txt that English uses.
+        let known = "AIOQWYabdefhijklmnpstuvwzæðŋɐɑɒɔəɛɜɡɪɹɾʃʊʌʒʤʧˈˌːθᵊᵻ ,.";
+        for (word, said) in l.words.iter().chain(&l.names) { assert!(said.chars().all(|c| known.contains(c)), "{word}: {said}"); }
+        for word in ["Zaphquist", "Mxolisi", "Ddumba", "Llanfairpwll", "Xochiquetzal", "aeiou", "yy"] {
+            let said = l.word(word);
+            assert!(!said.is_empty() && said.chars().all(|c| known.contains(c)), "{word}: {said}");
+        }
+    }
+    /// Prints how the text in ATHENA_SAY sounds, with her real dictionaries.
+    #[cfg(feature = "neural-voice")]
+    #[test]
+    fn real_dictionaries_leave_no_name_spelled() {
+        let Some(dir) = std::env::var_os("ATHENA_VOICE_DIR") else { return };
+        let started = std::time::Instant::now();
+        let l = crate::speech_out::lexicon(std::path::Path::new(&dir)).unwrap();
+        println!("loaded in {:?}", started.elapsed());
+        if let Some(text) = std::env::var_os("ATHENA_SAY") {
+            for line in text.to_string_lossy().lines() { println!("{line}\n    {}", l.phonemize(line)); }
+        }
+        for name in ["Olivia", "Gaza", "Zelensky", "Huawei", "Kyiv", "Tokyo", "Zarya", "Brayden", "Kwabenaki"] { assert!(!is_spelled(&l, name), "{name}"); }
+        for short in ["FBI", "AI", "US", "CEO", "HTML", "GPU"] { assert!(is_spelled(&l, short), "{short}"); }
     }
 }
