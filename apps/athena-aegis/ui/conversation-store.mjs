@@ -69,14 +69,17 @@ function wholeCharacters(text) {
 }
 
 /** The title a conversation takes from its first message: the old
- *  38-unit cut with whitespace flattened and an ellipsis when the
+ *  38-unit cut, moved back to the last whole word, with whitespace flattened and an ellipsis when the
  *  message ran longer, except the cut never leaves half a character
  *  in front of that ellipsis — the store's trailing-half guard above
  *  cannot see a lone surrogate the ellipsis already covers. */
 export function conversationTitle(content) {
   const text = String(content ?? "");
-  const cut = text.length > 38 ? wholeCharacters(text.slice(0, 38)) : text;
-  return cut.replace(/\s+/g, " ") + (text.length > 38 ? "…" : "");
+  if (text.length <= 38) return text.replace(/\s+/g, " ");
+  const cut = wholeCharacters(text.slice(0, 38)).replace(/\s+/g, " ");
+  // Between two words, unless that would leave almost nothing.
+  const words = /\s/.test(text[38]) ? cut : cut.slice(0, cut.lastIndexOf(" ") + 1);
+  return (words.length > 20 ? words.replace(/[\s,;:.–-]+$/u, "") : cut) + "…";
 }
 
 /** A kept draft is the composer's own text, capped at the composer's

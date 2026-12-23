@@ -30,7 +30,7 @@ try {
     await addMenu(page,"Add text");
     assert.equal(await page.getByLabel("Source text").inputValue(),"");
     await page.getByLabel("Source text").fill("Unsaved scratch");
-    await page.getByRole("button",{name:"Cancel",exact:true}).click();
+    await page.locator('#document-close').click();
     assert.equal(await page.locator("#prompt").inputValue(),draft);
     await page.addInitScript(dev => {
       window.requests = [];
@@ -84,11 +84,11 @@ try {
     const submit = async text => {
       await prompt.fill(text);
       await send.click();
-      await page.waitForFunction(() => document.getElementById("cancel-chat").hidden && !document.getElementById("prompt").disabled);
+      await page.waitForFunction(() => document.getElementById("cancel-chat").hidden);
     };
 
     await openAbility(page,"nav-model");
-    const reasoning = page.getByRole("combobox",{name:/Reasoning/});
+    const reasoning = page.getByRole("combobox",{name:/Thinking/});
     assert.equal(await reasoning.inputValue(),"low");
     await reasoning.selectOption("high");
     await page.reload();
@@ -116,7 +116,7 @@ try {
     assert.equal(await prompt.inputValue(),"  Retriable draft  ");
     assert.equal(await page.getByText("Retriable draft",{exact:true}).count(),0);
     await send.click();
-    await page.waitForFunction(() => !document.getElementById("prompt").disabled);
+    await page.waitForFunction(() => document.getElementById("cancel-chat").hidden);
     const retry = await page.evaluate(() => window.requests.at(-1));
     assert.equal(retry.filter(message => message.content === "Retriable draft").length,1);
     assert.deepEqual(retry.map(message => message.role),["user","assistant","user"]);
@@ -213,7 +213,7 @@ try {
     console.log("Passed skills selection, import, local storage and explicit draft application at",width);
 
     await addMenu(page,"Add skill");
-    await skills.getByRole("button",{name:"Close",exact:true}).click();
+    await skills.getByRole("button",{name:"Close skills"}).click();
     // APP-AEGIS-NO-TAB-1: no persona tabs exist; the hero stays Athena's.
     assert.equal(await page.locator("#switch-aegis").count(),0);
     assert.equal(await page.locator("#switch-athena").count(),0);

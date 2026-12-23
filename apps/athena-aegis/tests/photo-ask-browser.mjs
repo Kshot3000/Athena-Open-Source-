@@ -72,7 +72,7 @@ async function run(label, options) {
     await page.evaluate(reply => rig.replies.push(reply), typeof reply === "string" ? { content: reply } : reply);
     await page.fill("#prompt", question);
     await page.press("#prompt", "Enter");
-    await page.waitForFunction(want => document.querySelectorAll("#messages .message:not(.message-pending)").length === want && !document.querySelector("#prompt").disabled, count + added);
+    await page.waitForFunction(want => document.querySelectorAll("#messages .message:not(.message-pending)").length === want && document.querySelector("#cancel-chat").hidden, count + added);
     return page.evaluate(() => rig.sent.at(-1));
   };
   const shot = async name => { await page.waitForTimeout(900); await page.screenshot({ path: join(out, `${label}-${name}.png`) }); };
@@ -80,7 +80,7 @@ async function run(label, options) {
   assert.equal(await page.locator("#attach-photo").evaluate(node => node.hidden), false);
   await page.setInputFiles("#attach-photo-file", file("receipt.jpg"));
   await chip.waitFor();
-  assert.match(await chip.textContent(), /^receipt\.jpgNo tools until removed×$/);
+  assert.match(await chip.textContent(), /^receipt\.jpgShe answers from this photo until you take it away×$/);
   await shot("attached");
   // A first try that fails keeps the photo and the question.
   await ask("What is this?", { fail: "Qwen did not answer" }, 0);

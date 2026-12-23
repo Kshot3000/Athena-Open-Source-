@@ -28,11 +28,13 @@ export function createPageOpener({ dialog, open, copy, canOpen, now = () => perf
     catch (error) { say(String(error?.message ?? error)); }
     part("open").disabled = false;
   });
-  return raw => {
+  // `from`: the paper behind a headline, whose link leads through Google News.
+  return (raw, from = "") => {
     const url = pageAddress(raw);
     if (!url) return false;
     address = url.href;
-    part("site").textContent = url.hostname.replace(/^www\./, "");
+    const site = url.hostname.replace(/^www\./, "");
+    part("site").textContent = from ? `${from} · ${site}` : site;
     part("address").textContent = address;
     part("open").hidden = !canOpen();
     say(canOpen() ? "" : "On this device, copy the address and paste it into your browser.");

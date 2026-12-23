@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 // 1. A disabled install channel must clear the persisted update badge,
 //    not just hide it for the session (next launch re-badged forever).
 // 2. A capability read failure must re-render badge/version/details —
-//    a stale "official update feed supplies signed packages" line and
-//    badge must not sit beside "Cannot read signed-update status".
+//    a stale "New versions come from Athena's own page" line and
+//    badge must not sit beside "Updates cannot be checked".
 // 3. A not-due automatic re-evaluation must not announce a check or
 //    overwrite the status the user is reading.
 test("update center display fails closed: disabled clears badge, failure clears display, not-due stays silent",async()=>{
@@ -47,13 +47,13 @@ test("update center display fails closed: disabled clears badge, failure clears 
     element("nav-updates").listeners.click();await tick();await tick();
     await element("update-check").listeners.click();await tick();
     assert.equal(element("nav-updates-badge").hidden,false);
-    assert.match(element("update-details").textContent,/official update feed supplies signed Windows packages/);
+    assert.match(element("update-details").textContent,/come from Athena's own page/);
     capMode="reject";
     element("nav-updates").listeners.click();await tick();await tick();
-    assert.match(element("update-status").textContent,/Cannot read signed-update status/);
+    assert.match(element("update-status").textContent,/Updates cannot be checked/);
     assert.equal(element("nav-updates-badge").hidden,true,"failed capability read must not leave the badge up");
-    assert.doesNotMatch(element("update-details").textContent,/official update feed supplies/, "stale feed claim must be re-rendered on failure");
-    assert.doesNotMatch(element("update-current-version").textContent,/Installed application version: 1\.0\.0/, "stale version line must be re-rendered on failure");
+    assert.doesNotMatch(element("update-details").textContent,/New versions come from/, "stale feed claim must be re-rendered on failure");
+    assert.doesNotMatch(element("update-current-version").textContent,/version 1\.0\.0/, "stale version line must be re-rendered on failure");
 
     // Phase 3 (finding 3): a not-due re-evaluation (last check just
     // recorded) must leave the status the user is reading untouched.

@@ -33,8 +33,9 @@ export function frameView(view) {
  *  blocks the page is on top of it. */
 export const topView = (opened, blocked) => blocked ? null : opened.filter(view => view.open).at(-1) ?? null;
 
-/** @param toChat shows the chat, whichever tab is under the view */
-export function frameViews(document = globalThis.document, toChat = () => {}) {
+/** @param toChat shows the chat, whichever tab is under the view
+ *  @param toView hears which view stands beside the tabs, and null when it is gone */
+export function frameViews(document = globalThis.document, toChat = () => {}, toView = () => {}) {
   const window = document.defaultView, wide = window.matchMedia(BESIDE), views = [...document.querySelectorAll(VIEWS)].filter(frameView);
   let opened = [];
   for (const view of views) {
@@ -46,10 +47,11 @@ export function frameViews(document = globalThis.document, toChat = () => {}) {
       if (!wide.matches) return cover();
       view.dataset.beside = "";
       view.show();
+      toView(view);
     };
     // Escape leaves her where the view was opened; the button says "chat" and means it.
     view.querySelector("[data-frame=back]").addEventListener("click", () => { if ("beside" in view.dataset) toChat(); }, { capture: true });
-    view.addEventListener("close", () => { opened = opened.filter(other => other !== view); delete view.dataset.beside; });
+    view.addEventListener("close", () => { opened = opened.filter(other => other !== view); if ("beside" in view.dataset && !opened.length) toView(null); delete view.dataset.beside; });
   }
   // A blocking dialog hears Escape from the browser; one beside the tabs does not.
   document.addEventListener("keydown", event => {

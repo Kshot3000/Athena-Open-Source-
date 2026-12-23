@@ -255,6 +255,9 @@ test("a first-message title never cuts half a character before the ellipsis", ()
   // uses the one helper instead of slicing code units itself.
   assert.equal(store.conversationTitle("Plan   the\nlaunch"), "Plan the launch");
   assert.equal(store.conversationTitle("x".repeat(39)), "x".repeat(38) + "…");
+  // A long one ends with a whole word.
+  assert.equal(store.conversationTitle("Explain the quadratic formula, then show it as a program"), "Explain the quadratic formula, then…");
+  assert.equal(store.conversationTitle("What is the total on this receipt, and which shop is it from?"), "What is the total on this receipt, and…");
   assert.ok((appJs.match(/conversationTitle\(content\)/g) || []).length >= 12);
   assert.ok(!appJs.includes("slice(0,38)"));
 });
@@ -333,8 +336,8 @@ test("the Athena system prompt carries her voice guide and stays honest about to
 });
 
 test("app wiring: memory commands bypass Qwen, replies are labelled, storage label is live", () => {
-  assert.match(appJs, /const memoryCommand=!task&&parseMemoryCommand\(content\);\n\s*if\(memoryCommand\)/);
-  assert.ok(appJs.indexOf("parseMemoryCommand(content)") < appJs.indexOf('if(state.model.state!=="ready"){\n    if(modelLoading()'),
+  assert.match(appJs, /const memoryCommand=!task&&parseMemoryCommand\(said\);\n\s*if\(memoryCommand\)/);
+  assert.ok(appJs.indexOf("parseMemoryCommand(said)") < appJs.indexOf('if(state.model.state!=="ready"){\n    if(modelLoading()'),
     "memory works before the model has loaded");
   assert.match(appJs, /Memory · on this device/);
   assert.match(appJs, /loadMemory\(deviceStorage\(\),screenInput\)/);

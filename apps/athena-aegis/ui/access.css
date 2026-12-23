@@ -5,18 +5,15 @@
 .access-dialog [hidden] {display:none!important}
 .access-row {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;min-height:68px;padding:10px 0}
 .access-row strong {display:block;font-size:16px;color:#fff}
-.access-row span {font-size:14px;line-height:1.5;color:#c3d5e0}
-.access-dialog button {min-height:44px;border-radius:12px;border:1px solid #62e5ff45;background:#0e2438;color:#fff;font:600 16px/1.2 inherit;font-family:inherit}
-.access-dialog button:focus-visible {outline:2px solid #62e5ff;outline-offset:2px}
+.access-row span {font-size:14px;line-height:1.5;color:var(--a-ink-2)}
+.access-dialog button {min-height:44px;border-radius:12px;border:1px solid var(--a-line-strong);background:var(--a-card);color:#fff;font:600 16px/1.2 inherit;font-family:inherit}
+.access-dialog button:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
 .access-size {display:flex;align-items:center;gap:8px}
 .access-size button {width:52px}
 .access-size output {min-width:56px;text-align:center;font-size:16px;color:#fff;font-variant-numeric:tabular-nums}
-.access-dialog button[role=switch] {width:76px;border-radius:22px;padding:0;position:relative}
-.access-dialog button[role=switch] i {position:absolute;top:5px;left:5px;width:32px;height:32px;border-radius:50%;background:#a9c0cf;transition:transform .18s}
-.access-dialog button[role=switch][aria-checked=true] {background:linear-gradient(180deg,#f0d9a6,#c5a66b);border-color:#f3e3c0}
-.access-dialog button[role=switch][aria-checked=true] i {transform:translateX(32px);background:#101a26}
-.access-dialog h3 {font-size:17px;color:#f3e3c0;margin:20px 0 6px}
-.access-keys {margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;font-size:14px;line-height:1.5;color:#c3d5e0}
+.access-dialog button[role=switch] {display:grid;place-items:center;width:calc(var(--a-u)*3.6);padding:0;border:0;background:none}
+.access-dialog h3 {font-size:17px;color:var(--a-gold);margin:20px 0 6px}
+.access-keys {margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;font-size:14px;line-height:1.5;color:var(--a-ink-2)}
 .access-keys dt {white-space:nowrap;color:#fff}
 .access-keys dd {margin:0}
 .access-caption {position:fixed;inset:auto 0 max(24px,env(safe-area-inset-bottom));margin:0 auto;width:fit-content;max-width:min(900px,calc(100vw - 32px));padding:0;border:0;background:none;overflow:visible;pointer-events:none}

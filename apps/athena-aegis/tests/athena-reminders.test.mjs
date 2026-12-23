@@ -171,8 +171,8 @@ test("resolveTime needs a real clock", () => {
 });
 
 test("the app answers reminders itself and delivers them in the chat", () => {
-  assert.match(appJs, /parseReminderCommand\(content,new Date\(\)\)/);
-  assert.ok(appJs.indexOf("parseReminderCommand(content") < appJs.indexOf("parseMemoryCommand(content)"));
+  assert.match(appJs, /parseReminderCommand\(said,new Date\(\)\)/);
+  assert.ok(appJs.indexOf("parseReminderCommand(said") < appJs.indexOf("parseMemoryCommand(said)"));
   assert.match(appJs, /source:"reminder"/);
   assert.match(appJs, /Reminder · on this device/);
   assert.match(appJs, /function deliverDueReminders\(\)\{\n  if\(state\.busy\)\{[^}]*toldEarly/);
@@ -180,7 +180,7 @@ test("the app answers reminders itself and delivers them in the chat", () => {
   assert.match(appJs, /loadReminders\(deviceStorage\(\),screenInput\)/);
   assert.match(appJs, /if\(!m\.source&&thread\.messages\.at\(-1\)===m/);
   assert.match(html, /id="reminder-list"/);
-  assert.match(html, /Athena speaks up when one comes due/);
+  assert.match(html, /<dialog id="reminders"[^]*?<form data-remind="add"[^]*?id="reminder-list"[^]*?id="routine-list"[^]*?<\/dialog>/);
 });
 
 // RELIABLE-1: the model has no reminders, so a phrasing missed here is a

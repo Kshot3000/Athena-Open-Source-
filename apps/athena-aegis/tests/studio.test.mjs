@@ -104,3 +104,16 @@ test("the Studio is wired into the app and its save goes through the native wind
   assert.match(html, /id="nav-studio"/); assert.match(html, /<dialog id="studio"/); assert.match(app, /invoke\("save_made_file"/); assert.match(native, /blocking_save_file/); assert.match(read("../src-tauri/src/lib.rs"), /made_file::save_made_file/);
   assert.match(read("../ui/tool-library.mjs"), /"nav-studio"/); assert.match(read("../ui/olympus-entities.mjs"), /"nav-studio": "studio"/);
 });
+
+test("a budget keeps every figure it was given and gets none it was not", () => {
+  const sheet = S.givenSheet("Make a monthly budget: income 4200, rent 1500, food 600, car 350, phone 60, fun 300");
+  assert.deepEqual(sheet.rows.slice(0, 3), [["Category", "Planned", "Actual"], ["Income", "4200", ""], ["Rent", "1500", ""]]); assert.equal(sheet.title, "Monthly budget");
+  assert.deepEqual(S.sheetCells(sheet).total.map(c => c.value), ["Left over", 1390, 0]);
+  assert.deepEqual(S.givenSheet("make a budget: I make $4,200 a month, $1500 for rent and $60 for phone").rows.slice(1), [["Income", "4200", ""], ["Rent", "1500", ""], ["Phone", "60", ""]]);
+  assert.deepEqual(S.givenSheet("make a spreadsheet of my bills: electric 120, water 40, internet 70").rows[0], ["Item", "Amount"]);
+  assert.ok(S.givenSheet("make me a budget").rows.slice(1).every(row => row[1] === "" && row[2] === ""));
+  for (const text of ["Make a budget for a wedding", "spreadsheet of my bills: electric 120 on the 5th, water 40 on the 12th, internet 70 on the 20th", "make a spreadsheet to track my workouts"]) assert.equal(S.givenSheet(text), null, text);
+  const made = { title: "x", rows: [["Item", "Quantity", "Price each"], ["Tent", "1", "120"], ["Chair", "4", "25"]], formulas: [] };
+  assert.deepEqual(S.onlyGiven(made, "camping for 4 people, the tent costs 120").rows.slice(1), [["Tent", "1", "120"], ["Chair", "4", ""]]);
+  assert.equal(S.onlyGiven(made, "with rough prices"), made);
+});
