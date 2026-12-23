@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { BODIES, LINE, PLANETS, TOUR, distanceAU, factsOf, findBody, lightTime, mapPlace, moonsOf, overview, parseSolarRequest, pathOf, placeOf, solarAnswer, stanceOf, starAt, tellOf, tiltOf, tourLine } from "../ui/solar-source.mjs";
+import { BODIES, FIRST_DAY, LAST_DAY, LINE, MAP_EDGE, PLANETS, TOUR, dayFrom, distanceAU, factsOf, findBody, lightTime, mapPlace, moonsOf, overview, parseSolarRequest, pathOf, placeOf, reachOf, solarAnswer, stanceOf, starAt, tellOf, tiltOf, tourLine } from "../ui/solar-source.mjs";
 import { parseSkyRequest } from "../ui/sky-math.mjs";
 import { openView } from "../ui/view-tool.mjs";
 
@@ -53,6 +53,17 @@ test("plain requests fly there, and other views keep theirs", () => {
   for (const text of ["show me Saturn", "show me the planets", "take me to Paris", "take me to Mercury, Nevada", "explain the solar system", "go to sleep", "fly to Venus Beach", "write a poem about Mars", "", "take me to mars\nand back"]) assert.equal(parseSolarRequest(text), null, text);
   for (const text of ["show me Saturn", "show me the planets"]) assert.ok(parseSkyRequest(text), text);
   const app = read("../ui/app.js"); assert.ok(app.indexOf("parseSolarRequest(asked)") < app.indexOf("&&parseWorldRequest(asked)"), "a planet is asked for before a town");
+});
+
+test("any day from 1700 to 2199 can be shown, typed or said", () => {
+  const noon = day => new Date(`${day}T12:00:00Z`).getTime(), said = (text, day) => assert.equal(dayFrom(text)?.getTime() ?? null, day && noon(day), text);
+  said("July 20, 1969", "1969-07-20"); said("20 July 1969", "1969-07-20"); said("the 4th", null); said("Dec 1st, 2031", "2031-12-01"); said("1st of March 1875", "1875-03-01"); said("1969-07-20", "1969-07-20");
+  for (const text of ["February 30, 2020", "July 1969", "1699-12-31", "2200-01-01", "May 5", ""]) said(text, null);
+  assert.deepEqual(parseSolarRequest("show me the planets on July 20, 1969"), { body: null, sizes: false, day: new Date("1969-07-20T12:00:00Z") });
+  assert.deepEqual(parseSolarRequest("where were the planets on 14 March 1879?"), { body: null, sizes: false, day: new Date("1879-03-14T12:00:00Z") }); assert.equal(parseSolarRequest("show me the planets on Friday"), null);
+  assert.match(solarAnswer({ body: null, day: noon("1969-07-20") }, new Date("1969-07-20T12:00:00Z")), /on July 20, 1969\. The closest planet to us then was \w+, [\d.]+ million km away/); assert.match(overview(new Date("2150-01-01T12:00:00Z"), true), /then will be/);
+  // The map holds every world on the first day and the last.
+  for (const at of [FIRST_DAY, LAST_DAY - 1]) for (const p of PLANETS) assert.ok(Math.hypot(...mapPlace(p.id, new Date(at))) < MAP_EDGE * 1.09, p.id); assert.ok(reachOf(1) === 20 && reachOf(30) > reachOf(19));
 });
 
 test("words are worked out for the day", () => {

@@ -15,16 +15,21 @@ export async function joined(kind, level) {
   return sheet;
 }
 /** A texture that can be used at once and grows sharper. `changed` is called
- *  each time there is something new to see. */
+ *  each time there is something new to see. `finer()` asks for the sharp one
+ *  later, for a view that shows many worlds and comes close to one. */
 export function planetMap(T, id, { fine = false, changed = () => {}, colour = true } = {}) {
   const blank = document.createElement("canvas"); blank.width = blank.height = 2;
   const map = new T.CanvasTexture(blank); if (colour) map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; map.wrapS = T.RepeatWrapping;
   let best = 0, gone = false;
   const put = (image, rank) => { if (gone || rank <= best) return; best = rank; map.dispose(); map.image = image; map.needsUpdate = true; changed(); };
   void load(at(`planets/${id}.webp`)).then(image => put(image, 1), () => changed());
-  if (fine && FINE.includes(id)) void load(at(`planets/4k/${id}.webp`)).then(image => put(image, 2), () => {});
-  if (fine && id === "earth") void joined("day", 2).then(image => put(image, 2), () => {});
-  return Object.assign(map, { letGo() { gone = true; map.dispose(); } });
+  let asked = false; const finer = () => {
+    if (asked || gone) return; asked = true;
+    if (FINE.includes(id)) void load(at(`planets/4k/${id}.webp`)).then(image => put(image, 2), () => {});
+    if (id === "earth") void joined("day", 2).then(image => put(image, 2), () => {});
+  };
+  if (fine) finer();
+  return Object.assign(map, { finer, letGo() { gone = true; map.dispose(); } });
 }
 /** What only the Earth has: its clouds and its cities at night. */
 export function earthExtras(T, changed = () => {}) {

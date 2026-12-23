@@ -13,9 +13,9 @@ const body = (id, km, more) => Object.freeze({ id, name: id[0].toUpperCase() + i
 /** km is the mean radius (NASA). day and year are as people say them. */
 export const BODIES = Object.freeze([
   body("sun", 695700, { name: "Sun", the: "the Sun", kind: "star", day: "about 25 days at its equator", heat: "5,500 °C at the surface", tell: "It holds more than 99 percent of everything in the solar system. Its light comes from hydrogen turning into helium in its core.", map: "Solar System Scope, CC BY 4.0" }),
-  body("mercury", 2439.7, { kind: "planet", year: "88 days", period: 87.969, day: "176 Earth days from one noon to the next", heat: "430 °C by day, −180 °C at night", moons: "none", tell: "It is the smallest planet and the fastest, and it has almost no air to hold its heat.", map: "Shady Tex and Solar System Scope, CC BY 4.0" }),
+  body("mercury", 2439.7, { kind: "planet", year: "88 days", period: 87.969, day: "176 Earth days from one noon to the next", heat: "430 °C by day, −180 °C at night", moons: "none", tell: "It is the smallest planet and the fastest, and it has almost no air to hold its heat.", map: "NASA/JHUAPL/USGS, MESSENGER; colours by Shady Tex and Solar System Scope, CC BY 4.0" }),
   body("venus", 6051.8, { kind: "planet", year: "225 days", period: 224.701, day: "117 Earth days from one noon to the next", heat: "about 465 °C", moons: "none", tell: "Thick clouds trap its heat, so it is the hottest planet of all. It turns backwards, so the Sun rises in the west.", map: "NASA/JPL, Magellan radar. This is the ground under the clouds; by eye you would see only pale cloud" }),
-  body("earth", 6371, { the: "Earth", kind: "planet", year: "365.25 days", period: 365.256, day: "24 hours", heat: "about 15 °C on average", moons: "one", tell: "It is the only place we know of with life, and the only planet with oceans open to the sky.", map: "NASA Blue Marble, without clouds" }),
+  body("earth", 6371, { the: "Earth", kind: "planet", year: "365.25 days", period: 365.256, day: "24 hours", heat: "about 15 °C on average", moons: "one", tell: "It is the only place we know of with life, and the only planet with oceans open to the sky.", map: "NASA Blue Marble and Black Marble. The clouds are one real picture by NOAA, from December 22, 2026" }),
   body("moon", 1737.4, { name: "Moon", the: "the Moon", kind: "moon", of: "earth", year: "27.3 days around Earth", day: "29.5 Earth days from one noon to the next", heat: "120 °C by day, −130 °C at night", tell: "The same face always points at Earth. Twelve people have walked on it.", map: "NASA, Lunar Reconnaissance Orbiter" }),
   body("mars", 3389.5, { kind: "planet", year: "687 days", period: 686.98, day: "24 hours 40 minutes", heat: "about −60 °C on average", moons: "two, Phobos and Deimos", tell: "Iron in its dust makes it red. It has the tallest volcano known, Olympus Mons, about 22 kilometres high.", map: "NASA/JPL/USGS, Viking" }),
   body("jupiter", 69911, { kind: "planet", year: "11.9 years", period: 4332.59, day: "9 hours 56 minutes", heat: "about −110 °C at the cloud tops", moons: "more than 100", tell: "It outweighs all the other planets put together. The Great Red Spot is a storm wider than Earth.", map: "Nestaeric, CC BY 4.0" }),
@@ -63,37 +63,53 @@ const start = text => text[0].toUpperCase() + text.slice(1);
 export function tellOf(id, date) {
   const b = bodyById(id), au = id === "earth" ? 0 : distanceAU(id, "earth", date), from = id === "earth" ? `This is Earth, ${kilometres(distanceAU("earth", "sun", date))} from the Sun.` : `This is ${the(b)}, ${b.of && id !== "moon" ? `a moon of ${bodyById(b.of).name}, ` : ""}${kilometres(au)} from Earth.${id === "moon" ? "" : ` Its light takes ${lightTime(au)} to reach us.`}`; return `${from} ${b.tell}`;
 }
-export function overview(date) {
-  const near = PLANETS.filter(p => p.id !== "earth" && p.kind === "planet").map(p => ({ p, au: distanceAU(p.id, "earth", date) })).sort((a, b) => a.au - b.au)[0]; return `Here is the solar system as it stands now. The closest planet to us is ${near.p.name}, ${kilometres(near.au)} away.`;
+/** The first and last day the owner can go to. */
+export const FIRST_DAY = Date.UTC(1700, 0, 1), LAST_DAY = Date.UTC(2200, 0, 1);
+const longDay = date => new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(date);
+/** `held` is a day the owner chose, in place of this moment. */
+export function overview(date, held = false) {
+  const near = PLANETS.filter(p => p.id !== "earth" && p.kind === "planet").map(p => ({ p, au: distanceAU(p.id, "earth", date) })).sort((a, b) => a.au - b.au)[0]; if (held) return `Here is the solar system on ${longDay(date)}. The closest planet to us then ${date < Date.now() ? "was" : "will be"} ${near.p.name}, ${kilometres(near.au)} away.`; return `Here is the solar system as it stands now. The closest planet to us is ${near.p.name}, ${kilometres(near.au)} away.`;
 }
 export const TOUR = Object.freeze(["sun", "mercury", "venus", "earth", "moon", "mars", "jupiter", "saturn", "uranus", "neptune", "pluto"]);
 export const tourLine = (id, date) => { const b = bodyById(id); return id === "sun" ? `We start at the Sun. ${b.tell}` : `${start(the(b))}. ${b.tell}`; };
 export const SIZES_LINE = "Here they are side by side at their true sizes, with the edge of the Sun on the left. Jupiter is about 11 Earths wide, and the Sun is about 10 Jupiters wide.";
 
 const NAMES = "sun|mercury|venus|earth|moon|mars|jupiter|io|europa|ganymede|callisto|saturn|uranus|neptune|pluto";
-/** { body, sizes } for "take me to Saturn", else null. "Show me Saturn" on
+const MONTHS = "january|february|march|april|may|june|july|august|september|october|november|december".split("|");
+/** Noon (UTC) of a day written as "July 20, 1969", "20 July 1969" or "1969-07-20", else null. */
+export function dayFrom(text) {
+  const said = String(text ?? "").toLowerCase().replace(/(\d)(?:st|nd|rd|th)\b/g, "$1").replace(/,/g, " ").replace(/ of /g, " ").replace(/\s+/g, " ").trim(), iso = /^(\d{4})-(\d\d?)-(\d\d?)$/.exec(said), us = /^([a-z]{3,9})\.? (\d\d?) (\d{4})$/.exec(said), eu = /^(\d\d?) ([a-z]{3,9})\.? (\d{4})$/.exec(said);
+  const [year, name, day] = iso ? [iso[1], iso[2] - 1, iso[3]] : us ? [us[3], us[1], us[2]] : eu ? [eu[3], eu[2], eu[1]] : [], month = typeof name === "number" ? name : MONTHS.findIndex(m => name && m.startsWith(name)); if (year === undefined || month < 0) return null;
+  const at = new Date(Date.UTC(year, month, day, 12)); return at.getUTCMonth() === month && at.getUTCDate() === Number(day) && at >= FIRST_DAY && at < LAST_DAY ? at : null;
+}
+/** { body, sizes } for "take me to Saturn", with `day` when one was named, else null. "Show me Saturn" on
  * its own stays with the Night sky, which shows where to look for it. */
 export function parseSolarRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /[\n\r]/.test(raw)) return null;
   const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/[?!.\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would|will) you )?(?:please )?/, "").replace(/ (?:please|now|right now|in 3d)$/, "");
   if (/^\/(?:solar|planets)$/.test(text) || /^(?:show(?: me)?|open|pull up|bring up|explore|see|tour|take me (?:to|through|around|on a tour of)|fly (?:me )?(?:through|around)|give me a tour of) (?:the |our |a )?(?:whole )?(?:3d )?(?:solar system|orrery)(?: tour| view)?$/.test(text) || /^(?:where are (?:all )?the planets|show me where the planets are)$/.test(text)) return { body: null, sizes: false };
   if (/^(?:compare|line up|show me) (?:the )?(?:sizes? of (?:all )?the planets|planets? sizes?|planets (?:by size|side by side))$/.test(text) || /^how big are (?:all )?the planets$/.test(text) || new RegExp(`^(?:compare the sizes? of (?:the )?(?:${NAMES}) (?:and|with|to) (?:the )?(?:${NAMES})|how big is (?:the )?(?:${NAMES}) (?:compared (?:to|with)|next to) (?:the )?(?:${NAMES}))$`).test(text)) return { body: null, sizes: true };
+  const then = /^(?:show me|where (?:are|were|will)|what did|open) (?:the )?(?:planets|solar system)(?: (?:stand|look like|be|stood))? (?:on|for|from) (.+)$/.exec(text), day = then && dayFrom(then[1]); if (day) return { body: null, sizes: false, day };
   const go = new RegExp(`^(?:(?:take|fly|bring) me to|fly to|go to|travel to|visit|zoom (?:in )?(?:to|on)|let's (?:go to|visit|fly to)|\\/planets) (?:the )?(?:planet |moon )?(${NAMES})(?: planet)?$`).exec(text)?.[1] ?? new RegExp(`^show me (?:(?:the )?planet (${NAMES})(?: up close)?|(?:the )?(${NAMES}) (?:up close|close up|from space|in the solar system))$`).exec(text)?.slice(1).find(Boolean) ?? (/^show me (?:the rings of saturn|saturn's rings)$/.test(text) ? "saturn" : null);
   return go ? { body: go, sizes: false } : null;
 }
 /** A name typed in the view. */
 export function findBody(text) { const said = String(text ?? "").toLowerCase().replace(/[^a-z ]/g, "").replace(/^(?:the|planet) /, "").trim(); return said ? BODIES.find(b => b.id === said) ?? (said.length > 1 ? BODIES.find(b => b.id.startsWith(said)) : null) ?? null : null; }
-export function solarAnswer(request, date) { return request.sizes ? SIZES_LINE : request.body ? tellOf(request.body, date) : overview(date); }
+export function solarAnswer(request, date) { return request.sizes ? SIZES_LINE : request.body ? tellOf(request.body, date) : overview(date, Boolean(request.day)); }
 /** A star's direction, from right ascension and declination in degrees. */
 export function starAt(ra, dec) { const a = ra * Math.PI / 180, d = dec * Math.PI / 180; return flat({ x: Math.cos(d) * Math.cos(a), y: Math.cos(d) * Math.sin(a), z: Math.sin(d), t: STILL }); }
 const STILL = A.MakeTime(new Date(Date.UTC(2000, 0, 1, 12)));
 
 // --- The model's two layouts. Real scale would leave every planet too small
 // to see, so distances and sizes are squeezed; directions are never changed.
-export const mapRadius = id => { const b = bodyById(id), r = id === "sun" ? 3 : 0.9 * (b.km / 6378) ** 0.45; return b.of === "jupiter" ? r * 0.6 : r; };
+export const mapRadius = id => { const b = bodyById(id), r = id === "sun" ? 4.6 : 1.2 * (b.km / 6378) ** 0.45; return b.of === "jupiter" ? r * 0.6 : r; };
+/** How far from the Sun on the map, for a distance in AU. */
+export const reachOf = au => 20 * au ** 0.36;
+/** The map's edge: a little past Pluto. */
+export const MAP_EDGE = reachOf(41);
 const JUPITER_AU = bodyById("jupiter").km / AU_KM;
 export function mapPlace(id, date) {
-  const b = bodyById(id), at = placeOf(id, date), far = Math.hypot(...at) || 1, reach = !b.of ? 14 * Math.sqrt(far) : id === "moon" ? 1.9 : mapRadius("jupiter") * (0.9 + 0.62 * Math.sqrt(far / JUPITER_AU));
+  const b = bodyById(id), at = placeOf(id, date), far = Math.hypot(...at) || 1, reach = !b.of ? reachOf(far) : id === "moon" ? 2.7 : mapRadius("jupiter") * (0.9 + 0.62 * Math.sqrt(far / JUPITER_AU));
   const step = at.map(n => n / far * reach); return b.of ? mapPlace(b.of, date).map((n, k) => n + step[k]) : step;
 }
 /** Side by side at true relative size: { at, r } for each, Earth being 0.5. */
