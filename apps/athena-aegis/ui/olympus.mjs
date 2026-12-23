@@ -90,7 +90,7 @@ export function createOlympus(root, host) {
   let frame = 0, last = 0, stirred = performance.now(), seconds = 40 + Math.random() * 60, turn = 0;
   // What she is doing: decided in olympus-state.mjs, eased on screen.
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
-  let sound = 0, pulse = 0, aura = 0, heat = 0, working = [];
+  let sound = 0, pulse = 0, aura = 0, heat = 0, working = [], offered = false;
   // What has the middle of the screen.
   let view = "", paged = "", group = "", over = "", talking = "", talkShown = false, filled = false, voice = false, voiceLeft = false;
   const pace = createPace(), detail = createDetail();
@@ -723,7 +723,7 @@ export function createOlympus(root, host) {
     if (!(busy && pace.strained)) detail.frame(now - last, fps);
     const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
-    look = blendLook(look, lookOf(mood), 1 - Math.exp(-elapsed / SETTLE));
+    look = blendLook(look, lookOf(offered ? { state: "listening" } : mood), 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const heard = look.voice ? host.soundLevel() : 0;
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
@@ -769,17 +769,23 @@ export function createOlympus(root, host) {
     core_.dataset.share = String(share !== null);
   }
   /** One piece of her answer arrived. */
+  /** Something is held out to her: she listens up until it is given or taken away. */
+  function expect(on) { offered = on; if (!frame && !running()) { look = lookOf(on ? { state: "listening" } : mood); aura = look.level * .6; draw(); } }
   function beat() { if (frame) pulse = Math.min(1, pulse + .3); }
 
   for (const name of ["pointermove", "pointerdown", "keydown", "wheel"]) addEventListener(name, () => { stirred = performance.now(); }, { passive: true });
   if (!simple) root.addEventListener("pointermove", event => {
     if (event.pointerType !== "mouse") return;
-    const box = her.getBoundingClientRect(), reach = share => Math.max(-1, Math.min(1, share));
-    glance.x = reach((event.clientX - box.x - box.width / 2) / (innerWidth * .5));
-    glance.y = reach((box.y + box.height * .5 - event.clientY) / (innerHeight * .6));
-    glance.until = performance.now() + 2500;
+    lookAt(event.clientX, event.clientY, 2500);
     aim.x = event.clientX / innerWidth * 2 - 1; aim.y = event.clientY / innerHeight * 2 - 1;
   });
+  /** She looks at a point on the screen for a while, as at the pointer. */
+  function lookAt(x, y, milliseconds = 6000) {
+    const box = her.getBoundingClientRect(), reach = share => Math.max(-1, Math.min(1, share));
+    glance.x = reach((x - box.x - box.width / 2) / (innerWidth * .5));
+    glance.y = reach((box.y + box.height * .5 - y) / (innerHeight * .6));
+    glance.until = performance.now() + milliseconds;
+  }
   touch.addEventListener("click", () => host.touch());
   $("voice-close").addEventListener("click", () => { showTalk(); host.focusAsk(); });
 
@@ -790,6 +796,8 @@ export function createOlympus(root, host) {
   tryIt.addEventListener("click", () => host.ask(tryIt.textContent));
   function suggest() {
     tryIt.hidden = !ideas.length;
+    // The very first day starts with the way around.
+    if (host.fresh?.()) { tryIt.hidden = false; tryIt.textContent = "Show me around"; return; }
     if (!ideas.length || tryIt.matches(":hover,:focus-visible") || tryIt.textContent && view !== "home") return;
     idea = (idea + 7) % ideas.length;
     tryIt.textContent = ideas[idea][1];
@@ -841,15 +849,20 @@ export function createOlympus(root, host) {
   const choose = kind => $(kind + "-input").click();
 
   function pick(event) {
-    const nameOf = file => file.webkitRelativePath || file.name;
-    const all = [...event.target.files], added = all.slice(0, FOLDER_FILES), names = new Set(added.map(nameOf));
+    const all = [...event.target.files];
     event.target.value = "";
+    take(all, event.target === $("photo-input") ? "photo" : "file");
+  }
+  /** Files the owner chose or dropped join the list under Find. */
+  function take(all, kind = "file") {
+    const nameOf = file => file.webkitRelativePath || file.name;
+    const added = all.slice(0, FOLDER_FILES), names = new Set(added.map(nameOf));
     if (!added.length) return;
     const before = live.withheld;
     // Choosing a file again replaces its old handle, so a moved file recovers.
     picked = [...picked.filter(file => !names.has(nameOf(file))), ...added];
     key = "";
-    type = event.target === $("photo-input") ? "photo" : "file";
+    type = kind;
     search.value = "";
     refresh();
     openFind(true);
@@ -897,5 +910,5 @@ export function createOlympus(root, host) {
     const card = id && document.querySelector(`.ability[aria-controls="${id}"]`);
     over = card ? groupOf(`app:${card.id}`) ?? "" : ""; show();
   }
-  return { refresh, sync, beat, progress, showTalk, showScene, showView, dismiss, choose, open, home };
+  return { refresh, sync, beat, progress, showTalk, showScene, showView, dismiss, choose, open, home, lookAt, suggest, take, expect };
 }

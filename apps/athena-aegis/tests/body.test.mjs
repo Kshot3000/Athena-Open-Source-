@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { LAYER_NAMES, LOOKS, STOPS, belongsTo, bodyAnswer, bodyTour, findInBody, layName, parseBodyRequest, partsOf, readBody, sizeOf } from "../ui/body-source.mjs";
-import { colourOf, rayMeets, seeThrough } from "../ui/body-scene.mjs";
+import { colourOf, layOf, lifeAt, rayMeets, seeThrough, stuffOf } from "../ui/body-scene.mjs";
+import { JOURNEYS, grainOf, journeyOf, lineOf, quizFor, quizOf } from "../ui/body-paths.mjs";
 import { openView } from "../ui/view-tool.mjs";
 
 const at = path => new URL(path, import.meta.url), read = path => readFileSync(at(path), "utf8");
@@ -62,4 +63,40 @@ test("a short name finds that part, not one with the same letters inside it", ()
 });
 test("the chest is its organs when the body is meant", () => {
   assert.deepEqual(parseBodyRequest("/body chest"), { look: "organs" }); assert.equal(parseBodyRequest("show me the chest"), null);
+});
+
+// --- BODY-2: journeys, the quiz, and what makes the picture live
+const grain = grainOf(body), gap = (a, b) => Math.hypot(...a.map((n, k) => n - b[k]));
+test("a muscle knows which way its fibres run, and a tube has its middle line inside", () => {
+  const thigh = grain[named("right rectus femoris").id]; assert.ok(Math.abs(thigh.axis[1]) > 0.98 && thigh.drawn > 5); assert.ok(thigh.high - thigh.low > 0.3);
+  for (const g of grain) { assert.ok(Math.abs(Math.hypot(...g.axis) - 1) < 1e-6); assert.ok(g.high >= g.low && g.drawn >= 1); }
+  const colon = named("transverse colon"), line = lineOf(body, grain, colon.id, 6); assert.equal(line.length, 6); for (const p of line) p.forEach((n, k) => assert.ok(n >= colon.from[k] && n <= colon.to[k]));
+  assert.equal(stuffOf(named("right rectus femoris")), 1); assert.equal(stuffOf(named("left calcaneal tendon")), 2); assert.equal(stuffOf(named("right femur")), 0); assert.equal(layOf(named("diaphragm")), 4, "it moves with the breath"); assert.equal(layOf(named("abdominal aorta")), 3);
+});
+test("each journey goes on from where the last stop ended, through things that are there", () => {
+  for (const { id } of JOURNEYS) {
+    const trip = journeyOf(body, id, grain); assert.ok(trip.items.length > 15); let at = null;
+    for (const [i, stop] of trip.stops.entries()) {
+      assert.ok(stop.lit.length, `${id}: ${stop.text}`); assert.ok(stop.way.length > 1); assert.ok(stop.text.length < 150 && /[.]$/.test(stop.text)); assert.ok(stop.lit.some(i => trip.items.includes(i)), stop.text);
+      if (at && !JOURNEYS.find(j => j.id === id).stops[i].from) assert.ok(gap(at, stop.way[0]) < 0.14, `${id} jumps before: ${stop.text}`); for (let i = 1; i < stop.way.length; i++) assert.ok(gap(stop.way[i - 1], stop.way[i]) < 0.26, `${id}: ${stop.text}`); at = stop.way.at(-1);
+    }
+  }
+  const food = journeyOf(body, "food", grain), names = food.stops.map(s => s.lit.map(i => body.parts[i].key)); assert.ok(names[1].includes("esophagus") && names[2].includes("stomach") && names[4].every(n => /jejunum|ileum/.test(n)));
+  assert.equal(journeyOf(body, "nowhere", grain), null);
+});
+test("the quiz asks for things that can be seen and tapped", () => {
+  for (const kind of ["organs", "bones", "muscles"]) {
+    const { look, questions } = quizOf(body, kind, { most: 99, random: () => 0.5 }), layers = LOOKS.find(l => l.id === look).layers; assert.ok(questions.length >= 8); assert.equal(new Set(questions.map(q => q.name)).size, questions.length);
+    for (const q of questions) assert.ok(q.items.some(i => layers.includes(body.parts[i].layer)), q.name);
+  }
+  assert.equal(quizOf(body, "bones").questions.length, 8); assert.equal(quizFor("vessels"), "organs"); assert.equal(quizFor("bones"), "bones");
+  assert.ok(quizOf(body, "organs", { most: 99 }).questions.find(q => q.name === "Kidneys").items.every(i => /kidney$/.test(body.parts[i].key)), "the bladder is no kidney");
+});
+test("journeys and the quiz are asked for in plain words", () => {
+  for (const [text, want] of [["show me how digestion works", { journey: "food" }], ["show me what happens when I eat", { journey: "food" }], ["follow my food", { journey: "food" }], ["show me how we breathe", { journey: "breath" }], ["follow a breath through the body", { journey: "breath" }], ["show me how blood flows through the body", { journey: "blood" }], ["Athena, show me how the heart works?", { journey: "blood" }], ["show me how my eyes work", { journey: "sight" }], ["follow the light", { journey: "sight" }], ["quiz me on the bones", { quiz: "bones" }], ["give me an anatomy quiz", { quiz: "organs" }], ["test me on my muscles", { quiz: "muscles" }]]) assert.deepEqual(parseBodyRequest(text), want, text);
+  for (const text of ["show me how to breathe", "how does digestion work", "follow the news", "quiz me on my lessons", "quiz me on French", "give me a quiz", "show me how the market works", "follow the recipe", "where food goes"]) assert.equal(parseBodyRequest(text), null, text);
+  for (const { id } of JOURNEYS) assert.match(bodyAnswer({ journey: id }), /^Let's follow /);
+});
+test("the heart beats once a second, small chambers first, and rests in between", () => {
+  assert.ok(lifeAt(0.08).small > 0.5 && lifeAt(0.08).big === 0); assert.ok(lifeAt(0.32).big > 0.8 && lifeAt(0.32).small === 0); assert.deepEqual([lifeAt(0.9).small, lifeAt(0.9).big], [0, 0]); assert.equal(lifeAt(2).breath, 1); assert.ok(lifeAt(4).breath < 1e-9);
 });

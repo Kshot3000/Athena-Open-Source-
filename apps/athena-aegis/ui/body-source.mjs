@@ -122,9 +122,21 @@ const lookFor = name => LOOK_WORDS.find(([, words]) => words.test(name))?.[0];
 const DOUBLE = new Set(["wrist", "ankle", "tongue", "teeth", "tooth", "calf", "calves", "eye", "eyes", "traps", "bowel", "veins", "organs", "insides", "chest", "belly", "torso", "bladder", "airways", "colon"]);
 /** { look } for the whole body, { stop } for a thing in it, { name } for a
  * name to look up, or null when it is not about the body. */
+const WAYS = [["food", /^(?:(?:how )?(?:my |the |our )?(?:digestion|digestive system|stomach|gut)(?: works?)?|how (?:i|we|you|people|humans) digest(?: food)?|what happens (?:to|with) (?:my |the |our )?food(?: (?:when|after|once) (?:i|we|you) eat(?: it)?| in (?:my|the|our) (?:body|stomach|belly))?|what happens when (?:i|we|you) eat|where (?:my |the |our )?food goes)$/], ["breath", /^(?:how (?:the |my |our )?(?:breathing|lungs) works?|how (?:i|we|you|people|humans) breathe|what happens when (?:i|we|you) breathe(?: in)?|where (?:my |the |our )?(?:air|breath) goes)$/], ["blood", /^(?:how (?:the |my |our )?blood (?:flows|moves|circulates|goes round|travels)(?: (?:through|around|round|in) (?:the|my|our) body)?|how (?:the |my |our )?(?:heart|circulation|blood circulation) (?:works|pumps(?: blood)?)|where (?:my |the |our )?blood goes)$/], ["sight", /^(?:how (?:i|we|you|people|humans) see|how (?:the |my |our |human )?(?:eyes?|vision|sight) works?)$/]];
+/** "Follow a breath", "show me how digestion works": one of the journeys. */
+export function parseJourney(text) {
+  const direct = /^follow (?:the |my |a |our )?(?:(food|meal|bite)|(breath|air)|(blood|drop of blood)|(light))(?: (?:through|into|around|round) (?:the|my|our) (?:body|eyes?|lungs?|gut))?$/.exec(text); if (direct) return ["food", "breath", "blood", "sight"][direct.slice(1).findIndex(Boolean)];
+  const told = /^(?:show(?: me)?|let me see|let's see|take me through|walk me through|explore) ((?:how|what happens|where) .+)$/.exec(text)?.[1]; return told ? WAYS.find(([, words]) => words.test(told))?.[0] ?? null : null;
+}
+/** "Quiz me on the bones": which things to ask for. */
+function parseQuiz(text) {
+  const on = /^(?:quiz|test) me (?:on|about) (.+)$/.exec(text)?.[1] ?? /^(?:(?:give me|start|play|open|do|let's do|let's play) )?(?:an? |the )?(.+?) quiz$/.exec(text)?.[1]; if (!on) return null;
+  const what = on.replace(/^(?:the |my |our )?(?:names of (?:the )?)?(?:human )?/, "").replace(/ (?:in|of) (?:the|my) (?:human )?body$/, ""); return /^(?:bones?|skeleton)$/.test(what) ? "bones" : /^muscles?$/.test(what) ? "muscles" : /^(?:body|anatomy|body parts|(?:internal )?organs?)$/.test(what) ? "organs" : null;
+}
 export function parseBodyRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 120 || /[\n\r]/.test(raw)) return null;
   const text = fold(raw).replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/, "").replace(/ please$/, "");
+  const journey = parseJourney(text); if (journey) return { journey }; const quiz = parseQuiz(text); if (quiz) return { quiz };
   const typed = /^\/(?:body|anatomy)(?: (.+))?$/.exec(text);
   if (/^(?:take|pull) (?:the |a )?(?:human )?body apart$/.test(text)) return { look: "whole", apart: true };
   const seen = /^(?:show(?: me)?|open|pull up|bring up|explore|see|let me see|let's see|look at) (.+)$/.exec(text)?.[1], where = /^where (?:is|are) (?:the|my|a|our) (.+?)(?: in (?:the|my) body)?$/.exec(text)?.[1];
@@ -139,6 +151,8 @@ export function parseBodyRequest(content) {
   return sure && /^[a-z0-9 '()-]{2,60}$/.test(name) ? { name } : null;
 }
 export function bodyAnswer(request) {
+  if (request.journey) return { food: "Let's follow a bite of food, from the mouth to the end.", breath: "Let's follow a breath, from the nose to the blood.", blood: "Let's follow your blood, once round the body and back to the heart.", sight: "Let's follow the light, from the front of the eye to the back of the head." }[request.journey];
+  if (request.quiz) return "I name something, and you tap it on the body.";
   if (request.unknown) return `This body has nothing called ${request.unknown}. Try an everyday name, such as heart, or a medical one, such as tibia.`;
   if (request.stop) { const s = STOPS.find(s => s.id === request.stop); return `${s.name}. ${s.about}`; }
   if (request.name) return `Looking for ${PLAIN[fold(request.name)] ?? request.name} in the body. Tap any piece to see its name.`;

@@ -9,14 +9,43 @@ language model.
 
 - The buttons show everything, or only muscles, bones, blood vessels, brain and
   nerves, or organs. The skin stays as a glass outline.
-- Tap any piece for its name, its size and what it is part of. **Show only this**
-  brings it close, with the rest as an outline around it.
+- Point at a piece for its name. Tap it for its size and what it is part of.
+  **Show only this** brings it close, with the rest as an outline around it.
+- **Look inside** is a round lens that follows the pointer and cuts away the
+  muscles. **Look deeper** cuts away the bones too, down to the beating heart.
 - **Pull apart** slides the pieces away from each other.
 - **Find** takes everyday names (shin bone, kneecap) and medical ones (tibia).
 - Drag to turn, pinch or use the wheel to go nearer, and drag with two fingers,
   or with Shift, to move sideways.
 - **Talk me through it** goes through the body layer by layer, or tells about the
   part on screen.
+- **Quiz me** names eight things, one after another, and you tap them. "Quiz me on
+  the bones" and "test me on my muscles" work too.
+
+## Four journeys
+
+A light travels through the body, and Athena tells what happens at each stop:
+**Follow your food**, **Follow a breath**, **Follow your blood** and **Follow the
+light**. "Show me how digestion works", "show me what happens when I breathe",
+"show me how blood flows" and "show me how my eyes work" start them. The way of
+the light is worked out from the pieces themselves (`ui/body-paths.mjs`): the
+middle line of each tube, joined end to end.
+
+## What moves
+
+The heart beats once a second and the chest breathes fifteen times a minute, as in
+an adult at rest. The small chambers squeeze first, then the big ones. Each beat
+runs out along the arteries, about four times slower than in life, so that it can
+be seen. With motion turned off in Settings, and on a phone, all of it holds still.
+None of this is measured from anyone.
+
+## How it is drawn
+
+All pieces share one mesh, and small tables say how each one looks and what it is
+made of (`ui/body-scene.mjs`). Muscles get fibres along the way they are long, and
+turn into white tendon at both ends. A lamp throws real shadows, and soft shade
+gathers where things touch (`closeness` in `ui/stage-kit.mjs`, free for other
+views through `finishing({ close })`). A phone gets neither.
 
 ## Where it comes from
 
@@ -33,4 +62,6 @@ language model.
   of the lungs, the thyroid, and some muscles, such as the latissimus dorsi.
 - The organs of reproduction are not in any of the buttons. They can be found by
   name.
+- The fibres are drawn along the length of a muscle. In broad ones, such as those of
+  the belly, the real fibres run in several directions.
 - Nobody has measured how smoothly this runs on a phone or an older PC.
