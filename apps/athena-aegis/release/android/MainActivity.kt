@@ -1,8 +1,15 @@
 package com.kshot.athenaaegissystems
 
+import android.graphics.Color
 import android.os.Bundle
+import android.view.View
 import android.view.WindowManager
+import android.webkit.WebView
+import androidx.activity.OnBackPressedCallback
 import androidx.annotation.Keep
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 
 class MainActivity : TauriActivity() {
     // The receiver is the context Rust stashes for the Hexagon
@@ -12,6 +19,39 @@ class MainActivity : TauriActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         registerBundle(applicationInfo.sourceDir, applicationInfo.nativeLibraryDir, noBackupFilesDir.absolutePath)
+        keepPageInView()
+    }
+
+    // PHONE-FIT-1: the page sits between the system bars, beside the camera
+    // and above the keyboard. Android draws apps behind all of these, and how
+    // much of it a page hears about differs between WebView versions.
+    private fun keepPageInView() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
+        val page = findViewById<View>(android.R.id.content)
+        page.setBackgroundColor(Color.parseColor("#070e1c"))
+        ViewCompat.setOnApplyWindowInsetsListener(page) { view, insets ->
+            val room = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
+            view.setPadding(room.left, room.top, room.right, room.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
+    }
+
+    // PHONE-BACK-1: back puts away what is open (ui/phone-back.mjs). With
+    // nothing open Athena goes to the background, her brain still loaded.
+    override fun onWebViewCreate(webView: WebView) {
+        super.onWebViewCreate(webView)
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                webView.evaluateJavascript("globalThis.athenaBack?.() === true") { done ->
+                    if (done != "true") moveTaskToBack(true)
+                }
+            }
+        })
     }
 
     // PHONE-SMALL-1: Rust holds the screen on while a download runs

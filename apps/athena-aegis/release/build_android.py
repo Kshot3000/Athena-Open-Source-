@@ -334,6 +334,42 @@ def stage_icon(src):
     shutil.copyfile(art / "athena_icon.webp", res / "drawable-nodpi/athena_icon.webp")
     (res / "mipmap-anydpi-v26/ic_launcher.xml").write_text(adaptive)
 
+# PHONE-FOLD-1: Android restarts an app for any of these it does not list, and
+# a restart loses the window. Folding a phone changes the density too.
+CONFIG_CHANGES = ("density", "fontScale", "layoutDirection", "navigation", "touchscreen",
+                  "colorMode", "fontWeightAdjustment")
+
+def patch_activity(text):
+    """Stay open through folding and text size changes; resize for the keyboard."""
+    found = re.search(r'android:configChanges="([^"]*)"', text)
+    if not found:
+        raise ValueError("Generated Android activity lists no configChanges")
+    kept = found.group(1).split("|")
+    both = "|".join([*kept, *(c for c in CONFIG_CHANGES if c not in kept)])
+    text = text.replace(found.group(0), f'android:configChanges="{both}"', 1)
+    if "windowSoftInputMode" not in text:
+        text = text.replace("<activity", '<activity android:windowSoftInputMode="adjustResize"', 1)
+    return text
+
+def stage_theme(src):
+    """PHONE-START-1: her night colour from the first frame, in light mode too,
+    so the moment before the page is drawn is never a white or empty screen."""
+    names = {path.name for path in src.glob("res/values*/themes.xml")}
+    theme = re.search(r'android:theme="@style/([^"]+)"', (src / "AndroidManifest.xml").read_text())
+    if not names or not theme:
+        return
+    for path in src.glob("res/values*/themes.xml"):
+        path.unlink()
+    items = '        <item name="android:windowBackground">@color/athena_night</item>\n'
+    splash = '        <item name="android:windowSplashScreenBackground">@color/athena_night</item>\n'
+    for folder, extra in (("values", ""), ("values-v31", splash)):
+        (src / "res" / folder).mkdir(parents=True, exist_ok=True)
+        (src / "res" / folder / "themes.xml").write_text(
+            f'<resources>\n    <style name="{theme.group(1)}" parent="Theme.Material3.Dark.NoActionBar">\n'
+            f'{items}{extra}    </style>\n</resources>\n')
+    (src / "res/values/athena_night.xml").write_text(
+        '<resources>\n    <color name="athena_night">#070e1c</color>\n</resources>\n')
+
 def stage(runtime, runtime_fast=None, variant="standard"):
     if variant not in VARIANTS:
         raise ValueError(f"Unknown phone variant: {variant}")
@@ -408,9 +444,12 @@ def stage(runtime, runtime_fast=None, variant="standard"):
         # Re-find: normalizing an existing feature may have shifted it.
         at = re.search(r"<application(?=[\s/>])", masked(xml)).start()
         xml = xml[:at] + "\n    ".join([*additions, ""]) + xml[at:]
+    if "<activity" in masked(xml):
+        xml = patch_activity(xml)
     manifest.write_text(xml)
     shutil.copyfile(APP/"release/android/MainActivity.kt", activity)
     stage_icon(src)
+    stage_theme(src)
     dest = src/"jniLibs/arm64-v8a/libathena_runner.so"
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(runtime, dest)
