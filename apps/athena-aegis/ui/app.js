@@ -140,7 +140,7 @@ import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
-import { LIST_REFUSED, SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest, refusal } from "./lists.mjs";
+import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
 import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
@@ -1250,6 +1250,14 @@ function messageActions(thread,m){
     go.addEventListener("click",()=>void handlePcRequest(redo[1],redo[2]??redo[0],thread,el.prompt.value));
     bar.prepend(go);
   }
+  // LIST-TALK-1: her question about a list is answered with one press as well.
+  if(m.source==="list"&&thread.messages.at(-1)===m)for(const step of listSteps(m,lists).reverse()){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent=step.label??step.thing;go.disabled=state.busy||!!state.pendingSend;
+    if(step.thing)go.translate=false;
+    go.addEventListener("click",()=>handleListRequest(step.ask,step.said,thread,{keepDraft:el.prompt.value}));
+    bar.prepend(go);
+  }
   // A recipe is one press away from the shopping list.
   if(!m.source&&!m.cut&&thread.messages.at(-1)===m&&recipeNeeds(m.content).length>2){
     const shop=document.createElement("button");
@@ -1386,7 +1394,8 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const listOrMove=text=>parseListRequest(text,lists,listLately())||parseMoveRequest(text,new Date(),reminderLately(),state.reminders);
+const notForList=text=>parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks);
+const listOrMove=text=>parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),state.reminders);
 const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));};
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
@@ -4425,7 +4434,8 @@ function recipeUnder(t,m){
   recipesRead.set(m,{content:m.content,recipe});return recipe;
 }
 /** "Add eggs to my shopping list" is no question about the sauce. */
-const kitchenErrand=text=>{const said=asTyped(text);return !!current()&&!!(parseListRequest(said,lists,listLately(),new Date())||parseReminderCommand(said,new Date()));};
+// "And eggs" goes on after a list. "How much milk do I need" is about the pan, also right after one.
+const kitchenErrand=text=>{const said=asTyped(text);return !!current()&&!!(parseListRequest(said,lists)||["add","undo"].includes(parseListAsk(said,current().messages.at(-1),lists)?.do)||parseReminderCommand(said,new Date()));};
 kitchen=createCookView($("cook"),{
   now:()=>Date.now(),
   ask:(prompt,said)=>askAside(prompt,"off",said),leave:stopAside,
@@ -4544,7 +4554,7 @@ function handleListRequest(request,content,t,options={}){
   if(!got)return false;
   if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
   state.aegisBlock=0;
-  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{}),...(got.asking?{asking:got.asking}:{})};
+  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{}),...(got.asking?{asking:got.asking}:{}),...(got.list?{named:got.named??[]}:{}),...(got.back?{back:true}:{})};
   t.messages.push({role:"user",content,mode:"athena",ts:now},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -4973,7 +4983,7 @@ async function sendMessage(options={}){
   // TICK-2: what is left of her checklist is read off it, and "I packed the passport" ticks it.
   const ticksRead=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()&&!listLately()?answerTicks(said,current(),state.earlier.on?state.threads.filter(t=>t!==current()&&!isPrivate(t)&&!state.earlier.aside.has(t.id)):[]):null;
   if(ticksRead){tellTicks(ticksRead,content,current(),options);return;}
-  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answerWhich(said,current()?.messages.at(-1)?.asking,lists)??parseListRequest(said,lists,listLately(),new Date()):null;
+  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
@@ -6404,7 +6414,7 @@ if(packApi.available){
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
-  asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
+  asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListAsk,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
