@@ -599,6 +599,11 @@ app | rename this chat to Trip to Rome
 chat | how do I delete my history in Chrome
 chat | write my landlord a letter, the heating is broken since friday and he doesnt answer my calls
 chat | can you write a birthday message for my sister
+
+# LISTS-2: the same lists on the phone.
+app | put my shopping list on my phone
+app | how do I connect my phone
+app | is my shopping list on my phone
 # CHANCE-1: real draws and date sums, never the model's guess
 quick | flip a coin
 quick | roll two dice

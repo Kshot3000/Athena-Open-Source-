@@ -2196,7 +2196,7 @@ const share=createMemoryShare({
   root:$("memory-share"),native:nativeAvailable,screen:screenInput,
   invoke:(command,args)=>globalThis.__TAURI__.core.invoke(command,args),
   listen:(event,handler)=>globalThis.__TAURI__.event.listen(event,handler),
-  notes:()=>state.memory,
+  notes:()=>state.memory,lists:()=>lists,
   receive:notes=>{state.memory=notes;const saved=saveMemory(notes);renderMemory();renderGreeting();syncMeaning();return saved;},
   notify:text=>{if(!state.busy&&!state.pendingSend)info(text);},
 });
@@ -3114,6 +3114,14 @@ function handleAppRequest(request,content,t,options={}){
     infoBriefly(`This chat is now called “${t.title}”.`);return true;
   }
   if(request.do==="chats"){done();openSearch(request.about);return true;}
+  if(request.do==="devices"){
+    const on=share.devices(),names=on.map(d=>d.name).join(" and "),here=who.active.id===OWNER;
+    answerLocally(t,content,!here?"Only the first profile on this device can connect to other devices. Your notes and lists stay here."
+      :on.length?`Your notes and lists are on ${names} too. ${on[0].line} What you add, cross off or remove goes across by itself while both are open on the same Wi-Fi.`
+      :"Connect them once, and both have the same notes and lists. Press Show a code here under Your devices. Then open Memory on the other one, press Enter a code and type it. It all stays on your own Wi-Fi, with no cloud.","access",options);
+    if(here&&!on.length){$("nav-memory").click();$("memory-share").scrollIntoView({block:"start"});$("share-show-code").focus({preventScroll:true});}
+    return true;
+  }
   if(request.do==="call"){answerLocally(t,content,"I can't make calls. Your phone can.","access",options);return true;}
   if(request.do==="text"){answerLocally(t,content,`I can't send texts. Here is one to copy: “${request.words}”`,"access",options);return true;}
   if(request.do==="window"){answerLocally(t,content,"The buttons at the top right of my window do that. I can't press them myself.","access",options);return true;}
@@ -3383,8 +3391,8 @@ const privacy=createPrivacy($("privacy"),{
   },
   async forgetEverything(){
     if(restartBusy())return restartBusy();
-    // Notes first, so a connected device forgets them too.
-    forgetKept.notes();
+    // Notes and lists first, so a connected device forgets them too.
+    forgetKept.notes();forgetKept.lists();
     try{if(nativeAvailable()){await forgetNative();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
     catch(error){return String(error?.message??error);}
     location.reload();return "";
@@ -3756,7 +3764,7 @@ function agendaToday(now){
 }
 // LISTS-1: shopping, to-dos and any list of the owner's own. The app keeps them
 // and answers at once; her model only reads one, when the question is about it.
-const lists=createLists({storage:deviceStorage,changed(){listsView.render();clearTimeout(listsSettle);listsSettle=setTimeout(renderGreeting,400);}});
+const lists=createLists({storage:deviceStorage,changed(){share.listsChanged();listsView.render();clearTimeout(listsSettle);listsSettle=setTimeout(renderGreeting,400);}});
 let listsSettle=0;
 const listsView=createListsView($("lists"),{book:()=>lists,screen:screenInput,tone:name=>tones.play(name),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false)});

@@ -53,14 +53,22 @@ export function recordForgotten(forgotten, before, after, now = new Date()) {
   return gone.length ? cleanForgotten([...forgotten, ...gone.map(n => ({ id: n.id, at: now.toISOString() }))]) : forgotten;
 }
 
+/** The link carries at most this much, as JSON inside JSON (MAX_DOCUMENT_BYTES in memory_share.rs). */
+const MAX_BYTES = 1_000_000;
 /** What this device hands to the owner's other devices. */
-export function shareDocument(notes, forgotten) {
-  return JSON.stringify({
+export function shareDocument(notes, forgotten, lists = null) {
+  const document = {
     v: SHARE_VERSION,
     notes: notes.map(({ id, text, ts }) => ({ id, text, ts })),
     forgotten: forgotten.map(({ id, at }) => ({ id, at })),
-  });
+  };
+  if (!lists) return JSON.stringify(document);
+  // An Athena from before LISTS-2 reads the notes and leaves this alone.
+  const whole = JSON.stringify({ ...document, lists: { items: lists.items, lists: lists.lists, gone: lists.gone } });
+  return new TextEncoder().encode(JSON.stringify(whole)).length > MAX_BYTES ? JSON.stringify(document) : whole;
 }
+/** The lists in a document, undefined when it has none. */
+export function sharedLists(raw) { try { return JSON.parse(raw).lists; } catch { return undefined; } }
 
 /**
  * Merge another device's document into this one's notes. Returns the
