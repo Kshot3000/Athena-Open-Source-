@@ -362,3 +362,14 @@ Proof: `tests/answer-takes-browser.mjs`.
 "With tick boxes", "a checklist for the move": her model is told how to write
 one, and `ui/list-repair.mjs` opens up what still comes as one lump, also while
 she writes. It changes where lines begin, never a word.
+
+## Words marked in an answer (ASK-PART-1)
+
+Marked words in one of her answers get a small bar (`ui/ask-part.mjs`): Explain
+asks at once, Ask about this takes them to the Ask bar, where they stand in
+quotes until the question is sent. What is said of them follows the rules of
+text selected in another program (`ui/selected.mjs`): a question, a change that
+gives the changed words only, or one of her own abilities ("add this to my
+shopping list"). Above the words with a mouse, below them on a phone.
+
+Proof: `tests/ask-part-browser.mjs`.

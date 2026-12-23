@@ -5296,4 +5296,8 @@ export default {
   "As if you had never heard of it": "Como se você nunca tivesse ouvido falar disso",
   "That is the answer on the screen.": "Essa é a resposta na tela.",
   "Here is that answer again.": "Aqui está essa resposta de novo.",
+  "Explain": "Explicar",
+  "Explain this": "Explique isto",
+  "Ask without these words": "Perguntar sem estas palavras",
+  "The words you marked": "As palavras que você marcou",
 };

@@ -58,7 +58,8 @@ import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer
 import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
-import { forPicked, newText } from "./selected.mjs";
+import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
+import { createAskPart, inQuotes } from "./ask-part.mjs";
 import { answerPlace, keepEarlier, onlyTheAnswer, parseTurnBack, roomFor, turnTo, waysAgain, workedOn } from "./answer-takes.mjs";
 import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from "./quick-ask.mjs";
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
@@ -1421,6 +1422,23 @@ function renderSkill(){
   remove.addEventListener("click",()=>{dropSkill();el.prompt.focus();});
   box.append(name,detail,remove);
 }
+// ASK-PART-1: words marked in an answer, for the next question.
+function renderPart(){
+  const box=$("attached-part"),part=current()?.about,words=part?.part?part.text:"",shown=words&&`${words}/${state.busy}`;
+  if((state.partShown??"")===shown)return;
+  state.partShown=shown;box.hidden=!words;box.replaceChildren();
+  if(!words)return;
+  const quote=document.createElement("q"),remove=document.createElement("button");
+  quote.translate=false;quote.textContent=inQuotes(words);
+  remove.type="button";remove.className="oly-round";remove.textContent="×";remove.disabled=state.busy;
+  remove.setAttribute("aria-label","Ask without these words");
+  remove.addEventListener("click",()=>{delete current().about;renderComposer();el.prompt.focus();});
+  box.append(quote,remove);
+}
+const askPart=createAskPart($("ask-part"),{messages:el.messages,scroller:el.workspace,ways:()=>state.busy||state.pendingSend||state.editing?[]:[
+  {id:"simpler",name:"Explain",use:words=>{if(!current()||answering())return;current().about={text:words,part:true};const keepDraft=el.prompt.value;el.prompt.value=inLanguage("Explain this");void sendMessage({keepDraft});}},
+  {id:"quote",name:"Ask about this",use:words=>{if(!current())return;current().about={text:words,part:true};renderComposer();el.prompt.focus({preventScroll:true});}},
+]});
 /** Returns why the skill was not taken, or "". */
 function takeSkill({name,instructions}){
   const t=current();
@@ -1559,7 +1577,7 @@ function renderComposer(){
   el.cancel.textContent=state.pendingSend&&!state.busy?"Cancel":"Stop";
   el.clear.disabled=!el.prompt.value;
   $("document-open").disabled=state.busy;
-  renderAttached();renderSkill();
+  renderAttached();renderSkill();renderPart();
   $("skill-open").disabled=state.busy;
   $("voice-in").disabled=state.busy&&state.voiceIn==="off";
   el.find.disabled=state.busy||!!state.pendingSend;
@@ -4670,6 +4688,14 @@ async function sendMessage(options={}){
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   // TYPED-1: her shortcuts read "wats the weather tmrw" as it was meant.
   let said=asTyped(content);
+  // ASK-PART-1: "add this to my shopping list", said of marked words, is for her
+  // lists. Anything else is a question about them, or a change to them.
+  const marked=!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()?.about?.part?current().about.text:"";
+  if(marked){
+    const own=withPicked(content,marked);
+    if(own){delete current().about;content=own;said=asTyped(own);}
+    else current().about={text:marked,part:true,change:false,...readAsk(content,language)};
+  }
   // ANOTHER-WAY-1: "go back to the first answer" turns to it.
   const answered=!state.editing&&!options.replaceTail&&!options.restoreOnFailure?current()?.messages.at(-1):null,turn=answered?parseTurnBack(said,answered):null;
   if(turn!==null){
