@@ -66,6 +66,37 @@ assert.equal(await main.page.inputValue("#prompt"), "", "the bar's chat has an A
 // The next question goes on in the same chat.
 const before = await main.page.evaluate(() => document.querySelectorAll("#messages .message").length); await ask("what is the capital of france"); await phase("done"); await bar.waitForFunction(() => /Paris/.test(document.querySelector("#quick-answer").textContent));
 assert.equal(await text("#quick-answer"), "Paris."); assert.equal(await text("#quick-you"), "what is the capital of france"); await chats(before + 2);
+// BAR-AHEAD-1: sent while she is still answering, a question waits in the box and goes out when she has finished.
+hold = new Promise(done => { go = done; });
+await ask("how do i freeze the top row"); await phase("think");
+await ask("what is the capital of france");
+assert.equal(await bar.inputValue("#quick-words"), "what is the capital of france", "it stays in the box");
+assert.equal(await text("#quick-note"), "Your next question goes out when she has finished."); assert.equal(await text("#quick-you"), "how do i freeze the top row");
+await shot("3b-ahead");
+go(); hold = null;
+await bar.waitForFunction(() => document.querySelector("#quick-you").textContent === "what is the capital of france" && document.querySelector("#quick-answer").textContent === "Paris.");
+assert.equal(await bar.inputValue("#quick-words"), ""); await chats(before + 6);
+// Changed while it waits, it is a draft again: it stays in the box and nothing goes out.
+hold = new Promise(done => { go = done; });
+await ask("how do i sort a column"); await phase("think");
+await ask("and by two columns"); await bar.type("#quick-words", " at once");
+assert.equal(await text("#quick-note"), "Thinking…");
+go(); hold = null; await phase("done"); await bar.waitForTimeout(400);
+assert.equal(await bar.inputValue("#quick-words"), "and by two columns at once"); assert.equal(await text("#quick-you"), "how do i sort a column"); assert.ok(!asks.some(request => JSON.stringify(request).includes("two columns")), "her model never saw the draft");
+// "Stop" typed while she answers is meant for that answer.
+await bar.fill("#quick-words", ""); hold = new Promise(done => { go = done; });
+await ask("how do i add a chart"); await phase("think");
+const stops = () => main.calls.filter(([command]) => command === "cancel_generation").length, stopped = stops();
+await ask("stop"); await main.page.waitForFunction(() => true); await bar.waitForTimeout(300);
+assert.equal(stops(), stopped + 1, "she is told to stop"); assert.equal(await bar.inputValue("#quick-words"), "");
+go(); hold = null; await phase("done");
+// ASK-AGAIN-1: the up arrow in the empty box brings back what was asked from the bar, newest first; down comes forward again.
+await bar.press("#quick-words", "ArrowUp"); assert.equal(await bar.inputValue("#quick-words"), "how do i add a chart");
+await bar.press("#quick-words", "ArrowUp"); assert.equal(await bar.inputValue("#quick-words"), "how do i sort a column");
+await bar.press("#quick-words", "ArrowDown"); assert.equal(await bar.inputValue("#quick-words"), "how do i add a chart");
+await bar.press("#quick-words", "ArrowDown"); assert.equal(await bar.inputValue("#quick-words"), "");
+// Words of their own are left alone.
+await bar.fill("#quick-words", "my own words"); await bar.press("#quick-words", "ArrowUp"); assert.equal(await bar.inputValue("#quick-words"), "my own words"); await bar.fill("#quick-words", "");
 // What the app does by itself works too: no model is needed.
 await ask("add milk to my shopping list"); await bar.waitForFunction(() => /on your shopping list/.test(document.querySelector("#quick-answer").textContent));
 await shot("4-list");
