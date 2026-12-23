@@ -53,7 +53,7 @@ import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefD
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
-import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
+import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, kindReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown, tickTask } from "./markdown.mjs";
@@ -2730,10 +2730,13 @@ function handleReminderCommand(command,content,t,options={}){
       dropRoutines(repeating);
     }
   }else{
-    const repeating=state.routines.filter(r=>r.kind==="say");
-    reply=state.reminders.length||!repeating.length?listReply(state.reminders,now):"";
+    // TIMER-STATUS-1: asked after her timers or alarms, she answers about those only.
+    const asked=command.kind?kindReply(state.reminders,command.kind,command.query,now):null;
+    const repeating=state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind));
+    reply=asked?(asked.ids.length||!repeating.length?asked.reply:""):state.reminders.length||!repeating.length?listReply(state.reminders,now):"";
     // "Delete that one" said next means one of these.
-    if(state.reminders.length)about={kind:"listed",ids:state.reminders.map(r=>r.id)};
+    const listed=asked?asked.ids:state.reminders.map(r=>r.id);
+    if(listed.length)about={kind:"listed",ids:listed};
     if(repeating.length)reply+=`${reply?"\n\n":""}These repeat:\n${repeating.map(r=>`- ${routineLine(r)}`).join("\n")}`;
   }
   const message=answerReminder(content,reply,about,t,options);
@@ -4889,7 +4892,7 @@ async function sendMessage(options={}){
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
   const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeEvent(said,new Date())??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
-  const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(asksTimeLeft(said,state.reminders)?{action:"list"}:null));
+  const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(asksTimeLeft(said,state.reminders)?{action:"list",kind:"timer",query:""}:null));
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said):null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}

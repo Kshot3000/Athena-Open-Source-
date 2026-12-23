@@ -225,6 +225,48 @@ fn goes_round(answer: &str, shown: usize) -> Option<(usize, bool)> {
     began.into_iter().find(|&start| start >= shown).map(|start| (start, false))
 }
 
+/// GOES-ROUND-2: where an answer got stuck on a few words. Seen on the real
+/// 4B: a story that held for about 1,010 words and then wrote "the ship that
+/// had been the ship that had been" until it ran out of room. No sentence
+/// ends inside such a loop, so the rule above never sees it. The last words
+/// of the answer, three to sixteen of them, said three times running and
+/// fifteen words long, or four times running, end the answer at the last
+/// full sentence before them; so do one or two words said sixteen times.
+/// Said twice, they are held back while they are written (`false`), from
+/// `shown` on. Figures alone never count: a table may well repeat them.
+fn stuck_on_words(answer: &str, shown: usize) -> Option<(usize, bool)> {
+    if answer.contains("```") { return None; }
+    let words: Vec<(usize, String)> = answer.split_whitespace().filter_map(|piece| {
+        let word: String = piece.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect();
+        (!word.is_empty()).then(|| (piece.as_ptr() as usize - answer.as_ptr() as usize, word))
+    }).collect();
+    let n = words.len();
+    let mut wait: Option<usize> = None;
+    for k in 1..=16.min(n / 2) {
+        let last = &words[n - k..];
+        let real = if k <= 2 { last.iter().all(|(_, word)| word.chars().all(char::is_alphabetic)) }
+            else { last.iter().any(|(_, word)| word.chars().filter(|c| c.is_alphabetic()).count() >= 3) };
+        if !real { continue; }
+        let mut times = 1;
+        while n >= (times + 1) * k && words[n - (times + 1) * k..n - times * k].iter().map(|each| &each.1).eq(last.iter().map(|each| &each.1)) { times += 1; }
+        let long = times * k;
+        if times < 2 || long < 6 { continue; }
+        // The loop may have begun in the middle of these words: go back to its first one.
+        let mut begin = n - long;
+        while begin > 0 && words[begin - 1].1 == words[begin - 1 + k].1 { begin -= 1; }
+        // Whole sentences and lines that come again are for the rules above, which keep the first time.
+        if answer[words[begin].0..].contains(['.', '!', '?', '\n']) { continue; }
+        let second = words[begin + k].0;
+        if if k <= 2 { long >= 16 } else { times >= 4 || times >= 3 && long >= 15 } {
+            // The sentence it got stuck in goes with it. With no sentence before it, the words stay once.
+            let whole = answer[..words[begin].0].trim_end().rfind(['.', '!', '?', '\n']).map(|at| at + 1);
+            return Some((whole.unwrap_or(second), true));
+        }
+        if second >= shown { wait = Some(wait.map_or(second, |held| held.min(second))); }
+    }
+    wait.map(|at| (at, false))
+}
+
 impl StreamGate {
     pub fn new() -> Self { Self::default() }
 
@@ -267,11 +309,12 @@ impl StreamGate {
         let cut = self.finish_reason.as_deref() == Some("length");
         // Whichever ends the answer earlier does; otherwise the earlier wait holds.
         let (answer, seen) = (&self.content[offset..], shown.saturating_sub(offset));
-        let found = match (said_again(answer, done, cut), goes_round(answer, seen)) {
+        let earlier = |a: Option<(usize, bool)>, b: Option<(usize, bool)>| match (a, b) {
             (Some(a), Some(b)) if a.1 == b.1 => Some((a.0.min(b.0), a.1)),
             (Some(a), Some(b)) => Some(if a.1 { a } else { b }),
             (a, b) => a.or(b),
         };
+        let found = earlier(earlier(said_again(answer, done, cut), goes_round(answer, seen)), stuck_on_words(answer, seen));
         match found {
             Some((at, true)) => {
                 let keep = self.content[..offset + at].trim_end().len();
@@ -828,6 +871,46 @@ mod tests {
             assert_eq!(gate.enough, !whole, "{question}");
             assert_eq!(gate.finish().unwrap() == text, whole, "{question}");
         }
+    }
+
+    /// GOES-ROUND-2: the real 4B wrote a story and then "the ship that had been the ship that had been" to the end of its room.
+    #[test]
+    fn an_answer_stuck_on_a_few_words_ends_at_its_last_whole_sentence() {
+        let story = "The keeper climbed the stairs every evening and lit the lamp. He watched the water until the fog came in.";
+        for (stuck, times) in [("the ship that had been ", 40), ("and then the light went out and then ", 30), ("of the sea ", 60), ("very ", 80), ("had been ", 70)] {
+            let text = format!("{story} Far out he saw {}", stuck.repeat(times));
+            for size in [1, 3, 7, 50, 4000] {
+                let (mut gate, shown, _, result) = stream_into(StreamGate::new(), &text, size);
+                assert!(result.is_ok() && gate.enough, "{stuck} {size}");
+                assert_eq!(gate.finish().unwrap(), story, "{stuck} {size}");
+                // Nobody saw or heard the loop: at most its words once.
+                assert!(shown.matches(stuck.trim()).count() <= 1, "{stuck} {size}: {shown}");
+            }
+        }
+        // With no sentence before it, the words stay once.
+        let (mut gate, _, _, _) = stream_into(StreamGate::new(), &"the ship that had been ".repeat(30), 5);
+        assert_eq!(gate.finish().unwrap(), "the ship that had been");
+        // What people really write, some of it twice or three times running, stays whole.
+        for text in [
+            "She said no, no, no, and then she laughed: ha ha ha ha. I think I can, I think I can, said the little engine, and it could.",
+            "Row, row, row your boat. Never, never, never give up. It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness.",
+            "| Day | Low | High |\n|---|---|---|\n| Mon | 30 | 40 |\n| Tue | 30 | 40 |\n| Wed | 30 | 40 |\n| Thu | 30 | 40 |\n| Fri | 30 | 40 |",
+            "The matrix is 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 and its trace is 4. In binary that is 0000 0000 0000 0000 0000 0000 0000 0100.",
+            "Left foot, right foot, left foot, right foot, left foot, right foot, and you are walking. Step by step by step you get there.",
+            "- 1 cup of flour\n- 1 cup of sugar\n- 1 cup of milk\n- 1 cup of water\n- 1 cup of oil\n- 1 cup of oats",
+        ] {
+            for size in [1, 5, 60, 4000] {
+                let (mut gate, _, _, result) = stream_into(StreamGate::new(), text, size);
+                assert!(result.is_ok() && !gate.enough, "{text}");
+                assert_eq!(gate.finish().unwrap(), text, "{size}");
+            }
+        }
+        // Asked for, a chant may go on.
+        let mut asked = StreamGate::new();
+        asked.asked("write me a chant for the team");
+        let chant = format!("Here it is: {}", "we are the lions hear us roar ".repeat(8));
+        let (mut gate, _, _, _) = stream_into(asked, &chant, 9);
+        assert_eq!(gate.finish().unwrap().trim_end(), chant.trim_end());
     }
 
     #[test]

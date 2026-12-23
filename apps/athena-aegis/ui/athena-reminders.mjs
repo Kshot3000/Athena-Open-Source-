@@ -69,7 +69,8 @@ const atClock = text => (CLOCK_START.test(text) && !new RegExp(`^${SPAN}\\b`, "i
 function plainAsk(text) {
   const flat = flatten(text).replace(/[’]/g, "'"), ask = flat.replace(/[?.!\s]+$/, "")
     .replace(/^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "");
-  if (LISTS.test(ask)) return "list my reminders";
+  if (aboutKind(ask) || CANCEL_BARE.test(ask)) return ask;
+  if (LISTS.test(ask)) return `list my ${/\b(timer|alarm)s?\b/i.exec(ask)?.[1].toLowerCase() ?? "reminder"}s`;
   let m = /^remind me (.+)$/i.exec(ask);
   // "Can you remind me how streaming works?" is a question.
   if (m) return /^(?:how|what|why|who|where|which|if|whether)\b/i.test(m[1]) ? flat : ask;
@@ -99,6 +100,35 @@ const morning = phrase => (new RegExp(`\\b${PART}\\b|\\btonight\\b`, "i").test(p
   return !clock || clock.explicit || clock.hour > 11 ? said : `${said} in the morning`;
 }));
 
+// TIMER-STATUS-1: the ways people ask after a timer or an alarm. The model has
+// no clock, so whatever slips past here it could only make up.
+const ITS_NAME = String.raw`((?:(?!(?:on|for|in|at|to|of|until|till|is|are|a|an|any|my|the|that|this|still|next)\s)[\w'-]+\s+){0,3}?)`;
+const ONE = String.raw`(?:my|the|that|this)\s+${ITS_NAME}(timer|alarm)s?`, ANY = String.raw`(?:a|an|any|my|the)\s+${ITS_NAME}(timer|alarm)s?`;
+const GOING = "(?:running|going|set|on|active|ticking|counting(?: down)?)", NOW = "(?: (?:right )?now| at the moment| currently)?";
+const DAY_AFTER = "(?: (?:for|on) (?:today|tonight|tomorrow(?: morning)?|the morning|this (?:morning|afternoon|evening)))?";
+const ABOUT_KIND = [
+  String.raw`(?:what|which)\s+()(timer|alarm)s?\s+(?:are|is|do i have)\s+(?:still\s+)?${GOING}${NOW}`,
+  String.raw`(?:is|are)\s+(?:there\s+)?${ANY}\s+(?:still\s+)?(?:${GOING}|done|up|over|finished)(?: yet)?${NOW}${DAY_AFTER}`,
+  String.raw`(?:do i|have i|did i|do we|have we)\s+(?:still\s+)?(?:have|got|set)\s+${ANY}(?:\s+(?:still\s+)?${GOING})?${NOW}${DAY_AFTER}`,
+  String.raw`how many\s+()(timer|alarm)s\s+(?:do i have|are there|are)(?:\s+(?:still\s+)?${GOING})?${NOW}`,
+  String.raw`(?:check|check on|show(?: me)?)\s+${ONE}`,
+  String.raw`how(?:'s| is| are)\s+${ONE}(?:\s+(?:doing|going|looking|coming(?: along)?))?`,
+  String.raw`how (?:much (?:more )?(?:time|longer)|long|many (?:more )?(?:minutes|seconds))(?:(?: is| are|'s)(?: there)?| do i have| do we have)?(?: left| to go| remaining)?\s+(?:on|for|in|until|till|before)\s+${ONE}(?:\s+(?:goes off|rings|ends|is (?:done|up|over|finished)|runs out|finishes))?`,
+  String.raw`(?:what(?:'s|s| is)|how much(?: time)?(?:'s| is)) (?:the )?(?:time )?(?:left|remaining)\s+(?:on|for|in)\s+${ONE}`,
+  String.raw`when (?:does|will|is)\s+${ONE}\s+(?:go(?:ing)? off|ring|end|finish|run out|be (?:done|up|over|finished)|done|up|set for)`,
+  String.raw`(?:what time|when)(?:'s| is| does| will)\s+${ONE}(?:\s+(?:set|go off|ring))?(?: for)?`,
+].map(pattern => new RegExp(`^${pattern}$`, "i"));
+/** { kind, query } when the owner asks after a timer or an alarm of hers. */
+function aboutKind(ask) {
+  for (const pattern of ABOUT_KIND) {
+    const m = pattern.exec(ask);
+    if (m) return OTHER_ALARM.test(m[1]) || OTHER_ALARM.test(ask) && /alarm/i.test(m[2]) ? null : { kind: m[2].toLowerCase(), query: m[1].trim().toLowerCase() };
+  }
+  return null;
+}
+// "Stop timer", "alarm off", "turn the timer off": said in a hurry.
+const CANCEL_BARE = new RegExp(String.raw`^(?:${STOP}\s+(timer|alarm)|(?:turn|switch|shut)\s+(?:off\s+(timer|alarm)|(?:my|the|that)\s+(timer|alarm)\s+off)|(timer|alarm)\s+off)$`, "i");
+
 /** "How much time is left", which means a timer only while one runs. */
 const TIME_LEFT = /^(?:how (?:much(?: more)? time|long|many (?:more )?minutes)(?: is| are| do (?:i|we) have|'?s)? ?(?:left|to go|remaining)(?: (?:on|for) (?:it|that|this))?|how much longer(?: (?:is it|do i have))?|(?:what(?:'s| is) the )?time (?:left|remaining))$/i;
 export const asksTimeLeft = (text, open) => TIME_LEFT.test(flatten(text).replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |and |so )?(?:athena[,:]? )?/i, "")) && open.some(r => isKind(r, "timer"));
@@ -109,8 +139,12 @@ export function parseReminderCommand(text, now) {
   const flat = plainAsk(text);
   if (!flat) return null;
   if (REPEATS.test(flat) && REMIND.test(flat)) return { action: "set", text: flat.match(REMIND)[1], due: null, reason: "repeats" };
-  if (LIST.test(flat)) return { action: "list" };
-  let m = flat.match(CANCEL_ALL);
+  const bare = flat.replace(/[.?!\s]+$/, ""), about = aboutKind(bare);
+  if (about) return { action: "list", ...about };
+  if (LIST.test(flat)) { const kind = /\b(timer|alarm)s?\b/i.exec(flat)?.[1].toLowerCase(); return { action: "list", ...(kind ? { kind, query: "" } : {}) }; }
+  let m = bare.match(CANCEL_BARE);
+  if (m) return { action: "cancel", query: "", kind: (m[1] ?? m[2] ?? m[3] ?? m[4]).toLowerCase() };
+  m = flat.match(CANCEL_ALL);
   if (m) return { action: "cancel_all", ...(/^reminder$/i.test(m[1]) ? {} : { kind: m[1].toLowerCase() }) };
   m = flat.match(CANCEL) ?? flat.match(CANCEL_KIND);
   if (m) return { action: "cancel", query: m[1].replace(/[.?]+$/, "").trim() };
@@ -245,6 +279,20 @@ export function timeLeft(r, now) {
   const left = Math.max(1, Math.ceil((Date.parse(r.due) - now) / 60_000)), hours = Math.floor(left / 60), minutes = left % 60;
   const say = (n, unit) => (n ? `${n} ${unit}${n === 1 ? "" : "s"}` : "");
   return `, ${[say(hours, "hour"), say(minutes, "minute")].filter(Boolean).join(" ")} left`;
+}
+
+/** The answer to a question about timers, or about alarms, and those it names. */
+export function kindReply(reminders, kind, query, now) {
+  const held = reminders.filter(r => isKind(r, kind) && Date.parse(r.due) > now), named = query ? held.filter(r => r.text.toLowerCase().includes(query.replace(/(?<=\w{3})s$/, ""))) : held;
+  const timer = kind === "timer", none = timer ? "No timer is running." : "No alarm is set.";
+  const name = r => (/\b(?:timer|alarm)$/i.test(r.text) ? r.text : "your wake-up alarm"), line = r => (timer ? `${name(r)}${timeLeft(r, now)}` : `${dueLabel(new Date(r.due), now)}: ${name(r)}`);
+  const all = list => `${list.length} ${kind}s are ${timer ? "running" : "set"}:\n${list.map(r => `- ${line(r)}`).join("\n")}`;
+  if (!named.length) return { ids: held.map(r => r.id), reply: !held.length ? none : `I hold no ${query} ${kind}. ${held.length === 1 ? `${one(held[0])}` : all(held)}` };
+  return { ids: named.map(r => r.id), reply: named.length === 1 ? one(named[0]) : all(named) };
+  function one(r) {
+    const said = name(r), label = said[0].toUpperCase() + said.slice(1);
+    return timer ? `${label} has ${timeLeft(r, now).slice(2)}.` : `${label} is set for ${dueLabel(new Date(r.due), now)}.`;
+  }
 }
 
 export function listReply(reminders, now) {

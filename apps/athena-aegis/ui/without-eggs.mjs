@@ -25,8 +25,11 @@
  * dressing, pancakes, waffles and French toast, sausages, a glaze on bread and
  * pretzels, egg substitutes, the words on a label), and Cedars-Sinai, "Egg
  * Allergy Diet for Children" (pasta, macaroni, mayonnaise, a shiny glaze).
- * Another allergy or a diet beside it still goes to the model with its hint.
+ * Another allergy beside it, a week of dinners and "is pasta ok" are answered
+ * by allergy-meals.mjs. A diet beside it still goes to the model with its hint.
  */
+import { allergies } from "./allergy-meals.mjs";
+
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}.?!,: -]+/gu, " ").replace(/\s+/g, " ").trim().replace(/[?.! ]+$/, "");
 const steps = (...list) => list.map((each, i) => `${i + 1}. ${each}`).join("\n");
 
@@ -78,6 +81,8 @@ const NOT_A_MEAL = /\b(?:dogs?|cats?|pupp\w+|kittens?|restaurants?|order\w*|take
 export function mealsWithoutEggs(text) {
   const said = plain(text); if (!said || said.length > 200 || !ALLERGY.test(said) || NONE_LEFT.test(said) || !A_MEAL.test(said) || !IDEAS.test(said)) return null;
   if (NOT_A_MEAL.test(said) || OTHER.test(said) || MILK.test(said) || NUTS.test(said) || BAKE.test(said.replace(/\b(?:recipes?|party|birthday)\b/g, ""))) return null;
+  // Something else named beside the eggs, such as strawberries, is not for this list.
+  const named = allergies(said); if (named.unknown || named.kinds.some(kind => kind !== "egg")) return null;
   const meal = /\b(?:breakfasts?|brunch)\b/.test(said) ? "breakfast" : /\blunch/.test(said) ? "lunch" : "dinner", [dishes, hides] = MEALS[meal];
   const more = meal === "breakfast" ? "\n\nFor pancakes made without egg, say *pancakes without eggs*." : "";
   return `**${meal === "dinner" ? "Dinners" : meal === "lunch" ? "Lunches" : "Breakfasts"} with no egg in them:**\n\n${dishes}\n\n**Where egg hides at ${meal}:**\n\n${hides}\n\n**Read every label**, also on the things you buy for these. Albumin, globulin and words that begin with “ovo” mean egg too. Many cartons sold as “egg substitute” are made from egg white.${more}`;

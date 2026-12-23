@@ -29,7 +29,10 @@ export function breathAt(pattern, seconds, breaths = Infinity) {
 
 const fold = text => String(text ?? "").toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 const kind = text => /\bbox\b|\bsquare\b/.test(text) ? "box" : /\b4[- ]7[- ]8\b|\bfour[- ]seven[- ]eight\b|\bsleep\b|\bwind(?:ing)? down\b/.test(text) ? "long" : "slow";
-const length = text => { const n = /\b(\d+|one|two|three|four|five|ten) ?-?(?:minutes?|min)\b/.exec(text)?.[1]; if (!n) return 3; const minutes = { one: 1, two: 2, three: 3, four: 4, five: 5, ten: 10 }[n] ?? Number(n); return MINUTES.reduce((best, m) => Math.abs(m - minutes) < Math.abs(best - minutes) ? m : best); };
+// The owner's own number of minutes is kept, from one to ten: asked for two,
+// she used to lead one.
+const NUMBERS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const length = text => { const n = new RegExp(`\\b(\\d+|${NUMBERS.join("|")}) ?-?(?:minutes?|min)\\b`).exec(text)?.[1]; if (!n) return 3; const minutes = NUMBERS.indexOf(n) + 1 || Number(n); return Math.min(10, Math.max(1, minutes)); };
 /** { breathe } to start a session, {} for the water alone, or null. Anyone
  * who says they cannot breathe needs an answer, not a picture. */
 export function parseWaterRequest(content) {
@@ -38,13 +41,13 @@ export function parseWaterRequest(content) {
   if (/\b(?:can't|cannot|can not|trouble|hard to|hurts|struggling|unable)\b/.test(text)) return null;
   if (/^\/water$/.test(text) || /^(?:show(?: me)?|open|pull up|bring up|play with|let me play with) (?:the |some |your )?(?:living |liquid )(?:water|light)$/.test(text)) return {};
   if (/^\/(?:breathe|relax)\b/.test(text)) return session();
-  const time = "(?: for (?:\\d+|one|two|three|four|five|ten|a few) ?-?(?:minutes?|min))?";
+  const time = "(?: for (?:\\d+|one|two|three|four|five|six|seven|eight|nine|ten|a few) ?-?(?:minutes?|min))?";
   if (new RegExp(`^(?:help me (?:to )?(?:relax|calm down|unwind|wind down|de-?stress)|(?:let's|i want to|i need to) (?:relax|unwind|wind down|calm down)|calm me down|(?:let's )?(?:breathe with me|breathe together|do (?:some |a )?(?:deep |slow |box )?breathing(?: exercises?)?))(?: (?:with you|before (?:bed|sleep)|to sleep))?${time}$`).test(text)) return session();
-  if (/^(?:start|open|begin|do|give me|show me|i need|i want|let's do|let's try|guide me through|take me through|walk me through|lead me through|lead) (?:a |an |some |the )?(?:(?:\d+|one|two|three|four|five|ten)[- ]?(?:minutes?|min) (?:of )?)?(?:guided |deep |slow |quick |short |box |square |calming |4[- ]7[- ]8 |four[- ]seven[- ]eight )*breath(?:ing|s)(?: exercises?| sessions?| breaks?)?(?: for (?:\d+|one|two|three|four|five|ten) (?:minutes?|min))?$/.test(text)) return session();
+  if (/^(?:start|open|begin|do|give me|show me|i need|i want|let's do|let's try|guide me through|take me through|walk me through|lead me through|lead) (?:a |an |some |the )?(?:(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)[- ]?(?:minutes?|min) (?:of )?)?(?:guided |deep |slow |quick |short |box |square |calming |4[- ]7[- ]8 |four[- ]seven[- ]eight )*breath(?:ing|s)(?: exercises?| sessions?| breaks?)?(?: for (?:\d+|one|two|three|four|five|six|seven|eight|nine|ten) (?:minutes?|min))?$/.test(text)) return session();
   return null;
 }
 export function waterAnswer(request) {
   if (!request.breathe) return "This is living water. Stir it with a finger, the mouse or your hands.";
-  const p = patternById(request.breathe); return `Let's breathe together for ${request.minutes === 1 ? "one minute" : `${{ 3: "three", 5: "five" }[request.minutes]} minutes`}. Follow the ring. ${p.about}`;
+  const p = patternById(request.breathe); return `Let's breathe together for ${request.minutes === 1 ? "one minute" : `${NUMBERS[request.minutes - 1]} minutes`}. Follow the ring. ${p.about}`;
 }
 export const doneWords = breaths => `That was ${breaths} slow ${breaths === 1 ? "breath" : "breaths"}. Stay as long as you like.`;
