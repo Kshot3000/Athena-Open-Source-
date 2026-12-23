@@ -1,0 +1,105 @@
+/* COOK-1. Read from the stove: one step, very large, and nothing else that is
+   loud. Bar and gold button are pulse.css and view-frame.css. */
+.cook h2:focus,.cook-step:focus {outline:none}
+.cook [hidden] {display:none!important}
+.cook[open] {display:grid;grid-template:auto minmax(0,1fr) auto auto/minmax(0,1fr);gap:calc(14*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(var(--view-gap),env(safe-area-inset-bottom))}
+/* The warmth of a stove below, a little stronger while something is on it. */
+.cook::after {content:"";position:absolute;inset:auto 0 0;height:46%;pointer-events:none;background:radial-gradient(ellipse 60% 100% at 50% 108%,#ffb45a38,#ff8a3a12 46%,#0000 72%);opacity:.55;transition:opacity 1.4s ease}
+.cook[data-timers]::after {opacity:1;animation:cook-warm 5.5s ease-in-out infinite;animation-play-state:var(--motion-play)}
+@keyframes cook-warm {50% {opacity:.72}}
+.cook>* {position:relative;z-index:1}
+dialog.pulse.cook .pulse-bar {position:relative;inset:auto}
+dialog.pulse.cook .pulse-bar h2 {min-width:0;overflow:hidden;text-overflow:ellipsis;margin-right:auto}
+dialog.pulse.cook .cook-ask {max-width:calc(300*var(--a-px));margin:0}
+dialog.pulse.cook button:is(.cook-need,.cook-star,.cook-off,.cook-before) {border-width:0;background:none;font-weight:400}
+
+/* The middle */
+.cook-stage {overflow:hidden auto;min-height:0;display:flex;flex-direction:column;justify-content:safe center;width:min(100%,calc(880*var(--a-px)));margin-inline:auto;padding:calc(8*var(--a-px)) calc(12*var(--a-px));box-sizing:border-box}
+.cook-stage:focus-visible {outline:2px solid var(--a-light);outline-offset:-2px;border-radius:var(--a-round-s)}
+.cook-where {margin:0 0 calc(12*var(--a-px));font-size:var(--a-type-lead);color:var(--a-ink-3);font-variant-numeric:tabular-nums}
+.cook-where:empty {display:none}
+.cook-step {margin:0;font:500 calc(46*var(--a-px))/1.28 var(--a-face);letter-spacing:-.01em;color:var(--a-ink);text-wrap:pretty;overflow-wrap:break-word}
+.cook-step[data-long=yes] {font-size:calc(38*var(--a-px));line-height:1.34}
+.cook-step[data-long=very] {font-size:calc(31*var(--a-px));line-height:1.42}
+.cook:is([data-page=ready],[data-page=end]) .cook-step {font:500 calc(38*var(--a-px))/1.2 var(--a-face-title);letter-spacing:.01em}
+.cook[data-page=end] .cook-step {text-align:center}
+.cook-uses {list-style:none;margin:calc(26*var(--a-px)) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:calc(10*var(--a-px))}
+.cook-uses li {padding:calc(9*var(--a-px)) calc(18*var(--a-px));border-radius:var(--a-pill);background:#f1cc7414;box-shadow:inset 0 0 0 1px #f1cc7440;color:#f7e3b5;font-size:calc(20*var(--a-px));line-height:1.35}
+.cook-times {margin-top:calc(26*var(--a-px));display:flex;flex-wrap:wrap;gap:calc(12*var(--a-px))}
+dialog.pulse.cook button.cook-start {min-height:calc(56*var(--a-px));padding-inline:calc(24*var(--a-px));font-size:calc(20*var(--a-px));border-color:var(--a-line-strong)}
+.cook-said {margin:calc(24*var(--a-px)) 0 0;font-size:calc(22*var(--a-px));line-height:1.5;color:var(--a-light);overflow-wrap:anywhere}
+.cook-said:empty {display:none}
+.cook-said:is([data-tone=wait],[data-tone=quiet]) {color:var(--a-ink-3);font-size:var(--a-type-lead)}
+.cook-said[data-tone=error] {color:var(--a-bad);font-size:var(--a-type-lead)}
+
+/* What to have ready */
+.cook-needs {list-style:none;margin:calc(18*var(--a-px)) 0 0 calc(-12*var(--a-px));padding:0;columns:calc(330*var(--a-px)) 2;column-gap:calc(28*var(--a-px))}
+.cook-needs li {break-inside:avoid}
+dialog.pulse.cook button.cook-need {display:flex;align-items:center;gap:calc(14*var(--a-px));width:100%;min-height:calc(50*var(--a-px));padding:calc(8*var(--a-px)) calc(12*var(--a-px));text-align:left;font-size:calc(20*var(--a-px));line-height:1.35}
+dialog.pulse.cook button:is(.cook-need,.cook-star,.cook-off,.cook-before):hover {background:#9cc8ff14}
+.cook-need span {min-width:0;overflow-wrap:anywhere;transition:color var(--a-calm)}
+.cook-need[aria-checked=true] span {color:var(--a-ink-3)}
+.cook-need svg {flex:none;width:calc(24*var(--a-px));height:calc(24*var(--a-px))}
+:is(.cook-need,.cook-star) svg {display:block;overflow:visible;transition:filter var(--a-calm)}
+:is(.cook-need,.cook-star) path {fill:#0000;stroke:#9cc8ffb8;stroke-width:1.5;stroke-linejoin:round;transition:fill var(--a-calm),stroke var(--a-calm)}
+:is(.cook-need[aria-checked=true],.cook-star[data-done],.cook-star[aria-current]) path {fill:#f7d58a;stroke:#fff1c9}
+:is(.cook-need[aria-checked=true],.cook-star[aria-current]) svg {filter:drop-shadow(0 0 calc(7*var(--a-px)) #f0c86bcc)}
+
+.cook-changed {margin:calc(20*var(--a-px)) 0 0;font-size:var(--a-type-lead);line-height:1.5;color:var(--a-ink-3)}
+
+/* Before there is a recipe */
+.cook-none {width:min(100%,calc(560*var(--a-px)));margin-inline:auto}
+.cook-none h3 {margin:0 0 calc(20*var(--a-px));font:500 calc(38*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
+dialog.pulse.cook .cook-none .pulse-form {max-width:none;margin:0}
+.cook-none>p {margin:0;font-size:calc(22*var(--a-px));color:var(--a-ink-2)}
+.cook-none h4 {margin:calc(34*var(--a-px)) 0 calc(6*var(--a-px));font:500 var(--a-type)/1.4 var(--a-face);color:var(--a-ink-3)}
+.cook-none ul {list-style:none;margin:0 0 0 calc(-12*var(--a-px));padding:0}
+dialog.pulse.cook button.cook-before {padding-inline:calc(12*var(--a-px));font-size:calc(20*var(--a-px));text-align:left;overflow-wrap:anywhere}
+
+/* Timers */
+.cook-timers {grid-row:3;list-style:none;margin:0 auto;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(12*var(--a-px))}
+.cook-timer {display:flex;align-items:center;gap:calc(14*var(--a-px));padding:calc(8*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px)) calc(14*var(--a-px));border-radius:var(--a-pill);background:var(--a-panel);border:1px solid var(--a-line)}
+.cook-timer>svg {flex:none;width:calc(34*var(--a-px));height:calc(34*var(--a-px));transform:rotate(-90deg)}
+.cook-timer circle {fill:none;stroke-width:12;stroke:var(--a-line)}
+.cook-timer .cook-arc {stroke:var(--a-light);stroke-linecap:round}
+.cook-timer b {font:600 calc(30*var(--a-px))/1 var(--a-face);color:var(--a-ink);font-variant-numeric:tabular-nums}
+.cook-timer>span {font-size:var(--a-type-lead);color:var(--a-ink-2)}
+.cook-acts {display:flex;gap:calc(6*var(--a-px))}
+.cook-timer:not([data-rang]) .cook-more {display:none}
+dialog.pulse.cook .cook-acts button {border-radius:var(--a-pill);background:none;border-color:#0000;color:var(--a-ink-2)}
+dialog.pulse.cook .cook-acts button:hover {background:#9cc8ff14}
+.cook-timer[data-rang] {background:#2b2413;border-color:var(--a-gold);animation:cook-ring 1.5s ease-in-out infinite;animation-play-state:var(--motion-play)}
+.cook-timer[data-rang] :is(b,span) {color:var(--a-gold)}
+.cook-timer[data-rang] .cook-track {stroke:var(--a-gold)}
+dialog.pulse.cook .cook-timer[data-rang] .cook-acts button {color:var(--a-ink);border-color:#f1cc7459}
+@keyframes cook-ring {50% {box-shadow:0 0 calc(30*var(--a-px)) #f1cc7470}}
+
+/* On and back */
+.cook-go {grid-row:4;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:calc(20*var(--a-px));padding-bottom:calc(6*var(--a-px))}
+.cook-go ol {grid-column:2;list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center}
+dialog.pulse.cook button.cook-star {width:calc(34*var(--a-px));min-height:var(--a-tap);padding:0;display:grid;place-items:center}
+.cook-star svg {width:calc(15*var(--a-px));height:calc(15*var(--a-px))}
+.cook-star[aria-current] svg {width:calc(24*var(--a-px));height:calc(24*var(--a-px))}
+.cook-star[data-done] path {fill:#c9a65c;stroke:#c9a65c}
+dialog.pulse.cook button:is(.cook-back,.cook-next) {min-height:calc(64*var(--a-px));padding-inline:calc(30*var(--a-px));font-size:calc(21*var(--a-px));border-radius:var(--a-round-m)}
+dialog.pulse.cook button.cook-back {justify-self:start}
+dialog.pulse.cook button.cook-next {grid-column:3;justify-self:end;background:var(--a-gold);border-color:transparent;color:var(--a-gold-ink);font-weight:600}
+@media (hover:hover) {dialog.pulse.cook button.cook-next:hover {background:#f8d98c}}
+@media (prefers-reduced-motion:no-preference) {
+ :root[data-motion=running] .cook .cook-new {animation:cook-in var(--a-calm)}
+}
+@keyframes cook-in {from {opacity:0;transform:translateX(calc(18*var(--a-px)))}}
+@media (max-width:760px) {
+ .cook-step {font-size:calc(31*var(--a-px))} .cook-step[data-long=yes] {font-size:calc(27*var(--a-px))} .cook-step[data-long=very] {font-size:calc(23*var(--a-px))}
+ .cook-go {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(8*var(--a-px)) calc(12*var(--a-px))}
+ .cook-go ol {grid-column:1/-1;grid-row:1}
+ dialog.pulse.cook button.cook-star {width:calc(28*var(--a-px))}
+ dialog.pulse.cook button:is(.cook-back,.cook-next) {justify-self:stretch;padding-inline:calc(12*var(--a-px))}
+ dialog.pulse.cook button.cook-next {grid-column:2}
+ .cook-timer {gap:calc(10*var(--a-px))} .cook-timer[data-rang] {flex-wrap:wrap;justify-content:center;border-radius:var(--a-round-l);padding:calc(10*var(--a-px)) calc(14*var(--a-px))}
+ /* Its name on the first line, what can be asked on the second. */
+ dialog.pulse.cook .pulse-bar {gap:calc(8*var(--a-px))}
+ dialog.pulse.cook .pulse-bar h2 {flex:1 1 calc(100% - var(--a-tap) - 12*var(--a-px));white-space:normal}
+ dialog.pulse.cook .cook-ask {order:3;flex:1 1 calc(120*var(--a-px));max-width:none}
+ dialog.pulse.cook .pulse-bar>button:not(.pulse-close) {order:4;padding-inline:calc(12*var(--a-px));font-size:var(--a-type-small)}
+}

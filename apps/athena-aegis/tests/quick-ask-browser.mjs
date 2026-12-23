@@ -25,7 +25,7 @@ const refused = [], native = async (command, args = {}, from = "main") => {
 };
 const listening = () => { globalThis.heard = {}; globalThis.__TAURI__.event = { listen: async (name, then) => { globalThis.heard[name] = then; return () => {}; } }; };
 const h = await launch(process.argv[2] ?? "/tmp/p-quick-ask", { native, answer: async (prompt, request) => { asks.push(request); if (/finished text only|finished reply only/.test(prompt)) return changed; if (hold) await hold; return /capital/i.test(prompt) ? "Paris." : REPLY; } });
-main = await h.open({ viewport: { width: 1396, height: 889 } }, { init: listening });
+main = await h.open({ viewport: { width: 1396, height: 889 }, ...(process.env.SHARP ? { deviceScaleFactor: 2 } : {}) }, { init: listening });
 
 async function press() { await hear(main.page, "quick-ask", { do: "shown" }); await hear(bar, "quick-ask-shown"); }
 async function openBar() {

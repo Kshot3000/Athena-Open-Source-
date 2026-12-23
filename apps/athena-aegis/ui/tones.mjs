@@ -11,7 +11,7 @@ export const SOUNDS_KEY = "athena.sounds.v1";
 const LEVEL = .2, GAP = 180;   // milliseconds before the same tone can repeat
 
 // One key, so tones that meet always agree: A major without its fourth.
-const A2 = 110, E3 = 164.81, A3 = 220, CS4 = 277.18, E4 = 329.63, B4 = 493.88, CS5 = 554.37, E5 = 659.26, A5 = 880, B5 = 987.77, CS6 = 1108.73, E6 = 1318.51;
+const A2 = 110, E3 = 164.81, A3 = 220, CS4 = 277.18, E4 = 329.63, A4 = 440, B4 = 493.88, CS5 = 554.37, E5 = 659.26, A5 = 880, B5 = 987.77, CS6 = 1108.73, E6 = 1318.51;
 /** Each note: when it starts, its pitch, how long it rises and fades (seconds) and how loud. */
 export const SCORE = Object.freeze({
   awaken: [
@@ -25,6 +25,8 @@ export const SCORE = Object.freeze({
   place: [{ at: 0, hz: 870, rise: .001, fade: .05, loud: .2 }, { at: 0, hz: 1370, rise: .001, fade: .03, loud: .12 }, { at: 0, hz: 210, to: 120, rise: .002, fade: .09, loud: .3 }],
   take: [{ at: 0, hz: 980, rise: .001, fade: .06, loud: .22 }, { at: 0, hz: 1390, rise: .001, fade: .04, loud: .12 }, { at: 0, hz: 230, to: 110, rise: .002, fade: .12, loud: .36 }, { at: .07, hz: 820, rise: .001, fade: .05, loud: .12 }, { at: .07, hz: 1290, rise: .001, fade: .03, loud: .07 }],
   fly: [{ at: 0, hz: A3, to: E4, rise: .5, fade: .6, loud: .2 }, { at: .1, hz: E4, to: B4, rise: .45, fade: .6, loud: .1 }],
+  // A kitchen timer, to be heard over a pan: two strokes on a bell.
+  bell: [0, .42].flatMap(at => [{ at, hz: A5, rise: .004, fade: 1.3, loud: 1.5 }, { at, hz: E6, rise: .004, fade: .9, loud: .9 }, { at, hz: A5 * 2.76, rise: .002, fade: .35, loud: .5 }, { at, hz: A4, rise: .006, fade: 1.6, loud: .7 }]),
   land: [{ at: 0, hz: E4, to: A3, rise: .12, fade: .9, loud: .16 }, { at: .3, hz: A5, rise: .01, fade: .9, loud: .05 }],
 });
 
@@ -53,10 +55,11 @@ export function createTones({ storage, quiet = () => false, makeContext = () => 
     out.connect(hall).connect(wet).connect(context.destination);
   }
 
-  /** Returns whether anything will be heard. */
-  function play(name) {
+  /** Returns whether anything will be heard. `asked` is a timer somebody set:
+   *  it rings with the sounds off and while she speaks or the window is away. */
+  function play(name, { asked = false } = {}) {
     const notes = SCORE[name], time = now();
-    if (!on || !notes || quiet() || time - (last.get(name) ?? -Infinity) < GAP) return false;
+    if (!notes || !asked && (!on || quiet()) || time - (last.get(name) ?? -Infinity) < GAP) return false;
     last.set(name, time);
     try {
       if (!context) open();
