@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseRoutineCommand, planRoutine, whenWords, whatWords, nextTimes, dueRoutines, markDone, openingWords, routineNotices, findRoutines, pickRoutine, routineListReply, encodeRoutines, decodeRoutines, loadRoutines, saveRoutines, ROUTINE_LIMITS } from "../ui/routines.mjs";
+import { ROUTINE_LIMITS, afterRoutine, decodeRoutines, dueRoutines, encodeRoutines, endRoutine, findRoutines, loadRoutines, markDone, nextTimes, openingWords, parseRoutineCommand, pickRoutine, planRoutine, routineListReply, routineNotices, saveRoutines, whatWords, whenWords } from "../ui/routines.mjs";
 import { createRoutineRunner } from "../ui/routine-runner.mjs";
 
 const NOW = new Date(2026, 11, 22, 13, 5); // a Tuesday
@@ -123,4 +123,32 @@ test("a part that cannot be sent is said, and an open approval card is waited fo
 test("a repeating reminder is told even while a screen is open, and run now keeps its own time", async () => {
   const s = stage(["remind me every day at 8 to take my pills", "every day at 11 tell me the news"], { canStart: () => false }); s.runner.tick(); assert.equal(s.log.length, 1); assert.match(s.log[0], /^tell You asked me to remind you every day at 8:00 am: take my pills\./); s.runner.tick(); assert.equal(s.log.length, 1);
   const before = s.routines()[1].last; assert.equal(await s.runner.run(s.routines()[1]), "done"); assert.deepEqual(s.log.slice(1), ["here", "ask What's in the news?"]); assert.equal(s.routines()[1].last, before);
+});
+
+test("a reminder that ends: until a day, for some days, or several times a day", () => {
+  const now = new Date(2026, 11, 23, 7), make = (words, at = now) => { const command = parseRoutineCommand(words, at); return command?.action === "add" ? planRoutine([], command, { now: at }).routine ?? null : null; };
+  for (const [words, until, times] of [
+    ["remind me every day at 8 to give the cat medicine until sunday", "2026-12-27", [480]], ["remind me to take my antibiotic twice a day for 10 days", "2027-01-01", [480, 1200]],
+    ["remind me every morning to stretch till january 5", "2027-01-05", [480]], ["remind me to walk the dog every day at 6pm for a week", "2026-12-29", [1080]], ["remind me every friday to pay rent until march", "2027-02-28", [540]],
+    ["remind me to take my pills 3 times a day", undefined, [480, 840, 1200]], ["remind me twice a day at 9 and 5 to feed the fish", undefined, [540, 1020]],
+  ]) { const routine = make(words); assert.equal(routine?.until, until, words); assert.deepEqual([...routine.times], times, words); }
+  // The first evening dose only: one day more, so none is missing at the end.
+  assert.equal(make("remind me to take my antibiotic twice a day for 10 days", new Date(2026, 11, 23, 12)).until, "2027-01-02");
+  for (const words of ["remind me to save for a trip for 2 weeks", "wait until sunday"]) assert.equal(parseRoutineCommand(words, now), null, words);
+  const routine = make("remind me every day at 8 to give the cat medicine until thursday"); assert.match(whenWords(routine), /^every day at 8:00 am until Thursday, December 24$/);
+  let kept = [routine]; const told = [];
+  for (const day of [23, 24, 25]) { const at = new Date(2026, 11, day, 8, 1), { due } = dueRoutines(kept, at); told.push(due.length); kept = markDone(kept, due.map(each => each.routine.id), at); }
+  assert.deepEqual([told, kept.length], [[1, 1, 0], 0]);
+  assert.equal(decodeRoutines(encodeRoutines([routine]), now).routines[0].until, "2026-12-24"); assert.equal(decodeRoutines(encodeRoutines([{ ...routine, until: "soon" }]), now).routines.length, 0);
+});
+
+test("\"only till sunday\" and \"cancel that\" mean the one she just took on", () => {
+  const now = new Date(2026, 11, 23, 7), made = planRoutine([], parseRoutineCommand("remind me every day at 8 to give the cat medicine", now), { now }), { routine } = made;
+  for (const [words, until] of [["only till sunday", "2026-12-27"], ["no, just until sunday", "2026-12-27"], ["for 10 days", "2027-01-01"], ["stop it after 3 days", "2026-12-25"], ["until the end of the month", "2026-12-31"]]) {
+    const command = afterRoutine(words, routine, now), after = endRoutine(made.routines, routine, command, now); assert.equal(after.routine.until, until, words); assert.match(after.reply, /ends by itself/);
+  }
+  for (const words of ["cancel that", "never mind", "stop it"]) assert.equal(afterRoutine(words, routine, now)?.action, "drop", words);
+  for (const words of ["what about sunday", "for 10 people", "until then", "cancel my netflix", "how long until sunday"]) assert.equal(afterRoutine(words, routine, now), null, words);
+  assert.equal(afterRoutine("cancel that", null, now), null);
+  const late = new Date(2026, 11, 23, 9), over = endRoutine(made.routines, routine, { until: "2026-12-23" }, late); assert.equal(over.ok, false); assert.match(over.reply, /before the next time, tomorrow at 8:00 am/);
 });

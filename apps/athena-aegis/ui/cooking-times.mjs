@@ -147,6 +147,14 @@ function daysLeft(said, now) {
   if (!/\b(?:christmas|xmas)\b/.test(said)) return null;
   const left = Math.round((new Date(now.getFullYear(), 11, /\beve\b/.test(said) ? 24 : 25) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5); return left >= 0 && left < 60 ? left : null;
 }
+const MEAT = /\b(ham|chicken|beef|pork|roast|brisket|ribs?|steaks?|lamb|goose|duck|sausages?|bacon|meatballs|shrimp|salmon|fish|ground (?:beef|turkey|pork)|meat)\b/;
+/** Any other meat. USDA, "The big thaw", read 2026-12-23: half an hour a pound in cold water, a day for 4 to 5 pounds in the refrigerator. */
+function thawMeat(said, weight) {
+  const what = MEAT.exec(said)?.[1]; if (!what || !weight || !/\bthaw\w*|\bdefrost\w*/.test(said) || !/\b(?:how long|when|how do|how to|time)\b/.test(said) || more(said) || weight.n > 25) return null;
+  const quarter = Math.max(1, Math.ceil(weight.n * 2) / 4), days = Math.max(1, Math.ceil(weight.n / 5));
+  const many = weight.words.replace(/ ?(pound|lb|kilogram|kilo|kg)$/, (all, unit) => ` ${unit}${unit.length > 2 && weight.n > 1 ? "s" : ""}`);
+  return `${/^(?:ham|chicken|roast|brisket|goose|duck)$/.test(what) ? `${a(weight.words)} ${what} thaws` : `${many} of ${what} thaw`} in about **${range(quarter, quarter)}** in cold water, half an hour a pound. In the refrigerator it takes **${days === 1 ? "about a day" : `about ${days} days`}**.\n\nFor cold water: a bag that doesn't leak, all of it under water, fresh cold water every 30 minutes, and cook it right after. Never on the counter or in warm water. That is the USDA's rule.`;
+}
 /** "It's still frozen, Christmas is Friday": what still works, and what is too late. USDA, "Let's talk turkey", read 2026-12-23. */
 function stillFrozen(said, weight, now) {
   const time = weight && row(TURKEY, weight.n), melt = weight && row(THAW, weight.n), days = daysLeft(said, now); if (weight && !melt) return null;
@@ -180,7 +188,7 @@ export function cookingTimes(text, earlier = [], now = new Date()) {
   if (ELSEWHERE.test(said) || /\b(?:in|to|from|visit\w*) turkey\b|\b(?:istanbul|flights?|fly|visa)\b/.test(said)) return null;
   const weight = pounds(said), eat = eatAt(said), left = eat ? eat.rest : said;
   if (/\bturkey\b/.test(said) && STILL.test(said) && !/\b(?:breast|burgers?|ground|sandwich\w*|dinner box|meal)\b/.test(said)) { const saved = stillFrozen(said, weight, now); if (saved) return saved; }
-  const told = thaw(left, weight) ?? roast(eat ? `${left} ` : said, weight, eat), time = eat && weight && /\bturkey\b/.test(said) && !/\bbreast\b/.test(said) && row(TURKEY, weight.n);
+  const told = thaw(left, weight) ?? thawMeat(left, weight) ?? roast(eat ? `${left} ` : said, weight, eat), time = eat && weight && /\bturkey\b/.test(said) && !/\bbreast\b/.test(said) && row(TURKEY, weight.n);
   // "It's still frozen" came just before "what time do i put it in".
   if (told && time && earlier.slice(-3).some(words => STILL.test(plain(words)) && !/\bpipes?\b/.test(plain(words)))) return `${told}\n\n**If it is still frozen when it goes in**, count at least half as long again and start at ${clock(Math.floor((eat.at - time[2][1] * 90 - 30) / 15) * 15)}.`;
   return told ?? safe(said);

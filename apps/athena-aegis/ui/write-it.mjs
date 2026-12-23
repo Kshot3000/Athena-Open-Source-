@@ -4,6 +4,7 @@
  * draft it, so a line goes along with such a message, to the model only.
  */
 import { dayOf } from "./date-sums.mjs";
+import { nextDate } from "./named-days.mjs";
 
 const TEXT = "(?:letter|e-?mail|text(?: message)?|message|note|reply|response|post|caption|speech|toast|poem|story|review|invitation|invite|apology|complaint|thank[- ]you(?: note| card| letter)?|card|cover letter|resignation(?: letter)?|bio|essay|ad|listing|description|excuse|rules|agreement|contract|obituary|eulogy|vows)";
 const ORDER = new RegExp(`^(?:(?:hey|hi|ok|okay|so|and|now)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |i (?:need|want|would like|'d like) (?:you to |to )?|please |pls |help me (?:to )?)*(?:write|draft|compose|type up|word)\\b(?! (?:down|a (?:program|script|function)))(?=.{0,80}?\\b${TEXT}\\b)`, "i");
@@ -13,7 +14,11 @@ const ADVICE = /^(?:how|what|why|when|where|should|is|are|do|does)\b|\b(?:tips|a
 // fishing" are orders too. She answered that such a card is a lovely gift.
 const KEEPSAKE = "(?:(?:birthday|christmas|holiday|get well|sympathy|thank[- ]?you|anniversary|wedding|graduation|valentine'?s?|love|farewell|retirement|baby|mothers? day|mother's day|father'?s day) )*(?:card|toast|poem|invitation|invite|speech|eulogy|vows|love letter)";
 const MAKE = new RegExp(`^(?!.*\\b(?:credit|debit|gift|id|sim|sd|memory|graphics|video|library|report|playing|business|flash|index|score) ?cards?\\b)(?:(?:hey|hi|ok|okay|so|and|now)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |i (?:need|want|would like|'d like) (?:you to |to )?|please |pls |help me (?:to )?|(?:make|create|do|give) (?:me |us )?|come up with )*(?:an? |some |my |the )?(?:\\w+ )?${KEEPSAKE}\\b(?: (?:for|to|about|from)\\b|,|$)(?!.{0,60}\\b(?:game|games|table|trick|store|shop|picture|image|slides?)\\b)`, "i");
-export const asksForText = text => { const said = String(text ?? "").replace(/[’]/g, "'").trim(); return (ORDER.test(said) || MAKE.test(said)) && !ADVICE.test(said) || IN_CARD.test(said); };
+// "Write to my landlord, heater broken 3 days" names no letter, and "sorry note to
+// teacher, my son hit another kid" has no verb. One got a checklist, the other questions.
+const WRITE_TO = /^(?:(?:hey|hi|ok|okay|so|and|now)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |i (?:need|want) (?:you )?to |please |pls |help me )*(?:write|text|e-?mail|message) (?:something )?(?:to )?(?:my|our|the|his|her) (?:\w+ )?(?:landlord|land ?lady|boss|manager|supervisor|teacher|principal|school|coach|doctor|neighbou?rs?|hoa|bank|insurance|company|co-?workers?|team|professor|customer|client|contractor|landlord's office|super)\b.{8,}/i;
+const NOTE = /^(?:(?:a|an|my|the|short|quick|nice|polite|little|kind) )*(?:sorry|apology|thank ?-?you|thanks|absence|sick|excuse|get well|sympathy|condolence|good ?bye|farewell|resignation|complaint|cover|reference|invitation|birthday) (?:note|letter|e-?mail|text|message|card) (?:to|for) .{3,}/i;
+export const asksForText = text => { const said = String(text ?? "").replace(/[’]/g, "'").trim(); return (ORDER.test(said) || MAKE.test(said) || WRITE_TO.test(said) || NOTE.test(said)) && !ADVICE.test(said) || IN_CARD.test(said); };
 const IN_CARD = /^(?:(?:hey|ok|so) )?what (?:do|should|can|could|would) (?:i|we) (?:write|put|say) (?:in|on|inside) (?:an? |my |the |our )?(?:[\w' -]{0,24} )?card\b/i;
 // Who tells a story to whom. Her dragon was called Leo, and Leo was the boy.
 const STORY = /\b(?:tell|read|write|make up|give|need|want)\b.{0,40}\bstor(?:y|ies)\b|\bbedtime story\b/i, CHILD = /\b(?:my|our|the) (?:\w+ )?(?:son|daughter|boy|girl|kid|child|grandson|granddaughter|nephew|niece|baby|toddler|little one)(?:'s)?(?:,? (?:is |he is |she is |he's |she's )?(?:called|named)|(?:'s)? name(?: is|'s)|,)\s+([A-Z][a-z]+|[a-z]{2,12})\b|\b(?:his|her) name(?: is|'s)\s+([A-Za-z]{2,12})\b/i;
@@ -40,6 +45,8 @@ export function daysMeant(text, now = new Date()) {
   const said = String(text ?? "").toLowerCase(), found = new Map();
   for (const [words, way, name] of said.matchAll(new RegExp(`\\b(since(?: last)?|(?:this )?(?:last|past)|next|by|until|till?|through|before) ${DAY}\\b`, "g"))) found.set(words, dayOf(name, now, /since|last|past/.test(way)));
   for (const [word] of said.matchAll(/\b(?:today|yesterday|tomorrow)\b/g)) found.set(word, dayOf(word, now, word === "yesterday"));
+  // "Invite for New Year's Eve": her model put a Wednesday on it, and it is a Thursday.
+  if (/\b(?:invit\w+|party|dinner|brunch|lunch|rsvp|schedule|closed|flyer|get ?-?together|potluck)\b/.test(said)) for (const [word] of said.matchAll(/\b(?:new year'?s? (?:eve|day)|christmas(?: eve| day)?|thanksgiving|easter|halloween|valentine'?s day|mother'?s day|father'?s day|memorial day|labor day|(?:the )?(?:4th|fourth) of july)\b/g)) { const date = nextDate(word.replace(/^the /, "").replace(/^(?:4th|fourth) of july$/, "july 4").replace(/^new year (?=eve|day)/, "new year's "), now); if (date) found.set(word, date); }
   const long = date => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(date);
   const days = [...found].filter(([, date]) => date).map(([words, date]) => `"${words}" is ${long(date)}`);
   // "Sick until Friday": back on Monday, not on Friday and not on a Saturday.

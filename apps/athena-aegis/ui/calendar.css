@@ -52,6 +52,7 @@
 .cal-sheet p {margin:0 0 calc(10*var(--a-px));font-size:var(--a-type);line-height:1.5;overflow-wrap:anywhere}
 .cal-sheet .cal-title {font-size:var(--a-type-lead);color:#fff}
 .cal-sheet .cal-when {font-size:var(--a-type);color:#fff}
+.cal-sheet .cal-every {font-size:var(--a-type-small);color:#bfe9f7}
 .cal-sheet .cal-where {color:#a9c0cf;font-size:var(--a-type-small)}
 .cal-sheet .cal-clash {color:#ffd7a0}
 .cal-sheet .pulse-note {font-size:var(--a-type-small);color:#a9c0cf;margin-top:calc(14*var(--a-px))}
