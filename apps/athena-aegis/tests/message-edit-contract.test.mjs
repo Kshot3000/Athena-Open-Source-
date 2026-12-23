@@ -124,7 +124,7 @@ test("a voice message never strands an open edit or its pre-edit stash", () => {
   // the composer is touched, so the edit and its stash stay intact.
   const voiceBody = app.match(/function receiveVoiceTranscript\(text,isFinal\)\{[\s\S]*?\n\}/)?.[0] ?? "";
   assert.match(voiceBody, /if\(state\.editing\)\{info\("Finish or cancel the edit before sending a voice message\."\);return plan;\}/);
-  assert.ok(voiceBody.indexOf("Finish or cancel the edit") < voiceBody.indexOf("el.prompt.value=plan.text"));
+  assert.ok(voiceBody.indexOf("Finish or cancel the edit") < voiceBody.indexOf("el.prompt.value=spokenAsk="));
 });
 
 test("an auto-derived title is retitled from the edited message on success", () => {
