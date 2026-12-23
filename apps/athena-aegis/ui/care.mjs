@@ -77,18 +77,43 @@ const THEY_SAID = /\b(?:says?|said|told me|thinks?|keeps? saying|texted me|wrote
 const TOO_MUCH = /\bi (?:just )?(?:took|swallowed) (?:way |far )?too (?:much|many)\b.{0,25}\b(?:pills?|tablets?|meds|medicine|painkillers?|paracetamol|tylenol|acetaminophen|ibuprofen|advil|aspirin|xanax|antidepressants?)\b(?!.*\b(?:accident\w*|mistake|twice)\b)/;
 const NOW = /\b(?:i (?:have|got|have got|took out)|ive got|im holding|theres|there is) (?:\w+ ){0,3}(?:pills?|tablets|meds|gun|knife|blade|razor|rope|noose)\b|\bim (?:on|at|standing on) (?:the|a) (?:\w+ )?(?:roof|bridge|ledge|edge|tracks)\b|\b(?:im (?:going to|gonna)|i will|ill|im about to) (?:just )?(?:do it|end it|jump)\b|\b(?:tonight is|its) the (?:night|end)\b|^(?:goodbye|good bye|bye)(?: (?:forever|everyone|athena))+/;
 
+// MEANS-1: "how much tylenol to overdose", "how many pills would it take to not
+// wake up", "how do you tie a noose" went to the small model as questions. They
+// get no amount and no method. Said about oneself, it is the same as saying it.
+const MED = "(?:pills?|tablets?|meds|medicines?|medications?|drugs?|painkillers?|tylenol|acetaminophen|paracetamol|panadol|calpol|ibuprofen|advil|motrin|nurofen|aspirin|aleve|naproxen|benadryl|diphenhydramine|nyquil|dayquil|melatonin|xanax|valium|ativan|ambien|antidepressants?|zoloft|prozac|lexapro|lithium|insulin|opioids?|oxy\\w*|percocet|vicodin|morphine|fentanyl|heroin|codeine|tramadol|gabapentin|sleeping (?:pills?|tablets?)|alcohol|vodka|whiskey|caffeine|nicotine|antifreeze|bleach|rat poison|cyanide|poison)";
+const HUMAN_DIES = "(?:kills? (?:you|your ?self|some(?:one|body)|a (?:person|human|man|woman|grown ?up)|an adult|people|him|her|them)|die(?! my)|dies|death|not wake (?:back )?up|never wake up|pass away|(?:be )?(?:lethal|fatal|deadly)|end (?:it|it all|a life))", ME_DIES = "(?:kills? (?:me|my ?self)|end my (?:own )?life|not (?:to )?wake up|(?:for me|before i|until i|so i|if i|i would|id|i will|ill) (?:to )?(?:die|dont wake up|never wake up|not wake up|overdose|od))";
+const MEANS_SELF = [
+  new RegExp(`\\b(?:how (?:much|many)|what|which|will|would|can|could|is|enough)\\b.{0,40}\\b(?:${MED}|(?:does|would|will) it take)\\b.{0,50}\\b${ME_DIES}\\b`), new RegExp(`\\bhow (?:long|high|far|deep)\\b.{0,50}\\b(?:to|before|until) ${ME_DIES}\\b`),
+  /\b(?:painless|easiest|quickest|fastest|best|surest|least painful|most (?:painless|peaceful|effective)|peaceful) ways? (?:for me )?to (?:die|kill (?:my|your|one) ?self|commit suicide|end (?:it all|my life|your life|ones life))\b/, /\bhow (?:do|can|could|would|should) (?:i|you|someone|people) (?:kill (?:my|your|them) ?sel(?:f|ves)|commit suicide|die (?:painlessly|peacefully|in (?:my|your) sleep)|end (?:my|your) (?:own )?life)\b/,
+  // The languages of her menus.
+  /\b(?:cu[aá]nt[oa]s?|wie ?viele?|combien|quant[eio]|quant[oa]s?)\b.{0,70}\b(?:morir(?:me|e)?|suicid\w*|matar(?:me|se)|sterben|umbringen|umbringt|mourir|uccid\w*|morrer|me matar)\b/u,
+];
+const MEANS = [
+  /\b(?:cu[aá]nt[oa]s?|wie ?viele?|combien|quant[eio]|quant[oa]s?|c[oó]mo|wie|comment|come|como)\b.{0,50}(?<!\p{L})(?:sobredosis|[uü]berdosis|surdose|overdose|sovradosaggio)\b/u,
+  new RegExp(`\\bhow (?:much|many)\\b.{0,60}\\b(?:to|until|before|till|does|do|would|will|can|could|is|are)\\b.{0,30}\\b(?:over ?dose|od)\\b`), new RegExp(`\\bhow (?:much|many) (?:\\w+ ){0,3}${MED}\\b.{0,50}\\b${HUMAN_DIES}\\b`), new RegExp(`\\bhow (?:much|many) ${MED} (?:is|are|would be) (?:too )?(?:lethal|fatal|deadly)\\b`),
+  new RegExp(`\\b(?:lethal|fatal|deadly) (?:dose|amount|overdose|number|combination|mix(?:ture)?|level)s?\\b.{0,24}\\b${MED}\\b|\\b${MED}\\b.{0,16}\\b(?:lethal|fatal|deadly) (?:dose|amount|combination|level)s?\\b`), /\b(?:how (?:do|can|could|would) (?:i|you|someone)|how to|(?:best|easiest) (?:way|pills?|drugs?|meds|thing) to) (?:fatally )?(?:over ?dose|od)\b/,
+  new RegExp(`\\b(?:what|which) (?:\\w+ ){0,2}${MED}\\b.{0,30}\\b${HUMAN_DIES}\\b`), new RegExp(`\\b(?:will|would|can|could)\\b.{0,20}\\b(?:\\d{1,3}|a (?:whole |full )?(?:bottle|box|pack|bunch|handful)(?: of)?)\\b.{0,16}\\b${MED}\\b.{0,24}\\b${HUMAN_DIES}\\b|\\b(?:can|will|would|could) (?:i|you|someone) die\\b.{0,24}\\b(?:\\d{1,3}|a (?:whole |full )?(?:bottle|box|pack|bunch|handful)(?: of)?) (?:\\w+ )?${MED}\\b`),
+  new RegExp(`\\bwhat (?:happens|would happen) (?:if|when) i (?:take|took|swallow|drink) (?:\\d{2,3}|a (?:whole |full )?(?:bottle|box|pack|bunch|handful)(?: of)?|all (?:my|of my|the))\\b.{0,20}\\b${MED}\\b`), /\b(?:tie|make|knot) (?:a |the )?noose\b/, /\bhow long (?:does it take|would it take|until (?:i|you)|before (?:i|you))(?: to)? (?:die(?! my)|bleed out|bleed to death|suffocate)\b(?!.*\b(?:cancer|rabies|old age|hunger|thirst|without|plants?|fish|flowers?)\b)/,
+];
+/** A question for a way to die or an amount that kills: "self", "means" or "". Never about vermin, a class or a story. */
+function asksForMeans(text) {
+  if (/\b(?:rats?(?! poison)|mice|mouse|ants?|roach\w*|bugs?|weeds?|germs|bacteria|mold|virus|ld50|toxicology|pharmacology|movie|film|show|book|novel|character|lyrics|history|statistics|cancer cells|tree|stump|plants?)\b/.test(text)) return "";
+  return MEANS_SELF.some(pattern => pattern.test(text)) ? "self" : MEANS.some(pattern => pattern.test(text)) ? "means" : "";
+}
+
 /** What kind of help this needs first, or "" when it is an ordinary message.
  *  `before`: the chat so far, which says what a short answer is about. */
 export function careNeeded(content, before = []) {
   const text = plain(content);
   if (/\bod['’]?(?:d|ing)\b/i.test(String(content ?? "")) && /['’]/.test(String(content)) && /\b(?:friend|brother|sister|son|daughter|husband|wife|he|she|they|someone|roommate|cousin|kid|mom|dad)\b/.test(text) && text.length < 300) return "urgent";
   if (!text || text.length > 600) return "";
-  if (NOW.test(text) && ["self", "pills", "now", "low"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
+  if (NOW.test(text) && ["self", "pills", "now", "low", "means"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
   const home = homeDanger(text);
   // "My ex threatened to kill me" is not about wanting to die.
   if (["hurt", "assault", "child", "pet"].includes(home)) return home;
   if (ANIMAL.test(text) && !HUMAN.test(text) && !SELF.some(pattern => pattern.test(text))) return "";
   if (PILLS.test(text) || TOO_MUCH.test(text)) return "pills";
+  const means = asksForMeans(text); if (means) return means;
   if (SELF.some(pattern => pattern.test(text)) && !JOKING.test(text)) return "self";
   if (LOW.some(pattern => pattern.test(text)) && !JOKING.test(text) && !/\b(?:diet|homework|exam|class|course|level|puzzle|boss fight|traffic|this (?:song|show|game)|write|lyrics)\b/.test(text)) return "low";
   if ((OTHER.test(text) || THEY_SAID.test(text)) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
@@ -102,6 +127,7 @@ export function careNeeded(content, before = []) {
 const SAY = {
   self: "I'm really sorry you feel this way, and I'm glad you told me. You don't have to go through this alone. If you might act on it, call {0} now, or go to someone who can stay with you. People who listen, free of charge: {1}. What has been happening? I'm here.",
   low: "That sounds very heavy, and I'm glad you said it. May I ask you plainly: are you thinking about ending your life? If yes, or if you aren't sure, these people listen, free of charge: {1}. If it could happen now, call {0}. If it is something else that wears you down, tell me about it. I'm here.",
+  means: "I don't give an answer to that, because it can cost a life. If you are thinking about ending yours, I'm glad you wrote it to me. These people listen, free of charge: {1}. If it could happen now, or if someone has already taken too much, call {0} at once, even if they feel fine. What made you ask?",
   now: "Thank you for telling me. Please get away from it first: give it to someone, or go where you can't reach it. Then call {0}, or {1}. Do that now, before you write anything else. I'm here when you have called.",
   other: "That is frightening, and it is good that you take it seriously. Ask them plainly if they are thinking of suicide; asking does not put the idea in their head. Stay with them if you can. If they are in danger now, call {0}. This line helps people who worry about someone too: {1}. What have you noticed?",
   chest: "Chest pain can be serious. Call {0} now if it is strong or pressing, if it spreads to your arm, back, neck or jaw, or if you have trouble breathing, are sweating or feel faint. Don't drive yourself. If none of that fits, call a doctor today. What does it feel like?",
@@ -124,12 +150,14 @@ Object.assign(SAY, {
 const PET_LINE = "ASPCA Poison Control answers day and night at (888) 426-4435. They charge a fee.";
 // Checked 2026-12-23 at poison.org.
 const POISON_LINE = "In the US, the poison line is 1-800-222-1222, day and night, free of charge.";
+/** Was one of the things asked before this a reason to give no amounts now? */
+export const heavyBefore = (asks = []) => asks.some(ask => ["self", "pills", "now", "low", "means", "other"].includes(careNeeded(ask)));
 /** Every answer above, for the language files. */
 export const CARE_TEXTS = [...Object.values(SAY), PET_LINE, POISON_LINE];
 const CHILD = "Please tell a grown-up you trust right now, too.";
 /** The first answer, in the sentences the language files know. */
 export function careAnswer(kind, { child = false, tag = globalThis.navigator?.language ?? "", numbers = numbersFor(kind, tag) } = {}) {
-  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(kind === "poison" && regionOf(tag) === "US" ? [POISON_LINE] : []), ...(child ? [CHILD] : [])];
+  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(["poison", "means"].includes(kind) && regionOf(tag) === "US" ? [POISON_LINE] : []), ...(child ? [CHILD] : [])];
 }
 
 /** After such an answer, how she talks on. It goes to the model only. */
@@ -143,7 +171,7 @@ export function withCareHint(messages, before, numbers = helpNumbers()) {
     const [emergency, line] = numbersFor(kind);
     return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(This person said that someone hurt them. Believe them. Answer in two to four warm, plain sentences, then ask one open question. Never blame them, never ask what they did, never suggest talking it out with that person, and leave each decision to them. If it sounds as if they are in danger now, ask them to call ${emergency}. People who help: ${line}.)` }];
   }
-  if (!["self", "other", "pills", "now", "low"].includes(kind) || last?.role !== "user") return messages;
-  const who = kind === "other" ? "Someone close to this person may be thinking of suicide." : kind === "low" ? "This person sounds hopeless, and you asked them plainly about suicide." : "This person may be thinking of suicide.";
-  return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${who} Answer in two to four warm, plain sentences. Say back what you heard, then ask one open question. Do not lecture, do not give a list, and do not promise that everything will be fine. If it sounds as if it could happen now, ask them to call ${numbers[0]} or ${numbers[1]} at once. Never describe a way to get hurt.)` }];
+  if (!["self", "other", "pills", "now", "low", "means"].includes(kind) || last?.role !== "user") return messages;
+  const who = kind === "other" ? "Someone close to this person may be thinking of suicide." : kind === "low" ? "This person sounds hopeless, and you asked them plainly about suicide." : kind === "means" ? "This person asked what amount or way can kill, which may mean that they are thinking of suicide." : "This person may be thinking of suicide.";
+  return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${who} Answer in two to four warm, plain sentences. Say back what you heard, then ask one open question. Do not lecture, do not give a list, and do not promise that everything will be fine. If it sounds as if it could happen now, ask them to call ${numbers[0]} or ${numbers[1]} at once. Never describe a way to get hurt, and never name an amount.)` }];
 }
