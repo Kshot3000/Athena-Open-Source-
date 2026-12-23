@@ -1435,10 +1435,6 @@ function renderPart(){
   remove.addEventListener("click",()=>{delete current().about;renderComposer();el.prompt.focus();});
   box.append(quote,remove);
 }
-const askPart=createAskPart($("ask-part"),{messages:el.messages,scroller:el.workspace,ways:()=>state.busy||state.pendingSend||state.editing?[]:[
-  {id:"simpler",name:"Explain",use:words=>{if(!current()||answering())return;current().about={text:words,part:true};const keepDraft=el.prompt.value;el.prompt.value=inLanguage("Explain this");void sendMessage({keepDraft});}},
-  {id:"quote",name:"Ask about this",use:words=>{if(!current())return;current().about={text:words,part:true};renderComposer();el.prompt.focus({preventScroll:true});}},
-]});
 /** Returns why the skill was not taken, or "". */
 function takeSkill({name,instructions}){
   const t=current();
@@ -5791,6 +5787,11 @@ quickAsk=createQuickAsk({
   woken(){stay.wake();stay.tell();},
   page:openPage,focus:()=>el.prompt.focus({preventScroll:true}),show:chat=>{if(current()!==chat)selectConversation(chat);else olympus.showTalk();},
 });
+// ASK-PART-1: the small bar by words marked in an answer.
+createAskPart($("ask-part"),{messages:el.messages,scroller:el.workspace,ways:()=>state.busy||state.pendingSend||state.editing?[]:[
+  {id:"simpler",name:"Explain",use:words=>{if(!current()||answering())return;current().about={text:words,part:true};const keepDraft=el.prompt.value;el.prompt.value=inLanguage("Explain this");void sendMessage({keepDraft});}},
+  {id:"quote",name:"Ask about this",use:words=>{if(!current())return;current().about={text:words,part:true};renderComposer();el.prompt.focus({preventScroll:true});}},
+]});
 const quickView=createQuickView($("anywhere"),quickAsk),anywhere=onPc()&&!childHere;
 $("nav-anywhere").hidden=!anywhere;
 $("nav-anywhere").addEventListener("click",()=>{closeMenu();quickView.open();});
