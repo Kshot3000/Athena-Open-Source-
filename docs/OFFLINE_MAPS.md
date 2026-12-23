@@ -57,7 +57,8 @@ Privacy, and "stay offline" stops them. Searching and moving around stay on the 
   The map's squares carry none of that. Go by the signs.
 - A way must lie inside the saved areas. If part of it would leave them, she says so.
 - No buses or trains.
-- Kinds of place ("Cafe", "Pharmacy") in the list are shown in English in every language.
+- About a hundred kinds of place ("Cafe", "Pharmacy") are named in her five other
+  languages. A rarer kind keeps the map's own English word.
 - The map is as new as Protomaps' file. Download the area again for a newer one.
 - One area is at most 600 MB. It needs WebGL 2.
 - Letters for Latin, Greek, Cyrillic and Vietnamese come with the app. Other scripts use

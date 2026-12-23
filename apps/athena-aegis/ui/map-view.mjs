@@ -29,7 +29,9 @@ export function createMap(root, host) {
   let going = false, ends = { from: null, to: null }, mode = "walk", ways = {}, plots = 0, flags = [], lit = null, reading = false;
   const say = (words, tone = "") => { ui.status.textContent = words; ui.status.dataset.tone = tone; };
   const wrong = error => String(error?.message ?? error);
-  const miles = () => /^en-(?:US|GB|LR|MM)$/.test(host.language()), far = (a, b) => farText(apart(a, b), miles()), long = meters => farText(Math.max(meters, 10) / 1000, miles());
+  // "2.9 km" is "2,9 km" in the five other languages she speaks.
+  const miles = () => /^en-(?:US|GB|LR|MM)$/.test(host.language()), local = text => /^(?:de|es|fr|it|pt)\b/.test(host.language()) ? text.replace(".", ",") : text;
+  const far = (a, b) => local(farText(apart(a, b), miles())), long = meters => local(farText(Math.max(meters, 10) / 1000, miles()));
 
   function draw() {
     const pick = getting || !areas.length; root.dataset.stage = pick ? "get" : "map"; ui.get.hidden = !areas.length; ui.get.textContent = getting ? "Back to the map" : "Get another area"; ui.form.hidden = pick;
@@ -168,7 +170,9 @@ export function createMap(root, host) {
     const mine = ++turn, lost = name => `“${name}” is not on the maps on this device.`; if (how) mode = how;
     try {
       const [b] = await search(to, middle()); if (mine !== turn) return "I stopped looking."; if (!b) { say(lost(to)); return lost(to); }
-      const [a] = from ? await search(from, b) : [null]; if (mine !== turn) return "I stopped looking."; if (from && !a) { say(lost(from)); return lost(from); }
+      const [a] = from ? await search(from, b) : [null]; if (mine !== turn) return "I stopped looking.";
+      // The start is not on the map: the destination stands, and the start is asked for.
+      if (from && !a) { void openWay({ from: null, to: b }); say(lost(from)); return `${lost(from)} Type another place or an address under Starting point.`; }
       const way = await openWay({ from: a, to: b }); if (!a) return `Where do you start? Type a place or an address under Starting point, and I will work out the way to ${b.name}.`; if (mine !== turn || !way) return "I stopped looking."; if (!way.steps) return way.error;
       return `${{ walk: "On foot", bike: "By bike", drive: "By car" }[mode]} from ${a.name} to ${b.name} it is ${long(way.meters)}, about ${timeText(way.seconds)}. Every turn is listed beside the map. I worked it out from the saved map, which knows no traffic and no closed roads.`;
     } catch (error) { if (mine === turn) say(wrong(error), "error"); return wrong(error); }
