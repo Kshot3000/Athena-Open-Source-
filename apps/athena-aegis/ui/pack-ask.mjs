@@ -44,7 +44,7 @@ export function packReply(request, packs, busy = false) {
   }
   const { pack } = request, left = packsFor(pack, packs);
   if (!left.length) return `${shortTitle(pack)} is already here.`;
-  if (busy) return "One download is running already. Ask me again when it is done; you can watch it under Downloads in the menu.";
+  if (busy) return "One download is running already. Ask me again when it is done; you can watch it under Downloads in Settings.";
   const size = sizeText(left.reduce((sum, p) => sum + p.total - p.done, 0));
-  return `I am downloading ${shortTitle(pack)}: ${size}${left.length > 1 ? ", with its file for seeing photos" : ""}. You can keep talking to me. Watch or pause it under Downloads in the menu; if it is cut off, it carries on from the same place.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""}${pack.kind === "model" && !pack.starter ? " When it is here, pick it in the menu under Models." : ""}`;
+  return `I am downloading ${shortTitle(pack)}: ${size}${left.length > 1 ? ", with its file for seeing photos" : ""}. You can keep talking to me. Watch or pause it under Downloads in Settings; if it is cut off, it carries on from the same place.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""}${pack.kind === "model" && !pack.starter ? " When it is here, pick it in Settings under Models." : ""}`;
 }

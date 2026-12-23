@@ -1,65 +1,87 @@
-# Athena's screen — the Constellation
+# Athena's screen (CALM-HOME-1)
 
-**The Constellation is Athena's only view.** Owner's ruling, 2026-12-22:
-"This should be her only viewing mode", and graphical and functional work
-builds on it as the baseline. The baseline picture is
-[`desktop-constellation.jpg`](../council/reviews/athena-hears-1/desktop-constellation.jpg);
-the current screens are in
-[`council/reviews/athena-hologram-1/`](../council/reviews/athena-hologram-1/).
+The owner's words, 2026-12-22 and 23, after seeing the real app on his PC:
+"way to much going on", tabs on the left, a large glowing orb "with clouds of
+gold sparkle and white and blue waves flowing though it" in the middle, Athena
+"just small on the right side", stars instead of floating orbs for shortcuts
+("many more stars just not insane overkill"), and "a mix between hermes
+desktop, chat gpt conversation orb" and Athena's own themes. He approved the
+pictures of it. This replaces the Constellation of orbiting orbs. **Calm comes
+first: before adding something to the main screen, take something away.**
 
-How it is put together (reworked 2026-12-22, ATHENA-PRESENCE-3D-1, at the
-owner's request to make it the most impressive screen there is):
+## What is where
 
-- The app opens straight into it. It is the page itself, so there is no home
-  to go back to and no close button. The stage is the whole window.
-- Center: **Athena, a starlight hologram** (ATHENA-HOLOGRAM-1, owner
-  2026-12-22: "she should be a starlight hologram complete" and "you can not
-  leave her head a statue"), floating in three dimensions among the orbits with
-  the living core before her. All of her is light: face, hair, crown, owl and
-  gown. She looks at the tool she is using, the orb he points to or his
-  pointer, she blinks, and her lips move only with the voice that is really
-  playing. Her face is the owner's choice of 2026-12-22,
-  "Blue light": her own painting, every line of it kept, in one blue light
-  with gold in the seams. The same day he asked for her head to be
-  "holographic like her body", so it is clear where the painting is dark, with
-  lines of light and stars in it. The finer picture of her head is
-  `athena-face.webp` (`release/derive_athena_face.py`). Whatever her state,
-  she stays blue: a state colours the light around her, never her skin. Two
-  redrawn, smoother faces were rejected, so show him pictures before changing
-  it. Her gown moves, a
-  veil of light hangs behind her, and her hands open as she speaks or reach to the tool she is
-  using (`gestureOf`). Light rises from below her and rays from her crown swell with
-  sound. No Greek-key rings. `ui/statue.mjs` gathers her stars from her own
-  painting and a relief sculpted from it (`release/derive_athena_relief.py`);
-  the painting itself is unchanged and stands in when WebGL 2 is missing.
-- **Phones have their own home screen** (PHONE-ORB-1, owner 2026-12-23: "just
-  the orb in the center ... planet Earth all glowing blue ... something simple
-  that doesn't take a lot of hardware to run"). On Android `ui/olympus.mjs`
-  sets `data-simple` and draws only `ui/earth-orb.mjs` over a still picture of
-  Olympus: no figure, galaxy, orbits or orbs, no flights and no
-  `backdrop-filter`. A touch on the planet talks to her; everything else is in
-  Find, in the menu or asked for. Do not add moving things to it. Both pictures
-  come from `release/derive_phone_home.py`. It is checked at the two shapes of
-  a Galaxy Z Fold7 by `tests/olympus-browser.mjs`. What follows is the PC.
-- **The sky is a living galaxy** (`ui/cosmos.mjs`) with her at its heart, lying
-  in the plane of the orbits, so turning the stage turns all of it. Her real
-  voice rolls outward through its stars.
-- **Every orb is a little living world** (`ui/worlds.mjs`) with its icon in the
-  middle and its name beside it. What a world is made of follows what it opens
-  (`BY_MARK`; add a line for a new app), its air keeps the colour of its type,
-  and it is lit by the core. Without WebGL 2 the glass orbs stand in.
-- **Orbits are streams of light** (`drawOrbit` in `ui/olympus-sky.mjs`). Every
-  orb leaves a glowing wake along its own ring.
-- **Smooth, and light on graphics memory** (SMOOTH-1). She takes roughly 60 MB
-  of graphics memory on a full HD PC screen (estimated from what is allocated,
-  not measured on a card). An open 3D view adds roughly 30 to 220 MB. Twenty
-  seconds after a view closes it gives that back (`restWhenClosed` in
-  `ui/rest.mjs`; every new 3D view must call it, `tests/rest.test.mjs` checks). Its loop asks
-  `createViewPace` in `ui/pace.mjs` before it draws, so fast screens skip
-  frames, slow PCs get fewer pixels, and it gives way while she answers.
-  `tests/views-browser.mjs` opens them all and prints how much each one draws.
-  Under a full-screen view she is not drawn; behind an open panel she is drawn
-  30 times a second, and also after two minutes with nobody there.
+- **Left: the tabs** (`ui/groups.mjs`). New chat, Chat, Explore, then six groups
+  (Files, World, Create, Learn, Play, My day), recent chats, Find and Settings.
+  Her name at the top leads back to the orb. Under 820 pixels wide the tabs are
+  behind the menu button.
+- **Middle: the orb** (`ui/light-orb.mjs`). Three veils of blue and white silk
+  with clouds of gold inside a glass ball. It moves with real sound only: hers
+  while she speaks, the owner's while he does. A press talks to her or stops
+  her. In a conversation it shrinks into the Ask bar and is the Talk button.
+- **Round it: stars.** Six big ones open the groups, twelve small ones open what
+  people use most (`STARS`). A group lights up only while she really uses
+  something of it (`groupOf`). `placeHome` in `ui/olympus.mjs` finds their
+  places and leaves them out when there is no room; `tests/groups.test.mjs`
+  checks at some 2,000 window sizes that nothing lies on anything.
+- **Right: Athena**, a small starlight hologram (`ui/statue.mjs`). Her face is
+  the owner's choice ("Blue light", see-through like her body). Show him
+  pictures before changing it.
+- **Behind: Olympus at night** (`ui/night.mjs`): a still painting given depth,
+  mist, water and stars. It is dim and still behind words.
+- **Below: one Ask bar** with "+" (photos, text, skills, folders). Approvals,
+  Aegis and faults appear on one card right above it, and nowhere else.
+- **A conversation** takes the middle. A new question goes to the top and stays
+  there while she answers under it; the page never moves by itself after that.
+- **Weather and prices** come as a picture in the middle (`ui/answer-scene.mjs`).
+
+## Adding something she can do
+
+1. An entry in `READY_TOOLS` (`ui/tool-library.mjs`) and a card
+   (`<button id="nav-x" class="ability">` with one plain sentence) on the right
+   page of `ui/index.html`.
+2. Its id in `GROUPS` and its everyday words in `WORDS` (`ui/groups.mjs`); words
+   to try in `TRY`. A picture of the real screen, 640 by 400 and under 30 KB, in
+   `ui/assets/abilities/x.webp` and its name in `PICTURED`. Otherwise its icon,
+   `ui/assets/olympus/app-x.svg`, is shown.
+3. A line in `MARKS` (`ui/olympus-entities.mjs`), and every new text in the five
+   `ui/lang/*.mjs`.
+
+`tests/groups.test.mjs` fails when a tool has no card, a card no group or no
+words. Do not add a star or a tab without asking the owner.
+
+## Looks and sizes
+
+- `ui/design.css` holds every colour, size and round, all named `--a-`. Text and
+  spacing grow with the window through `--a-u`. No text under 12 pixels.
+- `ui/dialogs.css` is the look of all small windows and Settings,
+  `ui/view-frame.css` of full-screen views, `ui/panels.css` of panes in them.
+- Design for the owner's real window first (1396 by 889), then 2560 by 1440.
+- No Greek-key rings. Nothing moves behind words.
+
+## Graphics
+
+- **Graphics** in Settings: Automatic, Ultra, Light (`ui/pace.mjs`). Automatic
+  picks Ultra on a strong card (`strongCard`): the deep orb drawn in steps
+  through the ball, at 60 pictures a second. It steps down by itself when
+  frames come late, and gives way while she answers.
+- With motion off, everything stands still. Without WebGL 2 pictures stand in.
+- Full-screen 3D views call `restWhenClosed` (`ui/rest.mjs`) and
+  `createViewPace` (`ui/pace.mjs`).
+- **A new layer never waits for the driver** (SMOOTH-2). Hand its shaders over
+  with `kindle`, wait for them with `burning`, and give it back after a lost
+  graphics chip with `rekindle` (all in `ui/kindle.mjs`). When a model takes all
+  of the chip's memory her painting stands in, and she returns by herself.
+- **One frame for every full-screen view** (VIEW-FRAME-1, `ui/view-frame.mjs`,
+  `ui/view-frame.css`). From 1100 pixels wide a view opens beside the tabs,
+  which stay usable; below that it covers the window. One view is open at a
+  time. "Back to chat" stands top left and goes to the chat; Escape goes back
+  to the page the view was opened from. A view still calls `showModal()` and
+  listens for `cancel` and `close`. Sizes in a view are written as
+  `calc(N*var(--a-px))`, where N is the size on a laptop, so it keeps its
+  proportions on a large screen; colours and type come from `design.css`. The
+  pictures on the cards are captures of the views themselves
+  (`ui/assets/abilities`).
 - **Phones** (`ui/light.mjs`, `ui/light.css`). On Android the page carries
   `data-light="on"`, whatever the width, because a folding phone changes it.
   A view then draws at most 1.25 dots per page pixel and 30 pictures a second,
@@ -69,47 +91,8 @@ owner's request to make it the most impressive screen there is):
   heavy for that, so a phone does not offer them and she says so when asked.
   A new view takes `pixelsFor(phone, …)` and draws only when something changed;
   `SIZES=fold-closed,fold-open node tests/views-browser.mjs` checks it.
-- **A new layer never waits for the driver** (SMOOTH-2). Hand its shaders over
-  with `kindle`, wait for them with `burning`, and give it back after a lost
-  graphics chip with `rekindle` (all in `ui/kindle.mjs`). When a model takes all
-  of the chip's memory her painting stands in, and she returns by herself.
-- When the app opens, the stars of the sky stream together and form her. With
-  motion off she is simply there.
-- Her stars move with real sound: her voice travels out from her heart, the
-  owner's travels in. Silence sends nothing.
-- While a tool runs, some of her own stars fly to its orb and back.
-- **Answers are scenes** (ANSWER-SCENES-1). Ask for the weather or a price and
-  she steps aside: the answer floats beside her, her own stars draw its line,
-  and a forecast changes the sky. `ui/answer-scene.mjs` turns a finished lookup
-  into a plain scene; add a kind to `sceneOf` and it appears the same way.
-  Only one of the conversation and a scene is open at a time. Every number has
-  its source and time, and a lookup that still needs permission asks first.
-- **One universe** (`ui/flight.mjs`). A full-screen view is a place in her sky:
-  opening it flies into its orb and closing it flies back out. Any dialog with
-  the class `pulse` gets this by itself when its id matches its `nav-` button.
-- **Soft sounds** (`ui/tones.mjs`): she forms, she reaches for a tool, an
-  answer reaches her, something is remembered, a flight. Only real events make
-  a tone, a failed step is silent, and nothing plays while she speaks or
-  listens. "Mute sounds" is in the menu.
-- While she works, light runs from the core to every orb the running tool call
-  really touches (`ui/light-trails.mjs`) and comes back with the answer. A
-  failed step sends nothing back. A new memory gets one pulse of light.
-- Top left: her name, her true state and her greeting. Top right: **Find** and
-  the menu. Nothing else is on screen until it is needed.
-- **Find** opens everything as a list with search, filters and view controls.
-- Foot: one Ask bar with a "+" menu (photos, text, skills, folders) and Talk.
-  Once there is a conversation it stands beside her, and she and the orbits
-  glide over to make room. On a phone it is a sheet.
-- Approvals, refusals, faults and opened items appear on a card at the right.
-- The menu button holds conversations, settings and system screens. Every
-  screen opens over the Constellation and closes back to it.
-- `ui/pace.mjs` keeps it smooth: a slow PC gets fewer pixels and
-  goes without the glow, never less motion, and draws less often while she answers. Phones get a lighter mesh, fewer stars and paced frames.
-
-**New features open from here.** Add an entry to `READY_TOOLS` in
-`ui/tool-library.mjs` and it becomes an orb; give it a mark in
-`ui/assets/olympus/app-<name>.svg` and a line in `MARKS` in
-`ui/olympus-entities.mjs`. Do not add a second home.
+- **The phone's home screen** is only the orb over a still Olympus, on Android
+  (`data-simple`). Do not add moving things to it.
 
 **Athena can open a view herself** (SHOW-VIEW-1). The local model has one tool
 for it, `show_view`, so a question that names no view still brings up the right
@@ -120,21 +103,11 @@ before anything opens, and one that leaves the device must ask first.
 
 Words stay truthful: no invented entities, model states or telemetry.
 Listening shows only while the microphone is capturing, and the Aegis shield
-only on a real Aegis event. Owner's design rules for motion and accessibility
-are in [CONSTELLATION_LAYOUT.md](CONSTELLATION_LAYOUT.md).
+only on a real Aegis event.
 
-**Everything that opens over it** (PANELS-1) shares one look, kept in
-`ui/panels.css`: panes of glass lit from their edges, gold Cinzel titles, round
-close buttons, and her galaxy (`assets/olympus/galaxy-still.webp`, a still of
-`cosmos.mjs`) drifting slowly behind the full-screen views. A new view gets it
-from the classes `pulse` and `pulse-panel`; add its own class to the lists in
-`panels.css` for the galaxy. Her portrait there is
-`assets/goddess/athena-hologram-face.webp`, a still of `statue.mjs`: draw both
-again when she or the galaxy changes. Nothing drifts with motion off, and high
-contrast removes the galaxy.
-
-Proof: `node tests/olympus-browser.mjs <folder>` in `apps/athena-aegis`
-drives the page in Chromium and files captures.
+Proof: in `apps/athena-aegis`, `node tests/olympus-browser.mjs <folder>` drives
+the screen (`ONLY=desktop` for one part), `tests/access-browser.mjs` opens all
+screens four ways. `tests/open-ability.mjs` opens a card the way a person does.
 
 ---
 

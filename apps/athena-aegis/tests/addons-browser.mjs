@@ -60,7 +60,7 @@ async function run(label, options) {
   await page.locator(".links-starter", { hasText: "Focus timer" }).click(); assert.match(await page.textContent("#addons .addon-can"), /closed box.*Cannot go online/); await press("Add it");
   await inside().locator("#go").click(); await inside().locator("#time", { hasText: "24:5" }).waitFor(); await inside().locator("#skip").click(); await inside().locator("#what", { hasText: "Break" }).waitFor(); await shot("timer");
   assert.match(await page.evaluate(() => localStorage.getItem("athena.addons.v1")), /"data":\{"focus":/);
-  assert.equal(await page.evaluate(() => document.querySelector("#nav-addon-focus-timer")?.textContent.trim()), "Focus timer");
+  assert.equal(await page.evaluate(() => document.querySelector("#nav-addon-focus-timer .ability-copy")?.firstElementChild.textContent.trim()), "Focus timer");
 
   // 2. One that asks her brain. The prompt says who asks, and holds nothing else.
   await back(); await page.locator(".links-starter", { hasText: "Flash cards" }).click(); assert.match(await page.textContent("#addons .addon-can"), /own brain/); await shot("offer"); await press("Add it");

@@ -6,6 +6,7 @@
 // answers and the final launch are scripted. It proves what the owner sees and
 // what happens to the files, not the Windows dialog or how well the model
 // picks a tool.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -78,9 +79,9 @@ try {
     const say = async text => { await page.fill("#prompt", text); await page.press("#prompt", "Enter"); };
     const settled = () => page.waitForFunction(() => !document.querySelector(".message-pending") && !document.querySelector("#prompt").disabled);
     const last = () => page.locator("#messages .message-content").last().textContent();
-    // Beside the stage the question is on the guard's card; on a small screen it is in the chat.
-    const wide = options.viewport.width > 820, card = page.locator(wide ? "#oly-aegis .oly-actions" : ".agent-step-ask");
-    const preview = async () => page.locator(wide ? "#oly-aegis-preview pre" : ".agent-step-preview").textContent();
+    // The question is on the guard's card, over the Ask bar.
+    const card = page.locator("#oly-aegis .oly-actions");
+    const preview = async () => page.locator("#oly-aegis-preview pre").textContent();
     const shot = async name => { await page.waitForTimeout(700); await page.screenshot({ path: join(out, `${label}-${name}.png`) }); };
     return { page, errors, say, settled, last, card, preview, shot, context };
   }
@@ -154,7 +155,7 @@ try {
   const sent = await page.evaluate(() => rig.requests.at(-1));
   assert.ok(sent.open_tools && /I moved 9 files/.test(sent.messages.at(-1).content));
 
-  await page.click("#mobile-menu"); await page.click("#nav-pc"); await shot("panel");
+  await openAbility(page, "nav-pc"); await shot("panel");
   await page.fill("#pc-open-text", "Spotify"); await page.click("#pc-open button"); await card.waitFor();
   await page.click("#cancel-chat"); await settled();
   assert.equal(await page.evaluate(() => rig.calls.filter(c => c === "pc_open").length), 3, "Stop opens nothing");

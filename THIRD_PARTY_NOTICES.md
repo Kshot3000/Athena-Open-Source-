@@ -684,15 +684,6 @@ the licenses recorded in `athena/models.json`.
   own artwork to make `ui/assets/goddess/athena-face.webp`, a finer picture of
   her head. Neither the model nor its code is part of the app.
 
-## Earth maps (the phone's home screen, PHONE-ORB-1)
-
-- Source: NASA Blue Marble, Black Marble and topography (public domain), from
-  the npm package `three-globe`, folder `example/img` (MIT,
-  https://github.com/vasturiano/three-globe), and the Earth picture listed under
-  Wakusei Planets.
-- Use: `apps/athena-aegis/release/derive_phone_home.py` made
-  `ui/assets/olympus/earth-light.webp` from them: land, sea and city lights in grey.
-
 ## CMU Pronouncing Dictionary (names Athena can say, NAMES-1)
 
 - Source: https://github.com/cmusphinx/cmudict (BSD-2-Clause)

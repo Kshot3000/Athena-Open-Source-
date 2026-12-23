@@ -1,5 +1,6 @@
 // MAKE-1 browser proof. Usage: node tests/studio-browser.mjs [output folder]
 // Drives the real page: asks in chat, watches the pieces arrive, edits, saves.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -30,7 +31,7 @@ const done = page => page.waitForFunction(() => /^Done|could not/.test(document.
 
 for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   const { page, errors, shot, say, lastReply, context } = await app.open(options);
-  await page.click("#mobile-menu"); await page.click("#nav-studio"); await page.waitForSelector("#studio[open]"); await shot(`${label}-welcome`);
+  await openAbility(page, "nav-studio"); await page.waitForSelector("#studio[open]"); await shot(`${label}-welcome`);
   await page.click("[data-studio=close]");
   let release; hold = llm ? null : new Promise(go => { release = go; });
   await say("Make slides about how black holes form, for a high school class"); await page.waitForSelector("#studio[open]");
@@ -64,7 +65,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
     await page.click("[data-studio=close]");
   }
   // Kept on this device: a new window still has all three.
-  await page.reload(); await page.waitForTimeout(800); await page.click("#mobile-menu"); await page.click("#nav-studio");
+  await page.reload(); await page.waitForTimeout(800); await openAbility(page, "nav-studio");
   assert.equal(await page.locator("[data-studio=list] li").count(), 3);
   if (!llm) { // Stopping leaves what was written and offers to go on.
     let go; hold = new Promise(r => { go = r; });
