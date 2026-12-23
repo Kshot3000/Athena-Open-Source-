@@ -35,8 +35,8 @@ const GATHER = 2600;          // milliseconds for her stars to come together and
 const ALONE = 120000;         // milliseconds without a move before everything is drawn half as often
 const ALONE_PHONE = 15000;    // the same on a phone, whose battery it is
 const SETTLE = 260;           // milliseconds for the orb to ease into a new state
-const FLOAT = 3.6;            // how briskly the orb floats to a new place, and back home
-const RETURN = 6.5;
+const FLOAT = 3.6;            // how briskly the orb floats up beside her when a chat begins
+const RETURN = 6.5;           // and how briskly it comes home, or leaves a page of cards
 const SWELL = 300, EBB = 600; // the orb's light meets a voice this slowly, and lets it go
 const PALE = .7;              // how much of its light the orb gives up while it crosses the words of a chat
 const AURA = 900;             // her own light is slower than her voice, so she glows and never flickers
@@ -793,9 +793,13 @@ export function createOlympus(root, host) {
     return !reduced.matches && !document.hidden && (motion === "running" || simple && motion === "resting");
   }
 
-  /** The orb floats on: it sets off gently and lands gently. Its way has its own clock. */
+  /**
+   * The orb floats on: it sets off gently and lands gently. Its way has its own clock.
+   * Into a chat it takes its time (the owner: "stay visible a little while going into a chat").
+   * A page of cards or switches it leaves briskly, as it comes home: there it would hang over what is being read.
+   */
   function float(now) {
-    const time = Math.min(pace.strained ? 160 : 50, Math.max(0, now - floated)) / 1000, pull = root.dataset.orb === "above" ? FLOAT : RETURN, left = Math.exp(-pull * time);
+    const time = Math.min(pace.strained ? 160 : 50, Math.max(0, now - floated)) / 1000, pull = root.dataset.orb === "above" && view === "chat" ? FLOAT : RETURN, left = Math.exp(-pull * time);
     floated = now;
     for (const edge in spot) {
       const away = spot[edge] - goal[edge], push = (speed[edge] + pull * away) * time;

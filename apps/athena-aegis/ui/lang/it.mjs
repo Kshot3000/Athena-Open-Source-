@@ -5605,4 +5605,5 @@ export default {
   "Open setting: {}. {}": "Apri impostazione: {}. {}",
   "I keep your chats on this device already.": "Conservo già le tue chat su questo dispositivo.",
   "My thinking is back on {}, where you had it.": "Il mio modo di pensare è di nuovo su {}, come l'avevi impostato.",
+  "Esc": "Esc",
 };
