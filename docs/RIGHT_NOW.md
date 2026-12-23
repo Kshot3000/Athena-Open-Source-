@@ -68,6 +68,18 @@ crest, which is the team's mark. `badgeLook()` in `ui/now-draw.mjs` makes
 a middling colour a little deeper until white letters can be read on it,
 and gives a black or navy team an edge in its other colour.
 
+## Prices (NOW-TILES-1)
+
+On a PC the Stocks and Crypto pages show a tile for each price, with a
+chart large enough to read. An index or a stock is green above the
+previous close and orange below it, with a dashed line at that close; the
+arrow and the sign say the same without the colour. A coin's chart shows
+seven days and its percentage the last 24 hours, so it keeps one colour.
+Coins tied to the dollar, and loans sold as coins, are left out of the
+list; asking for one still finds it.
+
+## Wide layouts
+
 The wide layouts (a large lead story, two columns of headlines, large
 weather) had never been drawn since the app's sizes grow with the window:
 their size condition read `var(--a-px)`, and a browser does not work out

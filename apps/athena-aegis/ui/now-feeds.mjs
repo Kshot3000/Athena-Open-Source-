@@ -161,13 +161,15 @@ export function parseCoinSpot(text, coin) {
   if (price === null || data.currency !== "USD") throw new Error("Coinbase changed its answer, so it cannot be read.");
   return { kind: "coin", id: coin.id, name: coin.symbol, symbol: coin.symbol, price, currency: "USD", change: null, cap: null, high: null, low: null, line: [], span: "", time: null, source: "Coinbase" };
 }
+/** "NVIDIA", as people say it, and not "NVIDIA Corporation". */
+const spoken = name => name.replace(/,? (?:Inc\.?|Incorporated|Corp\.?|Corporation)$/i, "");
 export function parseQuote(text) {
   const raw = read(text, "Yahoo Finance")?.chart?.result?.[0], meta = raw?.meta;
   const price = number(meta?.regularMarketPrice), before = number(meta?.chartPreviousClose) ?? number(meta?.previousClose);
   if (price === null) throw new Error("Yahoo Finance has no price for that symbol.");
   const known = INDEXES.find(index => index.symbol === meta.symbol);
   const seconds = number(meta.regularMarketTime), end = number(meta.currentTradingPeriod?.regular?.end), start = number(meta.currentTradingPeriod?.regular?.start);
-  return { kind: "quote", id: clean(meta.symbol, 12), symbol: clean(meta.symbol, 12), name: known?.name ?? (clean(meta.shortName ?? meta.longName, 60) || clean(meta.symbol, 12)), price, type: clean(meta.instrumentType, 12), currency: /^[A-Z]{3}$/.test(meta.currency) ? meta.currency : "USD",
+  return { kind: "quote", id: clean(meta.symbol, 12), symbol: clean(meta.symbol, 12), name: known?.name ?? (spoken(clean(meta.shortName ?? meta.longName, 60)) || clean(meta.symbol, 12)), price, type: clean(meta.instrumentType, 12), currency: /^[A-Z]{3}$/.test(meta.currency) ? meta.currency : "USD",
     change: before ? (price - before) / before * 100 : null, before, high: number(meta.regularMarketDayHigh), low: number(meta.regularMarketDayLow),
     line: (raw.indicators?.quote?.[0]?.close ?? []).filter(finite), span: "latest session", time: seconds ? seconds * 1000 : null,
     period: start && end ? [start * 1000, end * 1000] : null, source: "Yahoo Finance" };

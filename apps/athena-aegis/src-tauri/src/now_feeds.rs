@@ -176,9 +176,14 @@ fn output(text: String, at: SystemTime, stale: bool, note: String) -> FeedOutput
 /// What the owner reads. The page runner's own words are written for the model.
 fn plain(host: &str, error: &str) -> String {
     if error == crate::went_online::OFFLINE { error.to_owned() }
-    else if error.contains("HTTP 429") { format!("{host} is limiting requests. Try again in a minute.") }
-    else if error.contains("HTTP ") { format!("{host} refused this lookup.") }
-    else { format!("{host} did not answer. Check the internet connection.") }
+    else if error.contains("HTTP 429") { format!("{} is busy right now. Try again in a minute.", known(host)) }
+    else if error.contains("HTTP ") { format!("{} refused this lookup.", known(host)) }
+    else { format!("{} did not answer. Check the internet connection.", known(host)) }
+}
+/// A source by the name people know, not by its address.
+fn known(host: &str) -> &str {
+    [("yahoo.com", "Yahoo Finance"), ("google.com", "Google News"), ("espn.com", "ESPN"), ("coingecko.com", "CoinGecko"),
+     ("coinbase.com", "Coinbase"), ("open-meteo.com", "Open-Meteo")].iter().find(|(end, _)| host.ends_with(end)).map_or(host, |(_, name)| name)
 }
 
 pub async fn read(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f64>) -> Result<FeedOutput, String> {
@@ -263,7 +268,8 @@ mod tests {
 
     #[test]
     fn a_failure_is_told_plainly() {
-        assert_eq!(plain("a.example", "The site answered HTTP 429 and is refusing"), "a.example is limiting requests. Try again in a minute.");
+        assert_eq!(plain("a.example", "The site answered HTTP 429 and is refusing"), "a.example is busy right now. Try again in a minute.");
+        assert_eq!(plain("query1.finance.yahoo.com", "The site answered HTTP 429"), "Yahoo Finance is busy right now. Try again in a minute.");
         assert_eq!(plain("a.example", "The site answered HTTP 503."), "a.example refused this lookup.");
         assert!(plain("a.example", "The fetch failed or timed out.").contains("did not answer"));
     }

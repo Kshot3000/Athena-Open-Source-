@@ -103,6 +103,10 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     if (name === "weather") { await page.click("[data-now=close]"); assert.match(await lastReply(page), /Source: Open-Meteo/); assert.equal(await page.isVisible("#oly-scene"), true, "the picture is still there"); await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]"); }
     if (name === "stock") { await page.focus(".now-hero .now-chart"); await page.keyboard.press("ArrowLeft"); assert.equal(await page.isVisible("#now .now-tip"), true); }
   }
+  // NOW-TILES-1: a page of prices is tiles with a chart each on a PC, and rows on a phone, all names in one size.
+  await page.click("[data-now=close]"); await say(page, "crypto prices"); await page.waitForSelector("#now[open] .now-prices"); await settled(page); await page.waitForTimeout(250);
+  const tiles = await page.evaluate(() => { const list = document.querySelector("#now [data-big] .now-prices"), names = [...list.querySelectorAll(".now-name strong")]; return { columns: getComputedStyle(list).display === "grid" ? getComputedStyle(list).gridTemplateColumns.split(" ").length : 1, sizes: new Set(names.map(n => getComputedStyle(n).fontSize)).size, key: document.querySelector("#now .now-key").checkVisibility(), wide: [...list.querySelectorAll(".now-price")].filter(n => n.scrollWidth > n.clientWidth + 1).length }; });
+  assert.deepEqual(tiles, label === "desktop" ? { columns: 3, sizes: 1, key: true, wide: 0 } : { columns: 1, sizes: 1, key: false, wide: 0 }); await shot(`${label}-tiles`);
   // MONEY-ABROAD-1: an amount in other money, the question after it, and the boxes to change it.
   await page.click("[data-now=close]"); await say(page, "how much is 50 dollars in pesos");
   await page.waitForFunction(() => /Mexican pesos/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? "")); await page.waitForTimeout(live ? 3200 : 1000);
