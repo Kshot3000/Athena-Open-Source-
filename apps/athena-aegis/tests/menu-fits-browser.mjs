@@ -34,16 +34,17 @@ for (const height of [889, 800, 768, 740, 720, 700, 688, 650, 620, 610]) {
 }
 console.log(steps.join(" "));
 assert.equal(steps[0], "889:all"); assert.equal(steps.at(-1), "610:lowest");
-assert.ok(steps.includes("768:all"), "a laptop with 768 lines of window still shows recent chats");
+assert.ok(steps.includes("768:all"), "768 lines of window still show everything");
+assert.ok(steps.includes("688:close"), "a maximised window on a laptop with 768 lines still shows recent chats");
 // Every step is used on the way down, in order.
-assert.deepEqual([...new Set(steps.map(step => step.split(":")[1]))], ["all", "low", "lower", "lowest"]);
+assert.deepEqual([...new Set(steps.map(step => step.split(":")[1]))], ["all", "close", "low", "lowest"]);
 
 // Taller again: the list is back, rows have their full height.
 await page.setViewportSize({ width: 1366, height: 889 }); await page.waitForTimeout(400);
 const back = await menu();
 assert.equal(back.room, ""); assert.ok(back.list > 150, `list ${back.list}`); assert.ok(back.low >= 40);
 // The magnifier still opens every chat when the list itself is gone.
-await page.setViewportSize({ width: 1366, height: 700 }); await page.waitForTimeout(400);
+await page.setViewportSize({ width: 1366, height: 650 }); await page.waitForTimeout(400);
 assert.equal((await menu()).list, 0);
 await page.click(".oly-recent-head button"); await page.waitForSelector("#search-dialog[open]");
 assert.equal(await page.locator("#search-results .search-result").count(), 9);

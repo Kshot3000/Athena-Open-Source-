@@ -2,12 +2,12 @@
 // Find, Settings and "Built by" never leave the screen. On a laptop with 768
 // lines the column needed more than the window has: Settings was cut off and
 // the rest could only be reached by scrolling a column that shows no scroll
-// bar. First the list of recent chats shrinks to one row, then it goes (the
-// magnifier beside "Recent chats" still opens every chat), then the rows
-// stand closer, and last the heading goes too.
+// bar. First the list of recent chats shrinks to one row, then the rows of the
+// menu stand closer ("close"), then the list goes ("low"; the magnifier beside
+// "Recent chats" still opens every chat), and last its heading ("lowest").
 
 /** The steps, from all the room there is to the least. */
-export const ROOMS = Object.freeze(["", "low", "lower", "lowest"]);
+export const ROOMS = Object.freeze(["", "close", "low", "lowest"]);
 
 /**
  * Sets the first step at which the column fits its window, and returns it.

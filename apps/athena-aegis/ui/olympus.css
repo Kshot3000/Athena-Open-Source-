@@ -46,13 +46,13 @@
 /* KEYS-SHOWN-1: the keys for New chat and Find, shown on a PC while the mouse or the keyboard is in the menu. */
 .oly-tab kbd{display:none;margin-left:auto;font:inherit;font-size:max(12px,calc(var(--a-u)*.8));font-weight:500;letter-spacing:.03em;white-space:nowrap;color:var(--a-ink-3);opacity:0;transition:opacity var(--a-quick)}
 @media (min-width:821px) and (hover:hover){.oly-tab kbd{display:inline}#workspace-menu:is(:hover,:focus-within) .oly-tab kbd{opacity:1}}
-/* MENU-FITS-1: in a low window the list of recent chats gives way first: it shrinks to one row, then goes, so that Find and Settings stay on the screen (menu-fits.mjs sets data-room). Where even that is not enough, the whole menu scrolls, so the list never lies over a tab. */
+/* MENU-FITS-1: in a low window the menu gives up room in steps, so that Find and Settings stay on the screen (menu-fits.mjs sets data-room): the list of recent chats shrinks to one row, then the rows of the menu stand closer, then the list goes, and last its heading. Where even that is not enough, the whole menu scrolls, so the list never lies over a tab. */
 .oly-recent{flex:1 1 148px;min-height:auto;display:flex;flex-direction:column;margin-top:var(--a-gap-3)}
-.sidebar[data-room] :is(.threads,.oly-keep){display:none}
-.sidebar[data-room] .oly-recent{flex:1 0 auto}
+@media (hover:hover) and (pointer:fine){.sidebar[data-room] .oly-tab{min-height:max(34px,calc(var(--a-u)*2.2))}.sidebar[data-room] .oly-recent-head .oly-round{height:34px}}
+.sidebar:is([data-room=low],[data-room=lowest]) :is(.threads,.oly-keep){display:none}
+.sidebar:is([data-room=low],[data-room=lowest]) .oly-recent{flex:1 0 auto}
 .sidebar[data-room=lowest] .oly-recent{display:none}
 .sidebar[data-room=lowest] .oly-recent~.oly-tabs{margin-top:auto}
-@media (hover:hover) and (pointer:fine){.sidebar:is([data-room=lower],[data-room=lowest]) .oly-tab{min-height:max(34px,calc(var(--a-u)*2.2))}.sidebar:is([data-room=lower],[data-room=lowest]) .oly-recent-head .oly-round{height:34px}}
 .oly-recent-head{display:flex;align-items:center;justify-content:space-between;padding-left:var(--a-gap-3);color:var(--a-ink-3);font-size:var(--a-type-small)}
 .oly-recent-head .oly-round{border:0;background:none;color:inherit;width:40px;height:40px}
 .oly-recent-head .oly-glyph{width:18px;height:18px}

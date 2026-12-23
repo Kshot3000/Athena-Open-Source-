@@ -712,15 +712,16 @@ finished. Owner, 2026-12-23: "improving User experience and interface".
   cut off there and the rest could only be reached by scrolling a column that
   shows no scroll bar.
 - The column gives up room in steps, and takes each only when the one before
-  is not enough: the list of recent chats shrinks to one row; then the list
-  goes and its heading with the magnifier stays (it opens every chat); then
-  the rows stand closer (34 px, only where a mouse points); and last the
+  is not enough: the list of recent chats shrinks to one row; then the rows of
+  the menu stand closer (34 px, only where a mouse points); then the list goes
+  and its heading with the magnifier stays (it opens every chat); and last the
   heading goes too. At 850 x 610, the smallest window the app allows,
-  everything else is still there.
+  everything else is still there. A maximised window on a laptop with 768
+  lines still shows a recent chat.
 - A list is whole rows or it is not there, never a sliver.
 - "Built by" with the owner's two accounts is never among the things given up.
-- `ui/menu-fits.mjs` measures the column and sets `data-room` on it ("low",
-  "lower", "lowest"); `ui/olympus.css` does the rest. It measures again when
+- `ui/menu-fits.mjs` measures the column and sets `data-room` on it ("close",
+  "low", "lowest"); `ui/olympus.css` does the rest. It measures again when
   the window or any part of the column changes size, so a new part in the
   column needs no rule of its own.
 - In a narrow window without small stars, her words under the orb stay between
