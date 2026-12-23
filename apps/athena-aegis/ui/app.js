@@ -423,6 +423,8 @@ function renderThreads(){
     button.type="button";
     button.className="thread" + (state.selectedId===t.id?" selected":"");
     button.setAttribute("aria-current",state.selectedId===t.id?"page":"false");
+    // An empty conversation is the home screen, not a chat to go back to.
+    button.hidden=!t.messages.length;
     const symbol=document.createElement("span");
     symbol.textContent="✧";symbol.setAttribute("aria-hidden","true");
     const label=document.createElement("span");
@@ -1981,7 +1983,7 @@ function renderMemory(){
   }
   $("routine-empty").hidden=state.routines.length>0;
   $("memory-forget-all").disabled=state.memory.length===0;
-  $("history-heading").textContent=state.keepConversations?"Conversations":"This session";
+  $("history-heading").textContent="Recent chats";
   el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
   $("storage-disclosure").textContent=state.keepConversations
     ?"Chat history is saved on this device. Drafts stay in this session."
@@ -2736,9 +2738,11 @@ function syncAddonButtons(){
   for(const addon of addons.installed){
     if($(addonButton(addon.id)))continue;
     const node=document.createElement("button"),glyph=document.createElement("span");
-    node.type="button";node.id=addonButton(addon.id);node.className="sidebar-link";node.setAttribute("aria-haspopup","dialog");node.setAttribute("aria-controls","addons");
+    node.type="button";node.id=addonButton(addon.id);node.className="ability";node.setAttribute("aria-haspopup","dialog");node.setAttribute("aria-controls","addons");
     glyph.className="oly-glyph";glyph.style.setProperty("--icon","url(./assets/olympus/app-addons.svg)");glyph.setAttribute("aria-hidden","true");
-    node.append(glyph,` ${addon.name}`);node.addEventListener("click",()=>{closeMenu();addonsView.open(addon.id);});
+    const copy=document.createElement("span"),name=document.createElement("strong"),line=document.createElement("span");
+    copy.className="ability-copy";line.className="ability-line";name.textContent=addon.name;line.textContent=addon.about??"";copy.append(name,line);
+    node.append(glyph,copy);node.addEventListener("click",()=>{closeMenu();addonsView.open(addon.id);});
     $("nav-addons").after(node);
   }
 }
@@ -3599,7 +3603,7 @@ function selectConversation(thread){
   else el.workspace.scrollTop=thread.scrollTop??0;
   updateLatestControl();
   const wasOpen=body.classList.contains("menu-open");
-  closeMenu();
+  closeMenu();olympus.showTalk();
   if(wasOpen) $("conversation").focus({preventScroll:true});
 }
 function newConversation(focusPrompt=true){
@@ -4245,11 +4249,6 @@ el.menu.addEventListener("click",()=>{
   $("menu-close").focus({preventScroll:true});
 });
 for(const node of [el.backdrop,$("menu-close")])node.addEventListener("click",()=>closeMenu(true));
-// Every screen opens over the constellation, so the menu goes first, and
-// closing the screen puts the focus back on the menu button.
-$("workspace-menu").addEventListener("click",event=>{
-  if(event.target.closest('[aria-haspopup="dialog"],#nav-model,#nav-diagnostics,#nav-updates'))closeMenu(true);
-},true);
 el.workspace.addEventListener("scroll",updateLatestControl,{passive:true});
 el.jumpLatest.addEventListener("click",()=>{
   $("conversation").focus({preventScroll:true});
@@ -4285,7 +4284,7 @@ if(platform==="android")globalThis.athenaBack=()=>goBack(document,{
   menu(){if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
   home(){
     if($("oly-more").open){$("oly-more").open=false;return true;}
-    if(["card","panel","scene","talk"].every(id=>$("oly-"+id).hidden))return false;
+    if($("olympus").dataset.view==="home"&&$("oly-panel").hidden)return false;
     olympus.dismiss();return true;
   },
 });
@@ -4395,7 +4394,7 @@ const showManual=manualDialog({
 function openAppTarget(id){
   const target=$(id);
   if(id==="tool-permissions"||id==="reasoning-select"){
-    if(!body.classList.contains("menu-open"))el.menu.click();
+    olympus.open("settings");target.scrollIntoView({block:"center"});
     (target.querySelector("select")||target).focus();
   }else target.click();
 }
@@ -4444,7 +4443,7 @@ const olympus=createOlympus($("olympus"),{
   saying:spokenWords,
   soundLevel:olympusSound,
   // PHONE-ORB-1: a touch on the orb does the one thing that helps right now.
-  touchLabel:()=>!$("read-aloud").hidden?"Tap to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")==="true"?"Tap when you are done":"Tap to talk",
+  touchLabel:()=>!$("read-aloud").hidden?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")==="true"?"Tap the orb when you are done":"Tap the orb to talk",
   touch:()=>{for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}el.prompt.focus();},
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
@@ -4469,6 +4468,8 @@ const olympus=createOlympus($("olympus"),{
   blocked:ref=>answering()?"Stop the current answer before opening this."
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
+  // A suggestion is sent as if he had typed it. A draft is never overwritten.
+  ask:words=>{if(answering()||el.prompt.value.trim()){info("Send or clear your message first.");el.prompt.focus();return;}el.prompt.value=words;renderComposer();sendComposerMessage();},
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
   openApp:app=>openAppTarget(app.target),openJob:id=>jobsView.open(id),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
