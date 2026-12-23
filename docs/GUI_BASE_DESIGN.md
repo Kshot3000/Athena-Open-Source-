@@ -640,6 +640,22 @@ finished. Owner, 2026-12-23: "improving User experience and interface".
 - Hidden by the clock she has no button on the taskbar, so nothing shows.
   That case is left as it is: her reminders already use system notices.
 
+## The up arrow brings back what was asked (ASK-AGAIN-1, 2026-12-23)
+
+- In the empty Ask bar, the up arrow puts the last question of the chat in
+  sight back into it, with the cursor at its end: to ask it again, or to put a
+  word right first. Up again goes further back and stays at the oldest; down
+  comes forward and ends at the empty bar.
+- Words of one's own are never replaced: the key does this only while the bar
+  is empty or still holds exactly what it brought back. In several lines the
+  arrows move the cursor first, and only the top line leads further back.
+  Not while an earlier message is being edited.
+- The same in the bar over other programs, for what was asked from that bar
+  (`docs/ANYWHERE.md`). The rule is `ui/ask-again.mjs`, pure logic for both.
+  The Keyboard list (F1) names the key.
+- Proofs: `tests/ask-again.test.mjs`, `tests/ask-again-browser.mjs`,
+  `tests/quick-ask-browser.mjs`. Not seen on a real PC (PC_TEST 4.174).
+
 ## The menu names its keys (KEYS-SHOWN-1)
 
 - "New chat" shows "Ctrl N" and "Find" shows "Ctrl K" at the right of their
