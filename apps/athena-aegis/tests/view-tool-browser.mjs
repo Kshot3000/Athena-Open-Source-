@@ -74,6 +74,26 @@ async function run(label, options) {
   await shot("ball");
   await page.evaluate(() => document.querySelector("#graphs").close());
 
+  // VIEW-FITS-1: the real small model opened Music over a birthday plan. A view the
+  // owner's words have nothing to do with stays shut, and nothing is said about it.
+  const plan = "Here is a plan for Saturday. At two the children arrive and make paper crowns. At three there is cake, then a treasure hunt in the garden, and at five everyone goes home.";
+  await page.evaluate(plan => rig.replies.push({ content: plan, tool_call: { id: "c1", name: "show_view", arguments: "{\"view\":\"music\",\"subject\":\"happy birthday\"}" } }), plan);
+  await page.fill("#prompt", "help me plan a birthday party for my daughter on saturday, 8 kids"); await page.press("#prompt", "Enter");
+  await reply("a treasure hunt in the garden"); assert.equal(await page.evaluate(() => document.querySelectorAll("dialog[open]").length), 0);
+  assert.doesNotMatch(await last.textContent(), /used \d+ step|Music/);
+  await ask("i want to paint the kids room before new year, help me plan it", { view: "real_place", subject: "plant nursery" }, "Clear the room on the first day, fill the holes and sand them. Paint two thin coats on the next two days.");
+  await reply("Paint two thin coats"); assert.equal(await page.evaluate(() => document.querySelectorAll("dialog[open]").length), 0);
+  assert.match(await page.evaluate(() => rig.requests.at(-1).messages.at(-1).content), /Nothing was opened: the owner's message is not about Real places/);
+  await shot("party", 600);
+
+  // FILE-WINDOW-2: a second press while the file window is open opens no other one.
+  let windows = 0; const chosen = []; page.on("filechooser", chooser => { windows++; chosen.push(chooser); });
+  const press = () => page.evaluate(() => document.querySelector("#attach-file").click()), hint = () => page.locator("#composer-hint").textContent();
+  await press(); await page.waitForTimeout(300); await press(); await page.waitForTimeout(300);
+  assert.equal(windows, 1); assert.match(await hint(), /A file window is already open/);
+  await page.evaluate(() => document.querySelector("#attach-file").dispatchEvent(new Event("cancel"))); await press(); await page.waitForTimeout(300); assert.equal(windows, 2);
+  await page.evaluate(() => document.querySelector("#attach-file").dispatchEvent(new Event("cancel")));
+
   // Something the view does not hold: nothing opens, and she can say so.
   await ask("What does kryptonite look like inside?", { view: "molecule", subject: "kryptonite" }, "Kryptonite is made up, so I have no shape to show you.");
   await reply("made up");

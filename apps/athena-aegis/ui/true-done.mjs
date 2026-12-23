@@ -7,6 +7,8 @@
  * the model while the reminder stayed. So an answer of the model's that says
  * such a thing is done is not shown. The app says what is really there.
  */
+import { asksForText } from "./write-it.mjs";
+
 const I = "\\bI(?:'ll| will|'ve| have| just)?(?: (?:now|just|also|already|gladly))? ";
 const MINE = "(?:reminder|timer|alarm)s?";
 const DID = "(?:set|added|created|scheduled|cancel?led|deleted|removed|moved|changed|updated|rescheduled|started|stopped|snoozed)";
@@ -54,9 +56,21 @@ export const newestReminder = open => [...open].sort((a, b) => Date.parse(b.set 
  */
 const OWN = /\b(?:remember|save|note|notes|forget|memory|remind)\b|^(?:what|whats|when|who|whos|where|which|do you know|how (?:old|tall|many))\b.*\b(?:my|our|i|me)\b/i;
 const SAVE_LINE = /["“'‘](?:please )?(?:remember|remind(?: me)?)(?: that)?\b[^\n]{0,200}\b(?:save|saves|store|keep|fact)\b|\b(?:save|store|keep) (?:this|that|it|these|your)\b[^\n]{0,120}["“'‘](?:remember|remind)/i;
+// A save line speaks to the owner about saving: outside the words it would
+// have them write, it says write, save or store, or calls the thing a fact.
+// A sentence of a story only quotes such words — "She whispered “remember
+// that the key is under the mat” — keep it safe" — and is not a save line,
+// though it trips SAVE_LINE on the quote and the "keep" alone.
+const FRAMING = /\b(?:write|writing|save|saves|saved|store|stores|stored|fact|facts)\b/i;
+const isSaveLine = sentence => {
+  if (!SAVE_LINE.test(sentence)) return false;
+  if (FRAMING.test(sentence.replace(/[“"«][^”"»\n]{0,400}[”"»]/g, " … "))) return true;
+  const at = sentence.search(/['‘]/);
+  return at > 0 && FRAMING.test(sentence.slice(0, at));
+};
 export function withoutSaveLine(answer, question) {
-  if (OWN.test(String(question ?? "").replace(/[’]/g, "'").trim()) || !SAVE_LINE.test(answer)) return answer;
-  const left = String(answer).split("\n").map(line => line.split(/(?<=[.!?]["”']?)\s+(?=[A-Z"“])/).filter(sentence => !SAVE_LINE.test(sentence)).join(" ")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (asksForText(question) || OWN.test(String(question ?? "").replace(/[’]/g, "'").trim()) || !SAVE_LINE.test(answer)) return answer;
+  const left = String(answer).split("\n").map(line => line.split(/(?<=[.!?]["”']?)\s+(?=[A-Z"“])/).filter(sentence => !isSaveLine(sentence)).join(" ")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   return left || answer;
 }
 

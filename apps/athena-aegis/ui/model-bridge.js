@@ -14,6 +14,7 @@ import { isReasoningLevel, MAX_OUTPUT_TOKENS } from "./reasoning.mjs";
 import { MEMORY_LIMITS, looksSecret } from "./athena-memory.mjs";
 import { EARLIER_LIMITS } from "./earlier-chats.mjs";
 import { noticeOutcome } from "./reminder-notices.mjs";
+import { takeFileTurn } from "./file-turn.mjs";
 
 export const MODES = Object.freeze(["athena", "aegis"]);
 
@@ -121,6 +122,7 @@ export async function listPcModels() {
 
 /** Opens the native file picker; the renderer never supplies a path. */
 export async function choosePcModelFile(modelId) {
+  takeFileTurn();
   return validatePcModels(await nativeCall("pc_choose_model_file", { modelId }));
 }
 
@@ -581,19 +583,19 @@ export async function sharedFolders() {
   if (!nativeAvailable()) return [];
   try { return sharedList(await nativeCall("shared_folders")); } catch { return []; }
 }
-export async function shareFolder() { return sharedList(await nativeCall("share_folder")); }
+export async function shareFolder() { takeFileTurn(); return sharedList(await nativeCall("share_folder")); }
 export async function writableFolders() {
   if (!nativeAvailable()) return [];
   try { return sharedList(await nativeCall("writable_folders")); } catch { return []; }
 }
-export async function shareFolderForWriting() { return sharedList(await nativeCall("share_folder_for_writing")); }
+export async function shareFolderForWriting() { takeFileTurn(); return sharedList(await nativeCall("share_folder_for_writing")); }
 /** PC-WORK-1: folders she may find, tidy and open files in. The native
  *  dialog asks; `pick` chooses one folder instead of the usual ones. */
 export async function pcFolders() {
   if (!nativeAvailable()) return [];
   try { return sharedList(await nativeCall("pc_folders")); } catch { return []; }
 }
-export async function allowPcFolders(pick = false) { return sharedList(await nativeCall("pc_allow", { pick })); }
+export async function allowPcFolders(pick = false) { if (pick) takeFileTurn(); return sharedList(await nativeCall("pc_allow", { pick })); }
 export async function unshareFolders() { return sharedList(await nativeCall("unshare_folders")); }
 /** LAST30-APP-1: one approved source, one topic; no URL ever crosses. */
 export function researchFeed(source, topic) {
