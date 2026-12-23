@@ -28,7 +28,7 @@
 .first-run progress{width:100%;height:8px;accent-color:var(--a-gold)}
 .work-dialog.first-run [data-first=trouble]{color:var(--a-bad)}
 .first-actions{display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
-.first-run [data-first=go]{flex:1 1 240px}
+.first-run :is([data-first=go],[data-first=tour]){flex:1 1 240px}
 .first-run [data-first=asks]{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
 .first-run [data-first=asks] button{text-align:left}
 /* Where there is room, below the orb, and the night around the orb stays clear. */

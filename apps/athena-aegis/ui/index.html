@@ -51,6 +51,7 @@
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./first-run.css">
+<link rel="stylesheet" href="./tour.css">
 <link rel="stylesheet" href="./privacy.css">
 <link rel="stylesheet" href="./locked-backup.css">
 <link rel="stylesheet" href="./profiles.css">
@@ -86,6 +87,7 @@
     <div class="oly-pages" tabindex="-1" hidden>
       <header class="oly-explore">
         <h2>Explore</h2>
+        <button type="button" id="tour-start" class="oly-button oly-tour">Show me around</button>
         <p class="oly-page-line">Everything Athena can do. Press a card to open it, or ask for it in your own words.</p>
         <label class="sr-only" for="oly-explore">Search everything she can do</label>
         <input id="oly-explore" type="search" placeholder="What would you like to do?" autocomplete="off" maxlength="80">
@@ -1179,6 +1181,17 @@
     <dt>F1</dt><dd>This page</dd>
   </dl>
 </dialog>
+<div id="tour" class="tour" popover="manual">
+  <div class="tour-light" data-tour="light" aria-hidden="true"></div><div class="tour-mark" data-tour="mark" aria-hidden="true" hidden></div>
+  <section class="tour-card" data-tour="card" role="dialog" aria-labelledby="tour-title" aria-describedby="tour-text">
+    <button type="button" class="tour-close" data-tour="close" aria-label="End the tour">×</button>
+    <div aria-live="polite"><h2 id="tour-title" data-tour="title"></h2><p id="tour-text" data-tour="text"></p></div>
+    <div class="tour-asks" data-tour="asks" hidden></div>
+    <div class="tour-foot"><span class="sr-only" data-tour="step"></span><span class="tour-dots" data-tour="dots" aria-hidden="true"></span>
+      <button type="button" class="oly-button tour-skip" data-tour="skip">Not now</button>
+      <button type="button" class="oly-button" data-tour="back">Back</button><button type="button" class="oly-button oly-gold" data-tour="next">Next</button></div>
+  </section>
+</div>
 <div id="access-caption" class="access-caption" popover="manual" aria-hidden="true"><span></span></div>
 <dialog id="privacy" class="pulse privacy" aria-labelledby="privacy-title" data-offline="false">
   <header class="pulse-bar">
@@ -1542,7 +1555,7 @@
   <div data-first="extras"></div>
   <div data-first="progress" hidden><p data-first="line"></p><progress data-first="bar" aria-label="This download"></progress></div>
   <p data-first="trouble" role="alert" hidden></p>
-  <div class="first-actions"><button type="button" class="primary" data-first="go">Download and wake her</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
+  <div class="first-actions"><button type="button" class="primary" data-first="go">Download and wake her</button><button type="button" class="primary" data-first="tour" hidden>Show me around</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
   <header><h2 id="photo-title">Photos</h2><button type="button" id="photo-close" aria-label="Close photos">×</button></header>
