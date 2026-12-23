@@ -27,6 +27,8 @@
 mod android_bundle;
 #[cfg(target_os = "android")]
 mod android_hexagon;
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+mod file_window;
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 mod hexagon_plan;
 mod phone_variant;
@@ -2080,10 +2082,10 @@ async fn share_folder(app: AppHandle, state: State<'_, AppState>) -> Result<Vec<
     }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
-        use tauri_plugin_dialog::DialogExt;
         let picked = tauri::async_runtime::spawn_blocking(move || {
-            app.dialog().file().set_title("Share a folder with Athena (read-only)").blocking_pick_folder()
-        }).await.map_err(|_| "The folder picker was interrupted".to_string())?;
+            let _turn = file_window::turn()?;
+            Ok::<_, String>(file_window::ask(&app, "Share a folder with Athena (read-only)").blocking_pick_folder())
+        }).await.map_err(|_| "The folder picker was interrupted".to_string())??;
         let Some(picked) = picked else {
             return Ok(shared_view(&readable(&state)?));
         };
@@ -2176,10 +2178,10 @@ async fn share_folder_for_writing(app: AppHandle, state: State<'_, AppState>) ->
     }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
-        use tauri_plugin_dialog::DialogExt;
         let picked = tauri::async_runtime::spawn_blocking(move || {
-            app.dialog().file().set_title("Share a folder Athena may create text files in (new files only)").blocking_pick_folder()
-        }).await.map_err(|_| "The folder picker was interrupted".to_string())?;
+            let _turn = file_window::turn()?;
+            Ok::<_, String>(file_window::ask(&app, "Share a folder Athena may create text files in (new files only)").blocking_pick_folder())
+        }).await.map_err(|_| "The folder picker was interrupted".to_string())??;
         let Some(picked) = picked else {
             return Ok(shared_view(&state.write_shared.lock().map_err(|_| "Folder lock unavailable")?));
         };
@@ -2344,10 +2346,11 @@ async fn pc_allow(app: AppHandle, state: State<'_, AppState>, pick: bool) -> Res
     }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
-        use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+        use tauri_plugin_dialog::MessageDialogButtons;
         let chosen = tauri::async_runtime::spawn_blocking(move || -> Result<Vec<PathBuf>, String> {
             if pick {
-                let Some(picked) = app.dialog().file().set_title("Let Athena find, tidy and open files in this folder").blocking_pick_folder() else { return Ok(Vec::new()) };
+                let _turn = file_window::turn()?;
+                let Some(picked) = file_window::ask(&app, "Let Athena find, tidy and open files in this folder").blocking_pick_folder() else { return Ok(Vec::new()) };
                 return Ok(vec![picked.into_path().map_err(|_| "That location is not a local folder".to_string())?]);
             }
             let paths = app.path();
@@ -2355,9 +2358,7 @@ async fn pc_allow(app: AppHandle, state: State<'_, AppState>, pick: bool) -> Res
                 .into_iter().flatten().filter(|p| p.is_dir()).collect();
             if usual.is_empty() { return Err("Athena could not find your usual folders. Pick one instead.".into()); }
             let names = usual.iter().filter_map(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).collect::<Vec<_>>().join(", ");
-            let yes = app.dialog()
-                .message(format!("Folders: {names}\n\nAthena can look through these folders and read files in them. She asks you every time before she moves or opens anything, and she never deletes. Everything stays on this PC.\n\nThis lasts until you close Athena."))
-                .title("Let Athena work with your files?")
+            let yes = file_window::question(&app, format!("Folders: {names}\n\nAthena can look through these folders and read files in them. She asks you every time before she moves or opens anything, and she never deletes. Everything stays on this PC.\n\nThis lasts until you close Athena."), "Let Athena work with your files?")
                 .buttons(MessageDialogButtons::OkCancelCustom("Allow".into(), "Not now".into()))
                 .blocking_show();
             Ok(if yes { usual } else { Vec::new() })
@@ -2768,15 +2769,15 @@ async fn pc_choose_model_file(app: AppHandle, model_id: String) -> Result<Vec<pc
     { let _ = (app, model_id); return Err("The phone app runs Qwen3.5-4B only.".into()); }
     #[cfg(not(target_os = "android"))]
     {
-        use tauri_plugin_dialog::DialogExt;
         let index = pc_models::find(&model_id).ok_or("That model is not one of Athena's PC models")?;
         let model = &pc_models::PC_MODELS[index];
         if model.bundled { return Err(format!("{} ships with the app; no file is needed.", model.display)); }
         let title = format!("Choose the {} GGUF file", model.display);
         let dialog = app.clone();
         let picked = tauri::async_runtime::spawn_blocking(move || {
-            dialog.dialog().file().set_title(title).add_filter("GGUF model", &["gguf"]).blocking_pick_file()
-        }).await.map_err(|_| "The file picker was interrupted".to_string())?;
+            let _turn = file_window::turn()?;
+            Ok::<_, String>(file_window::ask(&dialog, title).add_filter("GGUF model", &["gguf"]).blocking_pick_file())
+        }).await.map_err(|_| "The file picker was interrupted".to_string())??;
         let (config, models) = pc_dirs(&app)?;
         let mut choice = pc_models::load_choice(&config);
         if let Some(picked) = picked {

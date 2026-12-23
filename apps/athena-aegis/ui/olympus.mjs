@@ -632,7 +632,7 @@ export function createOlympus(root, host) {
     core_.style.transform = `translate3d(${(spot.x - size / 2).toFixed(2)}px,${(spot.y - size / 2).toFixed(2)}px,0)`;
     $("presence").style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
     const graphics = graphicsNow(), coarse = graphics === "light" ? .62 : detail.sharpness;
-    core?.draw({ ...look, size, sharpness: coarse, deep: graphics === "ultra" && !simple && size > 120, phone: simple, seconds, heat, sound, level });
+    core?.draw({ ...look, size, sharpness: coarse, large: graphics === "ultra", phone: simple, seconds, heat, sound, level });
     // Olympus rests while there are words to read, and on the light setting.
     const awake = view === "home" || view === "voice";
     if (night && (!painted || (awake || flying()) && graphics !== "light" && (graphics === "ultra" || turn % 2 === 0)))

@@ -38,7 +38,7 @@
 .lessons-star[aria-current]::after {content:"";position:absolute;inset:-5px;border-radius:50%;border:1px solid var(--star);opacity:.7}
 .lessons-star span {position:absolute;top:calc(52*var(--a-px));left:50%;transform:translateX(-50%);width:clamp(calc(96*var(--a-px)),11vw,calc(150*var(--a-px)));font-size:var(--a-type-small);line-height:1.3;font-weight:400;color:#c3d5e0;text-shadow:0 0 calc(6*var(--a-px)) #020812,0 1px 3px #020812;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .lessons-star[aria-current] span {color:#fff;font-weight:600}
-.lessons-body {grid-column:2;overflow:auto;min-height:0;outline:none;scrollbar-width:thin;scrollbar-color:#36607a transparent;mask-image:linear-gradient(#0000,#000 calc(16*var(--a-px)))}
+.lessons-body {grid-column:2;overflow:auto;min-height:0;outline:none;mask-image:linear-gradient(#0000,#000 calc(16*var(--a-px)))}
 .lessons-page {max-width:calc(720*var(--a-px));margin:0 auto;padding:calc(20*var(--a-px)) calc(8*var(--a-px)) max(calc(48*var(--a-px)),env(safe-area-inset-bottom))}
 .lessons-page h3 {margin:0;font:500 clamp(calc(24*var(--a-px)),2.4vw,calc(34*var(--a-px)))/1.2 "Cinzel",Georgia,serif;color:#fff;overflow-wrap:anywhere;text-wrap:balance}
 .lessons-page h4 {margin:0;font-size:var(--a-type-lead);line-height:1.4;font-weight:600;color:#fff;overflow-wrap:anywhere}

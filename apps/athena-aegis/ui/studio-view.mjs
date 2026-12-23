@@ -3,6 +3,7 @@
  * writes it one piece at a time in front of the owner, who can edit any
  * words, have a piece rewritten, present it and save a real file.
  */
+import { hasShape, leaveBlank, sheetShape } from "./sheet-shapes.mjs";
 import { KINDS, LAYOUTS, LIMITS, fileName, givenSheet, loadWorks, newPiece, onlyGiven, parseStudioRequest, piecePrompt, pieceText, planPrompt, readPlan, readSection, readSheet, readSlide, saveWorks, sheetCells, sheetPrompt, workMarkdown } from "./studio-source.mjs";
 import { SHAPES, PICTURE_LIMITS, PICTURE_REFUSED, picturePrompt, pictureRefused, pictureTitle, pngUrl, progressWords, readDescription, shapeIn, slideWish, tookWords } from "./picture-source.mjs";
 import { FONTS, PAGE, THEMES, canHoldPicture, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
@@ -111,7 +112,7 @@ export function createStudio(root, host) {
     if (work.subtitle) paper.append(line("p", work.subtitle, work, ["subtitle"], "Subtitle")); paper.lastChild.classList.add("studio-under");
     work.pieces.forEach((piece, i) => {
       const part = make("section"); part.dataset.at = i; part.toggleAttribute("data-on", i === at);
-      part.append(line("h4", piece.heading, piece, ["heading"], `Heading ${i + 1}`));
+      if (piece.heading || piece.state !== "done") part.append(line("h4", piece.heading, piece, ["heading"], `Heading ${i + 1}`));
       let list = null;
       if (piece.state === "done") piece.blocks.forEach((block, b) => {
         if (block.type !== "ul" && block.type !== "ol") list = null;
@@ -296,8 +297,8 @@ export function createStudio(root, host) {
       if (given) { work.title = given.title; Object.assign(piece, { state: "done", sheet: { rows: given.rows, formulas: given.formulas } }); return; }
       for (let go = 0; go < 2; go++) {
         const reply = await ask(sheetPrompt({ brief: work.brief, change, before, source: material(work.brief) }), mine); if (reply === null) return;
-        const read = readSheet(reply); if (!read) continue;
-        const sheet = onlyGiven(read, `${work.brief} ${change} ${before} ${material(work.brief)}`);
+        const shape = had || change || material(work.brief) ? null : sheetShape(work.brief), read = readSheet(shape?.formula ? `${reply}\nFormula: ${shape.formula}` : reply); if (!read || !go && !hasShape(read, shape)) continue;
+        const sheet = leaveBlank(onlyGiven(read, `${work.brief} ${change} ${before} ${material(work.brief)}`), shape, work.brief);
         if (!had && sheet.title) work.title = sheet.title;
         Object.assign(piece, { state: "done", sheet: { rows: sheet.rows, formulas: sheet.formulas } });
         leftBlank = JSON.stringify(sheet.rows) !== JSON.stringify(read.rows); return;
@@ -437,6 +438,15 @@ export function createStudio(root, host) {
     if (busy) { say("She is still writing the last one. Press Stop first, or wait.", "error"); return null; }
     return begin(request);
   }
+  /** ANSWER-DOC-1: something she already wrote, as it stands. False while she is writing another. */
+  function take({ title, pieces: parts }, brief = "") {
+    if (busy) return false;
+    stopTalk(); showing = false;
+    work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind: "document", brief: (brief || title).slice(0, LIMITS.brief), title, subtitle: "", theme: "olympus", source: "", at: Date.now(), pieces: parts };
+    dropOld([work, ...works]); at = 0; keep();
+    if (!root.open) root.showModal();
+    root.removeAttribute("data-browse"); say("Change any words here, then save it."); render(); return true;
+  }
   function close() { stopTalk(); showing = false; if (root.open) root.close(); }
 
   ui.form.addEventListener("submit", e => {
@@ -459,5 +469,5 @@ export function createStudio(root, host) {
     if (by && !(e.key === " " && e.target.localName === "button")) { e.preventDefault(); showing ? step(by) : pick(at + by); }
   });
   render();
-  return Object.freeze({ open, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
+  return Object.freeze({ open, take, close, stop, forget, get isOpen() { return root.open; }, get busy() { return busy; }, get work() { return work; }, get status() { return status; } });
 }

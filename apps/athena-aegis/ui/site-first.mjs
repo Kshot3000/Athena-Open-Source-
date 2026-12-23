@@ -60,9 +60,11 @@ const MONEY = /(?:[$€£¥₹]|\b(?:USD|EUR|GBP|CAD|AUD|CHF)) ?\d|\d(?:[.,]\d\d
 /** Products with prices are on the page. */
 export const sells = text => (String(text).match(MONEY) ?? []).length > 1;
 const CLUTTER = /^(?:compare|best ?seller|new|more options|options?:.*|reviews?:.*|\(?[\d,.]+\)?|price ?[$€£].*|add to (?:cart|bag|basket)|save.*|sponsored|show (?:more|less)|sort.*|filter.*|skip to.*|color|type|features|size|price|category|material|availability|base|accept|reject|cookie settings|your privacy choices|sign (?:in|up)|log ?in.*|footer|menu)$/i;
+// "$89.99 reg $179.99 Sale": the crossed-out price is not what it costs.
+const BEFORE = /[,;(]?\s*(?:\b(?:reg(?:ular(?:ly)?)?|was|orig(?:inal(?:ly)?)?|list(?: price)?|msrp|rrp|before|(?:lowest )?previous(?: price)?|comp(?:are)?(?:\.| at)?)\b[.:]?\s*(?:price)?:?\s*)(?:[$€£¥₹]|USD |EUR |GBP )\s?\d[\d.,]*(?:\s*-\s*[$€£]?\d[\d.,]*)?\)?/gi;
 /** The list of results without its buttons, from where the products begin. */
 export function resultLines(text, thing, room) {
-  const lines = String(text).split("\n").map(flat).filter(line => line && !CLUTTER.test(line)).filter((line, i, all) => line !== all[i - 1]), words = thing.toLowerCase().split(" ").filter(word => word.length > 2);
+  const lines = String(text).split("\n").map(line => flat(line.replace(BEFORE, ""))).filter(line => line && !CLUTTER.test(line)).filter((line, i, all) => line !== all[i - 1]), words = thing.toLowerCase().split(" ").filter(word => word.length > 2);
   const about = line => words.some(word => line.toLowerCase().includes(word));
   // The heading says what was searched for; before it stand the shop's own offers.
   const head = lines.findIndex(line => /\b(?:results?|items?|products?|found)\b/i.test(line) && about(line)), from = head >= 0 ? head : Math.max(0, lines.findIndex(about) - 1);

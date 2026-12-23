@@ -15,9 +15,10 @@ const ours = new Set(Object.values((await import(`../ui/lang/${chosen.slice(0, 2
 const html = await readFile(join(ui, "index.html"), "utf8");
 const screens = ["", ...[...html.matchAll(/id="([\w-]+)" class="ability" aria-haspopup="dialog"/g)].map(m => m[1])];
 const browser = await chromium.launch(), faults = [], english = new Map(), widths = new Map();
+// The two sizes run side by side. English comes first in each, to compare with.
+await Promise.all([{ width: 1380, height: 860 }, { width: 390, height: 844 }].map(async viewport => {
 for (const locale of ["en-US", chosen]) {
-const code = locale.slice(0, 2);
-for (const viewport of [{ width: 1380, height: 860 }, { width: 390, height: 844 }]) {
+  const code = locale.slice(0, 2);
   const page = await browser.newPage({ reducedMotion: "reduce", locale, viewport });
   page.on("pageerror", error => faults.push(String(error)));
   await page.route("**/*", async route => {
@@ -46,7 +47,7 @@ for (const viewport of [{ width: 1380, height: 860 }, { width: 390, height: 844 
   }
   await page.close();
 }
-}
+}));
 await browser.close();
 console.log(`${chosen}: ${screens.length} screens at two sizes, ${english.size} texts still look English`);
 if (process.env.LIST) for (const [text, screen] of english) console.log(`  ${screen || "main"}: ${text.slice(0, 160)}`);

@@ -108,7 +108,7 @@ export function parseMusicRequest(content, { playing = false } = {}) {
 export function musicAnswer(request, song = null) {
   if (request.control) {
     if (!song && request.control !== "stop") return "No music is playing. Say \"play some music\" and I will make some for you.";
-    return { pause: "I paused the music.", stop: song ? "I stopped the music." : "No music is playing.", resume: "The music goes on.", next: `Next comes ${song?.name}.`, previous: `Back to ${song?.name}.`, louder: "Louder.", softer: "Softer.", name: song ? song.by ? `This is ${song.name}, by ${song.by}.` : `This is ${song.name}.` : "" }[request.control];
+    return { pause: "I paused the music.", stop: song ? "I stopped the music." : "No music is playing.", resume: "The music goes on.", next: `Next comes ${song?.name}.`, previous: `Back to ${song?.name}.`, louder: "Louder.", softer: "Softer.", name: song ? song.piece && pieceById(song.piece).own ? `This is ${song.name}. I made it up for you.` : song.by ? `This is ${song.name}, by ${song.by}.` : `This is ${song.name}.` : "" }[request.control];
   }
   if (request.mine) return "There are no songs of yours here yet. Drop some on this page, or choose them, and I will play them.";
   if (request.songs) { const [first, second] = request.songs; return `${first.by ? `Here is ${first.name}, by ${first.by}.` : `Here is ${first.name}.`}${second ? ` ${request.songs.length - 1 === 1 ? "One more follows" : `${request.songs.length - 1} more follow`}.` : ""}`; }

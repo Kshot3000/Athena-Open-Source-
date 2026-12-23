@@ -109,3 +109,13 @@ test("a move, a snooze or a second timer asked for beside something else is done
   ]) assert.deepEqual(splitAsks(said, now), want, said);
   for (const said of ["remind me to lock up at 6 and change the alarm code", "move my dentist appointment to 5 and tell me the weather", "remind me at 5 to set a timer and an alarm"]) assert.equal(splitAsks(said, now), null, said);
 });
+
+test("a reminder is dropped by its name, and only when there is one", () => {
+  const now = new Date(2026, 11, 23, 9), open = [{ id: "a", text: "call the insurance", due: new Date(2026, 11, 24, 9).toISOString(), set: now.toISOString() }];
+  for (const text of ["nvm cancel the insurance one", "hm on second thought the insurance thing can go", "forget about the insurance thing"]) {
+    const command = parseMoveRequest(text, now, null, open); assert.equal(command?.action, "drop", text);
+    assert.equal(planMove(open, command, now).reminders.length, 0, text);
+  }
+  for (const text of ["cancel the netflix one", "the first thing can go", "nvm", "cancel my insurance"]) assert.equal(parseMoveRequest(text, now, null, open), null, text);
+  for (const text of ["nvm cancel it", "never mind, don't remind me", "I don't need it anymore", "scratch that"]) assert.equal(parseMoveRequest(text, now, { kind: "set", ids: ["a"] }, open)?.action, "drop", text);
+});

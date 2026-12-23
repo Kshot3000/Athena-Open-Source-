@@ -8,9 +8,11 @@
  *   once. The model has no lists: whatever slips past it could only pretend to
  *   keep. It sees one when the question is about it (listsForModel).
  * - Each thing has its own id and the time of its last change, and what is
- *   gone leaves its id behind, so two copies of a list can become one.
+ *   gone leaves its id behind, so two copies of a list can become one
+ *   (lists-share.mjs).
  * - The last change can be taken back.
  */
+import { asksDevices } from "./app-asks.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { aisleOf, isGrocery } from "./list-aisles.mjs";
 import { capital, flat, inWords, noAmount, sameThing, splitItems, stems, tidyItem } from "./list-words.mjs";
@@ -18,13 +20,15 @@ import { parseClock } from "./reminder-times.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 
 export const LISTS_KEY = "athena.lists.v1";
+/** Numbers and times of what is gone, never the words. It outlives the lists, or a connected device would hand them back. */
+export const LISTS_GONE_KEY = "athena.lists.gone.v1";
 export const LIST_LIMITS = Object.freeze({ lists: 40, items: 300, text: 160, name: 40, gone: 2000, atOnce: 60, said: 40 });
 /** These two are always there. */
 export const SHOPPING = "shopping", TODO = "todo";
 const OWN = Object.freeze({ [SHOPPING]: "Shopping", [TODO]: "To do" });
 
 // ---- what is kept ----
-const isTime = value => Number.isFinite(value) && value > 0, isId = value => typeof value === "string" && /^[\w-]{1,40}$/.test(value);
+const isTime = value => Number.isFinite(value) && value > 0 && value < 8e15, isId = value => typeof value === "string" && /^[\w-]{1,40}$/.test(value);
 const byAge = (a, b) => a.at - b.at || (a.id < b.id ? -1 : 1);
 /** Whatever was stored, as whole lists and things, or empty. */
 export function readLists(raw) {
@@ -33,23 +37,31 @@ export function readLists(raw) {
   if (data?.v !== 1) data = null;
   const lists = once(rows(data?.lists).filter(l => isId(l?.id) && !OWN[l.id] && isTime(l.at) && flat(l.name)).map(l => ({ id: l.id, name: flat(l.name).slice(0, LIST_LIMITS.name), at: l.at, changed: isTime(l.changed) ? l.changed : l.at }))).slice(0, LIST_LIMITS.lists);
   const held = new Set([SHOPPING, TODO, ...lists.map(l => l.id)]);
-  const items = once(rows(data?.items).filter(i => isId(i?.id) && held.has(i.list) && isTime(i.at) && typeof i.text === "string" && flat(i.text)).map(i => ({ id: i.id, list: i.list, text: flat(i.text).slice(0, LIST_LIMITS.text), at: i.at, done: isTime(i.done) ? i.done : 0, changed: isTime(i.changed) ? i.changed : i.at })));
-  return { v: 1, items, lists, gone: rows(data?.gone).filter(g => isId(g?.id) && isTime(g.at)).map(({ id, at }) => ({ id, at })).slice(-LIST_LIMITS.gone) };
+  const items = once(rows(data?.items).filter(i => isId(i?.id) && held.has(i.list) && isTime(i.at) && typeof i.text === "string" && flat(i.text)).map(i => ({ id: i.id, list: i.list, text: flat(i.text).slice(0, LIST_LIMITS.text), at: i.at, done: isTime(i.done) ? i.done : 0, changed: isTime(i.changed) ? i.changed : i.at, ticked: isTime(i.ticked) ? i.ticked : isTime(i.changed) ? i.changed : i.at })));
+  return { v: 1, items, lists, gone: once(rows(data?.gone).filter(g => isId(g?.id) && isTime(g.at)).map(({ id, at, into }) => ({ id, at, ...(isId(into) && { into }) }))).slice(-LIST_LIMITS.gone) };
 }
-const makeId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(byte => byte.toString(16).padStart(2, "0")).join("");
-const keyOf = name => flat(name).toLowerCase().replace(/[’]/g, "'").replace(/^(?:my|our|the) /, "").replace(/ ?(?:check)?lists?$/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** What was removed on this device, or on one it is connected to. */
+export function loadGone(storage) { try { return readLists(storage?.getItem(LISTS_GONE_KEY)).gone; } catch { return []; } }
+export const makeId = () => [...globalThis.crypto.getRandomValues(new Uint8Array(8))].map(byte => byte.toString(16).padStart(2, "0")).join("");
+export const keyOf = name => flat(name).toLowerCase().replace(/[’]/g, "'").replace(/^(?:my|our|the) /, "").replace(/ ?(?:check)?lists?$/, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const ALIASES = { [SHOPPING]: /^(?:shopping|grocer(?:y|ies)|grocery shopping|food shopping|supermarket)$/, [TODO]: /^(?:to ?dos?|tasks?|things to do)$/ };
 
 export function createLists({ storage = () => null, now = () => Date.now(), id = makeId, changed = () => {} } = {}) {
-  let data = readLists(read()), back = null, saved = true, last = 0;
+  let data = readLists(read()), back = null, saved = true, last = 0, written = null;
   function read() { try { return storage()?.getItem(LISTS_KEY) ?? null; } catch { return null; } }
+  data = readLists(JSON.stringify({ ...data, gone: [...data.gone, ...loadGone(shelf())] })); sync();
+  function shelf() { try { return storage(); } catch { return null; } }
+  // Never behind what is here already, or a change made now could lose to an older one.
+  function sync() { for (const row of [...data.items, ...data.lists, ...data.gone]) last = Math.max(last, row.at, row.changed ?? 0, row.ticked ?? 0, row.done || 0); }
   // Two changes in one moment still have an order.
   const time = () => (last = Math.max(now(), last + 1));
   function keep(undo) {
     back = undo;
-    try { storage().setItem(LISTS_KEY, JSON.stringify(data)); saved = true; } catch { saved = false; }
+    try { const { gone: left, ...rest } = data; keepGone(left); storage().setItem(LISTS_KEY, JSON.stringify(rest)); saved = true; } catch { saved = false; }
     changed();
   }
+  // First, so nothing that is gone here can come back from another device.
+  function keepGone(left) { if (left === written || !left.length) return; storage().setItem(LISTS_GONE_KEY, JSON.stringify({ v: 1, gone: left })); written = left; }
   const gone = ids => { const at = time(); data.gone = [...data.gone, ...ids.map(each => ({ id: each, at }))].slice(-LIST_LIMITS.gone); };
   const nameOf = list => OWN[list] ?? data.lists.find(l => l.id === list)?.name ?? "";
   const things = list => data.items.filter(i => i.list === list), open = list => things(list).filter(i => !i.done);
@@ -75,16 +87,16 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
       const plain = tidyItem(text, list === SHOPPING).slice(0, LIST_LIMITS.text), held = things(list).find(i => sameThing(i.text, plain)) ?? (list === SHOPPING ? things(list).find(i => sameThing(noAmount(i.text), noAmount(plain)) && (noAmount(i.text) === flat(i.text) || noAmount(plain) === plain)) : undefined);
       const more = held && noAmount(held.text) === flat(held.text) && noAmount(plain) !== plain;
       if (held && !held.done && !more) { again.push(plain); continue; }
-      if (held) { reopened.push([held.id, { text: held.text, done: held.done }]); Object.assign(held, { done: 0, changed: time(), ...(more && { text: capital(plain) }) }); added.push(plain); continue; }
+      if (held) { reopened.push([held.id, { text: held.text, done: held.done }]); const at = time(); Object.assign(held, { done: 0, ticked: at, ...(more && { text: capital(plain), changed: at }) }); added.push(plain); continue; }
       if (things(list).length >= LIST_LIMITS.items) { full = true; break; }
-      const at = time(), item = { id: id(), list, text: capital(plain), at, done: 0, changed: at }; data.items.push(item); added.push(plain); reopened.push([item.id, null]);
+      const at = time(), item = { id: id(), list, text: capital(plain), at, done: 0, changed: at, ticked: at }; data.items.push(item); added.push(plain); reopened.push([item.id, null]);
     }
-    if (added.length) keep(() => { const fresh = reopened.filter(([, was]) => was === null).map(([each]) => each); take(fresh); for (const [each, was] of reopened) if (was) Object.assign(data.items.find(i => i.id === each) ?? {}, { ...was, changed: time() }); return { list, words: `I took ${inWords(added)} off again.` }; });
+    if (added.length) keep(() => { const fresh = reopened.filter(([, was]) => was === null).map(([each]) => each); take(fresh); for (const [each, was] of reopened) if (was) { const at = time(); Object.assign(data.items.find(i => i.id === each) ?? {}, { ...was, changed: at, ticked: at }); } return { list, words: `I took ${inWords(added)} off again.` }; });
     return { list, added, again, full };
   }
   function take(ids) { const out = new Set(ids); data.items = data.items.filter(i => !out.has(i.id)); gone(ids); }
   // What was gone stays gone everywhere, so what comes back is new.
-  const again = rows => { data.items = [...data.items, ...rows.map(row => ({ ...row, id: id(), changed: time() }))].sort(byAge); };
+  const again = rows => { data.items = [...data.items, ...rows.map(row => { const at = time(); return { ...row, id: id(), changed: at, ticked: at }; })].sort(byAge); };
 
   return {
     names, find, nameOf, things, open, add,
@@ -100,17 +112,17 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
     },
     rename(list, name) {
       const held = data.lists.find(l => l.id === list), was = held?.name, next = capital(flat(name)).slice(0, LIST_LIMITS.name); if (!held || !next || next === was) return false;
-      Object.assign(held, { name: next, changed: time() }); keep(() => { Object.assign(held, { name: was, changed: time() }); return { list, words: `It is called ${was} again.` }; }); return true;
+      Object.assign(held, { name: next, changed: time() }); keep(() => { Object.assign(data.lists.find(l => l.id === list) ?? {}, { name: was, changed: time() }); return { list, words: `It is called ${was} again.` }; }); return true;
     },
     edit(item, text) {
       const held = data.items.find(i => i.id === item), was = held?.text, next = capital(flat(text)).slice(0, LIST_LIMITS.text); if (!held || !next || next === was) return false;
-      Object.assign(held, { text: next, changed: time() }); keep(() => { Object.assign(held, { text: was, changed: time() }); return { list: held.list, words: "It says what it said before." }; }); return true;
+      Object.assign(held, { text: next, changed: time() }); keep(() => { Object.assign(data.items.find(i => i.id === item) ?? {}, { text: was, changed: time() }); return { list: held.list, words: "It says what it said before." }; }); return true;
     },
     /** Crosses things off, or puts them back among the open ones. */
     done(ids, yes = true) {
       const rows = named(ids).filter(i => !!i.done !== yes); if (!rows.length) return [];
-      const was = rows.map(row => [row.id, row.done]), at = time(); for (const row of rows) Object.assign(row, { done: yes ? at : 0, changed: at });
-      keep(() => { for (const [each, before] of was) Object.assign(data.items.find(i => i.id === each) ?? {}, { done: before, changed: time() }); return { list: rows[0].list, words: yes ? `${capital(inWords(rows.map(r => lower(r.text))))}: open again.` : `${capital(inWords(rows.map(r => lower(r.text))))}: done again.` }; }); return rows;
+      const was = rows.map(row => [row.id, row.done]), at = time(); for (const row of rows) Object.assign(row, { done: yes ? at : 0, ticked: at });
+      keep(() => { for (const [each, before] of was) Object.assign(data.items.find(i => i.id === each) ?? {}, { done: before, ticked: time() }); return { list: rows[0].list, words: yes ? `${capital(inWords(rows.map(r => lower(r.text))))}: open again.` : `${capital(inWords(rows.map(r => lower(r.text))))}: done again.` }; }); return rows;
     },
     remove(ids) {
       const rows = named(ids); if (!rows.length) return [];
@@ -125,7 +137,20 @@ export function createLists({ storage = () => null, now = () => Date.now(), id =
     /** Takes the last change back and says what happened, or null. */
     undo() { if (!back) return null; const step = back; back = null; const said = step(); keep(null); return said; },
     /** Everything, for good: nothing is left to take back. */
-    forget() { data = readLists(null); try { storage().removeItem(LISTS_KEY); } catch { /* There was no storage to forget. */ } back = null; changed(); },
+    forget() {
+      gone([...data.items, ...data.lists].map(row => row.id)); data = { v: 1, items: [], lists: [], gone: data.gone };
+      try { keepGone(data.gone); storage().removeItem(LISTS_KEY); } catch { /* There was no storage to forget. */ } back = null; changed();
+    },
+    /** All of it, for a device the owner connected. */
+    whole: () => data,
+    /** A time after every change there is. */
+    next: time,
+    /** One set made of these and those of another device (lists-share.mjs). */
+    adopt(whole) {
+      // Undo stays while what it would touch is still here.
+      if (data.items.some(i => !whole.items.some(each => each.id === i.id)) || data.lists.some(l => !whole.lists.some(each => each.id === l.id))) back = null;
+      data = whole; sync(); keep(back); return saved;
+    },
     called,
   };
   function dropRows(list) { take(things(list).map(i => i.id)); data.lists = data.lists.filter(l => l.id !== list); gone([list]); }
@@ -182,7 +207,7 @@ function plain(content) {
  */
 export function parseListRequest(content, book = createLists(), last = null, now = new Date()) {
   if (String(content ?? "").length > 2000) return null;
-  const text = plain(content); if (!text) return null;
+  const text = plain(content); if (!text || asksDevices(text)) return null;
   const several = /^((?:add|put) .+? (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list),? (?:and|also|plus)(?: (?:add|put))? (.+ (?:to|on) (?:my|our|the) (?:[\p{L}\p{N}&'-]+ ){0,4}?list)$/iu.exec(text);
   if (several) { const asks = [several[1], `add ${several[2]}`].map(each => parseListRequest(each, book, last, now)); return asks.every(ask => ask?.do === "add") ? { do: "several", asks } : null; }
 

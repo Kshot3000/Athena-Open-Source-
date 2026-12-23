@@ -14,6 +14,8 @@ import { createViewPace } from "./pace.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 
 const SCENE_KEY = "athena.music.scene.v1", HOW_KEY = "athena.music.how.v1", TURN = 28000, REST = 4200, FEW = 200;
+// Its lines are one dot wide. Drawn finer than this they lose their light on a large screen.
+const FINEST = 1600;
 const GLYPHS = { play: "M8 5.2v13.6L19 12z", pause: "M7 5h3.6v14H7zM13.4 5H17v14h-3.6z", next: "M6 5.4v13.2L15.4 12zM16 5h2.4v14H16z", back: "M18 5.4v13.2L8.6 12zM5.6 5H8v14H5.6z", stop: "M6.5 6.5h11v11h-11z",
   mixed: "M4 7h3.2c4.6 0 5 10 9.6 10H20M4 17h3.2c1.7 0 2.8-1.4 3.6-3M13.2 10c.8-1.6 1.9-3 3.6-3H20M17.6 4.4 20.2 7l-2.6 2.6M17.6 14.4l2.6 2.6-2.6 2.6", once: "M7 7h9.5A3.5 3.5 0 0 1 20 10.5v3a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 13.5V12M9.6 4.4 7 7l2.6 2.6M12.8 10v4M11.6 10.8l1.2-.8",
   looks: "M12 3.5l1.7 5 5.3 1.5-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.5zM18.5 15.5v5M16 18h5", queue: "M4 6.5h12M4 11.5h12M4 16.5h7M16 14v6l4.5-3z", speaker: "M4 9.5v5h3.4L12 18.5v-13L7.4 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.7 7.7 0 0 1 0 11", note: "M9 17.5V6l10-2v11.5M9 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 15.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" };
@@ -67,7 +69,7 @@ export function createMusic(root, host) {
     }).catch(() => { root.dataset.scene = "off"; say("This device cannot draw the visuals. The music still plays."); });
   }
   function fit() {
-    if (!engine) return; const ratio = pace.sharpness * Math.min(devicePixelRatio || 1, host.phone ? 0.75 : 1.5), w = Math.round(ui.canvas.clientWidth * ratio), h = Math.round(ui.canvas.clientHeight * ratio);
+    if (!engine) return; const ratio = Math.min(FINEST / (ui.canvas.clientWidth || 1), pace.sharpness * Math.min(devicePixelRatio || 1, host.phone ? 0.75 : 1.5)), w = Math.round(ui.canvas.clientWidth * ratio), h = Math.round(ui.canvas.clientHeight * ratio);
     if (!w || !h || ui.canvas.width === w && ui.canvas.height === h) return; ui.canvas.width = w; ui.canvas.height = h; engine.setRendererSize(w, h); drawn = false;
   }
   function use(next) { scene = next; turned = performance.now(); engine?.loadPreset(scene.preset, host.motion() ? 2.6 : 0); drawn = false; render(); }

@@ -132,9 +132,9 @@ export function recapForRequest(transcript, recap) {
  */
 export function recapNotice(plan, recap) {
   if (!plan?.omittedMessages) return "";
-  if (!recap) return "This chat is long, so she worked from its newest part. Every message is still here.";
+  if (!recap) return "This is a long chat, so she worked from its newest part. All of it is still here.";
   const gap = plan.omittedMessages - recap.covered;
   return gap > 0
-    ? `This chat is long, so she worked from its newest part and her recap of the start. Not in the recap yet: ${gap}. Every message is still here.`
-    : "This chat is long, so she worked from its newest part and her recap of the rest. Every message is still here.";
+    ? "This is a long chat. She worked from its newest part and a recap that doesn't have everything yet."
+    : "This is a long chat. She worked from its newest part and her recap of the rest.";
 }

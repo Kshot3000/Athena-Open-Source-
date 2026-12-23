@@ -57,14 +57,14 @@ async function open(options, permission) {
 const say = async (page, words) => { await page.fill("#prompt", words); await page.press("#prompt", "Enter"); };
 const ask = async (page, words) => { await say(page, words); await page.waitForSelector("#now[open]"); };
 // ANSWER-SCENES-1: weather and prices are answered beside her; "More" opens the view.
-const SCENES = ["weather", "coin", "stock"];
+const SCENES = ["tomorrow", "weather", "coin", "stock"];
 async function scene(page, name, words) {
   await say(page, words);
   await page.waitForSelector("#oly-scene:not([hidden])");
   assert.equal(await page.locator("dialog[open]").count(), 0, "nothing opens over her");
   assert.equal(await page.isVisible("#oly-talk"), false, "the conversation makes room");
-  if (!live) assert.match(await page.textContent("#oly-scene"), { weather: /Denver, Colorado.*28°.*Light snow.*Open-Meteo/s, coin: /Bitcoin.*\$100,000\.00.*2\.50%.*CoinGecko/s, stock: /AAPL Test Co.*previous close/s }[name]);
-  assert.equal(await page.getAttribute("#oly-weather", "data-on"), String(name === "weather"), "only a forecast changes the sky");
+  if (!live) assert.match(await page.textContent("#oly-scene"), { tomorrow: /Denver, Colorado.*39°.*Tomorrow: cloudy.*Low.*21°.*Right now.*28°/s, weather: /Denver, Colorado.*28°.*Light snow.*Open-Meteo/s, coin: /Bitcoin.*\$100,000\.00.*2\.50%.*CoinGecko/s, stock: /AAPL Test Co.*previous close/s }[name]);
+  assert.equal(await page.getAttribute("#oly-weather", "data-on"), String(["weather", "tomorrow"].includes(name)), "only a forecast changes the sky");
   await page.waitForTimeout(live ? 3200 : 1000);
   const cut = await page.evaluate(() => [...document.querySelectorAll("#oly-scene, #oly-scene *")].filter(node => node.scrollWidth > node.clientWidth + 1 && getComputedStyle(node).display !== "inline" && !node.closest(".sr-only,.now-chart")).map(node => node.className || node.tagName));
   assert.deepEqual(cut, [], `${name} fits its width`);
@@ -78,7 +78,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
   await openAbility(page, "nav-now"); await settled(page); await page.waitForTimeout(300);
   assert.equal(await page.locator(".now-card").count(), 7);
   await shot(`${label}-everything`);
-  for (const [name, words] of [["weather", "what's the weather in Denver, CO"], ["team", "did the Lakers win?"], ["coin", "bitcoin price"], ["stock", "Apple stock"], ["war", "war news"], ["scores", "nba scores"]]) {
+  for (const [name, words] of [["tomorrow", "whats the weather in Denver, CO tomorrow and what should i wear"], ["weather", "what's the weather in Denver, CO"], ["team", "did the Lakers win?"], ["coin", "bitcoin price"], ["stock", "Apple stock"], ["war", "war news"], ["scores", "nba scores"]]) {
     await page.click("[data-now=close]");
     if (SCENES.includes(name)) {
       await scene(page, name, words); await shot(`${label}-scene-${name}`);
@@ -88,7 +88,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     } else await ask(page, words);
     await settled(page); await page.waitForTimeout(250);
     const said = await line(page);
-    if (!live) assert.match(said, { weather: /^It's 28° in Denver, Colorado/, team: /^The Lakers beat the Suns/, coin: /^Bitcoin \(BTC\) is \$100,000/, stock: /^AAPL Test Co/, war: /^War\. From Test Paper/, scores: /^NBA\. Live now/ }[name]);
+    if (!live) assert.match(said, { tomorrow: /^Tomorrow in Denver, Colorado: cloudy, high 39°.*Wear a warm coat/, weather: /^It's 28° in Denver, Colorado/, team: /^The Lakers beat the Suns/, coin: /^Bitcoin \(BTC\) is \$100,000/, stock: /^AAPL Test Co/, war: /^War\. From Test Paper/, scores: /^NBA\. Live now/ }[name]);
     const wide = await page.evaluate(() => [...document.querySelectorAll("#now, .now-grid, .now-card")].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));
     assert.deepEqual(wide, [], `${label} ${name} fits its width`);
     await shot(`${label}-${name}`);

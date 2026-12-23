@@ -559,10 +559,3 @@ export const PLANNED_TOOLS = Object.freeze([
 export function plannedToolNote(tool) {
   return `${tool.engine} · ${availabilityNote(tool.engine)}`;
 }
-
-// Discovery only: filtering never changes availability or grants permissions.
-export function matchesToolSearch(query,...fields){
-  const terms=String(query??"").trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const haystack=fields.join(" ").toLowerCase();
-  return terms.every(term=>haystack.includes(term));
-}

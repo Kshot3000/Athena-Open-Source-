@@ -102,10 +102,11 @@ pub async fn music_folder(app: AppHandle, pick: bool) -> Result<Option<Folder>, 
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         if pick {
-            use tauri_plugin_dialog::DialogExt;
             let asking = app.clone();
-            let picked = tauri::async_runtime::spawn_blocking(move || asking.dialog().file().set_title("Choose the folder with your music").blocking_pick_folder())
-                .await.map_err(|_| "The folder picker was interrupted".to_string())?;
+            let picked = tauri::async_runtime::spawn_blocking(move || {
+                let _turn = crate::file_window::turn()?;
+                Ok::<_, String>(crate::file_window::ask(&asking, "Choose the folder with your music").blocking_pick_folder())
+            }).await.map_err(|_| "The folder picker was interrupted".to_string())??;
             if let Some(picked) = picked {
                 let path = picked.into_path().map_err(|_| "That location is not a local folder".to_string())?;
                 let real = std::fs::canonicalize(&path).map_err(|_| "That folder could not be opened".to_string())?;

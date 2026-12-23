@@ -40,7 +40,7 @@ test("she can be told what to do with the music, and bare words count only while
   for (const [text, control] of Object.entries(cases)) assert.deepEqual(parseMusicRequest(text), { control }, text);
   for (const [text, control] of [["pause", "pause"], ["skip", "next"], ["louder", "louder"], ["what song is this", "name"], ["who wrote this piece", "name"], ["what is this", "name"]]) { assert.equal(parseMusicRequest(text), null, text); assert.deepEqual(parseMusicRequest(text, { playing: true }), { control }, text); }
   for (const text of ["stop", "next week", "pause the game", "stop the timer", "turn off the lights", "what is this file about", "continue the story"]) assert.equal(parseMusicRequest(text, { playing: true }), null, text);
-  assert.match(musicAnswer({ control: "pause" }), /No music is playing/); assert.equal(musicAnswer({ control: "name" }, songOfPiece(pieceById("canon"))), "This is Canon in D, by Johann Pachelbel."); assert.equal(musicAnswer({ control: "name" }, { name: "Holiday" }), "This is Holiday.");
+  assert.match(musicAnswer({ control: "pause" }), /No music is playing/); assert.equal(musicAnswer({ control: "name" }, songOfPiece(pieceById("canon"))), "This is Canon in D, by Johann Pachelbel."); assert.equal(musicAnswer({ control: "name" }, songOfPiece(pieceById("sea"))), "This is Calm sea. I made it up for you."); assert.equal(musicAnswer({ control: "name" }, { name: "Holiday" }), "This is Holiday.");
   assert.equal(musicAnswer({ songs: [{ name: "Hello", by: "Adele" }, { name: "Hello" }] }), "Here is Hello, by Adele. One more follows."); assert.match(musicAnswer({ play: true, mine: true }), /no songs of yours here yet/);
 });
 

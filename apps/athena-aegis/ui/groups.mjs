@@ -13,7 +13,7 @@ export const GROUPS = Object.freeze([
   group("play", "Play", "chess", ["nav-chess", "nav-music", "nav-water", "nav-room", "nav-hands"]),
   group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "nav-privacy", "nav-permissions", "nav-backup",
-    "nav-model", "nav-skills", "nav-tools", "nav-links", "nav-addons", "nav-updates", "nav-diagnostics", "nav-license",
+    "nav-model", "nav-skills", "nav-links", "nav-addons", "nav-updates", "nav-diagnostics", "nav-license",
     "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
 ]);
 /** The groups that also float round the orb. */
@@ -45,7 +45,7 @@ export const TRY = Object.freeze({
   "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place",
   "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Graph y = sin(x)", "nav-play": "Open the instruments",
   "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up Mars on Wikipedia", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
-  "nav-physics": "Build a block tower", "nav-chess": "Let's play chess", "nav-music": "Open music", "nav-water": "Breathe with me",
+  "nav-physics": "Build a block tower", "nav-chess": "Let's play chess", "nav-music": "Play something calm", "nav-water": "Breathe with me",
   "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
 });
 
@@ -62,14 +62,14 @@ export const WORDS = Object.freeze({
   "nav-draw": "sketch diagram drawing paint plan flowchart board", "nav-workshop": "code website program build tool game make software", "nav-graphs": "math maths plot function equation calculator algebra",
   "nav-play": "music keyboard synth song learn", "nav-lessons": "teach study school course quiz homework tutor teacher", "nav-wiki": "encyclopedia facts search article offline",
   "nav-translate": "language spanish french speak interpreter foreign travel", "nav-body": "anatomy heart brain bones organ muscle skeleton health", "nav-molecules": "chemistry atom protein science drug",
-  "nav-physics": "gravity simulation science experiment blocks", "nav-chess": "board opponent strategy", "nav-music": "song player visualizer sound mp3 audio listen",
+  "nav-physics": "gravity simulation science experiment blocks", "nav-chess": "board opponent strategy", "nav-music": "song player visualizer sound mp3 audio listen piano compose relax sleep focus",
   "nav-water": "relax meditation calm breathing stress sleep", "nav-room": "ar augmented reality camera hologram", "nav-hands": "gesture camera wave touchless",
   "nav-calendar": "appointment schedule event meeting date", "nav-reminders": "alarm timer remind alert routine repeat daily notify", "nav-lists": "shopping list groceries grocery to-do todo tasks chores checklist packing buy", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
   "nav-jobs": "research agent background task report team helpers automate", "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
   "nav-voice": "speak talk sound kokoro mute", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
   "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes",
   "nav-privacy": "data delete internet network security online", "nav-permissions": "allow ask deny rights safe web files tools", "nav-backup": "export restore save move transfer", "nav-model": "qwen glimmer ai llm faster smarter brain",
-  "nav-skills": "teach instructions prompt custom", "nav-tools": "features list everything", "nav-links": "mcp server github integration connector",
+  "nav-skills": "teach instructions prompt custom", "nav-links": "mcp server github integration connector",
   "nav-addons": "plugin extension community install", "nav-updates": "upgrade release download", "nav-diagnostics": "problem error check help broken health",
   "nav-license": "key legal terms", "drawer-motion": "animation stop still battery", "drawer-graphics": "quality fps performance slow gpu ultra",
   "drawer-sounds": "quiet volume silent tones", "mic-motion": "microphone", "float-athena": "widget overlay launcher window",

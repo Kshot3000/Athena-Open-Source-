@@ -21,6 +21,9 @@ test("a forecast becomes a scene made only of what the source reported", () => {
   assert.equal(scene.sky.icon, "snow");
   assert.equal(sceneOf({ kind: "weather", data: got(weather, { place: { ...place, guess: true } }) }).note, "Guessed from your time zone");
   assert.match(sceneOf({ kind: "weather", data: got(weather, { place, stale: true }) }).source, /older copy from/);
+  const next = sceneOf({ kind: "weather", when: "tomorrow", data: got(weather, { place }) });
+  assert.match(next.under, /^Tomorrow: cloudy$/); assert.equal(next.big, next.days[1].high); assert.deepEqual(next.days.map(day => day.asked).slice(0, 3), [false, true, false]); assert.equal(next.facts.at(-1)[0], "Right now");
+  assert.match(sceneOf({ kind: "weather", when: "weekend", data: got(weather, { place }) }).under, /^S(?:atur|un)day: /);
 });
 
 test("a price draws the line it was given and claims nothing else", () => {

@@ -645,11 +645,11 @@ pub async fn connection_add(app: AppHandle, window: tauri::WebviewWindow, wanted
     if taken.iter().any(|each| each.name.eq_ignore_ascii_case(&made.name)) { return Err("There is already a connection with that name.".into()); }
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     if let Way::Program { command, args, env } = &made.way {
-        use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+        use tauri_plugin_dialog::MessageDialogButtons;
         let (asked, line) = (app.clone(), clip(&spelled(command, args), 1500));
         let keys = if env.is_empty() { String::new() } else { format!("\n\nIt is given: {}", env.keys().cloned().collect::<Vec<_>>().join(", ")) };
         let words = format!("“{}” is a program on this PC:\n\n{line}{keys}\n\nIt runs with your own rights, like any program you start: it can use your files and the internet. Add it only if you trust where it comes from.", made.name);
-        let yes = tokio::task::spawn_blocking(move || asked.dialog().message(words).title("Let Athena start this program?")
+        let yes = tokio::task::spawn_blocking(move || crate::file_window::question(&asked, words, "Let Athena start this program?")
             .buttons(MessageDialogButtons::OkCancelCustom("Allow".into(), "Don't allow".into())).blocking_show()).await.map_err(|_| "The question was interrupted.".to_string())?;
         if !yes { return Err("Not added.".into()); }
     }

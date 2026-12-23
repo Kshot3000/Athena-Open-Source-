@@ -1,4 +1,4 @@
-"""Two real copies of the app connect and share memory (MEMORY-SHARE-1).
+"""Two real copies of the app connect and share notes and lists (MEMORY-SHARE-1, LISTS-2).
 
 Runs on Linux as root only: needs Xvfb, WebKitWebDriver, iproute2 and a
 debug build (`cargo build` in src-tauri). Each copy has its own home
@@ -40,7 +40,7 @@ class Machine:
 def call(port, method, path, body=None):
     request = urllib.request.Request(f"http://127.0.0.1:{port}{path}", method=method,
         data=None if body is None else json.dumps(body).encode(), headers={"Content-Type": "application/json"})
-    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=20) as reply:
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=60) as reply:
         return json.load(reply)["value"]
 
 
@@ -63,7 +63,11 @@ class Copy:
             except OSError: time.sleep(.1)
         made = self.ask("POST", "/session", {"capabilities": {"alwaysMatch": {"webkitgtk:browserOptions": {"binary": str(APP), "args": []}}}})
         self.at = f"/session/{made['sessionId']}"
-        self.until("document.querySelector('#share-show-code') && !document.querySelector('#share-show-code').disabled")
+        ready = "document.querySelector('#share-show-code') && !document.querySelector('#share-show-code').disabled"
+        self.until(ready)
+        # Two copies draw their sky without a graphics card here.
+        if self.js("localStorage.getItem('athena.graphics.v1')") != "light":
+            self.js("(localStorage.setItem('athena.graphics.v1','light'),setTimeout(()=>location.reload(),50),1)"); time.sleep(2); self.until(ready)
 
     def ask(self, *request):
         with self.machine: return call(self.port, *request)
@@ -100,6 +104,15 @@ class Copy:
     def shot(self, name): (OUT / name).write_bytes(base64.b64decode(self.ask("GET", self.at + "/screenshot")))
     def has(self, words): self.until(f"[...document.querySelectorAll('#memory-list li span')].some(x=>x.textContent==={json.dumps(words)})")
     def lacks(self, words): self.until(f"![...document.querySelectorAll('#memory-list li span')].some(x=>x.textContent==={json.dumps(words)})")
+
+
+    def shopping(self): return json.loads(self.js("(()=>{const d=JSON.parse(localStorage.getItem('athena.lists.v1')??'{}');return JSON.stringify((d.items??[]).filter(i=>i.list==='shopping').map(i=>i.text+(i.done?' done':'')).sort())})()"))
+    def shops(self, *things):
+        end = time.time() + 25
+        while time.time() < end:
+            if self.shopping() == sorted(things): return
+            time.sleep(.2)
+        raise SystemExit(f"FAILED on {self.name}: {self.shopping()} instead of {sorted(things)}")
 
 
 def passed(words): print("ok -", words, flush=True)
@@ -149,11 +162,16 @@ try:
     pc.say("forget that the cat is called Pixel"); phone.lacks("The cat is called Pixel.")
     passed("forgetting on one forgets on the other")
 
+    pc.say("add milk, eggs and marmalade to my shopping list"); phone.shops("Milk", "Eggs", "Marmalade")
+    phone.say("I got the milk"); pc.shops("Milk done", "Eggs", "Marmalade")
+    pc.say("take the eggs off my shopping list"); phone.shops("Milk done", "Marmalade")
+    passed("the shopping list is the same on both: added, crossed off and taken off")
+
     phone.stop(); pc.say("remember that the gate code changed on Monday"); time.sleep(3)
-    pc.say("forget that I like green tea")
-    phone.start(); phone.open_memory()
+    pc.say("forget that I like green tea"); pc.say("add saffron to my shopping list")
+    phone.start(); phone.open_memory(); phone.shops("Milk done", "Marmalade", "Saffron")
     phone.has("The gate code changed on Monday."); phone.lacks("I like green tea.")
-    passed("a copy that was closed catches up after it reopens, forgets included")
+    passed("a copy that was closed catches up after it reopens, forgets and lists included")
 
     far.move("192.168.77.45"); phone.say("remember that the plumber comes at noon"); pc.has("The plumber comes at noon.")
     pc.say("remember that the bins go out on Tuesday"); phone.has("The bins go out on Tuesday.")
@@ -167,7 +185,7 @@ try:
     assert set(kept) <= set(phone.notes())
     passed("a removed device gets nothing more, and keeps what it had")
     assert len(crossed) > 5000 and b"ATHM1S" in crossed
-    for private in ("sister", "Pixel", "green tea", "gate code", "plumber", "Tuesday", "Studio PC", code, code.replace("-", "")):
+    for private in ("sister", "Pixel", "green tea", "gate code", "plumber", "Tuesday", "marmalade", "Marmalade", "saffron", "Studio PC", code, code.replace("-", "")):
         assert private.encode() not in crossed, private
     passed(f"{len(crossed)} bytes crossed the cable; no note, name or code was readable in them")
     print("PASSED")

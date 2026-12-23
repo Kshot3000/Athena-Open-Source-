@@ -65,9 +65,9 @@ pub async fn save(app: tauri::AppHandle, name: String, bytes: Vec<u8>, title: &'
     }
     #[cfg(not(target_os = "android"))]
     {
-        use tauri_plugin_dialog::DialogExt;
         tauri::async_runtime::spawn_blocking(move || {
-            let Some(picked) = app.dialog().file().set_title(title).set_file_name(&name).add_filter(kind.1, &[kind.0]).blocking_save_file() else { return Ok(None) };
+            let _turn = crate::file_window::turn()?;
+            let Some(picked) = crate::file_window::ask(&app, title).set_file_name(&name).add_filter(kind.1, &[kind.0]).blocking_save_file() else { return Ok(None) };
             let mut path = picked.into_path().map_err(|_| "That location is not a local folder".to_string())?;
             // The window can hand back a name without its ending. Adding one
             // would name a file it never asked about, so never overwrite then.

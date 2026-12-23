@@ -37,6 +37,8 @@ export const SETTINGS = Object.freeze([
   // Numbers and times of forgotten notes, never their words. Connected
   // devices need them, or the other one would hand a deleted note back.
   "athena.memory.forgotten.v1",
+  // The same for what was taken off a list.
+  "athena.lists.gone.v1",
   // Whether she may recall from chats, and the numbers of chats she may not
   // bring up again. Never any words from them.
   "athena.earlierChats.v1",

@@ -21,17 +21,38 @@ try {
     await page.locator("#document-file").setInputFiles({
       name:"dispatch.md",mimeType:"text/plain",buffer:Buffer.from("Old: Monday\nRevised: Friday")
     });
+    assert.equal(await page.locator("#document-result").isVisible(), false, "line numbers only for those who ask for them");
+    await page.locator("#document-more summary").click();
     await page.getByText("Lines 1–2 of 2.").waitFor();
     await page.getByLabel("Start at line").fill("2");
-    await page.getByRole("button",{name:"Add to draft"}).click();
+    await page.getByRole("button",{name:"Put this in my message"}).click();
     const draft=await page.locator("#prompt").inputValue();
     assert.match(draft,/revised date/); assert.match(draft,/dispatch.md/);
     assert.match(draft,/L2 \| Revised: Friday/); assert.doesNotMatch(draft,/Monday/);
     await addMenu(page,"Add text");
-    assert.equal(await page.getByLabel("Source text").inputValue(),"");
-    await page.getByLabel("Source text").fill("Unsaved scratch");
+    assert.equal(await page.getByLabel("Your text").inputValue(),"");
+    await page.getByLabel("Your text").fill("Unsaved scratch");
     await page.locator('#document-close').click();
     assert.equal(await page.locator("#prompt").inputValue(),draft);
+    // ADD-TEXT-2: the whole text becomes a document to ask about.
+    await addMenu(page,"Add text");
+    assert.equal(await page.evaluate(()=>document.activeElement.id),"document-text");
+    await page.getByLabel("Your text").fill("The ferry leaves on Friday at nine.");
+    assert.equal(await page.locator("#document-note").textContent(),"7 words");
+    await page.getByRole("button",{name:"Ask about this text"}).click();
+    await page.locator("#attached-document",{hasText:"Pasted text"}).waitFor();
+    assert.equal(await page.locator("#prompt").inputValue(),draft);
+    await page.getByRole("button",{name:"Stop asking about Pasted text"}).click();
+    // So does a long paste, which the box would have cut off. A short one stays in the box.
+    const paste = words => page.evaluate(text => {
+      const data=new DataTransfer();data.setData("text/plain",text);
+      const event=new ClipboardEvent("paste",{clipboardData:data,bubbles:true,cancelable:true});
+      document.getElementById("prompt").dispatchEvent(event);return event.defaultPrevented;
+    },words);
+    assert.equal(await paste("a short line"),false);
+    assert.equal(await page.locator("#attached-document").isVisible(),false);
+    assert.equal(await paste("Every word of this counts. ".repeat(800)),true);
+    await page.locator("#attached-document",{hasText:"Pasted text"}).waitFor();
     await page.addInitScript(dev => {
       window.requests = [];
       window.reasoningRequests = [];
@@ -192,12 +213,17 @@ try {
     await prompt.fill("");
     await openAbility(page,"nav-skills");
     const skills = page.getByRole("dialog",{name:"Skills"});
-    await skills.getByLabel("Choose a skill").selectOption("aegis");
-    await skills.getByRole("button",{name:"Add skill to draft"}).click();
-    assert.match(await prompt.inputValue(),/Aegis risk review/);
+    await skills.getByRole("button",{name:/^Aegis risk review/}).click();
+    // It stays beside the Ask bar and leaves the draft alone.
+    const chip=page.locator("#attached-skill");
+    assert.match(await chip.textContent(),/Aegis risk review/);
+    assert.equal(await prompt.inputValue(),"");
+    await chip.getByRole("button",{name:"Stop using Aegis risk review"}).click();
+    assert.equal(await chip.isHidden(),true);
     assert.equal(await page.evaluate(()=>window.requests.length),22);
     await openAbility(page,"nav-skills");
-    await skills.getByLabel("Import instructions from a Markdown file").setInputFiles({
+    await skills.getByRole("button",{name:"Write your own"}).click();
+    await skills.getByLabel("Or take it from a Markdown file").setInputFiles({
       name:"SKILL.md", mimeType:"text/markdown", buffer:Buffer.from("---\nname: Standup notes\n---\nExtract blockers.")
     });
     await skills.getByText(/Instructions imported/).waitFor();
@@ -205,12 +231,12 @@ try {
     await skills.getByText("Skill saved on this device.").waitFor();
     await page.reload();
     await openAbility(page,"nav-skills");
-    await skills.getByLabel("Choose a skill").selectOption({label:"Standup notes"});
-    assert.equal(await skills.getByLabel("Instructions",{exact:true}).inputValue(),"Extract blockers.");
-    await skills.getByRole("button",{name:"Add skill to draft"}).click();
-    assert.match(await prompt.inputValue(),/Standup notes/);
+    await skills.getByRole("button",{name:"Read and change Standup notes"}).click();
+    assert.equal(await skills.getByLabel("How she should work").inputValue(),"Extract blockers.");
+    await skills.getByRole("button",{name:"Use it in this chat"}).click();
+    assert.match(await chip.textContent(),/Standup notes/);
     assert.equal(await page.evaluate(()=>window.requests.length),0);
-    console.log("Passed skills selection, import, local storage and explicit draft application at",width);
+    console.log("Passed skills selection, import, local storage and the chip beside the Ask bar at",width);
 
     await addMenu(page,"Add skill");
     await skills.getByRole("button",{name:"Close skills"}).click();

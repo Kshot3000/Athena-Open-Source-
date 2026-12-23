@@ -1,5 +1,6 @@
 import { readUtf8, fileBudget, makeExcerpt, addToDraft } from "./document-source.mjs";
 import { inspectLocalData, dataFormatForName } from "./data-inspector.mjs";
+import { LOCALE } from "./language.mjs";
 import { parseTranscript, openTranscript, findMoments, keyLines, formatTimestamp } from "./transcript-watch.mjs";
 const byId = id => document.getElementById(id);
 const dialog = byId("document-dialog");
@@ -18,8 +19,20 @@ const inspectButton = byId("document-inspect");
 const transcriptPanel = byId("transcript-panel");
 const transcriptSummary = byId("transcript-summary");
 const question = byId("transcript-question");
+const more = byId("document-more");
+const result = byId("document-result");
+const note = byId("document-note");
+const ask = byId("document-ask");
 const passageHistory = [];
-let name = "", version = 0, nextLine = null, reading = false, inspection = null;
+let name = "", version = 0, nextLine = null, reading = false, inspection = null, wanted = false;
+// ADD-TEXT-2: the whole text goes to her as a document. Lines, counts and what
+// she found in a recording show only when somebody asks for them.
+function layout() {
+  const words = text.value.trim() ? text.value.trim().split(/\s+/).length : 0;
+  note.textContent = words ? words.toLocaleString(LOCALE) + (words === 1 ? " word" : " words") : "";
+  ask.disabled = reading || !words || !!prompt.disabled;
+  result.hidden = !(more.open || wanted);
+}
 function resetNavigation(){nextLine=null;next.disabled=true;restart.disabled=true;previous.disabled=true;}
 
 // The parsed transcript for the current source text, if it is one.
@@ -38,16 +51,17 @@ function describeRecording() {
 }
 
 // Show text the owner has asked for in place of the numbered lines.
-function showReviewed(content, note) {
-  inspection = content;
+function showReviewed(content, words) {
+  inspection = content; wanted = true;
   preview.textContent = content;
-  status.textContent = note;
+  status.textContent = words;
   insert.disabled = true;
   try {
     if(prompt.disabled)throw new Error("Wait for the current reply before editing the chat draft.");
     addToDraft(prompt.value,content); insert.disabled=false;
   }
   catch(error){status.textContent += " " + error.message;}
+  layout();
 }
 
 async function askRecording(choose) {
@@ -55,6 +69,7 @@ async function askRecording(choose) {
   describeRecording();
   const asked = recording;
   if (!asked.segments) return;
+  wanted = true; layout();
   if (!asked.opened) {
     // A long call takes a moment to screen, so say so before it starts.
     inspection = null; preview.textContent = ""; insert.disabled = true;
@@ -78,6 +93,7 @@ async function askRecording(choose) {
 function refresh() {
   inspection = null;
   resetNavigation();
+  layout();
   if(reading)return;
   describeRecording();
   try {
@@ -111,10 +127,18 @@ function refresh() {
 byId("document-open").addEventListener("click", () => { refresh(); dialog.showModal(); });
 byId("document-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("close", () => {
-  version++; passageHistory.length=0; reading=false; name = ""; input.value = ""; text.value = ""; first.value = "1"; format.value = "json"; question.value = ""; describeRecording(); inspection = null; resetNavigation(); insert.disabled=true;
-  preview.textContent = ""; status.textContent = "";
+  version++; passageHistory.length=0; reading=false; wanted=false; more.open=false; name = ""; input.value = ""; text.value = ""; first.value = "1"; format.value = "json"; question.value = ""; describeRecording(); inspection = null; resetNavigation(); insert.disabled=true;
+  preview.textContent = ""; status.textContent = ""; layout();
 });
-text.addEventListener("input", () => { version++; passageHistory.length=0; reading=false; name = ""; input.value = ""; refresh(); });
+more.addEventListener("toggle", layout);
+// The app reads it like any other document (attachDocument in app.js).
+ask.addEventListener("click", () => {
+  if (ask.disabled || reading || !text.value.trim()) return;
+  const file = new File([text.value], name || "Pasted text", { type: "text/plain" });
+  dialog.close();
+  document.dispatchEvent(new CustomEvent("athena:document", { detail: file }));
+});
+text.addEventListener("input", () => { version++; passageHistory.length=0; reading=false; wanted=false; name = ""; input.value = ""; refresh(); });
 first.addEventListener("input",()=>{passageHistory.length=0;refresh();});
 next.addEventListener("click",()=>{if(nextLine===null||reading)return;passageHistory.push(first.valueAsNumber);first.value=String(nextLine);refresh();});
 restart.addEventListener("click",()=>{if(reading)return;passageHistory.length=0;first.value="1";refresh();});
@@ -123,7 +147,7 @@ input.addEventListener("change",async () => {
   const file = input.files[0];
   if (!file) return;
   const token = ++version;
-  reading=true;resetNavigation();
+  reading=true;resetNavigation();layout();
   insert.disabled = true; status.textContent = "Reading file… Existing source is preserved until the import succeeds.";
   try {
     if (file.size > fileBudget) throw new Error("Choose a text file up to 512 KB.");
@@ -134,7 +158,7 @@ input.addEventListener("change",async () => {
     refresh();
   } catch (error) {
     if (token !== version || !dialog.open) return;
-    reading=false; input.value=""; refresh();
+    reading=false; input.value=""; wanted=true; refresh();
     const failure = "Import failed. Previous source is unchanged. " + (error instanceof TypeError ? "Choose plain UTF-8 text." : error.message);
     status.textContent = status.textContent ? status.textContent + " " + failure : failure;
   }
@@ -147,10 +171,10 @@ inspectButton.addEventListener("click", () => {
     const report = inspectLocalData(format.value,text.value);
     showReviewed(report, "Inspection report — counts and shape only, no file content copied.");
   } catch (error) {
-    inspection = null;
+    inspection = null; wanted = true;
     preview.textContent = "";
     status.textContent = error.message;
-    insert.disabled = true;
+    insert.disabled = true; layout();
   }
 });
 byId("transcript-find").addEventListener("click", () => askRecording(opened => findMoments(opened, question.value, name)));

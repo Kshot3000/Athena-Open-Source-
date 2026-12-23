@@ -53,7 +53,9 @@ function cleanMessage(m) {
   const ts = m.ts instanceof Date ? m.ts : new Date(m.ts);
   if (Number.isNaN(ts.getTime())) return null;
   const out = { role: m.role, content: m.content, mode: MODES.has(m.mode) ? m.mode : "athena", ts };
-  if (["exact", "chance", "memory", "reminder", "routine", "world", "last30", "sky", "now", "molecule", "music", "graph", "chess", "studio", "meeting", "translate", "calendar", "list", "mail", "lesson", "solar", "places", "body", "water", "physics", "play", "wiki", "map", "draw", "room", "hands", "task", "privacy", "access", "backup", "profile", "packs", "job", "site", "workshop", "connection", "addon", "home"].includes(m.source)) out.source = m.source;
+  if (["exact", "chance", "memory", "reminder", "routine", "world", "last30", "sky", "now", "molecule", "music", "graph", "chess", "studio", "meeting", "translate", "calendar", "list", "mail", "lesson", "solar", "places", "body", "water", "physics", "play", "wiki", "map", "draw", "room", "hands", "task", "privacy", "access", "backup", "profile", "packs", "job", "site", "workshop", "connection", "addon", "home", "skill"].includes(m.source)) out.source = m.source;
+  // The way of working it was answered in.
+  if (typeof m.skill === "string" && m.skill.trim()) out.skill = m.skill.slice(0, 80);
   // Which list it was about, so "and eggs" still works tomorrow.
   if (m.source === "list" && typeof m.list === "string" && /^[\w-]{1,40}$/.test(m.list)) out.list = m.list;
   if (m.source === "connection" && typeof m.connection === "string") out.connection = m.connection.slice(0, 40);
