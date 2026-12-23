@@ -141,7 +141,7 @@ export function readSpan(text, now) {
   const when = readWhen(words, now); if (!when) return null;
   if (when.part && when.guessed) { const [a, b] = PART[when.part]; return { from: at(when.day, a), to: at(when.day, b), label: when.part === "night" && sameDay(when.day, now) ? "tonight" : `${dayName(when.day, now)}${sameDay(when.day, now) ? "" : ` ${when.part}`}`.replace(/^today$/, `this ${when.part}`) }; }
   if (when.allDay) return { from: when.day, to: dayStart(when.day, 1), label: dayName(when.day, now) };
-  return { from: when.start, to: when.end, label: `${dayName(when.day, now)} at ${clockWords(when.start)}`, point: !when.exact };
+  return { from: when.start, to: when.end, label: `${dayName(when.day, now)} ${when.exact ? `from ${timeWords(when)}` : `at ${clockWords(when.start)}`}`, point: !when.exact };
 }
 
 // ── What she is asked ───────────────────────────────────────────
@@ -188,7 +188,7 @@ const glue = text => text.replace(NIGHTS, "$1_$2").replace(/(?<![\d:$.])(1[0-2]|
 function clean(title) {
   const said = flat(title).replaceAll("_", " ").replace(new RegExp(String.raw`^(?:an?|my|the)\s+`, "i"), "").replace(new RegExp(String.raw`^${THING}\s+(?:for|called|named|titled|about|to)\s+(?=\S)`, "i"), "").replace(/^["“](.*)["”]$/, "$1").replace(/[.!?,;]+$/, "").trim()
     // "Moms 70th is saturday at 5" was saved as "Moms 70th is".
-    .replace(/\s+(?:is|are|will be|starts?|begins?)$/i, "").replace(/^(mom|dad|grandma|grandpa|mum|nana|papa)s(?= \S)/i, "$1's");
+    .replace(/\s+(?:is|are|will be|starts?|begins?|for|on|at|from)$/i, "").replace(/^(mom|dad|grandma|grandpa|mum|nana|papa)s(?= \S)/i, "$1's");
   return said ? cap(said).slice(0, LIMITS.title) : "";
 }
 /** "lunch with Sam at Joe's Diner tomorrow at noon" → title and place. */
@@ -295,7 +295,7 @@ export function parseCalendarFollow(content, now = new Date(), coming = [], just
 const newTime = (when, said, now) => ({ start: when.start, end: when.end, allDay: when.allDay, exact: !!when.exact, dayOnly: when.allDay, timeOnly: !hasDay(said, now), near: !!when.near });
 const hasDay = (text, now) => { for (const [pattern, use] of FINDERS) { const m = pattern.exec(` ${text} `), day = m && use(m, now); if (day) return day; } return null; };
 /** Words left once the time and small words are gone: then it was about something else. */
-function leftover(text, now) {
+export function leftover(text, now) {
   if (MONTH_ONLY.test(flat(text))) return false;
   const rest = (readWhen(text, now)?.rest ?? text).replace(/\b(?:this|next|the|on|for|in|at|of|a|week|weekend|month|whole|rest|coming|scheduled|planned|calendar|my)\b/gi, "").replace(/[^a-z0-9]/gi, "");
   return rest.length > 0;
@@ -319,6 +319,7 @@ export const eventWords = (event, now) => event.every && !event.one ? `${event.t
 // ── Answers ─────────────────────────────────────────────────────
 export const within = (events, from, to) => events.filter(e => e.start < to && (e.end > from || e.start >= from)).sort((a, b) => a.start - b.start || b.allDay - a.allDay);
 const plain = text => String(text).replace(/([\\`*_[\]<>#|])/g, "\\$1");
+export const plainTitle = plain;
 export function lookReply(events, span, now) {
   const found = within(events, span.from, span.to);
   if (!found.length) return `Nothing is on your calendar ${span.label}.`;
@@ -327,12 +328,13 @@ export function lookReply(events, span, now) {
   if (found.length > 20) lines.push(`And ${found.length - 20} more. Open the calendar to see them all.`);
   return lines.join("\n");
 }
-export function freeReply(events, span, now) {
+export function freeReply(events, span, now, busyAsked = false) {
   // An all-day entry such as a birthday does not fill the hours.
   const all = within(events, span.from, span.to).filter(e => e.end > span.from), busy = all.filter(e => !e.allDay && !e.free), notes = all.filter(e => e.allDay);
   const note = notes.length ? ` All day: ${notes.map(e => plain(e.title)).slice(0, 5).join(", ")}.` : "";
-  if (!busy.length) return `Yes, you are free ${span.label}.${note}`;
-  return `${span.point ? "No" : "Not all of it"}. ${cap(span.label.replace(/^on /, ""))} you have ${busy.slice(0, 6).map(e => `${plain(e.title)} from ${timeWords(e)}`).join(", then ")}.${note}`;
+  // "Am I busy tonight?" is the same look with the answer the other way round.
+  if (!busy.length) return `${busyAsked ? "No" : "Yes"}, you are free ${span.label}.${note}`;
+  return `${busyAsked ? span.point ? "Yes" : "Partly" : span.point ? "No" : "Not all of it"}. ${cap(span.label.replace(/^on /, ""))} you have ${busy.slice(0, 6).map(e => `${plain(e.title)} from ${timeWords(e)}`).join(", then ")}.${note}`;
 }
 export function nextReply(events, now) { const next = events.filter(e => e.start > now).sort((a, b) => a.start - b.start)[0]; return next ? `Next: ${plain(eventWords(next, now))}.` : "Nothing is coming up in the next months."; }
 /** Coming events whose name holds the words asked for. */

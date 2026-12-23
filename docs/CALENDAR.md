@@ -8,6 +8,16 @@ Ask in the chat, or open **Calendar** from the Constellation.
 
 The sentences are understood by the app itself (`ui/calendar-source.mjs`), so the answers do not depend on the model and work while it is not loaded.
 
+## Everyday questions
+
+The word "calendar" is not needed (CAL-TALK-1, `ui/calendar-talk.mjs`; PC_TEST 4.191):
+
+- **Free or busy.** "Am I busy tonight?" gets "No, you are free tonight." and "Am I free after 3?" names what is in the way. "When am I free this week?" lists the gaps of each day.
+- **A day, or a part of it.** "What's tomorrow look like?", "What do I have after work?", "Schedule for Friday", "What's my first meeting tomorrow?", "When am I done today?"
+- **One thing by its name.** "When is the dentist?", "How long until my meeting?", "Where is my dinner on Saturday?", "Did I put the haircut on my calendar?" If it is not there, she says so.
+
+Some questions could mean something else: "What's on Friday?", "When is the dentist?". Those are answered from the calendar only when it holds something that fits. Otherwise they go to her model like any other question.
+
 In the week, entries that share an hour stand side by side. Where one is too narrow or too short for its name, the whole name and its time appear beside it under the mouse or the keyboard's focus (CAL-SHARED-1).
 
 ## Her own calendar
@@ -43,7 +53,8 @@ A new one that repeats can be added to a linked calendar. Two kinds that are alr
 ## Checking it
 
 - `node --test tests/calendar-repeats.test.mjs` and `NODE_PATH=$(npm root -g) node tests/calendar-repeats-browser.mjs`
-- `node --test tests/calendar-source.test.mjs`
+- `node --test tests/calendar-source.test.mjs tests/calendar-talk.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/calendar-talk-browser.mjs`
 - `node tests/calendar-browser.mjs`
 - `cargo test --lib calendar`, and against a real CalDAV server (Radicale, for one): `ATHENA_LIVE_CALENDAR="http://127.0.0.1:5232/ name password" cargo test --lib live_calendar -- --ignored`
 

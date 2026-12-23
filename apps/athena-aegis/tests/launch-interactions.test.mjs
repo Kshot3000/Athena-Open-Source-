@@ -16,6 +16,7 @@ import { screenInput } from "../ui/aegis-screen.mjs";
 import { parseWorldRequest } from "../ui/world-brief.mjs";
 import { parseNowRequest } from "../ui/now-ask.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
+import { parseToldAsk, planTold } from "../ui/told.mjs";
 import { plainView } from "../ui/everyday-asks.mjs";
 import { asTyped } from "../ui/typing.mjs";
 import { parseAppRequest, parsePageRequest } from "../ui/app-asks.mjs";
@@ -59,7 +60,7 @@ test("loading queue sends once and never sends a different draft or session",()=
     let active=thread;
     const state={busy:false,model:{state:"starting"},pendingSend:{thread,draft:"first"},tasks:[]};
     const el={send:{},cancel:{},prompt:{value:"first"},clear:{},find:{}};
-    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>true,document:{hidden:false},unseen:()=>false,parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
+    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>true,document:{hidden:false},unseen:()=>false,parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,parseToldAsk,toldFacts:()=>[],plainView,asTyped,parseAppRequest,parsePageRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
       section("const modelLoading=","function renderPersona(")+
       section("function flushPendingSend(","async function refreshStatus(")+
       section("function matchOwnerTool","async function sendMessage(")+
@@ -84,7 +85,7 @@ test("Ask matches Enter offline: local commands and edits reach the handler, ord
   let native=false;
   const state={busy:false,model:{state:"error"},pendingSend:false,editing:null,tasks:[{name:"morning check"}]};
   const el={send:{},cancel:{},prompt:{value:""},clear:{},find:{}};
-  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>native,parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest},
+  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},nativeAvailable:()=>native,parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,parseToldAsk,toldFacts:()=>[],plainView,asTyped,parseAppRequest,parsePageRequest},
     section("const modelLoading=","function renderPersona(")+
     section("function matchOwnerTool","async function sendMessage(")+"return {renderComposer}");
   const ask=(model,draft,editing=null,busy=false)=>{
@@ -116,7 +117,7 @@ test("a refused note or reminder never reaches chat history, titles or speech",(
   const state={memory:[],reminders:[],voice:{autoSpeak:false}};
   const el={prompt:{value:"my pin is 4821"}};
   const thread={messages:[],title:"New conversation"};
-  const api=bind({state,el,planRemember,planReminder,screenInput,reminderReach:()=>"",stopSpeech(){},renderAll(){},info(){}},
+  const api=bind({state,el,planTold,planReminder,screenInput,reminderReach:()=>"",stopSpeech(){},renderAll(){},info(){}},
     section("function rejectLocalCommand(","function deliverDueReminders(")+
     "return {handleMemoryCommand,handleReminderCommand}");
   const text=el.prompt.value;

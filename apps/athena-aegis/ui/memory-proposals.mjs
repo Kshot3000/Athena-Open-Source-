@@ -19,6 +19,7 @@
 //   when the app closes.
 
 import { MEMORY_LIMITS, looksSecret, normaliseNote } from "./athena-memory.mjs";
+import { dayFact, placeNote } from "./told.mjs";
 
 const flatten = text => String(text ?? "").replace(/\s+/g, " ").trim();
 
@@ -107,6 +108,10 @@ function noteFromFact(s) {
     if (note.length > MEMORY_LIMITS.maxNoteChars) return null;
     return { kind: rule.kind, note };
   }
+  // TOLD-ME-1: where something was put, and a birthday told without "my"
+  // ("mom's birthday is May 3"). "Tomorrow" says nothing next week.
+  const kept = placeNote(body) ?? (dayFact(body) && !TODAY.test(body) && !/day$/i.test(body) ? body.replace(new RegExp(LEAD, "i"), "") : null), note = normaliseNote(kept);
+  if (note && note.length <= MEMORY_LIMITS.maxNoteChars) return { kind: "home", note };
   return null;
 }
 
