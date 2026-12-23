@@ -32,7 +32,11 @@ Of 51 everyday sentences about something that repeats, about 40 were refused or 
 
 In the **Reminders** window, Repeat has *Every 2 weeks*, *Every month* and *Every year* as well, and a line such as "pay the rent on the 1st of every month" fills in the fields. What no choice says, such as "drink water every 2 hours", shows *As I wrote it* with her reading of it below.
 
-The rules are in `ui/routine-rules.mjs`. Proofs: `tests/routine-rules.test.mjs`, `tests/repeats-browser.mjs`. Not seen on a real PC (PC_TEST 4.198).
+In Spanish, French, German, Italian and Portuguese the window shows these times in that language ("Jeden Monat: 1. Freitag, 18:00", `ui/routine-words.mjs`). Her answers in the chat still name them in English.
+
+**Offered, not only ordered (REMIND-OFFER-1).** "I need to water the plants every Sunday", "I have to call the bank tomorrow at 3" and "my rent is due on the 1st of every month" are no orders, so her model answers them. Under that answer stands *Remind me*, and "yes, remind me" does the same. Nothing is set before that. There is no such button without a day or a time, for a question, for what the body does or what fills every day (work, sleep), or for a hard day such as a funeral. The rules are in `ui/remind-offer.mjs`.
+
+The rules for what repeats are in `ui/routine-rules.mjs`. Proofs: `tests/routine-rules.test.mjs`, `tests/remind-offer.test.mjs`, `tests/repeats-browser.mjs`. Not seen on a real PC (PC_TEST 4.200 and 4.202).
 
 ## Asking, listing, ending
 
