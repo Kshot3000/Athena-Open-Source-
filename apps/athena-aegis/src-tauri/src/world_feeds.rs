@@ -175,14 +175,14 @@ fn may_ask(url: &str) -> bool {
     true
 }
 
-/// A client pinned to the public address this URL's host resolves to now.
+/// A client pinned to the public addresses this URL's host resolves to now.
 async fn client_for(target: String) -> Result<(reqwest::Client, reqwest::Url, String), String> {
-    let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || plan_fetch(&target))
+    let (url, host, addrs) = tauri::async_runtime::spawn_blocking(move || plan_fetch(&target))
         .await.map_err(|_| "The feed was interrupted.".to_string())??;
     let client = reqwest::Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
-        .resolve(&host, addr)
+        .resolve_to_addrs(&host, &addrs)
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(45))
         .user_agent("Athena-Aegis/0.1")
