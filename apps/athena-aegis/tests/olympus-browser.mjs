@@ -457,7 +457,8 @@ async function phoneHome() {
   const { context, page, errors } = await launch({ ...ANDROID, viewport: CLOSED, init: scriptedNative });
   const shot = name => page.screenshot({ path: join(out, `phone-home-${name}.png`) });
   await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
-  await page.waitForFunction(() => document.querySelector("#oly-core canvas").width > 300);
+  // It comes up softly, so it is looked at once it is all there.
+  await page.waitForFunction(() => { const canvas = document.querySelector("#oly-core canvas"); return canvas.width > 300 && getComputedStyle(canvas).opacity === "1"; });
   assert.equal(await page.getAttribute("#oly-core", "data-still"), "false", "the orb is drawn");
   assert.equal(await page.locator(".oly-orb").count(), 0, "no orbs");
   for (const id of ["#hero", "#oly-night"]) assert.equal(await page.isVisible(id), false, `${id} is not drawn on a phone`);
