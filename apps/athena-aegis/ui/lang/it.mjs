@@ -309,7 +309,6 @@ export default {
   "Stopped": "Fermato",
   "Stopped.": "Fermato.",
   "Finished": "Finito",
-  "Working": "Al lavoro",
   "Opening": "In apertura",
   "Ready": "Pronto",
   "Skip": "Salta",
