@@ -19,7 +19,7 @@ through the plan between your chats and tells you when the report is done.
   under that question. The rest is a small model's reading, so check what matters.
 - **Your chat comes first.** There is one model. When you write, the job stops
   at once and does that step again later.
-- She works while the app is open. After a restart she goes on from the last
+- She works while the app runs, also [by the clock](STAY_READY.md). After a restart she goes on from the last
   finished question. Reports stay on this device until you delete them.
 - Each question has its own helper, and answers are checked: docs/AGENT_TEAM.md.
 - **While they work** the screen shows it: her helpers on the left, Themis, who
