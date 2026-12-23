@@ -23,3 +23,8 @@ test("what can be worked out is a formula", () => {
   const shape = sheetShape("shopping list spreadsheet for a party"), sheet = readSheet(`| Item | Quantity | Price each | Cost |\n|---|---|---|---|\n| Cups | 40 | | |\n| Lemons | 6 | | |\nFormula: ${shape.formula}`);
   assert.equal(sheet.formulas.length, 1); assert.match(sheetCells(sheet).cells[0][3].formula, /B2\*C2/);
 });
+test("sets and pieces are not added up, and a bare first line is the title", () => {
+  const sheet = readSheet("Workout Tracker\n| Day | Exercise | Sets | Reps | Weight | Done |\n|---|---|---|---|---|---|\n| Monday | Squat | 4 | 8 | | |\n| Tuesday | Row | 3 | 12 | | |");
+  assert.equal(sheet.title, "Workout Tracker"); assert.equal(sheetCells(sheet).total, null);
+  assert.equal(readSheet("Here is your table:\n| A | B |\n|---|---|\n| x | 1 |").title, "");
+});

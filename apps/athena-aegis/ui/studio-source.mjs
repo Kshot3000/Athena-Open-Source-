@@ -223,7 +223,9 @@ export function readSheet(text) {
     // "Food Notes", with no figure in it, is a remark on the row "Food".
     .filter((row, _, all) => !(/.\bnotes?$/i.test(row[0]) && row.slice(1).every(cell => cellNumber(cell) === null) && all.some(other => other !== row && row[0].toLowerCase().startsWith(other[0].toLowerCase()) && other[0])));
   if (!body.length) return null;
-  return { title: clip(labelled(text, "Title"), LIMITS.heading), rows: [rows[0], ...body], formulas };
+  // A title line without the word "Title" in front of it.
+  const first = lines(text).find(Boolean) ?? "", bare = first.includes("|") || first.length > 60 || /[.:!?]$/.test(plain(first)) ? "" : first;
+  return { title: clip(labelled(text, "Title") || bare, LIMITS.heading), rows: [rows[0], ...body], formulas };
 }
 // ── Sheets that need no model ─────────────────────────────────
 const MONEY = /\b(?:price|cost|amount|planned|actual|budget|income|expenses?|spent|spending|paid|pay|salary|savings?|rent|fee|revenue)\b/i;
@@ -285,7 +287,7 @@ export function sheetCells({ rows, formulas = [] }) {
     return { formula: `IF(COUNT(${a},${b})=2,${a}${f.op}${b},"")`, value: apply(cellNumber(row[f.left]), f.op, cellNumber(row[f.right])) ?? "" };
   }));
   // Prices per piece, years and rates do not add up to anything.
-  const adds = head.map((name, c) => c > 0 && !/\b(?:year|date|day|month|price|quantity|qty|rate|percent|unit cost|each|age|score|rank|no\.?|number|id|phone|zip|temperature|average)\b|%/i.test(name)
+  const adds = head.map((name, c) => c > 0 && !/\b(?:year|date|day|month|price|quantity|qty|rate|percent|unit cost|each|sets?|reps?|weight|how many|how often|age|score|rank|no\.?|number|id|phone|zip|temperature|average)\b|%/i.test(name)
     && (worked.has(c) ? worked.get(c).op !== "/" : /\b(?:cost|amount|total|spent|budget|actual|planned|paid|income|expenses?|savings?|hours)\b/i.test(name) || cells.some(row => typeof row[c].value === "number"))
     && cells.every(row => row[c].formula || row[c].value === "" || typeof row[c].value === "number"));
   if (!adds.some(Boolean)) return { head, cells, total: null };
