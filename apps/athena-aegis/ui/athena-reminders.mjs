@@ -243,7 +243,8 @@ export function parseReminderCommand(text, now) {
     return { action: "set", text: body.replace(/^(?:to|about|that)\s+/i, ""), due: null, reason: OPEN_DAY.test(body) ? "which_day" : UNTIMED.test(body) ? "event" : "no_time", said: body };
   }
   // "Remind me that the meeting is at 3": the time is part of what she says then.
-  if (!first && HAPPENS.test(what)) what = `${what} ${phrase}`;
+  // "Finish the report by Friday" keeps its Friday.
+  if (!first && (HAPPENS.test(what) || /\bby$/i.test(what.trim()))) what = `${what.trim()} ${phrase}`;
   // "Remind me tomorrow to call mom at 5" gives the day first and the hour last.
   const later = first && `to ${what}`.match(TIME_LAST), joined = later && addDayTo(phrase, later[2]);
   if (joined) { phrase = joined; what = later[1]; }

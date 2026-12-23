@@ -3218,6 +3218,10 @@ pub fn run() {
             #[cfg(target_os = "windows")]
             stay::stay_close,
             updates::app_update_capability,
+            #[cfg(target_os = "android")]
+            updates::phone::check_app_update,
+            #[cfg(target_os = "android")]
+            updates::phone::install_app_update,
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::check_app_update,
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]

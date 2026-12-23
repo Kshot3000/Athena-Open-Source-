@@ -8,9 +8,13 @@ import base64
 import hashlib
 import importlib.util
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE = ROOT / "apps" / "athena-aegis" / "release"
@@ -141,6 +145,81 @@ class AppUpdateTests(unittest.TestCase):
         self.assertIn("install_app_update",src)
         self.assertTrue((app/"ui/update-center.js").is_file())
         self.assertTrue((app/"ui/update-bridge.js").is_file())
+
+class AndroidReleaseTests(unittest.TestCase):
+    """ANDROID-RELEASE-1: only the built file, signed by the owner, gets into a release."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.dir = Path(self.tmp.name)
+        with patch.object(sys, "path", [str(RELEASE), *sys.path]):
+            self.android = load_script("prepare_android")
+        self.android.SIGNER = self.dir / "signer"
+        self.version = json.loads((RELEASE.parent / "src-tauri/tauri.conf.json").read_text())["version"]
+        major, minor, patch_ = map(int, self.version.split("."))
+        self.badging = (f"package: name='com.kshot.athenaaegissystems' versionCode='{major*1000000+minor*1000+patch_}' "
+                        f"versionName='{self.version}' platform='17'\n")
+        self.unsigned = self.apk(f"Athena-{self.version}-android-unsigned.apk", {"classes.dex": b"code"})
+        self.signed = self.apk(f"Athena-{self.version}-android.apk", {"classes.dex": b"code", "META-INF/ATHENA.RSA": b"sig"})
+        self.feed = self.dir / "latest.json"
+        self.feed.write_text('{"version": "0.1.0", "platforms": {"windows-x86_64": {}}}')
+
+    def apk(self, name, files):
+        with zipfile.ZipFile(self.dir / name, "w") as archive:
+            for inside, data in files.items():
+                archive.writestr(inside, data)
+        return self.dir / name
+
+    def release(self, key="a" * 64, badging=None, out="out"):
+        def tool(command, **_):
+            text = badging or self.badging if "aapt2" in command[0] else f"Signer #1 certificate SHA-256 digest: {key}\n"
+            return subprocess.CompletedProcess(command, 0, text)
+        with patch.object(self.android.subprocess, "run", tool):
+            return self.android.release(self.signed, self.unsigned, self.feed, self.dir, "c" * 40, self.dir / out, "Quicker.")
+
+    def test_the_release_names_its_file_and_keeps_the_windows_feed(self):
+        self.assertEqual(self.release(), sorted([self.signed.name, self.signed.name + ".sha256", "android.json", "latest.json", "notes.md"]))
+        feed = json.loads((self.dir / "out/android.json").read_text())
+        # The phone accepts only this address (src-tauri/src/updates.rs).
+        self.assertEqual(feed["url"], f"https://github.com/Kshot3000/Athena-Open-Source-/releases/download/v{self.version}/{self.signed.name}")
+        self.assertEqual((self.dir / "out/latest.json").read_text(), self.feed.read_text())
+        self.assertIn("a" * 64, (self.dir / "out/notes.md").read_text())
+
+    def test_another_key_is_refused_once_one_was_used(self):
+        self.release()
+        self.release(out="again")
+        with self.assertRaisesRegex(ValueError, "another key"):
+            self.release(key="b" * 64)
+
+    def test_changed_test_and_personal_packages_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "not the public app"):
+            self.release(badging=self.badging.replace("systems'", "systems.qa'"))
+        with self.assertRaisesRegex(ValueError, "debug"):
+            self.release(badging=self.badging + "application-debuggable\n")
+        self.apk(self.signed.name, {"classes.dex": b"other"})
+        with self.assertRaisesRegex(ValueError, "same files"):
+            self.release()
+        for text in (rb"C:\Users\Someone\.cargo", b"/home/someone/x", b"some.one@gmail.com"):
+            self.apk(self.signed.name, {"classes.dex": text}); self.apk(self.unsigned.name, {"classes.dex": text})
+            with self.assertRaisesRegex(ValueError, "Personal"):
+                self.release()
+
+    def test_the_signing_steps_never_hold_a_password(self):
+        steps = sorted((RELEASE / "android_signing").glob("*.cmd"))
+        self.assertEqual(len(steps), 2)
+        for step in steps:
+            text = step.read_text(encoding="ascii")
+            self.assertNotRegex(text, r"-storepass|-keypass|--ks-pass|set /p")
+
+    def test_a_test_copy_has_an_app_id_of_its_own(self):
+        with patch.object(sys, "path", [str(RELEASE), *sys.path]):
+            build = load_script("build_android")
+        test = build.set_test_copy("android {}\n", True)
+        self.assertIn('applicationIdSuffix = ".qa"', test)
+        self.assertEqual(build.set_test_copy(test, True), test)
+        self.assertEqual(build.set_test_copy(test, False), "android {}\n")
+        self.assertIn("com.kshot.athenaaegissystems.qa", (RELEASE.parent / "src-tauri/src/updates.rs").read_text(encoding="utf-8"))
+
 
 if __name__=="__main__":
     unittest.main()
