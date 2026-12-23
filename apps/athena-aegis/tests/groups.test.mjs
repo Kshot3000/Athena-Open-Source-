@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { FEW, SKY, placeHome } from "../ui/olympus.mjs";
-import { GROUPS, ORB_GROUPS, PICTURED, STARS, TRY, WORDS, groupOf, wordsOf } from "../ui/groups.mjs";
+import { FIRST, GROUPS, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "../ui/groups.mjs";
 import { READY_TOOLS } from "../ui/tool-library.mjs";
 import { graphicsLevel, heroFrameRate, strongCard } from "../ui/pace.mjs";
 
@@ -38,9 +38,11 @@ test("the stars and the words to try belong to real cards", () => {
   assert.equal(groupOf("app:nav-chess"), "play");
 });
 
-test("everyday words find a card, and a picture belongs to a card", () => {
+test("everyday words find a card, and every card has its picture", () => {
   assert.deepEqual(Object.keys(WORDS).sort(), [...all].sort(), "add everyday words for it in groups.mjs");
-  for (const name of PICTURED) assert.ok(all.includes(`nav-${name}`) && existsSync(new URL(`../ui/assets/abilities/${name}.webp`, import.meta.url)), name);
+  for (const id of ORB_GROUPS.flatMap(group => group.abilities)) assert.ok(existsSync(new URL(`../ui/assets/abilities/${id.slice(4)}.webp`, import.meta.url)),
+    `${id} needs a picture of its screen, or a scene in release/ability_pictures.mjs`);
+  for (const id of FIRST) assert.ok(TRY[id] && existsSync(new URL(`../ui/assets/abilities/wide/${id.slice(4)}.webp`, import.meta.url)), id);
   assert.deepEqual(wordsOf("How do I make a picture?"), ["make", "picture"]);
   assert.deepEqual(wordsOf("me"), ["me"]);
   assert.deepEqual(wordsOf(" "), []);
