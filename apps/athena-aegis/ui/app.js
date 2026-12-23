@@ -30,6 +30,7 @@ import { orbsOf } from "./light-trails.mjs";
 import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
 import { BESIDE, frameViews } from "./view-frame.mjs";
+import { createFlight } from "./flight.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
@@ -247,7 +248,8 @@ const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 if(platform==="android")document.documentElement.dataset.light="on";
 // On the chat already, whatever she shows there stays.
 // A page opened from the Settings tab leads back to Settings, and its button says so.
-frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");},view=>olympus.showView(view?.id),()=>$("olympus").dataset.group==="settings"?"Back to Settings":"");
+frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");},view=>olympus.showView(view?.id),()=>$("olympus").dataset.group==="settings"?"Back to Settings":"",
+  createFlight(document,{orb:()=>$("oly-core"),may:()=>document.documentElement.dataset.motion==="running"&&document.documentElement.dataset.light!=="on"&&!document.hidden&&!matchMedia("(prefers-reduced-motion: reduce)").matches}));
 const mobileLayout = matchMedia("(max-width: 820px)");
 const KEEP_ASKED="athena.chats.keepAsked.v1";
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.

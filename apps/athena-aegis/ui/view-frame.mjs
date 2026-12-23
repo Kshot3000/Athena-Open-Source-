@@ -58,16 +58,17 @@ export const topView = (opened, blocked) => blocked ? null : opened.filter(view 
 /** @param toChat shows the chat, whichever tab is under the view
  *  @param toView hears which view stands beside the tabs, and null when it is gone
  *  @param stays the words for the way back when it leads to where the view was opened, such as
- *    "Back to Settings", or "" when it leads to the chat. Asked each time a view opens. */
-export function frameViews(document = globalThis.document, toChat = () => {}, toView = () => {}, stays = () => "") {
+ *    "Back to Settings", or "" when it leads to the chat. Asked each time a view opens.
+ *  @param flight draws the way into a view beside the tabs, and back out (flight.mjs) */
+export function frameViews(document = globalThis.document, toChat = () => {}, toView = () => {}, stays = () => "", flight = null) {
   const window = document.defaultView, wide = window.matchMedia(BESIDE), views = [...document.querySelectorAll(VIEWS)].filter(frameView);
   let opened = [];
   for (const view of views) {
-    const cover = view.showModal.bind(view);
+    const cover = view.showModal.bind(view), shut = view.close.bind(view);
     const back = view.querySelector("[data-frame=back]"), words = back.querySelector("span");
     view.showModal = () => {
       // One view at a time: the way back leads to the chat, or to Settings for a page opened there.
-      for (const other of opened) if (other !== view && other.open) other.close();
+      for (const other of opened) if (other !== view && other.open) other.close.plain();
       opened = [view];
       // The button says where it leads. A page of Settings said "Back to chat" and went there.
       const home = stays(view); words.textContent = home || WORDS; if (home) back.dataset.stays = ""; else delete back.dataset.stays;
@@ -75,7 +76,14 @@ export function frameViews(document = globalThis.document, toChat = () => {}, to
       view.dataset.beside = "";
       view.show();
       toView(view);
+      flight?.into(view);
     };
+    view.close = value => {
+      const land = flight && view.open && "beside" in view.dataset ? flight.out(view) : null;
+      shut(value); land?.();
+    };
+    // Another view takes its place at once: no way back in between.
+    view.close.plain = shut;
     // Escape leaves her where the view was opened; the button says "chat" and means it.
     back.addEventListener("click", () => { if ("beside" in view.dataset && !("stays" in back.dataset)) toChat(); }, { capture: true });
     // "close" arrives late: a view that was opened again meanwhile stays.
