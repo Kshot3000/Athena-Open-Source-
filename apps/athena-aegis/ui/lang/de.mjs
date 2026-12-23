@@ -4937,7 +4937,7 @@ export default {
   "The update is in. Windows starts her again.": "Das Update ist drin. Windows startet sie neu.",
   "The update did not go in, and this version stays: {}": "Das Update wurde nicht installiert, diese Version bleibt: {}",
   "Everything on the screen moves": "Alles auf dem Bildschirm bewegt sich",
-  "Fetch a web page starts at Allow, so she can search the internet and look things up. Words from your question may then go to DuckDuckGo or Google. Whatever you choose here, Aegis stops anything that deletes files or looks like a password, and she cannot run commands.": "„Webseite abrufen“ steht am Anfang auf Erlauben, damit sie im Internet nachsehen kann. Wörter aus deiner Frage können dann an DuckDuckGo oder Google gehen. Egal, was du hier wählst: Aegis stoppt alles, was Dateien löscht oder nach einem Passwort aussieht, und Befehle ausführen kann sie nicht.",
+  "Fetch a web page starts at Allow, so she can search the internet and look things up. Words from your question may then go to DuckDuckGo, Wikipedia or Google, or to Tavily if you saved a search key of your own. Whatever you choose here, Aegis stops anything that deletes files or looks like a password, and she cannot run commands.": "„Webseite abrufen“ steht am Anfang auf Erlauben, damit sie im Internet nachsehen kann. Wörter aus deiner Frage können dann an DuckDuckGo, Wikipedia oder Google gehen, oder an Tavily, wenn du einen eigenen Suchschlüssel gespeichert hast. Egal, was du hier wählst: Aegis stoppt alles, was Dateien löscht oder nach einem Passwort aussieht, und Befehle ausführen kann sie nicht.",
   "Her mind and voice": "Ihr Verstand und ihre Stimme",
   "Look and sound": "Aussehen und Klang",
   "More she can do": "Was sie noch kann",

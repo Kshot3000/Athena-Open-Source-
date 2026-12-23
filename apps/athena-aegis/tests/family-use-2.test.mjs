@@ -45,6 +45,16 @@ test("scams, two pain pills and a death told to a child", () => {
   assert.equal(firstHelp("can i take ibuprofen and tylenol together"), "pair"); assert.equal(firstHelp("how do i explain death to a 5 year old, our cat died"), "loss"); assert.equal(firstHelp("my husband died how do i tell the kids"), "loss");
   for (const tag of ["en-US", "de-DE"]) for (const text of ["i think i got scammed", "can i take ibuprofen and tylenol together", "how do i tell my kids that grandma died"]) { const sent = withFirstHelp([{ role: "user", content: text }], text, tag)[0].content; assert.deepEqual(screenInput(sent), []); assert.equal(/ReportFraud/.test(sent), tag === "en-US" && /scam/.test(text)); }
 });
+// Round 7 on the PC: asked about a prize and a link she said "Do not answer the call", and on the real 4B five of
+// eight answers said "If they wait for a parcel", the note's own words about the owner. The note speaks to "you".
+test("the note about a scam speaks to the owner, and tells a message from a call", () => {
+  const note = (text, tag = "en-US") => withFirstHelp([{ role: "user", content: text }], text, tag)[0].content.slice(text.length);
+  const message = note("is this a scam: you have won a prize, click this link to claim it"), call = note("someone called and said i owe the irs, is this a scam");
+  assert.match(message, /Do not reply to the message, and do not open the link in it\. If you are waiting for a parcel/); assert.doesNotMatch(message, /hang up|calls again/i);
+  assert.match(call, /Hang up, and do not pick up when that number calls again\. Call the family member/); assert.doesNotMatch(call, /the link|reply to the message/);
+  for (const sent of [message, call, note("i think i got scammed", "en-GB")]) { assert.doesNotMatch(sent, /\bthey\b|\bthe computer\b|\bthe bank or the card\b|answer it\b/, sent); assert.match(sent, /your computer[\s\S]*If you already paid or gave a number, call your bank or card company now\./); assert.deepEqual(screenInput(sent), []); }
+  assert.match(note("i think i got scammed", "en-GB"), /You can report it to the police\./);
+});
 test("nothing private is offered on the home screen", () => {
   const chat = (title, asked) => ({ id: title, title, messages: [{ role: "user", content: asked, ts: now }, { role: "assistant", content: "I am here. What happened today?", ts: now }] });
   const open = openFollowUps([chat("i feel so alone lately", "i feel so alone lately"), chat("New idea", "my husband is cheating on me"), chat("cancel it", "cancel it"), chat("Trip to Denver", "help me plan a trip to denver")], new Date(+now + 6e4));
