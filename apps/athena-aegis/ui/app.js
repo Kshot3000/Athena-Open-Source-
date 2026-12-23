@@ -4634,8 +4634,9 @@ function closeMenu(restoreFocus=false){
   if(wasOpen&&restoreFocus) el.menu.focus();
 }
 function selectConversation(thread){
-  stopSpeech();leftChat();
+  stopSpeech();
   if(state.editing)cancelEdit(false);
+  leftChat();
   const previous=current();
   if(previous){
     previous.draft=el.prompt.value;
