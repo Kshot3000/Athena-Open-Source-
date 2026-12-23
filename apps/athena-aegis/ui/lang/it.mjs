@@ -5002,6 +5002,7 @@ export default {
   "Went into the shop": "Entrata nel negozio",
   "The web search service refused this search, because it wants to see a person.": "Il servizio di ricerca ha rifiutato questa ricerca, perché vuole vedere una persona.",
   "The web search refused, so she asked Wikipedia": "La ricerca web ha rifiutato, così ha chiesto a Wikipedia",
+  "The web search refused, so she looked for news headlines": "La ricerca web ha rifiutato, così ha cercato i titoli delle notizie",
   "Paste a longer text, or open a text file. Then ask anything about it in the chat. It stays on this device.": "Incolla un testo lungo o apri un file di testo. Poi chiedi quello che vuoi nella chat. Resta su questo dispositivo.",
   "Paste your text here": "Incolla qui il tuo testo",
   "Your text": "Il tuo testo",

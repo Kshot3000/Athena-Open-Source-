@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REFUSED, createSearchGate, pageClosed, turnedAway, webSearchUrl, wikipediaSearchUrl } from "../ui/search-service.mjs";
+import { REFUSED, createSearchGate, newsHits, newsSearchUrl, pageClosed, turnedAway, webSearchUrl, wikipediaSearchUrl } from "../ui/search-service.mjs";
 import { createJobRunner } from "../ui/job-runner.mjs";
 import { readFileSync } from "node:fs";
 import { NO_INTERNET, needsInternet, planAgentToolCall, runAgentTool } from "../ui/agent-tools.mjs";
@@ -60,6 +60,46 @@ test("with nothing to go on she is told to say so and not to guess", async () =>
   assert.equal(out.ok, false);
   assert.match(out.text, /did not go through/);
   assert.match(out.text, /Do not guess/);
+});
+// SEARCH-NEWS-1: on a real PC the search service refused 10 of 11 searches, and an encyclopedia has nothing of this year.
+const article = id => `https://news.google.com/rss/articles/CBMi${id.repeat(24)}?oc=5`;
+const item = (title, site, day, link) => `<item><title>${title} - ${site}</title><link>${link}</link><guid isPermaLink="false">x</guid><pubDate>${day}</pubDate><description>&lt;a href="${link}"&gt;${title}&lt;/a&gt;</description><source url="https://site.test">${site}</source></item>`;
+const FEED = `<?xml version="1.0"?><rss version="2.0"><channel><title>"best board games of 2026" - Google News</title>${[
+  item("The Best Board Games of 2026", "Game Informer", "Tue, 22 Dec 2026 18:00:00 GMT", article("a")),
+  item("Chess club wins the cup", "Town Paper", "Mon, 21 Dec 2026 09:00:00 GMT", article("b")),
+  item("Top 10 New Board Games Of 2026 &amp; why", "GameSpot", "Sat, 19 Dec 2026 14:00:00 GMT", article("c")),
+  item("Board games of the year", "Elsewhere", "Sat, 19 Dec 2026 14:00:00 GMT", "https://elsewhere.test/board-games"),
+  item("More board games", "No Day", "soon", article("d")),
+].join("")}<item><title>Board games, cut off in the mid`;
+test("the headlines of a news search: only what fits, with its site and its day", () => {
+  assert.deepEqual(newsHits(FEED, "best board games of 2026"), [
+    { url: article("a"), title: "The Best Board Games of 2026", site: "Game Informer", day: "December 22, 2026" },
+    { url: article("c"), title: "Top 10 New Board Games Of 2026 & why", site: "GameSpot", day: "December 19, 2026" }]);
+  assert.equal(newsHits(FEED, "best board games of 2026", 1).length, 1);
+  for (const [raw, search] of [[FEED, "quiet kettle price"], ["<html><body>Sign in</body></html>", "board games"], ["", "board games"], [undefined, "board games"], ["{}", "board games"]]) assert.deepEqual(newsHits(raw, search), []);
+  assert.equal(newsSearchUrl("board games & dice"), "https://news.google.com/rss/search?q=board%20games%20%26%20dice&hl=en-US&gl=US&ceid=US:en");
+});
+const shop = async (feed, permissions = { "web-fetch": "allow" }) => {
+  const question = "What are the best board games of 2026?", asked = [];
+  const plan = planAgentToolCall({ id: "c1", name: "web_fetch", arguments: JSON.stringify({ url: "https://html.duckduckgo.com/html/?q=best+board+games+of+2026" }) }, permissions, question);
+  assert.equal(plan.autoSearch, true, plan.reason);
+  const out = await runAgentTool(async (_, { url }) => { asked.push(url); if (url.includes("duckduckgo")) throw new Error(REFUSED); return { text: url.includes("wikipedia") ? JSON.stringify({ query: { search: [{ title: "Board game", snippet: "A board game is a tabletop game" }] } }) : feed, summary: "", target: url }; }, plan, true, permissions, question);
+  return { out, asked };
+};
+test("in the chat a refused search about this year is answered with news headlines, as they stand", async () => {
+  const { out, asked } = await shop(FEED);
+  assert.deepEqual(asked, ["https://html.duckduckgo.com/html/?q=best+board+games+of+2026", wikipediaSearchUrl("best board games of 2026"), newsSearchUrl("best board games of 2026")]);
+  assert.equal(out.ok, true);
+  assert.match(out.summary, /news headlines/);
+  assert.match(out.text, /refused this search[^]*nobody opened the articles[^]*Do not say what the articles contain, and do not guess an answer[^]*\nGame Informer, December 22, 2026: The Best Board Games of 2026\nGameSpot, December 19, 2026: Top 10 New Board Games Of 2026 & why$/);
+  assert.doesNotMatch(out.text, /Chess club|Elsewhere|No Day|Wikipedia|tabletop/);
+  assert.deepEqual(out.web, [{ url: article("a"), title: "Game Informer: The Best Board Games of 2026", kind: "found" }, { url: article("c"), title: "GameSpot: Top 10 New Board Games Of 2026 & why", kind: "found" }]);
+  // No headline fits, or the feed is no feed: the plain truth, as before.
+  for (const feed of ["<rss><channel></channel></rss>", "<html>Before you continue</html>", FEED.replace(/[Bb]oard [Gg]ames/g, "puzzles")]) {
+    const { out } = await shop(feed);
+    assert.equal(out.ok, false);
+    assert.match(out.text, /did not go through[^]*Do not guess/);
+  }
 });
 // NO-INTERNET-1
 test("with no internet she is told to answer without the web, and the owner reads a plain line", async () => {
