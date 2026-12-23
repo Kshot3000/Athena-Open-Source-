@@ -162,6 +162,7 @@ test("a receipt is read however she writes it down", () => {
   assert.deepEqual(fromPaper(real, { food: true }), { items: ["GV Whole Milk", "Bananas", "Large Eggs", "Wheat Bread", "Chicken Breast", "Cheddar Cheese"], left: ["Bounty Paper Towels", "AA Batteries"] });
   assert.equal(readBefore({ question: "what did I buy?", answer: "You bought: GV Whole Milk 1GL, Bananas 2.35 lb, Large Eggs 12CT, Wheat Bread, Bounty Paper Towels, Chicken Breast BNLS, AA Batteries 8PK, Cheddar Cheese 8OZ.\n\nTotal: 42.42." }).length, 8);
   assert.deepEqual(items("Wheat Bread\nCheddar Cheese 8OZ\n\nShopping list:\nWheat Bread\nCheddar Cheese 8OZ"), ["Wheat Bread", "Cheddar Cheese 8OZ"]);
+  assert.deepEqual(items("GV Whole Milk 1GL: 1\nBananas: 2.35 lb\nBounty Paper Towels: 1\nYogurt: 4\n\nShopping list\nGV Whole Milk 1GL: 1\nBananas: 2.35 lb\n1 lb beef\n1 Butter"), ["GV Whole Milk 1GL", "2.35 lb bananas", "Bounty Paper Towels", "4 yogurt", "1 lb beef", "Butter"]);
   assert.deepEqual(items("**Store:** Walmart\n**Items:**\n- Whole milk 1 gal - $3.48\n- Bananas 2.35 lb @ $0.59/lb - $1.39\n- Bread, wheat $2.50 F\n**Subtotal:** $21.33\n**Total:** $22.07"), ["Whole milk 1 gal", "Bananas 2.35 lb", "Bread, wheat"]);
   assert.deepEqual(items("| Item | Price |\n|---|---|\n| Milk | $3.49 |\n| Brown bread | 2.99 |\n| Total | 6.48 |"), ["Milk", "Brown bread"]);
   assert.deepEqual(items("Milk 3.49\nEggs 2.99 F\n2 x Yogurt 1.98\nSubtotal 8.46\nThank you for shopping!"), ["Milk", "Eggs", "2 Yogurt"]);

@@ -6,7 +6,7 @@ A shopping list, a to-do list and any list of your own. Say it in the chat, by v
 - "And bread", right after an answer about a list
 - "Plan dinners for the week and put what I need on my shopping list", "Give me a recipe for lasagna and add the ingredients to my shopping list", "What do I need to buy for all that? Put it on my list"
 - "Add the ingredients to my shopping list", "Save that as a list", after an answer that holds one. Under a recipe, **Put on shopping list** does the same
-- "Add the stuff from the receipt to my shopping list", with a photo or a PDF of it beside the Ask bar
+- "Add the stuff from the receipt to my shopping list", with a photo or a PDF of it beside the Ask bar. "Put the food from this receipt on my list" leaves the batteries out and says so
 - "No cod", "Make that 2 chickens", "Change milk to oat milk", right after an answer about a list
 - "Remove milk from my shopping list", "Move the tent to my camping list"
 - "What's on my shopping list?", "Do we need milk?", "What do I have to do today?"

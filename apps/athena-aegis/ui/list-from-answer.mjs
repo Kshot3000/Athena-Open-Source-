@@ -90,6 +90,7 @@ const TILL = /^(?:(?:(?:sub|grand )?-? ?total|(?:sales |state |local |food )?tax
 const RULE = /^[\s|:=_*-]*$/, cell = line => /^\s*\|.*\|\s*$/.test(line) ? line.split("|").find(part => /\p{L}{2}/u.test(part)) ?? "" : line;
 // "Large Eggs 12CT" and "Milk 1GL": the till puts the size behind.
 const SIZE = new RegExp(`\\s+\\d[\\d.,]*\\s?(?:${UNIT}|gls?|gal|ct|pks?|ea|pcs?)$`, "i"), knownGood = text => isGrocery(noAmount(text.replace(PRICE, "").replace(SIZE, "")));
+const ONE = new RegExp(`^1 (?!${UNIT}\\b)(?=\\p{L})`, "iu");
 /** Lines without a bullet, and "It lists milk, brown bread and eggs." */
 function unmarked(answer) {
   const lines = String(answer ?? "").split(/\r?\n/).filter(line => !RULE.test(line)), short = lines.map(cell).filter(line => line.trim() && !/[.!?:]\s*$|^\s*#/.test(line)).map(bareLine).filter(line => line.length <= 60 && line.split(" ").length <= 9 && !BUY.test(line)).filter((line, at, all) => all.indexOf(line) === at);
@@ -107,7 +108,7 @@ function unmarked(answer) {
  */
 export function fromPaper(answer, { shop = true, food = false, name = "" } = {}) {
   const marked = linesOf(answer, "asked", name), found = marked.length ? marked : unmarked(answer); if (!shop) return { items: found, left: [] };
-  const goods = found.filter(line => !TILL.test(line)).map(line => flat(line.replace(PRICE, " ")).replace(/^(\d+) ?[x\u00d7] ?(?=\p{L})|^(\d+) ?[@] ?/iu, (_, many) => many > 1 ? `${many} ` : "").replace(/^(.*\p{L}.*?),? ?\(?[x\u00d7] ?(\d+)\)?$/iu, (_, what, many) => many > 1 ? `${many} ${what}` : what).replace(/[\s,:;(|\u2013-]+$/, "")).filter(line => /\p{L}{2}/u.test(line));
+  const goods = found.filter(line => !TILL.test(line)).map(line => flat(line.replace(PRICE, " ")).replace(/^(\d+) ?[x\u00d7] ?(?=\p{L})|^(\d+) ?[@] ?/iu, (_, many) => many > 1 ? `${many} ` : "").replace(/^(.*\p{L}.*?),? ?\(?[x\u00d7] ?(\d+)\)?$/iu, (_, what, many) => many > 1 ? `${many} ${what}` : what).replace(/[\s,:;(|\u2013-]+$/, "").replace(/ ?[:\u2013-] ?1$/, "").replace(ONE, "")).filter(line => /\p{L}{2}/u.test(line));
   const items = toBuy(goods), other = food ? items.filter(text => isFood(noAmount(text)) === false) : [];
   return { items: items.filter(text => !other.includes(text)), left: other };
 }
