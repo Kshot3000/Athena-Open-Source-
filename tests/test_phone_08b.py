@@ -64,6 +64,19 @@ class Phone08BPins(unittest.TestCase):
         self.assertEqual(yml.count('--variant "${{ inputs.variant }}"'), 3)
 
 
+class Phone2BPins(unittest.TestCase):
+    def test_the_2b_is_pinned_and_starts_first(self):
+        sha = "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+        self.assertIn(sha, VARIANT_RS)
+        packs = json.loads((APP / "src-tauri/packs.json").read_text())["packs"]
+        file = next(p for p in packs if p["id"] == "qwen3.5-2b")["files"][0]
+        self.assertEqual((file["sha256"], file["bytes"]), (sha, 1280835840))
+        self.assertIn("/f6d5376be1edb4d416d56da11e5397a961aca8ae/", file["url"])
+        self.assertIn("else { PhoneVariant::Middle }", VARIANT_RS)
+        # Only a real pick is written down, never what happened to start.
+        self.assertEqual(LIB_RS.count("android_bundle::choose("), 1)
+
+
 class HexagonOutOfLite(unittest.TestCase):
     def test_lite_never_registers_or_probes_hexagon(self):
         # One binary carries the Hexagon code; only the standard

@@ -55,11 +55,11 @@ test("a file of the owner's shows with its name, and goes when it is forgotten",
   assert.ok(ids(glimmer).includes("glimmer-30b"), "a copy the owner picked needs no download");
 });
 
-test("a phone shows its two brains and nothing about graphics cards", () => {
-  const phone = shipped.filter(p => ["qwen3.5-4b", LITE_MODEL_ID].includes(p.id)), both = [{ id: "qwen3.5-4b", source: "bundled" }, { id: LITE_MODEL_ID, source: "missing" }];
+test("a phone shows its brains and nothing about graphics cards", () => {
+  const phone = shipped.filter(p => ["qwen3.5-4b", "qwen3.5-2b", LITE_MODEL_ID].includes(p.id)), both = [{ id: "qwen3.5-2b", source: "missing" }, { id: "qwen3.5-4b", source: "bundled" }, { id: LITE_MODEL_ID, source: "missing" }];
   const rows = brainRows({ ids: both.map(m => m.id), packs: packs("qwen3.5-4b").filter(p => phone.some(f => f.id === p.id)), pcModels: both, pc: pc(8, 24), model: { id: "qwen3.5-4b", state: "ready" }, phone: true });
-  assert.deepEqual([ids(rows.mine), ids(rows.more), ids(rows.other), rows.gold], [["qwen3.5-4b"], [LITE_MODEL_ID], [], null]);
-  assert.equal(rows.mine[0].fit, ""); assert.match(rows.mine[0].note, /recent, fast phone/); assert.match(rows.more[0].note, /more facts wrong/);
+  assert.deepEqual([ids(rows.mine), ids(rows.more), ids(rows.other), rows.gold], [["qwen3.5-4b"], ["qwen3.5-2b", LITE_MODEL_ID], [], null]);
+  assert.equal(rows.mine[0].fit, ""); assert.match(rows.mine[0].note, /slowest/); assert.match(rows.more[0].note, /everyday brain on a phone/); assert.match(rows.more[1].note, /more facts wrong/);
 });
 
 test("the line about this PC says what was found, and what was not", () => {

@@ -54,6 +54,8 @@ export function tierForPlatform(platform) {
 export const PRODUCT_MODEL_ID = "qwen3.5-4b";
 
 export const LITE_MODEL_ID = "qwen3.5-0.8b";
+/** PHONE-2B-1: the brain a phone starts with (phone_variant.rs). */
+export const PHONE_MODEL_ID = "qwen3.5-2b";
 
 /**
  * The model this installation bundles (PHONE-LINEUP-1). Android has
@@ -91,7 +93,7 @@ export const BIG_MODEL_ID = "glimmer-30b";
  * `phone`: what to say about it on a phone.
  */
 export const BRAINS = Object.freeze({
-  "qwen3.5-4b": { name: "Qwen3.5 4B", maker: "Alibaba", hers: true, note: "Small and quick. She starts with this one.", phone: "Her better brain, for a recent, fast phone." },
+  "qwen3.5-4b": { name: "Qwen3.5 4B", maker: "Alibaba", hers: true, note: "Small and quick. She starts with this one.", phone: "The largest one for a phone, and the slowest." },
   "qwen3.5-9b": { name: "Qwen3.5 9B", maker: "Alibaba", note: "A step up from the 4B, for an everyday graphics card." },
   "gemma-4-12b": { name: "Gemma 4 12B", maker: "Google", note: "Google's open model, for a graphics card with 10 GB or more." },
   "gpt-oss-20b": { name: "gpt-oss 20B", maker: "OpenAI", split: true, note: "OpenAI's open model. It always thinks a little before it speaks." },
@@ -99,10 +101,11 @@ export const BRAINS = Object.freeze({
   "qwen3.8-27b": { name: "Qwen3.8 27B", maker: "Alibaba", hers: true, note: "Another big brain, for a graphics card with 24 GB." },
   "qwen4-35b-a3b": { name: "Qwen4 35B-A3B", maker: "Alibaba", hers: true, split: true, note: "The largest one, for a PC with 64 GB of memory." },
   [OWN_MODEL_ID]: { name: OWN_MODEL_NAME, maker: "", note: "Nobody has tried this one with Athena, so it may answer oddly or miss her tools." },
+  [PHONE_MODEL_ID]: { name: "Qwen3.5 2B", maker: "Alibaba", hers: true, note: "Her everyday brain on a phone. Smaller than the 4B, so she answers sooner." },
   "qwen3.5-0.8b": { name: "Qwen3.5 0.8B", maker: "Alibaba", hers: true, note: "The smallest one, for an older phone or one with little memory. It gets more facts wrong." },
 });
 
-export const PC_MODEL_IDS = Object.freeze(Object.keys(BRAINS).filter(id => id !== LITE_MODEL_ID));
+export const PC_MODEL_IDS = Object.freeze(Object.keys(BRAINS).filter(id => id !== LITE_MODEL_ID && id !== PHONE_MODEL_ID));
 
 /** What people call them, as whole phrases. */
 const SAID = Object.entries({
@@ -113,6 +116,7 @@ const SAID = Object.entries({
   "qwen3.5-4b": "qwen ?(?:3\\.5)?[- ]?4b|4b",
   "qwen3.8-27b": "qwen ?3\\.8(?:[- ]?27b)?|(?:qwen )?27b",
   "qwen4-35b-a3b": "qwen ?4(?:[- ]?35b)?(?:[- ]?a3b)?|(?:qwen )?35b",
+  [PHONE_MODEL_ID]: "qwen ?(?:3\\.5)?[- ]?2b|2b",
   [LITE_MODEL_ID]: "qwen ?(?:3\\.5)?[- ]?0?\\.8b|0?\\.8b",
   [OWN_MODEL_ID]: "my(?: own)?",
 }).map(([id, words]) => [id, new RegExp(`^(?:the )?(?:${words})(?: (?:ai |language )?(?:model|brain)(?: file)?)?$`, "i")]);
@@ -164,7 +168,7 @@ export function withOwnModel(registry, pcModels = []) {
 
 /**
  * MODEL-CHOICE-1 on a phone: `registry` with the brains this phone app can run
- * (pc_model_list). The standard app runs both, the Lite app only its own.
+ * (pc_model_list). The standard app runs three, the Lite app only its own.
  */
 export function withPhoneChoices(registry, models = []) {
   return isPlainObject(registry) ? { ...registry, phone_choices: models.map(m => m.id) } : registry;
