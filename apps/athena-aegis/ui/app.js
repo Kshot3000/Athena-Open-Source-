@@ -2661,10 +2661,13 @@ const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 // MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
 const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>m.content));
-function handleQuickRequest({answer,source="exact"},content,t,options={}){
-  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})};
+function handleQuickRequest({answer,source="exact",urgent=false},content,t,options={}){
+  const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})},asked={role:"user",content,mode,ts:new Date()};
   state.aegisBlock=0;
-  t.messages.push({role:"user",content,mode,ts:new Date()},message);
+  // "My son is allergic to eggs" is worth keeping whoever answers, but nothing is offered under an emergency.
+  const proposal=urgent?null:proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
+  if(proposal)asked.memoryProposal={...proposal,state:"open"};
+  t.messages.push(asked,message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();
