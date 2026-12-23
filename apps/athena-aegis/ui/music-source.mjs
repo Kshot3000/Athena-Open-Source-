@@ -2,50 +2,12 @@
  * MUSIC-VIEW-1: what plays. No drawing.
  *
  * Songs are files the owner picks. They are decoded in memory, never
- * copied, saved or sent. With none picked, Athena plays a short lyre
- * piece worked out here note by note; it is the same every time.
+ * copied, saved or sent. Athena has pieces of her own too (MUSIC-2,
+ * music-pieces.mjs).
  */
-export const MUSIC_LIMIT = 80 * 1024 * 1024;
-export const LYRE_NAME = "Lyre in the evening";
-const RATE = 44100, BEAT = 60 / 76, BARS = 20;
+import { PIECES, notesOf, pieceById } from "./music-pieces.mjs";
 
-const NOTE = semis => 220 * 2 ** (semis / 12);
-/** The notes: { at seconds, hz, gain, pan, long }. Dorian on A. */
-export function lyreNotes() {
-  const notes = [], mode = [0, 2, 3, 5, 7, 9, 10], step = n => mode[((n % 7) + 7) % 7] + 12 * Math.floor(n / 7);
-  const roots = [0, 0, 3, 4, 0, 5, 3, 4, 0, 2, 5, 4, 3, 1, 4, 4, 0, 3, 4, 0], tune = [7, 9, 11, 10, 9, 7, 8, null, 7, 6, 7, 9, 8, 7, 4, null, 11, 12, 11, 9, 10, 9, 7, null, 8, 9, 8, 6, 7, null, null, null];
-  for (let bar = 0; bar < BARS; bar++) {
-    const start = bar * 4 * BEAT, root = roots[bar], last = bar === BARS - 1;
-    notes.push({ at: start, hz: NOTE(step(root) - 24), gain: 0.62, pan: 0, long: 5 });
-    if (last) { for (const [i, n] of [0, 2, 4, 7].entries()) notes.push({ at: start + 0.09 * i, hz: NOTE(step(root + n)), gain: 0.34, pan: i / 3 - 0.5, long: 6 }); break; }
-    [0, 4, 2, 7, 4, 9, 7, 4].forEach((n, i) => { if (bar || i > 1) notes.push({ at: start + i * BEAT / 2 + (i % 2) * 0.02, hz: NOTE(step(root + n) - 12), gain: 0.22 + (i % 4 ? 0 : 0.08), pan: Math.sin(i * 1.3) * 0.5, long: 2.6 }); });
-    if (bar >= 2) for (let i = 0; i < 4; i++) { const n = tune[((bar - 2) * 4 + i) % tune.length]; if (n !== null) notes.push({ at: start + i * BEAT + 0.012, hz: NOTE(step(n)), gain: 0.4, pan: 0.15, long: 3.4 }); }
-  }
-  return notes;
-}
-/** Two channels of sound for the lyre piece: plucked strings (the
- * Karplus-Strong method), a soft frame drum and a little echo. */
-export function renderLyre(rate = RATE) {
-  const length = Math.ceil((BARS * 4 * BEAT + 4) * rate), left = new Float32Array(length), right = new Float32Array(length);
-  let seed = 20261222; const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2147483648 - 1; };
-  for (const { at, hz, gain, pan, long } of lyreNotes()) {
-    const period = rate / hz, size = Math.floor(period - 0.5), slide = period - 0.5 - size, string = new Float32Array(size + 1), from = Math.floor(at * rate), count = Math.min(length - from, Math.floor(long * rate));
-    let soft = 0, i = 0; for (let k = 0; k <= size; k++) { soft += (random() - soft) * 0.42; string[k] = soft; }
-    const keep = Math.min(0.9995, 0.001 ** (1 / (hz * long))), l = gain * Math.sqrt((1 - pan) / 2), r = gain * Math.sqrt((1 + pan) / 2); let was = 0;
-    for (let n = 0; n < count; n++) {
-      const a = string[i], next = (i + 1) % (size + 1), b = string[next], tuned = a * (1 - slide) + b * slide, fade = Math.min(1, (count - n) / 2000);
-      string[i] = keep * 0.5 * (tuned + was); was = tuned; i = next; left[from + n] += a * l * fade; right[from + n] += a * r * fade;
-    }
-  }
-  for (let bar = 4; bar < BARS - 1; bar++) for (const [beat, loud] of [[0, 0.5], [1.5, 0.2], [2, 0.36]]) {
-    const from = Math.floor((bar * 4 + beat) * BEAT * rate); for (let n = 0; n < rate * 0.4; n++) { const t = n / rate, hit = Math.sin(TAU * (62 * t + 1.6 * (1 - Math.exp(-t * 28)))) * Math.exp(-t * 10) * Math.min(1, n / 60) * loud; left[from + n] += hit; right[from + n] += hit; }
-  }
-  const back = Math.floor(rate * 0.31), other = Math.floor(rate * 0.43); let top = 0;
-  for (let n = 0; n < length; n++) { if (n >= other) { const l = left[n - back], r = right[n - other]; left[n] += r * 0.24; right[n] += l * 0.24; } top = Math.max(top, Math.abs(left[n]), Math.abs(right[n])); }
-  const level = 0.82 / top; for (let n = 0; n < length; n++) { left[n] *= level; right[n] *= level; }
-  return { left, right, rate };
-}
-const TAU = Math.PI * 2;
+export const MUSIC_LIMIT = 80 * 1024 * 1024;
 
 /** "03 - Clair_de_lune.mp3" to "Clair de lune". */
 export function songName(file) {
@@ -54,54 +16,102 @@ export function songName(file) {
 }
 export const clock = seconds => `${Math.floor(Math.max(0, seconds) / 60)}:${String(Math.floor(Math.max(0, seconds) % 60)).padStart(2, "0")}`;
 
+/** What the player needs to play one of her pieces. */
+export const songOfPiece = piece => ({ name: piece.name, by: piece.by ?? "Athena", piece: piece.id, scene: piece.scene });
+const freshSeed = () => (Date.now() ^ Math.floor(Math.random() * 2 ** 31)) >>> 0;
+
 /** Plays decoded songs. `tap` carries the sound before the volume, so the
- * picture does not shrink when it is turned down. */
-export function createPlayer({ makeContext = () => new AudioContext(), onChange = () => {} } = {}) {
-  let context = null, tap = null, out = null, source = null, songs = [], index = -1, buffer = null, began = 0, offset = 0, playing = false, volume = 0.8, ducked = false, ticket = 0;
+ * picture does not shrink when it is turned down. `render` turns the notes of
+ * a piece into sound. */
+export function createPlayer({ makeContext = () => new AudioContext(), onChange = () => {}, render = null, seed = freshSeed, chance = Math.random } = {}) {
+  let context = null, tap = null, out = null, source = null, songs = [], index = -1, buffer = null, began = 0, offset = 0, playing = false, volume = 0.8, ducked = false, ticket = 0, held = false, mixed = false, once = false, order = [], ahead = null;
   function ready() { if (!context) { context = makeContext(); tap = context.createGain(); out = context.createGain(); out.gain.value = volume; tap.connect(out); out.connect(context.destination); } return context; }
   const level = () => { if (out) out.gain.setTargetAtTime(volume * (ducked ? 0.22 : 1), context.currentTime, 0.12); };
-  const time = () => buffer ? Math.min(buffer.duration, playing ? context.currentTime - began : offset) : 0;
+  const time = () => buffer ? Math.min(buffer.duration, playing && !held ? context.currentTime - began : offset) : 0;
   function cut() { if (!source) return; source.onended = null; try { source.stop(); } catch { /* It had not begun. */ } source.disconnect(); source = null; }
   function run(at) {
-    cut(); source = context.createBufferSource(); source.buffer = buffer; source.connect(tap); offset = Math.min(Math.max(0, at), Math.max(0, buffer.duration - 0.05)); began = context.currentTime - offset; playing = true;
-    source.onended = () => { source = null; void next(1); }; source.start(0, offset); void context.resume(); onChange();
+    cut(); offset = Math.min(Math.max(0, at), Math.max(0, buffer.duration - 0.05)); playing = true; if (held) { onChange(); return; }
+    source = context.createBufferSource(); source.buffer = buffer; source.connect(tap); began = context.currentTime - offset;
+    source.onended = () => { source = null; void (once ? again() : next(1)); }; source.start(0, offset); void context.resume(); onChange();
   }
-  async function load(song) {
+  async function make(song) {
     if (song.file) { if (song.file.size > MUSIC_LIMIT) throw new Error("too-big"); return context.decodeAudioData(await song.file.arrayBuffer()); }
-    if (!song.sound) { const { left, right, rate } = renderLyre(); song.sound = context.createBuffer(2, left.length, rate); song.sound.copyToChannel(left, 0); song.sound.copyToChannel(right, 1); }
-    return song.sound;
+    const rows = await render(notesOf(pieceById(song.piece), seed())), sound = context.createBuffer(2, rows.left.length, rows.rate); sound.copyToChannel(rows.left, 0); sound.copyToChannel(rows.right, 1); return sound;
   }
   /** Start a song. Resolves "" when it plays, or why it does not. */
   async function play(i) {
-    const mine = ++ticket; ready(); cut(); playing = false; index = i; buffer = null; offset = 0; onChange();
-    try { const sound = await load(songs[i]); if (mine !== ticket) return ""; buffer = sound; run(0); return ""; }
-    catch (error) { if (mine !== ticket) return ""; onChange(); return error?.message === "too-big" ? `${songs[i].name} is too large. Songs up to 80 MB work.` : `${songs[i].name} could not be read as music.`; }
+    const mine = ++ticket, song = songs[i], kept = ahead?.song === song ? ahead.sound : null; ready(); cut(); playing = false; index = i; buffer = null; offset = 0; ahead = null; onChange();
+    try { const sound = await (kept ?? make(song)); if (mine !== ticket) return ""; buffer = sound; run(0); return ""; }
+    catch (error) { if (mine !== ticket) return ""; onChange(); return error?.message === "too-big" ? `${song.name} is too large. Songs up to 80 MB work.` : song.file ? `${song.name} could not be read as music.` : `${song.name} could not be played.`; }
   }
-  async function next(by) { if (songs.length) return play((index + by + songs.length) % songs.length); return ""; }
+  // Played by chance, every song still comes once before one comes twice.
+  function mix() { order = songs.map((_, i) => i); for (let i = order.length - 1; i > 0; i--) { const k = Math.floor(chance() * (i + 1)); [order[i], order[k]] = [order[k], order[i]]; } const at = order.indexOf(index); if (at > 0) [order[0], order[at]] = [order[at], order[0]]; }
+  const after = by => { if (!mixed) return (index + by + songs.length) % songs.length; const at = order.indexOf(index); return order[(at + by + order.length) % order.length]; };
+  async function next(by) { if (songs.length) return play(after(by)); return ""; }
+  /** The same once more. A mood she makes up is a new one each time. */
+  function again() { if (songs[index]?.piece && pieceById(songs[index].piece).own) return play(index); run(0); return ""; }
   return Object.freeze({
     play, next,
     /** Wake the sound inside a tap, before anything slow. */
     wake() { void ready().resume(); },
-    setSongs(list) { songs = list; return play(0); },
-    lyre() { songs = [{ name: LYRE_NAME, by: "Athena" }]; return play(0); },
+    setSongs(list, at = 0) { songs = list; index = at; mix(); return play(at); },
+    /** More songs behind the ones that are there. */
+    add(list) { songs = [...songs, ...list]; mix(); onChange(); },
     toggle() { if (!buffer) return; if (playing) { offset = time(); playing = false; cut(); onChange(); } else run(offset >= buffer.duration - 0.1 ? 0 : offset); },
     seek(at) { if (!buffer) return; if (playing) run(at); else { offset = at; onChange(); } },
     setVolume(n) { volume = Math.min(1, Math.max(0, n)); level(); },
     /** Lower the music while Athena speaks. */
     duck(on) { if (on !== ducked) { ducked = on; level(); } },
-    stop() { ticket++; cut(); playing = false; buffer = null; offset = 0; index = -1; songs = []; void context?.suspend(); onChange(); },
-    get time() { return time(); }, get length() { return buffer?.duration ?? 0; }, get playing() { return playing; }, get loading() { return index >= 0 && !buffer; },
+    /** Fall silent while the owner talks to her, and go on after that. */
+    hold(on) { if (on === held) return; if (on) { offset = time(); held = true; cut(); } else { held = false; if (playing && buffer) run(offset); } onChange(); },
+    /** Work out the coming piece before this one ends, so nothing waits. */
+    prepare() { const song = songs[once ? index : after(1)]; if (!playing || !song?.piece || ahead || !buffer || buffer.duration - time() > 25 || once && !pieceById(song.piece).own) return; const sound = make(song); ahead = { song, sound }; sound.catch(() => { ahead = null; }); },
+    set mixed(on) { mixed = Boolean(on); mix(); onChange(); }, get mixed() { return mixed; }, set once(on) { once = Boolean(on); onChange(); }, get once() { return once; },
+    stop() { ticket++; cut(); playing = false; buffer = null; offset = 0; index = -1; songs = []; ahead = null; void context?.suspend(); onChange(); },
+    get time() { return time(); }, get length() { return buffer?.duration ?? 0; }, get playing() { return playing; }, get held() { return held; }, get volume() { return volume; }, get loading() { return index >= 0 && !buffer; },
+    /** What follows, in the order it will be played. */
+    get coming() { const line = mixed ? order : songs.map((_, i) => i), at = line.indexOf(index); return [...line.slice(at + 1), ...line.slice(0, Math.max(0, at))]; },
     get song() { return songs[index] ?? null; }, get songs() { return songs; }, get index() { return index; }, get context() { return context; }, get tap() { return tap; },
   });
 }
 
-/** { play } for "play some music" and "open the visualizer". Asking for a
- * named artist or song is not this: she has no music service. */
-export function parseMusicRequest(content) {
-  const raw = String(content ?? "").trim(); if (!raw || raw.length > 80 || /[\n\r]/.test(raw)) return null;
-  const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/, "").replace(/ please$/, "");
-  if (/^(?:play|put on)(?: me| us)? (?:some |a |any |a bit of |a little |your )?(?:music|song|tune|lyre|relaxing music|calm music|background music|something)(?: for me| for us)?$/.test(text)) return { play: true };
-  if (/^\/music$/.test(text) || /^(?:open|show(?: me)?|start|launch|pull up|bring up)(?: the| a| my| your)? (?:music|music player|(?:music |audio |sound )?visuali[sz]er|music visuals|music view)$/.test(text) || /^visuali[sz]e (?:some |my |the |a )?(?:music|song|songs)$/.test(text)) return { play: false };
-  return null;
+const CALLED = /^(?:play|put on|start)(?: me| us)? (?:some |a |any |the |your |a bit of |a little )?(?:(.{0,40}?) )?(?:music|song|songs|tune|tunes|playlist|sounds?|piece)(?: ((?:for|to|while|when|during|in|that's|that is|which is|that) .{1,40}))?$/;
+/** What the owner asks of the music:
+ *  { play, piece } for "play some music" and "play something calm",
+ *  { play: false } for "open the visualizer", and
+ *  { control } for "pause the music". `playing` is whether there is a song now:
+ *  only then are bare words like "next song" about the music. Asking for a named
+ *  artist or song is not this: she has no music service. */
+export function parseMusicRequest(content, { playing = false } = {}) {
+  const raw = String(content ?? "").trim(); if (!raw || raw.length > 90 || /[\n\r]/.test(raw)) return null;
+  const text = raw.toLowerCase().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/, "").replace(/,? please$/, "");
+  const it = "(?:the |this |that |my )?(?:music|song|tune|track|playback|piece)", is = pattern => new RegExp(`^(?:${pattern})$`).test(text);
+  if (is(`(?:pause|hold|mute|quiet) ${it}|${playing ? "pause(?: it)?|quiet" : "$^"}`)) return { control: "pause" };
+  if (is(`(?:stop|end|turn off|switch off|shut off|kill|close) ${it}|turn ${it} off|stop playing(?: ${it})?${playing ? "|stop it" : ""}`)) return { control: "stop" };
+  if (is(`(?:resume|continue|unpause|restart) ${it}|(?:keep|go on) playing(?: ${it})?${playing ? "|resume|unpause|play on|go on|continue" : ""}`)) return { control: "resume" };
+  if (is(`(?:play |go to |skip to )?(?:the )?next (?:song|track|tune|piece|one)|skip (?:this |the )?(?:song|track|tune|piece|one)|skip ${it}${playing ? "|next|skip|skip it|another one" : ""}`)) return { control: "next" };
+  if (is(`(?:play |go back to |go to )?(?:the )?(?:previous|last) (?:song|track|tune|piece)|go back a (?:song|track|piece)${playing ? "|previous|go back one" : ""}`)) return { control: "previous" };
+  if (is(`(?:turn|crank) (?:up ${it}|${it} up)|(?:make )?${it} louder${playing ? "|louder|turn it up|(?:a bit |a little )?louder" : ""}`)) return { control: "louder" };
+  if (is(`turn (?:down ${it}|${it} down)|(?:make )?${it} (?:softer|quieter)${playing ? "|softer|quieter|turn it down|(?:a bit |a little )?(?:softer|quieter)" : ""}`)) return { control: "softer" };
+  if (playing && is(`what(?:'s| is) (?:this|playing|this (?:song|music|tune|piece)|the (?:song|name of this (?:song|piece))|this called|that (?:song|music|piece))(?: called)?(?: now| right now)?|(?:who|what) (?:made|wrote|composed|is) this(?: song| music| piece)?|(?:which|what) (?:song|piece|music|tune) is (?:this|that|it|playing)(?: now| right now)?`)) return { control: "name" };
+  if (is("/music") || is("(?:open|show(?: me)?|start|launch|pull up|bring up)(?: the| a| my| your)? (?:music|music player|(?:music |audio |sound )?visuali[sz]er|music visuals|music view)") || is("visuali[sz]e (?:some |my |the |a )?(?:music|song|songs)")) return { play: false };
+  if (is("(?:play|put on|shuffle)(?: me)?(?: some of| all| all of)? my (?:own )?(?:music|songs|tunes|music folder|music library|library)(?: on shuffle)?")) return { play: true, mine: true };
+  const own = PIECES.filter(p => p.own), classic = PIECES.find(p => !p.own && p.words.test(text)); if (classic && /^(?:play|put on|start)\b/.test(text) && !/ by (?!(?:johann |sebastian |j\.? ?s\.? )*(?:bach|pachelbel))/.test(text)) return { play: true, piece: classic.id };
+  if (is("(?:play|put on)(?: me| us)? something(?: nice| new| for me| for us)?")) return { play: true };
+  const named = own.find(p => text === `play ${p.name.toLowerCase()}`); if (named) return { play: true, piece: named.id };
+  const feel = /^(?:play|put on)(?: me| us)? (?:something|anything) (?:(?:more|a bit|a little|very|really) )?(.{2,40})$/.exec(text), hit = CALLED.exec(text), asked = feel?.[1] ?? hit?.[1] ?? "", what = hit?.[2] ?? ""; if (!feel && !hit) return null;
+  const mood = own.find(p => p.words.test(asked)) ?? own.find(p => p.words.test(what)); if (mood) return { play: true, piece: mood.id };
+  // What it is for never matters if she has no mood for it: "music for a party" still gets music.
+  // Words that say nothing about which music, such as "some background music", get her own; a style she cannot play does not.
+  return !asked || /^(?:background|some|your|own|ambient|instrumental|new|random|good|other|more|me|us|you|please|a|the|lyre)(?: (?:background|own|new|good|me|us|you))*$/.test(asked) ? { play: true } : null;
 }
-export const musicAnswer = request => request.play ? "This is a short lyre piece I make on this device. To hear your own songs, choose them in the music view." : "The music view is open. Choose songs from this device, or have me play the lyre.";
+export function musicAnswer(request, song = null) {
+  if (request.control) {
+    if (!song && request.control !== "stop") return "No music is playing. Say \"play some music\" and I will make some for you.";
+    return { pause: "I paused the music.", stop: song ? "I stopped the music." : "No music is playing.", resume: "The music goes on.", next: `Next comes ${song?.name}.`, previous: `Back to ${song?.name}.`, louder: "Louder.", softer: "Softer.", name: song ? song.piece && pieceById(song.piece).own ? `This is ${song.name}. I made it up for you.` : song.by ? `This is ${song.name}, by ${song.by}.` : `This is ${song.name}.` : "" }[request.control];
+  }
+  if (request.mine) return "There are no songs of yours here yet. Drop some on this page, or choose them, and I will play them.";
+  if (request.songs) { const [first, second] = request.songs; return `${first.by ? `Here is ${first.name}, by ${first.by}.` : `Here is ${first.name}.`}${second ? ` ${request.songs.length - 1 === 1 ? "One more follows" : `${request.songs.length - 1} more follow`}.` : ""}`; }
+  const piece = pieceById(request.piece ?? "sea"); if (!request.play) return "The music view is open. Choose one of my pieces, or songs from this device.";
+  return piece.own ? `This is ${piece.name}. I am making it up for you now, so nobody has heard it before.` : `Here is ${piece.name}, by ${piece.by}.`;
+}

@@ -3347,16 +3347,25 @@ function handleMoleculeRequest(request,content,t,options={}){
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
   persistConversations();renderAll();scrollToLatest();
 }
-// MUSIC-VIEW-1: the owner's songs, or a lyre piece made here, drawn by
-// their real sound. The microphone is never used for this.
+// MUSIC-VIEW-1, MUSIC-2: the owner's songs, or pieces made here, drawn by
+// their real sound. The microphone is never used for this. On a PC the music
+// goes on when the view is closed.
+const musicNative=(command,args={})=>globalThis.__TAURI__.core.invoke(command,args);
 const music=createMusic($("music"),{
-  phone:platform==="android"||mobileLayout.matches,
+  phone:platform==="android"||mobileLayout.matches,chip:$("music-chip"),child:()=>childHere,
+  hearing:()=>talking()||mustBeQuiet()||mic.active,
+  native:nativeAvailable()&&platform!=="android"?{
+    folder:pick=>musicNative("music_folder",{pick}),read:(path,head)=>musicNative("music_read",{path,head}),forget:()=>musicNative("music_forget"),
+  }:{},
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   voiceLevel:voiceInView,
 });
 $("nav-music").addEventListener("click",()=>{closeMenu();stopMic();music.open();});
+// The songs in the kept folder are known by name a moment after she opens, so
+// "play Hello by Adele" finds the owner's own.
+setTimeout(()=>void music.readFolder(),12000);
 function handleMusicRequest(request,content,t,options={}){
-  stopMic();
+  if(!request.control)stopMic();
   const now=new Date(),reply=music.open(request);
   t.messages.push({role:"user",content,mode:"athena",ts:now},{role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"music"});
   if(t.title==="New conversation")t.title=conversationTitle(content);
@@ -3466,7 +3475,7 @@ const privacy=createPrivacy($("privacy"),{
     if(restartBusy())return restartBusy();
     // Notes and lists first, so a connected device forgets them too.
     forgetKept.notes();forgetKept.lists();
-    try{if(nativeAvailable()){await forgetNative();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
+    try{if(nativeAvailable()){await forgetNative();await music.songs.forget();if(platform!=="android")await siteCall("close",{forget:true});}beginForgetting(deviceStorage(),sessionStorage);}
     catch(error){return String(error?.message??error);}
     location.reload();return "";
   },
@@ -4295,7 +4304,7 @@ async function sendMessage(options={}){
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
-  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(asked):null;
+  const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(asked,{playing:Boolean(music.player.song)})??music.find(asked):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
   const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
