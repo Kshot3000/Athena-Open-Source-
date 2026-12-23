@@ -48,7 +48,7 @@ import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routin
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
-import { parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
+import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
@@ -2240,11 +2240,12 @@ function handleReminderCommand(command,content,t,options={}){
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
     state.reminders=plan.reminders;reply=plan.reply;
   }else if(command.action==="cancel"){
-    const plan=planCancel(state.reminders,command.query,now);state.reminders=plan.reminders;reply=plan.reply;
-    const repeating=plan.reason==="not_found"?pickRoutine(state.routines,{query:command.query,only:"say"}).routine:null;
+    const plan=planCancel(state.reminders,command.query,now,command.kind);state.reminders=plan.reminders;reply=plan.reply;
+    const say=plan.reason==="not_found"?state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)):[],picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},repeating=picked.routine;
+    if(say.length&&!command.query)reply=picked.reply;
     if(repeating){dropRoutines([repeating]);reply=`Cancelled. I will no longer remind you ${whenWords(repeating)}: ${repeating.text}.`;}
   }else if(command.action==="cancel_all"){
-    const plan=planCancelAll(state.reminders),repeating=state.routines.filter(r=>r.kind==="say");state.reminders=plan.reminders;reply=plan.reply;
+    const plan=planCancelAll(state.reminders,command.kind),repeating=state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind));state.reminders=plan.reminders;reply=plan.reply;
     if(repeating.length){
       reply=`${plan.reply.startsWith("Cancelled")?plan.reply+" ":""}I will no longer repeat ${repeating.map(whatWords).join("; ")}.`;
       dropRoutines(repeating);
