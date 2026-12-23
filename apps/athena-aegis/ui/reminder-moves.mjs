@@ -102,6 +102,9 @@ const NTH = /^(?:the )?(first|second|third|fourth|last|next)(?: one)?$/i, ORDER 
 
 const BARE_CLOCK = /^((?:(?:no|actually|ok|okay|wait|sorry|oops|hmm|nvm|and)[, ]+)*(?:(?:can|could) you )?(?:please )?(?:(?:make|change|move|set|push|do) (?:it|that)(?: to| for)? )?)(?:at )?(1[0-2]|[1-9]):?([0-5]\d)( ?[ap]\.?m\.?| instead| please| tomorrow| today| tonight)*[.!]*$/i;
 
+// "Make that 45": minutes after "in 40 min", a clock after "at 5".
+const BARE_NUMBER = /^(?:(?:make|change|set|do|move|push) (?:it|that)(?: to| for)? )?(?:to |for )?(\d{1,3})$/i;
+
 /** One order for what people put in two: "push back my reminder" and "5 more minutes". */
 const inOrder = text => text.replace(/^(\w+) (back|forward|off|up|out) ((?:my|the|that|this) .{0,90}?\b(?:reminder|timer|alarm)|it|that|this)\b/i, "$1 $3 $2")
   .replace(/^(\w+ )(?:the )?time (?:of|for|on) (?=(?:my|the|that|this|it)\b)/i, "$1").replace(/\b(reminder|timer|alarm)(?:'s)? time (?=to |back |forward )/i, "$1 ")
@@ -170,6 +173,8 @@ export function parseMoveRequest(content, now = new Date(), lately = null, open 
   if (m) { const query = (m[1] ?? m[2]).trim(); if (!NTH.test(query) && matching(open, query, now).length) return { action: "drop", kind: "reminder", query }; }
   m = /\b(?:more|another|extra|longer)\b/i.test(text) && SPAN_MORE.exec(text);
   if (held && m) return { action: "move", it: true, when: { by: spanMs(m[1]) } };
+  m = held && ["set", "moved"].includes(lately.kind) && BARE_NUMBER.exec(text);
+  if (m && (fixes || m[1] !== text)) return { action: "move", it: true, when: { number: Number(m[1]), ...(Number(m[1]) <= 12 ? { to: `at ${m[1]}` } : {}) } };
   // "No, 6pm", "tomorrow instead", "an hour later".
   if (held && (fixes || /(?:later|earlier|sooner)$/i.test(text))) {
     const when = whenIn(text.replace(/^(?:i mean(?:t)? |make (?:it|that) |change (?:it|that) )/i, ""), "make");
@@ -193,6 +198,11 @@ export function parseMoveRequest(content, now = new Date(), lately = null, open 
 /** The new time: { due } or { reason }. A day keeps its clock and a clock keeps its day. */
 export function newDue(held, when, now, told = false) {
   const was = new Date(held.due), judge = due => (due - now < REMINDER_LIMITS.minLeadMs ? { reason: "past" } : due - now > REMINDER_LIMITS.maxLeadMs ? { reason: "too_far" } : { due });
+  if (when.number) {
+    // "In 40 minutes" lands between two whole minutes, "at 5" never does.
+    const lead = Math.round((was - Date.parse(held.set)) / MINUTE), counted = isKind(held, "timer") || lead <= 180 && (when.number >= lead / 4 || lead >= 60 && when.number <= 8) && (was % MINUTE !== 0 || (was - Date.parse(held.set)) % MINUTE === 0), hours = lead >= 60 && lead % 60 === 0 && when.number <= 8;
+    return newDue(held, { to: counted ? `in ${when.number} ${hours ? "hours" : "minutes"}` : `at ${when.number}` }, now, told);
+  }
   if (when.by) return judge(new Date((told ? now : was).getTime() + when.by));
   if (isDay(when.to)) {
     const end = resolveTime(`${when.to} at 11:59 pm`, now);

@@ -79,3 +79,15 @@ export function planeItem(text) {
   const answers = hits.map(([words, short, long]) => { const name = words.exec(said)[0]; return hits.length === 1 ? `**${short}.** ${long}` : `- **${name[0].toUpperCase()}${name.slice(1)}**: ${short.toLowerCase()}. ${long}`; });
   return `${answers.join("\n")}\n\nThat is TSA's rule for flights from US airports. Other countries can be stricter, and the officer at the check decides.`;
 }
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"], monthOf = word => MONTHS.findIndex(name => name.startsWith(word.slice(0, 3)));
+const MONTH = `(${MONTHS.map(name => `${name}|${name.slice(0, 3)}`).join("|")}|sept)`, MEXICO = /\b(?:mexico|cancun|cabo|cozumel|tulum|puerto vallarta|playa del carmen|riviera maya|tijuana)\b/;
+/** "My passport expires in feb, can i fly to cancun in january". The Mexican consulate in Washington, visa page, read 2026-12-23. */
+export function passportFor(text, today = new Date()) {
+  const said = plain(text); if (said.length > 200 || !/\bpassports?\b/.test(said) || !MEXICO.test(said) || !/\b(?:expir\w*|valid|runs? out|good (?:until|till|for)|six months?|6 months?|renew\w*)\b/.test(said) || /\b(?:visa for|green card|cruise)\b/.test(said)) return null;
+  const ends = new RegExp(`\\b(?:expir\\w*|runs? out|valid|good)\\b[^.,;]{0,24}?\\b${MONTH}\\b`).exec(said), rest = ends ? said.replace(ends[0], " ") : said, goes = new RegExp(`\\b${MONTH}\\b`).exec(rest);
+  const rule = "Mexico itself only asks that it is valid for your whole trip, until you are home again. There is no six-month rule there.", airline = "Some airlines ask for more, so call yours before you go. And renew it soon after: many other countries want three to six months left on it.";
+  if (!ends || !goes) return `${rule}\n\n${airline}`;
+  const now = today.getMonth(), ahead = at => (at - now + 12) % 12, last = ahead(monthOf(ends[1])), trip = ahead(monthOf(goes[1]));
+  return trip < last ? `**Yes**, for a trip that is over before it runs out. ${rule}\n\n${airline}` : trip === last ? `Only if you are home before the day it runs out. ${rule}\n\n${airline}` : `**No.** It would have run out by then. ${rule} Renew it first; the State Department can do it faster for a fee when a trip is close.`;
+}

@@ -19,7 +19,7 @@ const PATTERNS = [
   /^(?:what am i (?:looking at|seeing)|look at (?:this|what i(?:'m| am) (?:doing|looking at|seeing|working on)))(?: (?:right )?now)?[?.! ]*$/,
 ];
 // The screen as a thing, or as a place to put something.
-const OTHER = /\b(?:brightness|resolution|refresh rate|wallpaper|background|screensaver|flicker\w*|crack\w*|broken|clean\w*|protector|record\w*|share|sharing|mirror\w*|turn(?:ed)? (?:on|off)|lock\w*|dim\w*|black screen|blue screen|size|inches|screen time|settings?|split|cast(?:ing)?|dark mode|every (?:\d+ )?(?:second|minute|hour)s?)\b/;
+const OTHER = /\b(?:brightness|resolution|refresh rate|wallpaper|background|screensaver|flicker\w*|crack\w*|broken|clean\w*|protector|record\w*|share|sharing|mirror\w*|turn(?:ed)? (?:on|off)|lock\w*|dim\w*|black screen|blue screen|size|inches|(?:make|get|need|want)\b.*\b(?:bigger|larger|smaller)|screen time|settings?|split|cast(?:ing)?|dark mode|every (?:\d+ )?(?:second|minute|hour)s?)\b/;
 
 /**
  * @returns {{ window: boolean, question: string } | null} window: only the
