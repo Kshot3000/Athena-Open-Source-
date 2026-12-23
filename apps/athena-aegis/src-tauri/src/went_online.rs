@@ -242,7 +242,7 @@ mod tests {
     fn a_disk_that_will_not_save_still_stops_her() {
         let dir = Folder::new("disk");
         std::fs::write(&dir.0, b"a file where the folder should be").unwrap();
-        let mut j = Journal { folder: Some(dir.0.clone()), ..Default::default() };
+        let mut j = Journal { folder: Some(dir.0.clone()), log: LOG.into(), switch: SWITCH.into(), ..Default::default() };
         assert!(j.set_offline(true).is_err());
         assert!(j.offline);
         let _ = std::fs::remove_file(&dir.0);

@@ -1132,15 +1132,26 @@ function attachPhoto(photo){
   info("Ask anything about this photo. It stays on this device.");
   return "";
 }
+// A question typed right after the photo waits for it, see sendMessage: without
+// it she would answer that there is no photo. A brain that is still loading
+// cannot say yet whether it sees, so the photo waits for that too.
+let photoComing=null;
 async function attachPhotoFile(file){
   if(!file)return;
-  const t=current();
-  try{
-    photoAccess(file,state.toolPermissions);
-    const photo=await readPhoto(file);
-    if(current()!==t)return;
-    const refusal=attachPhoto(photo);if(refusal)info(refusal);
-  }catch(error){info(error?.message||String(error));}
+  const t=current(),mine={thread:t,refusal:""};
+  mine.done=(async()=>{
+    try{
+      photoAccess(file,state.toolPermissions);
+      const photo=await readPhoto(file);
+      for(const end=Date.now()+90_000;modelLoading()&&Date.now()<end;)await new Promise(done=>setTimeout(done,250));
+      if(current()!==t)return;
+      mine.refusal=attachPhoto(photo);
+    }catch(error){mine.refusal=error?.message||String(error);}
+    finally{if(photoComing===mine)photoComing=null;}
+    if(mine.refusal)info(mine.refusal);
+  })();
+  photoComing=mine;
+  await mine.done;
 }
 // SCREEN-SEE-1: one look at the owner's screen, only from their own words or
 // the button. The picture is treated as any other photo from here on, so
@@ -1853,10 +1864,9 @@ function renderModels(){
   // athena/models.json pinned by a repo test). Each action button is
   // staged through planModelAction: executable actions (Use for the
   // bundled model, Unload for the active model) render enabled and
-  // run the native start_qwen/stop_qwen commands via the bridge;
-  // everything else renders disabled with the honest reason (not
-  // bundled here, no download source, promotion eval-gated). Until
-  // the snapshot loads (or if it is unreadable) the section says so
+  // run the native start_qwen/stop_qwen commands via the bridge. A
+  // model made for another kind of device, and a button that can never
+  // be pressed here, are left out. Until the snapshot loads (or if it is unreadable) the section says so
   // instead of guessing.
   const box=$("model-catalog");
   if(!box) return;
@@ -1875,6 +1885,10 @@ function renderModels(){
     box.appendChild(note);return;
   }
   for(const row of platform==="windows"?pcFirst(rows):rows){
+    const plans=Object.fromEntries(["select","unload"].map(key=>{
+      try{return [key,planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId,action:key,targetId:row.id})];}catch{return [key,null];}
+    }));
+    if(!plans.select?.ok&&!row.isActive&&!row.isDefault&&!isPcChoice(row.id,platform))continue;
     const card=document.createElement("div");card.className="reasoning-row model-row";
     const title=document.createElement("label");
     title.textContent=row.name.replace(/ \([^)]*\)$/u,"")+(row.isActive?" · in use":"")
@@ -1887,25 +1901,13 @@ function renderModels(){
     if(platform==="windows"&&row.id===BIG_MODEL_ID){
       const about=document.createElement("small");about.textContent=BIG_MODEL_NOTE;card.append(about);
     }
-    for(const [key,label] of [["select","Use"],["unload","Unload"],["download","Download"],["promote","Make default"]]){
-      let plan=null;
-      try{plan=planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId,action:key,targetId:row.id});}catch{plan=null;}
+    for(const [key,label] of [["select","Use"],["unload","Unload"]]){
+      if(!plans[key]?.ok)continue;
       const button=document.createElement("button");button.type="button";
       button.className="model-action";
-      if(plan&&plan.ok){
-        button.disabled=false;
-        button.textContent=label;
-        button.title=key==="select"?"Load this model with the native runtime":"Unload the active model";
-        button.addEventListener("click",()=>void runModelActionFromUi(key,row.id));
-      }else{
-        // GLIMMER-APP-1: a PC brain shows what the owner can do with it now;
-        // its download is offered below, beside where its file goes.
-        if(key!=="select"&&isPcChoice(row.id,platform)||key==="select"&&row.isActive)continue;
-        const reason=plan?plan.reason:row.actions[key].reason;
-        button.disabled=true;
-        button.textContent=`${label} — ${reason}`;
-        button.title=reason;
-      }
+      button.textContent=label;
+      button.title=key==="select"?"Load this model with the native runtime":"Unload the active model";
+      button.addEventListener("click",()=>void runModelActionFromUi(key,row.id));
       card.appendChild(button);
     }
     // APP-PC-MODELS-1: a PC edition that is not bundled says where its
@@ -3797,6 +3799,12 @@ async function sendMessage(options={}){
   const draft=el.prompt.value;
   let content=draft.trim();
   if(!content||state.busy||state.pendingSend)return;
+  if(photoComing?.thread===current()&&photoComing){
+    const photo=photoComing;info("One moment, she is still opening the photo.");
+    await photo.done;
+    // Refused, or the owner went on meanwhile: the words stay in the box.
+    if(photo.refusal||current()!==photo.thread||el.prompt.value!==draft||state.busy||state.pendingSend)return;
+  }
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
     const target=openByName(content,READY_TOOLS),ct=current(),button=target&&$(target);

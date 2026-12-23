@@ -101,6 +101,13 @@ async function run(label, options) {
   assert.equal(await page.locator(".message-photo").count(), 1);
   // Removing it brings her tools back.
   await chip.getByRole("button").click();
+  // A question sent while the photo is still opening waits for the photo.
+  await page.evaluate(() => { const slow = window.createImageBitmap; window.createImageBitmap = async (...args) => { await new Promise(done => setTimeout(done, 1200)); return slow(...args); }; });
+  await page.setInputFiles("#attach-photo-file", file("receipt.jpg"));
+  assert.equal(await chip.isVisible(), false, "not there yet");
+  sent = await ask("And this one?", "The same receipt.");
+  assert.match(sent.messages.at(-1).image, /^\/9j\//);
+  await chip.getByRole("button").click();
   sent = await ask("Thank you. What should I cook?", "An omelette.");
   assert.ok(sent.messages.every(m => !m.image) && sent.tools);
 
