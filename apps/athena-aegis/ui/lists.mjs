@@ -14,11 +14,14 @@
  */
 import { asksDevices } from "./app-asks.mjs";
 import { looksSecret } from "./athena-memory.mjs";
-import { aisleOf, isGrocery } from "./list-aisles.mjs";
+import { aisleOf, apart, isGrocery } from "./list-aisles.mjs";
 import { THAT, linesOf, toBuy } from "./list-from-answer.mjs";
-import { capital, flat, inWords, noAmount, sameThing, splitItems, stems, tidyItem } from "./list-words.mjs";
+import { capital, flat, inWords, noAmount, sameThing, splitItems as split, stems, tidyItem } from "./list-words.mjs";
 import { parseClock } from "./reminder-times.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
+
+/** "Milk eggs and bread" said without a pause is three things from a shop. */
+const splitItems = (text, shop) => shop ? split(text, true).flatMap(apart) : split(text);
 
 export const LISTS_KEY = "athena.lists.v1";
 /** Numbers and times of what is gone, never the words. It outlives the lists, or a connected device would hand them back. */
@@ -206,6 +209,8 @@ const DROP = rule("(?:delete|remove|throw away|get rid of|trash|bin) (?:(?:my|th
 const START_CALLED = rule("(?:start|create|make|begin|set up|add|open)(?: me)?(?: up)? (?:a|an|another)(?: new| empty| blank| fresh)? (?:check)?list (?:called|named|titled) (NAME)(?:,? (?:with|and (?:add|put)(?: on it)?|containing)[: ](.+))?|(?:a )?new (?:check)?list (?:called|named|titled)?:? ?(NAME)"), START = rule("(?:(?:start|begin|set up|open)(?: me)?(?: up)? (?:an? |another )(?:new |empty |blank |fresh )?|(?:create|make|add)(?: me)? (?:an? |another )(?:new|empty|blank|fresh) |new )(?:(NAME) )?(?:check)?list(?: with (.+))?"), START_OWN = /^(?:start|create|make|begin|write)(?: me)? (?:a|my|our|the)(?: new)? (shopping|grocery|to-do) list$/i;
 const FOLLOW = /^(?:(?:oh )?(?:and|also|plus)(?: also)?,? (?:add|put|we need|i need|get)|oh and|and|also|plus|add|put|throw in|chuck in)(?: also)?,? (?:some )?(.+?)(?: (?:to|on) (?:it|that|there|the list))?$/i;
 const BARE_ON = rule("(.+) (?:on|onto|to|for) (?:PLACE)"), NOT_THING = /^(?:and|also|plus|add|i|i'm|i've|you|we|he|she|they|it|there|here|no|not|never|don't|remove|delete|take|cross|check|tick|mark|scratch|strike|uncheck|get|forget|skip|cancel|change|replace|swap|move|share|send|put|count|has|have|had|any|only|got)\b/i;
+// "Do I have anything on my list" asks for the list, not for a thing called anything.
+const ANYTHING = /^(?:any|some)(?:thing| ?things?| stuff| items?)(?: (?:else|left|at all|written(?: down)?))?$|^(?:things?|stuff|items?|much)$/i;
 const AND_NOW = /^(?:(?:and )?what(?:'s| is)?(?: still)? (?:left|else(?: is)?(?: left)?(?: on (?:there|it|the list|my list))?|on (?:there|it)(?: now)?)|anything (?:else|left)(?: on (?:there|it|the list|my list))?|(?:read|show)(?: me)? (?:it|that)(?: back| again)?(?: to me)?)$/i;
 const COPY = rule("(?:copy|share|send|text)(?: me)? (?:PLACE)(?: (?:to|with) .{2,40})?"), ONLY_NAME = rule("(?:PLACE)");
 const OTHER_ASK = /^(?:what|how|who|whose|when|where|why|which|is|are|am|was|can|could|would|will|do|does|did|should|tell|show|read|play|open|set|remind|give|find|make|write|turn|start|stop|call me|the weather|then|now|if|that|this|it|a (?:note|reminder|joke|meeting|event|comma|picture|photo|line|column|row|slide|page|chart|file))\b/i;
@@ -295,8 +300,9 @@ export function parseListRequest(content, book = createLists(), last = null, now
   if (READ_TODO.test(text)) return { do: "read", list: TODO };
   if (m = READ.exec(text)) { const where = place(m.slice(1, 5)); return where && { do: "read", list: where.list ?? null, ...(where.fresh && { missing: where.fresh }) }; }
   if (m = OPEN.exec(text)) { const where = place(m.slice(1, 5)); return where && { do: "read", open: true, list: where.list ?? null, ...(where.fresh && { missing: where.fresh }) }; }
-  if (m = HAS.exec(text)) { const where = place(m.slice(2, 6)); return where && !where.fresh ? { do: "has", list: where.list ?? (isGrocery(m[1]) ? SHOPPING : null), item: m[1] } : null; }
-  if ((m = NEED_ANY.exec(text)) && isGrocery(m[1])) return { do: "has", list: SHOPPING, item: m[1] };
+  if (m = HAS.exec(text)) { const where = place(m.slice(2, 6)); return where && !where.fresh ? ANYTHING.test(m[1]) ? { do: "read", list: where.list ?? null } : { do: "has", list: where.list ?? (isGrocery(m[1]) ? SHOPPING : null), item: m[1] } : null; }
+  if ((m = NEED_ANY.exec(text)) && ANYTHING.test(m[1].replace(/ (?:at|from) (?:the )?(?:shops?|stores?|supermarket|market|grocery store)$/i, ""))) return { do: "read", list: SHOPPING };
+  if (m && isGrocery(m[1])) return { do: "has", list: SHOPPING, item: m[1] };
 
   const lists = book.names().map(l => l.id);
   /** The things on a list that the words name. */
