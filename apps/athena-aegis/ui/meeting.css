@@ -2,7 +2,7 @@
 .meeting {background:radial-gradient(ellipse 70% 60% at 50% 40%,#0c2840,#071321 62%,#040a14)}
 .meeting h2:focus {outline:none}
 .meeting [hidden],.meeting-badge[hidden] {display:none!important}
-.meeting .meeting-gold {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.meeting .meeting-gold {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .meeting button:disabled,.meeting input:disabled {opacity:.45}
 .meeting .pulse-side {width:calc(236*var(--a-px));max-height:calc(100dvh - calc(104*var(--a-px)));bottom:calc(22*var(--a-px))}
 .meeting .pulse-side>h3 {margin:calc(16*var(--a-px)) calc(18*var(--a-px)) 4px;font-size:var(--a-type-small);font-weight:600;color:#f3e3c0}
@@ -62,7 +62,7 @@
 .meeting :is([data-meeting=browse],.meeting-tabs) {display:none}
 .meeting-badge {
  position:fixed;z-index:60;top:calc(max(calc(14*var(--a-px)),env(safe-area-inset-top)) + calc(64*var(--a-px)));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:calc(12*var(--a-px));padding:calc(8*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px)) calc(16*var(--a-px));border-radius:calc(18*var(--a-px));
- border:1px solid #62e5ff45;background:linear-gradient(160deg,#142b40f0,#071321f5);box-shadow:0 calc(14*var(--a-px)) calc(40*var(--a-px)) #0009;color:#fff;font:var(--a-type)/1.3 "DM Sans",system-ui,sans-serif;white-space:nowrap;
+ border:1px solid #62e5ff45;background:var(--a-panel);box-shadow:0 calc(14*var(--a-px)) calc(40*var(--a-px)) #0009;color:#fff;font:var(--a-type)/1.3 "DM Sans",system-ui,sans-serif;white-space:nowrap;
 }
 .meeting-badge::before {content:"";width:calc(10*var(--a-px));height:calc(10*var(--a-px));border-radius:50%;border:2px solid #a9c0cf}
 .meeting-badge[data-on=""]::before {background:#7df0a8;border-color:#7df0a8;box-shadow:0 0 calc(10*var(--a-px)) #7df0a8}

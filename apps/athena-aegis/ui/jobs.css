@@ -23,7 +23,7 @@
 .jobs-sheet h4 {margin:0;font-size:var(--a-type-lead);line-height:1.35;font-weight:600;color:#fff;overflow-wrap:anywhere}
 .jobs-lead {margin:calc(10*var(--a-px)) 0 0;font-size:var(--a-type);line-height:1.5;color:#c3d5e0}
 .jobs .pulse-note {font-size:var(--a-type-small);line-height:1.5;color:#a9c0cf;margin:calc(12*var(--a-px)) 0 0}
-.jobs .jobs-main {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.jobs .jobs-main {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .jobs-bar {height:4px;border-radius:4px;margin-top:calc(18*var(--a-px));background:linear-gradient(90deg,var(--energy),#f7dda4) 0/calc(var(--done)*100%) 100% no-repeat,#62e5ff1f}
 .jobs-short {margin-top:calc(26*var(--a-px));padding:calc(20*var(--a-px)) calc(24*var(--a-px));border-radius:calc(18*var(--a-px));border:1px solid #c5a66b66;background:linear-gradient(160deg,#2a2a2480,#0b1c2cc0)}
 .jobs-short h4 {color:#f3e3c0}

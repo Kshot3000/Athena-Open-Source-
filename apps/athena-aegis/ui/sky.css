@@ -42,7 +42,7 @@
 @media (max-width:760px) {
  .sky [data-sky=canvas],.sky-labels {height:56dvh;bottom:auto}
  .sky .pulse-side,.sky .pulse-info {top:calc(56dvh + 4px);bottom:calc(calc(178*var(--a-px)) + env(safe-area-inset-bottom));max-height:none}
- .sky .pulse-side {background:linear-gradient(160deg,#142b40f5,#071321fa)}
+ .sky .pulse-side {background:var(--a-panel)}
  .sky .pulse-tools {display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6*var(--a-px))}
  .sky .pulse-tools button {grid-column:span 2}
  .sky .pulse-tools :is([data-sky=tour],[data-sky=back]) {grid-column:span 3}

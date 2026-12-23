@@ -17,7 +17,7 @@
 .drawing-tools button,.drawing-acts button[aria-label] {width:calc(44*var(--a-px));min-height:calc(44*var(--a-px))!important;padding:0!important;display:grid;place-items:center}
 .drawing .drawing-tools button {border-color:transparent;background:none}
 .drawing .drawing-tools button:hover {border-color:#62e5ff70}
-.drawing .drawing-tools button[aria-pressed=true] {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.drawing .drawing-tools button[aria-pressed=true] {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .drawing svg {width:calc(23*var(--a-px));height:calc(23*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .drawing-foot {position:absolute;inset:auto calc(18*var(--a-px)) max(calc(18*var(--a-px)),env(safe-area-inset-bottom));display:flex;justify-content:center;flex-wrap:wrap;gap:calc(12*var(--a-px));pointer-events:none;z-index:1}
 .drawing-foot>div {position:static;display:flex;align-items:center;gap:calc(8*var(--a-px));padding:calc(8*var(--a-px)) calc(12*var(--a-px));pointer-events:auto}

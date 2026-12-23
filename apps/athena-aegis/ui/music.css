@@ -11,7 +11,7 @@
 .music-welcome h3 {margin:calc(16*var(--a-px)) 0 calc(6*var(--a-px));font:500 calc(22*var(--a-px))/1.25 "Cinzel",Georgia,serif;color:#f3e3c0}
 .music-welcome p {margin:0;font-size:var(--a-type);line-height:1.55}
 .music-welcome .pulse-actions {justify-content:center}
-.pulse .music-gold {background:linear-gradient(180deg,#f0d9a6,#c5a66b);color:#101a26;border-color:#f3e3c0}
+.pulse .music-gold {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .music .pulse-foot {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(10*var(--a-px));width:min(calc(860*var(--a-px)),calc(var(--view-w) - calc(36*var(--a-px))));margin-inline:auto}
 .music:not([data-song]) .pulse-foot {display:none}
 .music-now {display:flex;justify-content:space-between;gap:calc(16*var(--a-px));margin:0;font-size:var(--a-type);text-shadow:0 1px calc(6*var(--a-px)) #020812}

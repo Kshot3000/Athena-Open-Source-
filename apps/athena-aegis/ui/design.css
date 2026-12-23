@@ -5,19 +5,19 @@
    of type; nothing moves behind words. docs/GUI_BASE_DESIGN.md says why. */
 :root{
  /* Grows a little with the window: 16px on a laptop, 20px at 2560. */
- --u:clamp(16px,.42vw + 9.6px,21px);
- --text-small:calc(var(--u)*.875);--text:var(--u);--text-lead:calc(var(--u)*1.125);--text-title:calc(var(--u)*1.9);
- --face:"DM Sans",system-ui,sans-serif;--face-title:"Cinzel",Georgia,serif;
- --gap-1:calc(var(--u)*.25);--gap-2:calc(var(--u)*.5);--gap-3:calc(var(--u)*.875);--gap-4:calc(var(--u)*1.25);--gap-5:calc(var(--u)*2);--gap-6:calc(var(--u)*3.25);
+ --a-u:clamp(16px,.42vw + 9.6px,21px);
+ --a-type-small:calc(var(--a-u)*.875);--a-type:var(--a-u);--a-type-lead:calc(var(--a-u)*1.125);--a-type-title:calc(var(--a-u)*1.9);
+ --a-face:"DM Sans",system-ui,sans-serif;--a-face-title:"Cinzel",Georgia,serif;
+ --a-gap-1:calc(var(--a-u)*.25);--a-gap-2:calc(var(--a-u)*.5);--a-gap-3:calc(var(--a-u)*.875);--a-gap-4:calc(var(--a-u)*1.25);--a-gap-5:calc(var(--a-u)*2);--a-gap-6:calc(var(--a-u)*3.25);
  /* The night, from far to near. */
- --night:#050b18;--deep:#081733;--glow:#0c2450;--rail:#060e1f;--panel:#0d1c38;--card:#0e1f3e;--raised:#17305c;--mine:#1c3c70;
- --ink:#eaf4ff;--ink-2:#c3d6ec;--ink-3:#9db4d0;                 /* all at least 7:1 on --panel */
- --gold:#f1cc74;--gold-ink:#1b1403;--light:#8fe0ff;--line:#9cc8ff26;--line-strong:#9cc8ff59;--bad:#ffb3a1;--good:#8fe3b8;
- --round-s:calc(var(--u)*.6);--round-m:calc(var(--u)*.95);--round-l:calc(var(--u)*1.25);--pill:999px;
- --shade:0 .8em 2.6em #02061080;
- --tap:max(44px,calc(var(--u)*2.6));                             /* the smallest thing to press */
- --quick:.16s ease-out;--calm:.32s cubic-bezier(.2,.8,.2,1);
- --rail-w:calc(var(--u)*15.5);--her-w:clamp(calc(var(--u)*13),17vw,calc(var(--u)*19));
+ --a-night:#050b18;--a-deep:#081733;--a-glow:#0c2450;--a-rail:#060e1f;--a-panel:#0d1c38;--a-card:#0e1f3e;--a-raised:#17305c;--a-mine:#1c3c70;
+ --a-ink:#eaf4ff;--a-ink-2:#c3d6ec;--a-ink-3:#9db4d0;                 /* all at least 7:1 on --a-panel */
+ --a-gold:#f1cc74;--a-gold-ink:#1b1403;--a-light:#8fe0ff;--a-line:#9cc8ff26;--a-line-strong:#9cc8ff59;--a-bad:#ffb3a1;--a-good:#8fe3b8;
+ --a-round-s:calc(var(--a-u)*.6);--a-round-m:calc(var(--a-u)*.95);--a-round-l:calc(var(--a-u)*1.25);--a-pill:999px;
+ --a-shade:0 .8em 2.6em #02061080;
+ --a-tap:max(44px,calc(var(--a-u)*2.6));                             /* the smallest thing to press */
+ --a-quick:.16s ease-out;--a-calm:.32s cubic-bezier(.2,.8,.2,1);
+ --a-rail-w:calc(var(--a-u)*15.5);--a-her-w:clamp(calc(var(--a-u)*13),17vw,calc(var(--a-u)*19));
 }
-@media (max-width:820px){:root{--rail-w:0px;--her-w:0px}}
-@media (max-width:1120px){:root{--her-w:0px}}
+@media (max-width:820px){:root{--a-rail-w:0px;--a-her-w:0px}}
+@media (max-width:1120px){:root{--a-her-w:0px}}

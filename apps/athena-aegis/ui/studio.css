@@ -5,7 +5,7 @@
 .studio textarea {resize:vertical;scrollbar-width:thin}
 .studio .pulse-form {max-width:calc(760*var(--a-px))}
 .studio .pulse-form select {width:auto;flex:none;font-size:var(--a-type)}
-.studio .studio-gold {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.studio .studio-gold {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .studio button:disabled {opacity:.45}
 .studio .pulse-side {width:calc(236*var(--a-px));max-height:calc(100dvh - calc(104*var(--a-px)));bottom:calc(22*var(--a-px))}
 .studio .pulse-side>h3 {margin:calc(16*var(--a-px)) calc(18*var(--a-px)) 4px;font-size:var(--a-type-small);font-weight:600;color:#f3e3c0}

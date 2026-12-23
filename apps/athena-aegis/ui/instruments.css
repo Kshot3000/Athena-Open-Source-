@@ -12,7 +12,7 @@
 .instruments [hidden] {display:none!important}
 .instruments .pulse-tools button {background:#0b1f31e0;white-space:nowrap}
 .instruments .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#173a4e}
-.instruments [data-play=modes] button[aria-pressed=true] {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.instruments [data-play=modes] button[aria-pressed=true] {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .instruments select {min-height:calc(40*var(--a-px));padding:calc(6*var(--a-px)) calc(12*var(--a-px));border:1px solid #2f6078;border-radius:calc(10*var(--a-px));background:#0b1f31;color:#eaf4fa;font:inherit;font-size:var(--a-type-small)}
 .instruments-pads {position:absolute;left:0;right:0;bottom:calc(128*var(--a-px));display:flex;gap:calc(10*var(--a-px));width:min(calc(980*var(--a-px)),calc(var(--view-w) - calc(32*var(--a-px))));height:clamp(calc(120*var(--a-px)),24vh,calc(210*var(--a-px)));margin:0 auto}
 .instruments .instruments-pads button {flex:1;display:flex;align-items:flex-end;justify-content:center;padding:0 0 calc(14*var(--a-px));border:1.5px solid color-mix(in srgb,var(--tint) 75%,transparent);border-radius:calc(16*var(--a-px));background:linear-gradient(180deg,color-mix(in srgb,var(--tint) 12%,#071421e8),color-mix(in srgb,var(--tint) 34%,#071421e8));box-shadow:inset 0 0 calc(22*var(--a-px)) color-mix(in srgb,var(--tint) 22%,transparent),0 0 calc(18*var(--a-px)) color-mix(in srgb,var(--tint) 18%,transparent);color:#f4fbff;font:600 var(--a-type)/1 "DM Sans",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
