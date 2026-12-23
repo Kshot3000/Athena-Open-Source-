@@ -76,7 +76,7 @@ export function createConnectionsView(root, host) {
   function renderStart() {
     return startPage(root.ownerDocument, { picture: "links", title: "Connect her to your other tools", words: "She can look things up in them and do things for you there. She stops for your yes before she changes anything.",
       ideas: STARTERS.filter(each => host.programs() || each.header).map(each => ({ title: each.name, line: each.about, icon: STARTER_ICONS[each.name] ?? "links", act: () => starter(each) })),
-      more: [make("p", "pulse-note", `Any tool that speaks MCP, the common language for AI tools, can be added. Paste what its maker gives you into the box above: a web address${host.programs() ? ", a command, or a block that starts with “mcpServers”" : ""}.`)] });
+      more: [make("p", "pulse-note", `Is your tool not here? Look on its website for “MCP”. ${host.programs() ? "Copy the address, the command or the block of text you find there, and paste it into the box above." : "Copy the address you find there, and paste it into the box above."}`)] });
   }
 
   // ── One connection ──

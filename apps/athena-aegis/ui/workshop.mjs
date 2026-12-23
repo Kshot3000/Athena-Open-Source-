@@ -37,6 +37,7 @@ const RULES = {
 - One complete HTML file, with its style and script inside it. Nothing outside the file can load: no libraries, no web fonts, no images from the internet, no network requests.
 - Every button and field must do something. Handle empty or odd input without breaking.
 - Works by mouse, touch and keyboard, from 340px wide to a large screen. Give fields labels.
+- The main part and its buttons fit in a window 900px wide and 560px high without scrolling.
 - Looks finished: one clear layout, large readable text, strong contrast, a calm dark background with one accent colour.
 - Do not use alert, confirm or prompt. Use localStorage only for things worth keeping.
 - Only what was asked for, no extra history, statistics or settings. Keep the style short, about 40 lines.
@@ -119,6 +120,20 @@ export function applyChanges(code, answer) {
   }
   const next = lines.join("\n");
   return next === code ? null : next;
+}
+
+/** A reply made of changes, as lines that go ("-") and lines that come ("+"). Null when it is no such reply. */
+export function changedLines(text) {
+  const rows = []; let sign = "";
+  if (!/^<{4,}/m.test(text)) return null;
+  for (const line of text.slice(text.search(/^<{4,}/m)).split("\n")) {
+    if (/^<{4,}/.test(line)) { if (rows.length) rows.push({ sign: "", line: "" }); sign = "-"; }
+    else if (sign === "-" && /^={4,}\s*$/.test(line)) sign = "+";
+    else if (sign === "+" && /^>{4,}/.test(line)) sign = "";
+    // The last line may still be one of the marks on its way.
+    else if (sign && !/^(?:<{1,3}|={1,3}|>{1,3})$/.test(line)) rows.push({ sign, line });
+  }
+  return rows;
 }
 
 // ── Before it runs ────────────────────────────────────────────

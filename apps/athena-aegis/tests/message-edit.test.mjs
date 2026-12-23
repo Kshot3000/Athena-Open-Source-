@@ -84,7 +84,7 @@ test("app.js wires Edit through the replace-on-success send path", () => {
   assert.match(app, /sendMessage\(\{replaceTail:\{index:edit\.index,count:plan\.removed\.length\},keepDraft:edit\.stash,failureDraft:plan\.content,retitle\}\)/);
   // Leaving the chat or regenerating ends an edit first.
   assert.match(app, /function selectConversation\(thread\)\{\n  stopSpeech\(\);\n  if\(state\.editing\)cancelEdit\(false\);/);
-  assert.match(app, /function regenerate\(thread\)\{[\s\S]{0,700}if\(state\.editing\)cancelEdit\(false\);/);
+  assert.match(app, /function regenerate\(thread,way="again"\)\{[\s\S]{0,700}if\(state\.editing\)cancelEdit\(false\);/);
   // Owner text is still rendered literally.
   assert.match(app, /if\(m\.role==="user"\|\|m\.plain\) text\.textContent=m\.content;/);
 });

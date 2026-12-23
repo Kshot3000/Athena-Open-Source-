@@ -15,18 +15,19 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret } from "./athena-memory.mjs";
 import { checkPrompt, fixPrompt, parseCheck, stillThere } from "./job-team.mjs";
 import { REFUSED, fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl } from "./search-service.mjs";
-import { JOB_LIMITS, addQuestion, approvePlan, makeJob, nameSources, notesPrompt, parsePlan, planPrompt, readCites, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
+import { JOB_LIMITS, addQuestion, approvePlan, gaps, makeJob, nameSources, notesPrompt, pageProblem, parsePlan, planPrompt, readCites, searchProblem, standardPlan, summaryPrompt, topicProblem, unmatchedFigures } from "./jobs.mjs";
 
 export { fits, webSearchUrl, wikipediaHits, wikipediaSearchUrl };
 const STOPPED = Symbol("stopped");
-const BETWEEN = 1500;    // milliseconds between two searches
+const BETWEEN = 2500;    // milliseconds between two searches
+const LATER = 35 * 60_000, LOOK = 30_000; // how long the search service is left alone, and how often the clock is read
 const OUT_AT_ONCE = 3;   // helpers on the web at the same time
 const words = error => String(error?.message ?? error);
 const safe = text => !screenInput(text).length && !looksSecret(text);
 
 /**
  * @param host {ask(prompt,{level}), cancelAsk(), idle(), waiting(), fetchText(url), readPage(url), hits(html,url),
- *   permission(), permissions(), room(), save(jobs), changed(), finished(job), wait(ms), now(), id()}
+ *   permission(), permissions(), rests(), room(), save(jobs), changed(), finished(job), wait(ms), now(), id()}
  */
 export function createJobRunner(host, jobs = []) {
   let working = null;
@@ -65,6 +66,7 @@ export function createJobRunner(host, jobs = []) {
   /** One helper's trip: search, open pages, and bring back what bears on the question. */
   async function gather(job, part, run) {
     live(job, run);
+    if (part.page) return given(job, part, run);
     part.state = "searching"; changed(false);
     const hits = await find(part.search); live(job, run);
     // One page each from different sites tells more than three from one.
@@ -93,6 +95,17 @@ export function createJobRunner(host, jobs = []) {
     }
     if (!found.length) throw new Error("Nothing readable came back.");
     return found;
+  }
+
+  /** A page the owner found and named: only that one is opened. */
+  async function given(job, part, run) {
+    part.state = "reading"; part.at = new URL(part.page).hostname.replace(/^www\./, ""); changed(false);
+    if (!allowed(part.page)) throw new Error("Web access was turned off in Tool permissions.");
+    let page; try { page = await host.readPage(part.page); } catch { page = null; }
+    live(job, run);
+    const { text } = page?.text ? pickPassages({ parts: [{ page: null, heading: "", text: page.text }], unread: [], partial: false }, `${part.question} ${part.search}`, { budget: Math.floor(host.room() / 2) }) : { text: "" };
+    if (!text) throw new Error(`I could not read the page on ${part.at}.`);
+    return [{ url: part.page, passage: text, opened: true, title: page.title && safe(page.title) ? page.title : part.at }];
   }
 
   /** Give what a helper brought back its numbers in the report. */
@@ -148,9 +161,9 @@ export function createJobRunner(host, jobs = []) {
   async function work(job, run) {
     // Helpers go out side by side; whoever is back first, in plan order, writes.
     const open = job.parts.filter(part => part.state !== "done" && part.state !== "failed");
-    const waiting = open.filter(part => part.search), back = new Map();
+    const waiting = open.filter(part => part.search || part.page), back = new Map();
     let ring = () => {};
-    for (const part of open) if (!part.search) back.set(part, { found: [] });
+    for (const part of open) if (!part.search && !part.page) back.set(part, { found: [] });
     const trip = async () => {
       for (let part; (part = waiting.shift());) {
         try { const found = await gather(job, part, run); part.state = "ready"; back.set(part, { found }); changed(false); }
@@ -165,7 +178,8 @@ export function createJobRunner(host, jobs = []) {
       back.delete(part);
       if (error === STOPPED) throw error;
       if (error) Object.assign(part, { state: "failed", at: "", note: `Not answered. ${words(error)}`.slice(0, 400) });
-      else await answer(job, part, found);
+      // Something new to say: the short answer is written again at the end.
+      else { await answer(job, part, found); job.summary = ""; }
       live(job, run); changed();
     }
     if (!job.summary && job.parts.some(part => part.state === "done")) {
@@ -189,6 +203,29 @@ export function createJobRunner(host, jobs = []) {
     }).finally(() => { working = null; changed(false); turn(); });
   }
 
+  // "Try the missing ones later": the clock is read now and then while the
+  // app is open, so a PC that slept is only late.
+  let armed = false;
+  function clock() {
+    const next = Math.min(...jobs.filter(job => job.again).map(job => Date.parse(job.again)));
+    if (armed || !Number.isFinite(next)) return;
+    armed = true;
+    void host.wait(Math.max(0, Math.min(LOOK, next - host.now().getTime()))).then(() => {
+      armed = false;
+      for (const job of jobs.filter(each => each.again && Date.parse(each.again) <= host.now().getTime())) if (!again(job)) job.again = "";
+      clock();
+    });
+  }
+  /** Send the questions with no answer out again. What is there stays until something new comes. */
+  function again(job, change = {}) {
+    const missing = job?.state === "done" ? job.parts.filter(part => part.state === "failed") : [];
+    if (!missing.length) return false;
+    for (const part of missing) Object.assign(part, { state: "waiting", note: "" }, change);
+    Object.assign(job, { state: "running", again: "", finished: "", web: job.parts.some(part => part.search || part.page) });
+    changed(); turn();
+    return true;
+  }
+
   const find_ = id => jobs.find(job => job.id === id);
   return Object.freeze({
     jobs,
@@ -198,13 +235,18 @@ export function createJobRunner(host, jobs = []) {
       if (problem) return { ok: false, reason: problem };
       const job = makeJob(topic, { id: host.id(), now: host.now() });
       jobs.unshift(job);
-      const use = parts => { job.parts = parts.map(part => ({ ...part, state: "waiting", text: "", cites: [], note: "", unmatched: [], sent: [], doubts: [], at: "" })); job.state = "plan"; job.reason = ""; changed(); };
+      const use = parts => { job.parts = parts.map(part => ({ ...part, page: "", state: "waiting", text: "", cites: [], note: "", unmatched: [], sent: [], doubts: [], at: "" })); job.state = "plan"; job.reason = ""; changed(); };
       if (quick) use(standardPlan(job.topic, host.now().getFullYear()));
       else {
         changed(false);
-        const draw = () => think(job, planPrompt(job.topic, host.now().getFullYear()), "off").then(parsePlan);
-        // Now and then she answers that she cannot search. Asked again, she plans.
-        void draw().then(parts => parts.length >= 2 ? parts : draw()).then(parts => {
+        // Now and then she writes a single question, or says she cannot search. Asked again, she plans; both count.
+        const draw = async () => {
+          const parts = [];
+          for (let round = 0; round < 3 && parts.length < 2; round++) for (const part of parsePlan(await think(job, planPrompt(job.topic, host.now().getFullYear()), "off")))
+            if (parts.length < 5 && !parts.some(each => each.question === part.question || each.search === part.search)) parts.push(part);
+          return parts;
+        };
+        void draw().then(parts => {
           use(parts.length >= 2 ? parts : standardPlan(job.topic, host.now().getFullYear()));
         }).catch(error => { if (error !== STOPPED) use(standardPlan(job.topic, host.now().getFullYear())); });
       }
@@ -234,12 +276,24 @@ export function createJobRunner(host, jobs = []) {
       changed(); turn();
     },
     /** Try the questions that failed again, then write the short answer anew. */
-    retry(id, { web = true } = {}) {
+    retry(id, { web = true } = {}) { again(find_(id), web ? {} : { search: "", page: "" }); },
+    /** The same, once the search service has been left alone for a while. */
+    later(id, wanted = true) {
       const job = find_(id);
-      if (job?.state !== "done" || !job.parts.some(part => part.state === "failed")) return;
-      for (const part of job.parts) if (part.state === "failed") Object.assign(part, { state: "waiting", note: "" }, web ? {} : { search: "" });
-      Object.assign(job, { state: "running", summary: "", finished: "", web: job.parts.some(part => part.search) });
+      if (job?.state !== "done" || !gaps(job).missing) return;
+      job.again = wanted ? new Date(Math.max(host.rests?.() ?? 0, host.now().getTime()) + (host.rests?.() ? 60_000 : LATER)).toISOString() : "";
+      changed(); clock();
+    },
+    /** One question with no answer, from a page the owner found. Returns what is wrong, or "". */
+    read(id, at, address) {
+      const job = find_(id), part = job?.parts[at];
+      if (job?.state !== "done" || part?.state !== "failed") return "This question is not waiting for a page.";
+      const problem = pageProblem(address) || (host.permission() === "deny" ? "Web access is set to Deny in Tool permissions. Turn it on first." : "");
+      if (problem) return problem;
+      Object.assign(part, { state: "waiting", note: "", page: new URL(address.trim()).href });
+      Object.assign(job, { state: "running", finished: "", web: true });
       changed(); turn();
+      return "";
     },
     /** Send one more helper out for a finished report. Returns what is wrong, or "". */
     more(id, row) {
@@ -259,7 +313,7 @@ export function createJobRunner(host, jobs = []) {
     /** One search, for work outside a job (SITE-USE-1). */
     find,
     /** Go on with what was approved before the app closed. */
-    wake: turn,
+    wake() { turn(); clock(); },
     get working() { return working?.job ?? null; },
   });
 }

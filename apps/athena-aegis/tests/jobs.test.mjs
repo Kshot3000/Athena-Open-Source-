@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { addQuestion, approvePlan, decodeJobs, encodeJobs, finishedReply, jobStatus, makeJob, parseJobRequest, nameSources, parsePlan, readCites, reportDocument, reportFileName, reportMarkdown,
+import { addQuestion, approvePlan, decodeJobs, encodeJobs, finishedReply, gapWords, gaps, jobProgress, jobStatus, pageProblem, summaryPrompt, makeJob, parseJobRequest, nameSources, parsePlan, readCites, reportDocument, reportFileName, reportMarkdown,
   searchFor, searchProblem, standardPlan, statusReply, stillOpen, topicProblem, unmatchedFigures } from "../ui/jobs.mjs";
 import { createJobRunner, fits, webSearchUrl, wikipediaHits } from "../ui/job-runner.mjs";
 import { busyHelpers, parseCheck, teamOf } from "../ui/job-team.mjs";
+import { REFUSED } from "../ui/search-service.mjs";
 import { pickPassages } from "../ui/document-passages.mjs";
 
 const read = name => readFileSync(new URL(name, import.meta.url), "utf8");
@@ -258,4 +259,63 @@ test("with no internet she says so instead of calling an empty report ready, and
   runner.retry(job.id, { web: false }); await until(() => job.state === "done");
   assert.equal(job.web, false); assert.ok(job.parts.every(part => part.state === "done" && /already knows/.test(part.note)));
   assert.match(finishedReply(job), /is ready/);
+});
+
+/** Only a search with "open" in it is let through; the others are refused. */
+function refusing(over = {}) {
+  let now = Date.parse("2026-12-23T12:00:00Z"), open = search => search.includes("open");
+  const made = rig({ fetchText: async url => { made.seen.fetched.push(url); if (/wikipedia/.test(url)) return "{}"; if (!open(decodeURIComponent(url))) throw new Error(REFUSED); return "<html>"; },
+    now: () => new Date(now), rests: () => 0, ...over });
+  return { ...made, pass: ms => { now += ms; }, letIn: () => { open = () => true; } };
+}
+const three = [{ question: "How far does it go?", search: "open range" }, { question: "What does it cost a year?", search: "yearly bill" }, { question: "What breaks first?", search: "faults" }];
+
+test("a report that lacks answers never calls itself finished", async () => {
+  const { runner, seen } = refusing(), { job } = runner.plan("e-bikes", { quick: true });
+  runner.approve(job.id, three); await until(() => job.state === "done");
+  assert.deepEqual(gaps(job), { all: 3, missing: 2, answered: 1, refused: 2 });
+  assert.equal(gapWords(gaps(job)), "The web search service turned away 2 of her searches, because it wants to see a person. Only one of the 3 questions has an answer.");
+  assert.equal(jobStatus(job), "Not complete: 1 of 3 answered, 1 page read"); assert.equal(jobProgress(job), 1 / 3);
+  assert.match(finishedReply(job), /^Your report on e-bikes is not complete\. The web search service turned away 2 of my searches, because it wants to see a person\. Only one .* try the missing ones later, or give me a page to read\.$/);
+  assert.doesNotMatch(finishedReply(job) + jobStatus(job) + statusReply([job]), /ready|finished/i);
+  assert.match(reportMarkdown(job), /\*\*This report is not complete\.\*\* The web search[\s\S]*## What she has so far/);
+  const asked = seen.asked.find(prompt => prompt.startsWith("These are the findings"));
+  assert.match(asked, /Nothing was found for these questions[^\n]*\n- What does it cost a year\?\n- What breaks first\?/); assert.match(asked, /begin with “I could not find out”/);
+  assert.doesNotMatch(summaryPrompt({ topic: "x", parts: [{ state: "done", question: "Q", text: "A" }] }), /Nothing was found/);
+});
+
+test("the missing ones are tried again later, only when the owner says so, and what is there stays", async () => {
+  const { runner, seen, pass, letIn } = refusing(), { job } = runner.plan("e-bikes", { quick: true });
+  runner.approve(job.id, three); await until(() => job.state === "done");
+  const before = seen.fetched.length, summary = job.summary, first = job.parts[0].text;
+  pass(3600_000); await new Promise(done => setTimeout(done, 30)); assert.equal(seen.fetched.length, before, "nothing goes out by itself");
+  runner.later(job.id); assert.equal(job.again, "2026-12-23T13:35:00.000Z"); assert.equal(decodeJobs(encodeJobs([job])).jobs[0].again, job.again);
+  runner.later(job.id, false); assert.equal(job.again, ""); runner.later(job.id);
+  pass(34 * 60_000); await new Promise(done => setTimeout(done, 30)); assert.equal(seen.fetched.length, before, "not before its time");
+  // Refused again: nothing new, so her short answer is not written again.
+  const wrote = seen.asked.filter(prompt => prompt.startsWith("These are")).length;
+  pass(2 * 60_000); await until(() => job.state === "done" && seen.fetched.length > before); await until(() => !runner.working);
+  assert.deepEqual([job.again, job.summary, job.parts[0].text, seen.asked.filter(prompt => prompt.startsWith("These are")).length], ["", summary, first, wrote]);
+  letIn(); runner.later(job.id); pass(3600_000); await until(() => !gaps(job).missing && job.state === "done");
+  assert.match(finishedReply(job), /is ready/); assert.equal(seen.asked.filter(prompt => prompt.startsWith("These are")).length, wrote + 1);
+});
+
+test("a question with no answer can be answered from a page the owner names, and only that page is opened", async () => {
+  for (const bad of ["", "heat pumps", "http://a.example/x", "https://kim:secret@a.example/", "file:///etc/passwd", "https://localhost/"]) assert.ok(pageProblem(bad), bad);
+  assert.equal(pageProblem(" https://a.example/ride?x=1 "), "");
+  const { runner, seen } = refusing(), { job } = runner.plan("e-bikes", { quick: true });
+  runner.approve(job.id, three); await until(() => job.state === "done"); seen.opened.length = seen.fetched.length = 0;
+  assert.match(runner.read(job.id, 0, "https://a.example/bill"), /not waiting/); assert.match(runner.read(job.id, 1, "a page"), /whole address/);
+  assert.equal(runner.read(job.id, 1, " https://a.example/bill "), ""); await until(() => job.state === "done");
+  assert.deepEqual([seen.opened, seen.fetched, job.parts[1].state, gaps(job).missing], [["https://a.example/bill"], [], "done", 1]);
+  assert.ok(job.sources.some(source => source.url === "https://a.example/bill" && source.opened));
+  assert.equal(runner.read(job.id, 2, "https://b.example/shut"), ""); await until(() => job.state === "done"); assert.match(job.parts[2].note, /could not read the page on b\.example/);
+  const bad = JSON.parse(encodeJobs([job])); bad.jobs[0].parts[2].page = "http://10.0.0.1/"; assert.equal(decodeJobs(JSON.stringify(bad)).jobs.length, 0);
+});
+
+test("a plan of one line is asked for again, and a trip is no list of days", async () => {
+  let round = 0; const { runner } = rig({ ask: async () => ++round === 1 ? "What can families do there? | lisbon family sights" : "What can families do there? | lisbon family sights\nWhere do we eat? | lisbon family restaurants" });
+  const { job } = runner.plan("five days in Lisbon with kids"); await until(() => job.state === "plan");
+  assert.deepEqual([round, job.parts.map(part => part.search)], [2, ["lisbon family sights", "lisbon family restaurants"]]);
+  assert.equal(standardPlan("Five days in Lisbon with kids", 2026)[0].search, "Five days in Lisbon with kids"); assert.equal(standardPlan("five quiet fans", 2026)[0].search, "best quiet fans 2026");
 });

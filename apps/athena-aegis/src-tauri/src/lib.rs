@@ -49,6 +49,7 @@ mod world_feeds;
 mod research_feed;
 mod now_feeds;
 mod note_screen;
+mod own_words;
 mod persona;
 mod quick_lane;
 mod context_plan;
@@ -1818,6 +1819,18 @@ fn agent_prompt(base: &str, shared: &[PathBuf], write_shared: &[PathBuf], set: a
     prompt
 }
 
+/// OWN-WORDS-1: every text of hers that is the same for all owners, so an
+/// answer that begins to read one of them out can be stopped.
+pub(crate) fn fixed_prompts() -> Vec<String> {
+    let all = agent_tools::ToolSet { read: true, write: true, web: true, view: true, tidy: true, open: true, wiki: true };
+    let folder = [PathBuf::from("folder")];
+    vec![
+        agent_prompt(system_prompt("athena").unwrap_or_default(), &folder, &folder, all),
+        system_prompt("aegis").unwrap_or_default().into(),
+        profiles::CHILD_PROMPT.into(), vision::GUIDE.into(), quick_lane::QUICK_PROMPT.into(), SEARCH_WHEN_NEEDED.into(),
+    ]
+}
+
 /// Run one generation under the shared cancel slot: one generation at a
 /// time, and cancel_generation / stop_qwen end it.
 async fn with_cancel<F>(state: &AppState, work: F) -> Result<ChatResponse, String>
@@ -1854,6 +1867,11 @@ async fn qwen_chat(mut request: ChatRequest, state: State<'_, AppState>) -> Resu
         let connection = qwen_connection(state).await?;
         let (content, timings) = local_qwen_reply(
             &state.client, connection, &request.mode, &messages, reasoning).await?;
+        let content = match own_words::recital(&content, content.len(), None).map(|at| own_words::before(&content, at)) {
+            Some("") => own_words::NOTHING_ELSE.into(),
+            Some(kept) => kept.to_owned(),
+            None => content,
+        };
         Ok(ChatResponse { content, model: current_model(), mode: request.mode.clone(), tool_call: None, stats: timings.as_ref().and_then(|t| reply_stats(t, context)), timings, quick: false, cut: false })
     }).await;
     looked(state, &result);
@@ -2000,6 +2018,8 @@ async fn stream_body(
         return Err("Local Qwen runtime returned an error".into());
     }
     let mut gate = stream_gate::StreamGate::new();
+    gate.hint = body["messages"].as_array().and_then(|all| all.iter().rev().find(|m| m["role"] == "user"))
+        .and_then(|m| m["content"].as_str()).and_then(own_words::hint_of);
     let mut server_timings: Option<Value> = None;
     let mut first_token_ms: Option<u64> = None;
     let mut lines = stream_gate::SseLines::default();
@@ -2033,6 +2053,7 @@ async fn stream_body(
                     }
                     if let Some(event) = stream_progress(&chunk, &mut reasoned, budget) { emit(event); }
                     for event in gate.push_chunk(&chunk)? { emit(event.into()); }
+                    if gate.recited { break 'read; }
                     if chunk["choices"][0]["delta"]["content"].as_str().is_some_and(|text| text.contains('\n')) && gate.stop_going_round() { break 'read; }
                 }
                 None => {}
@@ -2065,6 +2086,17 @@ async fn local_qwen_stream(
             client, &connection, mode, messages, &thinking_off_controls(), tools, long, extra, emit).await {
             let cut = was_cut(&retry);
             if let Ok(done) = retry.finish_turn() { return Ok((done, retry_timings, cut)); }
+        }
+    }
+    // OWN-WORDS-1: nothing but her instructions came. Once more, then say so.
+    if gate.recited_only() {
+        emit(StreamEvent::Reset);
+        if let Ok((again, again_timings)) = stream_once(
+            client, &connection, mode, messages, &reasoning, tools, long, extra, emit).await {
+            if !again.recited_only() {
+                let (mut again, cut) = (again, false);
+                if let Ok(done) = again.finish_turn() { return Ok((done, again_timings, cut)); }
+            }
         }
     }
     let cut = was_cut(&gate);

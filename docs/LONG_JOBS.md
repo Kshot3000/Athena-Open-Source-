@@ -7,11 +7,18 @@ through the plan between your chats and tells you when the report is done.
 
 - **What leaves the device:** the searches you approved, to DuckDuckGo, or to
   Wikipedia when that does not answer, and requests for pages those searches
-  returned. Neither a page nor the model can add a search or an address.
+  returned, or that you gave her yourself. Neither a page nor the model can add
+  a search or an address.
 - **When the search service says no:** DuckDuckGo shows programs that search a
   lot a check for a person. She never answers it or looks for a way around it.
   She leaves the service alone for half an hour, asks Wikipedia, and says when
   a question could not be looked up.
+- **A report that lacks answers says so first.** It is never called finished. The
+  box at the top says how many searches were turned away and offers three ways
+  on: try the missing ones later (once, when the service has rested, while the
+  app is open), answer them without the web, or open a search yourself, as the
+  person the service wants to see, and paste the address of a page you found.
+  She then reads that page and nothing else. What was already answered stays.
 - **What she reads** goes through the Aegis screens. A page that fails is left
   out. Search results that would not open are used as previews and say so.
 - **What the report says** is checked where it can be: a source number she made
