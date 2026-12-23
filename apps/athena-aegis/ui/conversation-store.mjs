@@ -1,3 +1,4 @@
+import { chatName, wholeCharacters } from "./chat-title.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 
 // ATHENA-ALIVE-1: versioned conversation persistence — pure logic plus
@@ -37,9 +38,11 @@ export const CONVERSATION_STORAGE_KEY = "athena.conversations.v1";
 export const KEEP_KEY = "athena.keepConversations";
 export const CONVERSATION_VERSION = 1;
 export const STORE_LIMITS = Object.freeze({
-  maxThreads: 40,
+  // Months of everyday chats. A webview's store holds 5 million characters, and
+  // the lists, notes and Studio works need the other half of it.
+  maxThreads: 500,
   maxMessagesPerThread: 200,
-  maxBytes: 1_500_000,
+  maxBytes: 2_500_000,
   maxTitleChars: 80,
   maxDraftChars: 12_000,
 });
@@ -60,28 +63,6 @@ function cleanMessage(m) {
   if (m.source === "list" && typeof m.list === "string" && /^[\w-]{1,40}$/.test(m.list)) out.list = m.list;
   if (m.source === "connection" && typeof m.connection === "string") out.connection = m.connection.slice(0, 40);
   return out;
-}
-
-/** Slicing by UTF-16 code units can land between the halves of a
- *  surrogate pair; the lone high surrogate left behind would be
- *  written into the persisted JSON. Drop that half character. */
-function wholeCharacters(text) {
-  const last = text.charCodeAt(text.length - 1);
-  return last >= 0xD800 && last <= 0xDBFF ? text.slice(0, -1) : text;
-}
-
-/** The title a conversation takes from its first message: the old
- *  38-unit cut, moved back to the last whole word, with whitespace flattened and an ellipsis when the
- *  message ran longer, except the cut never leaves half a character
- *  in front of that ellipsis — the store's trailing-half guard above
- *  cannot see a lone surrogate the ellipsis already covers. */
-export function conversationTitle(content) {
-  const text = String(content ?? "");
-  if (text.length <= 38) return text.replace(/\s+/g, " ");
-  const cut = wholeCharacters(text.slice(0, 38)).replace(/\s+/g, " ");
-  // Between two words, unless that would leave almost nothing.
-  const words = /\s/.test(text[38]) ? cut : cut.slice(0, cut.lastIndexOf(" ") + 1);
-  return (words.length > 20 ? words.replace(/[\s,;:.–-]+$/u, "") : cut) + "…";
 }
 
 /** A kept draft is the composer's own text, capped at the composer's
@@ -107,6 +88,31 @@ function cleanThread(t) {
   return { id: t.id, title, messages, draft };
 }
 
+// Every answer and every pause in typing saves, and nearly all chats are as they
+// were the last time. A chat is written out again only when something that is
+// kept of it has changed.
+const written = new WeakMap();
+const KEPT = ["role", "content", "mode", "ts", "source", "skill", "list", "connection"];
+const same = (before, t) => before.id === t.id && before.title === t.title && before.draft === t.draft && before.told.length === t.messages.length
+  && before.told.every((told, i) => KEPT.every((field, k) => told[k] === t.messages[i]?.[field]));
+/** { id, json, size } of one chat as it is stored, or null when nothing of it is kept. */
+function encoded(t) {
+  const before = t && Array.isArray(t.messages) && written.get(t);
+  if (before && same(before, t)) return before.entry;
+  const clean = cleanThread(t);
+  let entry = null;
+  if (clean) {
+    const wire = { ...clean, messages: clean.messages.map(m => ({ ...m, ts: m.ts.toISOString() })) };
+    // An empty draft writes no field at all, so a store holding no
+    // drafts keeps the exact shape it had before drafts persisted.
+    if (!wire.draft) delete wire.draft;
+    const json = JSON.stringify(wire);
+    entry = { id: clean.id, json, size: utf8.encode(json).length + 1 };
+  }
+  if (t && Array.isArray(t.messages)) written.set(t, { id: t.id, title: t.title, draft: t.draft, told: t.messages.map(m => KEPT.map(field => m?.[field])), entry });
+  return entry;
+}
+
 /**
  * Serialise threads (newest first, as the app holds them) within the
  * caps. `memoryOnlyIds` are the owner's session-only exclusions: those
@@ -119,22 +125,14 @@ function cleanThread(t) {
  */
 export function encodeConversations(threads, now = Date.now(), memoryOnlyIds = []) {
   const excluded = new Set(memoryOnlyIds || []);
-  const entries = threads.map(cleanThread).filter(Boolean)
-    .filter(clean => !excluded.has(clean.id))
-    .map(clean => {
-      const wire = { ...clean, messages: clean.messages.map(m => ({ ...m, ts: m.ts.toISOString() })) };
-      // An empty draft writes no field at all, so a store holding no
-      // drafts keeps the exact shape it had before drafts persisted.
-      if (!wire.draft) delete wire.draft;
-      return { wire, size: utf8.encode(JSON.stringify(wire)).length + 1 };
-    });
+  const entries = threads.map(encoded).filter(entry => entry && !excluded.has(entry.id));
   const oversizedIds = entries
     .filter(entry => 64 + entry.size > STORE_LIMITS.maxBytes)
-    .map(entry => entry.wire.id);
+    .map(entry => entry.id);
   const kept = [];
   let omitted = 0;
   let bytes = 64;
-  for (const { wire, size } of entries) {
+  for (const { json, size } of entries) {
     if (kept.length >= STORE_LIMITS.maxThreads) { omitted++; continue; }
     if (bytes + size > STORE_LIMITS.maxBytes) {
       // Newest-first prefix: this thread and every older one are left
@@ -143,11 +141,11 @@ export function encodeConversations(threads, now = Date.now(), memoryOnlyIds = [
       omitted = entries.length - kept.length;
       break;
     }
-    kept.push(wire);
+    kept.push(json);
     bytes += size;
   }
   return {
-    json: JSON.stringify({ v: CONVERSATION_VERSION, savedAt: new Date(now).toISOString(), threads: kept }),
+    json: `{"v":${CONVERSATION_VERSION},"savedAt":${JSON.stringify(new Date(now).toISOString())},"threads":[${kept.join(",")}]}`,
     kept: kept.length,
     omitted,
     oversized: oversizedIds.length > 0,
@@ -172,7 +170,8 @@ export function decodeConversations(raw) {
   const threads = data.threads.map(rawThread => {
     const thread = cleanThread(rawThread);
     if (!thread || thread.messages.length !== rawThread.messages.length) incomplete = true;
-    return thread;
+    // A chat an older version named after its raw first words is named again.
+    return thread && { ...thread, title: chatName(thread.title, thread.messages) };
   }).filter(Boolean).slice(0, STORE_LIMITS.maxThreads);
   const savedAt = typeof data.savedAt === "string" && !Number.isNaN(Date.parse(data.savedAt))
     ? new Date(data.savedAt) : null;
@@ -220,6 +219,7 @@ export function savedHistoryBlocker(storage = deviceStorage()) {
   return restored.problem || (restored.threads.length ? "existing" : null);
 }
 
+let lastWritten = null;
 export function saveConversations(threads, storage = deviceStorage(), now = Date.now(), memoryOnlyIds = []) {
   if (!keepConversationsEnabled(storage)) return { saved: false, kept: 0, omitted: 0, oversizedIds: [] };
   // A store this build cannot fully read — damaged, partly unreadable
@@ -229,7 +229,8 @@ export function saveConversations(threads, storage = deviceStorage(), now = Date
   let existing;
   try { existing = storage.getItem(CONVERSATION_STORAGE_KEY); }
   catch { return { saved: false, kept: 0, omitted: 0, oversizedIds: [], problem: "unavailable" }; }
-  const problem = existing == null ? null : decodeConversations(existing).problem;
+  // What this session wrote last needs no second reading.
+  const problem = existing == null || existing === lastWritten ? null : decodeConversations(existing).problem;
   if (problem) return { saved: false, kept: 0, omitted: 0, oversizedIds: [], problem };
   const plan = encodeConversations(threads, now, memoryOnlyIds);
   // A thread larger than the whole budget can never be saved, wherever
@@ -242,6 +243,6 @@ export function saveConversations(threads, storage = deviceStorage(), now = Date
   if (plan.oversized) {
     return { saved: false, kept: 0, omitted: plan.omitted, oversizedIds: plan.oversizedIds, problem: "oversized" };
   }
-  try { storage.setItem(CONVERSATION_STORAGE_KEY, plan.json); return { saved: true, kept: plan.kept, omitted: plan.omitted, oversizedIds: [] }; }
+  try { storage.setItem(CONVERSATION_STORAGE_KEY, plan.json); lastWritten = plan.json; return { saved: true, kept: plan.kept, omitted: plan.omitted, oversizedIds: [] }; }
   catch { return { saved: false, kept: 0, omitted: plan.kept + plan.omitted, oversizedIds: [] }; }
 }

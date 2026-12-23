@@ -5,7 +5,13 @@
 // goes to Athena as usual.
 
 import { splitBill } from "./bill-split.mjs";
+import { scamAnswer } from "./first-help.mjs";
 import { foodKeeps } from "./food-keeps.mjs";
+import { cookingTimes } from "./cooking-times.mjs";
+import { petFood } from "./pet-foods.mjs";
+import { timesTrick, wordChoice } from "./word-choice.mjs";
+import { everydaySum } from "./everyday-sums.mjs";
+import { holidayAnswer } from "./holidays.mjs";
 import { howFar } from "./how-far.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextDate } from "./named-days.mjs";
@@ -61,6 +67,23 @@ function timeIn(place, now) {
   return `It is ${at({ hour: "numeric", minute: "2-digit" })} on ${at({ weekday: "long" })} in ${name}.`;
 }
 
+/** "If it's 3pm here, what time is it in London", and "what time is 3pm London time here". */
+function timeThere(text, now) {
+  // "What time is it in London when it's 3pm here" is the same question, turned around.
+  const ask = tidy(text).toLowerCase().replace(/[’]/g, "'").replace(/^(what(?:'s| is)? (?:the )?time (?:is it |will it be )?in .{2,30}?),? (?:when|if) ((?:it'?s|it is) .+)$/, "if $2 $1"), HOUR = "(noon|midnight|\\d{1,2}(?::\\d{2})? ?(?:am|pm|a\\.m\\.|p\\.m\\.)?)", PLACE = "([a-z .'-]{2,30}?)";
+  const there = new RegExp(`^(?:if|when) (?:it'?s|it is) ${HOUR}(?: (?:here|my time|for me|at home))?,? (?:what|whats|what's)(?: is)? ?(?:time|the time)? ?(?:is it|it is|will it be|would it be)? ?(?:in|for) ${PLACE}$`).exec(ask) ?? new RegExp(`^(?:what (?:time )?(?:is|will|would)|whats|what's) ${HOUR}(?: (?:here|my time|our time))?(?: be)? (?:in|for) ${PLACE}(?: time)?$`).exec(ask);
+  const here = there ? null : new RegExp(`^(?:if|when) (?:it'?s|it is) ${HOUR} in ${PLACE},? (?:what|whats|what's)(?: is)? ?(?:time|the time)? ?(?:is it|it is|will it be|would it be)? ?(?:here|for me|at home|my time)$`).exec(ask) ?? new RegExp(`^(?:what (?:time )?is|whats|what's) ${HOUR} (?:in )?${PLACE}(?: time)? (?:here|my time|in my time|for me)$`).exec(ask);
+  const m = there ?? here, zone = m && zoneOf(m[2]); if (!zone) return null;
+  const parts = /^(\d{1,2})(?::(\d{2}))? ?([ap])?/.exec(m[1]), hour = m[1] === "noon" ? 12 : m[1] === "midnight" ? 0 : parts[3] ? Number(parts[1]) % 12 + (parts[3] === "p" ? 12 : 0) : Number(parts[1]), minute = Number(parts?.[2] ?? 0);
+  if (hour > 23 || minute > 59 || parts?.[3] && Number(parts[1]) > 12) return null;
+  const wall = (date, timeZone) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(date).map(({ type, value }) => [type, Number(value)])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); };
+  const mine = Intl.DateTimeFormat().resolvedOptions().timeZone, from = there ? mine : zone, to = there ? zone : mine, today = wall(now, from), start = Math.floor(today / 864e5) * 864e5 + (hour * 60 + minute) * 6e4;
+  // The moment when the clock over there shows that hour, found from the gap between the two clocks.
+  const moment = new Date(now.getTime() + start - today), at = wall(moment, to), days = Math.floor(at / 864e5) - Math.floor(start / 864e5), say = ms => { const h = new Date(ms).getUTCHours(), min = new Date(ms).getUTCMinutes(); return `${h % 12 || 12}:${String(min).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+  const name = m[2].replace(/\b(?!of\b|the\b)[a-z]/g, letter => letter.toUpperCase()).replace(/\b(?:Uk|Nyc|Dc)\b/, word => word.toUpperCase()), gap = (there ? 1 : -1) * (at - start) / 36e5, day = days === 1 ? " the next day" : days === -1 ? " the day before" : "";
+  return `${say(start)} ${there ? "here" : `in ${name}`} is **${say(at)}**${day} ${there ? `in ${name}` : "here"}.${gap ? ` ${name} is ${Math.abs(gap)} hour${Math.abs(gap) === 1 ? "" : "s"} ${gap > 0 ? "ahead" : "behind"}.` : " Both places have the same time."}`;
+}
+
 function clock(ask, now) {
   const away = /^(?:what time is it|what's the time|what is the time|what(?:'s| is) the (?:current |local )?time|current time|time)(?: right now| now)? in ([a-z .'-]{2,30}?)(?: (?:right )?now)?$/i.exec(ask);
   if (away) return timeIn(away[1], now);
@@ -107,7 +130,7 @@ function sums(ask) {
   const bare = ask.replace(ASKS, "").replace(/ ?=$/, "");
   const share = new RegExp(`^(?:an? )?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (tip|discount))? (?:of|on|off(?: of)?) ${NUMBER}$`, "i").exec(bare);
   if (share) {
-    const part = number(share[1]) / 100 * number(share[3]), whole = number(share[3]), money = /\$/.test(bare) || share[2], cash = value => (money ? "$" + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : show(value)?.text);
+    const part = number(share[1]) / 100 * number(share[3]), whole = number(share[3]), money = /\$| off /i.test(bare) || share[2], sign = /[$€£]/.exec(ask)?.[0] ?? (/ off /i.test(bare) ? "" : "$"), cash = value => (money ? sign + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : show(value)?.text);
     if (/ off /i.test(bare) || share[2]?.toLowerCase() === "discount") return `${share[1]}% off ${cash(whole)} is ${cash(whole - part)}. You save ${cash(part)}.`;
     if (share[2]) return `${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(share[1]) ? "An" : "A"} ${share[1]}% tip on ${cash(whole)} is ${cash(part)}, so ${cash(whole + part)} in all.`;
     return `${share[1]}% of ${cash(whole)} is ${cash(part)}.`;
@@ -120,6 +143,9 @@ function sums(ask) {
     const cash = value => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), sign = /[€£]/.exec(ask)?.[0] ?? "$";
     if (people > 1) return `${tip ? `With ${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(bill[3]) ? "an" : "a"} ${bill[3]}% tip it comes to ${sign}${cash(all)}. ` : ""}Each of the ${people} pays ${sign}${cash(Math.ceil(Number((all / people * 100).toFixed(6))) / 100)}.`;
   }
+  // "15% tip on 64.50 split 3 ways".
+  const shared = new RegExp(`^(?:an? )?(\\d{1,2}(?:\\.\\d)?) ?(?:%|percent) tip on ${NUMBER}(?: (?:dollars?|bucks))?,? (?:and )?(?:split|divided|shared)(?: it)?(?: (?:between|among|by|with|for|into))? (\\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)(?: ways?| people| of us| friends)?$`, "i").exec(bare);
+  if (shared) return sums(`split ${shared[2]} between ${shared[3]} people with ${shared[1]}% tip`);
   const root = new RegExp(`^(?:the )?square root of ${NUMBER}$`, "i").exec(bare);
   if (root) return number(root[1]) < 0 ? null : answer(Math.sqrt(number(root[1])), `The square root of ${root[1]}`);
   const text = bare.toLowerCase().replaceAll(",", "").replace(/\b(?:times|multiplied by)\b|×|(?<=\d) ?x ?(?=\d)/g, "*").replace(/\b(?:divided by|over)\b|÷/g, "/").replace(/\bplus\b/g, "+").replace(/\bminus\b|−/g, "-")
@@ -173,7 +199,11 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 export function parseQuickRequest(text, now = new Date(), before = "") {
   const chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
-  const bill = splitBill(text) ?? moneySum(text) ?? foodKeeps(text, now) ?? howFar(text);
+  const scam = scamAnswer(text);
+  if (scam) return { answer: scam, source: "" };
+  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text) ?? foodKeeps(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now);
+  const choice = !bill && wordChoice(text);
+  if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };
   if (/[\n\r]/.test(String(text ?? "").trim()) || String(text ?? "").length > 120) return null;
   const ask = tidy(text);

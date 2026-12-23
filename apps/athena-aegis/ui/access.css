@@ -33,3 +33,8 @@
 :root[data-contrast=more] body :is(dialog:not(.pulse,.world),.pulse-panel,.oly-panel,.workspace-menu,.message,.now-card) {background:#040a13;border-color:#fff}
 :root[data-contrast=more] body :focus-visible {outline:3px solid #ffe08a!important;outline-offset:2px}
 :root[data-contrast=more] body ::placeholder {color:#e6e6e6;opacity:1}
+/* ANYWHERE-1: the keys to press, drawn as keys. */
+.quick-keys {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin:var(--a-gap-4) 0 var(--a-gap-2)!important}
+.quick-keys kbd {display:grid;place-items:center;min-width:calc(var(--a-u)*3);min-height:calc(var(--a-u)*2.6);padding:0 .8em;border:1px solid var(--a-line-strong);border-bottom-width:3px;border-radius:var(--a-round-s);background:var(--a-raised);color:var(--a-ink);font:600 var(--a-type-lead)/1 var(--a-face)}
+.anywhere [data-quick=status]:empty {display:none}
+.quick-row {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin:var(--a-gap-4) 0!important}

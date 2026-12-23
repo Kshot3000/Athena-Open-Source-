@@ -18,6 +18,7 @@ import { toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createDetail, createPace, graphicsLevel, IDLE_FPS } from "./pace.mjs";
 import { rekindle } from "./kindle.mjs";
+import { createScrollCues } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
 
@@ -90,12 +91,13 @@ export function createOlympus(root, host) {
   let frame = 0, last = 0, stirred = performance.now(), seconds = 40 + Math.random() * 60, turn = 0;
   // What she is doing: decided in olympus-state.mjs, eased on screen.
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
-  let sound = 0, pulse = 0, aura = 0, heat = 0, working = [];
+  let sound = 0, pulse = 0, aura = 0, heat = 0, working = [], offered = false;
   // What has the middle of the screen.
   let view = "", paged = "", group = "", over = "", talking = "", talkShown = false, filled = false, voice = false, voiceLeft = false;
   const pace = createPace(), detail = createDetail();
   const scene = createScene($("scene"), $("weather"), { close: () => { showScene(null); host.focusAsk(); }, more: () => sceneMore(), talk: () => showTalk() });
   let sceneMore = () => {};
+  createScrollCues({ document, pages, below: $("below"), still: () => reduced.matches || document.documentElement.dataset.motion !== "running" });
 
   // ── The orb ─────────────────────────────────────────────────
   const makeCore = () => createOrb(core_.querySelector("canvas"));
@@ -723,7 +725,7 @@ export function createOlympus(root, host) {
     if (!(busy && pace.strained)) detail.frame(now - last, fps);
     const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
-    look = blendLook(look, lookOf(mood), 1 - Math.exp(-elapsed / SETTLE));
+    look = blendLook(look, lookOf(offered ? { state: "listening" } : mood), 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const heard = look.voice ? host.soundLevel() : 0;
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
@@ -769,6 +771,8 @@ export function createOlympus(root, host) {
     core_.dataset.share = String(share !== null);
   }
   /** One piece of her answer arrived. */
+  /** Something is held out to her: she listens up until it is given or taken away. */
+  function expect(on) { offered = on; if (!frame && !running()) { look = lookOf(on ? { state: "listening" } : mood); aura = look.level * .6; draw(); } }
   function beat() { if (frame) pulse = Math.min(1, pulse + .3); }
 
   for (const name of ["pointermove", "pointerdown", "keydown", "wheel"]) addEventListener(name, () => { stirred = performance.now(); }, { passive: true });
@@ -847,15 +851,20 @@ export function createOlympus(root, host) {
   const choose = kind => $(kind + "-input").click();
 
   function pick(event) {
-    const nameOf = file => file.webkitRelativePath || file.name;
-    const all = [...event.target.files], added = all.slice(0, FOLDER_FILES), names = new Set(added.map(nameOf));
+    const all = [...event.target.files];
     event.target.value = "";
+    take(all, event.target === $("photo-input") ? "photo" : "file");
+  }
+  /** Files the owner chose or dropped join the list under Find. */
+  function take(all, kind = "file") {
+    const nameOf = file => file.webkitRelativePath || file.name;
+    const added = all.slice(0, FOLDER_FILES), names = new Set(added.map(nameOf));
     if (!added.length) return;
     const before = live.withheld;
     // Choosing a file again replaces its old handle, so a moved file recovers.
     picked = [...picked.filter(file => !names.has(nameOf(file))), ...added];
     key = "";
-    type = event.target === $("photo-input") ? "photo" : "file";
+    type = kind;
     search.value = "";
     refresh();
     openFind(true);
@@ -903,5 +912,5 @@ export function createOlympus(root, host) {
     const card = id && document.querySelector(`.ability[aria-controls="${id}"]`);
     over = card ? groupOf(`app:${card.id}`) ?? "" : ""; show();
   }
-  return { refresh, sync, beat, progress, showTalk, showScene, showView, dismiss, choose, open, home, lookAt, suggest };
+  return { refresh, sync, beat, progress, showTalk, showScene, showView, dismiss, choose, open, home, lookAt, suggest, take, expect };
 }

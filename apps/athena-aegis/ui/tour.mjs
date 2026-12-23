@@ -28,13 +28,15 @@ export const tourStep = content => STEPS.find(([, form]) => form.test(plain(cont
  * needs  cards one of which must be here, else the stop is left out
  * beside where her words stand, first choice first
  * lift   room to leave under her words when they stand inside what is lit
+ * phone  her words where nothing can be dropped on the window
  * free   whether presses on the lit thing itself are part of the tour
  */
 export const STOPS = Object.freeze([
   { id: "home", at: "home", light: ["#oly-touch"], round: true, beside: ["below", "right"],
     title: "This is home", text: "The orb shows what I am doing. It lights up when I listen, think or speak." },
   { id: "ask", at: "home", light: ["#composer"], beside: ["above"],
-    title: "Just ask", text: "Say what you want in your own words, typed or spoken. You never need to know where something is." },
+    title: "Just ask", text: "Say what you want in your own words, typed or spoken. You can also drop a file or a photo on me and ask about it.",
+    phone: "Say what you want in your own words, typed or spoken. You never need to know where something is." },
   { id: "stars", at: "home", light: ["#oly-stage"], seen: "#oly-nodes button", beside: [],
     title: "The stars are shortcuts", text: "Each star opens something I can do. Point at one to see what it is." },
   { id: "explore", at: "explore", light: [".oly-pages"], mark: '.oly-tab[data-group="explore"]', beside: [],
@@ -107,14 +109,14 @@ export function createTour(root, host) {
     timers = [0, 120, 400, 900].map(wait => setTimeout(aim, wait));
   }
   async function go(to, { alone = false } = {}) {
-    const mine = ++turn, stop = stops[to], last = to === stops.length - 1;
+    const mine = ++turn, stop = stops[to], last = to === stops.length - 1, text = host.phone && stop.phone || stop.text;
     host.hush();
     at = to;
     host.show(stop.at);
     if (stop.beside.length) lit(stop)?.scrollIntoView({ block: "center", behavior: "instant" });
     root.dataset.stop = stop.id;
     $("title").textContent = stop.title;
-    $("text").textContent = stop.text;
+    $("text").textContent = text;
     $("step").textContent = `Step ${to + 1} of ${stops.length}`;
     $("dots").replaceChildren(...stops.map((_, i) => { const dot = doc.createElement("i"); dot.dataset.on = String(i <= to); return dot; }));
     $("asks").hidden = !last;
@@ -126,7 +128,7 @@ export function createTour(root, host) {
     // A view takes the keyboard when it opens; the tour takes it back.
     next.focus({ preventScroll: true });
     if (!host.aloud()) return;
-    const said = await host.speak([stop.title, stop.text]);
+    const said = await host.speak([stop.title, text]);
     // While she speaks the tour goes on by itself, until someone takes over.
     if (mine === turn && said === "done" && !last && (alone || to === 0)) timers.push(setTimeout(() => { if (mine === turn) void go(to + 1, { alone: true }); }, 700));
   }

@@ -1,0 +1,10 @@
+/* DROP-1: a file held over the window. The layer and the card are the ones of the tour. */
+.drop-here .tour-light{border-radius:50%;box-shadow:0 0 0 2px #8fe0ff66,0 0 90px 24px #8fe0ff40,0 0 0 200vmax #03081485;transition:none}
+.drop-here:not([data-on]) :is(.tour-light,.tour-card){visibility:hidden}
+.drop-here .tour-card{width:max-content;max-width:min(calc(var(--a-u)*27),calc(100% - 32px));padding:var(--a-gap-4) var(--a-gap-5);text-align:center;transition:none;pointer-events:none}
+.drop-here .tour-card h2{margin-right:0}
+.drop-here[data-on] :is(.tour-light,.tour-card){animation:tour-in .22s both}
+.drop-flies{position:absolute;left:0;top:0;width:calc(var(--a-u)*5);height:calc(var(--a-u)*6.4);border-radius:var(--a-round-s);background:linear-gradient(160deg,#f7fbff,#bcdcff);box-shadow:0 0 40px #8fe0ff99,0 14px 30px #0008;opacity:0}
+.drop-flies::after{content:"";position:absolute;inset:18%;background:#17305c;mask:url(./assets/olympus/app-document.svg) center/contain no-repeat}
+.drop-flies[data-kind=photo]::after{mask-image:url(./assets/olympus/app-photos.svg)}
+.drop-flies[data-kind=songs]::after{mask-image:url(./assets/olympus/app-music.svg)}

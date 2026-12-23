@@ -52,8 +52,8 @@ export const isGrocery = text => { const words = stems(text); return words.lengt
 
 // Said or typed in one breath: "milk eggs and bread", "2 cups flour 3 eggs".
 // Only plain staples are taken apart, because "banana bread" is one thing.
-const STAPLES = new Set("milk eggs bread butter cheese sugar flour coffee tea juice rice pasta cereal yogurt yoghurt bacon ham chicken salt bananas apples oranges grapes lemons onions potatoes tomatoes carrots cucumbers peppers mushrooms lettuce spinach garlic soap shampoo toothpaste".split(" "));
-const ONE_THING = /^(?:rice (?:milk|flour|pasta|cereal)|bread flour|milk (?:tea|coffee)|butter (?:lettuce|chicken|coffee)|chicken (?:rice|pasta|salt)|garlic (?:bread|butter|salt|chicken|cheese|rice|mushrooms|potatoes)|spinach pasta|(?:bacon|ham|tea|coffee) salt)$/i;
+const STAPLES = new Set("milk eggs bread butter cheese sugar flour coffee tea juice rice pasta cereal yogurt yoghurt bacon ham chicken salt bananas apples oranges grapes lemons onions potatoes tomatoes carrots cucumbers peppers mushrooms lettuce spinach garlic pepper oil beans celery soap shampoo toothpaste".split(" "));
+const ONE_THING = /^(?:rice (?:milk|flour|pasta|cereal)|bread flour|milk (?:tea|coffee)|butter (?:lettuce|chicken|coffee)|chicken (?:rice|pasta|salt)|garlic (?:bread|butter|salt|pepper|oil|chicken|cheese|rice|mushrooms|potatoes|beans)|(?:pepper|celery|spinach) (?:oil|salt)|coffee beans|pepper (?:beans|chicken|bacon|ham|cheese)|spinach pasta|(?:bacon|ham|tea|coffee) salt)$/i;
 const MORE = /(?<=[\p{L}\d]) (?=(?:\d[\d.,/\u00bc-\u00be\u2150-\u215e]*|an?|one|two|three|four|five|six|half an?) (?:\p{L}+ ){0,3}\p{L})/giu, STILL = /\b(?:of|for|size|type|number|no|x|and|the|with|vitamin|pack|or)$/i, COUNT = /^\S+ (?:rolls?|loa(?:f|ves)|bars?|sheets?|cakes?|wipes?|bulbs?|batter(?:y|ies))$/i;
 export function apart(text) {
   for (const { index } of text.matchAll(MORE)) {

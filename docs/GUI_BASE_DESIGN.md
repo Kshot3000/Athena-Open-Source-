@@ -54,6 +54,11 @@ first: before adding something to the main screen, take something away.**
   downloads, on Explore, and whenever someone asks for it. One light on the real
   thing, a gold ring on the way there, her words beside it; with her voice on it
   goes on by itself. A new page belongs in it only if someone would miss it.
+- **Files dropped on the window** (`ui/drop.mjs`): the orb lights up while one is
+  held over it and takes it in. One document or photo is asked about, songs play,
+  a 3D scan opens, several files or a folder wait in Find. A view with its own
+  place for files calls `preventDefault` on `dragover` and gets them itself. On
+  Windows this needs `"dragDropEnabled": false` in `tauri.conf.json`.
 - **Weather and prices** come as a picture in the middle (`ui/answer-scene.mjs`).
 
 ## Adding something she can do
@@ -262,3 +267,34 @@ four times as wide when it has loaded.
 
 To see a view as a strong graphics card draws it, run a browser proof with
 `ATHENA_SHARP=1`. Without a graphics chip the views otherwise lower their own sharpness.
+
+### What can be done with an answer
+
+Under each answer stand **Listen**, **Copy**, **Save or send** and, under the newest one,
+**Try again** (`ui/answer-keep.mjs`, ANSWER-KEEP-1). Under older answers they come up when
+one is pointed at or reached with the keyboard.
+
+- **Copy** puts the answer on the clipboard twice: as clean words without `**` or `|`, and
+  as formatted text, so Word and an email get real headings and tables.
+- **Save or send** opens one small list with only the ways that work for this answer on this
+  device: Word document, Excel sheet (when there is a table), Print or save as PDF (on a PC)
+  and Email (not in a child's profile). None of them writes, prints or sends by itself. The
+  Studio, the print window and the letter each ask in their own place.
+- An answer of a few words, and the app's own "I set your timer", have no such button.
+
+### Small things that keep it calm
+
+- **A chat's name** (`ui/chat-title.mjs`, CHAT-TITLE-1) is made by rules from what the
+  owner asked, at once and without the model: "can you please help me plan a trip to
+  denver" becomes "Trip to Denver". A name the owner or the app gave stays. A chat that
+  began with "hi" takes the name of the first question that says more.
+- **Scroll bars** (`ui/scroll-cues.mjs`, CALM-SCROLL-1) are a faint line at rest and come
+  up while their page moves. One rule in `design.css` draws them all: never write
+  `scrollbar-width: thin` or `scrollbar-color` anywhere else, or Windows shows its wide bar
+  with arrow buttons.
+- **A page that goes on** under the Ask bar fades out there and has a small arrow. At its
+  end both are gone, and the last row stands free.
+- **What she asks to do** is one short question anyone understands, with everything that
+  would be sent below it.
+
+Proof: `tests/calm-browser.mjs`.

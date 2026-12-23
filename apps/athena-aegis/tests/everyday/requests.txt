@@ -488,6 +488,9 @@ hands | let me control you with my hands
 backup | back up my chats
 privacy | what did you send online today
 access | make the text bigger
+anywhere | how do I ask you from another program
+anywhere | turn off the hotkey
+chat | what's the shortcut for screenshot
 chat/web/site | order me a pizza online
 page | open Spotify
 pc | clean up my downloads folder
@@ -668,3 +671,46 @@ now | who is playing tonight
 now | what games are on tonight
 now | are the packers playing today
 chat | is tom playing today
+quick | whats 2/3 + 1/6
+quick | help me with fractions 1/2 + 1/3
+quick | simplify 18/24
+quick | turn 3/4 cup into tablespoons
+quick | half of 3/4 cup
+quick | how many grams in a cup of flour
+quick | recipe for 6 people but we are only 2, it says 900g potatoes and 6 eggs
+quick | convert 5 foot 11 to cm
+quick | how much paint do i need for a 12x14 room
+quick | when is easter next year
+quick | whats 15% off 89.99
+quick | i work 7.5 hours a day at 23.50 and they take 18% how much is left per day
+quick | i make 3200 a month, rent 1300, car 280, food 600, how much can i save
+quick | someone called and said my grandson is in jail and i need to send gift cards
+now | what time is sunset
+now | when does it get dark tomorrow
+reminder | remind me tomorow at 730 to take my pills
+chat | can i take ibuprofen and tylenol together
+chat | what is a sunset
+chat | my wife texted me to get a gift card for the teacher
+list | ok now what do i need to buy for all that, put it on my shopping list
+list | add the stuff from the receipt to my shopping list
+list | put whats on this receipt on my shopping list
+list | add 4 cups salt pepper garlic to my shopping list
+quick | how long do i cook a 14 pound turkey
+quick | we eat at 5 when do i put a 16 lb turkey in
+quick | what temp for pork chops
+quick | the power is out what should i do with the food
+quick | can dogs eat grapes
+quick | is it ok to give my cat milk
+quick | their there or theyre going to the park
+quick | whats 7 times 8 and how do i remember it
+quick | if its 3pm here what time is it in london
+quick | if i save 100 a month how much in 10 years
+chat | the toilet is overflowing
+chat | my wifi isnt working what do i do
+chat | smoke alarm keeps beeping
+chat | im bored
+chat | i had a fight with my husband
+chat | whats a good gift for my mom shes 70 and likes gardening
+chat | what should we have for dinner
+chat | make a birthday card for my dad
+chat | my dog ate chocolate

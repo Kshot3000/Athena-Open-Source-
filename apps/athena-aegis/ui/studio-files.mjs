@@ -6,6 +6,7 @@
 import { pngUrl } from "./picture-source.mjs";
 import { FONTS, PAGE, pieceSlide, titleSlide } from "./studio-layout.mjs";
 import { sheetCells, workMarkdown } from "./studio-source.mjs";
+import { runsOf } from "./studio-text.mjs";
 
 export const ready = work => work.pieces.filter(piece => piece.state === "done");
 
@@ -42,28 +43,45 @@ export async function makePptx(work, picture) {
 export async function makeDocx(work) {
   const D = await import("./vendor/studio/docx.min.js");
   const run = (text, more = {}) => new D.TextRun({ text, ...more });
-  const grid = rows => new D.Table({ width: { size: 9360, type: D.WidthType.DXA }, columnWidths: rows[0].map(() => Math.floor(9360 / rows[0].length)),
-    rows: rows.map((row, r) => new D.TableRow({ tableHeader: r === 0, cantSplit: true, children: row.map(cell => new D.TableCell({
+  // A line break inside a paragraph stays one: a poem, or the end of a letter.
+  const words = (block, more = {}) => runsOf(block).flatMap(({ text, b, i, s, c, a }) => {
+    const look = { ...more, ...(b ? { bold: true } : {}), ...(i ? { italics: true } : {}), ...(s ? { strike: true } : {}), ...(c ? { font: "Consolas" } : {}) };
+    const made = text.split("\n").map((line, n) => run(line, { ...look, ...(n ? { break: 1 } : {}), ...(a ? { style: "Hyperlink" } : {}) }));
+    return a ? [new D.ExternalHyperlink({ link: a, children: made })] : made;
+  });
+  const grid = (rows, aligns = []) => new D.Table({ width: { size: 9360, type: D.WidthType.DXA }, columnWidths: rows[0].map(() => Math.floor(9360 / rows[0].length)),
+    rows: rows.map((row, r) => new D.TableRow({ tableHeader: r === 0, cantSplit: true, children: row.map((cell, c) => new D.TableCell({
       width: { size: Math.floor(9360 / row.length), type: D.WidthType.DXA }, margins: { top: 80, bottom: 80, left: 120, right: 120 },
-      ...(r ? {} : { shading: { type: D.ShadingType.CLEAR, color: "auto", fill: "EEE8D8" } }), children: [new D.Paragraph({ children: [run(String(cell), { bold: !r })] })] })) })) });
-  let numbered = 0;
+      ...(r ? {} : { shading: { type: D.ShadingType.CLEAR, color: "auto", fill: "EEE8D8" } }), children: [new D.Paragraph({ ...(aligns[c] ? { alignment: aligns[c] } : {}), children: [run(String(cell), { bold: !r })] })] })) })) });
+  // Every numbered list is its own, one inside another too, and starts at the number it starts with here.
+  let numbered = 0; const lists = [], starts = new Set([1]);
+  const numbers = (block, last) => {
+    const level = block.level ?? 0, goesOn = lists[level] && (block.n === undefined ? last === "ol" : block.n === lists[level].n + 1);
+    if (!goesOn) { lists[level] = { start: block.n ?? 1, instance: ++numbered }; starts.add(lists[level].start); }
+    lists.length = level + 1; lists[level].n = block.n;
+    return { reference: `numbers-${lists[level].start}`, level, instance: lists[level].instance };
+  };
+  const inside = level => 720 * level;
   const body = ready(work).flatMap(piece => {
     let was = "";
     return [...(piece.heading ? [new D.Paragraph({ heading: D.HeadingLevel.HEADING_1, children: [run(piece.heading)] })] : []), ...piece.blocks.flatMap(block => {
       const last = was; was = block.type;
-      if (block.type === "table") return [...(last ? [new D.Paragraph({ spacing: { line: 120, lineRule: "auto" }, children: [] })] : []), grid(block.rows), new D.Paragraph({ children: [] })];
-      if (block.type === "h") return [new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, children: [run(block.text)] })];
-      if (block.type === "ul") return [new D.Paragraph({ numbering: { reference: "dots", level: 0 }, children: [run(block.text)] })];
-      if (block.type === "ol") { if (last !== "ol") numbered++; return [new D.Paragraph({ numbering: { reference: "numbers", level: 0, instance: numbered }, children: [run(block.text)] })]; }
-      return [new D.Paragraph({ spacing: { after: 160 }, children: [run(block.text)] })];
+      if (block.type === "table") return [...(last ? [new D.Paragraph({ spacing: { line: 120, lineRule: "auto" }, children: [] })] : []), grid(block.rows, block.aligns), new D.Paragraph({ children: [] })];
+      if (block.type === "h") return [new D.Paragraph({ heading: D.HeadingLevel.HEADING_2, children: words(block) })];
+      if (block.type === "ul") return [new D.Paragraph({ numbering: { reference: block.box === undefined ? "dots" : block.box ? "done" : "open", level: block.level ?? 0 }, children: words(block) })];
+      if (block.type === "ol") return [new D.Paragraph({ numbering: numbers(block, last), children: words(block) })];
+      const indent = block.level ? { indent: { left: inside(block.level) } } : {};
+      if (block.type === "code") return [new D.Paragraph({ ...indent, spacing: { before: 60, after: 200, line: 250, lineRule: "auto" }, shading: { type: D.ShadingType.CLEAR, color: "auto", fill: "F3F1EA" }, children: words(block, { font: "Consolas", size: 20 }) })];
+      return [new D.Paragraph({ ...indent, spacing: { after: 160, ...(!block.level && /^[uo]l$/.test(last) ? { before: 160 } : {}) }, children: words(block) })];
     })];
   });
-  const level = (format, text) => [{ level: 0, format, text, alignment: D.AlignmentType.LEFT, style: { paragraph: { indent: { left: 720, hanging: 360 }, spacing: { after: 80 } } } }];
+  const levels = (format, text, more = {}) => [0, 1, 2, 3].map(level => ({ level, format, text: text(level), alignment: D.AlignmentType.LEFT, ...(more.start === undefined ? {} : { start: more.start }), style: { paragraph: { indent: { left: inside(level + 1), hanging: 360 }, spacing: { after: 80 } }, ...(more.run ? { run: more.run } : {}) } }));
+  const sign = (reference, text, more) => ({ reference, levels: levels(D.LevelFormat.BULLET, () => text, more) }), box = { run: { font: "Segoe UI Symbol" } };
   const style = (size, before, after, color = "1B2733") => ({ run: { font: FONTS.head, size, color }, paragraph: { spacing: { before, after, line: 240, lineRule: "auto" }, keepNext: true } });
   const doc = new D.Document({
     title: work.title, creator: "Athena", description: "",
     styles: { default: { document: { run: { font: FONTS.body, size: 23 }, paragraph: { spacing: { line: 276, lineRule: "auto" } } }, title: style(56, 0, 80), heading1: style(34, 360, 140), heading2: style(26, 240, 100, "7A5C1E") } },
-    numbering: { config: [{ reference: "dots", levels: level(D.LevelFormat.BULLET, "•") }, { reference: "numbers", levels: level(D.LevelFormat.DECIMAL, "%1.") }] },
+    numbering: { config: [sign("dots", "•"), sign("open", "☐", box), sign("done", "☑", box), ...[...starts].map(start => ({ reference: `numbers-${start}`, levels: levels(D.LevelFormat.DECIMAL, level => `%${level + 1}.`, { start }) }))] },
     sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, right: 1440, bottom: 1440, left: 1440 } } },
       footers: { default: new D.Footer({ children: [new D.Paragraph({ alignment: D.AlignmentType.RIGHT, children: [new D.TextRun({ children: [D.PageNumber.CURRENT], size: 18, color: "51606C" })] })] }) },
       children: [new D.Paragraph({ heading: D.HeadingLevel.TITLE, children: [run(work.title)] }),

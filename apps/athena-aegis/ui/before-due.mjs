@@ -1,0 +1,49 @@
+/**
+ * BEFORE-DUE-1: she reads out that the form is due on January 15, and the owner
+ * says "remind me 2 days before its due". The day stands in her answer, so the
+ * reminder can be set. Null when the answer names no day, or several and none
+ * of them is the one something is due.
+ */
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const NUMBER = { a: 1, an: 1, one: 1, the: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, "a couple of": 2, "a few": 3 };
+const AMOUNT = "(\\d{1,2}|an?|one|the|two|three|four|five|six|seven|a couple of|a few) (days?|weeks?|hours?)", MARK = "(?:(?:it|that|this|the (?:form|bill|paper|payment|deadline|due date|appointment|test|project|homework|assignment|letter|rent))(?:'?s| is| are)?(?: due| over| up)?|then|the date|due)";
+const ASK = [new RegExp(`^(?:(?:hey|ok|okay|and|so|please|can you|could you) )*remind me (?:about (?:it|that|this) )?${AMOUNT} before(?: ${MARK})?(?: (?:to|about) (.{2,120}))?$`, "i"), new RegExp(`^(?:(?:hey|ok|okay|and|so|please|can you|could you) )*remind me (?:to |about )(.{2,120}?) ${AMOUNT} before(?: ${MARK})?$`, "i"),
+  new RegExp(`^(?:(?:hey|ok|okay|and|so|please|can you|could you) )*(?:set|make|give me) (?:me )?a reminder(?: for)? ${AMOUNT} before(?: ${MARK})?$`, "i")];
+const ON_DAY = new RegExp(`^(?:(?:hey|ok|okay|and|so|please|can you|could you) )*remind me (?:about (?:it|that|this) )?(?:on (?:that|the) (?:day|date)|when (?:it|that|this)(?:'?s| is) due|the day (?:it|that)(?:'?s| is) due)$`, "i");
+
+/** Every day named in the text: [{ date, at }]. A day without a year is the next one. */
+export function daysIn(text, now = new Date()) {
+  const said = String(text ?? "").replace(/\*\*/g, ""), out = [], today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const add = (year, month, day, at) => {
+    if (month < 0 || month > 11 || day < 1 || day > 31) return;
+    const full = year && (year < 100 ? 2000 + year : year); let date = new Date(full || now.getFullYear(), month, day); if (date.getMonth() !== month) return;
+    if (!full && date < today) date = new Date(now.getFullYear() + 1, month, day);
+    if (!out.some(one => +one.date === +date)) out.push({ date, at });
+  };
+  const name = `(${MONTHS.map(m => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join("|")}|sept)\\.?`, month = word => MONTHS.findIndex(m => m.startsWith(word.toLowerCase().slice(0, 3)));
+  for (const m of said.matchAll(new RegExp(`\\b${name} (\\d{1,2})(?:st|nd|rd|th)?\\b(?:,? (\\d{4}))?`, "gi"))) add(Number(m[3]), month(m[1]), Number(m[2]), m.index);
+  for (const m of said.matchAll(new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)? (?:of )?${name}\\b(?:,? (\\d{4}))?`, "gi"))) add(Number(m[3]), month(m[2]), Number(m[1]), m.index);
+  for (const m of said.matchAll(/\b(\d{4})-(\d{2})-(\d{2})\b/g)) add(Number(m[1]), Number(m[2]) - 1, Number(m[3]), m.index);
+  for (const m of said.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/g)) add(Number(m[3]), Number(m[1]) - 1, Number(m[2]), m.index);
+  return out;
+}
+const long = date => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(date);
+
+/** { action: "set", text, due } for the reminders, { reply } when that day has gone by, or null. */
+export function beforeDue(text, answer, now = new Date()) {
+  const said = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, ""), hit = ASK.map(pattern => pattern.exec(said)), same = ON_DAY.test(said);
+  if (!answer || !same && !hit.some(Boolean)) return null;
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), plain = String(answer).replace(/\*\*/g, ""), days = daysIn(plain, now).filter(({ date }) => date >= today);
+  // Of several days, the one that stands next to "due" or "by".
+  const near = days.filter(({ at }) => /\b(?:due|deadline|by|before|no later than|until|expires?|return(?:ed)?|submit\w*|pay)\b[^.\n]{0,40}$/i.test(plain.slice(Math.max(0, at - 60), at))), day = days.length === 1 ? days[0] : near.length === 1 ? near[0] : null;
+  if (!day) return null;
+  const amount = hit[0] ? [hit[0][1], hit[0][2]] : hit[1] ? [hit[1][2], hit[1][3]] : hit[2] ? [hit[2][1], hit[2][2]] : ["0", "days"], n = NUMBER[amount[0].toLowerCase()] ?? Number(amount[0]), hours = /^h/i.test(amount[1]);
+  // The answer names a day, not an hour, so "2 hours before" cannot be worked out.
+  if (hours) return null;
+  const due = new Date(day.date.getFullYear(), day.date.getMonth(), day.date.getDate() - n * (/^w/i.test(amount[1]) ? 7 : 1), 9), own = (hit[0]?.[3] ?? hit[1]?.[1] ?? "").trim();
+  const line = plain.split(/(?<=[.!?])\s+|\n/).find(sentence => daysIn(sentence, now).some(({ date }) => +date === +day.date))?.replace(/^[-*•\s]+/, "").replace(/[.\s]+$/, "").trim() ?? "";
+  const what = own && !/^(?:it|that|this)$/i.test(own) ? `${own.replace(/^(?:to|about) /i, "")} (due ${long(day.date)})` : line && line.length <= 110 ? line : `it is due on ${long(day.date)}`;
+  if (due <= now && !n) return { reply: "It is due today." };
+  if (due <= now) return { reply: `It is due on ${long(day.date)}, so ${n === 1 ? "the day before" : `${n} ${amount[1]} before`} has gone by already. Tell me another time, such as “remind me tomorrow at 9”.` };
+  return { action: "set", text: what, due, reason: null };
+}

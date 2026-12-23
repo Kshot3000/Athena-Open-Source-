@@ -89,6 +89,8 @@ mod site_window;
 mod memory_share;
 #[cfg(target_os = "windows")]
 mod obelisk_window;
+#[cfg(any(target_os = "windows", test))]
+mod quick_ask;
 #[cfg(target_os = "windows")]
 mod local_server;
 
@@ -2665,6 +2667,8 @@ fn leave_person(app: &AppHandle, state: &AppState, other_brain: bool) {
     mcp::hang_up_all();
     #[cfg(desktop)]
     site_window::put_away(app);
+    #[cfg(target_os = "windows")]
+    quick_ask::put_away(app);
     if other_brain { let _ = stop_engine(state); }
     else if let Ok(slot) = state.cancel.lock() { if let Some(token) = &*slot { token.cancel(); } }
 }
@@ -2855,6 +2859,8 @@ pub fn run() {
                     if label != "main" { let _ = other.destroy(); }
                 }
             }
+            #[cfg(target_os = "windows")]
+            if matches!(event, tauri::WindowEvent::Destroyed) { quick_ask::closed(window); }
             let _ = (window, event);
         })
         .invoke_handler(profiles::guarded(tauri::generate_handler![
@@ -2919,6 +2925,20 @@ pub fn run() {
             obelisk_window::obelisk_launcher_geometry,
             #[cfg(target_os = "windows")]
             obelisk_window::position_obelisk_launcher,
+            #[cfg(target_os = "windows")]
+            quick_ask::quick_ask_keys,
+            #[cfg(target_os = "windows")]
+            quick_ask::quick_ask_try,
+            #[cfg(target_os = "windows")]
+            quick_ask::quick_ask_show,
+            #[cfg(target_os = "windows")]
+            quick_ask::quick_ask_tell,
+            #[cfg(target_os = "windows")]
+            quick_ask::quick_ask_size,
+            #[cfg(target_os = "windows")]
+            quick_ask::quick_ask_hide,
+            #[cfg(target_os = "windows")]
+            quick_ask::quick_ask_open,
             updates::app_update_capability,
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::check_app_update,

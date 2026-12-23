@@ -53,6 +53,10 @@ const SCENES = {
     + panel("left:290px;top:108px;width:270px;height:186px;transform:rotateY(-16deg) translateZ(30px)", bar() + `<div style="padding:16px 20px">${range(5, at => `<div class="row"><s class="dot ${at === 1 ? "gold" : ""}"></s>${line([62, 74, 48, 68, 55][at], at === 1 ? "gold" : "")}</div>`)}</div>`, "front")
     + svg(pointer(318, 236)),
 
+  anywhere: () => panel("left:110px;top:64px;width:420px;height:270px;transform:translateZ(-90px);opacity:.8", bar(true) + `<div style="padding:22px 30px">${range(9, at => line([62, 94, 88, 96, 71, 90, 95, 84, 52][at], "dim"))}</div>`)
+    + panel("left:142px;top:112px;width:356px;height:54px;border-radius:27px;display:flex;align-items:center;gap:14px;padding:0 18px 0 8px;transform:translateZ(50px)", `<img src="${picture("assets/orb-small.webp")}" style="width:44px;height:44px;filter:drop-shadow(0 0 12px #59c4ff)">${line(52, "bright", "margin:0;height:9px")}<i class="line gold" style="width:44px;height:22px;margin:0 0 0 auto;border-radius:12px"></i>`, "front")
+    + panel("left:142px;top:178px;width:356px;height:104px;padding:20px 24px;transform:translateZ(50px)", range(4, at => line([92, 78, 86, 48][at], "bright", "height:8px")), "front"),
+
   now: () => svg(`<circle cx="250" cy="150" r="92" fill="#ffcf6b" opacity=".4" filter="url(#soft)"/><circle cx="250" cy="150" r="56" fill="url(#gold)" filter="url(#glow)"/>
       ${range(12, at => `<path d="M250 72v-20" stroke="#ffdf9a" stroke-width="6" stroke-linecap="round" transform="rotate(${at * 30} 250 150)"/>`)}
       <path d="M236 252q-44 0-44-38 0-36 40-38 14-46 64-46 48 0 62 42 50-4 54 40 2 40-44 40z" fill="url(#ice)" stroke="#fff" stroke-width="2" filter="url(#glow)" opacity=".95"/>`)

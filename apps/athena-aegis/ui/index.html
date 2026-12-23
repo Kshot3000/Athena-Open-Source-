@@ -52,6 +52,7 @@
 <link rel="stylesheet" href="./hands.css">
 <link rel="stylesheet" href="./first-run.css">
 <link rel="stylesheet" href="./tour.css">
+<link rel="stylesheet" href="./drop.css">
 <link rel="stylesheet" href="./privacy.css">
 <link rel="stylesheet" href="./locked-backup.css">
 <link rel="stylesheet" href="./profiles.css">
@@ -107,6 +108,7 @@
           <button type="button" id="nav-folders" class="ability"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-folders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Folders</b></strong><span class="ability-line">Open a whole folder at once</span></span></button>
           <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
           <button type="button" id="nav-pc" class="ability" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Your PC</b></strong><span class="ability-line">Find files, tidy folders and open apps</span></span></button>
+          <button type="button" id="nav-anywhere" class="ability" aria-haspopup="dialog" aria-controls="anywhere" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-anywhere.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Ask from anywhere</b></strong><span class="ability-line">One key opens her over any program</span></span></button>
         </div>
       </section>
       <section class="oly-page" id="page-world" aria-labelledby="page-world-title" hidden>
@@ -281,6 +283,7 @@
         <button id="jump-latest" class="jump-latest" type="button" aria-label="Latest message" title="Latest message" hidden><span aria-hidden="true">↓</span></button>
       </section>
     <section class="oly-console" aria-label="Talk with Athena">
+      <button id="oly-below" type="button" class="oly-below" aria-label="More below" title="More below" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"/></svg></button>
       <div id="oly-calm" class="oly-calm" hidden><p></p><div class="oly-actions"></div></div>
       <section id="oly-aegis" class="oly-aegis" role="alert" hidden>
         <img src="./assets/olympus/aegis.svg" alt="Aegis, a Spartan shield" width="120" height="120">
@@ -1220,6 +1223,8 @@
       <button type="button" class="oly-button" data-tour="back">Back</button><button type="button" class="oly-button oly-gold" data-tour="next">Next</button></div>
   </section>
 </div>
+<div id="answer-ways" class="answer-ways" popover="auto" role="menu" aria-label="Save or send this answer"></div>
+<div id="drop-here" class="tour drop-here" popover="manual" aria-hidden="true"><div class="tour-light" data-drop="light"></div><div class="tour-card" data-drop="card"><h2 data-drop="title"></h2><p data-drop="text"></p></div></div>
 <div id="access-caption" class="access-caption" popover="manual" aria-hidden="true"><span></span></div>
 <dialog id="privacy" class="pulse privacy" aria-labelledby="privacy-title" data-offline="false">
   <header class="pulse-bar">
@@ -1563,6 +1568,15 @@
   <pre id="manual-output" tabindex="0" hidden></pre>
   <button type="button" id="manual-review">Review request</button>
   <button type="button" id="manual-approve" hidden>Approve and run once</button>
+</dialog>
+<dialog id="anywhere" class="about-dialog access-dialog anywhere" aria-labelledby="anywhere-title" closedby="any">
+  <div class="dialog-head"><h2 id="anywhere-title" tabindex="-1" autofocus>Ask from anywhere</h2><button type="button" data-quick="close" aria-label="Close ask from anywhere">×</button></div>
+  <p>Press these keys in any program. A small bar opens over it: ask, read the answer right there, and press Esc to go on working.</p>
+  <p data-quick="keys" class="quick-keys"></p>
+  <p data-quick="status" role="status"></p>
+  <p class="quick-row"><button type="button" data-quick="try" class="primary">Try it now</button><button type="button" data-quick="change">Change the key</button></p>
+  <div class="access-row"><div><strong id="anywhere-switch-label">Listen for the key</strong><span id="anywhere-switch-hint">It works while Athena is open, minimized too. She sees this key and no other.</span></div>
+    <button type="button" role="switch" aria-checked="false" aria-labelledby="anywhere-switch-label" aria-describedby="anywhere-switch-hint" data-quick="switch"><i></i></button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog pc-dialog" id="pc-dialog" aria-labelledby="pc-title">
   <header><h2 id="pc-title">Your PC</h2><button type="button" id="pc-close" aria-label="Close Your PC">×</button></header>

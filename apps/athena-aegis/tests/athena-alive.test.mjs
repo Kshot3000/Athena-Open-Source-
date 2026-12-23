@@ -204,16 +204,17 @@ test("conversation store is bounded and reports what it left out", () => {
 
 test("the byte budget drops oldest first: a too-big thread is never skipped for an older one", () => {
   const big = n => ({ id: "big", title: "Big", messages: [{ role: "user", content: "y".repeat(n), mode: "athena", ts: new Date(1_700_000_000_000) }] });
-  // Newest first: small, huge, small. The huge thread (1,499,800 chars:
+  // Newest first: small, huge, small. The huge thread (200 under the budget:
   // fits alone, not after the first) does not fit what the first leaves
   // of the budget, so it AND the older small thread go.
-  const plan = store.encodeConversations([thread("new"), big(1_499_800), thread("old")]);
+  const plan = store.encodeConversations([thread("new"), big(store.STORE_LIMITS.maxBytes - 200), thread("old")]);
   assert.equal(plan.kept, 1);
   assert.equal(plan.omitted, 2);
   assert.deepEqual(JSON.parse(plan.json).threads.map(t => t.id), ["new"]);
-  // An oversized newest thread (1,499,950 chars: over budget alone)
+  // An oversized newest thread (50 under: over budget alone
+  // with its own few words around it)
   // leaves nothing behind it either.
-  const plan2 = store.encodeConversations([big(1_499_950), thread("old")]);
+  const plan2 = store.encodeConversations([big(store.STORE_LIMITS.maxBytes - 50), thread("old")]);
   assert.equal(plan2.kept, 0);
   assert.equal(plan2.omitted, 2);
 });
@@ -238,31 +239,6 @@ test("a kept title is capped on a whole character, never half of one", () => {
   assert.ok(back.threads[0].title.isWellFormed());
 });
 
-test("a first-message title never cuts half a character before the ellipsis", () => {
-  // Offset by one ASCII unit, the 38-unit title cut lands between the
-  // halves of a surrogate pair. The appended ellipsis hid the lone
-  // high surrogate from the store's trailing-half guard, so it was
-  // written into kept JSON as an interior ill-formed title.
-  const content = "a" + "\u{1F600}".repeat(40);
-  const title = store.conversationTitle(content);
-  assert.ok(title.isWellFormed());
-  assert.ok(title.endsWith("…"));
-  const t = thread("first-title");
-  t.title = title;
-  const kept = JSON.parse(store.encodeConversations([t]).json).threads[0].title;
-  assert.ok(kept.isWellFormed());
-  // Ordinary titles keep their old shape, and every live title site
-  // uses the one helper instead of slicing code units itself.
-  assert.equal(store.conversationTitle("Plan   the\nlaunch"), "Plan the launch");
-  assert.equal(store.conversationTitle("x".repeat(39)), "x".repeat(38) + "…");
-  // A long one ends with a whole word.
-  assert.equal(store.conversationTitle("Explain the quadratic formula, then show it as a program"), "Explain the quadratic formula, then…");
-  assert.equal(store.conversationTitle("What is the total on this receipt, and which shop is it from?"), "What is the total on this receipt, and…");
-  assert.ok((appJs.match(/conversationTitle\(content\)/g) || []).length >= 12);
-  assert.ok(!appJs.includes("slice(0,38)"));
-});
-
-// ---- greeting ----
 test("the greeting is built only from real facts, in her voice", () => {
   const now = new Date(2026, 11, 8, 20, 15);
   const fresh = greet.greetingPlan({ now, modelState: "ready" });

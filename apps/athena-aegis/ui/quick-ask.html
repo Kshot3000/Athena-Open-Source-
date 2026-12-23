@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask Athena</title>
+<link rel="stylesheet" href="./brand-fonts.css">
+<link rel="stylesheet" href="./design.css">
+<link rel="stylesheet" href="./quick-ask.css">
+<script type="module" src="./quick-ask-bar.mjs"></script>
+</head>
+<body data-phase="rest">
+<main class="quick">
+  <form id="quick-form" class="quick-ask" data-tauri-drag-region>
+    <img class="quick-orb" src="./assets/orb-small.webp" alt="" width="160" height="160" data-tauri-drag-region>
+    <label class="sr-only" for="quick-words">Ask Athena</label>
+    <textarea id="quick-words" rows="1" maxlength="12000" autocomplete="off" placeholder="Ask Athena anything"></textarea>
+    <button type="button" id="quick-talk" aria-pressed="false" hidden>Talk</button>
+    <button type="submit" id="quick-send" class="primary" hidden>Ask</button>
+    <button type="button" id="quick-stop" hidden>Stop</button>
+    <button type="button" id="quick-close" aria-label="Close this bar">×</button>
+  </form>
+  <section id="quick-out" class="quick-out" tabindex="0" aria-label="Her answer" hidden>
+    <div id="quick-inside">
+      <p id="quick-you" class="quick-you" translate="no"></p>
+      <div id="quick-answer" class="quick-answer" translate="no"></div>
+      <p id="quick-note" class="quick-note" role="status"></p>
+    </div>
+  </section>
+  <footer id="quick-foot" class="quick-foot" data-tauri-drag-region hidden>
+    <button type="button" id="quick-copy">Copy</button>
+    <button type="button" id="quick-fresh">New chat</button>
+    <button type="button" id="quick-open">Open in Athena</button>
+  </footer>
+</main>
+</body>
+</html>
