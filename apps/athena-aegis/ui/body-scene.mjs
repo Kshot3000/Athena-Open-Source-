@@ -67,7 +67,7 @@ const ALIVE = `uniform vec4 uLife; vec3 alive(vec3 p, float lay, vec3 n, out flo
   beat=0.0; float chest=smoothstep(0.98,1.17,p.y)*(1.0-smoothstep(1.36,1.46,p.y))*(1.0-smoothstep(0.145,0.20,abs(p.x)));
   p.z+=uLife.z*0.0085*chest*smoothstep(-0.07,0.07,p.z); p.x+=p.x*uLife.z*0.022*chest;
   if(lay>2.5){ vec3 d=p-vec3(${HEART.join()}); float near=1.0-smoothstep(0.045,0.10,length(d)); p-=d*near*0.16*mix(uLife.y,uLife.x*0.8,smoothstep(-0.004,0.028,d.y));
-    p.y-=uLife.z*0.008*exp(-pow((p.y-1.13)/0.07,2.0))*(1.0-smoothstep(0.13,0.18,abs(p.x)));
+    p.y-=uLife.z*0.008*exp(-((p.y-1.13)/0.07)*((p.y-1.13)/0.07))*(1.0-smoothstep(0.13,0.18,abs(p.x)));
     if(lay<3.5){ float x=fract(uLife.w-length(d)/1.7-0.2); beat=smoothstep(0.0,0.05,x)*exp(-x*7.0); p+=n*beat*0.0007; } }
   return p; }`;
 const PLACED = `
@@ -153,7 +153,7 @@ const FLOOR_V = "varying vec3 vW; void main(){ vW=(modelMatrix*vec4(position,1.0
 const FLOOR_F = `varying vec3 vW; uniform float uOn,uShaded,uShadeSize; uniform mat4 uSun; uniform sampler2D uShade; ${GRAINY}
 void main(){ float r=length(vW.xz-vec2(0.0,0.0)),pool=exp(-r*r*5.0); vec3 p=(uSun*vec4(vW,1.0)).xyz*0.5+0.5; float lit=1.0;
   if(uShaded>0.5&&all(greaterThan(p,vec3(0.0)))&&all(lessThan(p,vec3(1.0)))){ float turn=6.2831853*grain(gl_FragCoord.xy),sum=0.0; for(int i=0;i<16;i++){ float a=turn+float(i)*2.3999632; sum+=step(p.z,texture2D(uShade,p.xy+vec2(cos(a),sin(a))*sqrt((float(i)+0.5)/16.0)*uShadeSize*3.0).r); } lit=sum/16.0; }
-  float foot=exp(-(pow((abs(vW.x)-0.085)/0.05,2.0)+pow((vW.z-0.0)/0.11,2.0))); gl_FragColor=vec4(vec3(0.030,0.115,0.165)*(0.25+0.95*lit)*(1.0-0.75*foot),pool*uOn);
+  vec2 from=vec2((abs(vW.x)-0.085)/0.05,vW.z/0.11); float foot=exp(-dot(from,from)); gl_FragColor=vec4(vec3(0.030,0.115,0.165)*(0.25+0.95*lit)*(1.0-0.75*foot),pool*uOn);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

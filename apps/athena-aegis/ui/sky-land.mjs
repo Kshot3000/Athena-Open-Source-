@@ -24,7 +24,7 @@ const AIR = `uniform mat3 uTurn; uniform vec3 uSun,uMoon,uWarm; uniform float uN
     night+=(vec3(0.012,0.022,0.038)*(0.35+0.65*exp(-up*2.0))+vec3(0.055,0.070,0.090)*pow(glow,22.0)+uWarm*0.10*pow(glow,420.0)*uDeep)*uMoonlight*(0.35+0.65*uDeep);
     vec3 high=mix(vec3(0.006,0.018,0.062),vec3(0.040,0.150,0.400),smoothstep(-0.16,0.34,s)), rim=mix(vec3(0.020,0.046,0.100),vec3(0.330,0.520,0.700),smoothstep(-0.10,0.30,s));
     vec3 day=mix(rim,high,pow(up,0.46))*mix(0.42,1.0,smoothstep(0.02,0.40,s)); float dusk=smoothstep(-0.30,-0.04,s)*(1.0-smoothstep(0.03,0.34,s));
-    day+=dusk*(vec3(0.92,0.33,0.065)*exp(-up*13.0)*pow(side,4.0)+vec3(0.52,0.20,0.12)*exp(-up*5.0)*pow(side,2.0)*0.50+vec3(0.20,0.085,0.15)*exp(-pow((up-0.15)/0.11,2.0))*(1.0-side*0.6));
+    day+=dusk*(vec3(0.92,0.33,0.065)*exp(-up*13.0)*side*side*side*side+vec3(0.52,0.20,0.12)*exp(-up*5.0)*side*side*0.50+vec3(0.20,0.085,0.15)*exp(-((up-0.15)/0.11)*((up-0.15)/0.11))*(1.0-side*0.6));
     vec3 c=mix(day*smoothstep(-0.30,0.10,s),night,uNight);
     c+=uWarm*uWarm*(pow(near,60.0)*0.13+pow(near,900.0)*0.50)*smoothstep(-0.05,0.03,s); return c*uFilter; }`;
 const DITHER = "c+=(hash(gl_FragCoord.xy)-0.5)/900.0; gl_FragColor=vec4(max(c,0.0),1.0);";

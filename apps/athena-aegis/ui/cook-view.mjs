@@ -58,14 +58,14 @@ export function createCookView(root, host) {
   }
 
   // ── Timers ──────────────────────────────────────────────────
-  function start(ms, name) {
-    const end = now() + ms, timer = { key: ++count, name, end, total: ms, rang: 0, id: ms >= SOONEST ? host.remind(`${name} timer`, new Date(end)) : null };
+  function start(ms, name, spoken = false) {
+    const end = now() + ms, timer = { key: ++count, name, end, total: ms, rang: 0, spoken, id: ms >= SOONEST ? host.remind(`${name} timer`, new Date(end)) : null };
     timers.push(timer); tick(); return timer;
   }
   const drop = timer => { if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer); host.hush(); tick(); };
   function more(timer, ms) {
-    const { name } = timer; if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer);
-    const next = start(Math.max(0, timer.end - now()) + ms, name); host.hush(); return next;
+    const { name, spoken } = timer; if (timer.id) host.forget(timer.id); timers = timers.filter(each => each !== timer);
+    const next = start(Math.max(0, timer.end - now()) + ms, name, spoken); host.hush(); return next;
   }
   /** "10 min", the same in every language. */
   const brief = ms => { const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return s < 60 ? `${s} s` : [h && `${h} h`, m && `${m} min`].filter(Boolean).join(" "); };
@@ -80,8 +80,12 @@ export function createCookView(root, host) {
       const done = `The ${each.name} timer is done.`;
       if (!each.rang) {
         each.rang = now(); each.bell = 0; if (each.id) host.forget(each.id); each.id = null;
-        // The bell first, then what it is for.
-        if (root.open) setTimeout(() => { if (root.open && timers.includes(each)) host.speak(done); }, 1300); else host.rang(`${each.name} timer`, done);
+        // The bell first, then what it is for. KITCHEN-QUIET-2: with reading aloud off she said "The kitchen
+        // timer is done." all the same. The bell is the alarm; her voice names the timer only for somebody
+        // who has her read along, or who asked for it by voice. Otherwise it stands on the screen.
+        if (!root.open) host.rang(`${each.name} timer`, done);
+        else if (aloud || each.spoken) setTimeout(() => { if (root.open && timers.includes(each)) host.speak(done); }, 1300);
+        else say(done);
       }
       if (now() - each.rang < (root.open ? RINGS : ELSEWHERE) && now() - each.bell >= EVERY) { each.bell = now(); host.bell(); }
     }
@@ -155,7 +159,7 @@ export function createCookView(root, host) {
     timer(order) {
       const time = step()?.times[0], ms = order.ms ?? time?.ms; if (!ms) return tell("For how long?", { spoken: byVoice });
       if (ms > 24 * 3_600_000) return tell("My longest kitchen timer is a day.", { spoken: byVoice });
-      start(ms, order.name ?? (time && ms === time.ms ? timerName(step(), recipe.needs, time.label, recipe.title) : "kitchen")); render(); tell(`${words(ms)}, starting now.`, { spoken: byVoice });
+      start(ms, order.name ?? (time && ms === time.ms ? timerName(step(), recipe.needs, time.label, recipe.title) : "kitchen"), byVoice); render(); tell(`${words(ms)}, starting now.`, { spoken: byVoice });
     },
     left() { const running = timers.filter(each => each.end > now()); tell(running.length ? running.toSorted((a, b) => a.end - b.end).map(each => `${each.name[0].toUpperCase()}${each.name.slice(1)}, ${words(each.end - now())}.`).join(" ") : "No timer is running.", { spoken: byVoice }); },
     more(order) { const timer = soonest(); if (!timer) return DO.timer(order); more(timer, order.ms); tell(`${words(order.ms)} more.`, { spoken: byVoice }); },
