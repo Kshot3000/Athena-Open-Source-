@@ -1,0 +1,60 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { REFUSED, createSearchGate, turnedAway, webSearchUrl, wikipediaSearchUrl } from "../ui/search-service.mjs";
+import { createJobRunner } from "../ui/job-runner.mjs";
+import { planAgentToolCall, runAgentTool } from "../ui/agent-tools.mjs";
+
+const CHECK = `<div class="anomaly-modal__title">Unfortunately, bots use DuckDuckGo too.</div><p>Please complete the following challenge to confirm this search was made by a human.</p>`;
+const RESULTS = `<div class="result"><a class="result__a" href="https://a.test/">Why bots use DuckDuckGo too</a></div>`;
+const WIKI = JSON.stringify({ query: { search: [{ title: "Apollo 11", snippet: "<span>Apollo</span> 11 landed on the Moon" }] } });
+
+test("the check for a person is told from a list of results", () => {
+  assert.equal(turnedAway(CHECK), true);
+  assert.equal(turnedAway(RESULTS), false);
+  assert.equal(turnedAway(""), false);
+  assert.equal(turnedAway(undefined), false);
+});
+
+test("after a refusal the service is left alone for half an hour, and nothing else is", async () => {
+  let clock = 0; const asked = [];
+  const gate = createSearchGate(() => clock);
+  const go = (url, text) => gate.fetch(url, async () => { asked.push(url); return { text }; });
+  await assert.rejects(go(webSearchUrl("figs"), CHECK), { message: REFUSED });
+  clock = 29 * 60_000;
+  await assert.rejects(go(webSearchUrl("plums"), RESULTS), { message: REFUSED });
+  assert.deepEqual(asked, [webSearchUrl("figs")]);
+  assert.equal((await go(wikipediaSearchUrl("figs"), WIKI)).text, WIKI);
+  clock = 31 * 60_000;
+  assert.equal((await go(webSearchUrl("plums"), RESULTS)).text, RESULTS);
+});
+
+test("a long job does not ask twice after a refusal, and goes to Wikipedia", async () => {
+  const asked = [];
+  const runner = createJobRunner({ wait: async () => {}, permissions: () => ({ "web-fetch": "allow" }), hits: () => [],
+    fetchText: async url => { asked.push(url); if (url.includes("duckduckgo")) throw new Error(REFUSED); return WIKI; } });
+  assert.equal((await runner.find("Apollo 11"))[0].title, "Apollo 11, Wikipedia");
+  assert.deepEqual(asked, [webSearchUrl("Apollo 11"), wikipediaSearchUrl("Apollo 11")]);
+  await assert.rejects(runner.find("best kettle price"), { message: REFUSED });
+});
+
+const chat = async wiki => {
+  const permissions = { "web-fetch": "allow" }, question = "When was Apollo 11?", asked = [];
+  const plan = planAgentToolCall({ id: "c1", name: "web_fetch", arguments: JSON.stringify({ url: "https://html.duckduckgo.com/html/?q=Apollo+11" }) }, permissions, question);
+  assert.equal(plan.autoSearch, true, plan.reason);
+  const out = await runAgentTool(async (_, { url }) => { asked.push(url); if (url.includes("duckduckgo")) throw new Error(REFUSED); return { text: wiki, summary: "", target: url }; }, plan, true, permissions, question);
+  return { out, asked };
+};
+test("in the chat a refused search is answered from Wikipedia, and says so", async () => {
+  const { out, asked } = await chat(WIKI);
+  assert.equal(out.ok, true);
+  assert.match(out.text, /refused this search/);
+  assert.match(out.text, /Apollo 11 landed on the Moon/);
+  assert.match(out.summary, /Wikipedia/);
+  assert.equal(asked.length, 2);
+});
+test("with nothing to go on she is told to say so and not to guess", async () => {
+  const { out } = await chat("{}");
+  assert.equal(out.ok, false);
+  assert.match(out.text, /did not go through/);
+  assert.match(out.text, /Do not guess/);
+});
