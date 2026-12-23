@@ -249,7 +249,7 @@ test("a named day is that day, never today by mistake", () => {
     "remind me to call Sam on 12/28 at 5pm": "which_day",
     "remind me on Monday December 25 to open presents": "which_day",
     "remind me on February 29 to jump": "which_day",
-    "remind me this weekend to clean the garage": "which_day",
+    "remind me next weekend to clean the garage": "which_day",
   })) assert.equal(told(ask), want, ask);
   assert.match(setIn([], "remind me to call Sam next week at 5").reply, /^Which day is that\?/);
 });
