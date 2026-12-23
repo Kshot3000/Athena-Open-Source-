@@ -82,6 +82,14 @@ or "what can you download?". Everyday names are in `ui/pack-ask.mjs`; a new pack
 is found by its title up to the first comma, and by names added there. A larger
 brain brings its own photo file.
 
+When her brain is already on the PC at a first launch (FIRST-RUN-2), she loads
+it first, and the home screen says "You can ask already". The window then opens
+only if nothing has been touched: no question typed, waiting or sent, and no
+other window open. It never opens over a chat that has begun. If something else
+is still missing while she is awake, the window is called "Finish setting up
+Athena" and its button says only "Download" and the size, because nothing in it
+wakes her.
+
 The phone app opens the same window. It shows memory and free space, asks for
 Wi-Fi, and says to keep Athena on the screen while she downloads. Each phone app
 has one brain, so nothing larger is offered. The Lite app says that its small
