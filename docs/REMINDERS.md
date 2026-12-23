@@ -22,6 +22,7 @@ If the system refuses, timers inside the app do the work while it runs, and her 
 
 ## Limits
 
+- Something to do without a time belongs on your [to-do list](LISTS.md).
 - These are for one time. A reminder that repeats is a [routine](ROUTINES.md). Twelve open reminders.
 - Windows drops a notification if the PC is off at that moment. The chat still has it.
 - After a phone restarts, Android's alarms are set again when Athena is next opened.

@@ -174,8 +174,42 @@ reminder | set a timer for 10 minutes
 reminder | don't let me forget to pay rent on Friday
 reminder | I need to remember to buy milk tomorrow at 9
 reminder | wake me up at 6:30
-reminder | what's on my list today
+list | what's on my list today
 reminder | delete all my reminders
+
+# Lists
+list | add milk to my shopping list
+list | Athena, can you please put eggs, bread and mac and cheese on the shopping list?
+list | add batteries to the list
+list | we're out of toilet paper
+list | I'm running low on dog food
+list | I need to buy olive oil and garlic
+list | what's on my shopping list
+list | what do I need to buy
+list | read me my grocery list
+list | is milk on my shopping list
+list | take milk off my shopping list
+list | cross eggs off my shopping list
+list | clear my shopping list
+list | add call the plumber to my to-do list
+list | add a to-do to renew my passport
+list | put pay the rent on my to do list for tomorrow at 5pm
+list | what do I have to do today
+list | what are my to-dos
+list | add a tent and a flashlight to my camping list
+list | start a list called birthday gifts
+list | what lists do I have
+list | show me my to-do list
+list | add the ingredients to my shopping list
+list | save that as a list
+chat | what do I have to do to change a tire
+chat | make a list of the planets
+chat | we're out of time
+chat | I need to buy a car, any advice?
+chat | what is on the UNESCO world heritage list
+chat | how do I get on the guest list
+chat | add 12 and 30
+chat | can you put me on the mailing list
 
 # Routines: what she does by herself
 routine | every weekday at 7:30 tell me the weather, my calendar and the news

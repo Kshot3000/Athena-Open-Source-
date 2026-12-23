@@ -76,6 +76,7 @@ decision or a licence only the owner can give.
 | 4.9 | Agent | Workshop: "make me a tip calculator" | It runs, and it cannot reach the internet or files |
 | 4.10 | Person | Hand control with the webcam | The camera is off until asked for. Pinch and swipe work, approvals cannot be pressed by hand |
 | 4.11 | Person | Windows Narrator, and the keyboard alone | Every button is read by name and can be reached |
+| 4.12 | Agent | "Add milk, eggs and coffee to my shopping list", "what's on it", "I got the milk", then Lists under My day | Said at once, without the model. The same things on the screen, the stars turn gold, and all of it is there after a restart |
 
 ## 5. Out on the internet
 
