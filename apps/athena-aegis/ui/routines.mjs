@@ -18,6 +18,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, parseMemoryCommand } from "./athena-memory.mjs";
 import { parseClock, parseReminderCommand } from "./athena-reminders.mjs";
 import { deviceStorage } from "./device-storage.mjs";
+import { digitClocks } from "./reminder-times.mjs";
 
 export const ROUTINE_LIMITS = Object.freeze({ routines: 12, steps: 5, times: 4, text: 160, noticesEach: 7 });
 export const ROUTINE_STORAGE_KEY = "athena.routines.v1";
@@ -134,7 +135,7 @@ export function parseRoutineCommand(content) {
   if (m) return { action: "cancel", query: m[1], only: "say" };
   // An event that repeats belongs to the calendar, not here.
   if (/\b(?:to|on|in) my calendar$/i.test(text) && /^(?:add|put|schedule)\b/i.test(text)) return null;
-  return parseNew(text);
+  return parseNew(digitClocks(text));
 }
 
 function parseNew(text) {
@@ -281,6 +282,11 @@ export function dueRoutines(routines, now) {
     else due.push({ routine, at, late: now - at > LATE_MS });
   }
   return { due, passed };
+}
+/** One that repeats, at another time of day. A time that has gone by today waits for tomorrow. */
+export function retime(routines, routine, minutes, now) {
+  const next = freeze({ ...routine, times: [minutes], last: now.toISOString() });
+  return { routine: next, routines: routines.map(each => each === routine ? next : each) };
 }
 /** Note that these have had their turn. */
 export const markDone = (routines, ids, now) => routines.map(routine => ids.includes(routine.id) ? freeze({ ...routine, last: now.toISOString() }) : routine);

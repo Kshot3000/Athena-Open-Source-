@@ -29,6 +29,7 @@ for (const [label, options, before] of [["desktop", DESKTOP, "granted"], ["phone
   const missed = encodeReminders([{ id: "r1", text: "call the bank", due: new Date(Date.now() - 600_000).toISOString(), set: new Date(Date.now() - 1_200_000).toISOString() }]);
   const { page, errors, lastReply } = await app.open(DESKTOP, { storage: { "athena.reminders.v1": missed, "athena.voice.settings.v1": JSON.stringify({ autoSpeak: true }) } });
   assert.match(await lastReply(), /call the bank/i); assert.equal(await page.getByText("Her voice stopped").count(), 0); assert.equal(spoken.length, 0);
-  ready(); await page.waitForTimeout(600); assert.ok(spoken.length > 0, "said once her voice is there"); assert.deepEqual(errors, []); console.log("missed: waits for her voice");
+  ready(); for (let tries = 0; !spoken.length && tries < 50; tries++) await page.waitForTimeout(100);
+  assert.ok(spoken.length > 0, "said once her voice is there"); assert.deepEqual(errors, []); console.log("missed: waits for her voice");
 }
 await app.close(); console.log("Reminders: every check passed.");

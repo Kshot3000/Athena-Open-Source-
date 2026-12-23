@@ -50,5 +50,5 @@ test("no part is split again, and no other everyday request is touched", () => {
   // Only requests that are listed as a reminder or a note first.
   const taken = requests.filter(({ ask }) => split(ask));
   assert.ok(taken.length >= 4);
-  assert.deepEqual(taken.filter(({ want }) => !["reminder", "memory"].includes(want[0])).map(({ ask }) => ask), []);
+  assert.deepEqual(taken.filter(({ want }) => !["reminder", "memory", "move"].includes(want[0])).map(({ ask }) => ask), []);
 });

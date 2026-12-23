@@ -57,6 +57,9 @@ const FIND_CLOCK = new RegExp(`(?:\\b${CLOCK}|${BARE}|\\b(?:noon|midday|midnight
 /** "28 December ..." or "5 minutes from now ...", after "a reminder for". */
 export const STARTS_WHEN = new RegExp(`^(?:${DATE}|${NAMED_DAY}|${SPAN}\\s+from\\s+now)(?![\\w])`, "i");
 export const isWhole = text => WHOLE.test(flatten(text));
+/** Only a clock, "at 5", or only a day without a part of it, "on Friday". */
+export const isClock = text => CLOCK_ONLY.test(flatten(text));
+export const isDay = text => DAY_ONLY.test(flatten(text)) && !new RegExp(`\\b${PART}\\b|\\btonight\\b`, "i").test(text);
 /** A day she can't pin down, at the end (or start) of what is asked. */
 export const OPEN_DAY = new RegExp(`^(?:on\\s+)?(?:next|this|the\\s+following)\\s+(?:week|weekend|month|year)\\b|\\b(?:(?:next|this|the\\s+following)\\s+(?:week|weekend|month|year)|week\\s+after\\s+next|on\\s+\\d{1,2}[/.-]\\d{1,2}(?:[/.-]\\d{2,4})?|on\\s+the\\s+(?:first|second|third|fourth|last|\\d{1,2})(?:\\s+(?:day|${WEEKDAYS.join("|")}))?(?:\\s+of\\s+[\\w\\s]{1,30})?|on\\s+${HOLIDAY}|${DATE})$`, "i");
 
@@ -82,7 +85,7 @@ function addDays(base, days) {
 }
 
 /** Milliseconds in "2 hours and 15 minutes". */
-function spanMs(text) {
+export function spanMs(text) {
   const unitMs = unit => (unit[0] === "s" ? 1000 : unit[0] === "m" ? MINUTE : unit[0] === "h" ? HOUR : unit[0] === "d" ? DAY : 7 * DAY);
   let total = 0;
   for (const [piece] of text.matchAll(new RegExp(PIECE, "gi"))) {
@@ -90,6 +93,20 @@ function spanMs(text) {
     total += (numberOf(count) + (/\band\s+a\s+half\b/i.test(piece) ? .5 : 0)) * unitMs(unit.toLowerCase());
   }
   return Math.round(total);
+}
+
+// A bare number word is a clock only where the time ends: not "look at five trees".
+const TIME_ENDS = "(?=$|[,.;]|\\s+(?:to|and|or|every|each|on|tell|give|show|read|remind|wake|play|check|open|search|what|who|how|brief|catch)\\b)";
+const SPOKEN = new RegExp(`(\\bat\\s+|\\bat\\s+\\d{1,2}(?::\\d{2})?(?: [ap]m)?(?:,|,? and)\\s+)(${PAST}(?:\\s*${AP}|\\s+in\\s+the\\s+(?:morning|afternoon|evening)|\\s+at\\s+night)?\\b|${CLOCK_WORDS}${TIME_ENDS})`, "gi");
+/** "At quarter to 8" as "at 7:45", for rules that only read digits. */
+export function digitClocks(text) {
+  const once = said => said.replace(SPOKEN, (whole, before, words) => {
+    const clock = /^\d{1,2}(?:[:.]\d{2})?(?: ?[ap]\.?m\.?)?$|^(?:noon|midday|midnight)$/i.test(words) ? null : parseClock(words);
+    if (!clock) return whole;
+    const { hour, minute, explicit } = clock;
+    return `${before}${explicit ? hour % 12 || 12 : hour}:${String(minute).padStart(2, "0")}${explicit ? hour < 12 ? " am" : " pm" : ""}`;
+  });
+  return once(once(text));
 }
 
 // {hour, minute, explicit} from "at 5", "5:30pm", "17.30", "noon", "half past six".

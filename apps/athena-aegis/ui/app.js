@@ -44,10 +44,12 @@ import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
 import { splitAsks } from "./two-asks.mjs";
-import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, loadRoutines, saveRoutines } from "./routines.mjs";
+import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
+import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
+import { SNOOZE_MS, TOLD_FOR_MS, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
 import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
@@ -930,6 +932,14 @@ function messageActions(thread,m){
   copy.setAttribute("aria-label","Copy this answer");
   copy.addEventListener("click",()=>copyText(m.content,copy));
   bar.append(copy);
+  const rang=m.source==="reminder"?reminderAbout.get(m):null;
+  if(rang?.mine?.text&&rang.told.includes(rang.mine)&&Date.now()-m.ts<TOLD_FOR_MS){
+    const snooze=document.createElement("button");
+    snooze.type="button";snooze.className="message-action";snooze.textContent="Snooze 10 minutes";snooze.disabled=state.busy||!!state.pendingSend;
+    // Only this one, when several came due together.
+    snooze.addEventListener("click",()=>handleMoveRequest({action:"snooze",it:true,when:{by:SNOOZE_MS}},"Snooze for 10 minutes",thread,{keepDraft:el.prompt.value},{kind:"told",told:[rang.mine],together:rang.told}));
+    bar.append(snooze);
+  }
   // App-answered replies (memory, reminders) are not Qwen's to redo:
   // asking again would repeat the command, not produce a new answer.
   if(!m.source&&thread.messages.at(-1)===m&&thread.messages.at(-2)?.role==="user"){
@@ -1049,7 +1059,8 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||parseListRequest(text,lists)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));};
+const listOrMove=text=>parseListRequest(text,lists,listLately())||parseMoveRequest(text,new Date(),reminderLately(),state.reminders);
+const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));};
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
 // Obelisk and voice transcripts — always go to Qwen as written.
@@ -1247,7 +1258,7 @@ function renderComposer(){
   // refusal instead of leaving a silently dead button.
   const draft=asTyped(el.prompt.value.trim());
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
-    (draft && (parseRoutineCommand(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
+    (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
       (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
@@ -2272,11 +2283,11 @@ function handleQuickRequest({answer,source="exact"},content,t,options={}){
 // reminder store with the exact time it understood, never by Qwen.
 function handleReminderCommand(command,content,t,options={}){
   const mode="athena",now=new Date(),reach=reminderReach();
-  let reply;
+  let reply,about=null;
   if(command.action==="set"){
     const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach});
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
-    state.reminders=plan.reminders;reply=plan.reply;
+    state.reminders=plan.reminders;reply=plan.reply;about={kind:"set",ids:[plan.reminder.id]};
   }else if(command.action==="cancel"){
     const plan=planCancel(state.reminders,command.query,now,command.kind);state.reminders=plan.reminders;reply=plan.reply;
     const say=plan.reason==="not_found"?state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)):[],picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},repeating=picked.routine;
@@ -2293,21 +2304,70 @@ function handleReminderCommand(command,content,t,options={}){
     reply=state.reminders.length||!repeating.length?listReply(state.reminders,now):"";
     if(repeating.length)reply+=`${reply?"\n\n":""}These repeat:\n${repeating.map(r=>`- ${routineLine(r)}`).join("\n")}`;
   }
-  state.aegisBlock=0;
-  t.messages.push({role:"user",content,mode,ts:now});
-  const message={role:"assistant",content:reply,mode,ts:new Date(),source:"reminder"};
-  t.messages.push(message);
-  if(t.title==="New conversation")t.title=conversationTitle(content);
-  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  const message=answerReminder(content,reply,about,t,options);
   // The first one may bring up the phone's own question about notices: put
   // right what she said once it is answered.
   void persistReminders().then(()=>{
     if(command.action!=="set"||reminderReach()===reach)return;
     message.content=message.content.replace(reach,reminderReach());persistConversations();renderAll();
   });
+  sayReminder(message);
+}
+/** Puts an answer about reminders in the chat; `about` is what "it" means next. */
+function answerReminder(content,reply,about,t,options){
+  const now=new Date(),message={role:"assistant",content:reply,mode:"athena",ts:now,source:"reminder"};
+  state.aegisBlock=0;
+  t.messages.push({role:"user",content,mode:"athena",ts:now},message);
+  if(about)reminderAbout.set(message,about);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  return message;
+}
+function sayReminder(message){
   persistConversations();
   if(state.voice.autoSpeak||talking()) startSpeechStream(message);
   renderAll();scrollToLatest();
+}
+// REMIND-MOVE-1: another time for a reminder that is already there. "It" and
+// "10 more minutes" are read only right after an answer about one.
+const reminderAbout=new WeakMap();
+/** What just came due in this chat, also after a restart, when only her words are left. */
+function toldJust(t){
+  const at=t?.messages.findLastIndex(m=>m.source==="reminder"&&toldText(m.content))??-1,message=t?.messages[at];
+  if(!message||Date.now()-message.ts>TOLD_FOR_MS)return [];
+  return reminderAbout.get(message)?.told??t.messages.filter(m=>m.source==="reminder"&&+m.ts===+message.ts&&toldText(m.content)).map(m=>({text:toldText(m.content),due:m.ts.toISOString(),set:m.ts.toISOString()}));
+}
+function reminderLately(t=current()){
+  const last=t?.messages.at(-1);if(last?.source!=="reminder")return null;
+  return reminderAbout.get(last)??(toldText(last.content)?{kind:"told",told:toldJust(t)}:null);
+}
+/** Puts what came due in the chat; several at once are one "snooze". */
+function tellReminders(t,said,ts){
+  const told=said.map(({text,due,set})=>({text,due:due??ts.toISOString(),set:set??ts.toISOString()}));
+  const messages=said.map(({content},index)=>{const message={role:"assistant",content,mode:"athena",ts,source:"reminder"};reminderAbout.set(message,{kind:"told",told,mine:told[index]});return message;});
+  t.messages.push(...messages);
+  if(t.title==="New conversation")t.title="Reminder";
+  return messages;
+}
+function handleMoveRequest(command,content,t,options={},lately=reminderLately(t)){
+  const now=new Date(),known=command.action==="snooze"&&!command.it&&!lately?.told?{...lately,told:toldJust(t)}:lately;
+  const plan=planMove(state.reminders,command,now,known);
+  let {reply,about}=plan;
+  if(plan.ok){
+    state.reminders=plan.reminders;
+    for(const one of plan.used??[])for(const list of [known.told,known.together??[]]){const at=list.indexOf(one);if(at>=0)list.splice(at,1);}
+  }else if(plan.reason==="not_found"){
+    // One that repeats keeps its days and gets another time of day.
+    const say=state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)),picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},routine=picked.routine;
+    if(routine){
+      const got=command.when&&routine.times.length===1?newDue({text:routine.text,due:nextTimes(routine,now,1)[0]},command.when,now):{},same=got.due&&command.when.to&&isDay(command.when.to);
+      if(!got.due||same)reply=`That one repeats ${whenWords(routine)}. ${routine.times.length>1?"Cancel it and tell me the new times.":"Tell me another time of day for it."}`;
+      else{const next=retime(state.routines,routine,got.due.getHours()*60+got.due.getMinutes(),now);state.routines=next.routines;void persistRoutines();reply=`Moved. I will remind you ${whenWords(next.routine)}: ${routine.text}.`;}
+    }else if(say.length&&!command.query)reply=picked.reply;
+  }
+  const message=answerReminder(content,reply,about,t,options);
+  if(plan.ok)void persistReminders();
+  sayReminder(message);
 }
 // TEACH-ONCE-APP-1: teaching, listing and forgetting are answered by the app
 // from its own record of what ran. Only a run reaches sendMessage's model path.
@@ -2419,12 +2479,7 @@ function deliverDueReminders(){
   const {due,waiting}=takeDue(state.reminders,now);
   if(!due.length)return;
   const t=current();if(!t)return;
-  let first=null;
-  for(const reminder of due){
-    const message={role:"assistant",content:deliveryReply(reminder,now,openedAt),mode:"athena",ts:now,source:"reminder"};
-    t.messages.push(message);first??=message;
-  }
-  if(t.title==="New conversation")t.title="Reminder";
+  const [first]=tellReminders(t,due.map(reminder=>({...reminder,content:deliveryReply(reminder,now,openedAt)})),now);
   state.reminders=waiting;
   persistReminders();persistConversations();
   if(state.voice.autoSpeak&&first&&!mustBeQuiet()) startSpeechStream(first);
@@ -2497,9 +2552,7 @@ const routineRunner=createRoutineRunner({
       still>8000&&(!open.length||still>600000&&open.every(dialog=>AMBIENT.includes(dialog.id)));
   },
   tell(text){
-    const t=current(),message={role:"assistant",content:text,mode:"athena",ts:new Date(),source:"reminder"};
-    t.messages.push(message);
-    if(t.title==="New conversation")t.title="Reminder";
+    const [message]=tellReminders(current(),[{content:text,text:toldText(text)}],new Date());
     persistConversations();
     if(state.voice.autoSpeak&&!mustBeQuiet())startSpeechStream(message);
     renderAll();scrollToLatest();
@@ -3931,6 +3984,8 @@ async function sendMessage(options={}){
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
   const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListRequest(said,lists,listLately(),new Date()):null;
   if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
+  const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
+  if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   const reminderCommand=!task&&parseReminderCommand(said,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(said,new Date()):null;
