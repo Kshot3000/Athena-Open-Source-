@@ -7,6 +7,7 @@ import { eciToEcf } from "./vendor/satellite/transforms.js";
 import { LAYER } from "./world-feeds.mjs";
 import { ahead } from "./world-place.mjs";
 import { createStreams } from "./world-streams.mjs";
+import { isLight } from "./light.mjs";
 
 const ASSETS = new URL("./vendor/cesium/", import.meta.url).href;
 const FAR = 21_000_000;
@@ -75,7 +76,9 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   scene.screenSpaceCameraController.minimumZoomDistance = FLOOR;
   scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
   scene.screenSpaceCameraController.enableTilt = false;
-  const SHARP = Math.min(globalThis.devicePixelRatio || 1, 1.5), TILES = scene.globe.tileCacheSize;
+  const light = isLight(), SHARP = Math.min(globalThis.devicePixelRatio || 1, light ? 1 : 1.5), TILES = light ? 30 : scene.globe.tileCacheSize;
+  // LIGHT-1: on a phone, coarser tiles, no air glow, and 30 pictures a second.
+  if (light) { scene.globe.maximumScreenSpaceError = 3; scene.skyAtmosphere.show = scene.globe.showGroundAtmosphere = false; scene.msaaSamples = 1; widget.targetFrameRate = 30; }
   widget.resolutionScale = SHARP;
   widget.imageryLayers.layerAdded.addEventListener(tint);
   let pictures = null;
@@ -366,7 +369,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   let streams = null;
   function setWind(field) {
     if (!field) { streams?.show(null); return true; }
-    streams ??= createStreams(host, { count: host.clientWidth < 700 ? 1300 : 3200 });
+    streams ??= createStreams(host, { count: light ? 600 : host.clientWidth < 700 ? 1300 : 3200 });
     streams?.show(field);
     return !!streams;
   }
@@ -428,7 +431,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     if (shells.size) { stepShells(); draw(); }
     if (riding) stepRide(now);
     // The idle world turns slowly. A touch, a flight or a chosen place stops it.
-    if (motion() && !flying && !held && now - touched > 8000) { camera.rotate(C.Cartesian3.UNIT_Z, -elapsed * 0.00002); draw(); }
+    if (motion() && !light && !flying && !held && now - touched > 8000) { camera.rotate(C.Cartesian3.UNIT_Z, -elapsed * 0.00002); draw(); }
     onFrame?.(now);
     if (streams?.on) streams.frame(sight(), elapsed / 1000, { moving: motion(), look: lensLook });
     frame = requestAnimationFrame(tick);

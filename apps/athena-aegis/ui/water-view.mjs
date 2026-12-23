@@ -52,9 +52,9 @@ export function createWaterView(root, host) {
   function loop(now) {
     if (!root.open) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.25, (now - last) / 1000 || 0); last = now; clock += gone;
     const at = breathe(), moving = host.motion(), voice = host.voiceLevel(); if (at) ui.ring.style.setProperty("--full", at.full.toFixed(3)); seaAt(at ? at.step === "out" ? 1 - Math.abs(at.full - 0.5) : at.full * 0.3 : 0.4 + 0.3 * Math.sin(clock * 0.7));
-    if (!water || water.lost) return; let busy = moving; water.resize(pace.sharpness);
+    if (!water || water.lost) return; const still = host.phone && !session && !touches.size && clock - quiet > 12; let busy = moving && !still; water.resize(pace.sharpness);
     for (const [id, t] of touches) { if (t.dx || t.dy) { water.stir(t.x, t.y, t.dx * 5200, t.dy * 5200, light(t.light, t.down ? 0.55 : 0.26), t.down ? 0.0026 : 0.0014); t.dx = t.dy = 0; quiet = clock; busy = true; } if (clock - t.at > 4 && !t.down) touches.delete(id); }
-    if (moving) {
+    if (moving && !still) {
       quiet = Math.min(quiet, clock); const beat = Math.floor(clock * 6) !== Math.floor((clock - gone) * 6);
       if (at?.step === "in" && beat) pulse(0.10 + at.full * 0.20, 1, 0.12); else if (at?.step === "out" && beat) pulse(0.12 + at.full * 0.22, -1, 0.13);
       else if (!session && clock - quiet > 1.2 && Math.floor(clock / 0.8) !== Math.floor((clock - gone) / 0.8)) { const n = Math.floor(clock / 0.8), a = n * 2.4, x = 0.5 + Math.cos(a) * 0.3, y = 0.5 + Math.sin(a * 1.3) * 0.3; water.stir(x, y, Math.cos(a + 1.9) * 620, Math.sin(a + 1.9) * 620, light(n, 0.62), 0.0034); }

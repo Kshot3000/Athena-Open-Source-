@@ -3178,4 +3178,5 @@ export default {
   "Your turn.": "Tocca a te.",
   "Press the eight colors in any order. I choose keys that fit.": "Premi gli otto colori in qualsiasi ordine. Scelgo io i tasti giusti.",
   "Play with your fingers, the mouse or the letter keys A to K.": "Suona con le dita, il mouse o i tasti dalla A alla K.",
+  "That one is too heavy for a phone to run smoothly, so it is only in Athena for the PC.": "È troppo pesante per funzionare in modo fluido su un telefono, quindi c'è solo in Athena per PC.",
 };

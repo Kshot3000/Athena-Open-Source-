@@ -78,10 +78,10 @@ export function createDetail(software = false) {
 }
 
 // SMOOTH-3: the full-screen 3D views keep to the same rules as her main
-// screen. Someone who opened a view is looking at it and swiping it, so a
-// phone draws it 60 times a second until she has to think.
+// screen. A phone draws them 30 times a second at most, and holds still while
+// she answers: one picture a second, so a view opened then is not black.
 export function viewFrameRate({ platform, busy }) {
-  if (platform === "android") return busy ? 30 : 60;
+  if (platform === "android") return busy ? 1 : 30;
   return busy ? 30 : TOP_FPS;
 }
 let source = () => ({ fps: TOP_FPS, busy: false });

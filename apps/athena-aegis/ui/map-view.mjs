@@ -3,11 +3,13 @@
  * to streets and buildings in the areas the owner downloaded. An area's exact
  * size is shown before anything of it is fetched. Drawn by MapLibre.
  */
+import { isLight } from "./light.mjs";
+import { restAfter } from "./rest.mjs";
 import { createEta, progressText, sizeText } from "./packs.mjs";
 import { parseFind } from "./world-place.mjs";
 import { apart, areaId, farText, kindName, mapStyle, readAreas, readLights, readPlaces } from "./map-source.mjs";
 
-const HOME = new URL("./vendor/streets/", import.meta.url).href, REST = 20000;
+const HOME = new URL("./vendor/streets/", import.meta.url).href;
 const SIZES = [[5, "Center", "about 5 km around"], [15, "City", "about 15 km around"], [40, "Region", "about 40 km around"]];
 const TAPPED = ["pois", "places_locality", "places_subplace", "places_region", "places_country"];
 
@@ -52,7 +54,7 @@ export function createMap(root, host) {
         if (!data.byteLength) throw Object.assign(new Error("Not on this device"), { status: 404 }); return { data };
       });
       const start = areas.at(-1);
-      map = new gl.Map({ container: ui.canvas, style: mapStyle(base, HOME, lights), center: [start?.lon ?? 0, start?.lat ?? 20], zoom: host.motion() ? 1.9 : 12, maxPitch: 75, attributionControl: false, pixelRatio: Math.min(2, globalThis.devicePixelRatio || 1), fadeDuration: host.motion() ? 250 : 0, reduceMotion: !host.motion(), localIdeographFontFamily: "sans-serif" });
+      map = new gl.Map({ container: ui.canvas, style: mapStyle(base, HOME, lights), center: [start?.lon ?? 0, start?.lat ?? 20], zoom: host.motion() ? 1.9 : 12, maxPitch: 75, attributionControl: false, pixelRatio: Math.min(isLight() ? 1.5 : 2, globalThis.devicePixelRatio || 1), fadeDuration: host.motion() ? 250 : 0, reduceMotion: !host.motion(), localIdeographFontFamily: "sans-serif" });
       map.on("error", () => {}); map.on("click", tap); map.getCanvas().setAttribute("aria-label", "Map. Arrow keys move it, plus and minus zoom.");
       map.on("move", () => { ui.north.style.setProperty("--turn", `${-map.getBearing()}deg`); });
       await new Promise(done => map.once("load", done)); return map;
@@ -113,7 +115,7 @@ export function createMap(root, host) {
   ui.get.addEventListener("click", () => { getting = !getting; say(""); draw(); if (getting) ui.where.focus(); else void show().catch(() => {}); }); ui.browse.addEventListener("click", () => ui.browse.setAttribute("aria-pressed", String(root.toggleAttribute("data-browse"))));
   ui.in.addEventListener("click", () => map?.zoomIn()); ui.out.addEventListener("click", () => map?.zoomOut()); ui.north.addEventListener("click", () => map?.easeTo({ bearing: 0, pitch: map.getPitch() > 5 ? 0 : 52 })); ui.world.addEventListener("click", () => { const at = middle(); chosen = null; draw(); go(at.lat, at.lon, 1.9, 0); });
   ui.ask.addEventListener("click", () => { if (chosen) { const { name } = chosen; root.close(); host.ask(name); } }); ui.nearby.addEventListener("click", () => { if (chosen) void find("restaurant", chosen.name); });
-  ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { turn++; removing = ""; clearTimeout(rest); rest = setTimeout(letGo, REST); });
+  ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { turn++; removing = ""; clearTimeout(rest); rest = setTimeout(letGo, restAfter()); });
 
   /** Opens the view. Returns the words that stay in the conversation. */
   async function open({ action = "open", about = "", near = "" } = {}) {
