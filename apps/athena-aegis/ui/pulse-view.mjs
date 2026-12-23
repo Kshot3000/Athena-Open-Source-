@@ -165,11 +165,11 @@ export function createPulse(root, host) {
     }).reverse() : []));
     paintDay(here);
   }
-  /** The day the eye is at, while it is inside the tunnel: seen from outside it is at none. */
+  /** The day the eye is at, while it is inside the tunnel: seen from outside it is at none. With a story open it is that story's own day: the eye stands a day or two in front of it. */
   function paintDay(age) {
     here = age;
-    const inside = selected !== null || !(scene?.whole ?? true);
-    for (const bar of ui.days.children) bar.toggleAttribute("data-here", inside && Number(bar.dataset.age) === age);
+    const inside = selected !== null || !(scene?.whole ?? true), lead = stories.find(story => story.id === selected)?.items[0], at = lead ? lead.live ? 0 : Math.min(WINDOW_DAYS - 1, Math.max(0, lead.age)) : age;
+    for (const bar of ui.days.children) bar.toggleAttribute("data-here", inside && Number(bar.dataset.age) === at);
   }
   function renderDetail() {
     const story = stories.find(s => s.id === selected);
@@ -231,7 +231,7 @@ export function createPulse(root, host) {
       if (on) button.scrollIntoView({ block: "nearest" });
     }
     scene?.focus(id, { instant: !host.motion() });
-    renderDetail();
+    renderDetail(); paintDay(here);
   }
 
   function endTour() {

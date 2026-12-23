@@ -58,6 +58,11 @@ and a delete button that asks twice. **Delete everything** also clears the
 list, the note of the last tidied folder, a search key and kept map data, then
 reloads the window. Settings, downloads and files you saved yourself stay.
 
+The page answers first (PRIVACY-GLANCE-1): under each heading stands a large
+figure, how many kinds of things hold something and how many sites were
+contacted in the last 30 days. Kinds that hold nothing are one quiet line,
+"Nothing kept in 17 other places", that opens to their names.
+
 ## Adding something new
 
 `tests/privacy.test.mjs` fails when

@@ -302,3 +302,11 @@ test("no dialog in the app sits inside another, where it could never open", () =
   }
   assert.equal(depth, 0);
 });
+
+// With a story open the gold bar marked the day the eye stands at, a day or two in front of the story.
+test("with a story open, the marked bar is that story's own day", () => {
+  const view = readFileSync(new URL("../ui/pulse-view.mjs", import.meta.url), "utf8");
+  assert.match(view, /lead = stories\.find\(story => story\.id === selected\)\?\.items\[0\], at = lead \? lead\.live \? 0 : Math\.min\(WINDOW_DAYS - 1, Math\.max\(0, lead\.age\)\) : age;/);
+  assert.match(view, /toggleAttribute\("data-here", inside && Number\(bar\.dataset\.age\) === at\)/);
+  assert.match(view, /renderDetail\(\); paintDay\(here\);/, "and it moves there at once, before the eye has flown");
+});
