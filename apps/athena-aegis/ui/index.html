@@ -715,9 +715,10 @@
   <footer class="pulse-foot" data-studio="foot" hidden><div class="pulse-tools" data-studio="tools"></div></footer>
 </dialog>
 
-<dialog id="whiteboard" class="pulse drawing" aria-labelledby="draw-title">
+<dialog id="whiteboard" class="pulse drawing" data-look="night" aria-labelledby="draw-title">
+  <canvas class="drawing-ground" data-draw="ground" aria-hidden="true"></canvas>
   <canvas data-draw="canvas" tabindex="0" role="application" aria-label="Whiteboard"></canvas>
-  <textarea class="drawing-words" data-draw="words" aria-label="Words on the board" rows="2" maxlength="600" hidden></textarea>
+  <textarea class="drawing-words" data-draw="words" aria-label="Words on the board" rows="1" maxlength="600" spellcheck="false" hidden></textarea>
   <header class="pulse-bar">
     <h2 id="draw-title" tabindex="-1" autofocus>Whiteboard</h2>
     <form class="pulse-form" data-draw="form">
@@ -725,23 +726,45 @@
       <input id="draw-field" data-draw="field" maxlength="300" autocomplete="off" enterkeyhint="go" placeholder="Ask Athena to draw something">
       <button type="submit" data-draw="go">Draw it</button>
     </form>
+    <button type="button" class="drawing-see" data-draw="look" title="What do you see?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>What do you see?</span></button>
+    <button type="button" class="drawing-dots" data-draw="more" aria-label="More for this board" title="More for this board" aria-expanded="false" aria-controls="draw-menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg></button>
     <button type="button" class="pulse-close" data-draw="close" aria-label="Close the whiteboard">×</button>
   </header>
+  <button type="button" class="drawing-name" data-draw="name" aria-expanded="false" aria-controls="draw-shelf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v11H4zM9 20.500h6M12 16.500v4"/></svg><span data-draw="title" translate="no"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button>
   <p class="drawing-status" data-draw="status" role="status"></p>
-  <div class="drawing-hint" data-draw="hint">
-    <p>Draw here, or ask her:</p>
-    <div data-draw="ideas"><button type="button">the water cycle</button><button type="button">how a bill becomes law</button><button type="button">a cat</button><button type="button">my morning routine</button></div>
-  </div>
-  <div class="pulse-panel drawing-tools" data-draw="tools" role="toolbar" aria-label="Tools"></div>
+  <section class="drawing-start" data-draw="hint" aria-label="Begin">
+    <h3>Draw here, or let her draw</h3>
+    <div class="drawing-ideas" data-draw="ideas"></div>
+    <p>Or begin with a ready-made board</p>
+    <div class="drawing-ready" data-draw="ready"></div>
+  </section>
+  <div class="drawing-plus" data-draw="plus" hidden></div>
+  <div class="pulse-panel drawing-bar" data-draw="bar" role="toolbar" aria-label="What is picked" hidden></div>
+  <aside class="pulse-panel drawing-shelf" id="draw-shelf" data-draw="shelf" aria-label="Your boards" hidden>
+    <header><h3>Your boards</h3><button type="button" data-draw="fresh">New board</button></header>
+    <ul data-draw="boards" tabindex="0" aria-label="Your boards"></ul>
+  </aside>
+  <aside class="pulse-panel drawing-menu" id="draw-menu" data-draw="menu" aria-label="More for this board" hidden>
+    <h3>Board style</h3>
+    <div class="drawing-looks" data-draw="looks" role="group" aria-label="Board style"></div>
+    <button type="button" data-draw="replay">Watch it being drawn</button>
+    <button type="button" data-draw="save">Save as a picture</button>
+    <button type="button" data-draw="clear">Clear the board</button>
+    <p>Her doodles: people of Quick, Draw! by Google, CC BY 4.0</p>
+  </aside>
   <footer class="drawing-foot">
-    <div class="pulse-panel drawing-inks"><div data-draw="inks" role="group" aria-label="Ink"></div><label><span class="sr-only">Pen size</span><input type="range" data-draw="size" min="2" max="16" value="5"></label></div>
-    <div class="pulse-panel drawing-acts" role="group" aria-label="Board">
+    <div class="pulse-panel drawing-back" role="group" aria-label="Steps">
       <button type="button" data-draw="undo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 0 1 0 10h-4"/></svg></button><button type="button" data-draw="redo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 0 0 0 10h4"/></svg></button>
-      <button type="button" data-draw="fit" aria-label="Show everything" title="Show everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
-      <button type="button" data-draw="look">What do you see?</button><button type="button" data-draw="save">Save picture</button><button type="button" data-draw="clear">Clear</button>
+    </div>
+    <div class="drawing-dock">
+      <div class="pulse-panel drawing-style" data-draw="style"><div data-draw="shapes" role="group" aria-label="Shape"></div><div data-draw="inks" role="group" aria-label="Ink"></div><div data-draw="sizes" role="group" aria-label="Size"></div></div>
+      <div class="pulse-panel drawing-tools" data-draw="tools" role="toolbar" aria-label="Tools"></div>
+    </div>
+    <div class="pulse-panel drawing-zoom" role="group" aria-label="Zoom">
+      <button type="button" data-draw="out" aria-label="Smaller" title="Smaller"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><button type="button" class="drawing-percent" data-draw="percent" title="Full size">100%</button><button type="button" data-draw="in" aria-label="Larger" title="Larger"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button><button type="button" data-draw="fit" aria-label="Show everything" title="Show everything"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </div>
   </footer>
-  <p class="drawing-credit">Her doodles: people of Quick, Draw! by Google, CC BY 4.0</p>
+  <input type="file" data-draw="file" accept="image/*" multiple hidden aria-label="Pictures for the board">
 </dialog>
 
 <dialog id="map" class="pulse streets" data-stage="get" aria-labelledby="map-title">

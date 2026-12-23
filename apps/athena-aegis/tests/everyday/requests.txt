@@ -577,6 +577,11 @@ draw | open the whiteboard
 draw | sketch the water cycle
 draw | draw a cat on the whiteboard
 draw | Athena, can you sketch how a car engine works
+draw | start a new whiteboard
+draw | make a mind map on the whiteboard
+draw | put a family tree on my whiteboard
+draw | add a note to the whiteboard: call the plumber
+draw | open the whiteboard about our trip to Italy
 draw | what did I draw
 studio | sketch a plan for my essay
 chat | who invented the whiteboard
