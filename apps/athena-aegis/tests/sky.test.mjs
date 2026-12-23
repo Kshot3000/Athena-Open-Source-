@@ -6,8 +6,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as S from "../ui/sky-math.mjs";
 import { LORE } from "../ui/sky-lore.mjs";
-import { barStart, reminderDraft, skyAnswer } from "../ui/sky-view.mjs";
-import { framing, starColor } from "../ui/sky-scene.mjs";
+import { barStart, figurePaths, phasePath, reminderDraft, skyAnswer } from "../ui/sky-view.mjs";
+import { framing, starColor, telescope, throughAir } from "../ui/sky-scene.mjs";
+import { magnify } from "../ui/sky-glass.mjs";
 import { parseReminderCommand } from "../ui/athena-reminders.mjs";
 import { READY_TOOLS } from "../ui/tool-library.mjs";
 
@@ -52,6 +53,71 @@ test("the Moon's lit side faces the Sun", () => {
     const towardUs = -moon.dir.reduce((n, v, k) => n + v * sky.moonToSun[k], 0);
     near((1 + towardUs) / 2, moon.lit, 0.02, at);
   }
+});
+
+const dot = (a, b) => a.reduce((n, v, i) => n + v * b[i], 0), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+test("Jupiter's moons stand where Galileo drew them", () => {
+  // Sidereus Nuncius, January 1610: how many stars he saw east and west of
+  // Jupiter, and which moons he could not tell apart or did not notice.
+  const padua = S.placeFromZone("Europe/Rome");
+  for (const [day, east, west, not] of [[7, 2, 1, ["Europa"]], [8, 0, 3, ["Callisto"]], [10, 2, 0, ["Ganymede", "Io"]], [11, 2, 0, ["Io", "Europa"]], [12, 2, 1, ["Callisto"]], [13, 1, 3, []]]) {
+    const near = S.closeUp(S.skyAt(new Date(Date.UTC(1610, 0, day, 18)), padua), "Jupiter"), toWest = cross(near.dir, near.pole);
+    const at = near.moons.filter(moon => !moon.hidden && !not.includes(moon.name)).map(moon => -dot(moon.offset, toWest));
+    assert.deepEqual([at.filter(x => x > 1).length, at.filter(x => x < -1).length], [east, west], `January ${day}: ${at.map(x => x.toFixed(1))}`);
+  }
+});
+
+test("Saturn's rings open and close as published", () => {
+  const tilt = at => { const near = S.closeUp(S.skyAt(new Date(at), chicago), "Saturn"); return Math.abs(Math.asin(dot(near.pole, near.dir)) * 180 / Math.PI); };
+  near(tilt("2017-10-16T00:00:00Z"), 26.98, 0.15, "widest, October 2017"); near(tilt("2025-03-23T16:00:00Z"), 0, 0.05, "edge on, March 2025");
+});
+
+test("the Earth's shadow and the Moon in front of the Sun match published eclipses", () => {
+  // Umbral magnitudes from NASA's catalogue of lunar eclipses.
+  for (const [at, magnitude] of [["2025-03-14T06:59:56Z", 1.1804], ["2028-01-12T04:14:13Z", 0.0679], ["2024-09-18T02:45:25Z", 0.0869]]) {
+    const { shadow } = S.closeUp(S.skyAt(new Date(at), chicago), "Moon"); assert.ok(shadow.on);
+    near((shadow.umbra + 1 - Math.hypot(...shadow.offset)) / 2, magnitude, 0.006, at);
+  }
+  assert.equal(S.closeUp(S.skyAt(new Date("2027-01-15T02:00:00Z"), chicago), "Moon").shadow.on, false);
+  const luxor = { name: "Luxor", lat: 25.7, lon: 32.64, zone: "Africa/Cairo" }, { cover } = S.closeUp(S.skyAt(new Date("2027-08-02T10:05:00Z"), luxor), "Sun");
+  assert.ok(Math.hypot(...cover.offset) < cover.radius - 1, "totality at Luxor");
+  assert.match(S.lookWords(S.skyAt(new Date("2025-03-14T06:59:56Z"), chicago), "Moon"), /inside the Earth's shadow/);
+  assert.match(S.lookWords(S.skyAt(new Date("2027-08-02T10:05:00Z"), luxor), "Sun"), /in front of the Sun/);
+});
+
+test("close up, the Moon keeps its face to us and everything has its real width", () => {
+  for (let month = 0; month < 12; month++) {
+    const seen = S.closeUp(S.skyAt(new Date(Date.UTC(2027, month, 9)), chicago), "Moon");
+    assert.ok(-dot(seen.prime, seen.dir) > Math.cos(11.5 * Math.PI / 180), `month ${month}`);
+    near(dot(seen.pole, seen.prime), 0, 1e-6, "axes"); near(seen.radius * 2 * 180 / Math.PI * 60, 31.2, 2.5, "width in minutes of arc");
+  }
+  const jupiter = S.closeUp(S.skyAt(new Date("2023-11-03T04:00:00Z"), chicago), "Jupiter"); near(jupiter.radius * 2 * 206264.8, 49.5, 0.4, "Jupiter at its nearest");
+});
+
+test("from the wide view to a telescope: true size once the view is narrow", () => {
+  assert.equal(magnify(74), 6); assert.equal(magnify(1), 1);
+  for (let fov = 1; fov < 80; fov += 3) assert.ok(magnify(fov + 3) / (fov + 3) < magnify(fov) / fov, "coming closer always makes the Moon larger");
+  const sky = S.skyAt(NIGHT, chicago);
+  for (const name of ["Moon", "Jupiter", "Saturn", "Neptune"]) { const seen = S.closeUp(sky, name), wide = telescope(seen), share = 2 * seen.radius * 180 / Math.PI / wide; assert.ok(share >= 0.11 && share < 0.7, `${name} ${share}`); }
+  const low = throughAir(1), high = throughAir(80); assert.ok(high.every(n => n > 0.88) && low[0] > low[1] && low[1] > low[2] && low[2] < 0.3, "low light is red");
+});
+
+test("she opens on what is up, never on an empty side", () => {
+  for (let hour = 0; hour < 24; hour += 2) {
+    const sky = S.skyAt(new Date(NOW.getTime() + hour * 3600000), chicago), aim = S.openingAim(sky), away = body => Math.abs((body.az - aim.az + 540) % 360 - 180);
+    const { Sun, Moon } = sky.bodies; if (Sun.alt > 0) assert.ok(away(Sun) < 1); else if (Moon.alt > 5 && Moon.alt < 55) assert.ok(away(Moon) < 40, `hour ${hour}: Moon ${Moon.az}, looking ${aim.az}`);
+  }
+});
+
+test("the small pictures in the list are the real shapes", () => {
+  const inside = figurePaths(S.findTarget("Orion")).flat(); assert.ok(inside.every(([x, y]) => Math.abs(x) < 15.1 && Math.abs(y) < 15.1));
+  // Betelgeuse is upper left of Rigel, as seen from the north.
+  const [b, r] = ["Betelgeuse", "Rigel"].map(name => S.findTarget(name)), spot = star => figurePaths({ lines: [[b.ra, b.dec, r.ra, r.dec]], vector: S.findTarget("Orion").vector })[0][star];
+  assert.ok(spot(0)[0] < spot(1)[0] && spot(0)[1] < spot(1)[1]);
+  assert.match(phasePath(90), /^M0 -13A13 13 0 0 1 0 13A0\.00/); assert.match(phasePath(270), /^M0 -13A13 13 0 0 0 0 13/);
+  // Waxing: thin crescent bends the inner edge the same way as the outer one.
+  assert.match(phasePath(30), /0 0 1 0 13A11\.26 13 0 0 0 /); assert.match(phasePath(150), /0 0 1 0 13A11\.26 13 0 0 1 /);
 });
 
 test("east is on the right when facing north", () => {
@@ -112,6 +178,9 @@ test("asking for the sky, and not asking for it", () => {
     ["show me the constellation Leo", "con:Leo"], ["show me the Leo constellation", "con:Leo"], ["is Saturn visible tonight?", "body:Saturn"], ["where is Mercury in the sky", "body:Mercury"], ["what's the moon phase tonight", "body:Moon"]])
     assert.equal(S.parseSkyRequest(text)?.target ?? null, id, text);
   assert.equal(S.parseSkyRequest("when is the next eclipse?").coming, "eclipse");
+  assert.equal(S.parseSkyRequest("Show me the sky on July 20, 1969").day.toISOString(), "1969-07-20T12:00:00.000Z"); assert.equal(S.parseSkyRequest("what did the night sky look like on 4 March 1990?").day.getUTCFullYear(), 1990);
+  assert.deepEqual(S.parseSkyRequest("show me Saturn through a telescope"), { target: "body:Saturn", near: true }); assert.deepEqual(S.parseSkyRequest("point the telescope at Jupiter"), { target: "body:Jupiter", near: true });
+  for (const text of ["show me the sky on someday", "show me a telescope", "show me the James Webb telescope"]) assert.equal(S.parseSkyRequest(text), null, text);
   for (const text of ["show me the constellation", "open the constellation", "where is my file", "show me cancer", "find mercury", "show me the lion", "find Leo", "is Orion a good name?", "what is the sky", "why is the sky blue?", "show me the stars on my repo", "what's in the news tonight", "find the sun", "", "show me Orion\nand run it"])
     assert.equal(S.parseSkyRequest(text), null, text);
 });
@@ -122,6 +191,8 @@ test("an answer about one thing says where, when and how to find it", () => {
   assert.match(orion.text, /^From Chicago at .*Orion is .*belt\.$/);
   assert.match(skyAnswer({ target: null, coming: "moon" }, chicago, NOW).text, /Full Moon, 7:28 PM tomorrow/);
   assert.match(skyAnswer({ target: "con:Cru" }, chicago, NOW).text, /below the horizon, and never rises from here/);
+  const close = skyAnswer({ target: "body:Saturn", near: true }, chicago, NIGHT); assert.ok(close.near); assert.match(close.text, /rings are tilted \d+ degrees/);
+  const then = skyAnswer({ target: null, day: new Date("1969-07-20T12:00:00Z") }, chicago, NOW); assert.equal(then.best.why, "picked"); assert.ok(S.sunAltitude(then.best.date, chicago) < S.DARK); assert.match(then.text, /July 20 1969/);
   const all = skyAnswer({ target: null }, chicago, NOW).text;
   assert.match(all, /worked out on this device/); assert.match(all, /cannot see clouds/);
 });
@@ -152,7 +223,7 @@ test("every story belongs to a real figure, and figures have shape", () => {
 });
 
 test("the view has no way onto the network and is reachable", () => {
-  for (const file of ["sky-math.mjs", "sky-scene.mjs", "sky-view.mjs", "vendor/sky/astronomy.min.js", "vendor/sky/sky-data.mjs"])
+  for (const file of ["sky-math.mjs", "sky-land.mjs", "sky-glass.mjs", "sky-scene.mjs", "sky-view.mjs", "vendor/sky/astronomy.min.js", "vendor/sky/sky-data.mjs"])
     assert.doesNotMatch(read(`../ui/${file}`), /\bfetch\(|XMLHttpRequest|WebSocket|sendBeacon|geolocation|invoke\(/, file);
   assert.ok(READY_TOOLS.some(tool => tool.target === "nav-sky"));
   const html = read("../ui/index.html");

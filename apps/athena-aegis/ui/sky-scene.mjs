@@ -4,17 +4,20 @@
  * Stars, figures and the Milky Way are fixed to one frame that is turned
  * by the matrix sky-math.mjs works out, so dragging time wheels the whole
  * sky the way it really turns. Moon and planets are placed one by one.
- * Star places, brightness and colour are the catalogue's. Two things are
- * drawn larger than life and the docs say so: the Moon and the planets.
- * The Milky Way's band is where it really is; its cloudy texture is not
- * a photograph.
+ * Star places, brightness and colour are the catalogue's, and the Milky Way
+ * is the real one. In the wide view the Moon and the planets are drawn larger
+ * than life, and the docs say so. Come close and they are at true size
+ * (sky-glass.mjs). The sea and the mountains are scenery (sky-land.mjs).
  *
  * Drawing only. It is handed a sky and reports taps. Uses three.js (MIT).
  */
 import { STARS } from "./vendor/sky/sky-data.mjs";
-import { STAR_COUNT, TARGETS, catalogueVector, compass } from "./sky-math.mjs";
+import { STAR_COUNT, TARGETS, catalogueVector, closeUp, compass } from "./sky-math.mjs";
 import { finishShaders, pixelsFor } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
+import { finishing, milkyMap } from "./stage-kit.mjs";
+import { createAir, createLand } from "./sky-land.mjs";
+import { createGlass } from "./sky-glass.mjs";
 
 const RAD = Math.PI / 180;
 const FIGURES = TARGETS.filter(target => target.kind === "constellation");
@@ -29,77 +32,29 @@ export function starColor(bv) {
   return from.map((n, k) => n + (to[k] - n) * t);
 }
 /** Width of view that frames a target, in degrees. */
-export const framing = target => !target ? 74 : target.kind === "constellation" ? Math.min(74, Math.max(26, target.spread * 3.4)) : target.kind === "moon" ? 20 : 34;
-
-/** The near side as the eye sees it: the dark seas and bright rays at
- * their real selenographic places (longitude, latitude, radii in degrees). */
-const SEAS = [[-56, 19, 20, 32], [-16, 33, 19, 17], [18, 28, 11, 10], [31, 8, 14, 11], [59, 17, 8, 7], [51, -8, 10, 14], [35, -15, 6, 6], [-16, -21, 12, 11], [-39, -24, 7, 7], [-23, -10, 6, 6], [4, 13, 5, 4], [-30, 57, 22, 4], [15, 56, 18, 4], [-31, 7, 10, 9]];
-const RAYS = [[-11, -43, 15, 34], [-20, 10, 7, 12], [-38, 8, 4, 7], [-47, 24, 3, 5]];
-function moonFace() {
-  const size = 512, board = document.createElement("canvas"); board.width = board.height = size;
-  const pen = board.getContext("2d"), half = size / 2;
-  pen.fillStyle = "#d8d4cb"; pen.fillRect(0, 0, size, size);
-  const spot = (lon, lat) => [half + half * Math.cos(lat * RAD) * Math.sin(lon * RAD), half - half * Math.sin(lat * RAD), Math.cos(lat * RAD) * Math.cos(lon * RAD)];
-  pen.filter = "blur(7px)";
-  for (const [lon, lat, w, h] of SEAS) {
-    const [x, y] = spot(lon, lat);
-    pen.fillStyle = "#87868aa8"; pen.beginPath();
-    pen.ellipse(x, y, half * Math.sin(w * RAD) * Math.max(0.3, Math.cos(lon * RAD)), half * Math.sin(h * RAD) * Math.max(0.4, Math.cos(lat * RAD)), 0, 0, 7); pen.fill();
-  }
-  pen.filter = "blur(2px)";
-  for (const [lon, lat, core, reach] of RAYS) {
-    const [x, y] = spot(lon, lat);
-    pen.strokeStyle = "#f7f4ec55"; pen.lineWidth = 2.5;
-    for (let i = 0; i < 14; i++) { const a = i * 2.4, far = half * Math.sin(reach * RAD) * (0.6 + (i * 7 % 5) / 8); pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x + Math.cos(a) * far, y + Math.sin(a) * far); pen.stroke(); }
-    pen.fillStyle = "#fbf8f0"; pen.beginPath(); pen.arc(x, y, core * 0.6, 0, 7); pen.fill();
-  }
-  pen.filter = "none";
-  for (let i = 0; i < 900; i++) {
-    const a = i * 2.39996, r = half * Math.sqrt(i / 900), dot = 0.6 + (i * 37 % 11) / 6;
-    pen.fillStyle = i % 3 ? "#8f8c8638" : "#fffdf53d"; pen.beginPath(); pen.arc(half + Math.cos(a) * r, half + Math.sin(a) * r, dot, 0, 7); pen.fill();
-  }
-  return board;
+export const framing = target => !target ? 74 : target.kind === "constellation" ? Math.min(74, Math.max(26, target.spread * 3.4)) : target.kind === "moon" ? 13 : target.kind === "sun" ? 26 : 34;
+/** Width of view of a telescope that shows a body well. With Jupiter it takes
+ *  in three of the four moons, as long as Jupiter itself stays a fair size. */
+export function telescope({ name, radius, moons }) {
+  const third = moons.map(moon => moon.hidden ? 0 : Math.hypot(...moon.offset)).sort((a, b) => b - a)[1] ?? 0;
+  return 2 * radius / RAD / (name === "Moon" ? 0.66 : name === "Sun" ? 0.5 : name === "Jupiter" ? Math.max(0.12, Math.min(0.24, 0.85 / Math.max(1, third))) : name === "Saturn" ? 0.26 : 0.3);
+}
+/** What the air takes from low light: near the horizon it turns gold, then red. */
+export function throughAir(alt) {
+  const air = 1 / (Math.sin(Math.max(0, alt) * RAD) + 0.15 * (Math.max(0, alt) + 3.9) ** -1.253) - 1;
+  return [0.018, 0.045, 0.105].map(k => Math.exp(-k * Math.min(26, air)));
 }
 
 export async function createSkyScene(canvas, { labels, onPick, onLook, phone = false }) {
   const T = await import("./vendor/three/three-pulse.min.js");
   const renderer = new T.WebGLRenderer({ canvas, antialias: !phone, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.outputColorSpace = T.SRGBColorSpace;
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(74, 1, 0.1, 3000), composer = phone ? null : new T.EffectComposer(renderer); // a phone draws without the glow
-  composer?.addPass(new T.RenderPass(scene, camera));
-  composer?.addPass(new T.UnrealBloomPass(new T.Vector2(256, 256), 0.62, 0.55, 0.32));
-  composer?.addPass(new T.OutputPass());
-  const uniforms = { uTime: { value: 0 }, uTurn: { value: new T.Matrix3() }, uSun: { value: new T.Vector3(0, -1, 0) }, uNight: { value: 1 }, uMoon: { value: new T.Vector3(0, -1, 0) }, uMoonlight: { value: 0 },
-    uZoom: { value: 1 }, uPixel: { value: 1 }, uPick: { value: -1 }, uDraw: { value: 1 }, uFigures: { value: 1 }, uVoice: { value: 0 } };
-  const add = (geometry, material, order) => { const mesh = new T.Mesh(geometry, material); mesh.renderOrder = order; mesh.frustumCulled = false; scene.add(mesh); return mesh; };
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(74, 1, 0.1, 3000), finish = finishing(T, { renderer, scene, camera, phone, glow: [0.42, 0.6, 0.62] }); // a phone draws without the glow
+  const uniforms = { uTime: { value: 0 }, uTurn: { value: new T.Matrix3() }, uSun: { value: new T.Vector3(0, -1, 0) }, uNight: { value: 1 }, uMoon: { value: new T.Vector3(0, -1, 0) }, uMoonlight: { value: 0 }, uWarm: { value: new T.Vector3(1, 1, 1) }, uMilky: { value: milkyMap(T, () => { dirty = true; }) }, uDeep: { value: 1 }, uFilter: { value: 1 },
+    uZoom: { value: 1 }, uPixel: { value: 1 }, uPick: { value: -1 }, uFrame: { value: new T.Vector2(1, 1) }, uDraw: { value: 1 }, uFigures: { value: 1 }, uVoice: { value: 0 } };
+  const add = (mesh, order) => { mesh.renderOrder = order; mesh.frustumCulled = false; scene.add(mesh); return mesh; };
 
-  // The air and the Milky Way, one shader on the inside of a ball.
-  add(new T.SphereGeometry(1500, 48, 32), new T.ShaderMaterial({ uniforms, side: T.BackSide, depthWrite: false, depthTest: false,
-    vertexShader: "varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-    fragmentShader: `varying vec3 vDir; uniform mat3 uTurn; uniform vec3 uSun,uMoon; uniform float uNight,uMoonlight,uVoice;
-      float hash(vec3 p){ p=fract(p*0.3183099+0.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-      float noise(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f);
-        return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
-          mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
-      float cloud(vec3 p){ float n=0.0,a=0.5; for(int i=0;i<${phone ? 2 : 5};i++){ n+=a*noise(p); p=p*2.07+3.1; a*=0.5; } return n; }
-      void main(){ vec3 d=normalize(vDir); vec3 j=transpose(uTurn)*d;
-        const vec3 pole=vec3(-0.8676661,-0.1980764,0.4559838), centre=vec3(-0.0548756,-0.8734371,-0.4838350);
-        float up=max(d.y,0.0), b=dot(j,pole), toward=0.5+0.5*dot(normalize(j-b*pole),centre);
-        float c=cloud(j*4.2), fine=cloud(j*13.0+7.0), width=mix(0.10,0.21,toward*toward);
-        float band=exp(-b*b/(width*width))*(0.32+1.15*pow(toward,2.2))*smoothstep(0.16,0.95,c+fine*0.35);
-        float rift=exp(-pow((b+0.012+(c-0.5)*0.1)/0.045,2.0))*smoothstep(0.35,0.8,toward)*smoothstep(0.32,0.62,fine);
-        band*=1.0-0.78*rift;
-        vec3 night=mix(vec3(0.010,0.030,0.055),vec3(0.0025,0.007,0.018),pow(up,0.45));
-        night+=vec3(0.020,0.062,0.080)*exp(-up*9.0);
-        night+=mix(vec3(0.16,0.27,0.38),vec3(0.40,0.31,0.23),toward*toward)*band*0.40*(1.0-uMoonlight*0.45)*smoothstep(0.0,0.22,up);
-        night+=vec3(0.030,0.052,0.078)*uMoonlight*(0.14+0.42*pow(max(dot(d,uMoon),0.0),14.0));
-        float near=max(dot(d,uSun),0.0), low=exp(-up*4.5);
-        vec3 day=mix(vec3(0.115,0.225,0.33),vec3(0.018,0.066,0.175),pow(up,0.5));
-        float dusk=smoothstep(-0.30,-0.02,uSun.y)*(1.0-smoothstep(0.02,0.35,uSun.y));
-        vec3 c2=mix(day*smoothstep(-0.24,0.16,uSun.y),night,uNight);
-        c2+=dusk*low*mix(vec3(0.05,0.045,0.10),vec3(0.62,0.22,0.055),pow(near,2.0))*(0.35+0.65*near)*0.62;
-        c2+=vec3(1.0,0.86,0.62)*(pow(near,2600.0)*5.0+pow(near,90.0)*0.16)*smoothstep(-0.03,0.02,uSun.y);
-        gl_FragColor=vec4(c2,1.0); }` }), 0);
+  add(createAir(T, uniforms, { phone }), 0);
 
   // Every star to magnitude six in one draw.
   const place = new Float32Array(STAR_COUNT * 3), tint = new Float32Array(STAR_COUNT * 3), glow = new Float32Array(STAR_COUNT * 2);
@@ -109,29 +64,38 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   }
   const stars = new T.BufferGeometry();
   stars.setAttribute("position", new T.BufferAttribute(place, 3)); stars.setAttribute("tint", new T.BufferAttribute(tint, 3)); stars.setAttribute("glow", new T.BufferAttribute(glow, 2));
-  const points = new T.Points(stars, new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending,
+  // Bright stars also show in the sea, drawn long by its small waves.
+  const pointsOf = sea => { const points = new T.Points(stars, new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending,
     vertexShader: `attribute vec3 tint; attribute vec2 glow; varying vec3 vTint; varying float vLit; uniform mat3 uTurn; uniform float uTime,uNight,uZoom,uPixel,uMoonlight;
       void main(){ vec3 d=uTurn*position; float power=pow(2.512,-glow.x*0.62); float low=1.0-smoothstep(0.0,0.5,d.y);
         float shimmer=1.0+sin(uTime*(3.0+glow.y*5.0)+glow.y*60.0)*(0.05+0.24*low);
-        vTint=tint; vLit=clamp(0.62+power*1.5,0.0,3.0)*shimmer*uNight*smoothstep(-0.01,0.10,d.y)*mix(1.0,smoothstep(6.5,2.0,glow.x),uMoonlight*0.6);
-        gl_PointSize=clamp(2.9+power*10.5,2.9,20.0)*uPixel*sqrt(uZoom); gl_Position=projectionMatrix*viewMatrix*vec4(d*1000.0,1.0); if(d.y<-0.02)gl_Position=vec4(2.0,2.0,2.0,1.0); }`,
-    fragmentShader: `varying vec3 vTint; varying float vLit; void main(){ vec2 p=gl_PointCoord-0.5; float r=length(p); if(r>0.5)discard;
-        float core=smoothstep(0.24,0.0,r), halo=pow(1.0-r*2.0,3.0); gl_FragColor=vec4(mix(vTint,vec3(1.0),core*0.6)*(core*1.25+halo*0.55)*vLit,1.0); }` }));
-  points.frustumCulled = false; points.renderOrder = 2; scene.add(points);
+        vTint=mix(tint,tint*tint,0.55); vLit=clamp(0.46+power*1.9,0.0,3.2)*shimmer*uNight*smoothstep(-0.01,0.10,d.y)*mix(1.0,smoothstep(6.5,2.0,glow.x),uMoonlight*0.6);
+        gl_PointSize=clamp(2.3+power*11.0,2.3,20.0)*uPixel*min(sqrt(uZoom),1.8); ${sea ? "vLit*=0.30*smoothstep(2.6,0.4,glow.x)*(0.55+0.45*sin(uTime*2.1+glow.y*90.0)); gl_PointSize*=2.6; if(glow.x>2.6)d.y=-1.0; d.y=-d.y; if(d.y>-0.02)d.y=1.0;" : ""}
+        gl_Position=projectionMatrix*viewMatrix*vec4(d*1000.0,1.0); if(${sea ? "d.y>0.0" : "d.y<-0.02"})gl_Position=vec4(2.0,2.0,2.0,1.0); }`,
+    fragmentShader: `varying vec3 vTint; varying float vLit; void main(){ vec2 p=gl_PointCoord-0.5; ${sea ? "p.x*=3.4;" : ""} float r=length(p); if(r>0.5)discard;
+        float core=smoothstep(0.24,0.0,r), halo=pow(1.0-r*2.0,3.0); gl_FragColor=vec4(mix(vTint,vec3(1.0),core*0.45)*(core*1.25+halo*0.55)*vLit,1.0); }` }));
+    points.frustumCulled = false; points.renderOrder = sea ? 6 : 2; scene.add(points); };
+  pointsOf(false); if (!phone) pointsOf(true);
 
-  // Figures: hairlines that draw themselves in when chosen.
-  const ends = [], marks = [];
+  // Figures: fine lines of even width that stop short of the stars, and draw
+  // themselves in when chosen.
+  const ends = [], others = [], marks = [], corners = [];
   FIGURES.forEach((figure, index) => {
     const pairs = figure.lines.flatMap(line => Array.from({ length: line.length / 2 - 1 }, (_, i) => line.slice(i * 2, i * 2 + 4)));
-    pairs.forEach(([ra, dec, ra2, dec2], i) => { ends.push(...catalogueVector(ra, dec), ...catalogueVector(ra2, dec2)); marks.push(index, i / pairs.length, index, (i + 1) / pairs.length); });
+    pairs.forEach(([ra, dec, ra2, dec2], i) => {
+      const a = catalogueVector(ra, dec), b = catalogueVector(ra2, dec2), long = Math.hypot(...a.map((n, k) => n - b[k])) / RAD, gap = Math.min(0.24, 0.62 / long), toward = (p, q) => p.map((n, k) => n + (q[k] - n) * gap), from = toward(a, b), to = toward(b, a), base = ends.length / 3;
+      for (const [end, side] of [[0, -1], [0, 1], [1, -1], [1, 1]]) { ends.push(...(end ? to : from)); others.push(...(end ? from : to)); marks.push(index, (i + end) / pairs.length, end ? -side : side, side); }
+      corners.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+    });
   });
-  const web = new T.BufferGeometry();
-  web.setAttribute("position", new T.BufferAttribute(new Float32Array(ends), 3)); web.setAttribute("mark", new T.BufferAttribute(new Float32Array(marks), 2));
-  const figures = new T.LineSegments(web, new T.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending,
-    vertexShader: `attribute vec2 mark; varying float vOn,vAt,vUp; uniform mat3 uTurn; uniform float uPick; void main(){ vec3 d=uTurn*position; vOn=1.0-step(0.5,abs(mark.x-uPick)); vAt=mark.y; vUp=smoothstep(0.0,0.10,d.y); gl_Position=projectionMatrix*viewMatrix*vec4(d*995.0,1.0); }`,
-    fragmentShader: `varying float vOn,vAt,vUp; uniform float uPick,uDraw,uNight,uFigures,uVoice; void main(){
-        float rest=uPick<0.0?0.20:0.07; vec3 c=mix(vec3(0.38,0.90,1.0)*rest*uFigures,vec3(1.0,0.80,0.48)*(1.0+uVoice*1.2)*step(vAt,uDraw),vOn); gl_FragColor=vec4(c*vUp*uNight,1.0); }` }));
-  figures.frustumCulled = false; figures.renderOrder = 1; scene.add(figures);
+  const web = new T.BufferGeometry(); web.setIndex(corners);
+  web.setAttribute("position", new T.BufferAttribute(new Float32Array(ends), 3)); web.setAttribute("other", new T.BufferAttribute(new Float32Array(others), 3)); web.setAttribute("mark", new T.BufferAttribute(new Float32Array(marks), 4));
+  add(new T.Mesh(web, new T.ShaderMaterial({ uniforms, side: 2, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending,
+    vertexShader: `attribute vec3 other; attribute vec4 mark; varying float vOn,vAt,vUp,vSide; uniform mat3 uTurn; uniform float uPick,uPixel; uniform vec2 uFrame; void main(){ vec3 d=uTurn*position; vOn=1.0-step(0.5,abs(mark.x-uPick)); vAt=mark.y; vSide=mark.w; vUp=smoothstep(0.0,0.10,d.y);
+        vec4 a=projectionMatrix*viewMatrix*vec4(d*995.0,1.0), b=projectionMatrix*viewMatrix*vec4(uTurn*other*995.0,1.0); vec2 way=(b.xy/b.w-a.xy/a.w)*uFrame; way=way/max(length(way),0.001); float wide=(vOn>0.5?1.8:1.25)*uPixel;
+        a.xy+=vec2(-way.y,way.x)*mark.z*wide/uFrame*a.w; gl_Position=a.w>0.0&&b.w>0.0?a:vec4(2.0,2.0,2.0,1.0); }`,
+    fragmentShader: `varying float vOn,vAt,vUp,vSide; uniform float uPick,uDraw,uNight,uFigures,uVoice,uDeep; void main(){
+        float rest=uPick<0.0?0.105:0.05, edge=1.0-smoothstep(0.25,1.0,abs(vSide)); vec3 c=mix(vec3(0.42,0.80,1.0)*rest*uFigures,vec3(1.0,0.78,0.44)*(0.62+uVoice*0.9)*step(vAt,uDraw),vOn); gl_FragColor=vec4(c*edge*vUp*uNight*uNight*uDeep,1.0); }` })), 1);
 
   // Planets: steady points with a soft cross of light.
   const flare = new T.CanvasTexture((() => { const b = document.createElement("canvas"); b.width = b.height = 128; const pen = b.getContext("2d");
@@ -142,34 +106,19 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     sprite.renderOrder = 3; scene.add(sprite); return [name, sprite];
   }));
 
-  // The Moon, lit from where the Sun really is.
-  const face = new T.CanvasTexture(moonFace()); face.colorSpace = T.SRGBColorSpace;
-  const moonUniforms = { uFace: { value: face }, uRight: { value: new T.Vector3() }, uTop: { value: new T.Vector3() }, uOut: { value: new T.Vector3() }, uLight: { value: new T.Vector3() }, uNight: uniforms.uNight };
-  const moon = add(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: moonUniforms, transparent: true, depthWrite: false, depthTest: false,
-    vertexShader: "varying vec2 vAt; uniform vec3 uRight,uTop,uOut; void main(){ vAt=position.xy*1.02; gl_Position=projectionMatrix*viewMatrix*vec4(uOut*990.0+(uRight*position.x+uTop*position.y)*26.0,1.0); }",
-    fragmentShader: `varying vec2 vAt; uniform sampler2D uFace; uniform vec3 uRight,uTop,uOut,uLight; uniform float uNight; void main(){ float r=dot(vAt,vAt); if(r>1.0)discard;
-        vec3 n=uRight*vAt.x+uTop*vAt.y-uOut*sqrt(1.0-r); float lit=smoothstep(-0.03,0.22,dot(n,uLight)); vec3 c=texture2D(uFace,vAt*0.5+0.5).rgb;
-        float edge=smoothstep(1.0,0.96,r); gl_FragColor=vec4(c*c*(lit*0.82+0.010*uNight),edge*max(lit,uNight)); }` }), 4);
-
-  // The ground: far hills, a thin lit horizon and dark still land.
-  const ridge = [], sides = 360;
-  const hill = a => 0.012 + 0.012 * Math.sin(a * 3 + 1) + 0.009 * Math.sin(a * 7 + 2) + 0.006 * Math.sin(a * 17) + 0.003 * Math.sin(a * 41 + 4);
-  for (let i = 0; i < sides; i++) {
-    const a = i / sides * Math.PI * 2, b = (i + 1) / sides * Math.PI * 2, p = (t, y) => [Math.sin(t) * 900, y * 900, Math.cos(t) * 900];
-    ridge.push(...p(a, -1.4), ...p(b, -1.4), ...p(b, Math.max(0.002, hill(b))), ...p(a, -1.4), ...p(b, Math.max(0.002, hill(b))), ...p(a, Math.max(0.002, hill(a))));
-  }
-  const land = new T.BufferGeometry(); land.setAttribute("position", new T.BufferAttribute(new Float32Array(ridge), 3));
-  add(land, new T.ShaderMaterial({ uniforms, side: 2, depthWrite: false, depthTest: false, transparent: true,
-    vertexShader: "varying vec3 vAt; void main(){ vAt=position/900.0; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.0); }",
-    fragmentShader: `varying vec3 vAt; uniform float uNight; uniform vec3 uSun; void main(){ float h=max(-vAt.y,0.0); vec3 c=mix(vec3(0.012,0.030,0.042),vec3(0.002,0.005,0.010),smoothstep(0.0,0.35,h));
-        c+=vec3(0.012,0.022,0.024)*(1.0-uNight)*exp(-h*4.0); c+=vec3(0.02,0.09,0.11)*exp(-abs(vAt.y)*70.0); gl_FragColor=vec4(c,1.0); }` }), 5);
-
+  // The same worlds as discs, for coming close, and the land over it all.
+  const glass = createGlass(T, scene, { phone, changed: () => { dirty = true; }, shared: uniforms });
+  add(createLand(T, uniforms, { phone }), 5);
 
   // --- State and camera
   let sky = null, target = null, figuresOn = true, yaw = 180, pitch = 28, fov = 74, goal = { yaw: 180, pitch: 28, fov: 74 }, live = false, frame = 0, last = 0, dirty = true, drag = null, moved = 0, pinch = 0, drawIn = 1;
-  const out = new T.Vector3(), side = new T.Vector3(), top = new T.Vector3(), spot = new T.Vector3();
-  const wrap = d => ((d + 540) % 360) - 180;
-  const widest = () => camera.aspect < 1 ? 88 : 80;
+  let panel = { left: 0, right: 0, top: 0, bottom: 0 }, held = null, close = false;
+  const spot = new T.Vector3(), wrap = d => ((d + 540) % 360 + 360) % 360 - 180;
+  const widest = () => camera.aspect < 1 ? 88 : 84;
+  /** How much of the height is free of buttons, so a target fills that part. */
+  const tall = () => Math.max(0.5, 1 - (panel.top + panel.bottom) / Math.max(1, canvas.clientHeight));
+  const isBody = item => item?.id.startsWith("body:");
+  const narrowest = () => isBody(target) ? Math.min(12, 2 * closeUp(sky, target.name).radius / RAD / 0.95) : 9;
 
   function setSky(next) {
     sky = next;
@@ -177,63 +126,76 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     uniforms.uSun.value.set(...sky.bodies.Sun.dir); uniforms.uMoon.value.set(...sky.bodies.Moon.dir);
     uniforms.uNight.value = 1 - Math.min(1, Math.max(0, (sky.sunAlt + 13) / 13));
     uniforms.uMoonlight.value = Math.max(0, sky.bodies.Moon.lit * Math.min(1, Math.max(0, sky.bodies.Moon.alt / 20)));
+    const { Sun, Moon } = sky.bodies; uniforms.uWarm.value.set(...throughAir(uniforms.uNight.value > 0.5 ? Moon.alt : Sun.alt));
     for (const [name, sprite] of Object.entries(planets)) {
       const body = sky.bodies[name];
       sprite.position.set(...body.dir).multiplyScalar(992);
-      const size = Math.min(72, Math.max(16, 48 - body.mag * 7.5)); sprite.scale.set(size, size, 1);
-      sprite.material.opacity = Math.min(1, Math.max(0.35, 1 - body.mag / 9)) * Math.max(0.12, uniforms.uNight.value); sprite.visible = body.alt > -1;
+      sprite.userData.size = Math.min(72, Math.max(16, 48 - body.mag * 7.5));
+      sprite.userData.opacity = Math.min(1, Math.max(0.35, 1 - body.mag / 9)) * Math.max(0.12, uniforms.uNight.value); sprite.visible = body.alt > -1;
     }
-    // North on the Moon points close to the pole of the sky.
-    out.set(...sky.bodies.Moon.dir); top.set(sky.turn[2], sky.turn[5], sky.turn[8]);
-    side.crossVectors(out, top).normalize(); top.crossVectors(side, out).normalize();
-    moonUniforms.uOut.value.copy(out); moonUniforms.uRight.value.copy(side); moonUniforms.uTop.value.copy(top); moonUniforms.uLight.value.set(...sky.moonToSun);
-    moon.visible = sky.bodies.Moon.alt > -3;
+    for (const name of ["Moon", "Sun"]) glass.set(name, closeUp(sky, name), throughAir(sky.bodies[name].alt));
+    if (isBody(target) && planets[target.name]) glass.set(target.name, closeUp(sky, target.name), throughAir(sky.bodies[target.name].alt));
     if (target) follow();
     dirty = true;
   }
-  function follow() { const at = sky.at(target); goal = { ...goal, yaw: at.az, pitch: Math.max(-4, at.alt - (camera.aspect < 1 ? 0 : 2)) }; }
-  /** Turn to a target, or ease back to the open sky with null. */
-  function focus(next, { instant = false } = {}) {
-    target = next;
-    uniforms.uPick.value = next?.kind === "constellation" ? FIGURES.indexOf(next) : -1; drawIn = instant ? 1 : 0;
-    goal = { ...goal, fov: Math.min(widest(), framing(next)) };
-    if (next && sky) follow(); else goal.pitch = Math.min(38, Math.max(24, goal.pitch));
+  /** Keeps the target where it stands in the picture while the sky turns, the
+   *  way a telescope is driven. */
+  function follow() {
+    const at = sky.at(target); if (held) { const by = wrap(at.az - held.az), up = at.alt - held.alt; goal.yaw += by; yaw += by; goal.pitch += up; pitch += up; }
+    held = { az: at.az, alt: at.alt };
+  }
+  /** Turn to a target, or ease back to the open sky with null. `near` looks
+   *  at it as through a telescope. */
+  function focus(next, { instant = false, near = false } = {}) {
+    if (next !== target) drawIn = instant ? 1 : 0; target = next; held = null; close = near && isBody(next);
+    uniforms.uPick.value = next?.kind === "constellation" ? FIGURES.indexOf(next) : -1;
+    let wide = framing(next);
+    if (isBody(next) && sky) { const seen = closeUp(sky, next.name); if (planets[next.name]) glass.set(next.name, seen, throughAir(sky.bodies[next.name].alt)); if (close) { wide = telescope(seen); glass.finer(next.name); } }
+    goal = { ...goal, fov: Math.min(widest(), next ? wide / tall() : 78) };
+    if (next && sky) { follow(); goal.yaw = held.az; goal.pitch = Math.max(isBody(next) ? -4 : 8, held.alt - (close || camera.aspect < 1 ? 0 : 2)); } else goal.pitch = Math.min(38, Math.max(24, goal.pitch));
     if (instant) { yaw = goal.yaw; pitch = goal.pitch; fov = goal.fov; }
     buildLabels(); dirty = true;
   }
-  const lookAt = (az, alt = 28) => { target = null; uniforms.uPick.value = -1; goal = { yaw: az, pitch: alt, fov: widest() }; buildLabels(); dirty = true; };
+  const lookAt = (az, alt = 28, { instant = false } = {}) => { target = null; held = null; close = false; uniforms.uPick.value = -1; goal = { yaw: az, pitch: alt, fov: Math.min(widest(), 78) }; if (instant) { yaw = az; pitch = alt; fov = goal.fov; } buildLabels(); dirty = true; };
   function setFigures(on) { figuresOn = on; uniforms.uFigures.value = on ? 1 : 0; buildLabels(); dirty = true; }
 
   // --- Labels. HTML, so they stay sharp and readable.
   let tags = [];
+  const JOVIAN = ["Io", "Europa", "Ganymede", "Callisto"];
   const COMPASS = [["N", 0], ["NE", 45], ["E", 90], ["SE", 135], ["S", 180], ["SW", 225], ["W", 270], ["NW", 315]];
   function buildLabels() {
     const make = (kind, text, item, at, weight) => { const node = document.createElement("span"); node.className = `sky-tag sky-${kind}`; node.textContent = text; return { node, item, at, weight, kind }; };
     tags = [
       ...COMPASS.map(([text, az]) => make("compass", text, null, () => [Math.sin(az * RAD) * Math.cos(1.6 * RAD), -Math.sin(1.6 * RAD), -Math.cos(az * RAD) * Math.cos(1.6 * RAD)], text.length > 1 ? 40 : 5)),
       ...TARGETS.filter(t => t.kind === "planet" || t.kind === "moon" || t.kind === "sun").map(t => make("body", t.name, t, () => sky.bodies[t.name].dir, 10)),
+      ...(target?.name === "Jupiter" ? JOVIAN.map((name, i) => make("moonlet", name, null, () => glass.planets.Jupiter?.seen.moons[i].dir ?? [0, -1, 0], 12 + i)) : []),
       ...(figuresOn ? FIGURES.map(t => make("figure", t.name, t, () => sky.at(t).dir, 20 + t.rank * 10)) : FIGURES.includes(target) ? [make("figure", target.name, target, () => sky.at(target).dir, 1)] : []),
       ...NAMED.filter(t => t.mag < 3).map(t => make("star", t.name, t, () => sky.at(t).dir, 30 + t.mag * 8)),
     ].sort((a, b) => (b.item === target && target !== null) - (a.item === target && target !== null) || a.weight - b.weight);
     labels.replaceChildren(...tags.map(tag => tag.node));
   }
   function placeLabels() {
-    const w = canvas.clientWidth, h = canvas.clientHeight, taken = [], zoomed = fov < 45;
+    const w = canvas.clientWidth, h = canvas.clientHeight, taken = [], zoomed = fov < 45, low = h - Math.max(8, panel.bottom + 2), high = panel.top || 8;
     for (const tag of tags) {
-      const [x3, y3, z3] = tag.at(); let show = tag.kind === "compass" || y3 > 0.01;
-      if (tag.kind === "star") show &&= tag.item === target || tag.item.mag < (zoomed ? 3 : 1.6);
-      if (tag.kind === "figure" && tag.item !== target) show &&= tag.item.rank < (zoomed ? 4 : 3);
-      if (tag.kind === "body" && tag.item !== target && tag.item.kind === "planet") show &&= sky.bodies[tag.item.name].mag < (zoomed ? 8 : 5);
+      const [x3, y3, z3] = tag.at(), mine = tag.item === target && target !== null; let show = tag.kind === "compass" ? fov > 5 : y3 > 0.01;
+      if (tag.kind === "star") show &&= mine || fov > 1 && tag.item.mag < (zoomed ? 3 : 1.6);
+      if (tag.kind === "figure" && !mine) show &&= fov > 8 && tag.item.rank < (zoomed ? 4 : 3);
+      if (tag.kind === "body" && !mine && tag.item.kind === "planet") show &&= sky.bodies[tag.item.name].mag < (zoomed ? 8 : 5);
+      if (tag.kind === "body" && !mine && (tag.item.kind === "planet" ? uniforms.uNight.value < 0.3 : tag.item.kind === "moon" && sky.bodies.Moon.lit < 0.03)) show = false;
+      if (tag.kind === "body" && mine && fov < 6) show = false; // the picture says it, and the words beside it
+      if (tag.kind === "moonlet") show &&= glass.dots.visible && glass.planets.Jupiter.pixels > 8;
       if ((tag.kind === "star" || tag.kind === "figure") && uniforms.uNight.value < 0.45) show = false;
       let x = 0, y = 0;
+      const wide = tag.wide ??= Math.max(20, tag.node.offsetWidth || tag.node.textContent.length * 8);
       if (show) {
         spot.set(x3, y3, z3).multiplyScalar(900).project(camera);
-        x = (spot.x + 1) / 2 * w; y = (1 - spot.y) / 2 * h; show = spot.z < 1 && x > 20 && x < w - 20 && y > 8 && y < h - 24;
+        x = (spot.x + 1) / 2 * w; y = (1 - spot.y) / 2 * h;
       }
-      const wide = Math.max(26, tag.node.textContent.length * 8), drop = tag.kind === "body" ? (tag.item.kind === "moon" ? 26 / 990 / Math.tan(fov * RAD / 2) * h / 2 + 6 : 13) : tag.kind === "star" ? 9 : tag.kind === "compass" ? 0 : -8;
-      const box = { x: x - wide / 2, y: y + drop, w: wide, h: 20 };
-      if (show) show = !taken.some(t => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h);
-      tag.node.hidden = !show; tag.node.toggleAttribute("data-on", show && tag.item === target && target !== null);
+      const disc = tag.item?.kind === "moon" ? glass.moon.pixels ?? 0 : tag.item?.kind === "sun" ? Math.max(10, glass.sun.mesh.visible ? glass.sun.pixels : 0) : 0;
+      const drop = tag.kind === "body" ? disc ? disc + 6 : 13 : tag.kind === "star" || tag.kind === "moonlet" ? 9 : tag.kind === "compass" ? 0 : -8;
+      const box = { x: x - wide / 2 - 4, y: y + drop, w: wide + 8, h: 20 };
+      if (show) show = spot.z < 1 && box.x > panel.left && box.x + box.w < w - panel.right && box.y > high && box.y + box.h < low && !taken.some(t => box.x < t.x + t.w && t.x < box.x + box.w && box.y < t.y + t.h && t.y < box.y + box.h);
+      tag.node.style.visibility = show ? "visible" : "hidden"; tag.node.toggleAttribute("data-on", show && mine);
       if (!show) continue;
       taken.push(box); tag.node.style.transform = `translate(${x.toFixed(1)}px,${(y + drop).toFixed(1)}px) translateX(-50%)`;
     }
@@ -241,21 +203,33 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
 
   function draw(now, moving, level) {
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
-    const ease = moving ? 1 - Math.exp(-dt * 2.4) : 1;
-    yaw += wrap(goal.yaw - yaw) * ease; pitch += (goal.pitch - pitch) * ease; fov += (goal.fov - fov) * ease;
+    // Turn while the view is wide, narrow it once the target is in the middle:
+    // a telescope that swings while it is close shows only streaks.
+    const ease = moving ? 1 - Math.exp(-dt * 2.6) : 1, dx = wrap(goal.yaw - yaw), dy = goal.pitch - pitch, away = Math.hypot(dx * Math.cos(pitch * RAD), dy);
+    const most = moving ? Math.max(1e-6, Math.min(1, fov * 2.2 * dt / Math.max(1e-6, away * ease))) : 1; yaw += dx * ease * most; pitch += dy * ease * most;
+    const wanted = moving ? Math.min(widest(), Math.max(goal.fov, away * 1.5)) : goal.fov; fov *= Math.exp(Math.log(wanted / fov) * ease);
     drawIn = moving ? Math.min(1, drawIn + dt / 1.8) : 1; uniforms.uDraw.value = drawIn;
     if (moving) uniforms.uTime.value += dt;
     uniforms.uVoice.value += (level - uniforms.uVoice.value) * (moving ? 0.25 : 1);
     uniforms.uZoom.value = 74 / fov;
-    camera.fov = fov; camera.updateProjectionMatrix();
+    uniforms.uDeep.value = Math.min(1, Math.max(0, (fov - 1.5) / 14)); uniforms.uFrame.value.set(canvas.clientWidth, canvas.clientHeight).multiplyScalar(renderer.getPixelRatio() / 2);
+    // Close to the Sun the picture is taken through a dark filter.
+    uniforms.uFilter.value = target?.kind === "sun" ? 0.02 + 0.98 * Math.min(1, Math.max(0, (fov - 2) / 10)) ** 2 : 1;
+    glass.size(fov, canvas.clientHeight / 2, name => name === "Moon" ? sky.bodies.Moon.alt > -3 : name === "Sun" ? sky.sunAlt > -2 : target?.name === name && sky.bodies[name].alt > -1);
+    for (const [name, sprite] of Object.entries(planets)) {
+      const { size, opacity } = sprite.userData, seen = target?.name === name && glass.planets[name]?.mesh.visible ? glass.planets[name].pixels : 0, wide = size * Math.min(1, fov / 34);
+      sprite.scale.set(wide, wide, 1); sprite.material.opacity = opacity * Math.min(1, Math.max(0, 1 - (seen - 1.5) / 4));
+    }
+    if (finish.bloom) finish.bloom.strength = 0.08 + 0.34 * uniforms.uDeep.value * uniforms.uNight.value;
+    camera.fov = fov; camera.setViewOffset(canvas.clientWidth, canvas.clientHeight, (panel.right - panel.left) / 2, (panel.bottom - panel.top) / 2, canvas.clientWidth, canvas.clientHeight); camera.updateProjectionMatrix();
     camera.lookAt(Math.sin(yaw * RAD) * Math.cos(pitch * RAD), Math.sin(pitch * RAD), -Math.cos(yaw * RAD) * Math.cos(pitch * RAD)); camera.updateMatrixWorld();
-    if (phone) { finishShaders(scene); renderer.render(scene, camera); } else composer.render();
+    if (phone) finishShaders(scene); finish.render();
     placeLabels(); onLook({ az: (yaw + 360) % 360, facing: compass((yaw + 360) % 360) });
   }
   let motion = () => true, voice = () => 0, step = () => false;
   const pace = createViewPace(() => resize());
   // On a phone the stars do not twinkle: only a turn of the head is drawn.
-  const easing = () => drawIn < 1 || Math.abs(wrap(goal.yaw - yaw)) + Math.abs(goal.pitch - pitch) + Math.abs(goal.fov - fov) > 0.25;
+  const easing = () => drawIn < 1 || Math.abs(wrap(goal.yaw - yaw)) + Math.abs(goal.pitch - pitch) + Math.abs(Math.log(goal.fov / fov)) * 20 > 0.25;
   function loop(now) {
     if (!live) return;
     frame = requestAnimationFrame(loop); if (!pace.due(now)) return;
@@ -267,8 +241,8 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
     const ratio = pace.sharpness * pixelsFor(phone, 2);
-    renderer.setPixelRatio(ratio); composer?.setPixelRatio(ratio); renderer.setSize(w, h, false); composer?.setSize(w, h);
-    uniforms.uPixel.value = ratio; camera.aspect = w / h; if (!target) goal.fov = Math.min(goal.fov, widest()); dirty = true;
+    finish.size(w, h, ratio);
+    uniforms.uPixel.value = ratio * Math.max(1, Math.min(1.7, h / 880)); camera.aspect = w / h; if (!target) goal.fov = Math.min(goal.fov, widest()); dirty = true;
   }
 
   function pick(event) {
@@ -293,7 +267,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   }
   const stop = new AbortController(), on = { signal: stop.signal }, fingers = new Map();
   const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  const zoom = by => { goal.fov = Math.min(widest(), Math.max(12, goal.fov * by)); dirty = true; };
+  const zoom = by => { goal.fov = Math.min(widest(), Math.max(narrowest(), goal.fov * by)); if (isBody(target) && goal.fov < 4) glass.finer(target.name); dirty = true; };
   canvas.addEventListener("pointerdown", event => { canvas.setPointerCapture(event.pointerId); fingers.set(event.pointerId, { x: event.clientX, y: event.clientY }); if (fingers.size === 1) { drag = true; moved = 0; } else if (fingers.size === 2) { pinch = spread(); moved = 99; } }, on);
   canvas.addEventListener("pointermove", event => {
     const was = fingers.get(event.pointerId); if (!was || !drag) return;
@@ -301,7 +275,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     if (fingers.size === 2) { const now = spread(); if (now > 0) zoom(pinch / now); pinch = now; return; }
     moved += Math.abs(dx) + Math.abs(dy); if (moved < 6) return;
     const per = fov / canvas.clientHeight;
-    goal.yaw -= dx * per / Math.max(0.35, Math.cos(pitch * RAD)); goal.pitch = Math.max(-6, Math.min(89, goal.pitch + dy * per));
+    goal.yaw -= dx * per / Math.max(0.12, Math.cos(pitch * RAD)); goal.pitch = Math.max(-6, Math.min(89.9, goal.pitch + dy * per));
     yaw += wrap(goal.yaw - yaw) * 0.6; pitch += (goal.pitch - pitch) * 0.6; dirty = true;
   }, on);
   const lift = event => { const only = fingers.size === 1; fingers.delete(event.pointerId); if (only && drag && moved < 6 && event.type === "pointerup" && sky) pick(event); if (!fingers.size) drag = null; };
@@ -312,11 +286,14 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
 
   return Object.freeze({
     setSky, focus, lookAt, setFigures, resize,
+    /** What the buttons cover, in pixels from each edge. */
+    setPanels(next) { if (Object.keys(panel).every(side => next[side] === panel[side])) return; const before = tall(); panel = next; if (target && !drag) goal.fov = Math.min(widest(), goal.fov * before / tall()); dirty = true; },
+    get close() { return close; },
     turnBy(degrees) { goal.yaw += degrees; dirty = true; },
     start(options) { ({ motion, voice, step } = options); if (live) return; live = true; dirty = true; last = performance.now(); frame = requestAnimationFrame(loop); },
     stop() { live = false; cancelAnimationFrame(frame); },
     screenOf(t) { spot.set(...sky.at(t).dir).multiplyScalar(900).project(camera); return { x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight, ahead: spot.z < 1 }; },
     get looking() { return { yaw: (yaw + 360) % 360, pitch, fov }; },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); renderer.dispose(); composer?.dispose(); },
+    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); glass.dispose(); uniforms.uMilky.value.dispose(); finish.dispose(); renderer.dispose(); },
   });
 }
