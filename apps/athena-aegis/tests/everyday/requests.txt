@@ -619,3 +619,4 @@ quick | how many hours between 9am and 5:30pm
 quick | how many days since march 3
 quick | how old am I if I was born on March 3 1990
 studio/chat | draw a card for my mom
+chat | what did my boss mean yesterday

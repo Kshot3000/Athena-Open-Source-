@@ -85,3 +85,7 @@ To repeat it, see the top of `eval/memory-meaning.mjs`. The screen proof is
 - English only.
 - Not yet proven on a real Windows PC or phone, including speed there.
 - She may still word an answer badly even when the right line reached her.
+
+## What did I ask you yesterday
+
+"What did I ask you yesterday?" and "what did we talk about last time?" are answered from the chats on this device (`ui/past-asks.mjs`), without the model. Messages about suicide or an emergency are left out of that list.

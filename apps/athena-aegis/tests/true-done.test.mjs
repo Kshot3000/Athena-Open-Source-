@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { untrueDone, whatIsTrue } from "../ui/true-done.mjs";
+import { untrueDone, whatIsTrue, withoutSaveLine } from "../ui/true-done.mjs";
 
 const CLAIMED = {
   reminder: ["Cancelled. I will not remind you tomorrow at 10:30 am: call the insurance.", "I will remind you tomorrow at 10:30 am: call the insurance.", "I've set a timer for 10 minutes.", "Your reminder has been moved to 6 pm.",
@@ -31,4 +31,12 @@ test("she says what is really there", () => {
   assert.match(whatIsTrue("reminder"), /No reminder is set/);
   for (const kind of ["list", "calendar", "mail"]) assert.equal(untrueDone(whatIsTrue(kind)), "", kind);
   assert.equal(untrueDone(whatIsTrue("reminder", open)), "");
+});
+test("how to save a note is said only where the owner asks for something of their own", () => {
+  assert.equal(withoutSaveLine("I cannot confirm the winner. Write “remember that the 2026 Super Bowl winner is unknown to me” to save this fact.", "who won the superbowl this year"), "I cannot confirm the winner.");
+  assert.equal(withoutSaveLine('I cannot verify the hours right now. Writing "remind that the Smithsonian may be closed" will save that fact.', "is the smithsonian open on new years day"), "I cannot verify the hours right now.");
+  assert.equal(withoutSaveLine('To save this preference, you would write "remember that" and the fact.\n\nMonday: Pasta.', "plan dinners for the week, no pork"), "Monday: Pasta.");
+  const own = 'Nothing is saved about it yet. Writing "remember that" and the date saves it.';
+  assert.equal(withoutSaveLine(own, "whats my sisters birthday"), own);
+  assert.equal(withoutSaveLine('He said "remember that day" and left.', "tell me a story"), 'He said "remember that day" and left.');
 });
