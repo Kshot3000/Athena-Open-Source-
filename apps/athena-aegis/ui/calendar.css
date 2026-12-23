@@ -41,6 +41,10 @@
 .cal-all .cal-event strong,.cal-event[data-short] strong {white-space:nowrap}
 .cal-event span {display:block;font-weight:400;font-size:var(--a-type-small);color:#dce8f0;overflow:hidden;text-overflow:ellipsis}
 .cal-event[data-short] {padding-block:2px!important}
+/* CAL-SHARED-1: side by side there is little room, so less of it goes to the edges; the whole name stands above under the mouse. */
+.calendar .cal-event[data-lanes] {padding-left:calc(6*var(--a-px));padding-right:calc(3*var(--a-px))}
+.cal-tip {position:absolute;left:3px;right:3px;z-index:5;padding:calc(7*var(--a-px)) calc(10*var(--a-px));border:1px solid color-mix(in srgb,var(--of) 60%,transparent);border-left:4px solid var(--of);border-radius:calc(9*var(--a-px));background:#071321fa;color:#fff;font-size:var(--a-type);line-height:1.35;box-shadow:0 calc(8*var(--a-px)) calc(22*var(--a-px)) #000a;pointer-events:none;overflow-wrap:anywhere}
+.cal-tip strong {display:block;font-weight:600}.cal-tip span {display:block;font-size:var(--a-type-small);color:#dce8f0}
 .cal-event[data-short] span:not(.sr-only) {display:none}
 .cal-event[data-over] {box-shadow:none;background:#0a1626ee;color:#c9d8e2}
 .cal-event[aria-current] {outline:2px solid #f0d9a6;outline-offset:1px}

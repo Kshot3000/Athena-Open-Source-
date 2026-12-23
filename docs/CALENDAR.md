@@ -8,6 +8,8 @@ Ask in the chat, or open **Calendar** from the Constellation.
 
 The sentences are understood by the app itself (`ui/calendar-source.mjs`), so the answers do not depend on the model and work while it is not loaded.
 
+In the week, entries that share an hour stand side by side. Where one is too narrow or too short for its name, the whole name and its time appear beside it under the mouse or the keyboard's focus (CAL-SHARED-1).
+
 ## Her own calendar
 
 It needs no account and stays on this device. Adding to it happens at once and she repeats what she understood. Changing or removing something waits for a press on the card that shows it.

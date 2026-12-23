@@ -76,7 +76,7 @@ export function createCalendarView(root, host) {
       // A very short event still gets a height one can read and press.
       column.append(...lanes(parts.map(p => ({ ...p, end: new Date(Math.max(p.end.getTime(), p.start.getTime() + 28 * 60_000)) }))).map(([part, lane, of]) => {
         const block = pill(part.event, true), from = part.start.getHours() * 60 + part.start.getMinutes(), long = Math.min((part.end - part.start) / 60_000, DAY_MIN - from);
-        block.style.top = `${from / 60 * HOUR_PX}px`; block.style.height = `${Math.max(long / 60 * HOUR_PX - 3, 25)}px`; block.style.left = `calc(${lane / of * 100}% + 3px)`; block.style.width = `calc(${100 / of}% - 6px)`; if (long < 45) block.dataset.short = "true"; return block;
+        block.style.top = `${from / 60 * HOUR_PX}px`; block.style.height = `${Math.max(long / 60 * HOUR_PX - 3, 25)}px`; block.style.left = `calc(${lane / of * 100}% + 3px)`; block.style.width = `calc(${100 / of}% - 6px)`; if (long < 45) block.dataset.short = "true"; if (of > 1) block.dataset.lanes = String(of); return block;
       }));
       if (sameDay(day, here)) { const line = make("div", "cal-now"); line.style.top = `${(here.getHours() * 60 + here.getMinutes()) / 60 * HOUR_PX}px`; line.setAttribute("aria-hidden", "true"); column.append(line); }
       return column;
@@ -92,6 +92,22 @@ export function createCalendarView(root, host) {
     node.append(own(make("strong", "", event.title))); if (timed) node.append(make("span", "", timeWords(event))); if (timed && event.place) node.append(own(make("span", "", event.place)));
     node.append(make("span", "sr-only", dayName(event.start, now()))); if (panel?.event?.id === event.id) node.setAttribute("aria-current", "true"); return node;
   }
+  // CAL-SHARED-1: entries that share an hour stand side by side, and a narrow or short one cuts its name ("Lun…").
+  // Under the mouse or the keyboard's focus the whole name and time stand above it, without covering its neighbour.
+  let tip = null;
+  function tell(block) {
+    tip?.remove(); tip = null; if (!block?.isConnected) return;
+    const name = block.querySelector("strong"), cut = name.scrollWidth > name.clientWidth + 1 || name.offsetTop + name.offsetHeight > block.clientHeight + 1 || block.dataset.short === "true";
+    if (!cut) return;
+    tip = make("div", "cal-tip"); tip.setAttribute("aria-hidden", "true"); tip.style.setProperty("--of", block.style.getPropertyValue("--of"));
+    tip.append(...[...block.children].filter(part => !part.classList.contains("sr-only")).map(part => { const copy = make(part.tagName.toLowerCase(), "", part.textContent); if (part.translate === false) copy.translate = false; return copy; }));
+    const column = block.parentElement, above = block.offsetTop - ui.grid.scrollTop > 96; column.append(tip);
+    if (above) tip.style.bottom = `${column.clientHeight - block.offsetTop + 4}px`; else tip.style.top = `${block.offsetTop + block.offsetHeight + 4}px`;
+  }
+  ui.columns.addEventListener("pointerover", event => { if (event.pointerType === "mouse") tell(event.target.closest?.(".cal-column .cal-event")); });
+  ui.columns.addEventListener("pointerleave", () => tell(null));
+  ui.columns.addEventListener("focusin", event => { const block = event.target.closest?.(".cal-column .cal-event"); if (block?.matches(":focus-visible")) tell(block); });
+  ui.columns.addEventListener("focusout", () => tell(null));
   function scrollToHour() { const day = chosen ?? now(), first = book().events(start, dayStart(start, 7)).find(e => !e.allDay && sameDay(e.start, day)); ui.grid.scrollTop = Math.max(0, Math.min(first ? first.start.getHours() : 24, sameDay(day, now()) ? now().getHours() : 8) - 1) * HOUR_PX; }
   function go(day) { note = ["", ""]; chosen = dayStart(day); start = monday(day); render(); scrollToHour(); void book().need(start, dayStart(start, 7)).then(render, () => {}); }
 
