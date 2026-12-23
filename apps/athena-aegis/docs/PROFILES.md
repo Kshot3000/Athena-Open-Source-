@@ -1,6 +1,6 @@
 # PROFILE-1 — a profile for each person, and one that is safe for a child
 
-Open **Profiles** from the menu, the tool library or the Constellation, or say
+Open **Profiles** from Settings or Find, or say
 "switch profile" or "add a profile for my daughter". Someone who lives alone
 never has to look at it: until a second person is added nothing changes.
 

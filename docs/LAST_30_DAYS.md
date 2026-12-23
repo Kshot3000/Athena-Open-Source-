@@ -8,7 +8,7 @@ this view herself, searches, and flies you through what she found.
 - In chat: "what's been happening with fusion energy in the last 30
   days?", "what are people saying about Rust?", "last 30 days: local
   AI", or `/last30 local AI`.
-- From the menu or the tool library: **Last 30 days**.
+- From Explore or Find: **Last 30 days**.
 
 A topic must be named. "What's going on in the world" belongs to World
 view (`docs/ATHENA_WORLD.md`) and is left to it.

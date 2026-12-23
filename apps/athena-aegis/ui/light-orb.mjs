@@ -1,7 +1,8 @@
-// CALM-HOME-1, ORB-WHITE-GOLD-1: the orb you talk to, on every device. The owner
-// asked for "more White Gold and light blue and more chatgpt style flowing and
-// slowly spinning like planet" (2026-12-23). It is a ball of light, not a planet:
-// clouds of white and gold drift through a light blue glow and turn with it. It is
+// CALM-HOME-1, ORB-HER-COLORS-1: the orb you talk to, on every device. The owner
+// asked for "more chatgpt style flowing and slowly spinning like planet" and then
+// "Have the orb match Athena colors" (2026-12-23). It is a ball of light, not a
+// planet: clouds of her icy blue drift over the deep teal of her shadows and turn
+// with it, and her gold runs through them in thin seams, as on her gown. It is
 // drawn from the same state as the rest of her, so it rests, gathers when she
 // listens, churns when she thinks and moves with her voice. One small canvas and
 // no picture files, light enough for a phone.
@@ -19,7 +20,7 @@ const fragment = inside => `#version 300 es
 precision highp float;
 in vec2 q;out vec4 paint;uniform sampler2D grain;uniform float time,energy,heat,sound,ward,ripple,swirl,fault;uniform vec3 tint;
 const float R=${ORB.share.toFixed(2)};
-const vec3 AIR=vec3(.16,.57,1.),SKY=vec3(.56,.88,1.),PALE=vec3(1.),GOLD=vec3(1.,.86,.50),AMBER=vec3(1.,.77,.36),CREAM=vec3(1.,.90,.62);
+const vec3 AIR=vec3(.12,.47,.64),SKY=vec3(.47,.83,.95),PALE=vec3(.84,.965,1.),GOLD=vec3(1.,.87,.54),AMBER=vec3(.94,.74,.38),CREAM=vec3(1.,.94,.74);
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 // The four soft noises of the small picture, in space: laid in sheets across the
 // axis the ball turns on, each melting into the next.
@@ -74,19 +75,23 @@ const within = (steps, lit) => `
   mat2 tilt=mat2(cos(lean),sin(lean),-sin(lean),cos(lean)),spin=mat2(cos(round_),sin(round_),-sin(round_),cos(round_));
   // Listening draws everything inward; her voice pushes it out in time.
   float drawn=1.+in_*(.10+.16*sound)-out_*sound*.08*(1.-d),beat=1.+out_*sound*.30,hush=hash(gl_FragCoord.xy*.71),gold=0.;
-  // Behind the clouds the ball itself glows, light blue and whiter at its heart.
-  c=mix(AIR,SKY,.12+.55*z*z+.25*dot(e,vec2(-.4,.6)));
+  // Behind the clouds the ball itself glows, deep teal and lighter at its heart.
+  c=mix(AIR*.72,SKY,.04+.46*z*z+.25*dot(e,vec2(-.4,.6)));
   vec3 at;
   for(float i=0.;i<${steps}.;i++){
-   at=vec3(e,mix(-.55,1.,(i+.5+(hush-.5)*${lit ? ".8" : ".45"})/${steps}.)*z);at.xy=tilt*at.xy;at.xz=spin*at.xz;at*=drawn;
+   at=vec3(e,mix(-.55,1.,(i+.5+(hush-.5)*${lit ? ".8" : ".22"})/${steps}.)*z);at.xy=tilt*at.xy;at.xz=spin*at.xz;at*=drawn;
    vec3 s=folded(at*vec3(1.,1.5,1.),t),o=s*.16+t*vec3(.004,0.,.003);vec4 m=mist(o);
    // Clouds drawn out like silk along the folds, so each colour is always in sight.
    float silk=sin(s.y*3.2+s.x*2.1-s.z*1.7)*.20,body=m.a*.7+m.g*.3+silk,cloud=smoothstep(.36,.63,body);
-   // Gold runs through the white in bands and never touches the blue, or both turn grey.
-   float warm=smoothstep(.60,.86,m.r+sin(s.y*6.5+s.x*3.8-s.z*3.1+m.b*3.)*.20)*smoothstep(.15,.75,cloud);
+   // Gold runs in thin seams and only where a cloud is thick: over the bare blue it turns olive.
+   float seam=sin(s.y*5.2+s.x*3.1-s.z*2.6+m.b*3.2);
+   float warm=min(1.,(smoothstep(${lit ? ".84" : ".66"},.99,seam)+smoothstep(.80,.98,m.r)*.5)*smoothstep(.35,.85,cloud));
    // The far side of a cloud is a deeper shade of its own colour, not a darker one.
    float near=${lit ? "clamp((m.a-mist(o+vec3(-.032,.045,.035)).a)*4.9+.62,0.,1.)" : ".5+.5*m.b"};
    c=mix(c,mix(mix(mix(AIR,SKY,.75),PALE,near),mix(AMBER,mix(GOLD,CREAM,near),near),warm),(1.-exp(-cloud*8.8/${steps}.))*(1.-.6*fault));
+   ${lit ? `// Fine lines of light beside the folds, like those in her gown.
+   float thread=smoothstep(.90,1.,sin(s.y*7.4-s.x*4.2+s.z*3.3+m.g*4.))*(1.-warm);
+   c+=vec3(.42,.86,.98)*thread*(.25+.75*cloud)*1.9/${steps}.;` : ""}
    gold=max(gold,warm);
   }
   at=vec3(e,z);at.xy=tilt*at.xy;at.xz=spin*at.xz;

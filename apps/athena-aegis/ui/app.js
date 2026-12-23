@@ -4,7 +4,7 @@ import { mountPhotos, photoAccess } from "./photo-view.mjs";
 import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
 import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
-import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
+import { availableTools } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
 import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
@@ -4562,8 +4562,15 @@ $("attach-file").addEventListener("change",event=>{const file=event.target.files
 $("attach-photo").addEventListener("click",()=>$("attach-photo-file").click());
 $("look-screen").addEventListener("click",()=>void lookAtScreen());
 $("attach-photo-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachPhotoFile(file);});
+// ADD-TEXT-2: a long pasted text becomes a document to ask about. The box holds
+// 12,000 characters and used to cut off the rest without a word.
+const PASTE_LIMIT=6000;
+document.addEventListener("athena:document",event=>void attachDocument(event.detail));
 el.prompt.addEventListener("paste",event=>{
-  const file=[...event.clipboardData?.files??[]].find(item=>item.type.startsWith("image/"));
+  const file=[...event.clipboardData?.files??[]].find(item=>item.type.startsWith("image/")),words=event.clipboardData?.getData("text/plain")??"";
+  if(!file&&words.length>PASTE_LIMIT&&!answering()&&!state.readingDocument&&!state.editing){
+    event.preventDefault();void attachDocument(new File([words],"Pasted text",{type:"text/plain"}));return;
+  }
   if(!file)return;
   event.preventDefault();
   if(state.model.vision)void attachPhotoFile(file);else info(PHOTO_BLIND);
@@ -4867,79 +4874,6 @@ const olympus=createOlympus($("olympus"),{
 });
 syncAddonButtons();
 syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();};
-const library=$("tool-library-dialog");
-const readyList=$("tool-library-ready");
-const plannedList=$("tool-library-planned");
-const toolSearch=$("tool-library-search"), toolCount=$("tool-library-count");
-const toolRows=[];
-const toolClear=$("tool-library-clear"), toolAvailability=$("tool-library-availability");
-const plannedDetails=plannedList.closest("details");
-let plannedOpenBeforeSearch=null;
-for(const tool of READY_TOOLS){
-  const item=document.createElement("button");
-  item.type="button";item.className="tool-library-item";
-  const name=document.createElement("strong");name.textContent=tool.name;
-  const desc=document.createElement("small");const shortcut=({web_fetch:"/web",get_weather:"/weather (place + coordinates)","nav-files":"/files","nav-photos":"/photos","find-conversations":"/sessions"})[tool.runner||tool.target];
-  desc.textContent=tool.description+(shortcut?" · "+shortcut:"");
-  item.append(name,desc);
-  item.addEventListener("click",()=>{
-    if(state.busy||state.pendingSend){$("tool-library-status").textContent="Stop the active response before opening another tool.";return;}
-    if(tool.runner){
-      if(!showManual(tool))$("tool-library-status").textContent="A tool is still running.";
-      return;
-    }
-    const target=$(tool.target);
-    if(!target||target.disabled||target.hidden){
-      $("tool-library-status").textContent="This control is unavailable on this device.";
-      return;
-    }
-    library.close();
-    openAppTarget(tool.target);
-  });
-  readyList.append(item);
-  toolRows.push({item,ready:true,fields:[tool.name,tool.description]});
-}
-for(const tool of PLANNED_TOOLS){
-  const item=document.createElement("li");
-  const name=document.createElement("strong");name.textContent=tool.name;
-  const desc=document.createElement("small");desc.textContent=plannedToolNote(tool);
-  item.append(name,desc);plannedList.append(item);
-  toolRows.push({item,ready:false,fields:[tool.name,tool.engine,plannedToolNote(tool)]});
-}
-function filterToolLibrary(){
-  let ready=0,planned=0;
-  for(const {item,ready:isReady,fields} of toolRows){
-    const chosen=toolAvailability.value;
-    const visible=(chosen!=="ready"&&chosen!=="planned"||chosen==="ready"&&isReady||chosen==="planned"&&!isReady)&&matchesToolSearch(toolSearch.value,...fields);
-    item.hidden=!visible;
-    if(visible){if(isReady)ready++;else planned++;}
-  }
-  readyList.hidden=ready===0;
-  $("tool-library-ready-heading").hidden=ready===0;
-  plannedDetails.hidden=planned===0;
-  const query=toolSearch.value.trim();
-  const narrowed=Boolean(query)||toolAvailability.value==="planned";
-  toolCount.textContent=ready+planned===0 ? "No matching tools. Try a different search." : ready+" available in app · "+planned+" planned matches";
-  toolClear.disabled=!toolSearch.value&&toolAvailability.value==="all";
-  if(narrowed){
-    if(plannedOpenBeforeSearch===null)plannedOpenBeforeSearch=plannedDetails.open;
-    if(planned)plannedDetails.open=true;
-  }else if(plannedOpenBeforeSearch!==null){
-    plannedDetails.open=plannedOpenBeforeSearch;
-    plannedOpenBeforeSearch=null;
-  }
-}
-toolSearch.addEventListener("input",filterToolLibrary);
-toolAvailability.addEventListener("change",filterToolLibrary);
-toolClear.addEventListener("click",()=>{toolSearch.value="";toolAvailability.value="all";filterToolLibrary();toolSearch.focus();});
-$("nav-tools").addEventListener("click",()=>{
-  closeMenu();
-  $("tool-library-status").textContent="";
-  toolSearch.value="";toolAvailability.value="all";filterToolLibrary();
-  library.showModal();
-  library.scrollTop=0;
-});
-$("tool-library-close").addEventListener("click",()=>library.close());
 // On Windows she can shrink to a small launcher that stays on the desktop.
 // Clicking it brings this window back and puts the launcher away.
 if(nativeAvailable()&&platform==="windows"){

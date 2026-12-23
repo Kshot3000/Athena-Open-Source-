@@ -14,8 +14,8 @@ it works before one is loaded.
 - **Crypto:** "bitcoin price", "crypto prices".
 - **News:** "war news", "politics news", "tech news", "latest on the
   election".
-- **Everything at once:** "catch me up", or **Right now** in the menu,
-  the tool library or the Constellation.
+- **Everything at once:** "catch me up", or **Right now** in the
+  stars of the home screen, in Explore or in Find.
 
 Weather needs a place. The app never asks the device for a location. It
 starts from the city in the time zone, says it guessed, and remembers a

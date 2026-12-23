@@ -471,7 +471,6 @@ body.mode-athena .workspace-body.has-messages .hero{position:sticky;top:0;z-inde
 @keyframes oracle-orbit{to{transform:rotate(360deg)}}
 
 .document-dialog button {min-height:44px;cursor:pointer;}
-.document-dialog #document-close {border:1px solid #8f806c;border-radius:7px;background:#16202d;color:#f3e4c7;padding:4px 10px;}
 .document-dialog {max-height:88dvh;overflow:auto;}
 .document-dialog label {display:block;margin:12px 0 5px;font-weight:600;}
 .document-dialog textarea,.document-dialog input {display:block;max-width:100%;font:inherit;color:inherit;}
@@ -835,9 +834,6 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 }
 
 /* Local Tools search; no network or new execution controls. */
-.tool-library-dialog :is(#tool-library-search,#tool-library-availability){display:block;width:100%;min-height:44px;margin:6px 0;padding:9px 12px;font:inherit;color:#e9f8ff;background:#101d2e;border:1px solid #526b83;border-radius:9px}
-.tool-library-dialog :is(#tool-library-search,#tool-library-availability):focus-visible{outline:2px solid #bcefff;outline-offset:2px}
-.tool-library-dialog #tool-library-count{margin:4px 0;color:#becddd}
 .tool-library-dialog [hidden]{display:none!important}
 
 /* SOL conversation console layout (PR #144), verbatim; paint stays in chrome-materials.css. */
