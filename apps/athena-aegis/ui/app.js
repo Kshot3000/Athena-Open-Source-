@@ -1054,7 +1054,7 @@ function submitPrompt(){
     info("Edits can't start or replace a memory, reminder or task command. Cancel the edit and send it as a new message instead.");return;
   }
   if(state.model.state!=="ready"){
-    info("Load the included Qwen model first. Your message and its answer are unchanged.");return;
+    info("Load her brain first. Your message and its answer are unchanged.");return;
   }
   if(plan.removed.some(m=>m===state.speechMessage||m===state.speaking))stopSpeech();
   const retitle=editRetitlesTitle(edit,t,conversationTitle);
@@ -1229,7 +1229,7 @@ function renderStatus(){
   el.composerModel.textContent=m.model+" · "+(ready?"on-device ready":"on-device not ready")
     +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
   $("about-runtime").textContent=server
-    ?"This PC app uses the local Qwen server from its launch environment. Run athena doctor if the connection fails."
+    ?"She answers through the model server this app was started with."
     :ready?"Her model is running on this device.":"Her model is not running yet. System readiness shows what is missing.";
   renderPanel();
   renderComposer();
@@ -1823,10 +1823,10 @@ async function runModelActionFromUi(action,targetId){
   // against the CURRENT registry/status before invoking anything, so
   // this handler passes live state, never the rendered row. A refusal
   // is reported with its reason; an execution refreshes the status.
-  if(state.busy){const notice="Stop the current Qwen response before changing models.";info(notice);return notice;}
+  if(state.busy){const notice="She is still answering. Press Stop before you change her brain.";info(notice);return notice;}
   // The Studio, a long job or the Workshop would lose the step she is on.
   if(jobThinking||state.recapping){const notice="She is working on something. Let her finish, or stop it, before changing models.";info(notice);return notice;}
-  if(state.startingModel){const notice="Qwen is already loading.";info(notice);return notice;}
+  if(state.startingModel){const notice="Her brain is already loading.";info(notice);return notice;}
   const activeModelId=activeModelIdFor(state.registry,state.model.model);
   let plan;
   // A big brain takes a while to load; a question asked meanwhile waits for it.
@@ -3673,7 +3673,7 @@ function flushPendingSend(){
   if(state.model.state==="ready"){state.pendingSend=false;renderComposer();sendComposerMessage();}
   else if(state.model.state!=="starting"&&!state.startingModel){
     state.pendingSend=false;renderComposer();
-    info("Qwen could not finish loading, so your message was not sent. Your draft is ready to edit or send again.");
+    info("Her brain could not finish loading, so your message was not sent. It is still here to edit or send again.");
   }
 }
 async function refreshStatus(force=false){
@@ -3922,11 +3922,11 @@ async function sendMessage(options={}){
     if(modelLoading()&&!Object.keys(options).length){
       state.pendingSend={thread:current(),draft};
       renderComposer();
-      info("Queued until Qwen is ready. Edit the draft or choose Cancel to stop it.");
+      info("Your message goes out as soon as she is awake. Edit it, or press Cancel to stop it.");
       return;
     }
     if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){void firstRun.open();return;}
-    info("Load the included Qwen model first. No cloud fallback is available.");return;
+    info("Load her brain first, under Models in Settings. She never uses the cloud instead.");return;
   }
   const t=current();if(!t)return;
   // ATHENA-RECAP-1: a recap still being written yields to the owner:
@@ -3996,7 +3996,7 @@ async function sendMessage(options={}){
   state.progress.draft="";
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
   scrollToLatest();
-  info("Qwen is reasoning on your own device…");
+  info("Athena is thinking on your own device…");
   try{
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
@@ -4214,7 +4214,7 @@ async function cancelAnswer(){
   el.cancel.disabled=true;
   state.agentCancelled=true;
   if(state.approval)resolveApproval(false);
-  try{info("Stopping the Qwen generation…");await cancelQwen();}
+  try{info("Stopping…");await cancelQwen();}
   catch(error){info(String(error));}
   finally{el.cancel.disabled=false;}
 }
