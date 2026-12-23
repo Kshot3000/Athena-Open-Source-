@@ -85,7 +85,7 @@ import { createTones } from "./tones.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
 import { plainView } from "./everyday-asks.mjs";
-import { parseQuickRequest } from "./quick-answers.mjs";
+import { askedBefore, parseQuickRequest } from "./quick-answers.mjs";
 import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-source.mjs";
@@ -635,6 +635,10 @@ function renderMessages(){
     if(m.source==="exact"){
       const tag=document.createElement("span");tag.className="message-source";
       tag.textContent="Worked out · on this device";heading.append(tag);
+    }
+    if(m.source==="chance"){
+      const tag=document.createElement("span");tag.className="message-source";
+      tag.textContent="Picked by chance · on this device";heading.append(tag);
     }
     if(m.source==="task"){
       const tag=document.createElement("span");tag.className="message-source";
@@ -2320,8 +2324,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 }
 // RELIABLE-1: the time, dates, sums and conversions have one right answer,
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
-// What was asked last, when it was a joke or a fact, also after "another one".
-const jokedAt=t=>t?.messages.filter(m=>m.role==="user").slice(-6).map(m=>m.content).reverse().find((words,i,all)=>all.slice(0,i).every(more=>/^\W*(?:(?:tell me|give me|and) )?(?:another|one more|more)\b/i.test(more)))??"";
+// What was asked last, also after "another one" or "roll again".
+const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 function handleQuickRequest({answer,source="exact"},content,t,options={}){
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})};
   state.aegisBlock=0;
@@ -4094,7 +4098,7 @@ async function sendMessage(options={}){
   // What the home's own things are called decides, so nothing else is caught.
   const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(said):null;
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
-  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),jokedAt(current())):null;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current())):null;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.
   const asked=plainView(said);

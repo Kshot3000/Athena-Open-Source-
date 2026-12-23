@@ -47,6 +47,10 @@ Amazon S3) on 2026-12-23:
 They keep the colours of the small pictures above and their terms, and fall
 back to them where a mosaic has no data. Made with scripts/build-planets.py.
 
+moon-relief.webp holds how steep the Moon's ground is, from the heights of
+NASA's Lunar Orbiter Laser Altimeter (LRO LOLA, 128 pixels a degree, public
+domain, same bucket). Made with scripts/build-moon-relief.py.
+
 Changes: the package resized and converted the pictures. Parts of io, europa,
 ganymede, callisto and pluto that no spacecraft has photographed well were
 filled in there by an image model. While drawing, Athena blends uranus and

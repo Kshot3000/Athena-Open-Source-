@@ -9,6 +9,7 @@
 import * as A from "./vendor/sky/astronomy.min.js";
 import { CONSTELLATIONS, NAMED_STARS, STARS, ZONES, ZONE_ALIASES } from "./vendor/sky/sky-data.mjs";
 import { LORE } from "./sky-lore.mjs";
+import { dayFrom } from "./solar-source.mjs";
 
 const RAD = Math.PI / 180, HOUR = 3600000, DAY = 24 * HOUR;
 export const DARK = -12; // The Sun this far down leaves a properly dark sky.
@@ -122,6 +123,75 @@ export function skyAt(date, place) {
   const toSun = place3([sun.x - moon.x, sun.y - moon.y, sun.z - moon.z]), size = Math.hypot(...toSun);
   return { date, place, turn, bodies, sunAlt: bodies.Sun.alt, moonToSun: toSun.map(n => n / size), moonPhase: A.MoonPhase(date),
     at(target) { return target.id.startsWith("body:") ? { ...bodies[target.name] } : (dir => ({ ...altAz(dir), dir }))(place3(target.vector)); } };
+}
+
+// ---- Close up ---------------------------------------------------------------
+const AU = 149597870.7, EARTH = 6378.137;
+/** Radius at the equator in km, and how much shorter the way to a pole is. */
+const SIZE = { Sun: [695700, 0], Moon: [1737.4, 0], Mercury: [2439.7, 0], Venus: [6051.8, 0], Mars: [3396.2, 0.0059], Jupiter: [71492, 0.0649], Saturn: [60268, 0.098], Uranus: [25559, 0.0229], Neptune: [24764, 0.0171] };
+const GALILEAN = [["Io", "io"], ["Europa", "europa"], ["Ganymede", "ganymede"], ["Callisto", "callisto"]];
+const minus = (a, b) => a.map((n, i) => n - b[i]), dot = (a, b) => a.reduce((n, v, i) => n + v * b[i], 0), unit = v => { const size = Math.hypot(...v); return v.map(n => n / size); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], xyz = v => [v.x, v.y, v.z];
+
+/** What a telescope would show of one body: how wide it is (its radius as an
+ *  angle), which way its north pole and its longitude 0 point, where its light
+ *  comes from, Jupiter's four big moons, and the Earth's shadow on the Moon or
+ *  the Moon in front of the Sun. All directions are the scene's. */
+export function closeUp(sky, name) {
+  const { date, turn } = sky, km = SIZE[name][0], flat = SIZE[name][1], body = A.Body[name];
+  const scene = v => [0, 3, 6].map(row => turn[row] * v[0] + turn[row + 1] * v[1] + turn[row + 2] * v[2]);
+  const at = xyz(A.GeoVector(body, date, true)), far = Math.hypot(...at), here = sky.bodies[name];
+  // What is seen left the body a while ago; Jupiter turns 24 degrees meanwhile.
+  const then = new Date(date.getTime() - far * 499004.784), axis = A.RotationAxis(body, then), pole = xyz(axis.north);
+  const node = unit([-pole[1], pole[0], 0]), ahead = cross(pole, node), spin = axis.spin * RAD;
+  const prime = node.map((n, i) => n * Math.cos(spin) + ahead[i] * Math.sin(spin));
+  const sun = xyz(A.GeoVector(A.Body.Sun, date, true));
+  const seen = { name, radius: Math.asin(km / (here.au * AU)), flat, dir: here.dir, pole: scene(pole), prime: scene(prime), east: scene(cross(pole, prime)), sun: name === "Sun" ? here.dir : scene(unit(minus(sun, at))), moons: [], shadow: null, cover: null };
+  if (name === "Jupiter") {
+    const all = A.JupiterMoons(then), out = unit(at);
+    seen.moons = GALILEAN.map(([title, key]) => {
+      const v = xyz(all[key]).map(n => n * AU / km), deep = dot(v, out), aside = Math.hypot(...minus(v, out.map(n => n * deep)));
+      return { name: title, offset: scene(v), hidden: deep > 0 && aside < 1 - flat };
+    });
+  }
+  if (name === "Moon") {
+    // The shadow's middle, measured from the Moon's middle in Moon radii.
+    const away = unit(sun).map(n => -n), grow = (695700 - EARTH) / (Math.hypot(...sun) * AU), wide = (695700 + EARTH) / (Math.hypot(...sun) * AU), deep = dot(at, away) * AU;
+    seen.shadow = { offset: scene(minus(away.map(n => n * deep), at.map(n => n * AU)).map(n => n / km)), umbra: (EARTH * 1.01 - deep * grow) / km, penumbra: (EARTH * 1.01 + deep * wide) / km, on: deep > 0 };
+  }
+  if (name === "Sun") {
+    const moon = sky.bodies.Moon, size = Math.asin(SIZE.Moon[0] / (moon.au * AU));
+    seen.cover = { offset: minus(moon.dir, here.dir).map(n => n / seen.radius), radius: size / seen.radius };
+  }
+  return seen;
+}
+/** One plain sentence on what the telescope shows at this moment. */
+export function lookWords(sky, name) {
+  const lit = Math.round(sky.bodies[name].lit * 100), near = closeUp(sky, name);
+  if (name === "Moon") {
+    const { shadow } = near, off = shadow.on ? Math.hypot(...shadow.offset) : Infinity;
+    if (off < shadow.umbra + 1) return off < shadow.umbra - 1 ? "The Moon is inside the Earth's shadow. The red is sunlight bent through our air." : "The Earth's shadow is crossing the Moon.";
+    return "The dark plains are old lava. Craters stand out best along the edge of the light.";
+  }
+  if (name === "Sun") return Math.hypot(...near.cover.offset) < 1 + near.cover.radius ? "The Moon is passing in front of the Sun. This is the view through a dark filter." : "This is the view through a dark filter, the only safe way to look.";
+  if (name === "Jupiter") { const seen = near.moons.filter(moon => !moon.hidden).map(moon => moon.name); return `The dots beside it are its moons, where they really are at this moment: ${seen.join(", ")}.`; }
+  if (name === "Saturn") { const tilt = Math.round(Math.abs(Math.asin(dot(near.pole, near.dir)) / RAD)); return tilt < 2 ? "We see its rings almost exactly from the side, as a thin line." : `Its rings are tilted ${tilt} degrees toward us. They open and close over 29 years.`; }
+  if (name === "Venus" || name === "Mercury") return `It has phases like the Moon. ${lit}% of it is lit now.`;
+  if (name === "Mars") return "The dark patches are bare rock and sand. The bright ends are ice.";
+  return "Even a good telescope shows only a small, still disc.";
+}
+/** Where to look first: the way that shows the most of what is up now. */
+export function openingAim(sky) {
+  const home = sky.place.lat < 0 ? 0 : 180, away = (a, b) => Math.abs((a - b + 540) % 360 - 180);
+  const things = Object.values(sky.bodies).filter(body => body.name !== "Sun" && body.mag < 2.5 && body.alt > 4 && body.alt < 58).map(body => ({ ...body, worth: body.name === "Moon" ? 4.5 : 2.4 - body.mag * 0.25 }));
+  if (sky.sunAlt > -0.5) return { az: sky.bodies.Sun.az, alt: Math.max(20, Math.min(38, sky.bodies.Sun.alt - 8)) };
+  if (sky.sunAlt < -10) for (const [code, worth] of [["Ori", 2], ["Sco", 1.6], ["UMa", 1], ["Cyg", 1], ["Leo", 0.8], ["Tau", 0.8], ["Gem", 0.7], ["Lyr", 0.7], ["Cas", 0.6], ["Cru", 1.4], ["Sgr", 1.2]]) { const at = sky.at(BY_ID.get(`con:${code}`)); if (at.alt > 12 && at.alt < 55) things.push({ ...at, worth }); }
+  let best = { az: home, score: -1 };
+  for (let az = 0; az < 360; az += 5) {
+    const score = things.reduce((n, thing) => n + thing.worth * Math.max(0, 1 - (away(thing.az, az) / 38) ** 3), 0) + 0.6 * (1 - away(az, home) / 180);
+    if (score > best.score) best = { az, score };
+  }
+  return { az: best.az, alt: 28 };
 }
 
 /** Now if it is dark, otherwise the coming night. */
@@ -261,7 +331,7 @@ export function tourStops(sky, why, now) {
     : why === "bright" ? `The Sun does not go far enough down for real darkness ${from} at the moment. This is the sky at ${time}.`
     : `This is the sky ${from} at ${time}.`;
   const stops = [{ target: null, text: `${opening}${sky.sunAlt > -0.5 ? " The Sun is up, so the stars are hidden." : solar.length ? "" : " No Moon or bright planets are up."}` }];
-  for (const target of solar.filter(t => t.kind === "moon" || t.kind === "planet" && sky.bodies[t.name].mag < 2.5).slice(0, 4)) stops.push({ target: target.id, text: tell(target, sky, now) });
+  for (const target of solar.filter(t => t.kind === "moon" || t.kind === "planet" && sky.bodies[t.name].mag < 2.5).slice(0, 4)) stops.push({ target: target.id, text: tell(target, sky, now), look: target.kind === "sun" ? "" : lookWords(sky, target.name) });
   for (const target of figures.slice(0, 3)) stops.push({ target: target.id, text: tell(target, sky, now) });
   const next = comingUp(now, place)[0];
   if (next) stops.push({ target: null, text: `Coming up: ${eventText(next, place, now)}` });
@@ -285,7 +355,8 @@ export function skySummary(sky, why, now) {
 /** Names that are ordinary words need the sky mentioned too. */
 const PLAIN_WORDS = new Set(["mercury", "sun", "cancer", "phoenix", "eagle", "ram", "crab", "lion", "bull", "twins", "archer", "virgin", "swan", "dolphin", "dragon", "crow", "cup", "wolf", "hare", "dove", "fly", "clock", "net", "arrow", "shield", "whale", "unicorn", "painter", "peacock", "crane", "giraffe", "compass", "furnace", "level", "octant", "triangle", "altar", "keel", "sails", "balance", "scorpion", "centaur", "goldfish", "colt", "fishes", "microscope", "telescope", "sculptor", "indian", "lizard", "lynx", "cross", "serpent", "sextant", "horse", "ara", "leo", "aries", "virgo", "libra", "gemini", "taurus", "pisces", "scorpius", "aquarius", "men", "navi", "atlas", "electra", "nash", "alya"]);
 /** "what's in the sky tonight" and its relatives. Returns null, or
- * { target } with a target id when one thing was asked for, or { coming }. */
+ * { target } with a target id when one thing was asked for, or { coming },
+ * with `day` when a day was named and `near` for the look of a telescope. */
 export function parseSkyRequest(content) {
   const raw = String(content ?? "").trim();
   if (!raw || raw.length > 160 || /[\n\r]/.test(raw)) return null;
@@ -295,6 +366,10 @@ export function parseSkyRequest(content) {
     new RegExp(`^what(?:'s| is|s| are)? (?:up |out |visible )?(?:${sky})${when}$`).test(text) || /^what(?:'s| is|s) (?:up|out) tonight in the sky$/.test(text) ||
     new RegExp(`^(?:what|which) (?:stars|planets|constellations|stars and planets)(?: can (?:i|we) see| are (?:out|up|visible))(?: ${sky.replace("|overhead", "|overhead")})?${when}$`).test(text) ||
     new RegExp(`^what (?:stars|planets|constellations) (?:is|are) (?:${sky})${when}$`).test(text) || /^what does the (?:night )?sky look like(?: right now| tonight)?$/.test(text)) return { target: null };
+  const then = /^(?:show me|open|what did|what does|what will) (?:the )?(?:night )?(?:sky|stars)(?: look like)? (?:on|from) (.+)$/.exec(text), day = then && dayFrom(then[1]);
+  if (day) return { target: null, day };
+  const scope = /^(?:show me|look at|let me see|point (?:the|your|a) telescope at) (?:the )?(.+?)(?: (?:through|with|in) (?:a|the|your) telescope)?$/.exec(text);
+  if (scope && /\btelescope\b/.test(text)) { const seen = TARGETS.find(t => t.id.startsWith("body:") && t.names.includes(scope[1])); if (seen) return { target: seen.id, near: true }; }
   if (/^when(?:'s| is|s) the next (?:full moon|(?:lunar |solar )?eclipse|meteor shower)$/.test(text)) return { target: null, coming: /full/.test(text) ? "moon" : /meteor/.test(text) ? "meteors" : /lunar/.test(text) ? "lunar" : /solar/.test(text) ? "solar" : "eclipse" };
   if (/^what(?:'s| is|s) the (?:moon phase|phase of the moon)(?: tonight| today)?$/.test(text)) return { target: "body:Moon" };
   const ask = /^(?:where(?:'s| is|s)|show me|find|point (?:me )?to|can (?:i|we) see|is) (?:the )?(?:(?:constellation|star|planet) )?(.+?)(?: (?:constellation|star|planet))?(?: (up|visible|out))?(?: (in the (?:night )?sky|overhead|above (?:me|us)))?(?: (right now|now|tonight|this evening))?$/.exec(text);

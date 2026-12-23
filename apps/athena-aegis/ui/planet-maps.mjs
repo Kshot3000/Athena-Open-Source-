@@ -31,6 +31,13 @@ export function planetMap(T, id, { fine = false, changed = () => {}, colour = tr
   if (fine) finer();
   return Object.assign(map, { finer, letGo() { gone = true; map.dispose(); } });
 }
+/** How steep the Moon's ground is, from laser heights: toward the east in the
+ *  upper half, toward the north in the lower (scripts/build-moon-relief.py). */
+export function moonRelief(T, changed = () => {}) {
+  const blank = document.createElement("canvas"); blank.width = blank.height = 2; const map = new T.CanvasTexture(blank); map.anisotropy = 8; map.wrapS = T.RepeatWrapping; let gone = false;
+  void load(at("planets/moon-relief.webp")).then(image => { if (gone) return; map.dispose(); map.image = image; map.needsUpdate = true; changed(); }, () => {});
+  return Object.assign(map, { letGo() { gone = true; map.dispose(); } });
+}
 /** What only the Earth has: its clouds and its cities at night. */
 export function earthExtras(T, changed = () => {}) {
   const make = source => { const blank = document.createElement("canvas"); blank.width = blank.height = 2; const map = new T.CanvasTexture(blank); map.anisotropy = 8; map.wrapS = T.RepeatWrapping; void source.then(image => { map.dispose(); map.image = image; map.needsUpdate = true; changed(); }, () => {}); return map; };

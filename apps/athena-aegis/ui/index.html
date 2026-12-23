@@ -579,22 +579,23 @@
   <section class="pulse-panel pulse-side" aria-label="What is up">
     <div class="pulse-head">
       <p data-sky="status" role="status" aria-live="polite"></p>
-      <details>
+      <details class="sky-place">
         <summary data-sky="place"></summary>
-        <form class="sky-placeform" data-sky="placeform">
-          <label class="sr-only" for="sky-city">City or coordinates</label>
-          <input id="sky-city" data-sky="city" list="sky-cities" maxlength="60" autocomplete="off" spellcheck="false" placeholder="City or 41.9, -87.6">
-          <datalist id="sky-cities" data-sky="cities"></datalist>
-          <button type="submit">Set</button>
-        </form>
-        <p class="sky-note">Your place stays on this device. Nothing here uses the internet.</p>
+        <div>
+          <form class="sky-placeform" data-sky="placeform">
+            <label class="sr-only" for="sky-city">City or coordinates</label>
+            <input id="sky-city" data-sky="city" list="sky-cities" maxlength="60" autocomplete="off" spellcheck="false" placeholder="City or 41.9, -87.6">
+            <datalist id="sky-cities" data-sky="cities"></datalist>
+            <button type="submit">Set</button>
+          </form>
+          <p class="sky-note">Your place stays on this device. Nothing here uses the internet.</p>
+        </div>
       </details>
+      <div class="sky-pick" role="group" aria-label="What to list"><button type="button" data-sky="up" aria-pressed="true">Up now</button><button type="button" data-sky="soon" aria-pressed="false">Coming up</button></div>
     </div>
     <div class="sky-scroll">
-      <h3 class="sky-section">Up at this time</h3>
       <ul class="pulse-list" data-sky="list"></ul>
-      <h3 class="sky-section">Coming up</h3>
-      <ul class="pulse-list" data-sky="events"></ul>
+      <ul class="pulse-list" data-sky="events" hidden></ul>
     </div>
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-sky="detail" aria-label="Selected" hidden></section>
@@ -604,14 +605,14 @@
   </div>
   <footer class="pulse-foot">
     <div class="sky-time">
-      <p><strong data-sky="stamp"></strong><span data-sky="facing"></span></p>
+      <p><span class="sky-day"><button type="button" class="solar-when" data-sky="stamp" title="Choose a day"></button><input type="date" data-sky="date" aria-label="Choose a day" tabindex="-1"></span><span data-sky="light"></span><span data-sky="facing"></span></p>
       <div class="sky-bar"><div class="sky-track" data-sky="track"></div><input type="range" min="0" step="1" data-sky="time" aria-label="Time of night"></div>
     </div>
     <div class="pulse-tools">
       <button type="button" data-sky="back" hidden>Whole sky</button>
       <button type="button" data-sky="now">Now</button>
       <button type="button" data-sky="play" aria-pressed="false">Run the night</button>
-      <button type="button" data-sky="figures" aria-pressed="true">Figures</button>
+      <button type="button" data-sky="figures" aria-pressed="true">Constellations</button>
       <button type="button" data-sky="tour">Talk me through it</button>
     </div>
   </footer>
