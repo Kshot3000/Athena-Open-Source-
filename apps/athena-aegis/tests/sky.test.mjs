@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import * as S from "../ui/sky-math.mjs";
 import { LORE } from "../ui/sky-lore.mjs";
 import { barStart, figurePaths, phasePath, reminderDraft, skyAnswer } from "../ui/sky-view.mjs";
-import { framing, starColor, telescope, throughAir } from "../ui/sky-scene.mjs";
+import { framing, moonsView, starColor, telescope, throughAir } from "../ui/sky-scene.mjs";
 import { magnify } from "../ui/sky-glass.mjs";
 import { parseReminderCommand } from "../ui/athena-reminders.mjs";
 import { READY_TOOLS } from "../ui/tool-library.mjs";
@@ -103,6 +103,15 @@ test("from the wide view to a telescope: true size once the view is narrow", () 
   const low = throughAir(1), high = throughAir(80); assert.ok(high.every(n => n > 0.88) && low[0] > low[1] && low[1] > low[2] && low[2] < 0.3, "low light is red");
 });
 
+test("the first look at Jupiter holds every moon that can be seen, Jupiter still a disc", () => {
+  for (let day = 0; day < 60; day++) for (const room of [0.73, 0.9, 0.35]) {
+    const sky = S.skyAt(new Date(Date.UTC(2026, 11, 1 + day, 5, day * 17 % 60)), chicago), seen = S.closeUp(sky, "Jupiter"), { wide, middle } = moonsView(seen, room), radius = seen.radius * 180 / Math.PI, { dir } = seen, far = Math.hypot(dir[0], dir[2]), right = [-dir[2] / far, 0, dir[0] / far], top = [-dir[0] * dir[1] / far, far, -dir[2] * dir[1] / far], on = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    for (const { name, hidden, offset } of [{ name: "Jupiter", offset: [0, 0, 0] }, ...seen.moons]) { if (hidden) continue; const from = offset.map((n, k) => n - middle[k]); assert.ok(Math.abs(on(from, right)) * radius <= wide * room && Math.abs(on(from, top)) * radius <= wide / 2, `${name} on day ${day}, room ${room}`); }
+    assert.ok(wide > telescope(seen), "closer is closer"); if (room > 0.7) assert.ok(2 * radius / wide > 0.02, `Jupiter is ${2 * radius / wide} of the height`);
+  }
+  assert.equal(moonsView({ dir: [0, 0, -1], radius: 1e-4, moons: [] }), null);
+});
+
 test("she opens on what is up, never on an empty side", () => {
   for (let hour = 0; hour < 24; hour += 2) {
     const sky = S.skyAt(new Date(NOW.getTime() + hour * 3600000), chicago), aim = S.openingAim(sky), away = body => Math.abs((body.az - aim.az + 540) % 360 - 180);
@@ -165,7 +174,7 @@ test("the place is a marked guess until the owner sets it", () => {
 });
 
 test("a date more than most of a year away carries its year", () => {
-  assert.equal(S.whenLabel(new Date("2028-01-12T04:13:00Z"), chicago, NOW), "January 11 2028, 10:13 PM");
+  assert.equal(S.whenLabel(new Date("2028-01-12T04:13:00Z"), chicago, NOW), "January 11, 2028, 10:13 PM"); assert.equal(S.whenLabel(new Date("2028-01-12T04:13:00Z"), chicago, NOW, true), "on January 11, 2028 at 10:13 PM"); assert.equal(S.whenLabel(NOW, chicago, NOW, true), `at ${S.clock(NOW, chicago)}`);
   assert.equal(S.whenLabel(new Date("2027-01-04T03:28:00Z"), chicago, NOW), "January 3, 9:28 PM");
   assert.equal(S.whenLabel(new Date("2026-12-24T01:28:00Z"), chicago, NOW), "7:28 PM tomorrow");
 });
@@ -178,6 +187,8 @@ test("asking for the sky, and not asking for it", () => {
     ["show me the constellation Leo", "con:Leo"], ["show me the Leo constellation", "con:Leo"], ["is Saturn visible tonight?", "body:Saturn"], ["where is Mercury in the sky", "body:Mercury"], ["what's the moon phase tonight", "body:Moon"]])
     assert.equal(S.parseSkyRequest(text)?.target ?? null, id, text);
   assert.equal(S.parseSkyRequest("when is the next eclipse?").coming, "eclipse");
+  for (const [text, place, day] of [["what did the sky look like in Chicago on July 20 1969", "Chicago", "1969-07-20"], ["show me the night sky over Tokyo", "Tokyo"], ["show me the stars above Paris tonight", "Paris"], ["what did the night sky look like in London on the night of 4 March 1990?", "London", "1990-03-04"]]) { const asked = S.parseSkyRequest(text); assert.equal(asked?.place?.name, place, text); assert.equal(asked.day?.toISOString().slice(0, 10), day, text); }
+  for (const text of ["what does the sky look like in Denver", "show me the stars of Hollywood", "show me the night sky over Gotham"]) assert.equal(S.parseSkyRequest(text), null, text);
   assert.equal(S.parseSkyRequest("Show me the sky on July 20, 1969").day.toISOString(), "1969-07-20T12:00:00.000Z"); assert.equal(S.parseSkyRequest("what did the night sky look like on 4 March 1990?").day.getUTCFullYear(), 1990);
   assert.deepEqual(S.parseSkyRequest("show me Saturn through a telescope"), { target: "body:Saturn", near: true }); assert.deepEqual(S.parseSkyRequest("point the telescope at Jupiter"), { target: "body:Jupiter", near: true });
   for (const text of ["show me the sky on someday", "show me a telescope", "show me the James Webb telescope"]) assert.equal(S.parseSkyRequest(text), null, text);
@@ -192,7 +203,7 @@ test("an answer about one thing says where, when and how to find it", () => {
   assert.match(skyAnswer({ target: null, coming: "moon" }, chicago, NOW).text, /Full Moon, 7:28 PM tomorrow/);
   assert.match(skyAnswer({ target: "con:Cru" }, chicago, NOW).text, /below the horizon, and never rises from here/);
   const close = skyAnswer({ target: "body:Saturn", near: true }, chicago, NIGHT); assert.ok(close.near); assert.match(close.text, /rings are tilted \d+ degrees/);
-  const then = skyAnswer({ target: null, day: new Date("1969-07-20T12:00:00Z") }, chicago, NOW); assert.equal(then.best.why, "picked"); assert.ok(S.sunAltitude(then.best.date, chicago) < S.DARK); assert.match(then.text, /July 20 1969/);
+  const then = skyAnswer({ target: null, day: new Date("1969-07-20T12:00:00Z") }, chicago, NOW); assert.equal(then.best.why, "picked"); assert.ok(S.sunAltitude(then.best.date, chicago) < S.DARK); assert.match(then.text, /on July 20, 1969 at 10:04 PM/);
   const all = skyAnswer({ target: null }, chicago, NOW).text;
   assert.match(all, /worked out on this device/); assert.match(all, /cannot see clouds/);
 });

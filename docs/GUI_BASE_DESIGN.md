@@ -87,7 +87,8 @@ words or no picture. Do not add a star or a tab without asking the owner.
   `createViewPace` (`ui/pace.mjs`).
 - A 3D view waits for `finishing(...).ready()` before its first picture. The
   graphics driver then builds the programs aside, and the page never stands
-  still for them. Big pictures come from `ui/planet-maps.mjs` (`lateMap`,
+  still for them. It also draws every material once, a few in each picture of
+  the page, so the first full picture has nothing left to load. Big pictures come from `ui/planet-maps.mjs` (`lateMap`,
   `decoded`): unpacked away from the page and handed over one at a time.
 - **A new layer never waits for the driver** (SMOOTH-2). Hand its shaders over
   with `kindle`, wait for them with `burning`, and give it back after a lost
