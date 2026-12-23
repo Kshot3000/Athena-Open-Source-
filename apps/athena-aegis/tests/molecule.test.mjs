@@ -120,6 +120,18 @@ test("a pulled atom takes its neighbours along and springs back", () => {
   assert.ok(m.atoms.every((_, i) => far(i) < 0.05), "home again"); assert.ok(s.still, "and at rest, so that nothing is drawn for nothing");
 });
 
+test("a pulled atom bends the molecule and does not carry it off", () => {
+  for (const id of ["caffeine", "glucose", "water"]) {
+    const m = moleculeById(id), s = createSprings(m, { chance: () => 0.5 }), many = m.atoms.length, end = m.atoms.reduce((best, a, i) => Math.hypot(...a.at) > Math.hypot(...m.atoms[best].at) ? i : best, 0);
+    for (const axis of [0, 1, 2]) {
+      s.settle(); const to = [0, 1, 2].map(k => s.rest[end * 3 + k] + (k === axis ? 2.4 : 0)); for (let i = 0; i < 120; i++) s.step(1 / 60, { grab: { i: end, to } });
+      const middle = Math.hypot(...[0, 1, 2].map(k => m.atoms.reduce((n, _, i) => n + s.at[i * 3 + k] - s.rest[i * 3 + k], 0) / many)), long = (list, a, b) => Math.hypot(...[0, 1, 2].map(k => list[a * 3 + k] - list[b * 3 + k]));
+      assert.ok(middle < 0.5, `${id} stays where it stands: ${middle}`);
+      for (const [a, b] of m.atoms.flatMap((atom, i) => atom.near.map(n => [n.a, n.b]))) assert.ok(long(s.at, a, b) / long(s.rest, a, b) < 1.2, `${id}: no bond is torn`);
+    }
+  }
+});
+
 test("the charge of water is where a chemist would put it", () => {
   const water = moleculeById("water"); assert.ok(water.charged && water.atoms[0].charge < -0.2 && water.atoms[1].charge > 0.1); near(water.atoms.reduce((n, a) => n + a.charge, 0), 0, 0.01, "nothing left over");
   const skin = skinOf(water.atoms), many = skin.position.length / 3; assert.ok(many > 200 && skin.position.every(Number.isFinite) && skin.charge.length === many); let top = 0, low = 0; const o = water.atoms[0].at;

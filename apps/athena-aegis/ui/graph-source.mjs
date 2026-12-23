@@ -179,7 +179,7 @@ export function frameFor(graphs, sliders = {}) {
   if (g.kind === "surface") return { x0: -5, x1: 5, y0: -5, y1: 5 };
   if (graphs.every(h => h.kind === "polar")) { let far = 0; for (const h of graphs) for (let i = 0; i <= 720; i++) { const r = Math.abs(h.f(i * Math.PI / 180, sliders)); if (r < 1e3) far = Math.max(far, r); } far = (far || 1) * 1.2; return { x0: -far, x1: far, y0: -far, y1: far }; }
   if (graphs.some(h => h.kind !== "curve")) { // widen until the line is inside
-    for (const far of [2, 5, 12, 30, 80]) for (const h of graphs.filter(h => h.kind === "level")) { let inside = 0, edge = false; const n = 60; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const at = k => -far + 2 * far * k / n, a = h.f(at(i), at(j), sliders); if (a * h.f(at(i + 1), at(j), sliders) <= 0 || a * h.f(at(i), at(j + 1), sliders) <= 0) { inside++; if (i < 2 || j < 2 || i > n - 3 || j > n - 3) edge = true; } } if (inside > 8 && !edge) return { x0: -far * 1.15, x1: far * 1.15, y0: -far * 1.15, y1: far * 1.15 }; }
+    for (const far of [2, 5, 12, 30, 80]) for (const h of graphs.filter(h => h.kind === "level")) { let inside = 0, edge = false, reach = 0; const n = 60; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const at = k => -far + 2 * far * k / n, a = h.f(at(i), at(j), sliders); if (a * h.f(at(i + 1), at(j), sliders) <= 0 || a * h.f(at(i), at(j + 1), sliders) <= 0) { inside++; reach = Math.max(reach, Math.abs(at(i)), Math.abs(at(j))); if (i < 2 || j < 2 || i > n - 3 || j > n - 3) edge = true; } } if (inside > 8 && !edge) { const all = Math.min(far * 1.15, reach * 1.3); return { x0: -all, x1: all, y0: -all, y1: all }; } }
     return { x0: -8, x1: 8, y0: -8, y1: 8 };
   }
   const x0 = -8, x1 = 8, ys = []; for (const h of graphs) for (let i = 0; i <= 400; i++) { const y = h.f(x0 + (x1 - x0) * i / 400, sliders); if (Number.isFinite(y)) ys.push(y); }
@@ -192,7 +192,7 @@ export function frameFor(graphs, sliders = {}) {
 
 /** { formula } for "plot sin(x)", { problem } when it was clearly a
  * formula that cannot be read, { formula: "" } to just open, else null. */
-export function parseGraphRequest(content) {
+export function parseFormulaRequest(content) {
   const raw = String(content ?? "").trim(); if (!raw || raw.length > 200 || /[\n\r]/.test(raw)) return null;
   const text = raw.replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.\s]+$/, "").replace(/^(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?/i, "").replace(/ please$/i, "").replace(/ (?:in 3d|for me)$/i, "");
   if (/^\/(?:graph|plot)$/i.test(text) || /^(?:open|show(?: me)?|pull up|bring up) (?:the |a )?(?:graphs|graph view|graphing calculator|grapher|plotter)$/i.test(text)) return { formula: "" };
@@ -217,11 +217,20 @@ export function ticks(from, to, most = 8) { const raw = (to - from) / most, ten 
  * halving the gap again and again never makes a leap smaller. */
 export function leaps(f, a, b, ya, yb) { const gap = Math.abs(yb - ya); if (!gap) return false; for (let i = 0; i < 24; i++) { const m = (a + b) / 2, y = f(m); if (!Number.isFinite(y)) return true; if (Math.abs(y - ya) > Math.abs(yb - y)) { b = m; yb = y; } else { a = m; ya = y; } } return Math.abs(yb - ya) > gap * 0.5; }
 
+/** The room between a curve and the zero line, from one zero to the next, for the
+ *  pair nearest to the middle of the view. Null when there is no such pair. */
+export function areaFact(graph, view, sliders = {}) {
+  if (graph.kind !== "curve") return null; const f = x => graph.f(x, sliders), { zeros, empty, flat, resting } = features(f, view.x0, view.x1); if (empty || flat || resting || zeros.length < 2) return null;
+  const middle = (view.x0 + view.x1) / 2, pairs = zeros.slice(1).map((b, i) => ({ from: zeros[i].x, to: b.x })), best = pairs.reduce((a, b) => Math.abs((b.from + b.to) / 2 - middle) < Math.abs((a.from + a.to) / 2 - middle) - 1e-9 || Math.abs(Math.abs((b.from + b.to) / 2 - middle) - Math.abs((a.from + a.to) / 2 - middle)) <= 1e-9 && b.from > a.from ? b : a), area = areaUnder(f, best.from, best.to);
+  return Number.isFinite(area) ? { mark: "area", ...best, area, text: `From ${number(best.from)} to ${number(best.to)} the area between it and the zero line is ${number(Math.abs(area))}.` } : null;
+}
+/** Simpson's rule on 400 strips; NaN when the curve has a gap there. */
+export function areaUnder(given, from, to, strips = 400) { const f = mend(given, (to - from) / strips), wide = (to - from) / strips; let sum = 0; for (let i = 0; i <= strips; i++) sum += f(from + i * wide) * (i === 0 || i === strips ? 1 : i % 2 ? 4 : 2); return sum * wide / 3; }
+
+/** Formulas worth seeing: [name, formula]. */
 export const EXAMPLES = Object.freeze([
-  ["Waves", ["sin(x)", "sin(x) and cos(x)", "sin(x) + sin(1.1x)", "a*sin(b*x + c)"]],
-  ["Moving", ["sin(x - t)", "z = sin(sqrt(x^2 + y^2) - 2t)", "z = sin(x + t)*cos(y - t)"]],
-  ["Curves", ["x^2 - 3", "x^3 - 3x", "e^(-x^2)", "sin(x)/x", "1/x", "ln(x)", "tan(x)"]],
-  ["3D surfaces", ["z = sin(x)*cos(y)", "z = x^2 - y^2", "z = 8*sin(sqrt(x^2 + y^2))/sqrt(x^2 + y^2)", "z = x*y*e^(-(x^2 + y^2)/4)", "z = sqrt(25 - x^2 - y^2)"]],
-  ["By angle", ["r = 1 + cos(theta)", "r = cos(4theta)", "r = theta/4"]],
-  ["Shapes", ["x^2 + y^2 = 25", "(x^2 + y^2 - 1)^3 = x^2*y^3", "sin(x) + sin(y) = 1"]],
+  ["Landscapes", [["Rings on a pond", "z = sin(sqrt(x^2 + y^2) - 2t)"], ["A drop in water", "z = 8*sin(sqrt(x^2 + y^2))/sqrt(x^2 + y^2)"], ["Hills and valleys", "z = sin(x)*cos(y)"], ["A rolling sea", "z = sin(x + t)*cos(y - t)"], ["The saddle", "z = x^2 - y^2"], ["Two peaks", "z = x*y*e^(-(x^2 + y^2)/4)"], ["Half a ball", "z = sqrt(25 - x^2 - y^2)"]]],
+  ["Waves", [["A wave", "sin(x)"], ["Sine and cosine", "sin(x) and cos(x)"], ["Two tones that beat", "sin(x) + sin(1.1x)"], ["Shape your own wave", "a*sin(b*x + c)"], ["A wave on its way", "sin(x - t)"]]],
+  ["Curves", [["A parabola", "x^2 - 3"], ["A cubic", "x^3 - 3x"], ["The bell curve", "e^(-x^2)"], ["A fading wave", "sin(x)/x"], ["One divided by x", "1/x"], ["The logarithm", "ln(x)"], ["The tangent", "tan(x)"]]],
+  ["Round and round", [["Eight petals", "r = cos(4theta)"], ["A spiral", "r = theta/4"], ["A heart by angle", "r = 1 + cos(theta)"], ["A circle", "x^2 + y^2 = 25"], ["A heart", "(x^2 + y^2 - 1)^3 = x^2*y^3"], ["Islands", "sin(x) + sin(y) = 1"]]],
 ]);

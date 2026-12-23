@@ -14,6 +14,7 @@
  */
 import { findMolecule, moleculeAnswer } from "./molecule-source.mjs";
 import { readFormulas } from "./graph-source.mjs";
+import { THINGS, parseGraphRequest } from "./graph-things.mjs";
 import { findTarget } from "./sky-math.mjs";
 import { findBody } from "./solar-source.mjs";
 import { parsePlacesRequest } from "./places-source.mjs";
@@ -72,7 +73,9 @@ function moleculeRequest(subject) {
 }
 function graphRequest(said) {
   const subject = said.replace(/^(?:the )?(?:graph|plot|curve|formula|function)(?: of)?[: ]+(?=\S)/i, "");
-  if (!subject) fail("Give a formula to draw, such as sin(x) or z = x^2 - y^2.");
+  if (!subject) fail("Give a formula to draw, such as sin(x) or z = x^2 - y^2, or a thing to show, such as the Mandelbrot set.");
+  const plain = subject.toLowerCase().replace(/^(?:the|an?) /, ""), named = THINGS.find(t => t.kind !== "formula" && (t.id === plain || t.name.toLowerCase().replace(/^the /, "") === plain)); if (named) return { thing: named.id };
+  const known = parseGraphRequest(`show me ${subject}`) ?? parseGraphRequest(`chart ${subject}`); if (known?.thing || known?.numbers) return known;
   try { readFormulas(subject); } catch (error) { fail(`That formula cannot be drawn. ${error.message}`); }
   return { formula: subject };
 }
