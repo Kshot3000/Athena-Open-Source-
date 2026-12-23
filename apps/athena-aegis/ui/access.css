@@ -25,6 +25,8 @@
    meaning on a chart, a board or the globe is left alone. */
 :root[data-contrast=more] {--muted:#fff;--text:#fff;--line:#fff}
 :root[data-contrast=more] body :is(p,small,span,li,dt,dd,label,legend,summary,h1,h2,h3,h4,strong,b,em,time,code,td,th,output,figcaption,input,textarea,select,button,a):not(svg *,.studio-slide *,.studio-page *,.oly-glyph,.skip-link,:disabled) {color:#fff!important;text-shadow:none}
+/* All words are white here, so what she has said is underlined instead. */
+:root[data-contrast=more] #oly-voice-words .said {text-decoration:underline;text-underline-offset:.28em}
 :root[data-contrast=more] body :is(button,input,textarea,select) {border-color:#fff}
 :root[data-contrast=more] body button:not(.oly-orb,.menu-backdrop,[role=switch]):not(:disabled) {background:#06101d}
 :root[data-contrast=more] body button:is([aria-pressed=true],[aria-current=true],[aria-selected=true],[aria-checked=true]) {background:#ffe08a!important;color:#000!important}

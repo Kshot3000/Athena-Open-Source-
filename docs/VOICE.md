@@ -176,6 +176,9 @@ The Android workflow downloads and packs these files itself (ATHENA-HEARS-2).
 
 English only for now. Not yet proven on a real Windows PC or phone.
 
+The orb is the button of the Talk screen, and her words light up under it as she says them
+(TALK-WORDS-1): see "The Talk screen" in [GUI_BASE_DESIGN.md](GUI_BASE_DESIGN.md).
+
 ## Hands-free (2026-12-22, HANDS-FREE-1)
 
 **Say "Athena".** Switch it on once in the menu. Then "Athena, what's the

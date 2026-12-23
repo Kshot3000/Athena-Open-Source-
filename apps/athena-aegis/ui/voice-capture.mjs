@@ -78,6 +78,13 @@ export function utteranceCollector({ endless = false, minSpeechMs = MIN_SPEECH_M
   /** What was just heard is her own voice: only louder sound counts from here. */
   push.ignoreThisLoud = () => { bar = Math.max(bar, loudest * 1.15); };
   push.floor = () => floor;
+  /** Nothing more is coming: what was said so far, or null when nobody spoke. */
+  push.finish = () => {
+    if (!heard) return null;
+    const audio = pcm16(kept);
+    if (endless) reset();
+    return audio;
+  };
   return push;
 }
 
@@ -166,5 +173,14 @@ export function createEar(on, {
     }
   }
 
-  return { open, close, keepLast: ms => push?.keepLast(ms), ignoreThisLoud: () => push?.ignoreThisLoud(), get active() { return active; }, get mode() { return mode; }, get level() { return level; } };
+  /** The owner says they are done: hand their words on now, as a pause would. False when there are none. */
+  function finish() {
+    const audio = active ? push?.finish() : null;
+    if (!audio) return false;
+    if (mode === "turn") close(); else flush();
+    on.utterance(audio);
+    return true;
+  }
+
+  return { open, close, finish, keepLast: ms => push?.keepLast(ms), ignoreThisLoud: () => push?.ignoreThisLoud(), get active() { return active; }, get mode() { return mode; }, get level() { return level; } };
 }

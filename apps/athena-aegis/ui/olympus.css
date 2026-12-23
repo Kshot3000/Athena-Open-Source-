@@ -178,8 +178,23 @@
 .oly-try:hover{border-color:var(--a-light)}
 .oly-voice{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,60%) + var(--a-u)*1.9);translate:-50% 0;width:min(calc(var(--a-u)*42),calc(100% - var(--a-u)*3));display:grid;justify-items:center;gap:var(--a-gap-2);text-align:center}
 .olympus:not([data-view=voice]) .oly-voice{display:none}
+/* TALK-WORDS-1: the text keeps its height, so the button under it stays where it is. */
+.oly-voice{--say:max(calc(var(--a-u)*1.42),1.12vw);--lines:3;width:min(calc(var(--say)*30),calc(100% - var(--a-u)*3))}
+.oly-voice-text{display:grid;justify-items:center;align-content:start;gap:var(--a-gap-2);width:100%;min-height:calc(var(--say)*1.43*var(--lines) + var(--a-u)*2.4)}
+.oly-voice-text>p:empty{display:none}
 #oly-voice-does{font:500 var(--a-type-title)/1.2 var(--a-face-title);color:var(--a-ink)}
-#oly-voice-words{min-height:3em;font-size:var(--a-type-lead);color:var(--a-ink-2);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#oly-voice-heard{max-width:calc(var(--a-u)*34);color:var(--a-ink-2);text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#oly-voice-words{color:var(--a-ink-3)}
+/* While she speaks her words have the place, and light up one by one. */
+.oly-voice[data-now=speaking] #oly-voice-does{display:none}
+.oly-voice[data-now=speaking] #oly-voice-words{font-size:var(--say);line-height:1.42;text-wrap:balance}
+.oly-voice[data-now=speaking] #oly-voice-heard{color:var(--a-ink-3)}
+#oly-voice-words>span{display:block;animation:oly-passage .32s ease-out}
+#oly-voice-words>span>span{transition:color .16s linear}
+#oly-voice-words .said{color:var(--a-ink)}
+@keyframes oly-passage{from{opacity:0}}
+/* What she does stands under the orb there, so the line over the Ask bar is for screen readers only, and the orb keeps its place. */
+.olympus[data-view=voice] .oly-calm{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 
 /* The conversation. */
 .oly-talk{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;animation:oly-in var(--a-calm)}
@@ -407,6 +422,7 @@
 .oly-note #composer-hint::before{content:none}
 /* The card or the orb already says it. */
 :is(.oly-console:has(>:is(.oly-aegis,.oly-fault):not([hidden])),.olympus[data-view=voice]) .oly-note{visibility:hidden}
+.olympus[data-view=voice] .oly-note{white-space:nowrap;overflow:hidden}
 .oly-more{position:relative;flex:none}
 .oly-more summary.oly-button{display:grid;place-items:center;width:var(--a-tap);padding:0;border-color:transparent;font-size:24px;font-weight:400;list-style:none}
 .oly-more summary::-webkit-details-marker{display:none}
@@ -525,6 +541,8 @@
  .oly-fault{grid-template-columns:minmax(0,1fr)}
  :is(.oly-aegis,.oly-fault) .oly-actions{grid-column:1/-1;grid-row:auto}
  .oly-ask:has(#read-aloud:not([hidden])) #send-button:disabled{display:none}
+ .oly-voice{--say:calc(var(--a-u)*1.2);--lines:5}
+ .olympus[data-view=voice] .oly-ask:has(#read-aloud:not([hidden])) .oly-seat{display:none}
 }
 @media (max-width:1120px){.olympus::after{opacity:.2}}
 @media (max-width:820px){

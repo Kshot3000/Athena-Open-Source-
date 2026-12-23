@@ -5123,6 +5123,8 @@ function handleBackupRequest({action},content,t,options={}){
 // ACCESS-1: text size, captions, contrast and the keyboard page.
 const access=createAccess($("access"),{
   storage:deviceStorage,captionBox:$("access-caption"),notify:info,
+  // The Talk screen already shows the words as she says them.
+  shown:()=>$("olympus").dataset.view==="voice"&&!document.querySelector("dialog[open]"),
   zoom:nativeAvailable()&&platform!=="android"?setTextSize:null,
   motionHeld:()=>motionHeld,holdMotion:()=>$("drawer-motion").click(),
 });
@@ -5188,6 +5190,18 @@ $("drawer-graphics").addEventListener("click",()=>{
 renderGraphics();
 /** What she is really doing now, for every picture of her. */
 function spokenWords(){return state.speechStream==="speaking"?state.speechMessage?.content??"":"";}
+/** The passage she is reading aloud and how far her voice is in it, for the Talk screen. */
+function tellingNow(){
+  if(state.speechStream!=="speaking"||!state.speechPlan)return null;
+  const chunk=state.speechPlan.chunks[state.speechIndex],place=neuralPlayer?.place();
+  return chunk?{text:chunk.text,place:place?.index===chunk.index?place:null}:null;
+}
+/** What the owner asked, while she thinks about it and answers it. */
+function askedNow(){
+  if(["hearing","transcribing"].includes(state.voiceIn))return "";
+  const messages=current()?.messages??[],at=state.speechMessage?messages.indexOf(state.speechMessage):messages.length;
+  return messages.slice(0,Math.max(0,at)).findLast(message=>message.role==="user")?.content??"";
+}
 function olympusSignals(){return{
   activity:state.looking?"thinking":presence?.activity,writing:!!state.progress?.draft,refusal:state.aegisBlock?state.aegisReason:"",
   approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
@@ -5223,11 +5237,16 @@ const olympus=createOlympus($("olympus"),{
   graphics:()=>graphics,
   pace:card=>({fps:heroFrameRate({platform,busy:state.busy,graphics:graphics==="ultra"||graphics==="auto"&&strongCard(card)?"ultra":"standard"}),busy:state.busy}),
   // The words she is saying aloud right now, so her face can fit them.
-  saying:spokenWords,
+  saying:spokenWords,telling:tellingNow,asked:askedNow,
   soundLevel:olympusSound,
   // PHONE-ORB-1: a touch on the orb does the one thing that helps right now.
-  touchLabel:()=>!$("read-aloud").hidden?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")==="true"?"Tap the orb when you are done":"Tap the orb to talk",
-  touch:()=>{for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}el.prompt.focus();},
+  touchLabel:()=>!$("read-aloud").hidden?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")!=="true"?"Tap the orb to talk"
+    :state.voiceIn==="hearing"?"Tap the orb to send it now":"Tap the orb to end the talk",
+  touch:()=>{
+    if(state.voiceIn==="hearing"&&ear.finish())return;
+    for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}
+    el.prompt.focus();
+  },
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},

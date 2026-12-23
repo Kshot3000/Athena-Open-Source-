@@ -16,6 +16,7 @@ import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs
 import { STATUE, createStatue, gestureOf, headPose, statuePose } from "./statue.mjs";
 import { toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
+import { createTalkWords } from "./talk-words.mjs";
 import { createDetail, createPace, graphicsLevel, IDLE_FPS } from "./pace.mjs";
 import { rekindle } from "./kindle.mjs";
 import { createScrollCues } from "./scroll-cues.mjs";
@@ -90,6 +91,7 @@ export function createOlympus(root, host) {
   const rows = new Map(), filters = new Map(), orbs = new Map(), tabs = new Map(), wires = new Map(), glow = new Map();
   let frame = 0, last = 0, stirred = performance.now(), seconds = 40 + Math.random() * 60, turn = 0;
   // What she is doing: decided in olympus-state.mjs, eased on screen.
+  const talkWords = createTalkWords($("voice-words"), { telling: () => host.telling?.() ?? null });
   let mood = olympusState(), moodKey = "", ownRefusal = "", look = CORE_LOOKS.standby;
   let sound = 0, pulse = 0, aura = 0, heat = 0, working = [], offered = false;
   // What has the middle of the screen.
@@ -748,6 +750,20 @@ export function createOlympus(root, host) {
     frame = requestAnimationFrame(step);
   }
 
+  /**
+   * The Talk screen under the orb: what she does and how to answer her, then
+   * what she heard the owner ask, then her own words as she says them.
+   */
+  function renderTalking(hint) {
+    const here = view === "voice", aloud = here && mood.state === "speaking", put = (node, words, own = false) => { if (node.textContent !== words) { node.translate = !own; node.textContent = words; } };
+    const listens = mood.state === "listening", asked = here && !listens ? host.asked?.() ?? "" : "";
+    $("voice").dataset.now = mood.state;
+    put($("voice-does"), here ? mood.label : "");
+    put($("voice-heard"), !here ? "" : listens ? mood.detail : asked ? `“${asked}”` : "", !listens);
+    talkWords.follow(aloud);
+    if (!aloud) put($("voice-words"), !here ? "" : listens ? hint : mood.detail);
+  }
+
   function sync() {
     const before = mood.state + working;
     renderMood(host.signals());
@@ -756,9 +772,7 @@ export function createOlympus(root, host) {
     root.dataset.live = String(on);
     touch.setAttribute("aria-label", does || "Write to Athena");
     if (touch.dataset.does !== does) touch.dataset.does = does;
-    const doing = view === "voice" ? mood.label : "", words = view === "voice" && mood.state === "speaking" ? host.saying?.() ?? "" : "";
-    if ($("voice-does").textContent !== doing) $("voice-does").textContent = doing;
-    if ($("voice-words").textContent !== (words || does)) $("voice-words").textContent = words || does;
+    renderTalking(does);
     if (on && !frame) { last = performance.now(); frame = requestAnimationFrame(step); }
     if (!on && frame) { cancelAnimationFrame(frame); frame = 0; }
     // Held still, the orb changes state at once instead of easing.
