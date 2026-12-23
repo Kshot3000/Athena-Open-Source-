@@ -138,7 +138,7 @@ import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from 
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { documentFrom, titleFrom, wantsDocument } from "./answer-document.mjs";
 import { isOwnSum } from "./own-sum.mjs";
-import { createSearchGate } from "./search-service.mjs";
+import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutSaveLine } from "./true-done.mjs";
 import { asksForText, withWriteHint } from "./write-it.mjs";
@@ -4395,7 +4395,7 @@ async function sendMessage(options={}){
       }
       renderMessages();scrollToLatest();
       if(!AGENT_TOOL_NAMES.includes(answer.tool_call.name))throw new Error(decision.reason);
-      exchanges.push({call:answer.tool_call,text:outcome.text,state:entry.state});
+      exchanges.push({call:answer.tool_call,text:outcome.ok?outcome.text:pageClosed(outcome.text,answer.tool_call.name,exchanges),state:entry.state});
       if(decision.ok)calls.push({name:decision.name,args:decision.args,state:entry.state});
       if(shown?.late){answer={content:shown.answer};break;}
     }
