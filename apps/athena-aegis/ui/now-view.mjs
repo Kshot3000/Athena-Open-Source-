@@ -115,8 +115,9 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
   return api;
 }
 
-// Coins built to stand still are left out of the list, not out of a search.
-const moving = coin => Math.abs(coin.price - 1) > 0.25 || Math.abs(coin.change ?? 0) > 1;
+// Coins built to stand still, and loans sold as coins, are left out of the list, not out of a search.
+const STILL = /^(?:tether|usd-coin|dai)$/;
+export const moving = coin => (COINS.some(known => known.id === coin.id) && !STILL.test(coin.id)) || (Math.abs(coin.price - 1) > 0.25 && !/_/.test(coin.symbol));
 
 /** What a request shows and says. The first card is the answer. */
 export function planCards(request, look, place) {
@@ -143,7 +144,7 @@ export function planCards(request, look, place) {
     default:
       if (request.topic === "weather") return { topic: "weather", cards: [weather("now", { big: true })] };
       if (request.topic === "sports") return { topic: "sports", league: request.league ?? "", cards: [sports(request.league, { big: true, limit: 24 }), news("sports", { title: "Sports news", limit: 8 })] };
-      if (request.topic === "markets") return { topic: "markets", cards: [markets({ big: true }), stocks, news("business", { limit: 6 })] };
+      if (request.topic === "markets") return { topic: "markets", cards: [markets({ big: true }), { ...stocks, big: true }, news("business", { limit: 6 })] };
       if (request.topic === "crypto") return { topic: "crypto", cards: [crypto({ big: true, limit: 20 }), search("cryptocurrency", { title: "Crypto news", limit: 8 })] };
       if (NEWS_TOPICS.includes(request.topic)) return { topic: request.topic, cards: [news(request.topic, { big: true })] };
       return { topic: "all", cards: [weather(), sports("", { limit: 4, more: "sports" }), news("top", { limit: 5, more: "top" }), markets({ more: "markets" }), news("politics", { limit: 4, more: "politics" }), crypto({ limit: 5, more: "crypto" }), news("war", { limit: 4, more: "war" })] };
@@ -240,15 +241,16 @@ export function createNow(root, host) {
         const row = make("li"), pick = button("", () => ask(q.kind === "coin" && COINS.some(c => c.id === q.id) ? { kind: "coin", id: q.id } : { kind: "quote", symbol: q.symbol })), name = make("span", "now-name");
         name.append(make("strong", "", q.name), make("small", "", q.type === "INDEX" || q.symbol.includes("=") ? "" : q.symbol));
         const fixed = q.kind === "coin" && !COINS.some(c => c.id === q.id), holder = fixed ? make("div", "now-price") : pick; holder.classList.add("now-price");
-        holder.append(name, q.line.length > 1 ? lineChart(q.line, { name: q.name, format: v => priceText({ ...q, price: v }), read: false }) : make("span"), make("b", "", priceText(q)), delta(q.change)); row.append(holder); out.append(row);
+        holder.append(name, q.line.length > 1 ? lineChart(q.line, { name: q.name, format: v => priceText({ ...q, price: v }), read: false, base: q.before ?? null }) : make("span"), make("b", "", priceText(q)), delta(q.change)); row.append(holder); out.append(row);
       }
-      return out;
+      if (!card.big) return out;
+      const both = make("div"); both.append(out, make("small", "now-note now-key", data.items[0].kind === "coin" ? "Each chart shows 7 days, and the percentage the last 24 hours." : "The dashed line is the previous close.")); return both;
     },
     price(data) {
       const q = data.items[0], out = make("div", "now-hero"), name = make("p", "now-name");
       name.append(make("strong", "", q.name), make("small", "", q.type === "INDEX" ? "" : q.symbol)); out.append(name, make("b", "now-big", priceText(q)));
       const row = make("p", "now-row"); row.append(delta(q.change), make("small", "", q.kind === "coin" ? (q.change === null ? "" : "last 24 hours") : "from the previous close")); out.append(row);
-      if (q.line.length > 1) out.append(lineChart(q.line, { name: `${q.name}, ${q.span}`, format: v => priceText({ ...q, price: v }), label: i => i === q.line.length - 1 ? "Latest" : q.kind === "coin" ? `${((q.line.length - 1 - i) / (q.line.length - 1) * 7).toFixed(1)} days ago` : "This session" }), make("small", "now-note", q.kind === "coin" ? "Last 7 days" : "Latest session"));
+      if (q.line.length > 1) out.append(lineChart(q.line, { base: q.before ?? null, name: `${q.name}, ${q.span}`, format: v => priceText({ ...q, price: v }), label: i => i === q.line.length - 1 ? "Latest" : q.kind === "coin" ? `${((q.line.length - 1 - i) / (q.line.length - 1) * 7).toFixed(1)} days ago` : "This session" }), make("small", "now-note", q.kind === "coin" ? "Last 7 days" : "Latest session"));
       const facts = make("dl", "now-facts"), add = (label, value) => { if (value === null) return; const pair = make("div"); pair.append(make("dt", "", label), make("dd", "", priceText({ ...q, price: value }))); facts.append(pair); };
       add(q.kind === "coin" ? "24-hour high" : "High", q.high); add(q.kind === "coin" ? "24-hour low" : "Low", q.low); if (q.before) add("Previous close", q.before);
       if (q.cap) { const pair = make("div"); pair.append(make("dt", "", "Market value"), make("dd", "", `$${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(q.cap)}`)); facts.append(pair); }
@@ -372,7 +374,7 @@ export function createNow(root, host) {
     // Columns are fixed, so nothing jumps sideways as answers arrive. A phone
     // shows one column in the order the cards were planned.
     const columns = Array.from({ length: { all: 3, pair: 2, one: 1 }[root.dataset.layout] }, () => make("div", "now-col"));
-    cards.forEach((entry, i) => { entry.node.style.order = String(i); columns[plan.topic === "all" ? i % 3 : Math.min(i, columns.length - 1)].append(entry.node); });
+    cards.forEach((entry, i) => { entry.node.style.order = String(i); columns[plan.topic === "all" ? i % 3 : i && !entry.card.big ? columns.length - 1 : 0].append(entry.node); });
     ui.grid.replaceChildren(...columns); ui.grid.scrollTop = 0; for (const entry of cards) paint(entry);
     say(next.kind === "topic" && next.topic === "all" ? "Here is what's happening right now." : "Checking the live source…"); status("Looking it up.");
     clearInterval(timer); timer = setInterval(() => { if (root.open && !document.hidden) void refresh(true); }, REFRESH);
