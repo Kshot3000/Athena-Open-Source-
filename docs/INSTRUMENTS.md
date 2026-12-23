@@ -8,6 +8,8 @@ offline and does not use the language model.
 
 - **Free play:** touch, the mouse, or the letter keys A to K, which lie like piano
   keys. Z and X move by an octave. Slide along the keys, or across the harp strings.
+  The note or the chord that sounds is named above the keys, and **Hear it back**
+  plays what you just played. After six quiet seconds it starts a new take.
 - **Duet:** play a few notes and pause. Athena answers with notes of her own in the
   same key. Play again and she stops to listen.
 - **Easy keys:** eight colored buttons, or the number keys 1 to 8. Any order sounds
@@ -23,8 +25,11 @@ offline and does not use the language model.
 `ui/instrument-sound.mjs` plays recordings of real instruments; each note starts
 from the nearest recording. `ui/instrument-minds.mjs` runs two small open models by
 Google Magenta in plain JavaScript: a melody model for the duet and Piano Genie for
-the easy keys. `ui/instrument-scene.mjs` draws. `ui/instrument-source.mjs` holds the
-tunes and reads requests. Nothing you play is kept or sent.
+the easy keys. `ui/instrument-scene.mjs` draws: a lacquered piano whose board mirrors
+its ivory keys, a harp in a gold frame, a xylophone of rosewood bars, and keys of
+maple, silver and dark cherry for the guitar, the flute and the cello (`FINISH`). `ui/instrument-source.mjs` holds the
+tunes, reads requests and names chords. What you play stays in memory only until you
+leave the view or change what you do there, and is never sent.
 
 `scripts/build-instruments.py` and `scripts/build-melody.py` rebuild the files.
 Browser proof: `tests/instruments-browser.mjs`, which also measures that A4 leaves

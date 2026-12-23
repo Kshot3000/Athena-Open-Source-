@@ -1,18 +1,31 @@
 /**
- * PLAY-1: draws the Instruments view with three.js (MIT): glass keys or the
- * strings of a harp, and every note as a bar of light that rises from them or
- * comes down to them. It decides nothing: the view says what sounds.
+ * PLAY-1: draws the Instruments view with three.js (MIT): a piano's ivory and
+ * ebony, a harp in its gold frame, a xylophone's bars, or keys cut from what a
+ * guitar, a flute or a cello is made of, and every note as a bar of light that
+ * rises from them or comes down to them. It decides nothing: the view says what sounds.
  */
 import { isBlack, noteName } from "./instrument-source.mjs";
 import { pixelsFor, plainSurfaces } from "./light.mjs";
+import { finishing, hall, mirror, mirrored } from "./stage-kit.mjs";
 
 const TALL = 15, PACE = 3.4, BARS = 260, SPARKS = 700, DEEP = 6.2;
 export const TINTS = Object.freeze({ mine: [.30, .86, 1], hers: [1, .76, .36], next: [1, .84, .5], soft: [.80, .60, .30], pads: [[.35, .9, 1], [.3, .75, 1], [.42, 1, .85], [.55, 1, .6], [.95, .95, .5], [1, .78, .36], [1, .62, .42], [1, .55, .6]] });
 
+/** What the keys are made of. Colours of the long and the short ones, how much
+ *  wood grain they show, how rough and how metallic they are. */
+export const FINISH = Object.freeze({
+  piano: { long: [.80, .785, .745], short: [.010, .011, .014], grain: 0, rough: .26, metal: 0, dark: "#253a4e", home: "#8a5a0c" },
+  guitar: { long: [.66, .40, .165], short: [.055, .020, .012], grain: 1, rough: .30, metal: 0, dark: "#2a1405", home: "#fff0cf" },
+  cello: { long: [.40, .115, .035], short: [.012, .010, .010], grain: 1, rough: .22, metal: 0, dark: "#ffe9cc", home: "#ffd98f" },
+  flute: { long: [.74, .78, .82], short: [.86, .60, .26], grain: 0, rough: .20, metal: 1, dark: "#1c3044", home: "#7a4d05" },
+  xylophone: { long: [.33, .105, .055], short: [.24, .070, .040], grain: 1.5, rough: .30, metal: 0, dark: "#ffe9cc", home: "#ffd98f" },
+});
+
 export async function createInstrumentScene(canvas, { phone, motion = () => true }) {
-  const T = await import("./vendor/three/three-pulse.min.js"), renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }), scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, .1, 400), studio = new T.PMREMGenerator(renderer);
-  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; scene.background = new T.Color("#03070e"); scene.environment = studio.fromScene(new T.RoomEnvironment(), .04).texture; scene.environmentIntensity = .3; studio.dispose();
-  const sun = new T.DirectionalLight("#fff0d6", .5), rim = new T.DirectionalLight("#62e5ff", .35); sun.position.set(-8, 16, 12); rim.position.set(6, 9, -12); scene.add(sun, rim);
+  const T = await import("./vendor/three/three-pulse.min.js"), renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }), scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, .1, 400);
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1; scene.background = new T.Color("#03070e"); scene.environment = hall(T, renderer); scene.environmentIntensity = .42;
+  const sun = new T.DirectionalLight("#fff0d6", 1.5), rim = new T.DirectionalLight("#62c8ff", .5); sun.position.set(-9, 17, 5); rim.position.set(6, 9, -12); scene.add(sun, sun.target, rim);
+  if (!phone) { renderer.shadowMap.enabled = true; sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.normalBias = .03; sun.shadow.camera.near = 1; sun.shadow.camera.far = 60; }
   let seed = 11; const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647, clock = { value: 0 }, add = { transparent: true, depthWrite: false, blending: T.AdditiveBlending };
 
   // --- The sky behind: a band of soft light and stars.
@@ -26,19 +39,26 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(at, 3)); g.setAttribute("look", new T.BufferAttribute(look, 2)); scene.add(new T.Points(g, new T.ShaderMaterial({ ...add, uniforms: { t: clock, px: { value: phone ? 2 : 1.6 } }, vertexShader: "attribute vec2 look; varying float a; uniform float t, px; void main(){a=look.x*(.75+.25*sin(t*.8+look.y));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=px*(1.+look.x*2.);}", fragmentShader: "varying float a; void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.75,.88,1.)*a*smoothstep(1.,.1,d),1.);}" }))); }
 
   // --- What is played: keys or strings, each with its own light.
-  const stage = new T.Group(), dummy = new T.Matrix4(); scene.add(stage); let sharp = 1, low = 48, high = 72, strings = false, spots = new Map(), order = [], whites = null, blacks = null, harp = null, names = null, wide = 15, raised = false;
+  const stage = new T.Group(), dummy = new T.Matrix4(); scene.add(stage); let sharp = 1, low = 48, high = 72, strings = false, spots = new Map(), order = [], whites = null, blacks = null, harp = null, names = null, wide = 15, raised = false, above = 96, made = FINISH.piano, bars3 = false;
   const lit = new Map();   // pitch → { glow, tint, hold, press }
-  const glassy = (material, isDark) => { material.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 light; varying vec4 vL; varying vec3 vP;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvL=light; vP=position;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vL; varying vec3 vP;").replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n float along=clamp(vP.z/${isDark ? "3.9" : "6.2"},0.,1.), edge=smoothstep(.6,1.,abs(vP.x)/${isDark ? ".27" : ".46"}); totalEmissiveRadiance+=vL.rgb*vL.rgb*vL.a*(mix(1.15,.22,along)+edge*.6)+vec3(.07,.27,.36)*edge*${isDark ? ".8" : ".6"}+vec3(.05,.2,.27)*pow(1.-along,5.)*.9;`); }; return material; };
+  // Keys: their own stuff, lit from inside by the note that sounds.
+  const stuff = { uLong: { value: new T.Vector3() }, uShort: { value: new T.Vector3() }, uGrain: { value: 0 }, uRough: { value: .3 }, uMetal: { value: 0 }, uDeep: { value: DEEP } };
+  const keyed = (material, isDark) => { material.onBeforeCompile = s => { Object.assign(s.uniforms, stuff); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 light; varying vec4 vL; varying vec3 vP; varying float vOwn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvL=light; vP=position; vOwn=instanceMatrix[3].x;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec4 vL; varying vec3 vP; varying float vOwn; uniform vec3 uLong,uShort; uniform float uGrain,uRough,uMetal,uDeep; float kh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);} float kn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(kh(i),kh(i+vec2(1,0)),f.x),mix(kh(i+vec2(0,1)),kh(i+vec2(1,1)),f.x),f.y);}`)
+      .replace("#include <color_fragment>", `#include <color_fragment>\n vec3 own=${isDark ? "uShort" : "uLong"}; float tone=1.; if(uGrain>0.){ float a=vOwn*7.31; float ring=vP.x*9.+vP.y*4.+kn(vec2(vP.z*.55+a,vP.x*2.+a))*3.2; tone=mix(1.,.62+.5*smoothstep(.1,.9,kn(vec2(ring*1.7,vP.z*.35+a)))+.16*(kn(vec2(vP.x*70.+a,vP.z*2.4))-.5),min(1.,uGrain)); tone*=.88+.24*kh(vec2(a,3.)); } diffuseColor.rgb=own*tone; float glow=vL.a; diffuseColor.rgb=mix(diffuseColor.rgb,vL.rgb*(.25+.75*diffuseColor.rgb),glow*.55);`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=uRough*(uGrain>0.?1.25-.4*tone:1.);").replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor=uMetal;")
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n float along=clamp(vP.z/${isDark ? "3.9" : "uDeep"},0.,1.), edge=smoothstep(.55,1.,abs(vP.x)/${isDark ? ".27" : ".46"}); totalEmissiveRadiance+=vL.rgb*vL.rgb*vL.a*(mix(.95,.16,along)+edge*.45);`); }; material.customProgramCacheKey = () => isDark ? "short key" : "long key"; return material; };
   const slab = (w, h, d) => { const r = .07, shape = new T.Shape([[-w / 2 + r, 0], [w / 2 - r, 0], [w / 2 - r, d], [-w / 2 + r, d]].map(([x, y]) => new T.Vector2(x, y))), g = new T.ExtrudeGeometry(shape, { depth: h - r * 2, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 2 }); g.rotateX(Math.PI / 2); g.translate(0, -r, 0); return g; };
-  const skin = { white: glassy(new T.MeshPhysicalMaterial({ color: "#48697b", roughness: .24, metalness: .1, envMapIntensity: .8, clearcoat: 1, clearcoatRoughness: .08 }), false), black: glassy(new T.MeshPhysicalMaterial({ color: "#08121c", roughness: .2, metalness: .3, clearcoat: 1, clearcoatRoughness: .1 }), true) };
+  const skin = { white: keyed(new T.MeshPhysicalMaterial({ clearcoat: .7, clearcoatRoughness: .1 }), false), black: keyed(new T.MeshPhysicalMaterial({ specularIntensity: .35, clearcoat: .25, clearcoatRoughness: .2, envMapIntensity: .3 }), true) };
   const drop = mesh => { stage.remove(mesh); mesh.geometry.dispose(); if (mesh.material.uniforms?.map) { mesh.material.uniforms.map.value.dispose(); mesh.material.dispose(); } };
   function label() {
     const w = 2048, sheet = document.createElement("canvas"); sheet.width = w; sheet.height = 160; const pen = sheet.getContext("2d"); pen.textAlign = "center"; pen.textBaseline = "middle"; const size = Math.min(124, w / wide * .56); pen.font = `600 ${size}px "DM Sans", sans-serif`;
-    for (const p of order) if (!isBlack(p)) { pen.fillStyle = strings ? (p % 12 === 0 ? "#ffd98f" : "#bfe6f5") : p % 12 === 0 ? "#ffd98f" : "#d8f0fa"; pen.fillText(noteName(p), (spots.get(p).x + wide / 2) / wide * w, 82); }
-    const map = new T.CanvasTexture(sheet); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; const mesh = new T.Mesh(new T.PlaneGeometry(wide, wide * 160 / w), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: map } }, vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 u; uniform sampler2D map; void main(){gl_FragColor=texture2D(map,u);\n#include <colorspace_fragment>\n}" })); if (strings) mesh.position.set(0, -.62, 0); else { mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, .012, DEEP - .62); } return mesh;
+    for (const p of order) if (!isBlack(p)) { pen.fillStyle = strings ? (p % 12 === 0 ? "#ffd98f" : "#bfe6f5") : p % 12 === 0 ? made.home : made.dark; pen.fillText(noteName(p), (spots.get(p).x + wide / 2) / wide * w, 82); }
+    const map = new T.CanvasTexture(sheet); map.colorSpace = T.SRGBColorSpace; map.anisotropy = 8; const mesh = new T.Mesh(new T.PlaneGeometry(wide, wide * 160 / w), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: map } }, vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 u; uniform sampler2D map; void main(){gl_FragColor=texture2D(map,u);\n#include <colorspace_fragment>\n}" })); if (strings) mesh.position.set(0, -.78, 0); else { mesh.rotation.x = -Math.PI / 2; mesh.position.set(0, .012, bars3 ? 2.1 : DEEP - .62); } return mesh;
   }
   /** Lay out every pitch from `from` to `to` as keys, or only the white notes as strings. */
-  function lay(from, to, { asStrings = false, showNames = true } = {}) {
+  function lay(from, to, { asStrings = false, showNames = true, kind = "piano" } = {}) {
+    made = FINISH[kind] ?? FINISH.piano; bars3 = kind === "xylophone"; stuff.uLong.value.set(...made.long); stuff.uShort.value.set(...made.short); stuff.uGrain.value = made.grain; stuff.uRough.value = made.rough; stuff.uMetal.value = made.metal;
     for (const mesh of [whites, blacks, harp?.mesh, names]) if (mesh) drop(mesh); whites = blacks = harp = names = null; low = from; high = to; strings = asStrings; spots = new Map(); order = []; lit.clear(); let x = 0; const list = []; for (let p = from; p <= to; p++) if (!isBlack(p)) list.push(p); wide = list.length;
     for (let p = from; p <= to; p++) { const dark = isBlack(p); if (dark && strings) continue; spots.set(p, { x: dark ? x - wide / 2 : x + .5 - wide / 2, dark, i: 0 }); order.push(p); if (!dark) x++; }
     if (strings) {
@@ -47,20 +67,44 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
       const mesh = new T.InstancedMesh(g, new T.ShaderMaterial({ ...add, uniforms: { t: clock }, vertexShader: `attribute vec4 light; attribute vec2 shake; attribute vec3 kind; varying vec4 vL; varying vec2 u; varying float k; uniform float t; void main(){u=uv;vL=light;k=kind.z;float y=uv.y*kind.y,w=.34;float a=shake.x*(sin(uv.y*3.1416)*.8+sin(uv.y*6.2832+t*9.)*.25)*sin(t*(58.+shake.y*3.));gl_Position=projectionMatrix*modelViewMatrix*vec4(kind.x+(uv.x-.5)*w+a,y,0.,1.);}`,
         fragmentShader: `varying vec4 vL; varying vec2 u; varying float k; void main(){float d=abs(u.x-.5)*2.;vec3 base=mix(vec3(.45,.78,.92),k>.75?vec3(1.,.74,.32):vec3(.25,.62,1.),step(.25,k));float core=smoothstep(.17,.05,d),halo=exp(-d*d*9.);vec3 c=base*(core*.75+halo*.10)+vL.rgb*vL.a*(core*1.6+halo*.9);gl_FragColor=vec4(c*smoothstep(0.,.02,u.y)*smoothstep(1.,.985,u.y),1.);}` }), n); mesh.frustumCulled = false; stage.add(mesh); harp = { mesh, tone: g.attributes.light, shake: g.attributes.shake };
     } else {
-      for (const dark of [false, true]) { const own = order.filter(p => isBlack(p) === dark); own.forEach((p, i) => { spots.get(p).i = i; }); const g = dark ? slab(.54, .62, 3.9) : slab(.94, .5, DEEP), mesh = new T.InstancedMesh(g, dark ? skin.black : skin.white, Math.max(1, own.length)); mesh.count = own.length; mesh.frustumCulled = false; g.setAttribute("light", new T.InstancedBufferAttribute(new Float32Array(Math.max(1, own.length) * 4), 4)); stage.add(mesh); if (dark) blacks = mesh; else whites = mesh; for (const p of own) place(p, 0); }
+      for (const dark of [false, true]) { const own = order.filter(p => isBlack(p) === dark); own.forEach((p, i) => { spots.get(p).i = i; }); const g = dark ? slab(bars3 ? .8 : .54, bars3 ? .34 : .62, 3.9) : slab(bars3 ? .84 : .945, bars3 ? .34 : .5, DEEP), mesh = new T.InstancedMesh(g, dark ? skin.black : skin.white, Math.max(1, own.length)); mesh.count = own.length; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; g.setAttribute("light", new T.InstancedBufferAttribute(new Float32Array(Math.max(1, own.length) * 4), 4)); stage.add(mesh); if (dark) blacks = mesh; else whites = mesh; for (const p of own) place(p, 0); }
     }
-    if (showNames) stage.add(names = label()); size(); dirty = true;
+    if (showNames) stage.add(names = label()); furnish(kind); size(); dirty = true;
   }
-  function place(p, press) { const s = spots.get(p); if (!s || strings) return; dummy.makeRotationX(press * .035).setPosition(s.x, s.dark ? .42 : 0, 0); const mesh = s.dark ? blacks : whites; mesh.setMatrixAt(s.i, dummy); mesh.instanceMatrix.needsUpdate = true; }
+  /** How long a xylophone's bar is: the lower the note, the longer. */
+  const long = p => 1 - .45 * (p - low) / Math.max(1, high - low);
+  function place(p, press) { const s = spots.get(p); if (!s || strings) return; if (bars3) dummy.makeScale(1, 1, long(p)).setPosition(s.x, (s.dark ? .3 : 0) - press * .07, s.dark ? -.35 - 3.9 * long(p) : 0); else dummy.makeRotationX(press * .035).setPosition(s.x, s.dark ? .42 : 0, 0); const mesh = s.dark ? blacks : whites; mesh.setMatrixAt(s.i, dummy); mesh.instanceMatrix.needsUpdate = true; }
   const light = p => { if (!lit.has(p)) lit.set(p, { glow: 0, tint: TINTS.mine, hold: false, press: 0, shake: 0, next: false }); return lit.get(p); };
 
-  // --- The edge the light rises from, a gold rail.
-  const rail = new T.Mesh(new T.CylinderGeometry(.09, .09, 1, 20), new T.MeshPhysicalMaterial({ color: "#d3a95c", roughness: .25, metalness: 1, envMapIntensity: 1.6 })); rail.rotation.z = Math.PI / 2; rail.position.set(0, .1, -.14); scene.add(rail);
+  // --- What holds the keys or the strings: a lacquered piano case whose
+  // board mirrors the keys, a harp's gold frame, or a xylophone's rails.
+  const gold = new T.MeshPhysicalMaterial({ color: "#dba95a", roughness: .2, metalness: 1, envMapIntensity: 1.7 }), lacquer = new T.MeshPhysicalMaterial({ color: "#04060a", roughness: .3, specularIntensity: .5, envMapIntensity: .22 }), felt = new T.MeshPhysicalMaterial({ color: "#0d2a63", roughness: 1, envMapIntensity: .2 });
+  const rail = new T.Mesh(new T.CylinderGeometry(.09, .09, 1, 24), gold); rail.rotation.z = Math.PI / 2; rail.position.set(0, .1, -.14); scene.add(rail); const frame = new T.Group(); scene.add(frame);
+  const BOARD = 2.5, TILT = .16, glass = phone ? null : mirror(T, { renderer, scene, camera, hide: [frame, sky, rail], on: [0, 0, -.36], out: [0, TILT, 1] }), boardSkin = new T.MeshPhysicalMaterial({ color: "#04060a", roughness: .3, specularIntensity: .4, envMapIntensity: .16 }); if (glass) mirrored(boardSkin, glass, { strength: .62, blur: .4 });
+  function nameplate() { const c = document.createElement("canvas"); c.width = 1024; c.height = 160; const pen = c.getContext("2d"); pen.textAlign = "center"; pen.textBaseline = "middle"; pen.font = '500 104px Cinzel, Georgia, serif'; if ("letterSpacing" in pen) pen.letterSpacing = "26px"; pen.fillStyle = "#fff"; pen.fillText("ATHENA", 525, 86); const map = new T.CanvasTexture(c); map.anisotropy = 8; return new T.Mesh(new T.PlaneGeometry(5.4, .84), new T.MeshPhysicalMaterial({ color: "#e2b062", alphaMap: map, transparent: true, roughness: .25, metalness: 1, envMapIntensity: 1.8, emissive: "#6b4a1a", emissiveIntensity: .35 })); }
+  const block = (w, h, d, x, y, z, skin) => { const mesh = new T.Mesh(slab(w, h, d), skin); mesh.position.set(x, y + h, z); mesh.receiveShadow = true; frame.add(mesh); return mesh; };
+  const tube = (points, r, skin = gold) => { const mesh = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(points.map(([x, y, z = 0]) => new T.Vector3(x, y, z))), 160, r, 20), skin); frame.add(mesh); return mesh; };
+  function furnish(kind) {
+    for (const mesh of [...frame.children]) { frame.remove(mesh); mesh.geometry.dispose(); mesh.material.alphaMap?.dispose(); } rail.visible = !strings && !bars3; const side = wide / 2;
+    if (!phone) { Object.assign(sun.shadow.camera, { left: -side - 2, right: side + 2, top: 9, bottom: -9 }); sun.shadow.camera.updateProjectionMatrix(); }
+    if (strings) {
+      const ends = order.map(p => { const { x, tall } = spots.get(p); return [x, tall + .3]; }), [[x0, y0]] = ends, [x1, y1] = ends.at(-1);
+      tube([[x0 - 1.5, -.3], [x0 - 1.42, y0 * .5], [x0 - 1.3, y0 + .5]], .2); tube([[x0 - 1.3, y0 + .5], [x0 - .8, y0 + 1.05], [x0 - .1, y0 + .55], ...ends.filter((_, i) => i && i % 3 === 0), [x1 + .5, y1 + .1], [x1 + .9, y1 - .6], [x1 + .8, y1 * .5], [x1 + .75, -.2]], .17);
+      const curl = Array.from({ length: 26 }, (_, i) => { const a = 1.2 + i * .34, r = .62 * (1 - i / 34); return [x0 - 1.55 + Math.cos(a) * r, y0 + 1.05 + Math.sin(a) * r]; }); tube(curl, .1); tube([[x0 - 1.7, -.02], [0, -.1], [x1 + 1, -.02]], .2);
+      return;
+    }
+    if (bars3) { for (const [z, y] of [[1.15, -.42], [-1.35, -.14]]) tube([[-side - .6, y, z], [0, y, z], [side + .6, y, z * .92]], .09); tube([[-side - .6, -.42, DEEP - 1.2], [side + .6, -.42, DEEP * .55 - .7]], .09); return; }
+    const board = new T.Mesh(new T.PlaneGeometry(wide + 1.9, BOARD), boardSkin); board.position.set(0, BOARD / 2 - .1, -.36 - BOARD / 2 * TILT); board.rotation.x = -Math.atan(TILT); frame.add(board);
+    const plate = nameplate(); plate.position.set(0, BOARD * .56, -.36 - BOARD * .56 * TILT + .03); plate.rotation.x = board.rotation.x; frame.add(plate);
+    const lip = new T.Mesh(new T.CylinderGeometry(.045, .045, wide + 1.9, 16), gold); lip.rotation.z = Math.PI / 2; lip.position.set(0, BOARD - .1, -.36 - BOARD * TILT); frame.add(lip);
+    const strip = new T.Mesh(new T.PlaneGeometry(wide, .2), felt); strip.rotation.x = -Math.PI / 2; strip.position.set(0, .02, -.26); frame.add(strip);
+    for (const s of [-1, 1]) block(.9, 1.15, DEEP + .75, s * (side + .5), -.55, -.36, lacquer); block(wide + 1.9, .62, .5, 0, -.86, DEEP + .12, lacquer);
+  }
 
   // --- Notes as bars of light.
   const bars = []; const quad = new T.PlaneGeometry(1, 1), barAt = new T.InstancedBufferAttribute(new Float32Array(BARS * 4), 4), barTint = new T.InstancedBufferAttribute(new Float32Array(BARS * 4), 4); quad.setAttribute("at", barAt); quad.setAttribute("tint", barTint);
   const glows = new T.InstancedMesh(quad, new T.ShaderMaterial({ ...add, side: 2, uniforms: { tall: { value: TALL } }, vertexShader: "attribute vec4 at, tint; varying vec2 p, b; varying vec4 c; varying float y; void main(){float m=.62;b=vec2(at.y*.5,(at.w-at.z)*.5);p=(uv-.5)*2.*(b+m);y=mix(at.z-m,at.w+m,uv.y);c=tint;gl_Position=projectionMatrix*modelViewMatrix*vec4(at.x+p.x,y,0.,1.);}",
-    fragmentShader: "varying vec2 p, b; varying vec4 c; varying float y; uniform float tall; void main(){float r=min(.16,min(b.x,b.y));vec2 q=abs(p)-b+r;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r,inside=smoothstep(.03,-.03,d),rim=exp(-abs(d)*16.),halo=exp(-max(d,0.)*6.5)*(1.-inside);float edge=smoothstep(.62,.35,max(d,0.)),fade=smoothstep(tall,tall*.45,y)*smoothstep(-.12,.06,y);vec3 deep=c.rgb*c.rgb;vec3 k=deep*(inside*(.34+.22*smoothstep(-.5,.5,p.x/b.x*.5))+halo*.34*edge)+c.rgb*rim*.62+vec3(rim*rim*.16);gl_FragColor=vec4(k*c.a*fade,1.);}" }), BARS); glows.frustumCulled = false; glows.position.z = -.12; scene.add(glows);
+    fragmentShader: "varying vec2 p, b; varying vec4 c; varying float y; uniform float tall; void main(){float r=min(.16,min(b.x,b.y));vec2 q=abs(p)-b+r;float d=length(max(q,0.))+min(max(q.x,q.y),0.)-r,inside=smoothstep(.03,-.03,d),rim=exp(-abs(d)*16.),halo=exp(-max(d,0.)*6.5)*(1.-inside);float edge=smoothstep(.62,.35,max(d,0.)),fade=smoothstep(tall,tall*.62,y)*smoothstep(-.12,.06,y);vec3 deep=c.rgb*c.rgb;vec3 k=deep*(inside*(.34+.22*smoothstep(-.5,.5,p.x/b.x*.5))+halo*.34*edge)+c.rgb*rim*.62+vec3(rim*rim*.16);gl_FragColor=vec4(k*c.a*fade,1.);}" }), BARS); glows.frustumCulled = false; glows.position.z = -.12; scene.add(glows);
   /** A bar that grows out of a key while it sounds. */
   function rise(p, tint) { const bar = { p, tint, from: 0, to: 0, held: true }; bars.push(bar); if (bars.length > BARS) bars.shift(); dirty = true; return bar; }
   /** Bars that come down: [{ pitch, y0, y1, tint, dim }], set anew for every picture. */
@@ -76,18 +120,21 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
   function release(p, bar) { const l = lit.get(p); if (l) l.hold = false; if (bar) bar.held = false; dirty = true; }
   function hint(list) { for (const l of lit.values()) l.next = false; for (const p of list) if (spots.has(p)) { const l = light(p); l.next = true; if (!l.hold && l.glow < .1) l.tint = TINTS.next; } dirty = true; }
 
-  let dirty = true, last = 0, composer = null, bloom = null, width = 1, height = 1; if (!phone) { composer = new T.EffectComposer(renderer); composer.addPass(new T.RenderPass(scene, camera)); bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), .3, .5, .7); composer.addPass(bloom); composer.addPass(new T.OutputPass()); }
+  let dirty = true, last = 0, width = 1, height = 1; const finish = finishing(T, { renderer, scene, camera, phone, glow: [.3, .5, .95] });
   /** The keys fill the width. `room` is how much of the height stays free below them. */
-  function size(nextWidth = canvas.clientWidth, nextHeight = canvas.clientHeight, free = raised, sharpness = sharp) {
-    raised = free; sharp = sharpness; if (!nextWidth || !nextHeight) return; width = nextWidth; height = nextHeight; const px = sharp * pixelsFor(phone, 1.5); renderer.setPixelRatio(px); renderer.setSize(width, height, false); composer?.setPixelRatio(px); composer?.setSize(width, height); dots.material.uniforms.px.value = 26 * px * (phone ? .8 : 1);
-    const aspect = width / height, half = Math.tan(camera.fov * Math.PI / 360), look = strings ? .16 : .42, front = strings ? 1.6 : DEEP, over = strings ? 1.12 : 1.04, near = wide * over / 2 / (half * aspect); camera.aspect = sky.material.uniforms.wide.value = aspect; const far = Math.max(near + front * Math.cos(look), strings ? 13.4 / (2 * half) * 1.25 : 11); rail.scale.y = wide + .3;
+  function size(nextWidth = canvas.clientWidth, nextHeight = canvas.clientHeight, free = raised, sharpness = sharp, top = above) {
+    raised = free; sharp = sharpness; above = top; if (!nextWidth || !nextHeight) return; width = nextWidth; height = nextHeight; const px = sharp * pixelsFor(phone, 1.5); finish.size(width, height, px); glass?.size(width, height, px); dots.material.uniforms.px.value = 26 * px * (phone ? .8 : 1);
+    const aspect = width / height, half = Math.tan(camera.fov * Math.PI / 360), look = strings ? .16 : .42, front = strings ? 1.6 : DEEP, over = strings ? (wide + 3.9) / wide : bars3 ? 1.06 : 1.13, near = wide * over / 2 / (half * aspect); camera.aspect = sky.material.uniforms.wide.value = aspect; const far = Math.max(near + front * Math.cos(look), strings ? 13.4 / (2 * half) * 1.25 : 11); rail.scale.y = wide;
     // The front edge of the keys sits at `foot` of the height, seen from slightly above.
-    const eye = new T.Vector3(0, Math.sin(look) * far + (strings ? 3 : 0), Math.cos(look) * far), foot = free || .16; camera.position.copy(eye); let a = -1.2, b = 1.2; const edge = new T.Vector3(); for (let i = 0; i < 24; i++) { const mid = (a + b) / 2; camera.lookAt(0, eye.y + Math.tan(mid) * far, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (edge.set(0, 0, front).project(camera).y > foot * 2 - 1) a = mid; else b = mid; } dirty = true;
+    const eye = new T.Vector3(0, Math.sin(look) * far + (strings ? 3 : 0), Math.cos(look) * far), foot = free || .16; camera.position.copy(eye); let a = -1.2, b = 1.2; const edge = new T.Vector3(); for (let i = 0; i < 24; i++) { const mid = (a + b) / 2; camera.lookAt(0, eye.y + Math.tan(mid) * far, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (edge.set(0, 0, front).project(camera).y > foot * 2 - 1) a = mid; else b = mid; }
+    // Bars of light end below the words at the top of the picture.
+    for (let i = 0, low = 1, high = TALL; i < 20; i++) { const mid = (low + high) / 2; if (edge.set(0, mid, -.12).project(camera).y > 1 - 2 * top / height) high = mid; else low = mid; glows.material.uniforms.tall.value = mid; } dirty = true;
   }
   /** The pitch under a point of the canvas, how hard it is touched, or null. */
   const ray = new T.Vector3(); function pick(x, y) {
     ray.set(x / width * 2 - 1, 1 - y / height * 2, .5).unproject(camera).sub(camera.position).normalize(); const on = (axis, level) => { const t = (level - camera.position[axis]) / ray[axis]; return t > 0 ? { x: camera.position.x + ray.x * t, y: camera.position.y + ray.y * t, z: camera.position.z + ray.z * t } : null; };
     if (strings) { const at = on("z", 0); if (!at || at.y < -1.4) return null; const p = order.filter(p => Math.abs(spots.get(p).x - at.x) < .5 && at.y < spots.get(p).tall + 1)[0]; return p === undefined ? null : { pitch: p, force: .7, x: at.x }; }
+    if (bars3) { const back = on("y", .3), front = on("y", 0), hit = (at, dark) => at && order.find(p => { const s = spots.get(p), deep = (dark ? 3.9 : DEEP) * long(p); return s.dark === dark && Math.abs(s.x - at.x) <= .5 && (dark ? at.z < -.3 && at.z > -.5 - deep : at.z > -.15 && at.z < deep + .5); }), p = hit(back, true) ?? hit(front, false); return p === undefined ? null : { pitch: p, force: .75 }; }
     const top = on("y", .42); if (top && top.z > -.1 && top.z < 3.95) { const p = order.find(p => spots.get(p).dark && Math.abs(spots.get(p).x - top.x) < .31); if (p !== undefined) return { pitch: p, force: .5 + .45 * Math.max(0, top.z / 3.9) }; }
     const at = on("y", 0); if (!at || at.z < -.4 || at.z > DEEP + .7) return null; const p = order.find(p => !spots.get(p).dark && Math.abs(spots.get(p).x - at.x) <= .5); return p === undefined ? null : { pitch: p, force: .5 + .45 * Math.min(1, Math.max(0, at.z / DEEP)) };
   }
@@ -99,7 +146,7 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
     for (const f of falling) { put(f.pitch, f.y0, f.y1, f.tint, f.much ?? .9); } glows.count = n; barAt.needsUpdate = barTint.needsUpdate = true;
     if (spark.any > 0) { spark.any -= dt; for (let i = 0; i < SPARKS; i++) { if (spark.left[i] <= 0) { spark.tint[i * 4 + 3] = 0; continue; } spark.left[i] -= dt; spark.way[i * 3 + 1] -= dt * 5.5; for (let k = 0; k < 3; k++) spark.at[i * 3 + k] += spark.way[i * 3 + k] * dt; spark.tint[i * 4 + 3] = Math.min(1, spark.left[i] * 1.8); } dust.attributes.position.needsUpdate = dust.attributes.tint.needsUpdate = true; busy = true; }
     sky.material.uniforms.beat.value *= Math.exp(-dt * 2.2);
-    if (phone) plainSurfaces(stage); const go = busy || alive && !phone; if (go || dirty) { if (composer) composer.render(dt); else renderer.render(scene, camera); } dirty = false; return go;
+    if (phone) { plainSurfaces(stage); plainSurfaces(frame); } const go = busy || alive && !phone; if (go || dirty) { if (!strings && !bars3) glass?.draw(sharp > .5); finish.render(dt); } dirty = false; return go;
   }
-  return Object.freeze({ dispose() { composer?.dispose(); renderer.dispose(); }, lay, strike, release, hint, fall, pick, size, draw, PACE, TALL, sweep() { bars.length = 0; falling = []; for (const l of lit.values()) Object.assign(l, { hold: false, next: false }); dirty = true; }, touch() { dirty = true; }, get range() { return [low, high]; }, screenOf(p) { const s = spots.get(p); if (!s) return null; const v = new T.Vector3(s.x, strings ? 2.5 : s.dark ? .42 : 0, strings ? 0 : s.dark ? 2.8 : 5).project(camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height }; } });
+  return Object.freeze({ dispose() { glass?.dispose(); finish.dispose(); renderer.dispose(); }, lay, strike, release, hint, fall, pick, size, draw, PACE, TALL, sweep() { bars.length = 0; falling = []; for (const l of lit.values()) Object.assign(l, { hold: false, next: false }); dirty = true; }, touch() { dirty = true; }, get range() { return [low, high]; }, screenOf(p) { const s = spots.get(p); if (!s) return null; const v = new T.Vector3(s.x, strings ? 2.5 : s.dark ? .42 : 0, strings ? 0 : s.dark ? 2.8 : 5).project(camera); return { x: (v.x + 1) / 2 * width, y: (1 - v.y) / 2 * height }; } });
 }

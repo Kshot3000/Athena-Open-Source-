@@ -1,0 +1,123 @@
+/**
+ * STAGE-1: what the full-screen 3D views share, so each one looks finished:
+ * smooth edges, a hall of soft lamps for polished things to mirror, a floor
+ * that mirrors what stands on it, carved stone, and stars. three.js (MIT).
+ *
+ * Every part takes `T`, the three.js module the view has already loaded.
+ */
+
+/** The last steps of a picture: smooth edges, glow, screen colours. A phone
+ *  gets none of them and draws straight to the screen. */
+export function finishing(T, { renderer, scene, camera, phone, glow = [0.35, 0.5, 1], corners = 4 }) {
+  if (phone) return { render: () => renderer.render(scene, camera), size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); }, dispose() {} };
+  const composer = new T.EffectComposer(renderer);
+  // Without this the glow passes draw every edge as steps.
+  composer.renderTarget1.samples = composer.renderTarget2.samples = corners;
+  const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), ...glow);
+  composer.addPass(new T.RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new T.OutputPass());
+  return {
+    bloom, render: seconds => composer.render(seconds),
+    size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); composer.setPixelRatio(ratio); composer.setSize(x, y); },
+    dispose() { for (const pass of composer.passes) pass.dispose?.(); composer.dispose(); },
+  };
+}
+
+/** What polished things mirror: a night hall with a warm window high on the
+ *  right, a long cool one on the left and a gold lamp behind. */
+export function hall(T, renderer, { warm = 1, cool = 1 } = {}) {
+  const room = new T.Scene(), studio = new T.PMREMGenerator(renderer);
+  const walls = new T.Mesh(new T.SphereGeometry(10, 48, 32), new T.ShaderMaterial({ side: T.BackSide, vertexShader: "varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+    fragmentShader: `varying vec3 d;
+      float lamp(vec3 v, vec3 at, vec2 half_, float soft){ vec3 f=normalize(at), r=normalize(cross(vec3(0.0,1.0,0.0),f)), u=cross(f,r); float z=dot(v,f); if(z<=0.0) return 0.0; vec2 p=vec2(dot(v,r),dot(v,u))/z; vec2 e=smoothstep(half_+soft,half_-soft,abs(p)); return e.x*e.y; }
+      void main(){ vec3 v=normalize(d);
+        vec3 c=mix(vec3(0.045,0.052,0.066),vec3(0.13,0.155,0.19),smoothstep(-0.5,0.9,v.y));
+        c+=vec3(0.13,0.15,0.17)*exp(-pow(v.y*5.0,2.0));
+        c+=vec3(9.0,7.6,5.6)*${warm.toFixed(2)}*lamp(v,vec3(0.75,0.95,0.55),vec2(0.42,0.30),0.06);
+        c+=vec3(1.1,1.7,2.3)*${cool.toFixed(2)}*lamp(v,vec3(-0.95,0.55,0.35),vec2(0.16,0.60),0.10);
+        c+=vec3(3.4,2.3,1.1)*${warm.toFixed(2)}*lamp(v,vec3(-0.35,0.42,-1.0),vec2(0.55,0.10),0.07); c+=vec3(2.6,1.9,1.1)*${warm.toFixed(2)}*lamp(v,vec3(-0.25,0.12,1.0),vec2(0.75,0.28),0.22);
+        c+=vec3(1.1,1.7,2.2)*${cool.toFixed(2)}*lamp(v,vec3(0.0,1.0,-0.02),vec2(0.7,0.35),0.25);
+        gl_FragColor=vec4(c,1.0); }` }));
+  room.add(walls); const map = studio.fromScene(room, 0.012).texture; studio.dispose(); walls.geometry.dispose(); walls.material.dispose(); return map;
+}
+
+/** A flat mirror: a level floor at height 0, or any other plane through `on`
+ *  that faces along `out`. `hide` are the things it leaves out, itself among
+ *  them. */
+export function mirror(T, { renderer, scene, camera, hide, share = 0.5, on: [px, py, pz] = [0, 0, 0], out: [nx, ny, nz] = [0, 1, 0] }) {
+  const target = new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter });
+  const eye = new T.PerspectiveCamera(), at = new T.Vector3(), way = new T.Vector3(), up = new T.Vector3(), face = new T.Vector3(nx, ny, nz).normalize(), base = new T.Vector3(px, py, pz), clip = new T.Vector4(), point = new T.Vector3(), uniforms = { uMirror: { value: target.texture }, uScreen: { value: new T.Vector2(1, 1) }, uShine: { value: 1 } };
+  /** `on` is false where the machine is too slow to draw everything twice. */
+  function draw(on = true) {
+    uniforms.uShine.value = on ? 1 : 0; if (!on) return; camera.updateMatrixWorld(); at.setFromMatrixPosition(camera.matrixWorld); const off = point.copy(at).sub(base).dot(face); if (off < 0.05) return;
+    camera.getWorldDirection(way).reflect(face); up.set(0, 1, 0).applyQuaternion(camera.quaternion).reflect(face); at.addScaledVector(face, -2 * off);
+    eye.position.copy(at); eye.up.copy(up); eye.lookAt(at.add(way)); eye.updateMatrixWorld(); eye.matrixWorldInverse.copy(eye.matrixWorld).invert();
+    // The picture comes out turned left to right, so a sideways shift turns too.
+    const e = eye.projectionMatrix.copy(camera.projectionMatrix).elements; e[8] = -e[8];
+    // Nothing behind the mirror may show in it.
+    way.copy(face).transformDirection(eye.matrixWorldInverse); point.copy(base).applyMatrix4(eye.matrixWorldInverse); clip.set(way.x, way.y, way.z, -point.dot(way));
+    const far = (Math.sign(clip.x) + e[8]) / e[0] * clip.x + (Math.sign(clip.y) + e[9]) / e[5] * clip.y - clip.z + (1 + e[10]) / e[14] * clip.w; clip.multiplyScalar(2 / far); e[2] = clip.x; e[6] = clip.y; e[10] = clip.z + 1 - 0.003; e[14] = clip.w;
+    const seen = hide.map(o => o.visible), back = scene.background, shadows = renderer.shadowMap.autoUpdate, was = renderer.getRenderTarget();
+    for (const o of hide) o.visible = false; scene.background = null; renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, eye); renderer.setRenderTarget(was);
+    renderer.shadowMap.autoUpdate = shadows; scene.background = back; hide.forEach((o, i) => { o.visible = seen[i]; });
+  }
+  return { uniforms, draw, size(x, y, ratio) { target.setSize(Math.max(2, Math.round(x * ratio * share)), Math.max(2, Math.round(y * ratio * share))); uniforms.uScreen.value.set(x * ratio, y * ratio); }, dispose() { target.dispose(); } };
+}
+/** Makes a floor's material show a mirror's picture, softer the rougher. */
+export function mirrored(material, { uniforms }, { strength = 0.5, blur = 2 } = {}) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (s, r) => {
+    before?.call(material, s, r); Object.assign(s.uniforms, uniforms);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uMirror; uniform vec2 uScreen; uniform float uShine;")
+      .replace("#include <opaque_fragment>", `{ vec2 at=gl_FragCoord.xy/uScreen; at.x=1.0-at.x; vec2 px=3.0/uScreen; vec3 seen=textureLod(uMirror,at,${blur.toFixed(1)}).rgb*0.4+(textureLod(uMirror,at+px*vec2(1.7,0.6),${blur.toFixed(1)}).rgb+textureLod(uMirror,at-px*vec2(1.7,0.6),${blur.toFixed(1)}).rgb+textureLod(uMirror,at+px*vec2(-0.6,1.7),${blur.toFixed(1)}).rgb+textureLod(uMirror,at-px*vec2(-0.6,1.7),${blur.toFixed(1)}).rgb)*0.15;
+        float graze=pow(1.0-saturate(dot(normal,normalize(vViewPosition))),3.0); outgoingLight+=seen*mix(0.35,1.0,graze)*uShine*${strength.toFixed(2)}; }\n#include <opaque_fragment>`);
+  };
+  const key = material.customProgramCacheKey?.bind(material); material.customProgramCacheKey = () => `${key?.() ?? ""}mirror${strength}|${blur}`;
+  return material;
+}
+
+/** Noise for stone, worked out at each point of the solid, so veins run
+ *  through a piece instead of round it. */
+const NOISE = layers => `float sk_h(vec3 p){ p=fract(p*0.3183099+vec3(0.71,0.113,0.419)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  float sk_n(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f); return mix(mix(mix(sk_h(i),sk_h(i+vec3(1,0,0)),f.x),mix(sk_h(i+vec3(0,1,0)),sk_h(i+vec3(1,1,0)),f.x),f.y),mix(mix(sk_h(i+vec3(0,0,1)),sk_h(i+vec3(1,0,1)),f.x),mix(sk_h(i+vec3(0,1,1)),sk_h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  float sk_f(vec3 p){ float s=0.0,a=0.5; for(int i=0;i<${layers};i++){ s+=a*sk_n(p); p=p*2.03+vec3(3.1,1.7,5.3); a*=0.5; } return s; }`;
+/** 0 white marble, 1 gold, 2 lapis lazuli with gold flecks. */
+const ROCK = `void sk_rock(float kind, vec3 p, inout vec3 colour, inout float rough, inout float metal){
+    if(kind<0.5){ float w=sk_f(p*0.9), v=1.0-abs(2.0*sk_f(p*1.15+w*2.4)-1.0), fine=1.0-abs(2.0*sk_f(p*3.1+w*3.0+7.0)-1.0);
+      colour=mix(vec3(0.80,0.80,0.785),vec3(0.60,0.635,0.67),smoothstep(0.30,0.68,w)); colour=mix(colour,vec3(0.20,0.25,0.32),pow(v,16.0)*0.80); colour=mix(colour,vec3(0.36,0.40,0.45),pow(fine,22.0)*0.45); rough=0.20+0.10*w; metal=0.0; }
+    else if(kind<1.5){ float w=sk_f(p*2.2); colour=mix(vec3(0.86,0.60,0.24),vec3(1.0,0.77,0.38),w); rough=0.17+0.16*sk_n(p*5.0); metal=1.0; }
+    else { float w=sk_f(p*1.1), deep=sk_f(p*2.1+w*2.0), wisp=1.0-abs(2.0*sk_f(p*1.5+w*2.8+4.0)-1.0);
+      colour=mix(vec3(0.006,0.022,0.13),vec3(0.018,0.10,0.44),smoothstep(0.28,0.72,deep)); colour=mix(colour,vec3(0.34,0.48,0.68),pow(wisp,14.0)*0.55);
+      float fleck=smoothstep(0.79,0.84,sk_n(p*21.0))*smoothstep(0.42,0.60,sk_f(p*1.7+9.0)); colour=mix(colour,vec3(1.0,0.76,0.36),fleck); rough=mix(0.16,0.28,fleck); metal=fleck; }
+  }`;
+/** Turns a physical material into stone. Each copy of an instanced mesh brings
+ *  `aRock`: where in the rock it was cut from (xyz) and which rock (w). A
+ *  single mesh passes `kind` instead. */
+export function carve(material, { phone = false, kind = null, grain = 1 } = {}) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (s, r) => {
+    before?.call(material, s, r);
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${kind === null ? "attribute vec4 aRock; " : ""}varying vec4 vRock;`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvRock=${kind === null ? `vec4(position*${grain.toFixed(3)}+aRock.xyz,aRock.w)` : `vec4((position+modelMatrix[3].xyz*0.37)*${grain.toFixed(3)},${kind.toFixed(1)})`};`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec4 vRock;\n${NOISE(phone ? 2 : 5)}\n${ROCK}`)
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat rockRough=0.3, rockMetal=0.0; vec3 rockColour=vec3(1.0); sk_rock(vRock.w,vRock.xyz,rockColour,rockRough,rockMetal); diffuseColor.rgb=rockColour;")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=rockRough;").replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor=rockMetal;")
+      // Gold keeps some of its own warmth where the hall is dark.
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=rockMetal*rockColour*vec3(0.13,0.10,0.05);");
+  };
+  const key = material.customProgramCacheKey?.bind(material); material.customProgramCacheKey = () => `${key?.() ?? ""}rock${kind}|${grain}|${phone}`;
+  return material;
+}
+
+/** Stars of many sizes with a faint band of the Milky Way, far behind it all. */
+export function starfield(T, { phone, many = phone ? 900 : 2600, far = 420, seed = 11, pixel = { value: 1 } } = {}) {
+  const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647, at = new Float32Array(many * 3), look = new Float32Array(many * 4);
+  for (let i = 0; i < many; i++) {
+    const a = chance() * Math.PI * 2, band = i % 3 === 0, u = band ? (chance() + chance() + chance() - 1.5) * 0.22 : chance() * 2 - 1, r = Math.sqrt(1 - u * u), x = Math.cos(a) * r, y = u, z = Math.sin(a) * r, bright = band ? 0.10 + chance() ** 4 * 0.5 : 0.14 + chance() ** 7 * 1.1, warm = chance();
+    at.set([x * far, (y * 0.62 + z * 0.78) * far, (z * 0.62 - y * 0.78) * far], i * 3); look.set([0.78 + warm * 0.22, 0.86 + warm * 0.06, 1.05 - warm * 0.35, bright], i * 4);
+  }
+  const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(at, 3)); g.setAttribute("look", new T.BufferAttribute(look, 4));
+  const stars = new T.Points(g, new T.ShaderMaterial({ depthWrite: false, transparent: true, blending: T.AdditiveBlending, uniforms: { uPixel: pixel },
+    vertexShader: "attribute vec4 look; varying vec3 vC; uniform float uPixel; void main(){ vC=look.rgb*(0.35+look.a); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); gl_PointSize=(1.6+look.a*4.2)*uPixel; }",
+    fragmentShader: "varying vec3 vC; void main(){ float d=length(gl_PointCoord-0.5)*2.0; if(d>1.0)discard; gl_FragColor=vec4(vC*(exp(-d*d*7.0)*1.2+0.25*(1.0-d)*(1.0-d)),1.0); }" }));
+  stars.frustumCulled = false; stars.renderOrder = -3; return stars;
+}

@@ -46,6 +46,7 @@
 <link rel="stylesheet" href="./meeting.css">
 <link rel="stylesheet" href="./translate.css">
 <link rel="stylesheet" href="./calendar.css">
+<link rel="stylesheet" href="./lists.css">
 <link rel="stylesheet" href="./mail.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
@@ -152,6 +153,7 @@
         <div class="oly-abilities">
           <button type="button" id="nav-calendar" class="ability" aria-haspopup="dialog" aria-controls="calendar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Calendar</b></strong><span class="ability-line">See your week and plan it</span></span></button>
           <button type="button" id="nav-reminders" class="ability" aria-haspopup="dialog" aria-controls="reminders"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reminders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Reminders</b> <small id="reminder-count" hidden></small></strong><span class="ability-line">What she reminds you of, once or every day</span></span></button>
+          <button type="button" id="nav-lists" class="ability" aria-haspopup="dialog" aria-controls="lists"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lists.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lists</b></strong><span class="ability-line">Shopping, to-dos and your own lists</span></span></button>
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
           <button type="button" id="nav-jobs" class="ability" aria-haspopup="dialog" aria-controls="jobs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-jobs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Long jobs</b></strong><span class="ability-line">Research that ends in a report</span></span></button>
@@ -992,10 +994,10 @@
     <button type="button" class="pulse-close" data-physics="close" aria-label="Close physics playground">×</button>
   </header>
   <p class="physics-status" data-physics="status" role="status" aria-live="polite"></p>
+  <section class="pulse-panel physics-worlds" data-physics="gravity" aria-label="Whose gravity"><h3>Whose gravity</h3><div data-physics="worlds" role="group" aria-label="Whose gravity"></div></section>
   <footer class="pulse-foot">
-    <p class="physics-readout" data-physics="readout"></p>
+    <p class="physics-readout"><span data-physics="readout"></span></p>
     <div class="pulse-tools" data-physics="scenes" role="group" aria-label="What to play with"></div>
-    <div class="pulse-tools" data-physics="worlds" role="group" aria-label="Whose gravity"></div>
     <div class="pulse-tools"><button type="button" class="physics-act" data-physics="act"></button><button type="button" data-physics="slow" aria-pressed="false">Slow motion</button><button type="button" data-physics="reset">Set up again</button></div>
   </footer>
 </dialog>
@@ -1004,15 +1006,16 @@
   <canvas data-play="canvas" tabindex="0" role="application" aria-label="Piano"></canvas>
   <header class="pulse-bar">
     <h2 id="instruments-title" tabindex="-1" autofocus>Instruments</h2>
+    <div class="pulse-tools" data-play="kinds" role="group" aria-label="Instrument" tabindex="0"></div>
     <button type="button" class="pulse-close" data-play="close" aria-label="Close instruments">×</button>
   </header>
   <p class="instruments-status" data-play="status" role="status" aria-live="polite"></p>
+  <p class="instruments-heard" data-play="heard" data-on="false" translate="no"></p>
   <div class="instruments-pads" data-play="pads" role="group" aria-label="Easy keys" hidden></div>
   <footer class="pulse-foot" data-play="foot">
     <div class="pulse-tools" data-play="tunes" hidden><select data-play="tune" aria-label="Tune"></select><button type="button" data-play="again">Start again</button></div>
-    <div class="pulse-tools" data-play="shift"><button type="button" data-play="lower" aria-label="Lower notes">◀ Lower</button><button type="button" data-play="higher" aria-label="Higher notes">Higher ▶</button><button type="button" data-play="midi">MIDI keyboard</button></div>
+    <div class="pulse-tools" data-play="shift"><button type="button" data-play="back" hidden>Hear it back</button><button type="button" data-play="lower" aria-label="Lower notes">◀ Lower</button><button type="button" data-play="higher" aria-label="Higher notes">Higher ▶</button><button type="button" data-play="midi">MIDI keyboard</button></div>
     <div class="pulse-tools" data-play="modes" role="group" aria-label="How to play" tabindex="0"></div>
-    <div class="pulse-tools" data-play="kinds" role="group" aria-label="Instrument" tabindex="0"></div>
   </footer>
 </dialog>
 
@@ -1371,6 +1374,24 @@
     <p class="cal-free" data-cal="free" hidden>Nothing is planned this week.</p>
   </div>
   <aside class="pulse-panel cal-panel" data-cal="panel" tabindex="-1" aria-label="Details" hidden></aside>
+</dialog>
+<dialog id="lists" class="pulse lists" aria-labelledby="lists-title">
+  <header class="pulse-bar">
+    <h2 id="lists-title" tabindex="-1">Lists</h2>
+    <button type="button" class="pulse-close" data-lists="close" aria-label="Close your lists">×</button>
+  </header>
+  <nav class="pulse-panel lists-side" aria-label="Your lists"><ul data-lists="names"></ul><div data-lists="fresh"></div><button type="button" class="lists-new" data-lists="new">New list</button></nav>
+  <section class="pulse-panel lists-sheet" aria-labelledby="lists-name">
+    <header class="lists-head"><h3 id="lists-name" data-lists="name"></h3><p data-lists="count" aria-live="polite"></p><button type="button" class="lists-quiet" data-lists="copy">Copy</button><button type="button" class="lists-quiet" data-lists="rename">Rename</button><button type="button" class="lists-quiet" data-lists="remove">Delete list</button></header>
+    <form class="pulse-form" data-lists="form"><label class="sr-only" for="lists-quick">Add to this list</label><input id="lists-quick" data-lists="quick" maxlength="600" autocomplete="off" enterkeyhint="done" placeholder="Milk, eggs and bread"><button type="submit">Add</button></form>
+    <div class="lists-scroll" tabindex="0" role="group" aria-labelledby="lists-name">
+      <div data-lists="open"></div>
+      <p class="lists-none" data-lists="none" hidden></p>
+      <details class="lists-finished" data-lists="finished" hidden><summary data-lists="tally"></summary><ul class="lists-items" data-lists="done"></ul><button type="button" class="lists-clear lists-quiet" data-lists="clear">Clear these</button></details>
+    </div>
+  </section>
+  <svg class="lists-sky" data-lists="sky" aria-hidden="true"></svg>
+  <p class="lists-status" data-lists="status" role="status"><span data-lists="said"></span><button type="button" data-lists="undo" hidden>Undo</button></p>
 </dialog>
 <dialog id="translate" class="pulse translate" aria-labelledby="translate-title">
   <header class="pulse-bar">

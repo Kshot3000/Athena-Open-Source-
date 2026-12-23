@@ -6,11 +6,11 @@
 import { fallTime } from "./physics-sim.mjs";
 
 export const WORLDS = Object.freeze([
-  { id: "space", name: "Space", place: "in deep space", gravity: 0 },
-  { id: "moon", name: "Moon", place: "on the Moon", gravity: 1.62 },
-  { id: "mars", name: "Mars", place: "on Mars", gravity: 3.73 },
-  { id: "earth", name: "Earth", place: "on Earth", gravity: 9.81 },
-  { id: "jupiter", name: "Jupiter", place: "at Jupiter's cloud tops", gravity: 24.79 },
+  { id: "space", pull: "0 g", name: "Space", place: "in deep space", gravity: 0 },
+  { id: "moon", pull: "0.17 g", name: "Moon", place: "on the Moon", gravity: 1.62 },
+  { id: "mars", pull: "0.38 g", name: "Mars", place: "on Mars", gravity: 3.73 },
+  { id: "earth", pull: "1 g", name: "Earth", place: "on Earth", gravity: 9.81 },
+  { id: "jupiter", pull: "2.5 g", name: "Jupiter", place: "at Jupiter's cloud tops", gravity: 24.79 },
 ].map(Object.freeze));
 export const worldById = id => WORLDS.find(w => w.id === id);
 export const SCENES = Object.freeze([

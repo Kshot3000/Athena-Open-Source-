@@ -217,3 +217,21 @@ document's measured geometry — with the living layers riding on
 top and the stage's legacy darkening overlays lifted to the
 still's exposure. Residual deltas are listed in that task's board
 result.
+
+### Parts the 3D views share
+
+`ui/stage-kit.mjs` (STAGE-1) makes a 3D view look finished. Take from it rather than
+building the same again:
+
+- `finishing` draws the last steps: smooth edges, glow and screen colours. A view with
+  its own `EffectComposer` has stepped edges unless its two targets have `samples`.
+- `hall` is what polished things mirror. Metal looks like metal only with lamps to mirror.
+- `mirror` and `mirrored` make a floor that mirrors what stands on it.
+- `carve` turns a material into marble, gold or lapis, with veins that run through.
+- `starfield` is a sky of stars of many sizes.
+
+`ui/planet-maps.mjs` gives any planet or moon: a small picture at once, and on a PC one
+four times as wide when it has loaded.
+
+To see a view as a strong graphics card draws it, run a browser proof with
+`ATHENA_SHARP=1`. Without a graphics chip the views otherwise lower their own sharpness.

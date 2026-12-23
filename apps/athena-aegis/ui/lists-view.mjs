@@ -1,0 +1,140 @@
+/**
+ * LISTS-1: her lists on one calm screen. The names are on the left, one list
+ * is open, and each thing on it has a star to press. On the right the same
+ * stars hang as a small constellation that fills with gold as things get done,
+ * so how far along a list is can be seen without counting.
+ */
+import { AISLES, aisleOf } from "./list-aisles.mjs";
+import { splitItems } from "./list-words.mjs";
+import { LIST_REFUSED, SHOPPING, TODO, byAisle, refusal } from "./lists.mjs";
+
+const STAR = "M12 1.6c.8 6.3 2.300 7.900 10.400 10.400-8.100 2.500-9.600 4.100-10.400 10.400-.8-6.300-2.300-7.900-10.400-10.400 8.100-2.500 9.600-4.100 10.400-10.400z";
+const SVG = "http://www.w3.org/2000/svg", SKY = { wide: 300, high: 560, most: 24 };
+/** How long a thing that was just crossed off stays where it was. */
+const SETTLE = 800;
+
+/** Where the stars of a list hang: one winding line from the top, the same every time. */
+export function starsOf(id, many) {
+  let seed = 7; for (const letter of String(id)) seed = seed * 31 + letter.charCodeAt(0) >>> 0;
+  const next = () => (seed = seed * 48271 % 2147483647) / 2147483647; next();
+  const turn = next() * 6.28, count = Math.min(many, SKY.most), step = SKY.high / (count + 1);
+  return Array.from({ length: count }, (_, i) => ({ x: SKY.wide / 2 + Math.sin(turn + i * 1.75) * SKY.wide * .27 + (next() - .5) * SKY.wide * .22, y: step * (i + 1) + (next() - .5) * Math.min(step * .45, 40), size: 13 + next() * 9 }));
+}
+
+export function createListsView(root, host) {
+  const document = root.ownerDocument, book = () => host.book(), motion = () => host.motion?.() ?? true;
+  const ui = Object.fromEntries([...root.querySelectorAll("[data-lists]")].map(node => [node.dataset.lists, node]));
+  const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
+  // The owner's own words: the page translation leaves them alone.
+  const own = node => { node.translate = false; return node; };
+  const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
+  const star = () => { const svg = document.createElementNS(SVG, "svg"), path = document.createElementNS(SVG, "path"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); path.setAttribute("d", STAR); svg.append(path); return svg; };
+  let list = SHOPPING, writing = null, settling = 0, timer = 0, saying = 0;
+
+  function say(text, { undo = false, tone = "" } = {}) {
+    clearTimeout(saying); ui.said.textContent = text; ui.status.dataset.tone = tone; ui.undo.hidden = !undo || !text;
+    if (text) saying = setTimeout(() => say(""), undo ? 12_000 : 7000);
+  }
+  const kept = () => { if (!book().saved) say("This device would not save that, so it is gone when Athena closes.", { tone: "error" }); };
+
+  // ── The names ───────────────────────────────────────────────
+  function drawNames() {
+    ui.names.replaceChildren(...book().names().map(each => {
+      const row = make("li"), node = button("", () => { list = each.id; writing = null; say(""); render(); }, "lists-name"), name = make("span", "", each.name); if (each.own) own(name);
+      node.append(name, make("small", "", each.left ? String(each.left) : "")); if (each.left) node.append(make("span", "sr-only", each.left === 1 ? "one thing left" : `${each.left} things left`));
+      if (each.id === list) node.setAttribute("aria-current", "true"); row.append(node); return row;
+    }));
+  }
+  /** One line to write in, in place of what is written there now. */
+  function field(label, value, done, most) {
+    const form = make("form", "lists-write"), input = Object.assign(make("input"), { type: "text", value, maxLength: most, autocomplete: "off", enterKeyHint: "done" }); let over = false;
+    input.setAttribute("aria-label", label); form.append(input);
+    const finish = keep => { if (over) return; over = true; writing = null; done(keep ? input.value.trim() : ""); };
+    form.addEventListener("submit", event => { event.preventDefault(); finish(true); }); input.addEventListener("blur", () => finish(true));
+    input.addEventListener("keydown", event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); finish(false); } });
+    return form;
+  }
+  const write = what => { writing = what; render(); root.querySelector(".lists-write input")?.select(); };
+
+  // ── The open list ───────────────────────────────────────────
+  function thing(item, shelf) {
+    const row = make("li", "lists-item"), box = button("", () => cross(item, row, box), "lists-star"), words = make("div", "lists-words");
+    box.setAttribute("role", "checkbox"); box.setAttribute("aria-checked", String(!!item.done)); box.append(star(), own(make("span", "sr-only", item.text)));
+    if (writing === item.id) words.append(field("Change it", item.text, text => { if (text && refused([text])) { render(); return; } if (text && book().edit(item.id, text)) kept(); render(); }, 160));
+    else { const edit = own(button(item.text, () => write(item.id), "lists-text")); edit.title = ""; words.append(edit); }
+    const off = button("×", () => { const next = row.nextElementSibling ?? row.previousElementSibling, at = next?.dataset.item; book().remove([item.id]); say("Taken off.", { undo: true }); kept(); focusOn(at); }, "lists-off"); off.setAttribute("aria-label", "Take it off");
+    row.dataset.item = item.id; if (item.done) row.dataset.done = "true"; row.append(box, words); if (shelf) { const where = make("span", "lists-shelf", shelf); where.setAttribute("aria-hidden", "true"); row.append(where); } row.append(off); return row;
+  }
+  const focusOn = id => (id && root.querySelector(`[data-item="${id}"] .lists-star`) || ui.quick).focus({ preventScroll: true });
+  function cross(item, row, box) {
+    const yes = box.getAttribute("aria-checked") !== "true", held = root.contains(document.activeElement);
+    // The row stays put for a moment, so it can be seen and pressed again.
+    settling = motion() ? Date.now() + SETTLE : 0;
+    box.setAttribute("aria-checked", String(yes)); if (yes) row.dataset.done = "true"; else delete row.dataset.done;
+    book().done([item.id], yes); if (yes) host.tone?.("keep"); kept();
+    if (!settling && held) focusOn(item.id);
+  }
+  function refused(texts) { const why = refusal(texts, host.screen); if (why) say(LIST_REFUSED[why], { tone: "error" }); return !!why; }
+
+  function drawSheet() {
+    const all = book().things(list), left = byAisle(list, all.filter(i => !i.done)), done = all.filter(i => i.done).sort((a, b) => b.done - a.done), mine = book().names().find(l => l.id === list).own;
+    if (writing === "name") ui.name.replaceChildren(field("Name of this list", book().nameOf(list), text => { if (text && !refused([text]) && book().rename(list, text)) kept(); render(); }, 40));
+    else { ui.name.textContent = book().nameOf(list); ui.name.translate = !mine; }
+    ui.count.textContent = !all.length ? "" : !left.length ? "All done" : `${done.length} of ${all.length} done`;
+    ui.rename.hidden = ui.remove.hidden = !mine; ui.copy.hidden = !left.length;
+    // Shelves help once there is something to walk past.
+    const shelves = list === SHOPPING && left.length > 4 && left.filter(i => aisleOf(i.text) >= 0).length > left.length / 2;
+    const groups = shelves ? Map.groupBy ? [...Map.groupBy(left, i => aisleOf(i.text))] : [...left.reduce((map, i) => map.set(aisleOf(i.text), [...(map.get(aisleOf(i.text)) ?? []), i]), new Map())] : [[null, left]];
+    ui.open.replaceChildren(...groups.map(([aisle, rows]) => { const ul = make("ul", "lists-items"), shelf = aisle === null ? "" : AISLES[aisle]?.name ?? "Other things"; ul.append(...rows.map((row, i) => thing(row, i ? "" : shelf))); if (shelf) ul.setAttribute("aria-label", shelf); return ul; }));
+    ui.none.hidden = left.length > 0; ui.none.textContent = left.length ? "" : done.length ? "Everything here is done." : list === SHOPPING ? "Nothing to buy. Write it above, or tell her “we're out of milk”." : list === TODO ? "Nothing to do. Write it above, or tell her “add call Sam to my to-do list”." : "Nothing here yet. Write the first thing above.";
+    ui.finished.hidden = !done.length; ui.tally.textContent = `Done: ${done.length}`; ui.done.replaceChildren(...done.map(row => thing(row)));
+    ui.quick.placeholder = list === TODO ? "Call the plumber" : list === SHOPPING ? "Milk, eggs and bread" : "Write something to add";
+  }
+
+  // ── The constellation ───────────────────────────────────────
+  function drawSky() {
+    const all = book().things(list), stars = starsOf(list, all.length), shown = all.slice(-SKY.most), whole = all.length > 1 && all.every(i => i.done), part = (tag, set) => { const node = document.createElementNS(SVG, tag); for (const [key, value] of Object.entries(set)) node.setAttribute(key, value); return node; };
+    ui.sky.toggleAttribute("data-whole", whole); ui.sky.setAttribute("viewBox", `0 0 ${SKY.wide} ${SKY.high}`);
+    const old = new Map([...ui.sky.querySelectorAll("[data-star]")].map(node => [node.dataset.star, node]));
+    const lines = stars.slice(1).map((to, i) => { const from = stars[i], line = part("line", { x1: from.x, y1: from.y, x2: to.x, y2: to.y }); line.toggleAttribute("data-lit", !!shown[i].done && !!shown[i + 1].done); return line; });
+    const marks = stars.map((at, i) => {
+      // A star that was there before keeps its node, so it glides and lights up.
+      const node = old.get(shown[i].id) ?? part("g", { "data-star": shown[i].id }); if (!node.firstChild) node.append(part("circle", { r: 1.6 }), part("path", { d: STAR, transform: "translate(-12 -12)" }));
+      node.style.transform = `translate(${at.x}px,${at.y}px) scale(${at.size / 12})`; node.toggleAttribute("data-lit", !!shown[i].done); return node;
+    });
+    ui.sky.replaceChildren(...lines, ...marks);
+  }
+
+  function render() {
+    if (!root.open) return;
+    if (!book().nameOf(list)) list = SHOPPING;
+    drawNames(); drawSky();
+    const wait = settling - Date.now(); clearTimeout(timer);
+    if (wait > 0) { timer = setTimeout(() => { const at = document.activeElement?.closest?.("[data-item]")?.dataset.item; settling = 0; render(); if (at) focusOn(at); }, wait); return; }
+    drawSheet();
+  }
+
+  ui.new.addEventListener("click", () => {
+    if (ui.fresh.childElementCount) return; ui.new.hidden = true;
+    ui.fresh.replaceChildren(field("Name of the new list", "", name => { ui.fresh.replaceChildren(); ui.new.hidden = false; if (!name || refused([name])) return; const made = book().start(name); if (!made.list) { say("That is as many lists as she can keep. Delete one first.", { tone: "error" }); return; } list = made.list; kept(); render(); ui.quick.focus(); }, 40)); ui.fresh.querySelector("input").focus();
+  });
+  ui.form.addEventListener("submit", event => {
+    event.preventDefault(); const texts = splitItems(ui.quick.value, list === SHOPPING); if (!texts.length || refused(texts)) return;
+    settling = 0; const put = book().add(list, texts); ui.quick.value = "";
+    say(put.full ? "This list is full." : put.again.length ? put.again.length === 1 ? "That was already on it." : "Those were already on it." : "", { tone: put.full ? "error" : "" }); kept();
+  });
+  ui.rename.addEventListener("click", () => write("name"));
+  ui.remove.addEventListener("click", () => { book().drop(list); list = SHOPPING; writing = null; settling = 0; render(); say("The list is gone.", { undo: true }); kept(); ui.quick.focus({ preventScroll: true }); });
+  ui.clear.addEventListener("click", () => { settling = 0; book().remove(book().things(list).filter(i => i.done).map(i => i.id)); say("Cleared.", { undo: true }); kept(); ui.quick.focus({ preventScroll: true }); });
+  ui.undo.addEventListener("click", () => { settling = 0; const back = book().undo(); if (back?.list) list = back.list; say(""); render(); ui.quick.focus({ preventScroll: true }); });
+  ui.copy.addEventListener("click", () => void host.copy(byAisle(list, book().open(list)).map(i => i.text).join("\n")).then(ok => say(ok === false ? "This device would not copy it." : "Copied.")));
+  ui.close.addEventListener("click", () => root.close());
+  root.addEventListener("close", () => { clearTimeout(timer); settling = 0; writing = null; say(""); });
+
+  return {
+    render,
+    /** @param {string} [to] the list to open; the last one otherwise */
+    open(to) { if (to) list = to; writing = null; settling = 0; if (!root.open) root.showModal(); render(); },
+    get isOpen() { return root.open; },
+  };
+}

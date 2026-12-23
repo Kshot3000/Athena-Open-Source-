@@ -1,0 +1,79 @@
+// LISTS-1 browser proof: asked for in the chat, then done by hand on the screen.
+// Usage: NODE_PATH=$(npm root -g) node tests/lists-browser.mjs [output folder]
+// ONLY=desktop,wide,phone picks one part.
+import assert from "node:assert/strict";
+import { PHONE, launch, tooWide } from "./view-harness.mjs";
+import { openAbility } from "./open-ability.mjs";
+
+const RECIPE = "## Simple carbonara\n\n**Ingredients**\n- 200 g spaghetti\n- 2 large eggs\n- 100 g bacon\n\n**Instructions**\n1. Boil the pasta.\n2. Mix it all.";
+let asked = [];
+const { open, close, out } = await launch(process.argv[2] ?? "/tmp/lists-proof", { answer: (prompt, request) => { asked.push(request); return /carbonara/.test(prompt) ? RECIPE : "Try an omelette with the milk and eggs."; } });
+const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem("athena.lists.v1") ?? "null"));
+const left = async (page, list) => (await stored(page)).items.filter(i => i.list === list && !i.done).map(i => i.text);
+const only = process.env.ONLY?.split(",");
+
+const SIZES = [["desktop", { viewport: { width: 1396, height: 889 } }], ["wide", { viewport: { width: 2560, height: 1369 } }], ["phone", PHONE]];
+for (const [name, options] of SIZES.filter(([each]) => !only || only.includes(each))) {
+  asked = [];
+  const { context, page, errors, say, shot } = await open(options);
+  const ui = key => `#lists [data-lists="${key}"]`;
+  /** Says it and waits for her answer to it. */
+  const tell = async (words, about) => {
+    const before = await page.locator("#messages .message .message-content").count(); await say(words);
+    await page.waitForFunction(([n, about]) => { const all = [...document.querySelectorAll("#messages .message .message-content")]; return all.length > n + 1 && new RegExp(about, "i").test(all.at(-1).textContent); }, [before, about]);
+    return page.evaluate(() => [...document.querySelectorAll("#messages .message .message-content")].at(-1).textContent.replace(/\s+/g, " ").trim());
+  };
+  assert.match(await tell("Add milk to my shopping list", "shopping list"), /^I put milk on your shopping list\./);
+  assert.match(await tell("and eggs", "eggs"), /^I put eggs on your shopping list/);
+  assert.match(await tell("we're out of coffee", "coffee"), /^I put coffee on your shopping list/);
+  assert.equal(asked.length, 0, "the model is not asked to keep a list");
+  await tell("how do I make carbonara for two?", "spaghetti");
+  assert.match(await tell("add the ingredients to my shopping list", "on your shopping list"), /200 g spaghetti/);
+  assert.match(await tell("I got the bacon", "Done"), /^Done: 100 g bacon/i);
+  assert.match(await tell("add call the plumber to my to-do list", "to-do"), /“call the plumber”/);
+  assert.match(await tell("what's on my shopping list?", "Milk"), /things/);
+  await shot(`${name}-1-chat`);
+  await tell("what can I cook with my shopping list?", "omelette");
+  assert.match(JSON.stringify(asked.at(-1).messages.at(-1)), /Shopping list:[\s\S]*Milk/);
+
+  // The screen.
+  await openAbility(page, "nav-lists"); await page.waitForSelector("#lists[open]");
+  const rows = () => page.$$eval('#lists [data-lists="open"] .lists-text', all => all.map(node => node.textContent));
+  const row = text => page.locator("#lists .lists-item", { hasText: text }).first(), press = text => row(text).locator(".lists-star").click();
+  const add = async text => { await page.fill(ui("quick"), text); await page.press(ui("quick"), "Enter"); };
+  assert.ok((await rows()).includes("Milk"));
+  await add("bread, 6 apples, toothpaste and batteries");
+  for (const text of ["Bread", "6 apples", "Toothpaste", "Batteries"]) assert.ok((await rows()).includes(text), text);
+  assert.ok(await page.locator("#lists .lists-shelf").count() > 3, "shelves");
+  await page.waitForTimeout(700); await shot(`${name}-2-shopping`);
+  await press("Milk"); await press("6 apples"); await page.waitForTimeout(1200);
+  assert.ok(!(await rows()).includes("Milk")); assert.ok(!(await left(page, "shopping")).includes("Milk"));
+  // Change a thing by pressing on its words.
+  await page.locator("#lists .lists-text", { hasText: "Coffee" }).click(); await page.fill("#lists .lists-write input", "Coffee beans"); await page.keyboard.press("Enter");
+  assert.ok((await rows()).includes("Coffee beans"));
+  // Take one off and bring it back.
+  await row("Batteries").hover(); await row("Batteries").locator(".lists-off").click();
+  assert.ok(!(await rows()).includes("Batteries")); await shot(`${name}-3-undo`);
+  await page.click(ui("undo")); assert.ok((await rows()).includes("Batteries"));
+  if (!await page.locator(ui("finished")).evaluate(node => node.open)) await page.click(`${ui("finished")} summary`);
+  await page.waitForTimeout(500); await shot(`${name}-4-done`);
+  // A list of their own.
+  await page.click(ui("new")); await page.fill(`${ui("fresh")} input`, "Camping trip"); await page.keyboard.press("Enter");
+  await add("tent, sleeping bags, a torch"); assert.deepEqual(await rows(), ["Tent", "Sleeping bags", "A torch"]);
+  await page.click(ui("rename")); await page.fill("#lists .lists-head input", "Lake trip"); await page.keyboard.press("Enter");
+  assert.equal(await page.textContent(ui("name")), "Lake trip");
+  for (const text of ["Tent", "Sleeping bags", "A torch"]) await press(text);
+  await page.waitForTimeout(1700); assert.equal(await page.textContent(ui("count")), "All done"); await shot(`${name}-5-whole`);
+  assert.equal(await page.locator("#lists .lists-sky").evaluate(node => node.hasAttribute("data-whole")), true);
+  await page.click(ui("remove")); assert.equal((await stored(page)).lists.length, 0);
+  await page.click(ui("undo")); assert.equal((await stored(page)).lists[0].name, "Lake trip");
+  assert.deepEqual(await tooWide(page, "#lists, #lists *:not(.lists-side)"), []);
+  await page.click(ui("close"));
+  // Asked for in the chat, seen on the screen; and it is all there after a restart.
+  await say("show my shopping list"); await page.waitForSelector("#lists[open]");
+  assert.equal(await page.textContent(ui("name")), "Shopping"); await page.click(ui("close"));
+  const before = await stored(page); await page.reload(); await page.waitForTimeout(1200); assert.deepEqual(await stored(page), before);
+  assert.match(await tell("what's on my to-do list", "plumber"), /Call the plumber/);
+  assert.deepEqual(errors, []); await context.close(); console.log(`${name}: ok`);
+}
+await close(); console.log(`Pictures in ${out}`);
