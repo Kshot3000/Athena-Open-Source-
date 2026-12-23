@@ -19,12 +19,12 @@ mkdirSync(out, { recursive: true });
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const live = process.env.NOW_ANSWERS ? (await import(pathToFileURL(resolve(process.env.NOW_ANSWERS)))).default : null;
 const down = new Set();
-const sample = { place: F.place, weather: F.weather(), scores: F.scores, yesterday: F.scores, teams: F.teams, schedule: F.schedule, crypto: F.crypto, coin: { data: { amount: "5", currency: "USD" } }, company: { quotes: [] },
+const sample = { place: F.place, weather: F.weather(), scores: F.scores, yesterday: F.scores, teams: F.teams, schedule: F.schedule, crypto: F.crypto, coin: { data: { amount: "5", currency: "USD" } }, company: { quotes: [] }, rates: { data: { currency: "USD", rates: { USD: "1", EUR: "0.8", MXN: "20" } } },
   news: F.news(["Sample headline one, long enough to wrap on to a second line in a narrow card", "Sample headline two", "Sample headline three", "Sample headline four", "Sample headline five"]), search: F.news(["Sample search result", "Another sample result"]) };
 async function answer(kind, query, lat, lon) {
   if (down.has(kind)) return { error: `${kind} did not answer.` };
   if (live) { try { return { text: await live(kind, query, lat, lon), fetched_at: Date.now(), stale: false, note: "" }; } catch (error) { return { error: String(error.message ?? error) }; } }
-  const value = kind === "quote" ? F.quote(query) : sample[kind];
+  const value = kind === "quote" ? (/^[A-Z]{6}=X$/.test(query) ? F.quote(query, { USDMXN: 20, USDJPY: 160, EURUSD: 1.25 }[query.slice(0, 6)], 19, { instrumentType: "CURRENCY", currency: query.slice(3, 6) }) : F.quote(query)) : sample[kind];
   return { text: typeof value === "string" ? value : JSON.stringify(value), fetched_at: Date.now(), stale: false, note: "" };
 }
 
@@ -95,7 +95,24 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     if (name === "weather") { await page.click("[data-now=close]"); assert.match(await lastReply(page), /Source: Open-Meteo/); assert.equal(await page.isVisible("#oly-scene"), true, "the picture is still there"); await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]"); }
     if (name === "stock") { await page.focus(".now-hero .now-chart"); await page.keyboard.press("ArrowLeft"); assert.equal(await page.isVisible("#now .now-tip"), true); }
   }
+  // MONEY-ABROAD-1: an amount in other money, the question after it, and the boxes to change it.
+  await page.click("[data-now=close]"); await say(page, "how much is 50 dollars in pesos");
+  await page.waitForFunction(() => /Mexican pesos/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? "")); await page.waitForTimeout(live ? 3200 : 1000);
+  if (!live) assert.match(await page.textContent("#oly-scene"), /50 US dollars.*1,000.*Mexican pesos.*0\.05 US dollars.*Yahoo Finance.*I took pesos/s);
+  await shot(`${label}-scene-money`);
+  await say(page, "and in yen?"); await page.waitForFunction(() => /Japanese yen/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? ""));
+  if (!live) assert.match(await lastReply(page), /50 US dollars is 8,000 Japanese yen, at 160 to the US dollar, as of .*Source: Yahoo Finance/);
+  await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open] .now-convert"); await settled(page); await page.waitForTimeout(250); await shot(`${label}-money`);
+  await page.fill(".now-convert input", "1,200"); await page.selectOption(".now-convert select >> nth=1", "EUR"); await page.click(".now-convert >> text=Convert"); await settled(page);
+  if (!live) assert.match(await line(page), /^1,200 US dollars is 960 euros, at 1\.25 to the euro/);
+  await page.click(".now-convert >> text=Swap"); await page.waitForFunction(() => /^1,200 euros/.test(document.querySelector("[data-now=line]").textContent)); await settled(page);
+  await page.fill(".now-convert input", "lots"); await page.click(".now-convert >> text=Convert"); assert.match(await line(page), /amount above zero/);
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#now, .now-grid, .now-card, .now-convert")].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className)), [], `${label} money fits its width`);
   if (!live) {
+    // Yahoo has nothing for the pair, then nobody has.
+    down.add("quote"); await page.click("[data-now=close]"); await say(page, "30 euros in dollars"); await page.waitForFunction(() => /37\.50/.test(document.querySelector("#oly-scene:not([hidden])")?.textContent ?? "")); assert.match(await lastReply(page), /is about 37\.50 US dollars.*Source: Coinbase/);
+    down.add("rates"); await say(page, "30 euros in pesos"); await page.waitForFunction(() => /couldn't get that/.test([...document.querySelectorAll("#messages .message")].at(-1)?.textContent ?? "")); await shot(`${label}-money-down`); down.clear();
+    await openAbility(page, "nav-now"); await settled(page);
     // One source down: its card says so and the rest still answer.
     down.add("crypto"); down.add("coin"); await page.click('[data-topic=all]'); await settled(page);
     assert.match(await page.textContent('.now-card[aria-label=Crypto]'), /did not answer/);

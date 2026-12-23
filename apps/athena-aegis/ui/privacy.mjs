@@ -27,6 +27,7 @@ export const KEPT = Object.freeze([
   { id: "skills", label: "Skills you saved", keys: ["athena.custom-skills.v1"], one: "skill", many: "skills", open: "nav-skills" },
   { id: "places", label: "Places you typed", keys: ["athena.now.place.v1", "athena.sky.place.v1"], one: "place", many: "places" },
   { id: "chess", label: "Your chess game", keys: ["athena.chess.v1"], one: "game", many: "games", open: "nav-chess" },
+  { id: "chessPuzzles", label: "Chess puzzles you tried", keys: ["athena.chess.puzzles.v1"], one: "puzzle", many: "puzzles", open: "nav-chess" },
   { id: "visits", label: "When you last opened her", keys: ["athena.lastSeenAt", "athena.briefDay", "athena.followUpsDismissed.v1"], one: "date", many: "dates" },
 ].map(Object.freeze));
 
@@ -78,7 +79,7 @@ const SITES = Object.freeze({ __proto__: null,
   "html.duckduckgo.com": ["DuckDuckGo", "Web search"], "www.google.com": ["Google", "Web search"], "news.google.com": ["Google News", "Headlines"],
   "huggingface.co": ["Hugging Face", "Download of her brain, voice, hearing or eyes"], "github.com": ["GitHub", "Check for a newer Athena"],
   "api.weather.gov": ["US National Weather Service", "Weather"], "api.open-meteo.com": ["Open-Meteo", "Weather"], "geocoding-api.open-meteo.com": ["Open-Meteo", "Finding a place"],
-  "site.api.espn.com": ["ESPN", "Scores"], "query1.finance.yahoo.com": ["Yahoo Finance", "Stock prices"], "api.coingecko.com": ["CoinGecko", "Crypto prices"], "api.coinbase.com": ["Coinbase", "Crypto prices"],
+  "site.api.espn.com": ["ESPN", "Scores"], "query1.finance.yahoo.com": ["Yahoo Finance", "Stock prices and exchange rates"], "api.coingecko.com": ["CoinGecko", "Crypto prices"], "api.coinbase.com": ["Coinbase", "Crypto prices and exchange rates"],
   "s3.us-west-2.amazonaws.com": ["Protomaps", "Download of a map"], "tiles.maps.eox.at": ["EOX maps", "Satellite pictures"], "noaa-gfs-bdp-pds.s3.amazonaws.com": ["NOAA", "Wind on the globe"], "noaa-gmgsi-pds.s3.amazonaws.com": ["NOAA", "Clouds on the globe"], "services.swpc.noaa.gov": ["NOAA", "Space weather"], "aviationweather.gov": ["NOAA", "Airport weather"],
   "earthquake.usgs.gov": ["US Geological Survey", "Earthquakes"], "eonet.gsfc.nasa.gov": ["NASA", "Natural events"], "www.gdacs.org": ["GDACS", "Disaster alerts"],
   "api.adsb.lol": ["adsb.lol", "Aircraft"], "celestrak.org": ["CelesTrak", "Satellites"], "www.cisa.gov": ["CISA", "Security alerts"],

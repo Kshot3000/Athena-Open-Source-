@@ -45,6 +45,7 @@ dialog.pulse .pulse-info h3 {font-size:var(--a-type-lead)}
 dialog.pulse :is(.pulse-info p,.pulse-head p,.pulse-story strong,.pulse-caption p) {font-size:var(--a-type)}
 dialog.pulse :is(.pulse-disclosure,.pulse-sources,.pulse-source small,.pulse-story small,.pulse-posts small,.pulse-info .pulse-note,.pulse-labels span) {font-size:var(--a-type-small)}
 dialog.pulse .pulse-caption img {box-shadow:0 0 0 1px var(--a-line-strong)}
+dialog.pulse .pulse-story {box-shadow:none}
 dialog.pulse .pulse-story::before {top:calc(10px + var(--a-type)*.45)}
 
 /* The title stands beside the way back; other buttons end at the right. */

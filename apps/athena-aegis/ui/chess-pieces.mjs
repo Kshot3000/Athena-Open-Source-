@@ -21,6 +21,8 @@ function join(T, parts) { // several geometries into one, without their textures
 const lathe = (T, points, sides) => new T.LatheGeometry(points.map(([x, y]) => new T.Vector2(Math.max(0, x), y)), sides);
 const ring = (T, [r, y], sides, thick = 0.02) => { const points = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI * 2; points.push(new T.Vector2(r + Math.cos(a) * thick, y + Math.sin(a) * thick)); } return new T.LatheGeometry(points, sides); };
 const block = (T, w, h, d, x, y, z, turn = 0) => { const g = new T.ExtrudeGeometry(box(T, w, h), { depth: d, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2 }); g.translate(0, 0, -d / 2); g.translate(x, y, z); if (turn) g.rotateY(turn); return g; };
+/** One tooth of a round tower: a piece of a ring with soft edges. */
+const merlon = (T, inner, outer, half, low, tall, turn, steps) => { const soft = 0.012, points = []; for (let i = 0; i <= steps; i++) { const a = -half + 2 * half * i / steps; points.push(new T.Vector2(Math.cos(a) * (outer - soft), Math.sin(a) * (outer - soft))); } for (let i = steps; i >= 0; i--) { const a = -half + 2 * half * i / steps; points.push(new T.Vector2(Math.cos(a) * (inner + soft), Math.sin(a) * (inner + soft))); } const g = new T.ExtrudeGeometry(new T.Shape(points), { depth: tall - soft * 2, bevelEnabled: true, bevelSize: soft, bevelThickness: soft, bevelSegments: 2 }); g.rotateX(-Math.PI / 2); g.translate(0, low + soft, 0); g.rotateY(turn); return g; };
 const box = (T, w, h) => new T.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => new T.Vector2(x, y)));
 
 // A horse's head from the side, facing +x: chest, throat, jaw, muzzle, brow, ears, mane.
@@ -39,7 +41,7 @@ function soften(g, limit = 0.45) {
 export function makePieces(T, phone) {
   const sides = phone ? 28 : 48, made = {}; for (const [type, { line, band }] of Object.entries(TURNED)) {
     const stone = [lathe(T, curve(line, phone ? 3 : 5), sides)], gold = [ring(T, band, sides), ring(T, [line[1][0] * 0.97, 0.085], sides, 0.014)];
-    if (type === "r") for (let i = 0; i < 6; i++) stone.push(block(T, 0.15, 0.13, 0.075, 0, 0.875, 0.222, i * Math.PI / 3)); // battlements
+    if (type === "r") for (let i = 0; i < 6; i++) stone.push(merlon(T, 0.172, 0.268, 0.30, 0.8, 0.125, i * Math.PI / 3, phone ? 3 : 6)); // battlements
     if (type === "q") { for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2, bead = new T.SphereGeometry(0.036, 12, 8); bead.translate(Math.cos(a) * 0.222, 1.3, Math.sin(a) * 0.222); gold.push(bead); } const orb = new T.SphereGeometry(0.062, 18, 12); orb.translate(0, 1.41, 0); gold.push(orb); }
     if (type === "k") gold.push(block(T, 0.05, 0.24, 0.045, 0, 1.61, 0), block(T, 0.17, 0.05, 0.045, 0, 1.635, 0));
     if (type === "b") { const tip = new T.SphereGeometry(0.045, 14, 10); tip.translate(0, 1.29, 0); gold.push(tip); }

@@ -21,6 +21,9 @@ export const SCORE = Object.freeze({
   reach: [{ at: 0, hz: E5, rise: .01, fade: .5, loud: .12 }, { at: .08, hz: B5, rise: .01, fade: .7, loud: .09 }],
   answer: [{ at: 0, hz: A5, rise: .01, fade: .9, loud: .13 }, { at: .1, hz: CS6, rise: .01, fade: 1.2, loud: .1 }, { at: .1, hz: A3, rise: .05, fade: 1, loud: .12 }],
   keep: [{ at: 0, hz: CS5, rise: .01, fade: .8, loud: .1 }, { at: .12, hz: E6, rise: .01, fade: 1.3, loud: .08 }],
+  // Stone set down on stone, for the chess board: no notes, only a knock.
+  place: [{ at: 0, hz: 870, rise: .001, fade: .05, loud: .2 }, { at: 0, hz: 1370, rise: .001, fade: .03, loud: .12 }, { at: 0, hz: 210, to: 120, rise: .002, fade: .09, loud: .3 }],
+  take: [{ at: 0, hz: 980, rise: .001, fade: .06, loud: .22 }, { at: 0, hz: 1390, rise: .001, fade: .04, loud: .12 }, { at: 0, hz: 230, to: 110, rise: .002, fade: .12, loud: .36 }, { at: .07, hz: 820, rise: .001, fade: .05, loud: .12 }, { at: .07, hz: 1290, rise: .001, fade: .03, loud: .07 }],
   fly: [{ at: 0, hz: A3, to: E4, rise: .5, fade: .6, loud: .2 }, { at: .1, hz: E4, to: B4, rise: .45, fade: .6, loud: .1 }],
   land: [{ at: 0, hz: E4, to: A3, rise: .12, fade: .9, loud: .16 }, { at: .3, hz: A5, rise: .01, fade: .9, loud: .05 }],
 });

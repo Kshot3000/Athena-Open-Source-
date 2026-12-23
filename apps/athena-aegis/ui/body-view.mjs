@@ -40,6 +40,7 @@ export function createBody(root, host) {
   /** Keep the body clear of the panels on a wide window. */
   function panels() {
     const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"), foot = root.querySelector(".pulse-foot"), bar = root.querySelector(".pulse-bar"), left = side.offsetWidth ? side.offsetWidth + 18 : 0, right = ui.detail.offsetWidth + 18;
+    root.style.setProperty("--foot", `${foot.offsetHeight}px`);
     root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`); const low = ui.caption.hidden ? foot : ui.caption;
     scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight + 6, bottom: root.clientHeight - low.offsetTop + 8 } : { left: 0, right: 0, top: 0, bottom: 0 });
   }
@@ -50,7 +51,7 @@ export function createBody(root, host) {
   function setApart(value) { ui.apart.value = value; scene?.setApart(value / 100); }
 
   /** What the lens cuts through: 1 the muscles, 2 the bones as well. */
-  function setInside(cuts) { inside = cuts && look !== "muscles" ? 2 : cuts; scene?.setLens(inside); ui.inside.textContent = ["Look inside", "Look deeper", "Close the lens"][inside]; ui.inside.setAttribute("aria-pressed", String(Boolean(inside))); }
+  function setInside(cuts) { inside = cuts && look !== "muscles" ? 2 : cuts; root.toggleAttribute("data-inside", Boolean(inside)); scene?.setLens(inside); ui.inside.textContent = ["Look inside", "Look deeper", "Close the lens"][inside]; ui.inside.setAttribute("aria-pressed", String(Boolean(inside))); panels(); }
   function setLook(id, { apart = false, lens = inside } = {}) {
     // The lens needs something to look through.
     if (lens && !["muscles", "whole"].includes(id)) { if (inside) lens = 0; else id = "whole"; }
@@ -169,6 +170,6 @@ export function createBody(root, host) {
   });
   root.addEventListener("close", () => { endTour(); tip(null); scene?.stop(); });
   addEventListener("resize", panels);
-  restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = trip = null; inside = 0; ring(null); ui.inside.textContent = "Look inside"; ui.inside.setAttribute("aria-pressed", "false"); return true; });
+  restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = trip = null; inside = 0; ring(null); root.removeAttribute("data-inside"); ui.inside.textContent = "Look inside"; ui.inside.setAttribute("aria-pressed", "false"); return true; });
   return Object.freeze({ open, close, go, tap, walk, startQuiz, get quiz() { return quiz; }, get trip() { return trip; }, get isOpen() { return root.open; }, get only() { return only; }, get body() { return body; }, get scene() { return scene; } });
 }

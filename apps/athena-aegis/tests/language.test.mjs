@@ -33,7 +33,7 @@ test("whole texts, gaps and sentences; unknown words stay in English", () => {
   const es = makeTranslator(packs.es);
   assert.equal(es("  Good \n evening. "), "Buenas noches.");
   assert.equal(es("Good evening, Kim. Welcome back."), "Buenas noches, Kim. Me alegra verte de nuevo.");
-  assert.equal(es("Open app: Chess. Play Athena on a marble and obsidian board"), "Abrir Ajedrez. Juega contra Athena en un tablero de mármol y obsidiana");
+  assert.equal(es("Open app: Chess. Play Athena, solve puzzles, look back at a game"), "Abrir Ajedrez. Juega contra Athena, resuelve problemas, repasa partidas");
   assert.equal(es("Low in the northeast"), "Bajo, al noreste");
   assert.equal(es("Tomorrow I bake bread."), null);
   assert.equal(es("Good evening. Something nobody translated."), null);
