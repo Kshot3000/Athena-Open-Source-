@@ -55,7 +55,7 @@ export function createTrack({ storage = () => null, now = () => Date.now(), id =
     add(rows) {
       const fresh = rows.map(row => readItem({ ...row, unit: unitFor(row.kind, row.unit, row.value), id: id(), made: now() })).filter(Boolean);
       if (!fresh.length || fresh.length < rows.length || items.length + fresh.length > TRACK_LIMITS.items) return [];
-      items.push(...fresh); const gone = new Set(fresh.map(i => i.id)); keep(() => { items = items.filter(i => !gone.has(i.id)); return { kind: fresh[0].kind, words: "Taken out again." }; }); return fresh;
+      items.push(...fresh); const gone = new Set(fresh.map(i => i.id)); keep(() => { items = items.filter(i => !gone.has(i.id)); return { kind: fresh[0].kind, words: `Taken out again: ${andList(fresh.map(named))}.` }; }); return fresh;
     },
     edit(which, change) {
       const at = items.findIndex(i => i.id === which), was = items[at], next = was && readItem({ ...was, ...change, id: was.id, kind: was.kind }); if (!next || JSON.stringify(next) === JSON.stringify(was)) return null;
@@ -63,7 +63,7 @@ export function createTrack({ storage = () => null, now = () => Date.now(), id =
     },
     remove(ids) {
       const out = new Set(ids), rows = items.filter(i => out.has(i.id)); if (!rows.length) return [];
-      items = items.filter(i => !out.has(i.id)); keep(() => { items.push(...rows); return { kind: rows[0].kind, words: "It is back." }; }); return rows;
+      items = items.filter(i => !out.has(i.id)); keep(() => { items.push(...rows); return { kind: rows[0].kind, words: `It is back: ${andList(rows.map(named))}.` }; }); return rows;
     },
     undo() { const step = back; if (!step) return null; const done = step(); keep(null); return done; },
     forget() { items = []; back = null; try { storage().removeItem(TRACK_KEY); saved = true; } catch { saved = false; } changed(); },
@@ -147,6 +147,9 @@ export function urgent(item, now = new Date()) {
 }
 /** How it reads in a list: "$12 for lunch". */
 export const line = item => item.kind === "money" ? `${amount(item)}${item.text ? ` for ${item.text}` : ""}` : item.kind === "exercise" ? `${amount(item)}${item.unit === "steps" ? "" : `, ${item.text}`}` : item.kind === "medicine" ? item.text : item.kind === "journal" ? item.text : amount(item);
+
+/** What an entry is called when it is taken out or put back: "$12 for lunch", "1 glass of water". */
+const named = item => item.kind === "journal" ? "what you wrote in your journal" : item.kind === "medicine" ? `your ${item.text}` : item.kind === "water" || item.kind === "sleep" ? `${amount(item)} of ${item.kind}` : line(item);
 
 function kept(rows, book, now) {
   const [one] = rows, day = dayWords(one.at, now), when = day === "today" ? "" : `, ${day}`, start = dayStart(one.at).getTime(), sameDay = book.of(one.kind, start, dayStart(one.at, 1).getTime()), before = sameDay.filter(i => !rows.some(r => r.id === i.id));
