@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { linesOf } from "../ui/list-from-answer.mjs";
 import { LISTS_KEY, LIST_LIMITS, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, parseListRequest, readLists } from "../ui/lists.mjs";
-import { aisleOf, isGrocery, AISLES } from "../ui/list-aisles.mjs";
+import { aisleOf, apart, isGrocery, AISLES } from "../ui/list-aisles.mjs";
 import { noAmount, sameThing, splitItems, stems } from "../ui/list-words.mjs";
 import { starsOf } from "../ui/lists-view.mjs";
 import { screenInput } from "../ui/aegis-screen.mjs";
@@ -171,4 +171,19 @@ test("words, shelves and stars", () => {
 test("which list an answer was about survives a restart", () => {
   const thread = { id: "t", title: "Lists", draft: "", messages: [{ role: "user", content: "add milk", mode: "athena", ts: now }, { role: "assistant", content: "I put milk on it.", mode: "athena", ts: now, source: "list", list: "shopping" }, { role: "assistant", content: "x", mode: "athena", ts: now, source: "list", list: "<b>" }] };
   const back = decodeConversations(encodeConversations([thread], now.getTime()).json).threads[0].messages; assert.equal(back[1].list, "shopping"); assert.equal(back[1].source, "list"); assert.equal(back[2].list, undefined);
+});
+
+// From family use on the PC, 2026-12-23.
+test("things said without a pause are single things, and one thing stays one", () => {
+  const cases = { "milk eggs": 2, "milk eggs bread butter": 4, "2 cups flour 3 eggs": 2, "2 onions 3 carrots 1 lb chicken": 3, "2 cans of beans 1 can of corn": 2, "milk a dozen eggs": 2, "almond milk bread": 2, "eggs milk chocolate chips": 2 };
+  for (const [text, many] of Object.entries(cases)) assert.equal(apart(text).length, many, text);
+  for (const one of ["banana bread", "orange juice", "rice flour", "garlic bread", "tomato soup", "coke 12 pack", "paper towels 6 rolls", "milk 2%", "7 up", "pack of 6 hot dog buns", "6 pack of beer", "flour 2 cups", "diapers size 4", "bread 2 loaves", "chicken thighs", "butter lettuce"]) assert.deepEqual(apart(one), [one]);
+  const book = createLists();
+  answerList(parseListRequest("put milk eggs and bread on my shopping list", book, null), book);
+  assert.deepEqual(book.things(SHOPPING).map(thing => thing.text).sort(), ["Bread", "Eggs", "Milk"]);
+  answerList(parseListRequest("add 2 cups flour 3 eggs and a pinch of salt", book, null), book);
+  assert.ok(["2 cups flour", "Pinch of salt"].every(text => book.things(SHOPPING).some(thing => thing.text === text)));
+  for (const text of ["do i have anything on my shopping list", "is there anything on my shopping list", "are there any items on my shopping list", "do i need anything from the store", "do I need to buy anything?"])
+    assert.deepEqual(parseListRequest(text, book, null), { do: "read", list: SHOPPING }, text);
+  assert.equal(parseListRequest("do i have milk on my shopping list", book, null).do, "has");
 });

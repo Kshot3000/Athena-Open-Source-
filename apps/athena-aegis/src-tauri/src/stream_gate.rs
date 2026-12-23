@@ -86,6 +86,25 @@ fn floor_boundary(text: &str, mut index: usize) -> usize {
     index
 }
 
+/// Where a list that repeats itself at the end was complete for the first
+/// time: the same bullet five times, or the same few bullets four times over.
+/// Only bullets count, since a song, code and a table may well repeat a line.
+fn first_round(text: &str) -> Option<usize> {
+    let whole = &text[..text.rfind('\n')? + 1];
+    let mut at = whole.len();
+    let mut bullets: Vec<(usize, &str)> = Vec::new(); // the end of each line and its words, last line first
+    for line in whole.split_inclusive('\n').rev() {
+        let words = line.trim();
+        if !["- ", "* ", "\u{2022} "].iter().any(|dot| words.starts_with(dot)) { break; }
+        bullets.push((at, words));
+        at -= line.len();
+    }
+    (1..=8).find_map(|round| {
+        let same = (0..bullets.len().saturating_sub(round)).take_while(|&i| bullets[i].1 == bullets[i + round].1).count();
+        (same >= round * if round == 1 { 4 } else { 3 }).then(|| bullets[same].0)
+    })
+}
+
 impl StreamGate {
     pub fn new() -> Self { Self::default() }
 
@@ -141,6 +160,17 @@ impl StreamGate {
         }
         self.check()?;
         Ok(self.release(false))
+    }
+
+    /// LISTS-3: a small model can write the same lines of a list again and
+    /// again until it runs out of room. Then the answer ends after the first
+    /// time, and the caller stops reading.
+    pub fn stop_going_round(&mut self) -> bool {
+        if self.answer_offset().is_none() { return false; }
+        let Some(keep) = first_round(&self.content) else { return false };
+        self.content.truncate(keep);
+        self.finish_reason = Some("stop".into());
+        true
     }
 
     fn check(&self) -> Result<(), String> {
@@ -323,6 +353,30 @@ mod tests {
             }
         }
         (gate, shown, all, Ok(()))
+    }
+
+    // Both seen from the shipped 4B, asked for a week of dinners and a packing list.
+    #[test]
+    fn a_list_that_goes_round_ends_after_its_first_time() {
+        let round = "- 1 lb ground beef\n- 1 lb chicken breast\n- 1 lb beef steak\n";
+        let mut gate = StreamGate::new();
+        let start = "Here are seven dinners.\n\n**Shopping list**\n- 2 lbs rice\n";
+        gate.push_chunk(&chunk(start)).unwrap();
+        for at in 0..4 {
+            assert!(!gate.stop_going_round(), "round {at}");
+            gate.push_chunk(&chunk(round)).unwrap();
+        }
+        assert!(gate.stop_going_round());
+        assert_eq!(gate.finish_reason(), Some("stop"));
+        assert_eq!(gate.finish().unwrap().trim(), format!("{start}{round}").trim());
+
+        let socks = |many: usize| format!("Pack:\n- Shoes\n{}", "- 2 socks\n".repeat(many));
+        assert_eq!(first_round(&socks(4)), None);
+        assert_eq!(first_round(&socks(5)), Some(socks(1).len()));
+        assert_eq!(first_round(&format!("{}- 2 so", socks(9))), Some(socks(1).len()), "an unfinished line is not looked at");
+        for kept in ["La la la\n".repeat(9), "}\n".repeat(9), "| - | - |\n".repeat(9), "- run\n- rest\n".repeat(3), "- a\n- b\n- c\n".into(), "no line yet".into(), String::new()] {
+            assert_eq!(first_round(&kept), None, "{kept}");
+        }
     }
 
     #[test]

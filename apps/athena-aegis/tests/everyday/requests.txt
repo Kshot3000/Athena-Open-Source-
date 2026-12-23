@@ -633,6 +633,11 @@ list | shopping list
 chat | what ingredients do I need for lasagna
 chat | make me a shopping list for lasagna
 chat | what did my boss mean yesterday
+# From family use on the PC
+list | put milk eggs and bread on my shopping list
+list | do i have anything on my shopping list
+list | add 2 cups flour 3 eggs and a pinch of salt
+list | do i need anything from the store
 quick | split 86.40 between 3 but i had the wine for 12 so i pay that extra
 quick | dinner was 95.50 split 2 ways but i got dessert for 9.50
 quick | how much should i tip on 64.50

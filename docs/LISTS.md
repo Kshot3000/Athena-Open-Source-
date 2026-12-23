@@ -31,6 +31,8 @@ The app reads these sentences itself (`ui/lists.mjs`), so they work at once, als
 - "We're out of eggs" adds eggs. "We're out of time" does not: the last word has to be something a shop sells (`ui/list-aisles.mjs`).
 - "Eggs" and "2 large eggs" become one line that says how many. "200 g butter" and "50 g butter" stay two lines.
 - When two things fit, she asks which one.
+- "Milk eggs and bread" and "2 cups flour 3 eggs" are said without a pause and are still three things and two things. "Banana bread" is one: only plain staples and amounts are taken apart.
+- A small model can write the same few lines of a list again and again. The app stops reading then, keeps the list once, and leaves out a form that nobody filled in (`stop_going_round` in `src-tauri/src/stream_gate.rs`).
 - "Plan dinners for the week and put what I need on my shopping list" is two things. Her model is asked only to plan the dinners and to end with what they need. The app then takes that part out of the answer (`ui/list-from-answer.mjs`), puts it on the list and says what it did. When the answer holds no list, or was cut off, it says that nothing was added.
 - From an answer to the shopping list, "Eggs: 2 large" becomes "2 large eggs", "Dairy: milk, butter" becomes two things, and water stays off.
 - Her model sees a list only when a question is about it, such as "what can I cook with my shopping list?". It can't change one.
