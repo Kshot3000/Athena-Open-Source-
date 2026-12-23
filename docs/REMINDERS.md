@@ -15,6 +15,23 @@ Asked beside something else ("what's the weather today and remind me to take an 
 
 A line under the Ask bar that says why something could not be done ("That time has already passed. Give me a later one.") leaves when the next message goes out (REFUSED-LINE-1). It used to stay there under the answers that followed.
 
+**Asked the everyday way (REMIND-WORDS-1, 2026-12-23).** A reminder does not have to begin with "remind me". These set one too, and each used to go to her model, which has no reminders and could only promise:
+
+- By its name: "reminder: dentist friday 2pm", "reminder for 5pm pick up kids", "set a reminder for 5pm: pick up kids", "I need a reminder at 3 to call the bank", "remind me: call the bank at 3". With a colon and no time ("reminder: buy milk") she asks when.
+- Other words for it: "notify me at 4 to leave", "ping me at 4 about the call", "nudge me in an hour to drink water", "give me a heads up at 4 about the call", and the time first: "in 20 minutes tell me to check the oven", "at 5 remind me to call mom". "Tell me" and "let me know" also begin questions, so they count only with the time first or with "to" ("tell me at 4 to leave", "tell me to go to bed at 10"); "tell me about the meeting at 5" stays a question for her.
+- Only a time: "buzz me in 15 minutes" and "let me know in 20 minutes" are a timer, "ping me at 4" and "tell me when it's 4" an alarm, "tell me when 20 minutes are up" a timer. "Alarm 7am" and "get me up at 6" are the alarm for the morning.
+- The thing first and "don't let me forget" after it: "I have to call the bank at 3, don't let me forget". Without a time in it she asks when. A bare "remind me" at the end with no time ("sorry, remind me") is talk and stays with her.
+- "Remind me who wrote that", "remind me how to do it", "remind me when the meeting is" ask her to say something again. They used to be refused with "I could not read a time in that"; now they are hers to answer.
+- "Remind me when I get home to feed the cat": she has a clock and nothing else to go by, and says so ("I cannot tell when that happens: I only go by the clock") with the words left in the Ask bar for a time to be added.
+- A fact keeps its time in what she says then: "remind me that the meeting is at 3" says "the meeting is at 3", not "the meeting is".
+
+**Moments of the day (EVERYDAY-TIMES-1, 2026-12-23).** Where a clock could stand, a moment can: before breakfast 7:00, at breakfast 8:00, after breakfast 9:00, before lunch 11:30, at lunch 12:00, after lunch 1:00 pm, before dinner 5:00, at dinner 6:00, after dinner 7:30, before work or school 7:30, after school 3:30, after work 5:30, at the end of the day 5:00, before bed 9:00, at bedtime 10:00. She says the hour back, so a wrong guess shows at once and "move it to 8" corrects it. "This weekend" is Saturday at 9, or Sunday once Saturday's hour has gone by; "next weekend" is still asked about.
+
+- Roughly said is read as said: "at about 5", "at 5ish", "at 5 or so", "in about 20 minutes", "in an hour or so", "sometime tomorrow". "By 5" at the start is no later than five, so at five; after the thing ("remind me to be home by 5") it says when the thing is due, and she asks when to remind.
+- The moment belongs to the thing when a time is already said ("remind me at 5 to take the chicken out before dinner") and after "until", "for" and "by" ("stay off my phone until after work").
+- These live in `ui/reminder-times.mjs`, the one place every tool reads a time from, so moving works with them ("move it to after dinner", "push it to 6ish"), and so do reminders that come back ("remind me every day after lunch to stretch", which used to be set for 9 in the morning with "after lunch" in its words) and two asks in one sentence ("what's the weather and remind me after work to buy milk").
+- Proofs: `tests/remind-words.test.mjs` (210 sentences, 55 of them talk that must stay with her), `tests/remind-words-browser.mjs` (the real page with its clock set). Not seen on a real PC (PC_TEST 4.170).
+
 ## Another time
 
 - "Move my dentist reminder to Friday at 3", "push it back an hour", "change my alarm to 6:30", "add 5 minutes to my timer", "start the timer again", "move all my reminders to tomorrow".

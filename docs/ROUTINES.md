@@ -8,6 +8,7 @@ Say once what Athena should do and when, and she does it by herself.
 - "Every night at 9 show me what's in the sky tonight"
 - "Every morning at 8 read my to-do list" (or your [shopping list](LISTS.md))
 - "Remind me every day at 8am and 8pm to take my pills", "Wake me up every weekday at 6:30"
+- "Remind me every day after lunch to stretch", "every weekday before work remind me to pack lunch": a moment of the day beside the days is its hour (after lunch 1:00 pm, before work 7:30; the list is in `docs/REMINDERS.md`), and she says that hour back. With a clock said, the moment stays in the words: "every day at 5 to take the chicken out before dinner"
 - "Move my pills reminder to 9" gives one that reminds you another time of day
 
 She repeats the days, the time and what she will do. "What are my routines?" lists them, "run my morning routine" does one now, "cancel the routine about the news" ends one. "Remind me to take my antibiotic twice a day for 10 days" and "every day at 8 until sunday" end by themselves after the last day. Right after she took one on, "only till sunday" gives it a last day and "cancel that" drops it. They are also under **Memory**, and each is an orb in the Constellation.
