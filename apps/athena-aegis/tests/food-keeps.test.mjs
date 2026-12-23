@@ -26,9 +26,9 @@ test("food that stood out is answered without a question mark, and tonight is no
   for (const text of ["left the ham out all night", "soup sat out for 4 hours", "lunch meat was in the car all day", "the turkey has been out since last night"]) assert.match(foodKeeps(text, now) ?? "", /^Throw it away\./, text);
   assert.match(foodKeeps("can i leave the ham out overnight", now), /^No\. Put it in the fridge within two hours\./);
   assert.match(foodKeeps("can i leave pizza out for an hour", now), /^Yes, that is fine\./);
-  assert.match(foodKeeps("how long can turkey stay out", now), /^Two hours at most, and only one hour when it is over 90°F/);
+  assert.match(foodKeeps("how long can turkey stay out", now), /^No more than two hours, and only one hour when it is over 90°F/);
   const party = foodKeeps("how long can food sit out at a party", now);
-  assert.match(party, /^Two hours at most/); assert.match(party, /140°F \(60°C\) or more/); assert.match(party, /Set cold dishes on ice/); assert.match(party, /instead of topping up/);
+  assert.match(party, /^No more than two hours/); assert.match(party, /140°F \(60°C\) or more/); assert.match(party, /Set cold dishes on ice/); assert.match(party, /instead of topping up/);
   assert.doesNotMatch(foodKeeps("how long can cooked chicken sit out", now), /party/);
   // No dish is named: it may be chips.
   assert.match(foodKeeps("left the snacks out for 5 hours", now) ?? foodKeeps("left the food out for 5 hours", now), /^If it is something that spoils, .* throw it away\..*chips, cookies and whole fruit are fine\.$/);

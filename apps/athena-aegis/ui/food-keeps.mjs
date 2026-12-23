@@ -94,7 +94,7 @@ export function foodKeeps(text, now = new Date()) {
     const rule = "Food that spoils may stand out for two hours at most, and only one hour when it is over 90°F (32°C). That is the US food safety rule.";
     if (ahead) {
       const party = PARTY.test(said) ? "\n\nFor a party that lasts longer:\n1. Keep hot dishes hot, at 140°F (60°C) or more: in a slow cooker or on a warming tray, and the ones waiting in the oven at 200 to 250°F (95 to 120°C)\n2. Set cold dishes on ice\n3. Put out small platters and bring full ones from the fridge, instead of topping up a dish that has stood out" : "";
-      if (n === null) return `Two hours at most, and only one hour when it is over 90°F (32°C). After that, throw away what spoils. That is the US food safety rule.${party}`;
+      if (n === null) return `No more than two hours, and only one hour when it is over 90°F (32°C). After that, throw away what spoils. That is the US food safety rule.${party}`;
       return n > 2 ? `No. Put it in the fridge within two hours. ${rule}${party}` : `Yes, that is fine${n > 1 ? " if the room is not hot" : ""}. ${rule}`;
     }
     if (n === null) return `If it was longer than two hours, throw it away. ${rule}`;

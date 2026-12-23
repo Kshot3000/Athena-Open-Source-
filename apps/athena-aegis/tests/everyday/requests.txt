@@ -1135,3 +1135,13 @@ quick | can i refreeze breast milk
 chat | how do i heat up the house
 chat | can i leave food out for santa
 chat | whats the formula for the area of a circle
+# KIDS-MEDICINE-1: a child's dose is never the model's guess.
+quick | how much benadryl for a 2 year old
+quick | can i give my toddler benadryl to sleep on the plane
+quick | how much zyrtec for a 3 year old
+quick | how much claritin for a 5 year old
+quick | can kids take aspirin
+quick | how much melatonin for a 6 year old
+quick | how much miralax for a 4 year old
+chat | how much benadryl for an adult
+chat | how much iron does a child need

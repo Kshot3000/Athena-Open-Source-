@@ -25,7 +25,7 @@ import { formulaAmount, jumpStart, mixDanger, stainAnswer, swapFor } from "./hom
 import { driveTime, gasCost, flightRights, passportFor, planeItem } from "./trip-sums.mjs";
 import { familySum } from "./family-sums.mjs";
 import { greeting } from "./greetings.mjs";
-import { coldAnswer, doseAnswer } from "./medicine-dose.mjs";
+import { coldAnswer, doseAnswer, kidsMedicine } from "./medicine-dose.mjs";
 import { safeHome } from "./safe-home.mjs";
 import { kitchenHelp } from "./kitchen-help.mjs";
 import { holidayTrouble } from "./holiday-trouble.mjs";
@@ -256,7 +256,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (chance) return { answer: chance, source: "chance" };
   const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? bodyFacts(text, earlier) ?? safeHome(text);
   if (safe) return { answer: safe, source: "", urgent: true };
-  const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? crisisAnswer(text);
+  const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? kidsMedicine(text, earlier) ?? crisisAnswer(text);
   if (dose) return { answer: dose, source: "", urgent: true };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };

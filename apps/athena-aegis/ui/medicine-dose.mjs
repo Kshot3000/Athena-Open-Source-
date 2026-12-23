@@ -9,6 +9,15 @@
  * give paracetamol for children". Grown-ups: tylenol.com and the label of
  * acetaminophen 325 mg and Advil at dailymed.nlm.nih.gov. Colds: fda.gov, "Should you give
  * kids medicine for coughs and colds?", and healthychildren.org, "Coughs and Colds".
+ *
+ * KIDS-MEDICINE-1: "how much benadryl for a 2 year old" still went to the small
+ * model. For a child nothing is guessed: what is said here is the age rule or the
+ * amount of the children's product as its maker or the pediatricians print it,
+ * and for every other medicine the way to the box and the pharmacist.
+ * Read 2026-12-23: healthychildren.org on diphenhydramine (not under 6 unless the
+ * doctor says so, every 6 hours), on melatonin (updated 2026-01-22) and on Reye
+ * syndrome and aspirin (updated 2025-12-17); zyrtec.com, dosage guide, and
+ * claritin.com for the children's syrups; poison.org on Pepto-Bismol under 12.
  */
 import { heavyBefore, numbersFor } from "./care.mjs";
 import { mendDanger } from "./danger-words.mjs";
@@ -80,4 +89,39 @@ export function coldAnswer(text) {
   const said = plain(text), age = ageOf(said); if (said.length > 180 || !COLD.test(said) || !GIVE.test(said) || age === null || age >= 144 || /\b(?:dog|cat|puppy|blue|cant breathe|blood|blanket|weather|cold (?:food|milk|water|bath|drinks?))\b/.test(said)) return null;
   const small = age < 48, baby = age < 12;
   return `${small ? "**No cough or cold medicine.** The labels say not under 4 years, because it can do harm and hardly helps." : age < 72 ? "**No cough or cold medicine unless their doctor says so.** Mostly it needs none." : "Mostly it needs no medicine. A cough medicine for children is all right at this age if you go by the package, but never a grown-up's."} What helps:\n${[...(baby ? ["No honey under 1 year, it can be dangerous. Offer the breast or bottle more often"] : ["Honey, half a teaspoon to 1 teaspoon (2 to 5 mL), when the cough is bad"]), "Salt water drops in the nose, and for a baby a bulb to suck it out", "A cool mist humidifier in the room, or sit with them in the steam of the shower", "Something to drink, often and a little at a time"].map((each, i) => `${i + 1}. ${each}`).join("\n")}\n\nCall the doctor today for a fever of 102 °F (39 °C) or more${age < 3 ? ", for a baby this young from 100.4 °F (38 °C)" : ""}, ear pain, hardly drinking, or a cough that gets worse. Get help at once if they breathe hard or fast, make a whistling sound, or their lips look blue.`;
+}
+
+// KIDS-MEDICINE-1. [what it is called, its words, what is said for this age in months (null: not said)]
+const ask = "ask their doctor or a pharmacist first";
+const KIDS = [
+  ["Benadryl (diphenhydramine)", /\b(?:benadryl|benedryl|benadril|diphenhydramine)\b/, (age, said, young) => {
+    const sleep = /\b(?:sleep\w*|plane|flight|fly(?:ing)?|car ride|road trip|drive|knock (?:him|her|them) out|calm\w*|bedtime|nap)\b/.test(said) ? " It is no sleep aid either: some children get wound up from it instead of sleepy." : "";
+    const from6 = "From 6 years on, go by the box of the children's product: the amount is by weight or age, every 6 hours at most, only as long as it is needed.";
+    return age !== null && age < 72 || age === null && young ? `**Not under 6 years unless their doctor says so.** That is what US pediatricians say about Benadryl (diphenhydramine).${sleep} Call the doctor or a pharmacist: they tell you on the phone whether it is right for your child and how much.` : age !== null ? `${from6}${sleep}` : `**Under 6 years, not unless their doctor says so.** ${from6}${sleep}`;
+  }],
+  ["Zyrtec (cetirizine)", /\b(?:zyrtec|zertec|cetirizine)\b/, age => syrup("Children's Zyrtec syrup", age, "**2.5 mL** once a day. If that is not enough, up to 5 mL in 24 hours, at once or as 2.5 mL every 12 hours, and not more", "**5 mL or 10 mL** once a day, by how bad it is, and not more than 10 mL in 24 hours")],
+  ["Claritin (loratadine)", /\b(?:claritin|clariten|loratadine)\b/, age => syrup("Children's Claritin syrup", age, "**5 mL** once a day, and not more in 24 hours", "**10 mL** once a day, and not more in 24 hours")],
+  ["Pepto-Bismol", /\b(?:pepto\w*(?: bismol)?|bismuth|kaopectate)\b/, age => age !== null && age >= 144 ? null : "**Not under 12 years** unless a doctor says so. Pepto-Bismol has a salicylate in it, a relative of aspirin, and that is linked to Reye's syndrome, a rare and serious illness, in children who have or just had the flu or chickenpox.\n\n\"Pepto Kids\" is a different medicine, an antacid: read the label. With a stomach bug, small sips to drink matter most."],
+  ["aspirin", /\b(?:aspirin|asprin|bayer)\b/, () => `**No aspirin for children or teenagers** with a fever, the flu, chickenpox or any other virus, because of Reye's syndrome, a rare and serious illness. "Baby aspirin" is only the name of the small dose: it is not for babies.\n\nFor fever or pain, children's acetaminophen (Tylenol) or, from 6 months, ibuprofen (Motrin, Advil), by weight. If a doctor has prescribed aspirin for your child, that stands: ask them.`],
+  ["melatonin", /\b(?:melatonin|melatonine)\b/, () => "Only after talking with their pediatrician: that is what US pediatricians ask for. What they say about it:\n- Start with the lowest dose. Many children respond to 0.5 or 1 mg, taken 30 to 90 minutes before bedtime\n- Most children it helps need no more than 3 to 6 mg\n- It is for a short time. Little is known about using it for long\n- It is sold as a supplement and not checked like a medicine: some bottles hold more than the label says\n- Keep it where children can't reach it, like every medicine\n\nFirst try the same bedtime routine every night, and no screens for an hour before bed."],
+  ["that one", /\b(?:miralax|dramamine|imodium|loperamide|tums|dulcolax|ex ?lax|senna|allegra|fexofenadine|sudafed|pseudoephedrine|gas ?x|mylicon|simethicone|gripe water|unisom|zzzquil|aleve|naproxen|excedrin|midol|zofran|ondansetron|tamiflu|amoxicillin|antibiotics?|prednisone|prednisolone|albuterol|cough drops?|orajel|teething (?:gel|tablets)|laxatives?|antihistamines?|allergy (?:medicine|meds|pills?)|sleep(?:ing)? (?:pills?|aids?|medicine))\b/, () => `For that one I have no table to read from, and I won't guess a child's dose.\n- The amount is on the box of the children's product, by age or weight. A prescription has it on the pharmacy's label\n- If your child is younger than the box covers, or you are not sure, a pharmacist tells you on the phone\n- Never a grown-up's medicine cut down by guess`],
+];
+function syrup(name, age, small, big) {
+  const under = `Under 2 years, ${ask}.`, end = `That is the maker's direction for ${name}. Other kinds (chewables, tablets) have their own amounts on the box.`;
+  if (age !== null && age < 24) return `**${under}** ${name} is labeled from 2 years.`;
+  if (age !== null) return `${age < 72 ? small : big}. ${MEASURE} ${end}`;
+  return `By age, for ${name}:\n- Under 2 years: ${ask}\n- 2 to 5 years: ${small}\n- 6 years and older: ${big}\n\n${MEASURE} ${end}`;
+}
+/** "How much benadryl for a 2 year old", "can kids take aspirin", "how much melatonin for a 6 year old". */
+export function kidsMedicine(text, earlier = [], tag = globalThis.navigator?.language ?? "") {
+  const said = plain(text); if (said.length > 180 || ACET.test(said) || IBU.test(said) || !ASKS.test(said) && !/\b(?:can|should|may|could) (?:kids|children|toddlers|babies|a (?:kid|child|toddler|baby)|my \w+) (?:\w+ )?(?:take|have|get|use)\b|\b(?:safe|ok|okay) for (?:kids|children|toddlers|babies|a (?:kid|child|toddler|baby)|my)\b/.test(said)) return null;
+  if (NOT.test(said) || /\b(?:took|swallowed|ate|got into|overdos\w*|too much|too many|twice|double|allergic|reaction|rash|hives|swelling|swollen|cant breathe|trouble breathing|while pregnant|iron (?:man|pan|skillet))\b/.test(said) || heavyBefore([...earlier, text])) return null;
+  const age = ageOf(said), child = age !== null ? age < 216 : CHILD.test(said) || /\b(?:him|her|he|she)\b/.test(said) && !YOU.test(said) || /\bteen(?:ager)?s?\b/.test(said);
+  if (!child) return null;
+  const kind = KIDS.find(([, words]) => words.test(said)); if (!kind) return null;
+  const us = /-US\b/i.test(tag);
+  // The same name is another medicine in another country, and the amounts differ.
+  if (!us && kind[0] !== "aspirin") return `Children's medicines differ from country to country, in what is in them and in how much to give. Go by the leaflet in the box, or ask a pharmacist: they answer that on the phone.\n\n${help(false)} In an emergency: ${numbersFor("urgent", tag)[0]}.`;
+  const answer = kind[2](age, said, /\b(?:toddlers?|bab(?:y|ies)|babys|infants?|newborns?|preschoolers?)\b/.test(said)); if (!answer) return null;
+  return `${answer}\n\n${help(us)}`;
 }
