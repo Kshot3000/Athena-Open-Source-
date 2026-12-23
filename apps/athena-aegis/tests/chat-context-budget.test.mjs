@@ -52,11 +52,50 @@ test("trimmed history is still whole exchanges, user first, user last", () => {
 });
 
 test("short chats are unchanged: the 32-message cap still binds first", () => {
-  const history = Array.from({ length: 20 }, (_, i) => [
+  const chat = n => Array.from({ length: n }, (_, i) => [
     { role: "user", content: `${i} hello` }, { role: "assistant", content: "answer" }]).flat();
-  const plan = bridge.prepareRecentMessages(history, "latest");
-  assert.equal(plan.messages.length, 31);
-  assert.equal(plan.omittedMessages, 10);
+  const short = bridge.prepareRecentMessages(chat(15), "latest");
+  assert.equal(short.messages.length, 31);
+  assert.equal(short.omittedMessages, 0);
+  // Past the cap the window begins at a step (LONG-CHAT-FAST-1): 12 to 15 exchanges, never more than 32 messages.
+  const plan = bridge.prepareRecentMessages(chat(20), "latest");
+  assert.equal(plan.messages.length, 25);
+  assert.equal(plan.omittedMessages, 16);
+});
+
+test("LONG-CHAT-FAST-1: the window of a long chat stands still for several questions, then jumps", () => {
+  const chat = (n, answer = "answer") => Array.from({ length: n }, (_, i) => [
+    { role: "user", content: `question ${i + 1}` }, { role: "assistant", content: `${answer} ${i + 1}` }]).flat();
+  // Short answers: the 32-message cap binds. The window begins at the same question for four turns.
+  const starts = [];
+  for (let n = 16; n <= 47; n++) {
+    const history = chat(n), plan = bridge.prepareRecentMessages(history, "next", { contextTokens: 16384 });
+    const kept = (plan.messages.length - 1) / 2;
+    assert.ok(kept >= 12 && kept <= 15, `${n} questions: ${kept} exchanges are sent`);
+    assert.equal(plan.messages.length + plan.omittedMessages, history.length + 1, "what is not sent is counted");
+    assert.equal(plan.messages[0].content, `question ${plan.omittedMessages / 2 + 1}`, "it begins with a question");
+    assert.equal(plan.messages.at(-1).content, "next");
+    assert.deepEqual(plan.messages.slice(0, -1), history.slice(plan.omittedMessages), "whole exchanges, in order, none left out in the middle");
+    starts.push(plan.omittedMessages);
+  }
+  const moved = starts.filter((start, i) => i && start !== starts[i - 1]).length;
+  assert.equal(moved, 7, `in 32 questions the window moved 7 times, not 31: ${starts.join(" ")}`);
+  assert.ok(starts.every((start, i) => !i || start >= starts[i - 1]), "it never moves back");
+  assert.ok(starts.every(start => start % 8 === 0), "it begins at every fourth question");
+  // Long answers: the tokens bind, fewer exchanges fit, and the steps are smaller so that most of them are still sent.
+  const long = "word ".repeat(700), few = [];
+  for (let n = 8; n <= 23; n++) {
+    const history = chat(n, long), plan = bridge.prepareRecentMessages(history, "next", { contextTokens: 16384 });
+    const fits = (plan.messages.length - 1) / 2;
+    assert.ok(fits >= 3, `${n} long answers: ${fits} exchanges are sent`);
+    assert.deepEqual(plan.messages.slice(0, -1), history.slice(plan.omittedMessages));
+    few.push(plan.omittedMessages);
+  }
+  assert.ok(few.filter((start, i) => i && start !== few[i - 1]).length <= 8, `with long answers it moves on every second question at most: ${few.join(" ")}`);
+  // The same chat gives the same window, however it is asked for.
+  assert.deepEqual(bridge.prepareRecentMessages(chat(30), "a").omittedMessages, bridge.prepareRecentMessages(chat(30), "b").omittedMessages);
+  // A chat that fits is sent whole, and one exchange is never dropped for a step.
+  assert.equal(bridge.prepareRecentMessages(chat(3), "next").omittedMessages, 0);
 });
 
 test("the current message is always sent, never trimmed away", () => {

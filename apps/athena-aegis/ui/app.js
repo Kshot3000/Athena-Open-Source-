@@ -2585,6 +2585,8 @@ function scheduleDraftSave(){
   if(draftSaveTimer)clearTimeout(draftSaveTimer);
   draftSaveTimer=setTimeout(()=>{draftSaveTimer=null;persistConversations();},500);
 }
+/** Chats whose owner has been told that their oldest messages are no longer saved (KEEP-WHOLE-1). */
+const toldShortened=new Set();
 function persistConversations(completed=false){
   // A background/close event may fire during a turn or edit. Keep the last
   // committed history until the reply passes the output gate.
@@ -2603,9 +2605,12 @@ function persistConversations(completed=false){
     :result.problem?"Saving paused to protect saved chats that could not be read."
     :!result.saved?"This device would not save the conversation. It lasts until the app closes."
     :result.omitted&&!state.toldOmitted?`Kept the newest ${result.kept} conversations on this device; ${result.omitted} older ones were left out to stay within storage limits.`
+    // KEEP-WHOLE-1: the chat on screen is kept without its oldest messages. Said once for each chat.
+    :(result.shortenedIds||[]).includes(state.selectedId)&&!toldShortened.has(state.selectedId)?"This chat is too long to keep whole. Its oldest messages stay on screen until Athena closes, and are not saved after that."
     :null;
   // Once is enough: it is not news after every answer.
   if(result.omitted&&result.saved)state.toldOmitted=true;
+  if((result.shortenedIds||[]).includes(state.selectedId))toldShortened.add(state.selectedId);
   if(notice)info(notice);
   return notice;
 }
