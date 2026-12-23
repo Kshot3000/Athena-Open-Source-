@@ -107,8 +107,12 @@ async function constellation(label, options, phone) {
   }
   await page.fill("#oly-explore", "zzzz");
   assert.ok(await page.isVisible("#oly-explore-none"));
+  assert.ok(!await page.isVisible("#oly-first"), "a search shows what it found, nothing else");
   await page.fill("#oly-explore", "");
   assert.equal(await page.$$eval(".oly-pages img", all => all.filter(img => img.complete && !img.naturalWidth).length), 0, "no picture is missing");
+  // One of the big ones stands at the top, with its picture and words to try.
+  await page.waitForFunction(() => document.querySelector("#oly-first img").naturalWidth === 1600);
+  assert.ok((await page.textContent("#oly-first h3")).length > 3 && (await page.textContent("#oly-first .oly-first-try")).length > 3);
   await shot("explore");
   // Settings: one list, switches that switch, and two pages with a way back.
   await openPage(page, "settings");

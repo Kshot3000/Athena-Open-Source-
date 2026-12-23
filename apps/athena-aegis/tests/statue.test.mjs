@@ -36,12 +36,16 @@ test("her light is a record of real sound and reaches further with time", () => 
 test("the mesh follows her depth and leaves out the empty cells", () => {
   const columns = 12, rows = 12, depth = new Uint8Array(columns * rows * 4).fill(51), alpha = new Uint8Array(columns * rows * 4);
   alpha[(5 * columns + 5) * 4 + 3] = 255;
-  const { spots, cells } = reliefMesh(depth, alpha, columns, rows);
-  assert.equal(spots.length, columns * rows * 3);
+  const { spots, cells, neck: [first, count] } = reliefMesh(depth, alpha, columns, rows);
+  const grid = [...cells].filter(at => at < columns * rows);
   assert.ok(Math.abs(spots[2] - .2) < 1e-6);
-  assert.ok(cells.length > 0 && cells.length < (columns - 1) * (rows - 1) * 6 / 2);
-  assert.ok(Math.max(...cells) < columns * rows);
-  assert.ok(160 * 240 <= 65536, "the finest mesh fits 16-bit indices");
+  assert.ok(grid.length > 0 && grid.length < (columns - 1) * (rows - 1) * 6 / 2);
+  assert.ok(Math.max(...cells) < spots.length / 3);
+  // Her neck is a grid of its own at the end, marked by a depth from 2 up, so it stays put while her head turns.
+  assert.equal(first + count, cells.length);
+  assert.ok(cells.subarray(first).every(at => spots[at * 3 + 2] >= 1.9 && spots[at * 3 + 2] < 3.1));
+  const finest = reliefMesh(new Uint8Array(160 * 240 * 4), new Uint8Array(160 * 240 * 4), 160, 240);
+  assert.ok(finest.spots.length / 3 <= 65536, "the finest mesh fits 16-bit indices");
 });
 
 test("her stars stand where the painting is, thickest along its threads", () => {
@@ -185,7 +189,7 @@ test("a 3D view skips frames on a fast screen and gives way while she answers", 
 test("her face is her own painting in one blue light, whatever she is doing", () => {
   const code = read("../ui/statue.mjs"), size = statSync(new URL("../ui/assets/goddess/athena-face.webp", import.meta.url)).size;
   assert.ok(size > 50_000 && size < 400_000, "a finer picture of her head, still small");
-  assert.match(code, /\["surface", "depth", "face"\]/, "it is loaded with her other pictures");
+  assert.match(code, /\["surface", "relief", "face"\]/, "it is loaded with her other pictures");
   assert.match(code, /vec3 own=mix\(vec3\(\.38,\.90,1\.\),tint,\.14\)/, "her state only touches her colour");
   const light = code.slice(code.indexOf("vec3 lamp="), code.indexOf("color=lightly;"));
   assert.ok(light.length > 200 && !light.includes("tint"), "her face never takes the colour of a state");
