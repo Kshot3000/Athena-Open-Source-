@@ -995,6 +995,8 @@ export default {
   "She lives on this PC. What is missing is downloaded once, and then she answers without the internet.": "Vive en este PC. Lo que falta se descarga una vez y después responde sin internet.",
   "Graphics card": "Tarjeta gráfica",
   "Free space": "Espacio libre",
+  "Glimmer, a bigger brain": "Glimmer, un cerebro más grande",
+  "Already on this PC. Once she is awake, pick it in the menu under Models. Its maker, Meta, says it is not for anyone under 18.": "Ya está en este PC. Cuando esté despierta, elígelo en el menú, en Modelos. Su creador, Meta, dice que no es para menores de 18 años.",
   "Could not check": "No se pudo comprobar",
   "None she can use": "Ninguna que pueda usar",
   "Looking at this PC…": "Mirando este PC…",

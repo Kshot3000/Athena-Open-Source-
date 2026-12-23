@@ -53,6 +53,8 @@ export function advise(pc, packs, place = "PC") {
   // The file has to sit in the card's own memory, or for the one built to be
   // split, across the card and plenty of ordinary memory.
   const extra = video >= 22 * GIB ? bigger("glimmer-30b") : video >= 11 * GIB && memory >= 60 * GIB ? bigger("qwen4-35b-a3b") : null;
+  if (video >= 22 * GIB && packs.some(p => p.kind === "model" && p.model === "glimmer-30b" && packReady(p)))
+    facts.push(["Glimmer, a bigger brain", "Already on this PC. Once she is awake, pick it in the menu under Models. Its maker, Meta, says it is not for anyone under 18."]);
   return { facts, words, bigger: extra };
 }
 
