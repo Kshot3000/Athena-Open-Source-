@@ -3,6 +3,8 @@
  * this device, and linked ones read into the same shape. Pure: no page, no
  * network, no model, and every function takes `now`.
  */
+import { dayKey, everyWords, packRule, readEvery, ruleLine, settleRule, tidyRule, untilWords } from "./calendar-repeats.mjs";
+import { endsIt } from "./routines.mjs";
 import ICAL from "./vendor/ical/ical.min.js";
 
 export const STORE_KEY = "athena.calendar.v1";
@@ -87,6 +89,10 @@ export function readWhen(text, now) {
   });
   if (!from) take(POINT, m => { from = clock(m[1] ?? m[2]); return !!from; });
   take(/\b(?:in the |at |during the )?(morning|afternoon|evening|night)\b/i, m => { if (!day && !from) return false; part = m[1].toLowerCase(); });
+  // Book club at 7 is after work, at 10 it is not.
+  if (!part && from && !from.sure && from.minutes >= 300 && from.minutes < 540 && /\b(?:club|choir|rehearsal|recital|pta|potluck|party|vigil)\b/i.test(rest)) part = "evening";
+  // "Movie night at 7" and "dinner saturday at 8" are in the evening.
+  if (!part && !/\bbreakfast\b|\bbrunch\b/i.test(rest) && /_night\b|\b(?:dinner|supper|drinks|cocktails|concert|movies?|theat(?:er|re)|fireworks|prom|gala)\b/i.test(rest)) part = "evening";
   if (!day && !from) return null;
   rest = flat(rest.replace(/\ball[- ]day\b/i, " ").replace(/\s+([,.])/g, "$1")).replace(/^(?:on|at|for)\s+|[\s,]+(?:on|at|from|for)$/gi, "").replace(/^[\s,.:-]+|[\s,.:-]+$/g, "");
   if (!from) {
@@ -149,8 +155,12 @@ const ADD = [
 const DROP = new RegExp(String.raw`^(?:cancel|delete|remove|take|clear)\s+(?:my\s+|the\s+)?(.+?)(?:\s+(?:from|off)\s+${CAL}|\s+${THING})(?:\s+(.*))?$`, "i");
 const MOVE = new RegExp(String.raw`^(?:move|reschedule|change|push)\s+(?:my\s+|the\s+)?(.+?)(?:\s+${THING})?(?:\s+(?:in|on)\s+${CAL})?\s+(?:to|until)\s+(.+)$`, "i");
 
+// "Movie night" is a name, not a movie at night. It was kept as "Movie", and
+// "cancel movie night" then found nothing.
+const NIGHTS = /\b(movie|game|date|family|pizza|taco|trivia|girls'?|guys'?|boys'?|ladies'?|poker|bingo|quiz|opening|school|parents'?|karaoke|craft|book|wine|comedy|bowling|board game|video game|teacher'?s?|curriculum|open mic|christmas|wedding) (night|morning)\b/gi;
+const glue = text => text.replace(NIGHTS, "$1_$2");
 function clean(title) {
-  const said = flat(title).replace(new RegExp(String.raw`^(?:an?|my|the)\s+`, "i"), "").replace(new RegExp(String.raw`^${THING}\s+(?:for|called|named|titled|about|to)\s+(?=\S)`, "i"), "").replace(/^["“](.*)["”]$/, "$1").replace(/[.!?,;]+$/, "").trim();
+  const said = flat(title).replaceAll("_", " ").replace(new RegExp(String.raw`^(?:an?|my|the)\s+`, "i"), "").replace(new RegExp(String.raw`^${THING}\s+(?:for|called|named|titled|about|to)\s+(?=\S)`, "i"), "").replace(/^["“](.*)["”]$/, "$1").replace(/[.!?,;]+$/, "").trim();
   return said ? cap(said).slice(0, LIMITS.title) : "";
 }
 /** "lunch with Sam at Joe's Diner tomorrow at noon" → title and place. */
@@ -158,9 +168,19 @@ function split(rest) {
   const m = /^(.{2,}?)\s+(?:at|in)\s+((?:the\s+)?[A-Z0-9].{1,})$/.exec(flat(rest)); return m && !new RegExp(DAY_NAMES, "i").test(m[2]) ? { title: clean(m[1]), place: m[2].replace(/[.!?,;]+$/, "").slice(0, LIMITS.place) } : { title: clean(rest), place: "" };
 }
 
+/** "Soccer practice every tuesday at 5": the name, and the rule with its first time. Null when nothing repeats. */
+function addOften(said, now) {
+  const often = readEvery(said, now); if (!often) return null;
+  const { rule } = often, strip = text => text.replace(new RegExp(String.raw`\s*\b(?:to|on|in)\s+${CAL}\b`, "i"), ""), day = hasDay(often.rest, now) ?? null;
+  // "Every 6 months" and "every week" say how often, not when.
+  if (!day && !often.from && (rule.unit === "year" || rule.unit === "week" && !rule.days || rule.unit === "month" && !rule.nth && !rule.on)) return { do: "add", title: clean(strip(often.rest)), when: null, place: "" };
+  // Another day than today, so that "at 9" stays the morning when it is noon.
+  const when = readWhen(day ? often.rest : `${often.rest} tomorrow`, now), { title, place } = split(strip(when.rest)), made = settleRule(often, { day: day && (when.day ?? day), start: when.start, end: when.end, allDay: when.allDay }, now); if (!made) return null;
+  const { every, ...first } = made; return { do: "add", title, place, when: first, every };
+}
 /** An owner's sentence about the calendar, or null for ordinary chat. */
 export function parseCalendarRequest(content, now) {
-  const raw = flat(content); if (!raw || raw.length > LIMITS.words) return null;
+  const raw = glue(flat(content)); if (!raw || raw.length > LIMITS.words) return null;
   if (/^\/calendar$/i.test(raw)) return { do: "open" };
   const ask = raw.replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|thanks|thank you)$/i, "");
   if (OPEN.test(ask)) return { do: "open" };
@@ -180,11 +200,15 @@ export function parseCalendarRequest(content, now) {
   }
   for (const [i, add] of ADD.entries()) {
     if (!(m = add.exec(ask))) continue;
-    const when = readWhen(`${m[1]} ${m[2] ?? ""}`, now);
+    const often = addOften(`${m[1]} ${m[2] ?? ""}`, now); if (often && (i < 2 || often.when)) return often;
+    // "Date night saturday 7": the last figure is the hour.
+    const when = readWhen(`${m[1]} ${m[2] ?? ""}`.replace(new RegExp(String.raw`\b((?:${DAY_NAMES})|tomorrow|today|tonight) (\d{1,2})(?=\s*$)`, "i"), "$1 at $2"), now);
     // Without the word calendar, only a real time makes it an event.
     if (!when) { if (i < 2) return { do: "add", title: clean(m[1]), when: null, place: "" }; continue; }
     const { title, place } = split(when.rest.replace(new RegExp(String.raw`\s*\b(?:to|on|in)\s+${CAL}\b`, "i"), "")); if (!title) return { do: "add", title: "", when, place };
-    return { do: "add", title, place, when: { start: when.start, end: when.end, allDay: when.allDay } };
+    // A birthday comes back every year; a birthday dinner at 7 does not.
+    const every = when.allDay && /\b(?:birthday|bday|b-day|anniversary)$/i.test(title) ? tidyRule({ unit: "year" }) : null;
+    return { do: "add", title, place, when: { start: when.start, end: when.end, allDay: when.allDay }, ...(every ? { every } : {}) };
   }
   if ((m = MOVE.exec(ask))) { const when = readWhen(m[2], now); if (when && !leftover(m[2], now) && (new RegExp(`${THING}|${CAL}`, "i").test(ask) || /^reschedule/i.test(ask))) return { do: "move", what: clean(m[1]), when: { start: when.start, end: when.end, allDay: when.allDay, exact: !!when.exact, dayOnly: when.allDay, timeOnly: !hasDay(m[2], now) } }; }
   if ((m = DROP.exec(ask)) && !/^(?:take|remove|delete) .*\b(?:notes|minutes)\b/i.test(ask) && !/\breminders?\b|\btimer\b|\balarm\b/i.test(ask)) { const words = `${m[1]} ${m[2] ?? ""}`, when = readWhen(words, now), what = clean(when ? when.rest : words); return { do: "drop", what, day: when ? when.day : null }; }
@@ -194,27 +218,38 @@ export function parseCalendarRequest(content, now) {
 // CALENDAR-3: "delete the dentist" names no calendar, so it counts only when
 // something on hers is called that. "Actually it's Friday" and "cancel it"
 // count only right after she put something there.
-const DROP_CALLED = /^(?:cancel|delete|remove|scrap|drop|take off)\s+(?:my\s+|the\s+|that\s+)?(.{2,60}?)(?:\s+(?:thing|one|entry))?$/i;
+const DROP_CALLED = /^(?:cancel|delete|remove|scrap|drop|take off|skip|(?:there(?:'s| is|s) )?no)\s+(?:all\s+(?:of\s+)?|every\s+)?(?:my\s+|the\s+|that\s+)?(.{2,60}?)(?:\s+(?:thing|one|entry))?$/i;
 const FIX = /^(?:(?:no|nope|oh|sorry|wait|oops|actually|i mean|i meant)[,.]?\s+)+/i;
 const FIX_TO = /^(?:(?:it'?s|its|it is|that'?s|thats|make (?:it|that)|move (?:it|that) to|change (?:it|that) to|put (?:it|that) on|it should be|should be|it was supposed to be)\s+)?(?:actually\s+)?(?:(?:on|at|for)\s+)?(.{2,60}?)(?:\s+(?:instead|not \w+))*$/i;
+// "N every saturday after that", "make it weekly", "only till june": right after she put it there.
+const AGAIN = /^(?:(?:and|n|then|also|ok|please|have (?:it|that)|let (?:it|that)|make (?:it|that)|set (?:it|that)(?: to)?|do (?:it|that)|put (?:it|that)(?: on)?|repeat(?:s|ing)?(?: (?:it|that))?|same(?: (?:thing|time))?|it(?:'s| is)?|its|that(?:'s| is)?|happens?)[, ]+)*/i, AFTER = /\b(?:after (?:that|this)|from (?:then|now|there) on|as well|too|also|please|repeat(?:ing|s)?|again|onwards?|forever|same time)\b/gi;
 const FIX_OUT = /^(?:cancel|delete|remove|scrap|undo|drop)(?: (?:it|that|that one|this))?$|^(?:never ?mind|nvm)$/i;
 /**
  * @param {object[]} coming what is on her calendar
  * @param {object|null} just the event her last answer put or moved there
  */
 export function parseCalendarFollow(content, now = new Date(), coming = [], just = null) {
-  const ask = flat(content).replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|thanks|thank you)$/i, ""); if (!ask || ask.length > 90) return null;
+  const ask = glue(flat(content)).replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|thanks|thank you)$/i, ""); if (!ask || ask.length > 90) return null;
   if (just) {
     const fixes = FIX.test(ask), text = ask.replace(FIX, "");
     if (FIX_OUT.test(text)) return { do: "drop", event: just };
+    const often = readEvery(text.replace(AGAIN, ""), now), rest = often && often.rest.replace(AFTER, " ").replace(/^[\s,]+|[\s,]+$/g, "");
+    if (often && !leftover(rest || "today", now)) {
+      const said = rest && readWhen(hasDay(rest, now) ? rest : `${rest} tomorrow`, now), hour = said && !said.allDay ? said : just, made = settleRule(often, { day: hasDay(rest, now) ?? just.start, start: hour.start, end: hour === just || said.exact ? hour.end : new Date(hour.start.getTime() + (just.allDay ? HOUR : just.end - just.start)), allDay: hour === just && just.allDay }, now);
+      if (made) { const { every, ...when } = made; return { do: "repeat", event: just, when, every }; }
+    }
+    const until = just.every && endsIt(text, just.start, now); if (until) return { do: "repeat", event: just, when: { start: just.start, end: just.end, allDay: just.allDay }, every: tidyRule({ ...just.every, until }) };
     const m = FIX_TO.exec(text), when = m && (fixes || text !== m[1] || / instead$/i.test(text)) ? readWhen(m[1], now) : null;
     if (when && !leftover(m[1], now)) return { do: "move", event: just, when: { start: when.start, end: when.end, exact: when.exact, dayOnly: when.allDay, timeOnly: !hasDay(m[1], now) } };
   }
   const m = DROP_CALLED.exec(ask); if (!m || /\b(?:reminder|timer|alarm|list|chat|note|file|folder|it|that|this|everything|all)s?\b/i.test(m[1])) return null;
   const when = readWhen(m[1], now), what = clean(when ? when.rest : m[1]); if (!what) return null;
-  return findEvents(coming, what, now, when && hasDay(m[1], now) ? when.day ?? dayStart(when.start) : null).length ? { do: "drop", what, day: when && hasDay(m[1], now) ? dayStart(when.start) : null } : null;
+  const day = when && hasDay(m[1], now) ? when.day ?? dayStart(when.start) : null, all = /^\w+\s+(?:all|every)\b/i.test(ask);
+  // "No practice on tuesday" is said about one day.
+  if (!day && /^(?:skip|no|there)/i.test(ask)) return null;
+  return findEvents(coming, what, now, day).length ? { do: "drop", what, day, ...(all ? { all } : {}) } : null;
 }
-const hasDay = (text, now) => FINDERS.some(([pattern, use]) => { const m = pattern.exec(` ${text} `); return m && use(m, now); });
+const hasDay = (text, now) => { for (const [pattern, use] of FINDERS) { const m = pattern.exec(` ${text} `), day = m && use(m, now); if (day) return day; } return null; };
 /** Words left once the time and small words are gone: then it was about something else. */
 function leftover(text, now) {
   const rest = (readWhen(text, now)?.rest ?? text).replace(/\b(?:this|next|the|on|for|in|at|of|a|week|weekend|month|whole|rest|coming|scheduled|planned|calendar|my)\b/gi, "").replace(/[^a-z0-9]/gi, "");
@@ -234,7 +269,7 @@ export function timeWords(event) {
   const late = !sameDay(event.start, event.end) && event.end - dayStart(event.start, 1) > 0;
   return `${clockWords(event.start)} to ${late ? `${cap(DAYS[event.end.getDay()])} ` : ""}${clockWords(event.end)}`;
 }
-export const eventWords = (event, now) => `${event.title}, ${dayName(event.start, now)}${event.allDay ? ", all day" : ` from ${timeWords(event)}`}${event.place ? `, at ${event.place}` : ""}`;
+export const eventWords = (event, now) => event.every && !event.one ? `${event.title}, ${everyWords(event)}${event.allDay ? "" : ` from ${timeWords(event)}`}${untilWords(event, now)}${event.place ? `, at ${event.place}` : ""}` : `${event.title}, ${dayName(event.start, now)}${event.allDay ? ", all day" : ` from ${timeWords(event)}`}${event.place ? `, at ${event.place}` : ""}`;
 
 // ── Answers ─────────────────────────────────────────────────────
 export const within = (events, from, to) => events.filter(e => e.start < to && (e.end > from || e.start >= from)).sort((a, b) => a.start - b.start || b.allDay - a.allDay);
@@ -264,21 +299,21 @@ export function findEvents(events, what, now, day = null) {
 
 // ── Her own calendar ────────────────────────────────────────────
 const line = (text, most) => flat(String(text ?? "").replace(/[\u0000-\u001f\u007f]/g, " ")).slice(0, most);
-export function makeEvent({ title, when, place = "" }, id) {
+export function makeEvent({ title, when, place = "", every = null, skip = [] }, id) {
   const said = line(title, LIMITS.title); if (!said || !(when?.start instanceof Date) || !(when.end > when.start)) return null;
-  return Object.freeze({ id, title: said, place: line(place, LIMITS.place), start: when.start, end: when.end, allDay: !!when.allDay, source: "own", write: true });
+  return Object.freeze({ id, title: said, place: line(place, LIMITS.place), start: when.start, end: when.end, allDay: !!when.allDay, source: "own", write: true, ...(every && (every = tidyRule(every)) ? { every, skip: Object.freeze([...new Set(skip)].filter(key => /^\d{4}-\d\d-\d\d$/.test(key)).slice(-400)) } : {}) });
 }
-const localDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const localDate = dayKey;
 const fromDate = text => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text); return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null; };
 export function loadOwn(storage) {
   try {
     const data = JSON.parse(storage?.getItem(STORE_KEY) ?? "null"); if (data?.v !== 1 || !Array.isArray(data.events)) return [];
     // A whole day is kept as a date, so it stays that day after travelling.
-    return data.events.slice(0, LIMITS.own).map(e => makeEvent({ title: e.title, place: e.place, when: { start: e.allDay ? fromDate(e.start) : new Date(e.start), end: e.allDay ? fromDate(e.end) : new Date(e.end), allDay: e.allDay } }, String(e.id))).filter(Boolean);
+    return data.events.slice(0, LIMITS.own).map(e => makeEvent({ title: e.title, place: e.place, when: { start: e.allDay ? fromDate(e.start) : new Date(e.start), end: e.allDay ? fromDate(e.end) : new Date(e.end), allDay: e.allDay }, every: e.every, skip: Array.isArray(e.skip) ? e.skip : [] }, String(e.id))).filter(Boolean);
   } catch { return []; }
 }
 export function saveOwn(events, storage) {
-  try { storage.setItem(STORE_KEY, JSON.stringify({ v: 1, events: events.map(({ id, title, place, start, end, allDay }) => ({ id, title, place, allDay, start: allDay ? localDate(start) : start.toISOString(), end: allDay ? localDate(end) : end.toISOString() })) })); return true; } catch { return false; }
+  try { storage.setItem(STORE_KEY, JSON.stringify({ v: 1, events: events.map(({ id, title, place, start, end, allDay, every, skip }) => ({ id, title, place, allDay, ...(every ? { every: packRule(every), skip } : {}), start: allDay ? localDate(start) : start.toISOString(), end: allDay ? localDate(end) : end.toISOString() })) })); return true; } catch { return false; }
 }
 /** Which calendar new events go to: "own", or a linked one as [link, calendar]. */
 export function loadSettings(storage) { try { const s = JSON.parse(storage?.getItem(SETTING_KEY) ?? "{}"); return { target: Array.isArray(s.target) && s.target.length === 2 && s.target.every(p => typeof p === "string") ? s.target : "own", lead: [0, 5, 15, 30, 60].includes(s.lead) ? s.lead : 15 }; } catch { return { target: "own", lead: 15 }; } }
@@ -321,19 +356,19 @@ const stamp = date => date.toISOString().replace(/[-:]|\.\d{3}/g, "");
 export const moment = stamp;
 function setTimes(part, when) {
   for (const [name, date] of [["dtstart", when.start], ["dtend", when.end]]) {
-    part.removeAllProperties(name); const time = when.allDay ? ICAL.Time.fromDateString(localDate(date)) : ICAL.Time.fromJSDate(date, true);
+    part.removeAllProperties(name); const time = when.allDay ? ICAL.Time.fromDateString(localDate(date)) : ICAL.Time.fromJSDate(date, !when.every);
     part.addPropertyWithValue(name, time);
   }
   part.removeAllProperties("duration");
 }
 const file = root => `${root.toString().replace(/\r?\n/g, "\r\n")}\r\n`;
-/** The file for a new event in a linked calendar. */
+/** The file for a new event in a linked calendar. One that repeats keeps its hour as the clock on the wall shows it, also after the clocks change. */
 export function newFile(event, uid, now) {
   const root = new ICAL.Component("vcalendar"), part = new ICAL.Component("vevent");
   root.addPropertyWithValue("version", "2.0"); root.addPropertyWithValue("prodid", "-//Athena//Calendar//EN");
   part.addPropertyWithValue("uid", uid); part.addPropertyWithValue("dtstamp", ICAL.Time.fromJSDate(now, true)); part.addPropertyWithValue("summary", event.title);
   if (event.place) part.addPropertyWithValue("location", event.place);
-  setTimes(part, event); root.addSubcomponent(part); return file(root);
+  setTimes(part, event); if (event.every) part.addPropertyWithValue("rrule", ICAL.Recur.fromString(ruleLine(event))); root.addSubcomponent(part); return file(root);
 }
 /** Why a linked event cannot be changed here, or "". */
 export function fixedReason(event) {

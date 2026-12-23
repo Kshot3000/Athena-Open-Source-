@@ -215,7 +215,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Physics playground",
-    "description": "Knock down towers and dominoes under the gravity of other worlds",
+    "description": "Topple a temple, throw worlds round a star and turn time back",
     "target": "nav-physics"
   },
   {

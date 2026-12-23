@@ -1,4 +1,4 @@
-/* PHYSICS-1. The bar and buttons are pulse.css. */
+/* PHYSICS-2. The bar and buttons are pulse.css. */
 .physics {background:#03070e}
 .physics h2 {text-shadow:0 1px calc(8*var(--a-px)) #020812}
 .physics h2:focus {outline:none}
@@ -7,7 +7,7 @@
 .physics [data-physics=canvas].over {cursor:grab}
 .physics [data-physics=canvas].holding {cursor:grabbing}
 .physics[data-scene=off] [data-physics=canvas] {display:none}
-.physics-status {position:absolute;left:50%;top:calc(66*var(--a-px));transform:translateX(-50%);width:min(calc(620*var(--a-px)),calc(var(--view-w) - calc(32*var(--a-px))));margin:0;text-align:center;text-wrap:balance;font-size:var(--a-type);line-height:1.5;color:#eaf4fa;text-shadow:0 1px calc(6*var(--a-px)) #020812,0 0 calc(18*var(--a-px)) #020812;pointer-events:none}
+.physics-status {position:absolute;left:calc(50% + var(--physics-side,0px));top:calc(66*var(--a-px));transform:translateX(-50%);width:min(calc(620*var(--a-px)),calc(var(--view-w) - var(--physics-lists,0px) - calc(48*var(--a-px))));margin:0;text-align:center;text-wrap:balance;font-size:var(--a-type);line-height:1.5;color:#eaf4fa;text-shadow:0 1px calc(6*var(--a-px)) #020812,0 0 calc(18*var(--a-px)) #020812;pointer-events:none}
 .physics .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px)) calc(18*var(--a-px))}
 .physics-readout {flex-basis:100%;margin:0;min-height:1.9em;display:flex;justify-content:center;font-size:var(--a-type);color:#ffe2a8;font-variant-numeric:tabular-nums}
 .physics-readout span:empty {display:none}
@@ -20,28 +20,36 @@
 .physics :is(.pulse-bar,.physics-status,.pulse-labels) {z-index:1}
 .physics-status {transition:opacity .8s}
 .physics-status[data-read] {opacity:0}
-/* Whose gravity: five small worlds at the right. */
-.physics .physics-worlds {position:absolute;right:var(--view-gap);top:50%;transform:translateY(-50%);width:auto;max-height:none;padding:calc(14*var(--a-px)) calc(10*var(--a-px)) calc(10*var(--a-px));display:grid;gap:calc(8*var(--a-px))}
+/* What to play with at the left, whose gravity at the right. */
+.physics :is(.physics-toys,.physics-worlds) {position:absolute;width:auto;max-height:none;padding:calc(14*var(--a-px)) calc(10*var(--a-px)) calc(10*var(--a-px));display:flex;flex-direction:column;gap:calc(8*var(--a-px))}
+.physics .physics-worlds {right:var(--view-gap);top:50%;transform:translateY(-50%)}
+.physics .physics-toys {left:var(--view-gap);top:calc(82*var(--a-px));max-height:calc(100dvh - calc(82*var(--a-px)) - var(--physics-foot,90px))}
 .physics .physics-worlds[hidden] {display:none}
-.physics-worlds h3 {margin:0 calc(8*var(--a-px));font-size:var(--a-type-small);font-weight:600;color:var(--a-ink)}
-.physics-worlds>div {display:grid;gap:calc(4*var(--a-px))}
-dialog.physics .physics-worlds button {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:calc(12*var(--a-px));width:100%;min-width:calc(176*var(--a-px));padding:calc(7*var(--a-px)) calc(12*var(--a-px)) calc(7*var(--a-px)) calc(8*var(--a-px));border-color:transparent;background:none;text-align:left}
-dialog.physics .physics-worlds button:hover {background:var(--a-card)}
-dialog.physics .physics-worlds button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light)}
+.physics-toys h3,.physics-worlds h3 {margin:0 calc(8*var(--a-px));font-size:var(--a-type-small);font-weight:600;color:var(--a-ink)}
+.physics-toys>div,.physics-worlds>div {display:grid;gap:calc(4*var(--a-px));min-height:0;overflow:auto}
+dialog.pulse.physics :is(.physics-toys,.physics-worlds) button {display:grid;align-items:center;gap:calc(12*var(--a-px));width:100%;padding:calc(6*var(--a-px)) calc(12*var(--a-px)) calc(6*var(--a-px)) calc(7*var(--a-px));border-color:transparent;background:none;text-align:left}
+dialog.pulse.physics .physics-toys button {grid-template-columns:auto 1fr;min-width:calc(208*var(--a-px))}
+dialog.pulse.physics .physics-worlds button {grid-template-columns:auto 1fr auto;min-width:calc(176*var(--a-px))}
+dialog.pulse.physics :is(.physics-toys,.physics-worlds) button:hover {background:var(--a-card)}
+dialog.pulse.physics :is(.physics-toys,.physics-worlds) button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-light)}
+.physics-face {width:calc(46*var(--a-px));height:calc(46*var(--a-px));border-radius:calc(10*var(--a-px));background:#04101e url(./assets/physics/list.webp) var(--face,0) 0/900% 100%}
 .physics-worlds small {font-size:var(--a-type-small);font-weight:400;color:var(--a-ink-3);font-variant-numeric:tabular-nums}
 .physics-world {width:calc(32*var(--a-px));height:calc(32*var(--a-px));border-radius:50%;background:radial-gradient(circle at 32% 30%,#0000 38%,#01040bcc 84%),var(--world) 34% 50%/240% 120% #0b1830;box-shadow:inset 0 0 0 1px #ffffff1f}
 .physics-world[data-id=space] {background:radial-gradient(circle at 30% 34%,#dcecff 0 3%,#0000 6%),radial-gradient(circle at 66% 28%,#bcd6ff 0 2%,#0000 5%),radial-gradient(circle at 58% 70%,#ffe5b8 0 3%,#0000 6%),radial-gradient(circle at 24% 66%,#bcd6ff 0 2%,#0000 4%),#050b18}
 .physics .pulse-tools .physics-act {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .physics .pulse-labels span {width:auto;display:grid;gap:2px;font-size:var(--a-type);white-space:nowrap}
 .physics .pulse-labels b {font:500 var(--a-type)/1.2 "Cinzel",Georgia,serif;color:#fff}
-.physics .pulse-labels i {font-style:normal;font-variant-numeric:tabular-nums}
-.physics .pulse-labels [data-done] i {color:#ffe2a8}
-/* Too narrow for a column at the side: the worlds stand in a row above the rest. */
+.physics .pulse-labels i {font-style:normal;font-variant-numeric:tabular-nums;font-size:var(--a-type-small)}
+.physics .pulse-labels [data-done] {color:#ffe2a8}
+/* Too narrow for a column at each side: both stand in a row above the rest. */
 @media (max-width:900px),(max-height:560px) {
- .physics .physics-worlds {position:absolute;left:0;right:0;top:auto;bottom:calc(var(--physics-foot,120px) + 6px);transform:none;padding:0;background:none;border:0;justify-content:center}
- .physics-worlds h3,.physics-worlds small {display:none}
- .physics-worlds>div {grid-auto-flow:column;justify-content:center;gap:calc(6*var(--a-px))}
- dialog.physics .physics-worlds button {min-width:0;grid-template-columns:auto auto;gap:calc(6*var(--a-px));padding:calc(5*var(--a-px)) calc(10*var(--a-px)) calc(5*var(--a-px)) calc(6*var(--a-px));background:var(--a-card);font-size:var(--a-type-small)}
+ .physics :is(.physics-toys,.physics-worlds) {flex-direction:row;left:0;right:0;top:auto;transform:none;max-height:none;padding:0 calc(12*var(--a-px));background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;border-radius:0;justify-content:safe center}
+ .physics .physics-worlds {bottom:calc(var(--physics-foot,120px) + 6px)}
+ .physics .physics-toys {bottom:calc(var(--physics-foot,120px) + var(--physics-low,0px) + 6px)}
+ :is(.physics-toys,.physics-worlds) h3,.physics-worlds small,.physics-face {display:none}
+ :is(.physics-toys,.physics-worlds)>div {grid-auto-flow:column;gap:calc(6*var(--a-px));overflow:auto hidden}
+ dialog.pulse.physics :is(.physics-toys,.physics-worlds) button {min-width:max-content;white-space:nowrap;grid-template-columns:auto auto;gap:calc(6*var(--a-px));padding:calc(5*var(--a-px)) calc(10*var(--a-px)) calc(5*var(--a-px)) calc(6*var(--a-px));background:var(--a-card);font-size:var(--a-type-small)}
+ dialog.pulse.physics .physics-toys button {grid-template-columns:auto;width:auto;padding-inline:calc(11*var(--a-px))}
  .physics-world {width:calc(22*var(--a-px));height:calc(22*var(--a-px))}
 }
 @media (max-width:480px) {.physics-world {display:none}}
