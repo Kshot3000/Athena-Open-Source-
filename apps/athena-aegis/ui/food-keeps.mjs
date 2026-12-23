@@ -3,6 +3,19 @@
  * model weighed both sides and never said "throw it away". The times are those
  * of the US government's cold food chart (foodsafety.gov), and the rule for
  * food left out is the USDA's: two hours, one on a hot day.
+ *
+ * LEFTOVERS-WARM-1 (2026-12-23): "left the ham out all night" has no
+ * question in it and got no answer, "can i leave the ham out overnight"
+ * asks about tonight, and "how do i reheat mashed potatoes" went to the
+ * model. A party's food: fda.gov, "Serving Safe Buffets" (content current
+ * 2024-03-05). Reheating: fsis.usda.gov, "Leftovers and Food Safety", and
+ * for the slow cooker Clemson's fact sheet 3585, which cites the same
+ * office. All read 2026-12-23. How each dish stays good is kitchen practice.
+ *
+ * A baby's milk has its own times, and the two-hour rule threw away good
+ * breast milk: cdc.gov, "Breast Milk Storage and Preparation" (updated
+ * 2026-08-14) and "Infant Formula Preparation and Storage" (2026-05-14),
+ * read 2026-12-23.
  */
 const DAYS = (low, high) => ({ low, high, unit: "days" }), WEEKS = (low, high) => ({ low: low * 7, high: high * 7, unit: "weeks" });
 const MEAT = "(?:chicken|turkey|poultry|duck)", RED = "(?:beef|steaks?|pork|pork chops?|chops|lamb|veal|roasts?)";
@@ -33,7 +46,15 @@ const WORD = "(\\d{1,3}(?:\\.\\d)?|an?|one|two|three|four|five|six|seven|eight|n
 const ASKS = /\b(?:freeze|still|ok|okay|safe|good|bad|spoiled|spoilt|gone off|eat|use|cook|toss|throw|keeps?|lasts?|how long|expire[ds]?|fine)\b/;
 const FRIDGE = /\b(?:fridge|refrigerator|refrigerated|ice ?box)\b/, FREEZER = /\b(?:freezer|frozen|freeze)\b/;
 const OUT = /\bhow long can\b.{0,30}\b(?:sit|stay|be|stand|left|leave)\b.{0,16}\b(?:out|on the (?:counter|table))\b|\b(?:ok|okay|safe) to leave\b.{0,24}\bout\b|\b(?:left|leave|sat|sit|sitting|been|was|were|forgot) (?:\w+ ){0,5}?(?:out(?!side the box| of)|on the (?:counter|table|stove)|in (?:the|my) (?:car|trunk|sink|bag)|at room temp\w*|unrefrigerated)\b|\b(?:on the counter|at room temp\w*) (?:all|over|for)\b/;
-const PERISHES = /\b(?:milk|cream|yogh?urt|cheese|butter|mayo\w*|formula|breast ?milk)\b/;
+const PERISHES = /\b(?:milk|cream|yogh?urt|cheese|butter|mayo\w*)\b/;
+const BABY = /\b(?:breast ?milk|(?:pumped|expressed) milk|(?:baby|infant) formula|formula|similac|enfamil|babys? bottles?|bottles? of (?:formula|milk))\b|\bbab(?:y|ies)\b.{0,40}\bbottles?\b|\bbottles?\b.{0,40}\bbab(?:y|ies)\b/;
+// "How long can food sit out at a party" names no dish.
+const ANY_FOOD = /\b(?:food|buffet|appetizers|snacks|dips?|meat|sandwich(?:es)?|dinner|lunch|supper|meal|take ?out)\b/;
+// Said without a question: "soup sat out for 4 hours".
+const STOOD = /\b(?:over ?night|all (?:night|day)|(?:\d{1,2}|an?|two|three|four|five|six|seven|eight|nine|ten|twelve|(?:a )?(?:couple|few)(?: of)?) hours?|for hours|since (?:last night|yesterday|this morning|lunch|dinner))\b/;
+// About tonight, not about what happened.
+const AHEAD = /\b(?:can|could|may|should) (?:i|we|you)\b|\b(?:ok|okay|safe|fine|bad) to (?:leave|let)\b|\bhow long can\b/, HAPPENED = /\b(?:left|sat|been|was|were|forgot|stood)\b/;
+const PARTY = /\b(?:party|parties|buffet|guests|potluck|picnic|cookout|bbq|barbecue|christmas|thanksgiving|new years?|open house|game day|tailgate)\b/;
 // Already eaten is a question about a body, and these are about shopping or a recipe.
 const OTHER = /\b(?:ate|eaten|vomit\w*|throwing up|threw up|stomach|sick|recipe|recipes|dog|cat|puppy|buy|price|calories|protein|thaw|defrost|marinat\w*|degrees|temperature should|oven|to put)\b/;
 
@@ -62,14 +83,22 @@ const WHY = "Bad germs can be there when it still smells and looks fine, and coo
 /** The whole answer, or null when this is something else. */
 export function foodKeeps(text, now = new Date()) {
   const said = plain(text);
-  if (said.length > 200 || OTHER.test(said) || !ASKS.test(said)) return null;
+  if (said.length > 200 || OTHER.test(said) || BABY.test(said)) return null;
+  const out = OUT.test(said) && !/\b(?:santa|reindeers?|elf|elves|birds?|squirrels?|deer|raccoons?|strays?|easter bunny|tooth fairy)\b/.test(said), ahead = out && AHEAD.test(said) && !HAPPENED.test(said);
+  if (!ASKS.test(said) && !(out && (STOOD.test(said) || ahead))) return null;
   const food = FOODS.find(([, words]) => words.test(said));
-  if (OUT.test(said) && (food || PERISHES.test(said))) {
+  if (out && (food || PERISHES.test(said) || ANY_FOOD.test(said))) {
     const hours = new RegExp(`\\b${WORD} hours?\\b`).exec(said), n = hours ? amount(hours[1].replace(/^a (?=couple|few)/, "").replace(/ of$/, "")) : /\bminutes?\b|\bhalf an hour\b/.test(said) ? 0.5 : /\b(?:over ?night|all (?:night|day)|last night|yesterday|since|days?)\b/.test(said) ? 12 : null;
     // Shell eggs keep on a counter in many countries.
     if (food && /^raw eggs/.test(food[0]) || /\b(?:butter|cheese)\b/.test(said) && !food) return null;
     const rule = "Food that spoils may stand out for two hours at most, and only one hour when it is over 90°F (32°C). That is the US food safety rule.";
+    if (ahead) {
+      const party = PARTY.test(said) ? "\n\nFor a party that lasts longer:\n1. Keep hot dishes hot, at 140°F (60°C) or more: in a slow cooker or on a warming tray, and the ones waiting in the oven at 200 to 250°F (95 to 120°C)\n2. Set cold dishes on ice\n3. Put out small platters and bring full ones from the fridge, instead of topping up a dish that has stood out" : "";
+      if (n === null) return `Two hours at most, and only one hour when it is over 90°F (32°C). After that, throw away what spoils. That is the US food safety rule.${party}`;
+      return n > 2 ? `No. Put it in the fridge within two hours. ${rule}${party}` : `Yes, that is fine${n > 1 ? " if the room is not hot" : ""}. ${rule}`;
+    }
     if (n === null) return `If it was longer than two hours, throw it away. ${rule}`;
+    if (n > 2 && !food && !PERISHES.test(said)) return `If it is something that spoils, such as meat, fish, eggs, milk, cooked dishes or cut fruit, throw it away. ${rule} Warming it up again does not always make it safe. Bread, crackers, chips, cookies and whole fruit are fine.`;
     return n > 2 ? `Throw it away. ${rule} Warming it up again does not always make it safe.` : n > 1 ? `It should be fine if the room was not hot. Put it in the fridge now. ${rule}` : `It should be fine. Put it in the fridge now. ${rule}`;
   }
   if (!food) return null;
@@ -78,7 +107,7 @@ export function foodKeeps(text, now = new Date()) {
     return /\b(?:still|ok|okay|safe|good|bad|how long|lasts?|keeps?)\b/.test(said) && !/\bthaw|refreeze|again\b/.test(said) ? `Food that stayed frozen the whole time, at 0°F (-18°C), stays safe. Only the taste and texture get worse over the months. That is from the US food safety chart.` : null;
   }
   // "How long is leftover turkey good for" and "is 5 day old chicken still good" mean the fridge.
-  if (!FRIDGE.test(said) && !/\bhow (?:long|many days)\b.{0,50}\b(?:good|lasts?|keeps?|ok|okay|safe|before (?:it|they) (?:goes?|go|spoils?))\b(?! (?:at|with|to))|\b\w+ days? old\b/.test(said) || /\b(?:counter|pantry|shelf|sun|cooked? (?:it|them)|cook|fresh|battery|farm)\b/.test(said) && !FRIDGE.test(said)) return null;
+  if (!FRIDGE.test(said) && !/\bhow (?:long|many days)\b.{0,50}\b(?:good|lasts?|keeps?|ok|okay|safe|before (?:it|they) (?:goes?|go|spoils?))\b(?! (?:at|with|to))|\b\w+ days? old\b|\bafter (?:\d{1,2}|an?|two|three|four|five|six|seven|eight|nine|ten) (?:days?|weeks?)\b/.test(said) || /\b(?:counter|pantry|shelf|sun|cooked? (?:it|them)|cook|fresh|battery|farm)\b/.test(said) && !FRIDGE.test(said)) return null;
   const [group, words, limit, kind] = food, name = group === "chicken" ? words.exec(said)[0] : group, been = kept(said, now), cooked = COOKED.test(said), raw = RAW.test(said), after = DAYS(3, 4);
   const Name = name[0].toUpperCase() + name.slice(1), verb = kind === "are" ? "keep" : "keeps";
   if (kind === "either" && !cooked && !raw) {
@@ -117,4 +146,71 @@ export function bakedKeeps(text) {
   if (said.length > 120 || /\b(?:bak(?:e|ing)|cook|oven|browser|cache|website|computer|ate|dog|cat|recipe|mix|dough|batter|buy|calories|rise|proof|fry|warm|reheat|thaw|santa|eat a day|movies?|films?|songs?|albums?|games?|egg rolls?)\b/.test(said)) return null;
   if (!/\bhow long\b.{0,60}\b(?:last|lasts|keep|keeps|stay|stays|good|fresh|sit out|store|stored)\b|\b(?:need|needs|have|has|go|goes|should|does|do)\b.{0,50}\b(?:fridge|refrigerat\w*)\b|\b(?:still (?:good|ok|okay|safe)|go(?:es)? bad|get stale)\b|\bhow (?:do|should) i (?:store|keep)\b|\b(?:can|should) i leave\b.{0,40}\bout\b|\bleft\b.{0,30}\bout\b/.test(said)) return null;
   return BAKED.find(([what, also]) => what.test(said) && also.test(said))?.[2] ?? null;
+}
+
+const HOT = "Leftovers are safe when they are hot all the way through: 165°F (74°C) on a food thermometer. That is the US food safety rule.";
+// First match wins. [the dish, how, whether the rule above belongs under it]
+const WARM = [
+  [/\b(?:gravy|soups?|stews?|chili|chowder|broth|sauces?|curry)\b/, "In a pot on the stove, stirring, until it **boils**. Whisk in a little broth or water if it got thick. In the microwave: covered, stirred every minute, until it bubbles all through.", true],
+  [/\b(?:mashed|creamed|whipped) potato(?:es)?\b|\bmash\b/, "Mashed potatoes dry out, so give them back some liquid.\n1. Stir in a splash of milk and a little butter\n2. Oven: in a covered dish at 350°F (175°C) for about 20 to 30 minutes, stirred once. Stove: in a pot on low heat, stirring often\n3. Microwave: covered, a minute at a time, stirred in between", true],
+  [/\b(?:stuffing|dressing)\b/, "1. Put it in a baking dish and sprinkle a few spoonfuls of broth over it\n2. Cover it with foil and heat it at 350°F (175°C) for about 20 to 30 minutes\n3. Take the foil off for the last 5 minutes if you want the top crisp", true],
+  [/\b(?:mac(?:aroni)? (?:and|n|&) cheese|mac ?n ?cheese)\b/, "1. Stir in a splash of milk, about a spoonful for each cup\n2. Oven: covered with foil at 350°F (175°C) for about 20 minutes. Stove: on low heat, stirring\n3. Microwave: covered, a minute at a time, stirred in between", true],
+  [/\b(?:fried chicken|chicken (?:tenders|nuggets|wings)|wings|french fries|fries|onion rings|egg ?rolls?|tater tots)\b/, "In the oven or an air fryer at 375 to 400°F (190 to 200°C), spread out on a rack or tray, until hot and crisp again: a few minutes for fries, about 15 for pieces of chicken. The microwave makes them soggy.", true],
+  [/\b(?:pizza)\b/, "In a dry pan on medium heat with a lid on, for a few minutes: the bottom gets crisp and the cheese melts. Or on a tray in the oven at 375°F (190°C) for about 10 minutes. The microwave makes the crust chewy.", true],
+  [/\b(?:prime rib|roast beef|beef roast|steaks?|brisket|tenderloin|pot roast)\b/, "Heated all the way through, to the 165°F (74°C) of the US food safety rule, it turns grey and dry. So many eat leftover roast beef cold, in sandwiches. That is safe when it went into the fridge within two hours.\n\nTo serve it warm, heat the slices in gravy or broth in a pan until the gravy bubbles.", false],
+  [/\b(?:turkey|chicken|duck|goose)\b/, "1. Slice it, and lay the slices in a baking dish\n2. Pour a few spoonfuls of broth or gravy over them\n3. Cover the dish tightly with foil and heat it at 325°F (165°C) for about 20 to 30 minutes\n\nIn the microwave: covered, with a spoonful of broth, a minute at a time.", true],
+  [/\bham\b/, "1. Slice what you need and lay it in a baking dish with a few spoonfuls of water or broth\n2. Cover it tightly with foil and heat it at 325°F (165°C) until hot, about 10 minutes for slices\n\nA slice also warms well in a pan, a minute or two on each side.", true],
+  [/\b(?:casseroles?|lasagn[ae]|enchiladas?|pot ?pie|shepherds pie|green beans?|sweet potato(?:es)?|yams|scalloped potatoes|au gratin|vegetables|veggies|brussels sprouts|carrots|corn)\b/, "Covered with foil in the oven at 350°F (175°C), about 20 to 30 minutes for a full dish and less for a little. Take the foil off at the end for a crisp top. One portion: covered in the microwave, a minute at a time.", true],
+  [/\b(?:(?:baked|roast(?:ed)?) potato(?:es)?|potatoes)\b/, "In the oven at 400°F (200°C) for 10 to 15 minutes, so the outside gets crisp again. The microwave is quicker and makes them soft.", true],
+  [/\brice\b/, "With a spoonful of water for each cup, covered, in the microwave or in a pot on low heat, until it steams all through. Stir it once on the way.", true],
+  [/\b(?:pasta|spaghetti|noodles)\b/, "With sauce: in a pan on low heat with a splash of water, stirring. Plain: half a minute in boiling water. In the microwave: covered, with a spoonful of water, a minute at a time.", true],
+  [/\b(?:rolls?|buns?|biscuits?|bread|corn ?bread|croissants?)\b/, "Wrap them in foil and warm them in the oven at 350°F (175°C) for about 10 minutes. In the microwave only 10 to 15 seconds, wrapped in a damp paper towel, or they get tough.", false],
+  [/\b(?:pies?|cobblers?)\b/, "A fruit pie: in the oven at 350°F (175°C), about 10 minutes for a slice and 15 to 20 for a whole pie, with foil over the edge if it gets dark. Pumpkin, pecan and cream pies are best cold or at room temperature.", false],
+  [/\b(?:leftovers?|food|dinner|meal|plate)\b/, "Cover it, so that it stays moist and heats all the way through. In the microwave, stir or turn it halfway, add a spoonful of water if it looks dry, and let it stand a minute. Gravy, soup and sauce should boil.", true],
+];
+const REHEAT = /\b(?:re-?heat(?:ing|ed)?|re-?warm(?:ing)?|warm(?:ing)? (?:\w+ ){0,4}?(?:up|over)|warm up|heat(?:ing)? (?:\w+ ){0,4}?up|heat up)\b/;
+const SLOW = /\b(?:slow ?cookers?|crock ?-?pots?)\b/;
+/** "How do i reheat mashed potatoes", "can i warm the ham up in the crock pot". */
+export function reheats(text) {
+  const said = plain(text).replace(/[?!. ]+$/, "");
+  if (said.length > 120 || !REHEAT.test(said) || !/\b(?:how|can|could|should|may|best|whats?|is it|ok|okay|safe|way to|need to|want to|tips?|help)\b|^(?:re-?heat|re-?warm|warm|heat)/.test(said) || /\b(?:pre-?heat\w*|house|room|car|engine|pool|coffee|tea|baby|bottle|formula|breast ?milk|milk|dog|cat|ate|sick|stomach|twice|times|again|recipe|heating pad|water heater|hands|feet|voice)\b/.test(said)) return null;
+  const dish = WARM.find(([words]) => words.test(said)); if (!dish) return null;
+  if (SLOW.test(said)) return `Better not from cold: a slow cooker warms food too slowly. Heat it first on the stove, in the oven or in the microwave until it steams, 165°F (74°C). Then the slow cooker, already hot, keeps it warm for serving, at 140°F (60°C) or more. That is the US food safety advice.`;
+  return dish[2] ? `${dish[1]}\n\n${HOT}` : dish[1];
+}
+
+const CDC = "That is from the CDC.";
+const BREAST = `Freshly pumped breast milk keeps:\n- up to **4 hours** on the counter, at 77°F (25°C) or cooler\n- up to **4 days** in the fridge\n- about 6 months in the freezer at its best, and up to 12 months\n\nThawed milk: use it within 24 hours from the fridge, and within 2 hours once it is warm or at room temperature. Never freeze it again. What is left in the bottle after a feeding: use it within 2 hours, then throw it away.\n\n${CDC}`;
+const FORMULA = `Formula that is mixed:\n- use it within **2 hours** of mixing, and within **1 hour** once the baby has started the bottle\n- or put it in the fridge right after mixing and use it within 24 hours\n- throw away what is left in the bottle after a feeding\n\n${CDC}`;
+const HOW_WARM = "hold the closed bottle under warm running water, or set it in a bowl of warm water for a few minutes. Then test a few drops on your wrist: warm, not hot.";
+const NO_MICROWAVE = "it heats unevenly, and hot spots can burn a baby's mouth.";
+/** "Breast milk sat out for 3 hours", "how long is formula good for", "can i microwave a bottle". */
+export function babyMilk(text) {
+  const said = plain(text).replace(/[?!. ]+$/, "");
+  if (said.length > 160 || !BABY.test(said) || /\b(?:vomit\w*|throw(?:ing|s)? up|threw up|spit(?:ting|s)? up|diarrhea|fever|sick|rash|allerg\w*|constipat\w*|gas|gassy|colic|recall\w*|shortage|buy|price|cost|brand|best|switch\w*|ounces|oz|how much|how many|how often|supply|pump(?:ing)? (?:more|schedule)|alcohol|wine|beer|medicine|ibuprofen|tylenol|coffee|caffeine|recipe|bath|soap|lotion|cow|dog|cat|kitten|puppy|formula (?:one|1|e|for)|math|excel|chemical|boil\w*|steril\w*|clean\w*|wash\w*|dishwasher|nipples?|plastic|glass)\b/.test(said)) return null;
+  if (/\b(?:gave|fed|drank|drunk|swallowed|ate)\b/.test(said) && !/\b(?:save|keep|rest|left ?over|later|finish|re-?use|again)\b/.test(said)) return null;
+  const breast = /\b(?:breast ?milk|pumped|expressed)\b/.test(said), formula = /\b(?:formula|similac|enfamil)\b/.test(said);
+  // "Formula" alone is also a thing of sums: it needs a word of the kitchen beside it.
+  if (formula && !breast && !/\b(?:baby|babies|babys|infant|newborn|bottles?|similac|enfamil|feeding|nursing)\b/.test(said)
+    && (!/\b(?:how long|keeps?|lasts?|sat|sit|sitting|left out|leave out|counter|room temp\w*|fridge|refrigerat\w*|freez\w*|frozen|microwav\w*|warm\w*|mixed|made|prepared|powder(?:ed)?|hours?|over ?night|spoil\w*|go(?:es)? bad)\b/.test(said)
+      || /\b(?:work\w* out|equations?|calculat\w*|solv\w*|area|volume|sum|math\w*|physics|chemi\w*|quadratic|molecular|spreadsheet|cells?|racing|race|f1|sheet)\b/.test(said))) return null;
+  if (/\b(?:microwav\w*|warm\w*|heat\w*|re-?heat\w*|stove)\b/.test(said) && !/\b(?:warm(?:ed)?|heated) (?:\w+ ){0,3}?(?:sat|left|been|out)\b|\balready (?:warm|heat)ed\b/.test(said)) return /\bmicrowav\w*\b/.test(said)
+    ? `Not in the microwave: ${NO_MICROWAVE} The milk does not have to be warm at all.\n\nTo warm it, ${HOW_WARM} ${CDC}`
+    : `To warm it, ${HOW_WARM} The milk does not have to be warm at all: cold or at room temperature is fine too.\n\nNever use the microwave: ${NO_MICROWAVE} ${CDC}`;
+  if (!/\b(?:how long|sit|sat|left|leave|out|counter|room temp\w*|fridge|refrigerat\w*|freez\w*|frozen|thaw\w*|defrost\w*|still|good|ok|okay|safe|bad|spoil\w*|expire\w*|keeps?|lasts?|stor\w*|save|rest|left ?over|re-?use|re-?freez\w*|finish|later|throw|toss|dump)\b/.test(said)) return null;
+  const hours = new RegExp(`\\b${WORD} hours?\\b`).exec(said), n = hours ? amount(hours[1].replace(/^a (?=couple|few)/, "").replace(/ of$/, "")) : /\b(?:over ?night|all (?:night|day)|since (?:last night|yesterday|this morning))\b/.test(said) ? 12 : null;
+  const stood = n !== null && /\b(?:sat|sitting|left|been|was|out|counter|room temp\w*|ago|for)\b/.test(said) && !/\b(?:fridge|refrigerat\w*|freez\w*|frozen)\b/.test(said);
+  if (breast && !formula) {
+    if (/\bre-?freez\w*|\bfreeze (?:\w+ ){0,3}?again\b/.test(said)) return `No. Thawed breast milk is never frozen again. ${BREAST}`;
+    if (stood) {
+      const used = /\b(?:thawed|defrosted|warm(?:ed)?|heated|left ?over|didnt finish|half|started|drank|rest)\b/.test(said), limit = used ? 2 : 4;
+      return n > limit ? `Throw it away. ${BREAST}` : `It should still be fine${used ? "" : ", if it was freshly pumped and the room was 77°F (25°C) or cooler"}. ${BREAST}`;
+    }
+    return BREAST;
+  }
+  if (formula && !breast) {
+    if (stood) return n > 2 ? `Throw it away. ${FORMULA}` : n > 1 ? `It is fine if the baby has not drunk from it yet. ${FORMULA}` : `It is fine, and once the baby has started the bottle it is good for an hour. ${FORMULA}`;
+    return FORMULA;
+  }
+  return `${BREAST.replace(`\n\n${CDC}`, "")}\n\n${FORMULA}`;
 }
