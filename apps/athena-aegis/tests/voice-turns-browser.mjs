@@ -130,23 +130,25 @@ try {
   const view = await page.evaluate(() => document.querySelector("#olympus").dataset.view);
   await page.locator("#prompt").focus(); at = await now(); await page.keyboard.press("Escape");
   await cutWithin(at, "Escape");
-  // The line under the box names the button that is really there now.
-  assert.equal((await page.locator("button.message-listen").last().textContent()).trim(), "Replay");
-  assert.equal(await page.getByText("She stopped speaking. Press Replay to hear it from the start.").count(), 1);
+  // The line under the box names the button that is really there now: Replay when she was
+  // stopped in her first sentence, Read on (READ-ON-1) when she was past it.
+  const under = (await page.locator("button.message-listen").last().textContent()).trim();
+  assert.ok(["Replay", "Read on"].includes(under), `After Escape the button under her answer says ${under}`);
+  assert.equal(await page.getByText(under === "Replay" ? "She stopped speaking. Press Replay to hear it from the start." : "She stopped speaking. Press Read on to hear the rest.").count(), 1);
   await staysQuiet(1200, "After Escape");
   assert.equal(await page.evaluate(() => document.querySelector("#olympus").dataset.view), view, "Escape that stops her voice leaves the chat open");
   assert.match(await page.evaluate(() => [...document.querySelectorAll("#messages .message-content")].at(-1).textContent), /Moon pulls on the water/, "Her answer stays on the screen");
   await shot("after-escape");
   // REPLAY-LINE-2: the line that names Replay goes with its chat. Stopped inside a chat, then at once
   // a new chat or the main screen: no Replay is there to press, and the line is gone.
-  const replayLine = () => page.getByText("Press Replay to hear it from the start.").count();
+  const replayLine = () => page.getByText(/Press (?:Replay to hear it from the start|Read on to hear the rest)\./).count();
   for (const [leave, why] of [["#new-chat", "a new chat"], ["#oly-home", "the main screen"]]) {
     await fresh(); await midAnswer(`tell me about the tides, for ${why}`, TIDES);
     await page.locator("#prompt").focus(); await page.keyboard.press("Escape"); await page.waitForTimeout(200);
-    assert.equal(await replayLine(), 1, "Stopped inside a chat, the line names Replay");
+    assert.equal(await replayLine(), 1, "Stopped inside a chat, the line names the button under her answer");
     await page.click(leave); await page.waitForTimeout(200);
     assert.notEqual(await page.evaluate(() => document.querySelector("#olympus").dataset.view), "chat");
-    assert.equal(await replayLine(), 0, `The line that names Replay is gone on ${why}`);
+    assert.equal(await replayLine(), 0, `The line that names the button is gone on ${why}`);
     assert.equal(await page.evaluate(() => document.querySelector("#composer-hint").textContent), "");
   }
 
