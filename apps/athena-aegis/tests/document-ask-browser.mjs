@@ -67,7 +67,7 @@ async function run(label, options) {
   const shot = async name => { await page.waitForTimeout(900); await page.screenshot({ path: join(out, `${label}-${name}.png`) }); };
 
   await attach("lease.pdf", lease);
-  assert.equal(await chip.textContent(), "lease.pdfPDF, 5 pages, 1 page without text×");
+  assert.equal(await chip.textContent(), "lease.pdfPDF, 5 pages, 1 page without textSummarize this for me×");
   await shot("attached");
   const sent = await ask("Can I have a dog?", "Yes. You may keep **one dog under 40 pounds** (page 3), for **$25.00 more each month**.");
   assert.match(sent.at(-1).content, /\[page 3\] 5\. Pets\nThe tenant may keep one cat or one dog/);

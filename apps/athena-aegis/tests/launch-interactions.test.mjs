@@ -222,7 +222,7 @@ test("the composer offers real playback and photo review while native inputs are
   const cancel={hidden:true};
   const controls=bind({$,state,el:{form:{dataset:{}},cancel},talking:()=>state.voiceIn!=="off",voiceAvailable:()=>supported,
     voiceInEngineChoice:()=>({engine:null}),voiceInPresenceActivity:()=>"idle",visionLookPresenceActivity:()=>"idle",
-    syncPresence(){}},section("function renderPlaybackControl(","function toggleVoiceIn(")+
+    syncPresence(){},kitchen:null},section("function renderPlaybackControl(","function toggleVoiceIn(")+
     section("const VISION_LOOK_LABELS","function invokeVisionLook(")+
     "return {renderVoiceIn,renderVisionLook,renderPlaybackControl}");
   controls.renderVoiceIn();controls.renderVisionLook();

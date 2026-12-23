@@ -286,9 +286,8 @@
 .page-buttons{display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin-top:var(--a-gap-4)}
 .page-address{max-height:7em;margin:var(--a-gap-3) 0;padding:var(--a-gap-3) var(--a-gap-4);overflow:auto;border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink)!important;overflow-wrap:anywhere;user-select:all}
 /* What waits for his yes is asked once, on the card above the Ask bar. */
-.olympus :is(.agent-step-ask,.agent-step-preview){display:none}
+.olympus :is(.agent-step-ask,.agent-step-preview,.agent-step[data-state=ask]>.agent-step-note){display:none}
 .olympus .agent-steps:is(details:not([open])){padding:0;border-color:transparent;background:none}
-.olympus .agent-steps summary{color:var(--a-ink-3);font-size:var(--a-type-small);letter-spacing:0}
 /* While she waits for a yes or no, nothing is running. */
 .olympus[data-asks=true] .progress-content{display:none}
 /* Beside the words, never on them. */

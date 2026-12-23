@@ -1,0 +1,47 @@
+# Cook with me
+
+Any recipe, one step at a time, in letters that can be read from the stove. It works by voice, so nobody touches the keyboard with flour on their hands.
+
+- "Cook pancakes with me", "Walk me through making lasagna", "Let's cook chicken soup together"
+- "Cook this with me", "Let's make it", after a recipe. Under a recipe, the button **Cook with me** does the same
+- **Cook with me** under **My day** asks what to cook, and lists the recipes of your chats
+
+These sentences are in English for now. The screen is in every language of the menus, and a recipe may be in any of them.
+
+## In the kitchen
+
+First comes everything to have ready, to tick off. Then one step after the other, with the amounts that step needs and a button for its timer. The stars below are the steps: gold is done, and pressing one goes there. **Enter** and the arrow keys work too. The screen stays on while the kitchen is open, and coming back to it goes on at the same step.
+
+Press **Talk** and say:
+
+- "Next", "Go back", "Say that again", "Step 4", "Show me the ingredients"
+- "How much butter?" is answered from the recipe, at once
+- "Start the timer", "Set a timer for 12 minutes for the pasta", "Two more minutes", "How long is left?", "Stop the timer"
+- "Can I use oil instead?", "How do I know it is done?" goes to her, together with the recipe and the step you are at
+- "Add eggs to my shopping list" and "Remind me at 6 to call Sam" work here too
+- "Close the kitchen"
+
+**Read aloud** reads each step as you reach it. It is on by itself when her voice is on.
+
+## Timers
+
+A timer of a minute or more is also a [reminder](REMINDERS.md), so it still rings when you leave the kitchen. In the kitchen a bell rings for up to a minute, even with **Sounds** off, but not while she takes notes, translates or writes down what you say. Shorter timers run only while Athena is open.
+
+## How it understands
+
+- The app reads the recipe itself (`ui/cook.mjs`): the ingredients, the steps, which step uses what, and every time in it. What it can't read as a recipe gets no button.
+- Asked for a recipe, her small model answered in two sentences without an amount. So the app adds how to write one (`RECIPE_WAY`): amounts, heat, minutes, and one thing to do in each step. Only her model hears that. She writes it from what she knows and is not offered the internet for it, unless you ask for that.
+- "Make that for 2 people" is worked out by the app ([recipe-scale.mjs](../apps/athena-aegis/ui/recipe-scale.mjs)). The kitchen then shows those amounts and says that the steps were written for more.
+- "How do I know the chicken is done?" is answered by the app, from the same chart of foodsafety.gov as in the chat, and never by a guess.
+- With the microphone open she hears the whole kitchen. Only an order, a question about the cooking or her name counts. "Honey, did you feed the dog?" is left alone, but some family talk will still sound like a question to her.
+- A recipe you paste into the chat, or attach as a PDF or Word file, works the same way.
+
+Nothing new is kept: the recipe is the one in your chat, and the step you are at is forgotten when Athena closes. A child's profile does not have the kitchen, because it leads to a hot stove.
+
+## Checking it
+
+- `node --test tests/cook.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/cook-browser.mjs` (from a question to the last step, with timers and voice, on a laptop, a large screen and a phone)
+- [PC_TEST.md](PC_TEST.md) 4.90 on a real PC
+
+Not yet: starting it in other languages by sentence, and a photo for each step.

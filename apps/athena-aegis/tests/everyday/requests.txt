@@ -201,6 +201,12 @@ reminder | delete all my reminders
 
 # Lists
 list | add milk to my shopping list
+cook | cook pancakes with me
+cook | can you walk me through making lasagna
+cook | cook this with me
+cook | lets cook chicken soup together
+chat | what should i cook tonight
+chat | how do i cook rice
 list | Athena, can you please put eggs, bread and mac and cheese on the shopping list?
 list | add batteries to the list
 list | we're out of toilet paper
@@ -550,7 +556,7 @@ chat/web | who is the mayor of Chicago
 chat | what's the difference between RAM and storage
 chat | write a thank you note to my teacher
 chat | my wife is mad at me what do I do
-chat | is it safe to eat raw cookie dough
+quick | is it safe to eat raw cookie dough
 translate | translate for me and a Spanish speaker
 meeting | what did we decide in the meeting?
 chat | what should I say in my interview?
@@ -839,3 +845,32 @@ calendar | put trash day on my calendar every other thursday
 calendar | add moms birthday to my calendar march 3
 routine | remind me to take amoxicillin twice a day for 10 days
 routine | remind me every day at 8 to water the plants until sunday
+# MEDICINE-1: amounts from the hospitals' table, food that keeps.
+quick | how much tylenol for a 40 lb kid
+quick | how often can i give my son advil
+quick | what can i give my 2 year old for a cough
+quick | how long is leftover turkey good for
+quick | can you freeze leftover ham
+quick | is it bad to eat raw cookie dough
+# BODY-FACTS-1, SAFE-HOME-1: is this safe, and what now.
+quick | can i take tylenol while pregnant
+quick | can i take nyquil and tylenol
+quick | can i take advil and aleve
+quick | can i mix xanax and wine
+quick | can i drink on antibiotics
+quick | my blood pressure is 180 over 110
+quick | my blood sugar is 45
+quick | my sons tooth got knocked out
+quick | nosebleed wont stop
+quick | power is out can i use the grill inside
+quick | can i heat the house with the oven
+quick | can my baby sleep with a blanket
+quick | can i leave my 8 year old home alone
+quick | my car is sliding what do i do
+quick | check engine light is flashing
+quick | is the ice on the lake thick enough
+quick | turkey is pink inside is it done
+quick | is mold on bread ok if i cut it off
+quick | can i eat expired yogurt
+chat | what wine goes with ham
+chat | how do i remove mold from the bathroom

@@ -10,7 +10,7 @@ import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, replyLanguage, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -63,6 +63,7 @@ import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from 
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
+import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
@@ -132,6 +133,8 @@ import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fi
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest, refusal } from "./lists.mjs";
+import { askForRecipe, asksForRecipe, dishOf, parseCookRequest, recipeAmong } from "./cook.mjs";
+import { createCookView } from "./cook-view.mjs";
 import { ONLINE, askFirst, askForList, linesOf, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
@@ -456,7 +459,7 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
-let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false};
+let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false},kitchen=null;
 const info = message => {
   $("composer-hint").textContent = message; syncOlympus();
   // True only while that window is open, and nothing says when it closed.
@@ -829,6 +832,7 @@ function messageNode(thread,m){
   // DOCS-READ-1: the passages she was given, under the answer.
   for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
   if(m.recalled?.length)right.append(recalledRow(m.recalled));
+  if(m.web?.length)right.append(sourcesRow(document,m.web,openPage));
   if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow(m));
   if(m.role!=="user") right.append(messageActions(thread,m));
   else{
@@ -969,8 +973,13 @@ function renderSteps(steps,finished){
   const box=document.createElement(finished?"details":"div");
   box.className="agent-steps";
   if(finished){
-    const sum=document.createElement("summary");
-    sum.textContent=`Athena used ${steps.length} ${steps.length===1?"step":"steps"}`;
+    // What she did, by name. A step that did not work says so here too.
+    const sum=document.createElement("summary"),said=stepWords(steps);
+    for(const {label,state:how,went} of said.shown){
+      const one=document.createElement("span");one.className="agent-step-name";one.textContent=label;sum.append(one);
+      if(!went){const not=document.createElement("small");not.className="agent-step-not";not.dataset.state=how;not.textContent=STEP_STATES[how]||how;sum.append(not);}
+    }
+    if(said.more){const rest=document.createElement("small");rest.textContent=`and ${said.more} more`;sum.append(rest);}
     box.append(sum);
   }
   const list=document.createElement("ol");
@@ -1092,13 +1101,15 @@ async function copyFrom(m,button){
 }
 // ANSWER-KEEP-1: the answer as a document, a sheet, a page or a letter.
 const answerWays=createWays($("answer-ways"));
+/** An answer as it goes on paper: with the pages it came from at the end. */
+const onPaper=m=>m.web?.length?withSources(onlyTheText(m.content),m.web,inLanguage("Sources")):m.content;
 function useAnswer(way,thread,m){
   const at=thread.messages.indexOf(m);if(at<0)return;
   const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=answerName(thread.messages,at);
   if(way==="print"){printAnswer(thread,at,title);return;}
   if(way==="mail"){void mail.letter(letterFrom(m.content,title));return;}
   if(way==="list"){listOfAnswer(m.content,title);return;}
-  const made=way==="sheet"?sheetFrom(m.content,title):documentFrom(m.content,title);
+  const made=way==="sheet"?sheetFrom(m.content,title):documentFrom(onPaper(m),title);
   if(!made||!studio.take(made,ask))infoBriefly("She is making something in the Studio. Let her finish, or press Stop there.");
 }
 // TICK-1: the lines of an answer as a list with stars to cross off.
@@ -1150,6 +1161,13 @@ function messageActions(thread,m){
     shop.type="button";shop.className="message-action message-action-next";shop.textContent="Put on shopping list";shop.disabled=state.busy||!!state.pendingSend;
     shop.addEventListener("click",()=>handleListRequest({do:"take",which:"ingredients",list:SHOPPING},"Put that on my shopping list",thread,{keepDraft:el.prompt.value}));
     bar.prepend(shop);
+  }
+  const recipe=!m.cut&&(!m.source||m.source==="exact")&&thread.messages.at(-1)===m&&!childHere?recipeUnder(thread,m):null;
+  if(recipe){
+    const cook=document.createElement("button");
+    cook.type="button";cook.className="message-action message-action-next";cook.textContent="Cook with me";
+    cook.addEventListener("click",()=>kitchen.open(recipe));
+    bar.prepend(cook);
   }
   // App-answered replies (memory, reminders) are not Qwen's to redo:
   // asking again would repeat the command, not produce a new answer.
@@ -1592,7 +1610,7 @@ function renderVoiceIn(){
   button.textContent=talking()?"End talk":"Talk";
   el.form.dataset.voiceIn=state.voiceIn;
   el.form.dataset.goddessPresence=voiceInPresenceActivity(state.voiceIn);
-  syncPresence();
+  syncPresence();kitchen?.sync();
 }
 function toggleVoiceIn(){
   if(!talking()){
@@ -1805,6 +1823,8 @@ function receiveVoiceTranscript(text,isFinal){
     state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");
   // While World is open, spoken words steer it: "fly to Japan".
   if(world.isOpen){world.hear(plan.text);renderVoiceIn();return plan;}
+  // COOK-1: in the kitchen they are about the cooking.
+  if(kitchen?.hear(plan.text)){renderVoiceIn();return plan;}
   // Words typed but not sent are kept, whatever happens to the spoken ones.
   const typed=el.prompt.value,before=current()?.messages.length;
   el.prompt.value=spokenAsk=quickAsk.spoken?.(plan.text)??plan.text;
@@ -2721,7 +2741,7 @@ function handleTaskCommand(command,content,t,options={}){
 }
 // Runs a taught task inside a turn. Returns the results for her answer, or
 // the words she ends on when the owner says no or a step goes differently.
-async function runTaughtTask(task,id,steps,recordings,documents){
+async function runTaughtTask(task,id,steps,recordings,documents,web){
   const live=()=>{
     if(id!==state.requestSeq)return false;
     if(state.agentCancelled)throw new Error("Generation cancelled");
@@ -2754,6 +2774,7 @@ async function runTaughtTask(task,id,steps,recordings,documents){
     if(stopped)return {reply:stoppedReply(task,index,outcome.text)};
     if(outcome.recording)recordings.push(outcome.recording);
     if(outcome.document)documents.push(outcome.document);
+    if(outcome.web)web.push(...outcome.web);
     exchanges.push({call,text:outcome.text});
   }
   renderMessages();scrollToLatest();
@@ -2792,6 +2813,8 @@ function handleWorldRequest(request,content,t,draft=""){
 const mustBeQuiet=()=>meeting.listening||translator.listening||dictation.listening;
 const openedAt=new Date(),toldEarly=new Set();
 function deliverDueReminders(){
+  // A kitchen timer rings in the kitchen, not in the chat.
+  kitchen?.due();
   if(state.busy){
     // A long answer must not hold back a timer: a line now, the message after it.
     for(const reminder of takeDue(state.reminders,new Date()).due)if(!toldEarly.has(reminder.id)){toldEarly.add(reminder.id);tones.play("answer");info(`Reminder: ${reminder.text}.`);}
@@ -3373,7 +3396,7 @@ function handleAppRequest(request,content,t,options={}){
 }
 /** The answer at `at` as a printed page: as it stands on the screen, with its formulas, but without "Here is your letter:". */
 function printAnswer(t,at,title){
-  const m=t.messages[at],own=onlyTheText(m.content),drawn=own.trim()===m.content.trim()&&standing.get(m)?.node.querySelector(".message-content"),node=drawn?drawn.cloneNode(true):document.createElement("div");
+  const m=t.messages[at],own=onlyTheText(onPaper(m)),drawn=own.trim()===m.content.trim()&&standing.get(m)?.node.querySelector(".message-content"),node=drawn?drawn.cloneNode(true):document.createElement("div");
   if(!drawn)node.append(renderMarkdown(document,own));
   requestAnimationFrame(()=>printSheet(title,node));
 }
@@ -3392,7 +3415,7 @@ async function handleThisPc(request,content,t,options={}){
     return true;
   }
   if(request.do==="print"){
-    const list=request.list&&lists.find(request.list),things=list?lists.open(list).map(i=>i.text):[],at=t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc"].includes(m.source));
+    const list=request.list&&lists.find(request.list),things=list?lists.open(list).map(i=>i.text):[],at=answerAt(t);
     if(request.list&&!list||!request.list&&at<0)return request.list?false:say("There is nothing here to print yet. Ask me for something first, then say “print that”.");
     if(platform==="android")return say("Printing works on the PC. Here you can copy the text and print it from another app.");
     if(list&&!things.length)return say("That list is empty, so there is nothing to print.");
@@ -3641,7 +3664,7 @@ const forgetKept={
   chats(){
     if(!setKeepConversations(false))return "This device would not delete the saved conversations.";
     state.historyProblem=null;state.unsavableChatIds=[];state.memoryOnlyChatIds.clear();
-    state.threads=[];state.editing=null;state.statements=[];saveEarlier();
+    state.threads=[];state.editing=null;state.statements=[];saveEarlier();kitchen?.forget();
     if(state.keepConversations&&!setKeepConversations(true))state.keepConversations=false;
     newConversation(false);renderMemory();renderAll();
   },
@@ -3675,6 +3698,7 @@ const restartBusy=()=>forgetBusy()
   ||(meeting.listening?"She is taking meeting notes. Finish them first.":"")
   ||(translator.listening?"The translator is listening. Stop it first.":"")
   ||(dictation.listening?"She is writing down what you say. Finish that first.":"")
+  ||(kitchen?.cooking?"You are cooking together. Close the kitchen first.":"")
   ||(studio.busy?"She is making something in the Studio. Let her finish, or press Stop there.":"")
   ||(workshop.current?"She is building something in the Workshop. Let her finish, or press Stop there.":"")
   ||(siteRunner.current?"She is using a website for you. Let her finish, or press Stop there.":"")
@@ -3841,12 +3865,12 @@ function handleRoomRequest(request,content,t,options={}){
 // MAKE-1: one question to the model from a full-screen view, outside the
 // conversation. Null means it was not her turn, so the view asks again.
 let asideAsking=false;
-async function askAside(prompt,level="off"){
+async function askAside(prompt,level="off",said=undefined){
   if(state.busy||state.pendingSend||state.recapping||state.model.state!=="ready")return null;
   const id=++state.requestSeq;
   state.busy=true;asideAsking=true;syncMotion();renderComposer();
   try{
-    const answer=await chatWithQwenStream("athena",[{role:"user",content:prompt}],level);
+    const answer=await chatWithQwenStream("athena",[{role:"user",content:prompt}],level,undefined,said===undefined?undefined:{said});
     return id===state.requestSeq?answer.content:null;
   }finally{
     asideAsking=false;state.busy=false;syncMotion();renderAll();
@@ -3906,11 +3930,11 @@ const inStudio=(made,done)=>done?`“${made.title}” is in the Studio. Press �
 function documentFromReply(reply,ask,t){
   // "Make it shorter" has no name in it; what was asked for first does.
   const named=titleFrom(ask)||titleFrom(t.messages.findLast(m=>m.role==="user"&&!thenDocument(m.content)&&titleFrom(m.content))?.content);
-  const made=!reply.cut&&reply.content.length>40&&documentFrom(reply.content,named);
+  const made=!reply.cut&&reply.content.length>40&&documentFrom(onPaper(reply),named);
   return made?{role:"assistant",content:inStudio(made,studio.take(made,ask)),mode:"athena",ts:new Date(),source:"studio"}:null;
 }
 function handleDocumentRequest(content,t,options){
-  const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(t.messages[at].content,answerName(t.messages,at));
+  const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(onPaper(t.messages[at]),answerName(t.messages,at));
   if(!made)return false;
   const done=studio.take(made,ask);
   answerLocally(t,content,inStudio(made,done),"studio",options);
@@ -4107,9 +4131,81 @@ let listsSettle=0;
 const listsView=createListsView($("lists"),{book:()=>lists,screen:screenInput,tone:name=>tones.play(name),motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   copy:text=>navigator.clipboard.writeText(text).then(()=>true,()=>false)});
 $("nav-lists").addEventListener("click",()=>{closeMenu();listsView.open();});
+// COOK-1: a recipe, one step at a time. docs/COOK.md.
+let kitchenLight=null;
+/** Read once: a chat is drawn again and again. */
+const recipesRead=new WeakMap();
+function recipeUnder(t,m){
+  const known=recipesRead.get(m);if(known?.content===m.content)return known.recipe;
+  const recipe=recipeAmong(t.messages.slice(0,t.messages.indexOf(m)+1),{only:true});
+  recipesRead.set(m,{content:m.content,recipe});return recipe;
+}
+/** "Add eggs to my shopping list" is no question about the sauce. */
+const kitchenErrand=text=>{const said=asTyped(text);return !!current()&&!!(parseListRequest(said,lists,listLately(),new Date())||parseReminderCommand(said,new Date()));};
+kitchen=createCookView($("cook"),{
+  now:()=>Date.now(),
+  ask:(prompt,said)=>askAside(prompt,"off",said),leave:stopAside,
+  speak:text=>speakInView(inLanguage(text)),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  voice:voiceAvailable,aloud:()=>state.voice.autoSpeak||talking(),
+  canTalk:()=>!$("voice-in").hidden,ear:()=>talking()&&!state.busy?state.voiceIn:"",
+  talk(){const on=talking();toggleVoiceIn();return !on&&!talking()?$("composer-hint").textContent:"";},
+  recent(){
+    const found=[];let looked=0;
+    for(const t of [current(),...state.threads.filter(t=>t!==current())])for(let at=(t?.messages.length??0)-1;at>=0&&found.length<5&&looked<600;at--){
+      const m=t.messages[at];if(m.role!=="assistant"||m.source||!/ingredients/i.test(m.content))continue;looked++;
+      const known=recipesRead.get(m),recipe=known?.content===m.content?known.recipe:recipeAmong([t.messages[at-1]??{role:"user",content:""},m],{only:true});
+      if(recipe&&!found.some(one=>one.title===recipe.title))found.push(recipe);
+    }
+    return found;
+  },
+  async write(dish){
+    if(state.model.state!=="ready")return "Her model is still loading. Try again in a moment.";
+    if(state.busy||state.pendingSend||state.editing||!current())return "She is busy with something else. Try again in a moment.";
+    const typed=el.prompt.value;el.prompt.value=`Cook with me: ${dish}`;
+    await sendMessage({keepDraft:typed,cook:dish});
+    return recipeUnder(current(),current().messages.at(-1)??{})?"":"She could not write that recipe. Try another name for it.";
+  },
+  errands:kitchenErrand,
+  async errand(text){
+    const t=current();if(state.busy||state.pendingSend||state.editing)return "She is busy with something else. Try again in a moment.";
+    const typed=el.prompt.value,count=t.messages.length;el.prompt.value=text;
+    await sendMessage({keepDraft:typed});
+    return t.messages.length>count&&t.messages.at(-1).source?t.messages.at(-1).content:"That did not work. Try it in the chat.";
+  },
+  remind(text,due){
+    const plan=planReminder(state.reminders,{text,due},{findings:screenInput(text),now:new Date(),whenClosed:""});if(!plan.ok)return null;
+    state.reminders=plan.reminders;void persistReminders();return plan.reminder.id;
+  },
+  reminded:id=>state.reminders.some(each=>each.id===id),
+  forget(id){state.reminders=state.reminders.filter(each=>each.id!==id);void persistReminders();},
+  bell:()=>{if(!mustBeQuiet())tones.play("bell",{asked:true});},tick:()=>tones.play("keep"),rang:info,
+  awake(on){
+    if(on)void navigator.wakeLock?.request("screen").then(got=>{if(kitchen.isOpen)kitchenLight=got;else void got.release();},()=>{});
+    else{void kitchenLight?.release();kitchenLight=null;}
+  },
+});
+// The screen may go dark again once the window was away.
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&kitchen.isOpen)kitchen.light();});
+$("nav-cook").addEventListener("click",()=>{closeMenu();kitchen.open();});
+/** What to write it in, when that is not English. */
+const ownTongue=words=>LANGUAGES.find(each=>each.code===replyLanguage(words))?.name??"";
+/** Opens the kitchen and returns true, or says what her model has to write first: `{ ask }`. */
+function handleCookRequest(request,content,t,options={}){
+  const dish=options.cook??request.dish??"",photo=t.photo&&!t.photo.message;
+  if(photo&&!dish)return {ask:"Write out the recipe in this picture, with its amounts."};
+  const page=!dish&&t.document?recipeAmong([{role:"user",content:t.document.parts.map(part=>[part.heading,part.text].filter(Boolean).join("\n")).join("\n").slice(0,40000)}]):null;
+  const recipe=recipeAmong(t.messages,{dish,only:!!request.loose})??page;
+  if(request.loose&&!recipe)return null;
+  // "How do I make lasagna", answered in two sentences, is not enough to cook from.
+  const last=t.messages[answerAt(t)-1],named=dish||(!recipe&&last?dishOf(last.content):"");
+  if(!recipe&&named)return {ask:`Give me a recipe for ${named}`};
+  answerLocally(t,content,recipe?"Let's cook. First get everything ready, then say “next” or press Next step.":"What are we cooking?","cook",options);
+  kitchen.open(recipe??undefined);
+  return true;
+}
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
-const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc"].includes(m.source));
+const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc","cook"].includes(m.source));
 /** LISTS-3: what her model has to write before the app can put it on a list, or null. */
 function herFirst(request,t){
   if(request.do!=="take")return null;
@@ -4526,6 +4622,11 @@ async function sendMessage(options={}){
   const toWord=!about&&!toList&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"?thenDocument(content):"";
   if(toList||toWord)said="";
   else if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
+  // COOK-1: "cook this with me". A dish without a recipe she writes first, also when asked again.
+  const again=!!(options.replaceTail||options.restoreOnFailure),cookRequest=options.cook?{do:"cook"}:!task&&!toList&&!toWord&&!about&&!childHere&&!state.editing?parseCookRequest(said):null;
+  const cooking=!cookRequest||!current()?null:!again?handleCookRequest(cookRequest,content,current(),options):cookRequest.dish?{ask:`Give me a recipe for ${cookRequest.dish}`}:null;
+  if(cooking===true)return;
+  const toCook=cooking?.ask??"";if(toCook)said="";
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
@@ -4712,7 +4813,7 @@ async function sendMessage(options={}){
     info(photoBlind(state.model));return;
   }
   // A taught task answers the question it was taught with.
-  const question=task?task.ask:toList?toList.ask:toWord||content;
+  const question=task?task.ask:toList?toList.ask:toWord||toCook||content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
   const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant")?.content});
   // ATHENA-MEANING-1: find what bears on this question, in other words too.
@@ -4731,11 +4832,14 @@ async function sendMessage(options={}){
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
-  const listed=task||about||toList||toWord?"":listsForModel(question,lists,screenInput);
+  const listed=task||about||toList||toWord||toCook?"":listsForModel(question,lists,screenInput);
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
   if(way)forModel=way+"\n\n"+(attached||listed?forModel:"The owner's question:\n"+question);
   if(about)forModel=forPicked(question,about.text,about);
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
+  // Asked plainly, her small model leaves out the amounts and half the steps.
+  const recipeWanted=!!toCook||!task&&!about&&!toList&&!toWord&&!attached&&asksForRecipe(question);
+  if(recipeWanted)forModel=askForRecipe(forModel,ownTongue(toCook?content:question));
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
   plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),question),photo);
@@ -4762,7 +4866,7 @@ async function sendMessage(options={}){
   startProgress(t,mode);
   state.progress.draft="";
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
-  const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!diagram&&!rewrites;
+  const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites;
   let reading=null;
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
   scrollToLatest();
@@ -4771,20 +4875,20 @@ async function sendMessage(options={}){
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
     state.agentCancelled=false;state.turnError="";
-    const {webTools:web,...offers}=toolOffers(),webTools=web&&(!toList||ONLINE.test(toList.ask));
+    const {webTools:web,...offers}=toolOffers(),webTools=web&&(!toList||ONLINE.test(toList.ask))&&(!recipeWanted||ONLINE.test(content));
     // "A packing list for Rome" is no reason to open Rome over it.
-    const views=offers.views&&!toList&&!toWord,openTools=offers.openTools&&!toList&&!toWord;
+    const views=offers.views&&!toList&&!toWord&&!recipeWanted,openTools=offers.openTools&&!toList&&!toWord&&!recipeWanted;
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
     const agentOn=!photo&&!about&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
-    const exchanges=[],steps=[],recordings=[],calls=[];
+    const exchanges=[],steps=[],recordings=[],calls=[],pages=[];
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
     let answer,ran=null,shown=null,found=[];
     if(task){
-      ran=await runTaughtTask(task,id,steps,recordings,documents);
+      ran=await runTaughtTask(task,id,steps,recordings,documents,pages);
       if(!ran)return;
       calls.push(...(ran.exchanges?task.steps.map(step=>({...step,state:"done"})):[]));
       if(ran.reply)answer={content:ran.reply};
@@ -4797,7 +4901,7 @@ async function sendMessage(options={}){
     }
     // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
     // once. If it fails or runs long, her full brain answers as usual.
-    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||about||listed||toList||toWord||way)||documents.length>0});
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||about||listed||toList||toWord||recipeWanted||way)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
       try{answer=await chatWithQwenStream(mode,withHelp(withWayHint(withSumHint([{role:"user",content}],content),content),content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
@@ -4857,6 +4961,7 @@ async function sendMessage(options={}){
           entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;syncOlympus();
           if(outcome.recording)recordings.push(outcome.recording);
           if(outcome.document)documents.push(outcome.document);
+          if(outcome.web)pages.push(...outcome.web);
           if(outcome.found)found=outcome.found.files;
           shown=outcome.shown??null;
           if(shown)early=reading=null;   // the view talks
@@ -4872,9 +4977,9 @@ async function sendMessage(options={}){
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
     if(rewrites)answer={...answer,content:newText(answer.content,about.text,about.reply)||answer.content};
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
-    const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question);
+    const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:webSources(pages,answer.content,ownAsk);
     const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task&&!about?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
-      ...(leaned.length?{recalled:leaned}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
+      ...(leaned.length?{recalled:leaned}:{}),...(from.length?{web:from}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     const reply=reading?.message?Object.assign(reading.message,written):written;
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
@@ -4882,6 +4987,7 @@ async function sendMessage(options={}){
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     const put=toList?listFromAnswer(toList,reply):toWord?documentFromReply(reply,question,t):null;if(put)t.messages.push(put);
+    const dinner=toCook&&!again&&!reply.cut?recipeUnder(t,reply):null;
     state.aegisBlock=0;
     if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(ownAsk);
     const saveNotice=persistConversations(true);
@@ -4898,7 +5004,7 @@ async function sendMessage(options={}){
     // Someone who spoke to her is answered out loud.
     // A view she opened does its own talking; on a phone it stays quiet
     // while she is still writing, so there she reads the answer.
-    if(shown&&(shown.late||platform!=="android")){/* The view speaks. */}
+    if(dinner||shown&&(shown.late||platform!=="android")){/* The view speaks. */}
     // ATHENA-WORLD-4: an answer about what is on the globe is said there.
     // World says its own questions' answers itself.
     else if(world.isOpen&&!worldAsking&&calls.some(call=>call.name==="show_on_globe"&&call.state==="done")){
@@ -4911,6 +5017,9 @@ async function sendMessage(options={}){
       reading=null;
     }
     recapAfter=t;
+    // The kitchen may ask her at once, so it opens when this turn is over.
+    if(dinner)setTimeout(()=>kitchen.open(dinner));
+    else if(toCook&&!again&&!options.cook)info("She did not write that one in steps. Ask for the recipe again, then press Cook with me.");
     // Its search asks the model too, so it starts once this turn is over.
     if(shown?.late)setTimeout(()=>shown.late(reply,()=>{persistConversations();renderAll();}));
   }catch(error){
@@ -5678,5 +5787,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseCookRequest,asksForRecipe
 ]),3000);
