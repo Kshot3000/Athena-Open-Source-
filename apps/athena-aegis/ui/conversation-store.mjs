@@ -1,6 +1,7 @@
 import { chatName, wholeCharacters } from "./chat-title.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { SOURCE_LIMITS, cleanSource } from "./web-sources.mjs";
+import { MOST_ANSWERS } from "./answer-takes.mjs";
 
 // ATHENA-ALIVE-1: versioned conversation persistence — pure logic plus
 // a thin storage adapter. Until now every chat vanished when the window
@@ -52,6 +53,11 @@ const utf8 = new TextEncoder();
 const MODES = new Set(["athena", "aegis"]);
 const ROLES = new Set(["user", "assistant"]);
 
+/** The other answers to the same question: their words, when, and the pages they came from. */
+function cleanTakes(takes) {
+  const others = Array.isArray(takes?.others) ? takes.others.slice(0, MOST_ANSWERS - 1).map(other => cleanMessage({ ...other, takes: null, role: "assistant" })).filter(Boolean).map(({ role: _, ...other }) => other) : [];
+  return others.length ? { at: Number.isInteger(takes.at) && takes.at >= 0 && takes.at <= others.length ? takes.at : others.length, others } : null;
+}
 function cleanMessage(m) {
   if (!m || !ROLES.has(m.role) || typeof m.content !== "string" || !m.content.trim()) return null;
   const ts = m.ts instanceof Date ? m.ts : new Date(m.ts);
@@ -67,6 +73,7 @@ function cleanMessage(m) {
   if (m.source === "list" && typeof m.list === "string" && /^[\w-]{1,40}$/.test(m.list)) out.list = m.list;
   // The pages on the web an answer came from.
   if (m.role === "assistant" && Array.isArray(m.web)) { const web = m.web.map(cleanSource).filter(Boolean).slice(0, SOURCE_LIMITS.most); if (web.length) out.web = web; }
+  if (m.role === "assistant" && m.takes) { const takes = cleanTakes(m.takes); if (takes) out.takes = takes; }
   if (m.source === "connection" && typeof m.connection === "string") out.connection = m.connection.slice(0, 40);
   return out;
 }
@@ -98,7 +105,7 @@ function cleanThread(t) {
 // were the last time. A chat is written out again only when something that is
 // kept of it has changed.
 const written = new WeakMap();
-const KEPT = ["role", "content", "mode", "ts", "source", "skill", "list", "connection", "web"];
+const KEPT = ["role", "content", "mode", "ts", "source", "skill", "list", "connection", "web", "takes"];
 const same = (before, t) => before.id === t.id && before.title === t.title && before.draft === t.draft && before.pinned === t.pinned && before.told.length === t.messages.length
   && before.told.every((told, i) => KEPT.every((field, k) => told[k] === t.messages[i]?.[field]));
 /** { id, json, size } of one chat as it is stored, or null when nothing of it is kept. */
