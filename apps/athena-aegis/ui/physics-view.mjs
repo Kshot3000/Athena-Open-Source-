@@ -106,14 +106,14 @@ export function createPhysics(root, host) {
   new ResizeObserver(room).observe(root);
   async function wake() {
     if (!picture && !failed) { loading ??= takeBack(ui.canvas).then(() => createPhysicsScene(ui.canvas, { phone: host.phone })); try { picture = await loading; } catch { failed = true; root.dataset.scene = "off"; say("This device could not draw the playground."); return false; } }
-    if (!picture || !root.open) return false; room(); picture.start({ tick, motion: host.motion, voice: host.voiceLevel }); return true;
+    if (!picture || !root.open) return false; room(); return true;
   }
   /** Open on a request from parsePhysicsRequest; returns the words that stay
    * in the conversation. */
   function open(request = {}, { tell = false, aloud = host.autoSpeak() } = {}) {
     if (!root.open) root.showModal(); talk++; kind = request.scene ?? "tower"; world = worldById(request.world ?? "earth"); slow = false; mark(); const words = physicsAnswer({ scene: kind, world: world.id }), mine = talk; say(words);
-    void wake().then(ready => {
-      if (!ready) return; show(kind, { act: false, instant: true }); if (mine !== talk) return; const start = () => { if (mine === talk && root.open && kind !== "wave" && kind !== "race" && host.motion()) due = { at: 0.6, run: doIt }; };
+    void wake().then(async ready => {
+      if (!ready) return; show(kind, { act: false, instant: true }); await picture.ready(); if (!picture || !root.open) return; picture.start({ tick, motion: host.motion, voice: host.voiceLevel }); if (mine !== talk) return; const start = () => { if (mine === talk && root.open && kind !== "wave" && kind !== "race" && host.motion()) due = { at: 0.6, run: doIt }; };
       if (tell && aloud) void Promise.race([host.speak(words), host.wait(16000)]).then(start); else if (tell) void host.wait(Math.min(3500, readingTime(words))).then(start);
     });
     return words;

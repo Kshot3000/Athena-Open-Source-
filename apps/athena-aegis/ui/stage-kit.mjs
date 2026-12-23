@@ -5,18 +5,30 @@
  *
  * Every part takes `T`, the three.js module the view has already loaded.
  */
+import { decoded, lateMap } from "./planet-maps.mjs";
+
+/** Has the graphics driver build every program of a scene aside, and resolves
+ *  when all are there. A view that waits for this before its first picture
+ *  does not make the page stand still. `into` is what it will be drawn into. */
+export async function readied(T, renderer, scene, camera, { into = null, materials = [] } = {}) {
+  const was = renderer.getRenderTarget(), room = new T.Scene(), sheet = new T.PlaneGeometry(1, 1);
+  for (const material of materials) room.add(new T.Mesh(sheet, material));
+  renderer.setRenderTarget(into); const built = [renderer.compileAsync(scene, camera), renderer.compileAsync(room, camera)]; renderer.setRenderTarget(was);
+  // A lost picture never says that it is done.
+  await Promise.race([Promise.all(built), new Promise(done => setTimeout(done, 8000))]); sheet.dispose();
+}
 
 /** The last steps of a picture: smooth edges, glow, screen colours. A phone
  *  gets none of them and draws straight to the screen. */
 export function finishing(T, { renderer, scene, camera, phone, glow = [0.35, 0.5, 1], corners = 4 }) {
-  if (phone) return { render: () => renderer.render(scene, camera), size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); }, dispose() {} };
+  if (phone) return { ready: () => readied(T, renderer, scene, camera), render: () => renderer.render(scene, camera), size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); }, dispose() {} };
   const composer = new T.EffectComposer(renderer);
   // Without this the glow passes draw every edge as steps.
   composer.renderTarget1.samples = composer.renderTarget2.samples = corners;
   const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), ...glow);
   composer.addPass(new T.RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new T.OutputPass());
   return {
-    bloom, render: seconds => composer.render(seconds),
+    bloom, ready: () => readied(T, renderer, scene, camera, { into: composer.renderTarget1, materials: Object.values(bloom).flat().filter(part => part?.isMaterial) }), render: seconds => composer.render(seconds),
     size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); composer.setPixelRatio(ratio); composer.setSize(x, y); },
     dispose() { for (const pass of composer.passes) pass.dispose?.(); composer.dispose(); },
   };
@@ -111,9 +123,8 @@ export function carve(material, { phone = false, kind = null, grain = 1 } = {}) 
 /** The Milky Way where it really lies, from the stars that Gaia counted
  *  (scripts/build-milky-way.py). `equator` turns a direction toward right
  *  ascension 0, 90 and the north pole of the sky into the scene's. */
-export function milkyMap(T, changed = () => {}) {
-  const blank = document.createElement("canvas"); blank.width = blank.height = 2; const map = new T.CanvasTexture(blank), image = new Image(); map.colorSpace = T.SRGBColorSpace; map.wrapS = T.RepeatWrapping; map.generateMipmaps = false; map.minFilter = T.LinearFilter;
-  image.onload = () => { map.dispose(); map.image = image; map.needsUpdate = true; changed(); }; image.src = new URL("./vendor/sky/milky-way.webp", import.meta.url).href; return map;
+export function milkyMap(T, changed) {
+  const map = lateMap(T, decoded(new URL("./vendor/sky/milky-way.webp", import.meta.url).href), { changed, colour: true }); map.generateMipmaps = false; map.minFilter = T.LinearFilter; return map;
 }
 // Sampled along smooth curves, so a close look shows cloud and not squares.
 export const MILKY = `uniform sampler2D uMilky; vec3 milky(vec3 j){ vec2 size=vec2(textureSize(uMilky,0)), p=vec2(atan(j.y,j.x)/6.2831853,0.5+asin(clamp(j.z,-1.0,1.0))/3.1415927)*size-0.5, i=floor(p), f=p-i, g=1.0-f;
@@ -126,7 +137,7 @@ export function milkyWay(T, { equator, strength = 0.2, far = 900, changed } = {}
       void main(){ vec3 c=milky(normalize(vDir)*uEquator); c*=(0.16+1.5*dot(c,vec3(0.33)))*uStrength; c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-0.5)/700.0; gl_FragColor=vec4(max(c,0.0),1.0);
       #include <colorspace_fragment>
       }` }));
-  ball.frustumCulled = false; ball.renderOrder = -4; return Object.assign(ball, { letGo() { map.dispose(); ball.geometry.dispose(); ball.material.dispose(); } });
+  ball.frustumCulled = false; ball.renderOrder = -4; return Object.assign(ball, { letGo() { map.letGo(); ball.geometry.dispose(); ball.material.dispose(); } });
 }
 
 /** Stars of many sizes with a faint band of the Milky Way, far behind it all. */

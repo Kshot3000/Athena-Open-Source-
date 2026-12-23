@@ -99,3 +99,9 @@ test("it is reached like the other views", () => {
   const html = read("../ui/index.html"); assert.match(html, /id="nav-solar"/); assert.match(html, /<dialog id="solar"/); assert.match(read("../ui/tool-library.mjs"), /"nav-solar"/); assert.match(read("../ui/olympus-entities.mjs"), /"nav-solar": "solar"/); assert.ok(existsSync(new URL("../ui/assets/olympus/app-solar.svg", import.meta.url)));
   for (const file of ["solar-source", "solar-scene", "solar-view"]) assert.doesNotMatch(read(`../ui/${file}.mjs`), /\bfetch\(|https?:/, "nothing leaves the device");
 });
+
+test("the date box opens on the day that is written beside it", () => {
+  // In the evening in America it is already tomorrow in Greenwich.
+  const code = readFileSync(new URL("../ui/solar-view.mjs", import.meta.url), "utf8");
+  assert.match(code, /ui\.date\.value = dayOf\(date\)/); assert.match(code, /dayOf = when => new Intl\.DateTimeFormat\("en-CA", \{ \.\.\.\(held \? \{ timeZone: "UTC" \} : \{\}\)/);
+});

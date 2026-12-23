@@ -141,6 +141,15 @@
 .now .now-gold {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 .now-consent {position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(calc(460*var(--a-px)),calc(var(--view-w) - calc(32*var(--a-px))));padding:calc(22*var(--a-px));z-index:3}
 .now-consent p {font-size:var(--a-type);line-height:1.55;margin-bottom:calc(16*var(--a-px))}
+/* A row that is longer than the window fades out where it goes on. */
+.now-rail[data-more] {mask-image:linear-gradient(90deg,#000 calc(100% - calc(72*var(--a-px))),#0000 calc(100% - calc(6*var(--a-px))))}
+/* On a PC every subject fits in one row: words side by side, one of them lit. */
+@media (min-width:761px) {
+ .now-rail:not(.now-leagues) {gap:0;justify-content:space-between}
+ .now .now-rail:not(.now-leagues) button {padding-inline:calc(7*var(--a-px));border-color:transparent;background:none;box-shadow:none}
+ .now .now-rail:not(.now-leagues) button:hover {background:#ffffff0f;color:var(--a-ink)}
+}
+@media (min-width:1700px) {.now-rail:not(.now-leagues) {justify-content:flex-start;gap:calc(8*var(--a-px))}.now .now-rail:not(.now-leagues) button {padding-inline:calc(14*var(--a-px))}}
 @media (max-width:1100px) {.now[data-layout=all] .now-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.now[data-layout=all] .now-col:last-child {grid-column:1/-1}}
 @media (max-width:760px) {
  .now[data-layout]::after {display:none}
