@@ -146,9 +146,9 @@ test("she writes only where the owner began, and says why when she can't", async
 test("the key, and asking for it in one's own words", async () => {
   const d = desk({ taken: ["Alt+Shift+D"] }); await d.dictation.start(); assert.equal(d.dictation.key, "Ctrl+Alt+D"); assert.equal(await d.dictation.change("Alt+Shift+D"), false); assert.equal(await d.dictation.change("Ctrl+Shift+F9"), true);
   await d.dictation.turn(false); assert.equal(d.dictation.key, ""); assert.ok(!d.dictation.failed);
-  for (const said of ["how do i dictate in word", "How do I dictate?", "can you type what i say", "can i speak in other programs", "how do i type with my voice in an email", "dictation", "change the dictation key", "type what I say", "how does dictation work", "how can i use voice typing in my browser".replace("use voice typing", "use my voice")]) assert.deepEqual(parseDictateRequest(said), { do: "open" }, said);
+  for (const said of ["how do i dictate in word", "How do I dictate?", "can you type what i say", "can i speak in other programs", "how do i type with my voice in an email", "dictation", "change the dictation key", "type what I say", "how does dictation work", "how do i turn on voice typing", "is there speech to text on this computer", "how can I talk instead of typing", "how do i type with my voice", "I want to dictate an email", "how can i use my voice in my browser"]) assert.deepEqual(parseDictateRequest(said), { do: "open" }, said);
   assert.deepEqual([parseDictateRequest("turn off dictation"), parseDictateRequest("switch the dictation key on")], [{ do: "off" }, { do: "on" }]);
-  for (const said of ["dictate a letter to my boss", "how do i speak in public", "what is a dictator", "type a letter to my landlord", "how do i talk to my teenager", "can i speak to a human", "how do I write in Word"]) assert.equal(parseDictateRequest(said), null, said);
+  for (const said of ["dictate a letter to my boss", "how do i speak in public", "what is a dictator", "how did hitler become dictator", "how do voice actors work", "type a letter to my landlord", "how do i talk to my teenager", "can i speak to a human", "how do I write in Word"]) assert.equal(parseDictateRequest(said), null, said);
 });
 
 test("the line can hear what to show, and nothing more", () => {

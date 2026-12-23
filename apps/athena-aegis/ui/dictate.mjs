@@ -20,6 +20,8 @@ const WHERE = "(?:in|into|to|inside|from) (?:(?:any|every|other|another|all|my o
 const OPEN = [
   new RegExp(`^(?:how (?:do|can|could) i|can i|let me|i want to|help me) (?:dictate|speak|talk|type (?:with|by|using) (?:my )?voice|voice type|use (?:my )?voice)(?: (?:text|words|something|an? (?:email|letter|text)))?(?: ${WHERE})$`),
   /^(?:how (?:do|does) (?:i |the )?(?:dictate|dictation|voice typing)(?: work)?|how (?:do|can) i dictate|(?:can|could) i dictate(?: to you)?|what(?:'s| is) the (?:dictation|dictate) (?:key|hot ?key|shortcut)|(?:open |show (?:me )?)?(?:dictation|dictate anywhere|voice typing)(?: settings)?|(?:change|set) the (?:dictation|dictate) (?:key|hot ?key|shortcut))$/,
+  // Any other way of asking how it is done: "is there voice typing in here", "how can I talk instead of typing".
+  /^(?:how (?:do|does|can|could|would|to)|can i|could i|is there|where(?:'s| is| do i)|what(?:'s| is)|i(?: want|'d like| need) to)\b.*\b(?:dictate(?! a (?:letter|note|email) to (?!you))|dictation|voice typing|speech to text|(?:talk|speak)(?:ing)? instead of typ\w+|type (?:with|by|using) (?:my )?(?:voice|speaking|talking))\b/,
   new RegExp(`^type what i say(?: ${WHERE})?$`), /^(?:can )?you type (?:what i say|for me)(?: (?:in|into) .{2,30})?$/,
 ];
 const FLIP = /^(?:turn|switch) (?:(on|off) (?:the )?(?:dictation|voice typing)(?: key| hot ?key| shortcut)?|(?:the )?(?:dictation|voice typing)(?: key| hot ?key| shortcut)? (on|off))$/;
