@@ -52,7 +52,7 @@ const state = (page, want) => page.waitForFunction(want => document.querySelecto
 const text = (page, id) => page.textContent(`#oly-voice-${id}`);
 
 async function conversation(name, options, storage = {}) {
-  const { page, shot, errors, context } = await app.open({ reducedMotion: "reduce", ...options }, { init, storage: { "athena.voice": JSON.stringify({ autoSpeak: true }), ...storage } });
+  const { page, shot, errors, context } = await app.open({ reducedMotion: "reduce", ...options }, { init, storage });
   const english = !storage["athena.language.v1"]; said.length = 0;
   await page.waitForSelector("#voice-in:visible"); await page.click("#voice-in"); await state(page, "listening"); await page.waitForFunction(() => globalThis.openMics() === 1); await page.waitForTimeout(400);
   const orb = () => page.evaluate(() => { const { x, y, width } = document.querySelector("#oly-voice-close").getBoundingClientRect(); return [x + width / 2, y].map(Math.round); }), at = await orb();

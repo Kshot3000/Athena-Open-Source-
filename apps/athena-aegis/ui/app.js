@@ -32,7 +32,7 @@ import { BESIDE, frameViews } from "./view-frame.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
-import { nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
+import { createGrowingPlan, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
@@ -239,7 +239,7 @@ const state = {
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
   // HANDS-FREE-1: the owner's wake word setting, and whether it works now.
   wake:wakeWordOn(deviceStorage()),wakeReady:false,
-  speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,
+  speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,speechWaits:false,
   reasoning:loadReasoningSettings(deviceStorage(),platform==="android"?"phone":"bundled"),
   // QUICK-REPLY-1: the owner's switch, who gives quick replies now, and
   // the brain that has already been made ready.
@@ -926,8 +926,8 @@ function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
   if(event.kind==="reasoning"){state.progress.reasoning=true;return;}
   if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
-  if(event.kind==="reset"){state.progress.draft="";}
-  else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();}
+  if(event.kind==="reset"){state.progress.draft="";dropEarly(early);beginEarly(early);}
+  else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();readEarly();}
   // No frame is drawn while this window is minimized; the bar needs none.
   quickAsk.sync();
   if(state.progressFrame)return;
@@ -1623,7 +1623,7 @@ const handsFree=createHandsFree({
   keepLast:ms=>ear.keepLast(ms),echo:()=>ear.ignoreThisLoud(),
   saying:()=>worldSaying||(state.speechStream==="speaking"&&state.speechPlan
     ?state.speechPlan.chunks.slice(Math.max(0,state.speechIndex-1),state.speechIndex+2).map(chunk=>chunk.text).join(" "):""),
-  ending:()=>!worldSaying&&!!state.speechPlan&&state.speechIndex>=state.speechPlan.chunks.length-1,
+  ending:()=>!worldSaying&&!!state.speechPlan&&!state.speechPlan.open&&state.speechIndex>=state.speechPlan.chunks.length-1,
   soften:on=>neuralPlayer?.soften(on),
   floor(){
     if(!talking()){
@@ -1891,7 +1891,7 @@ function renderSpeechStream(){
 function syncPresence(){
   syncEar();
   const next=resolvePresence({
-    busy:state.busy, speechStream:clipPlaying?"speaking":state.speechStream,
+    busy:state.busy, speechStream:clipPlaying?"speaking":state.speechWaits&&state.speechStream==="speaking"?"idle":state.speechStream,
     voiceIn:hearing?"hearing":ear.mode==="turn"||["hearing","transcribing"].includes(state.voiceIn)?state.voiceIn:"off",
     visionLook:state.visionLook, aegisBlocked:!!state.aegisBlock,
     composing:document.activeElement===el.prompt&&!!el.prompt.value.trim(),
@@ -1919,7 +1919,10 @@ function failSpeechStream(reason){
 function speakNextChunk(){
   const m=state.speechMessage;
   if(!m||state.speechStream!=="speaking")return;
-  const chunk=nextSpeechChunk(state.speechPlan,state.speechIndex);
+  const chunk=nextSpeechChunk(state.speechPlan,state.speechIndex),waits=!chunk&&!!state.speechPlan.open;
+  // SPEAK-EARLY-1: she has said all that is written. The next words wake this again.
+  if(waits!==!!state.speechWaits){state.speechWaits=waits;renderSpeechStream();}
+  if(waits)return;
   if(!chunk){
     state.speechStream=speechStreamTransition(state.speechStream,"queue_end");
     state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
@@ -1952,7 +1955,7 @@ function speakNextChunk(){
 }
 /** What she says once an answer has been read to its end. */
 let voiceAsked=null,afterSpeech=null;
-function startSpeechStream(m){
+function startSpeechStream(m,growing=null){
   // A reminder that came due while she was closed is ready before her voice
   // is: it waits for that answer instead of failing on it.
   if(state.neuralVoice.checking&&voiceAsked){void voiceAsked.then(()=>{if(!speakingAloud()&&!mustBeQuiet())startSpeechStream(m);});return false;}
@@ -1967,16 +1970,61 @@ function startSpeechStream(m){
     state.speechStream=speechStreamTransition(state.speechStream,"owner_dismiss");
     state.speechMessage=null;
   }
-  const plan=speechChunkPlan({text:m.content,gatePassed:true,persona:"athena"});
+  const plan=growing??speechChunkPlan({text:m.content,gatePassed:true,persona:"athena"});
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
-  state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;
+  state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;
   state.speechStream=speechStreamTransition(state.speechStream,replay?"owner_replay":"start");
   renderSpeechStream();renderMessages();
   speakNextChunk();
   // Unavailable Kokoro already ended the stream (with its reason
   // shown) inside speakNextChunk; say so instead of claiming speech.
   return state.speechStream==="speaking";
+}
+// SPEAK-EARLY-1: she starts to speak after her first sentence, while the rest
+// is still being written. `early` is the answer of this turn: the plan that
+// grows with it, and the message it will be. Its text is what the gate has
+// already released (stream_gate.rs), put through the same corrections as the
+// finished answer, so a claim the app would take back is not said aloud.
+const EARLY_CHARS=45,EARLY_EVERY=90,EARLY_AHEAD=2;
+// "I have not set a reminder." in front of an answer is taken out again once
+// the answer behind it is long enough (withoutAside).
+const EARLY_ASIDE=/^\s*I (?:have|haven|did|do)\b/i,ASIDE_CHARS=110;
+let early=null;
+/** Whether answers of this turn are read aloud by the chat itself. */
+const answersAloud=mode=>!worldAsking&&(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable());
+function readEarly(){
+  const e=early,draft=state.progress?.draft??"",now=performance.now();
+  if(!e||e.over||e.id!==state.requestSeq||draft.length<(EARLY_ASIDE.test(draft)?ASIDE_CHARS:EARLY_CHARS)||now-e.looked<EARLY_EVERY)return;
+  e.looked=now;
+  // Stopped by the owner, or her voice failed: this answer is not read on.
+  if(e.message&&(state.speechMessage!==e.message||state.speechStream!=="speaking")){e.over=true;return;}
+  if(!e.message&&(speakingAloud()||world.isOpen||state.neuralVoice.checking||!answersAloud(e.mode)))return;
+  const ahead=e.message?e.growing.plan.chunks.length-state.speechIndex-(state.speechWaits?0:1):0;
+  if(ahead>=EARLY_AHEAD)return;
+  const text=withoutSaveLine(withoutAside(draft,e.question),e.question);
+  if(untrueDone(text,e.calls,asksForText(e.question))||!e.growing.feed(text,ahead))return;
+  if(e.message){e.message.content=text;return readOn();}
+  e.message={role:"assistant",content:text,mode:e.mode,ts:new Date()};
+  if(!startSpeechStream(e.message,e.growing.plan)){e.over=true;e.message=null;}
+}
+/** Nothing of this answer has been read yet. */
+function beginEarly(e){if(e)Object.assign(e,{growing:createGrowingPlan(),message:null,looked:0,over:false});}
+/** Her plan has grown: go on if she was waiting for it, or have it ready in time. */
+function readOn(){if(state.speechWaits)speakNextChunk();else neuralPlayer?.more();}
+/** The answer is finished. False when it still has to be read from its start. */
+function finishEarly(e,reply){
+  if(!e?.message||state.speechStream==="error")return false;
+  if(state.speechMessage!==e.message||state.speechStream!=="speaking")return true;
+  if(!e.growing.finish(reply.content)){stopSpeech();return false;}
+  readOn();return true;
+}
+/** What she began to read is not the answer: stop, or with `gently` end after the words already planned. */
+function dropEarly(e,gently=false){
+  if(!e)return;
+  e.over=true;e.growing.close();
+  if(!e.message||state.speechMessage!==e.message||state.speechStream!=="speaking")return;
+  if(!gently)stopSpeech();else if(state.speechWaits)speakNextChunk();
 }
 // The barge-in / owner-stop decision: synthesis stops now, the
 // partial answer is marked interrupted, the unspoken queue is
@@ -2074,7 +2122,7 @@ function stopSpeech(){
   // partial is dismissed — never left claiming a live state.
   if(state.speechStream==="speaking") state.speechStream=speechStreamTransition(state.speechStream,"owner_stop");
   else if(state.speechStream==="interrupted") state.speechStream=speechStreamTransition(state.speechStream,"owner_dismiss");
-  state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
+  state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;state.speechWaits=false;
   renderSpeechStream();
 }
 function renderReasoning(){
@@ -4641,6 +4689,9 @@ async function sendMessage(options={}){
   t.draft="";
   startProgress(t,mode);
   state.progress.draft="";
+  // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
+  const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!diagram;
+  let reading=null;
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
   scrollToLatest();
   info("");
@@ -4657,6 +4708,8 @@ async function sendMessage(options={}){
     // Words in a photo must never steer a tool, so a photo turn has none.
     const agentOn=!photo&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[];
+    const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
+    readThis();
     let answer,ran=null,shown=null,found=[];
     if(task){
       ran=await runTaughtTask(task,id,steps,recordings,documents);
@@ -4691,6 +4744,8 @@ async function sendMessage(options={}){
       answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{said:content,tools:offer,webTools,views,openTools,continuity});
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
+      // "Let me look that up" is said to its end. The answer comes after it.
+      dropEarly(reading,true);readThis();
       // A view covers the chat, so nothing may ask for approval behind it.
       if(shown){answer={content:shown.answer};break;}
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
@@ -4732,6 +4787,7 @@ async function sendMessage(options={}){
           if(outcome.document)documents.push(outcome.document);
           if(outcome.found)found=outcome.found.files;
           shown=outcome.shown??null;
+          if(shown)early=reading=null;   // the view talks
         }
       }
       renderMessages();scrollToLatest();
@@ -4744,9 +4800,10 @@ async function sendMessage(options={}){
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
     const untrue=!task&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question);
-    const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(leaned.length?{recalled:leaned}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
+    const reply=reading?.message?Object.assign(reading.message,written):written;
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
     if(untrue==="reminder"&&state.reminders.length){const last=newestReminder(state.reminders);reply.source="reminder";reminderAbout.set(reply,{kind:"set",ids:[last.id]});}
     t.messages.push(reply);
@@ -4773,10 +4830,12 @@ async function sendMessage(options={}){
     // World says its own questions' answers itself.
     else if(world.isOpen&&!worldAsking&&calls.some(call=>call.name==="show_on_globe"&&call.state==="done")){
       void world.say(speechText(reply.content).text);
-    }else if(!worldAsking&&(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable())){
+    }else if(answersAloud(mode)){
       // APP-FACE-2 slice 2: auto-speak streams through the same
       // speech-stream plan as Listen (startSpeechStream above).
-      afterSpeech=put?{of:reply,say:put}:null;startSpeechStream(reply);
+      afterSpeech=put?{of:reply,say:put}:null;
+      if(!finishEarly(reading,reply))startSpeechStream(reply);
+      reading=null;
     }
     recapAfter=t;
     // Its search asks the model too, so it starts once this turn is over.
@@ -4826,6 +4885,10 @@ async function sendMessage(options={}){
       state.model={...state.model,state:"error",description:message};
     }
   }finally{
+    // Stopped, failed, or shown another way: nobody finished what she began to read.
+    dropEarly(reading);
+    if(early?.id===id)early=null;
+    if(state.agentCancelled&&id===state.requestSeq&&state.speechStream==="speaking")stopSpeech();
     stopProgress();
     if(state.approval)resolveApproval(false);
     setActivity("");state.activeTool=null;
@@ -4882,6 +4945,7 @@ el.cancel.addEventListener("click",async()=>{
 async function cancelAnswer(){
   el.cancel.disabled=true;
   state.agentCancelled=true;
+  dropEarly(early);   // quiet at once, not when the model has ended
   if(state.approval)resolveApproval(false);
   try{info("Stopping…");await cancelQwen();}
   catch(error){info(String(error));}
@@ -5251,10 +5315,12 @@ const olympus=createOlympus($("olympus"),{
   saying:spokenWords,telling:tellingNow,asked:askedNow,
   soundLevel:olympusSound,
   // PHONE-ORB-1: a touch on the orb does the one thing that helps right now.
-  touchLabel:()=>!$("read-aloud").hidden?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")!=="true"?"Tap the orb to talk"
+  touchLabel:()=>!$("read-aloud").hidden||state.speechStream==="speaking"?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")!=="true"?"Tap the orb to talk"
     :state.voiceIn==="hearing"?"Tap the orb to send it now":"Tap the orb to end the talk",
   touch:()=>{
     if(state.voiceIn==="hearing"&&ear.send())return;
+    // While she is still writing, one touch ends both the writing and the reading.
+    if(state.speechStream==="speaking"&&state.busy){void cancelAnswer();return;}
     for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}
     el.prompt.focus();
   },
