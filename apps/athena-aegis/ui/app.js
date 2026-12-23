@@ -26,8 +26,9 @@ import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
 import { orbsOf } from "./light-trails.mjs";
-import { heroFrameRate, paceViews, viewFrameRate } from "./pace.mjs";
+import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
+import { frameViews } from "./view-frame.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
@@ -172,6 +173,8 @@ const childHere = who.active.child;
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 // LIGHT-1: phones draw every view the simple way.
 if(platform==="android")document.documentElement.dataset.light="on";
+// On the chat already, whatever she shows there stays.
+frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");});
 const mobileLayout = matchMedia("(max-width: 820px)");
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
 try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}
@@ -410,12 +413,25 @@ const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{};
 const info = message => { $("composer-hint").textContent = message; syncOlympus(); };
-const nearLatest = () => el.workspace.scrollHeight-el.workspace.clientHeight-el.workspace.scrollTop<=32;
+// CHAT-READ-1: an answer is read from its first line. The view follows it only
+// until the question reaches the top; from there the owner scrolls.
+const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.clientHeight);
+function latestTop(){
+  const asked=[...el.messages.querySelectorAll(".message-user")].at(-1);
+  if(!asked)return endOfChat();
+  const top=asked.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop;
+  return Math.max(0,Math.min(endOfChat(),top-20));
+}
+const nearLatest = () => el.workspace.scrollTop>=latestTop()-32;
+let scrolledIn=null;
 function updateLatestControl(){
-  el.jumpLatest.hidden=!el.messages.children.length||nearLatest();
+  el.jumpLatest.hidden=!el.messages.children.length||endOfChat()-el.workspace.scrollTop<=32;
 }
 function scrollToLatest(){
-  el.workspace.scrollTop=el.workspace.scrollHeight;
+  // Never back up in the conversation he is reading.
+  const top=latestTop();
+  if(scrolledIn!==state.selectedId||el.workspace.scrollTop<top) el.workspace.scrollTop=top;
+  scrolledIn=state.selectedId;
   updateLatestControl();
 }
 
@@ -427,6 +443,8 @@ function renderThreads(){
     button.type="button";
     button.className="thread" + (state.selectedId===t.id?" selected":"");
     button.setAttribute("aria-current",state.selectedId===t.id?"page":"false");
+    // An empty conversation is the home screen, not a chat to go back to.
+    button.hidden=!t.messages.length;
     const symbol=document.createElement("span");
     symbol.textContent="✧";symbol.setAttribute("aria-hidden","true");
     const label=document.createElement("span");
@@ -1207,7 +1225,7 @@ function renderStatus(){
     +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
   $("about-runtime").textContent=server
     ?"This PC app uses the local Qwen server from its launch environment. Run athena doctor if the connection fails."
-    :"The Windows installer requires a verified Qwen3.5-4B bundle; Android standard requires the verified 4B on Hexagon, Lite the verified Qwen3.5-0.8B on CPU.";
+    :ready?"Her model is running on this device.":"Her model is not running yet. System readiness shows what is missing.";
   renderPanel();
   renderComposer();
 }
@@ -1849,10 +1867,11 @@ function renderModels(){
   for(const row of platform==="windows"?pcFirst(rows):rows){
     const card=document.createElement("div");card.className="reasoning-row model-row";
     const title=document.createElement("label");
-    title.textContent=row.name+(row.isActive?" · ACTIVE":"")+(row.isDefault?" · DEFAULT":"")
-      +(platform==="windows"&&row.id===BIG_MODEL_ID?" · RECOMMENDED BIG BRAIN":"");
+    title.textContent=row.name.replace(/ \([^)]*\)$/u,"")+(row.isActive?" · in use":"")
+      +(platform==="windows"&&row.id===BIG_MODEL_ID?" · recommended for a strong PC":"");
     const meta=document.createElement("small");
-    meta.textContent=`${row.status} · ${row.tier} tier · ${row.size} ${row.quant} · ${row.licence||"licence unlisted"} · `
+    meta.textContent=[row.isDefault?"Comes with Athena":"",`${row.size} ${row.quant}`,row.licence||"licence unlisted"].filter(Boolean).join(" · ");
+    meta.title=`${row.status} · ${row.tier} tier · `
       +(row.scores?`eval mean ${row.scores.mean} across ${row.scores.splits} splits`:"no eval scores logged");
     card.append(title,meta);
     if(platform==="windows"&&row.id===BIG_MODEL_ID){
@@ -1871,7 +1890,7 @@ function renderModels(){
       }else{
         // GLIMMER-APP-1: a PC brain shows what the owner can do with it now;
         // its download is offered below, beside where its file goes.
-        if(key!=="select"&&isPcChoice(row.id,platform))continue;
+        if(key!=="select"&&isPcChoice(row.id,platform)||key==="select"&&row.isActive)continue;
         const reason=plan?plan.reason:row.actions[key].reason;
         button.disabled=true;
         button.textContent=`${label} — ${reason}`;
@@ -2003,7 +2022,7 @@ function renderMemory(){
   }
   $("routine-empty").hidden=state.routines.length>0;
   $("memory-forget-all").disabled=state.memory.length===0;
-  $("history-heading").textContent=state.keepConversations?"Conversations":"This session";
+  $("history-heading").textContent="Recent chats";
   el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
   $("storage-disclosure").textContent=state.keepConversations
     ?"Chat history is saved on this device. Drafts stay in this session."
@@ -2758,9 +2777,11 @@ function syncAddonButtons(){
   for(const addon of addons.installed){
     if($(addonButton(addon.id)))continue;
     const node=document.createElement("button"),glyph=document.createElement("span");
-    node.type="button";node.id=addonButton(addon.id);node.className="sidebar-link";node.setAttribute("aria-haspopup","dialog");node.setAttribute("aria-controls","addons");
+    node.type="button";node.id=addonButton(addon.id);node.className="ability";node.setAttribute("aria-haspopup","dialog");node.setAttribute("aria-controls","addons");
     glyph.className="oly-glyph";glyph.style.setProperty("--icon","url(./assets/olympus/app-addons.svg)");glyph.setAttribute("aria-hidden","true");
-    node.append(glyph,` ${addon.name}`);node.addEventListener("click",()=>{closeMenu();addonsView.open(addon.id);});
+    const copy=document.createElement("span"),name=document.createElement("strong"),line=document.createElement("span");
+    copy.className="ability-copy";line.className="ability-line";name.textContent=addon.name;line.textContent=addon.about??"";copy.append(name,line);
+    node.append(glyph,copy);node.addEventListener("click",()=>{closeMenu();addonsView.open(addon.id);});
     $("nav-addons").after(node);
   }
 }
@@ -3618,8 +3639,8 @@ function selectConversation(thread){
   }
   state.selectedId=thread.id;
   el.prompt.value=thread.draft;
-  renderAll();
-  if(thread.followLatest) scrollToLatest();
+  renderAll();olympus.showTalk();
+  if(thread.followLatest??true) scrollToLatest();
   else el.workspace.scrollTop=thread.scrollTop??0;
   updateLatestControl();
   const wasOpen=body.classList.contains("menu-open");
@@ -4271,8 +4292,9 @@ $("quick-replies").addEventListener("change",event=>{
   renderQuickReplies();prepareModel();
   info(state.quickReplies?"Quick replies on.":"Quick replies off. Every message gets her full brain.");
 });
-$("nav-model").addEventListener("click",()=>{closeMenu();el.dialog.showModal();});
-$("info-button").addEventListener("click",()=>$("nav-model").click());
+// Models: the real list, on the Settings page.
+$("nav-model").addEventListener("click",()=>{closeMenu();olympus.open("settings");$("model-settings").scrollIntoView({block:"start"});$("model-settings").focus({preventScroll:true});});
+$("info-button").addEventListener("click",()=>el.dialog.showModal());
 $("dialog-close").addEventListener("click",()=>el.dialog.close());
 $("about-done").addEventListener("click",()=>el.dialog.close());
 el.menu.addEventListener("click",()=>{
@@ -4286,15 +4308,10 @@ el.menu.addEventListener("click",()=>{
   $("menu-close").focus({preventScroll:true});
 });
 for(const node of [el.backdrop,$("menu-close")])node.addEventListener("click",()=>closeMenu(true));
-// Every screen opens over the constellation, so the menu goes first, and
-// closing the screen puts the focus back on the menu button.
-$("workspace-menu").addEventListener("click",event=>{
-  if(event.target.closest('[aria-haspopup="dialog"],#nav-model,#nav-diagnostics,#nav-updates'))closeMenu(true);
-},true);
 el.workspace.addEventListener("scroll",updateLatestControl,{passive:true});
 el.jumpLatest.addEventListener("click",()=>{
   $("conversation").focus({preventScroll:true});
-  scrollToLatest();
+  el.workspace.scrollTop=endOfChat();updateLatestControl();
 });
 window.addEventListener("resize",updateLatestControl);
 document.addEventListener("keydown",event=>{
@@ -4326,7 +4343,7 @@ if(platform==="android")globalThis.athenaBack=()=>goBack(document,{
   menu(){if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
   home(){
     if($("oly-more").open){$("oly-more").open=false;return true;}
-    if(["card","panel","scene","talk"].every(id=>$("oly-"+id).hidden))return false;
+    if($("olympus").dataset.view==="home"&&$("oly-panel").hidden)return false;
     olympus.dismiss();return true;
   },
 });
@@ -4436,7 +4453,7 @@ const showManual=manualDialog({
 function openAppTarget(id){
   const target=$(id);
   if(id==="tool-permissions"||id==="reasoning-select"){
-    if(!body.classList.contains("menu-open"))el.menu.click();
+    olympus.open("settings");target.scrollIntoView({block:"center"});
     (target.querySelector("select")||target).focus();
   }else target.click();
 }
@@ -4455,10 +4472,19 @@ const renderSounds=()=>{
 };
 $("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
 renderSounds();
+// ULTRA-1: how richly the main screen is drawn. Automatic reads the graphics card.
+let graphics=GRAPHICS.find(choice=>choice===deviceStorage()?.getItem(GRAPHICS_KEY))??"auto";
+const renderGraphics=()=>{$("graphics-choice").textContent={auto:"Automatic",ultra:"Ultra",light:"Light"}[graphics];};
+$("drawer-graphics").addEventListener("click",()=>{
+  graphics=GRAPHICS[(GRAPHICS.indexOf(graphics)+1)%GRAPHICS.length];
+  try{deviceStorage()?.setItem(GRAPHICS_KEY,graphics);}catch{/* It holds until the app closes. */}
+  renderGraphics();
+});
+renderGraphics();
 /** What she is really doing now, for every picture of her. */
 function spokenWords(){return state.speechStream==="speaking"?state.speechMessage?.content??"":"";}
 function olympusSignals(){return{
-  activity:state.looking?"thinking":presence?.activity,refusal:state.aegisBlock?state.aegisReason:"",
+  activity:state.looking?"thinking":presence?.activity,writing:!!state.progress?.draft,refusal:state.aegisBlock?state.aegisReason:"",
   approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
   voiceIn:talking()?state.voiceIn:"off",waking:ear.active&&ear.mode==="name",
   step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
@@ -4471,6 +4497,7 @@ function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math
 paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
 const olympus=createOlympus($("olympus"),{
   tone:name=>tones.play(name),
+  talkOpened:()=>scrollToLatest(),
   platform,closeMenu,
   // A taught task answers to the first of its permissions that is off.
   toolIdFor:runner=>{
@@ -4480,12 +4507,13 @@ const olympus=createOlympus($("olympus"),{
   // OLYMPUS-STATE-1: the real signals behind the core's state.
   signals:olympusSignals,
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
-  pace:()=>({fps:heroFrameRate({platform,busy:state.busy}),busy:state.busy}),
+  graphics:()=>graphics,
+  pace:card=>({fps:heroFrameRate({platform,busy:state.busy,graphics:graphics==="ultra"||graphics==="auto"&&strongCard(card)?"ultra":"standard"}),busy:state.busy}),
   // The words she is saying aloud right now, so her face can fit them.
   saying:spokenWords,
   soundLevel:olympusSound,
   // PHONE-ORB-1: a touch on the orb does the one thing that helps right now.
-  touchLabel:()=>!$("read-aloud").hidden?"Tap to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")==="true"?"Tap when you are done":"Tap to talk",
+  touchLabel:()=>!$("read-aloud").hidden?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")==="true"?"Tap the orb when you are done":"Tap the orb to talk",
   touch:()=>{for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}el.prompt.focus();},
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
@@ -4510,6 +4538,8 @@ const olympus=createOlympus($("olympus"),{
   blocked:ref=>answering()?"Stop the current answer before opening this."
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
+  // A suggestion is sent as if he had typed it. A draft is never overwritten.
+  ask:words=>{if(answering()||el.prompt.value.trim()){info("Send or clear your message first.");el.prompt.focus();return;}el.prompt.value=words;renderComposer();sendComposerMessage();},
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
   openApp:app=>openAppTarget(app.target),openJob:id=>jobsView.open(id),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},

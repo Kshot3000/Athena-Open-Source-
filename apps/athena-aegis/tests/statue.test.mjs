@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { headPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
-import { EARTH } from "../ui/earth-orb.mjs";
+import { ORB, grainPixels } from "../ui/light-orb.mjs";
 import { HORIZON } from "../ui/olympus.mjs";
 import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createPace, createViewPace, frameDue, heroFrameRate, paceViews, viewFrameRate } from "../ui/pace.mjs";
 
@@ -192,12 +192,14 @@ test("her face is her own painting in one blue light, whatever she is doing", ()
 });
 
 // PHONE-ORB-1: the phone's home screen is one light orb over a still picture.
-test("a phone draws planet Earth and nothing else", () => {
+test("a phone draws one orb of light and nothing else", () => {
   const view = read("../ui/olympus.mjs"), size = name => statSync(new URL(`../ui/assets/olympus/${name}.webp`, import.meta.url)).size;
   assert.match(view, /const simple = host\.platform === "android"/);
-  assert.match(view, /if \(simple\) \{ drawEarth\(moving\); return; \}/, "the rest of the scene is never drawn");
-  assert.match(view, /cosmos = simple \? null : makeCosmos\(\), planets = simple \? null : createWorlds\(\)/);
+  assert.match(view, /if \(!simple\) for \(const \{ id, name \} of ORB_GROUPS\)/, "it has no stars round it");
   assert.match(view, /if \(!simple\) \{ rekindle\(marble, formHer\); void formHer\(\); \}/, "nor is her figure loaded");
-  assert.ok(EARTH.most <= 800 && size("earth-light") + size("olympus-night") < 150_000);
+  assert.ok(ORB.phone <= 800 && size("olympus-night") < 150_000);
+  const grain = grainPixels(64);
+  assert.equal(grain.length, 64 * 64 * 4);
+  assert.ok(Math.max(...grain) === 255 && Math.min(...grain) === 0, "its clouds use the whole range");
   assert.match(read("../ui/olympus.css"), new RegExp(`calc\\(${HORIZON * 100}vh`), "the orb hangs over the temple's roof");
 });

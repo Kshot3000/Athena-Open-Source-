@@ -3,8 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { OLYMPUS_CONTRACT, OLYMPUS_TYPE_IDS, filterOlympus, frontYaw, gateOlympusOpen, olympusCounts, olympusEntities,
-  olympusLinks, olympusMark, olympusOrbits, projectOrbit } from "../ui/olympus-entities.mjs";
+import { OLYMPUS_CONTRACT, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities,
+  olympusLinks, olympusMark } from "../ui/olympus-entities.mjs";
 import { permissionIdFor } from "../ui/agent-tools.mjs";
 import { availableTools } from "../ui/tool-library.mjs";
 
@@ -16,7 +16,6 @@ test("no sources means no orbs, and every kind reports zero", () => {
   const { entities, withheld, disabled } = olympusEntities();
   assert.deepEqual([entities.length, withheld, disabled], [0, 0, 0]);
   assert.deepEqual(olympusCounts(entities), OLYMPUS_TYPE_IDS.map(type => ({ type, count: 0 })));
-  assert.deepEqual(olympusOrbits(entities).orbits, []);
 });
 
 test("each real source becomes its own kind, and an empty chat is not a session", () => {
@@ -85,30 +84,9 @@ test("lines join only files that share a folder", () => {
   assert.deepEqual(olympusLinks(entities), [["file:Work/a.txt", "file:Work/b.txt"]]);
 });
 
-test("orbits hold one kind each, stay repeatable and stay inside the radius", () => {
-  const { entities } = olympusEntities({ files: Array.from({ length: 23 }, (_, i) => file(`f${i}.txt`)), notes: [{ text: "x" }] });
-  const first = olympusOrbits(entities), again = olympusOrbits(entities);
-  assert.deepEqual([...first.seats], [...again.seats]);
-  assert.deepEqual(first.orbits.map(orbit => orbit.type), ["file", "file", "file", "memory"]);
-  for (const entity of entities) {
-    const seat = first.seats.get(entity.id), orbit = first.orbits[seat.orbit];
-    assert.equal(orbit.type, entity.type);
-    const spot = projectOrbit(orbit, seat.phase, { yaw: 1, pitch: .5, radius: 100 });
-    assert.ok(Math.hypot(spot.x, spot.y) < 160 && spot.depth >= 0 && spot.depth <= 1);
-  }
-});
-
-test("the camera can turn any orb to the front, at any moment", () => {
-  const orbit = { radius: .7, roll: .3, lean: .1, speed: 1.6 };
-  for (const [phase, time] of [[0, 0], [2.4, 3], [5.9, 41]]) {
-    const at = extra => projectOrbit(orbit, phase, { yaw: frontYaw(orbit, phase, time) + extra, pitch: .5, radius: 100, time }).depth;
-    for (const extra of [-1, -.2, .2, 1, 3]) assert.ok(at(0) > at(extra));
-  }
-});
-
 test("the view ships without samples, and its art is local and script-free", () => {
-  const view = read("../ui/olympus.mjs") + read("../ui/olympus-entities.mjs") + read("../ui/olympus-sky.mjs");
-  assert.doesNotMatch(view, /innerHTML|https?:\/\/|fetch\(|sample/i);
+  const view = read("../ui/olympus.mjs") + read("../ui/olympus-entities.mjs");
+  assert.doesNotMatch(view, /innerHTML|https?:\/\/(?!www\.w3\.org\/2000\/svg)|fetch\(|sample/i);
   const folder = new URL("../ui/assets/olympus/", import.meta.url);
   for (const name of readdirSync(folder).filter(name => name.endsWith(".svg")))
     assert.doesNotMatch(readFileSync(new URL(name, folder), "utf8"), /<script|on\w+=|href=|<image/i, name);

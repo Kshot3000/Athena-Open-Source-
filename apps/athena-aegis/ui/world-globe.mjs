@@ -88,7 +88,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   }), options));
   earth("day", 3, { brightness: 1.25, contrast: 0.95, saturation: 1.1, gamma: 1.25 });
   // Cesium shows the night side at three tenths of its light; this gives it back.
-  earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 5, gamma: 1.1 });
+  earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 1.6, gamma: 1.0 });
   let pictures = null;
 
   // Points closer than a fifth of a degree add weight, not detail, at the

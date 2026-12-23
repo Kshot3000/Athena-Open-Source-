@@ -1,5 +1,6 @@
 // OLYMPUS-APP-1 browser proof: drives the real app page and files captures.
 // Usage: node tests/olympus-browser.mjs [output folder]
+// ONLY=desktop,phone-states runs just those parts (names at the end of the file).
 // Needs Playwright. This is the browser preview of the shared UI, so it says
 // nothing about Windows, Android, the model, the microphone or Kokoro. The
 // core-state part replaces the native layer with a scripted stand-in and uses
@@ -12,6 +13,7 @@ import { tmpdir } from "node:os";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { openAbility, openPage } from "./open-ability.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url));
@@ -61,7 +63,7 @@ function hear(base64) {
 }
 const text = name => ({ name, mimeType: "text/plain", buffer: Buffer.from("First line\nSecond line\n".repeat(60)) });
 const pressed = (page, area) => page.$$eval(`${area} [aria-pressed=true]`, nodes => nodes.map(node => node.dataset.entity));
-// The app opens here. The orbs take a moment to open out from the core.
+// The app opens here. The stars take a moment to come out.
 const settled = page => page.waitForTimeout(1900);
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
@@ -73,44 +75,59 @@ async function constellation(label, options, phone) {
   assert.equal(await page.locator("dialog[open]").count(), 0);
   assert.equal(await page.isVisible("#oly-panel"), false, "the list is put away until he asks for it");
   await page.waitForFunction(() => !document.querySelector("#oly-statue").hidden);
-  // The stars of the whole sky form her, and then she keeps to her own place.
-  await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth < Math.max(500, innerWidth * .8));
+  // CALM-HOME-1: the orb in the middle, stars round it on a wide window, and
+  // she stands on the right. Nothing lies on anything else.
+  const seen = await page.evaluate(() => { const box = node => node.getBoundingClientRect().toJSON(); return {
+    orb: box(document.querySelector(".oly-touch")), stars: [...document.querySelectorAll(".oly-orb")].filter(node => node.checkVisibility({ opacityProperty: true })).map(node => ({ name: node.textContent, ...box(node) })),
+    ask: box(document.querySelector("#composer")), tabs: [...document.querySelectorAll(".oly-tab")].filter(node => node.checkVisibility()).length }; });
+  assert.equal(seen.stars.length, phone ? 0 : 17, "six big stars and eleven small ones; Your PC needs the installed app");
+  assert.ok(seen.stars.every(star => star.name.trim()), "every star says what it is");
+  for (const [i, a] of seen.stars.entries()) for (const b of seen.stars.slice(i + 1)) assert.ok(a.right <= b.left + 1 || b.right <= a.left + 1 || a.bottom <= b.top + 1 || b.bottom <= a.top + 1, `${a.name} and ${b.name} are apart`);
+  assert.ok(seen.orb.bottom < seen.ask.top, "the orb is above the Ask bar");
+  if (!phone) {
+    assert.ok(seen.tabs >= 10, "the tabs are in sight");
+    const her = await page.evaluate(() => document.querySelector("#oly-her").getBoundingClientRect().toJSON());
+    assert.ok(her.left > seen.orb.right, "she is on the right, not in the middle");
+    // A big star opens its page and a small one opens the thing itself.
+    await page.click('.oly-orb[data-group="learn"]');
+    await page.waitForSelector("#page-learn");
+    assert.equal(await page.getAttribute('.oly-tab[data-group="learn"]', "aria-current"), "page");
+    await openPage(page, "chat");
+    await page.locator(".oly-minor", { hasText: "Night sky" }).click();
+    await page.waitForSelector("#sky[open]");
+    assert.ok(await page.isVisible('.oly-tab[data-group="chat"]'), "the tabs stay beside a view");
+    await page.click("#sky [data-frame=back]");
+  }
+  // Everyday words find a card.
+  await openPage(page, "explore");
+  for (const [words, id] of [["how do I make a picture", "nav-studio"], ["spreadsheet", "nav-studio"], ["anatomy", "nav-body"], ["weather", "nav-now"]]) {
+    await page.fill("#oly-explore", words);
+    assert.ok(await page.isVisible(`#${id}`), `"${words}" finds ${id}`);
+    assert.ok(await page.locator(".ability:visible").count() < 12, `"${words}" is not everything`);
+  }
+  await page.fill("#oly-explore", "zzzz");
+  assert.ok(await page.isVisible("#oly-explore-none"));
+  await page.fill("#oly-explore", "");
+  assert.equal(await page.$$eval(".oly-pages img", all => all.filter(img => img.complete && !img.naturalWidth).length), 0, "no picture is missing");
+  await shot("explore");
+  await openPage(page, "chat");
   await shot("fresh-install");
-  await page.click("#oly-find");
+  const find = async () => { if (phone) await page.click("#mobile-menu"); await page.click("#oly-find"); };
+  await find();
   assert.equal(await page.evaluate(() => document.activeElement.id), "oly-search");
-  await page.click('.oly-filter[data-type="file"]');
-  assert.match(await page.textContent("#oly-empty"), /No files yet/);
-  assert.equal(await page.locator(".oly-orb").count(), 0, "an empty kind draws no orbs");
-  await shot("empty-files");
-  await page.click('.oly-filter[data-type="all"]');
+  assert.equal(await page.isVisible('.oly-filter[data-type="file"]'), false, "a kind with nothing in it is not offered");
   await page.keyboard.press("Escape");
-  assert.deepEqual(await page.evaluate(() => [document.querySelector("#oly-panel").hidden, document.activeElement.id]), [true, "oly-find"]);
+  assert.equal(await page.isVisible("#oly-panel"), false);
 
   // Every screen opens over the constellation and closes back to it.
   for (const [target, dialog, close] of [["#nav-photos", "#photo-dialog", "#photo-close"], ["#nav-tools", "#tool-library-dialog", "#tool-library-close"],
     ["#nav-pulse", "#pulse", "[data-pulse=close]"], ["#nav-jobs", "#jobs", "[data-jobs=close]"], ["#nav-world", "#world", "[data-w=close]"], ["#nav-sky", "#sky", "[data-sky=close]"], ["#nav-now", "#now", "[data-now=close]"], ["#nav-memory", "#memory-dialog", "#memory-close"]]) {
-    await page.click("#mobile-menu");
-    await page.click(target);
+    await openAbility(page, target.slice(1));
     await page.waitForSelector(dialog + "[open]");
     await page.click(`${dialog} ${close}`.replace(/^(#\S+) (#\S+)$/, "$2"));
     assert.equal(await page.locator("dialog[open]").count(), 0);
     assert.equal(await page.isVisible("#olympus"), true);
   }
-  // A view is flown into through its orb and back out again, and nothing is left behind.
-  // A PC that cannot keep up opens it at once instead, and says so on the page.
-  // Flights are counted as they start: without a graphics chip one can be over
-  // before the test gets to look.
-  await page.evaluate(() => { window.flights = 0; const fly = Element.prototype.animate; Element.prototype.animate = function (...how) { if (this.id === "solar" || this.id === "oly-stage") window.flights++; return fly.apply(this, how); }; });
-  const flights = async () => { await page.waitForTimeout(100); return page.evaluate(() => { const seen = window.flights; window.flights = 0; return seen === 2 || document.querySelector("#olympus").dataset.strained === "true"; }); };
-  await page.click("#mobile-menu");
-  await page.click("#nav-solar");
-  assert.equal(await flights(), true, "opening a view is a flight");
-  await page.waitForFunction(() => !document.querySelector(".flying"));
-  await page.click("#solar [data-solar=close]");
-  assert.equal(await flights(), true, "so is coming back");
-  await page.waitForFunction(() => !document.querySelector(".flying,.leaving"));
-  assert.deepEqual(await page.evaluate(() => [document.querySelector("#solar").getAnimations().length, getComputedStyle(document.querySelector("#oly-stage")).transform]), [0, "none"]);
-  assert.equal(await page.isVisible("#solar"), false);
   // Asking for a view opens it, and closing it returns here.
   for (const [words, dialog, close] of [["What's going on in the world?", "#world", "[data-w=close]"], ["last 30 days of solar power", "#pulse", "[data-pulse=close]"],
     ["What's in the sky tonight?", "#sky", "[data-sky=close]"], ["bitcoin price", "#now", "[data-now=close]"]]) {
@@ -120,11 +137,13 @@ async function constellation(label, options, phone) {
     await page.click(`${dialog} ${close}`);
     assert.equal(await page.locator("dialog[open]").count(), 0);
   }
-  await page.click("#mobile-menu");
-  await page.waitForTimeout(400);
-  await shot("menu");
-  await page.keyboard.press("Escape");
-  await page.waitForSelector("#workspace-menu", { state: "hidden" });
+  if (phone) {
+    await page.click("#mobile-menu");
+    await page.waitForTimeout(400);
+    await shot("menu");
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#workspace-menu", { state: "hidden" });
+  }
 
   // Real entries through the app's own paths: notes and the chat they create.
   for (const note of ["remember that I like short updates", "remember that the garden plan is due in May"]) {
@@ -132,31 +151,41 @@ async function constellation(label, options, phone) {
     await page.press("#prompt", "Enter");
   }
   assert.ok(await page.isVisible("#oly-talk"), "her answer opens the conversation");
-  await page.click("#oly-talk-close");
+  await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#oly-talk"), false, "Escape shows the orb again");
+  if (!phone) {
+    await page.click("#oly-talk-open");
+    assert.ok(await page.isVisible("#oly-talk"));
+    await page.click("#oly-home");
+    assert.equal(await page.isVisible("#oly-talk"), false, "so does her name");
+  }
   await page.setInputFiles("#oly-file-input", [".env", "Launch plan.md", "Budget.csv", "Research notes.txt"].map(text));
   assert.match(await page.textContent("#oly-withheld"), /withheld 1 chosen file/);
   assert.ok(!(await page.textContent("#olympus")).includes(".env"), "a withheld name is never shown");
   assert.ok(await page.isVisible("#oly-aegis"));
   await page.waitForTimeout(500);
   await shot("aegis-refusal");
+  await page.keyboard.press("Escape"); // Find goes first, then the shield is in reach.
   await page.click("#oly-aegis >> text=Dismiss");
   await page.setInputFiles("#oly-photo-input", { name: "Harbour.png", mimeType: "image/png", buffer: PNG });
   await page.waitForTimeout(500);
   await shot("everything");
-  await page.click("#oly-find");
-  await page.waitForTimeout(900);
+  assert.ok(await page.isVisible("#oly-panel"), "what was chosen is shown in the list");
   await shot("find");
 
-  // Orb and list always agree, whichever one is used.
+  // Choosing in the list opens it and marks it.
+  await page.click('.oly-filter[data-type="all"]');
   const id = "file:Launch plan.md";
   await page.click(`.oly-row[data-entity="${id}"]`);
   await page.waitForSelector("#oly-card pre");
-  assert.deepEqual([await pressed(page, "#oly-nodes"), await pressed(page, "#oly-matches")], [[id], [id]]);
+  assert.deepEqual(await pressed(page, "#oly-matches"), [id]);
   assert.match(await page.textContent("#oly-card"), /First line/);
-  await page.waitForFunction(want => Number(document.querySelector(`.oly-orb[data-entity="${want}"]`).style.zIndex) > 85, id);
   await page.waitForTimeout(400);
   await shot("file-open");
-  await page.locator('.oly-orb[data-entity="file:Budget.csv"]').dispatchEvent("click");
+  // The opened file fits in the panel, and closing it brings the list back.
+  assert.equal(await page.evaluate(() => { const panel = document.querySelector("#oly-panel"), edge = panel.getBoundingClientRect(); return [...panel.querySelectorAll("button")].filter(node => node.checkVisibility() && node.getBoundingClientRect().bottom > edge.bottom).length; }), 0);
+  await page.click(".oly-close-card");
+  await page.click('.oly-row[data-entity="file:Budget.csv"]');
   await page.waitForFunction(() => document.querySelector("#oly-card h3")?.textContent === "Budget.csv");
   assert.deepEqual(await pressed(page, "#oly-matches"), ["file:Budget.csv"]);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth &&
@@ -170,13 +199,12 @@ async function constellation(label, options, phone) {
   assert.ok(await page.isVisible("#photo-dialog"));
   await page.click("#photo-close");
   assert.ok(await page.isVisible("#olympus"), "closing the photo returns to the constellation");
+  await find();
   await page.click('.oly-row[data-type="session"]');
-  await page.click("#oly-panel-close");
-  assert.ok(await page.isVisible("#oly-talk"), "a session orb opens its conversation here");
+  assert.equal(await page.isVisible("#oly-panel"), false);
+  assert.ok(await page.isVisible("#oly-talk"), "a chat in the list opens its conversation here");
   assert.ok((await page.textContent("#messages")).includes("short updates"), "and it is the real chat");
-  await page.click("#oly-talk-size");
-  await page.waitForTimeout(500);
-  await shot("conversation-tall");
+  await shot("conversation");
   await page.keyboard.press("Escape");
   if (await page.isVisible("#oly-talk")) await page.keyboard.press("Escape");
   assert.equal(await page.isVisible("#oly-talk"), false, "Escape puts the conversation away");
@@ -189,13 +217,12 @@ async function constellation(label, options, phone) {
 async function stillness() {
   const { context, page } = await launch({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
   await settled(page);
-  const place = () => page.$eval(".oly-orb", orb => orb.style.transform);
-  const before = await place();
-  await page.waitForTimeout(400);
-  assert.equal(await place(), before, "reduced motion holds every orb still");
-  await page.focus(".oly-orb[tabindex='0']");
-  await page.keyboard.press("ArrowRight");
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll(".oly-orb")].indexOf(document.activeElement)), 1);
+  const moving = () => page.evaluate(() => document.getAnimations().filter(one => one.playState === "running" && document.querySelector("#olympus").contains(one.effect.target)).length);
+  assert.equal(await moving(), 0, "reduced motion holds every star still");
+  // Every star can be reached and pressed from the keyboard.
+  await page.focus(".oly-orb[data-group]");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector(".oly-pages", { state: "visible" });
   await context.close();
 }
 
@@ -270,6 +297,7 @@ async function coreStates(label, options, phone, orb = false) {
   assert.equal(await page.isVisible("#cancel-chat"), true);
   assert.deepEqual(await page.evaluate(() => window.__ring), ["true", "0.5", "Reading everything so far, 50%"]);
   // No control in the Find panel is cut off.
+  if (phone) await page.click("#mobile-menu");
   await page.click("#oly-find");
   assert.equal(await page.evaluate(() => { const box = document.querySelector("#oly-panel"); return box.scrollHeight - box.clientHeight; }), 0);
   await page.click("#oly-panel-close");
@@ -290,9 +318,8 @@ async function coreStates(label, options, phone, orb = false) {
   await reaches("thinking");
   assert.match(await page.textContent("#oly-calm"), /Chicago/, "the running step is named");
   if (orb) assert.equal(await page.locator(".oly-orb").count(), 0);
-  const lit = () => page.$$eval(".oly-orb[data-working=true]", orbs => orbs.map(orb => orb.dataset.entity));
-  if (!orb) assert.deepEqual(await lit(), ["tool:get_weather"], "her light is on the tool she is using, and only there");
-  if (!orb) await page.waitForFunction(() => document.querySelector("#oly-statue").offsetWidth === innerWidth);   // her stars are on their way
+  const lit = () => page.$$eval(".oly-orb[data-working=true]", orbs => orbs.map(orb => orb.dataset.group));
+  if (!orb) assert.deepEqual(await lit(), ["world"], "the light is on what she is using, and only there");
   await page.waitForTimeout(900);
   await shot("tool-running");
   await page.evaluate(() => rig.release("weather"));
@@ -373,7 +400,7 @@ async function coreStates(label, options, phone, orb = false) {
   await context.close();
 }
 
-// PHONE-ORB-1: on Android the home screen is planet Earth and nothing else.
+// PHONE-ORB-1: on Android the home screen is one orb of light and nothing else.
 // The shape is a Galaxy Z Fold7, closed and then opened while it runs.
 const ANDROID = { userAgent: "Mozilla/5.0 (Linux; Android 16; SM-F966U) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36", hasTouch: true, isMobile: true };
 const CLOSED = { width: 411, height: 960 }, OPEN = { width: 750, height: 832 };
@@ -382,10 +409,10 @@ async function phoneHome() {
   const shot = name => page.screenshot({ path: join(out, `phone-home-${name}.png`) });
   await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
   await page.waitForFunction(() => document.querySelector("#oly-core canvas").width > 300);
-  assert.equal(await page.getAttribute("#oly-core", "data-still"), "false", "the planet is drawn");
+  assert.equal(await page.getAttribute("#oly-core", "data-still"), "false", "the orb is drawn");
   assert.equal(await page.locator(".oly-orb").count(), 0, "no orbs");
-  for (const id of ["#hero", "#oly-cosmos", "#oly-sky", "#oly-near"]) assert.equal(await page.isVisible(id), false, `${id} is not drawn on a phone`);
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll(".oly-stage canvas")].filter(node => node.getClientRects().length && getComputedStyle(node).opacity !== "0").length), 1, "one picture moves");
+  for (const id of ["#hero", "#oly-night"]) assert.equal(await page.isVisible(id), false, `${id} is not drawn on a phone`);
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll("#olympus canvas")].filter(node => node.getClientRects().length && getComputedStyle(node).opacity !== "0").length), 1, "one picture moves");
   const inside = async () => {
     await page.waitForTimeout(900);
     const { orb, foot } = await page.evaluate(() => { const box = node => document.querySelector(node).getBoundingClientRect().toJSON(); return { orb: box(".oly-touch"), foot: box("#composer") }; });
@@ -399,6 +426,7 @@ async function phoneHome() {
   await page.setViewportSize(CLOSED); await inside();
 
   // Everything she can do is still there: in Find and in the menu.
+  await page.tap("#mobile-menu");
   await page.tap("#oly-find");
   assert.ok(await page.locator("#oly-matches .oly-row").count() > 20);
   assert.doesNotMatch(await page.textContent("#oly-count"), /orbs/);
@@ -406,34 +434,38 @@ async function phoneHome() {
   await page.tap("#oly-matches .oly-row");
   await page.waitForSelector("dialog[open]");
   await page.evaluate(() => document.querySelector("dialog[open]").close());
-  await page.tap("#oly-panel-close");
+  assert.equal(await page.isVisible("#oly-panel"), false, "Find makes way for what it opened");
   await page.tap("#mobile-menu");
   await page.waitForTimeout(400);
   await shot("menu");
   await page.keyboard.press("Escape");
 
-  // A touch on the planet opens the microphone, and the next one closes it.
-  await page.waitForFunction(() => document.querySelector(".oly-touch").textContent === "Tap to talk");
+  // A touch on the orb opens the microphone, and the next one closes it.
+  await page.waitForFunction(() => document.querySelector(".oly-touch").textContent === "Tap the orb to talk");
   await page.tap(".oly-touch");
   await page.waitForFunction(() => rig.openMics() === 1);
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "listening");
   await page.waitForTimeout(500);
   await shot("listening");
-  assert.equal(await page.textContent(".oly-touch"), "Tap when you are done");
+  assert.equal(await page.textContent(".oly-touch"), "Tap the orb when you are done");
   await page.tap(".oly-touch");
   await page.waitForFunction(() => rig.openMics() === 0);
   assert.deepEqual(errors, []);
   await context.close();
 }
 
-await Promise.all([
-  phoneHome(),
-  coreStates("android", { ...ANDROID, viewport: CLOSED }, true, true),
-  coreStates("desktop", { viewport: { width: 1440, height: 810 } }, false),
-  coreStates("phone", { viewport: { width: 390, height: 844 }, hasTouch: true }, true),
-  constellation("desktop", { viewport: { width: 1440, height: 810 } }, false),
-  constellation("phone", { viewport: { width: 390, height: 844 }, hasTouch: true }, true),
-  stillness(),
+// Every part runs to its end, so one run shows everything that is wrong.
+const only = process.env.ONLY, part = (name, run) => !only || only.split(",").includes(name) ? run() : null;
+const parts = await Promise.allSettled([
+  part("phone-home", phoneHome),
+  part("android-states", () => coreStates("android", { ...ANDROID, viewport: CLOSED }, true, true)),
+  part("desktop-states", () => coreStates("desktop", { viewport: { width: 1440, height: 810 } }, false)),
+  part("phone-states", () => coreStates("phone", { viewport: { width: 390, height: 844 }, hasTouch: true }, true)),
+  part("desktop", () => constellation("desktop", { viewport: { width: 1440, height: 810 } }, false)),
+  part("phone", () => constellation("phone", { viewport: { width: 390, height: 844 }, hasTouch: true }, true)),
+  part("still", stillness),
 ]);
 await browser.close();
+const wrong = parts.filter(part => part.status === "rejected").map(part => part.reason);
+if (wrong.length) { for (const reason of wrong) console.error(reason.stack); process.exit(1); }
 console.log(`Constellation proof passed. Captures: ${out}`);

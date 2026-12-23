@@ -18,9 +18,9 @@ export const OLYMPUS_CONTRACT = 1;
 // Accent colours are Sol's (prototypes/olympus/constellation.html).
 export const OLYMPUS_TYPES = Object.freeze({
   file: Object.freeze({ plural: "Files", label: "File", color: "#62e5ff",
-    empty: "No files yet. Choose files and they appear here as orbs. They stay on this device." }),
-  session: Object.freeze({ plural: "Sessions", label: "Session", color: "#b398ff",
-    empty: "No conversations yet. Ask Athena something and the session appears here." }),
+    empty: "No files yet. Choose files and they appear here. They stay on this device." }),
+  session: Object.freeze({ plural: "Chats", label: "Chat", color: "#b398ff",
+    empty: "No conversations yet. Ask Athena something and the chat appears here." }),
   tool: Object.freeze({ plural: "Tools", label: "Tool", color: "#67e6ae",
     empty: "No tools can run in this preview. They appear in the installed app." }),
   app: Object.freeze({ plural: "Apps", label: "App", color: "#e9b36b",
@@ -28,7 +28,7 @@ export const OLYMPUS_TYPES = Object.freeze({
   memory: Object.freeze({ plural: "Memory", label: "Memory", color: "#f18fb7",
     empty: "Nothing remembered yet. Start a message with “remember that” to keep a note." }),
   photo: Object.freeze({ plural: "Photos", label: "Photo", color: "#8ab6ff",
-    empty: "No photos yet. Choose photos and they appear here as orbs. They stay on this device." }),
+    empty: "No photos yet. Choose photos and they appear here. They stay on this device." }),
   // AGENT-TEAM-1: here only while a long job is running (job-team.mjs).
   helper: Object.freeze({ plural: "Helpers", label: "Helper", color: "#f2f7ff",
     empty: "No helpers are out. Ask Athena to research something and her team appears here while it works." }),
@@ -192,52 +192,4 @@ export function gateOlympusOpen(entity, { entities, permissions, toolIdFor }) {
   return reasons.some(reason => reason.startsWith(AEGIS_REASON))
     ? verdictOf("deny", "Aegis refused to open this item because it looks like a credential or a harmful action. Nothing was read.", true)
     : verdictOf("deny", "This is turned off in Tool permissions. Turn it on there to open it.");
-}
-
-const PER_ORBIT = 10;
-
-/**
- * One seat per entity, grouped so each kind keeps its own orbits. The same
- * list always gives the same places. Orbits are {type, radius, roll, lean,
- * speed}; a seat is a phase on one of them.
- */
-export function olympusOrbits(entities) {
-  const groups = OLYMPUS_TYPE_IDS.map(type => entities.filter(entity => entity.type === type)).filter(group => group.length);
-  const total = groups.reduce((sum, group) => sum + Math.ceil(group.length / PER_ORBIT), 0);
-  const orbits = [], seats = new Map();
-  for (const group of groups) {
-    const parts = Math.ceil(group.length / PER_ORBIT);
-    for (let part = 0; part < parts; part++) {
-      const index = orbits.length, members = group.filter((_, i) => i % parts === part);
-      orbits.push(Object.freeze({
-        type: group[0].type,
-        radius: total === 1 ? .95 : 1 - .42 * index / (total - 1),
-        // Alternate rolls cross like the hoops of an armillary sphere.
-        roll: total === 1 ? -.14 : (index % 2 ? 1 : -1) * (.16 + .5 * ((index * .618) % 1)),
-        lean: .16 * Math.cos(index * 2.4),
-        // Inner orbits run faster, as real ones do.
-        speed: 1 + 1.1 * index / total,
-      }));
-      members.forEach((entity, i) =>
-        seats.set(entity.id, Object.freeze({ orbit: index, phase: 2 * Math.PI * i / members.length + index * .9 })));
-    }
-  }
-  return { orbits, seats };
-}
-
-/** The camera turn that brings a phase on an orbit to the front. */
-export const frontYaw = (orbit, phase, time = 0) => Math.PI / 2 - phase - time * orbit.speed;
-
-/**
- * Perspective projection of a phase on an orbit. depth runs from 0 (far) to
- * 1 (near) and scale is the size factor at that depth.
- */
-export function projectOrbit(orbit, phase, { yaw, pitch, roll = 0, radius, stretch = 1, time = 0 }) {
-  const turn = phase + yaw + time * orbit.speed, open = pitch + orbit.lean, lie = orbit.roll + roll;
-  const across = Math.cos(turn) * orbit.radius, along = Math.sin(turn) * orbit.radius;
-  // Open the flat orbit towards the viewer, then roll it in the picture plane.
-  const rise = along * Math.sin(open), z = along * Math.cos(open);
-  const x = across * Math.cos(lie) - rise * Math.sin(lie), y = across * Math.sin(lie) + rise * Math.cos(lie);
-  const scale = 2.7 / (2.7 - z);
-  return { x: x * radius * stretch * scale, y: y * radius * scale, scale, depth: (z + 1) / 2 };
 }

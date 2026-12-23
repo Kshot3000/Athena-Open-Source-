@@ -1,5 +1,7 @@
-import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
 
 // Photos, text, skills and folders sit behind the "+" beside the prompt.
 const addMenu = async (page,name) => {

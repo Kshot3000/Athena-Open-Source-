@@ -60,6 +60,16 @@ owner's request to make it the most impressive screen there is):
   `tests/views-browser.mjs` opens them all and prints how much each one draws.
   Under a full-screen view she is not drawn; behind an open panel she is drawn
   30 times a second, and also after two minutes with nobody there.
+- **One frame for every full-screen view** (VIEW-FRAME-1, `ui/view-frame.mjs`,
+  `ui/view-frame.css`). From 1100 pixels wide a view opens beside the tabs,
+  which stay usable; below that it covers the window. One view is open at a
+  time. "Back to chat" stands top left and goes to the chat; Escape goes back
+  to the page the view was opened from. A view still calls `showModal()` and
+  listens for `cancel` and `close`. Sizes in a view are written as
+  `calc(N*var(--a-px))`, where N is the size on a laptop, so it keeps its
+  proportions on a large screen; colours and type come from `design.css`. The
+  pictures on the cards are captures of the views themselves
+  (`ui/assets/abilities`).
 - **Phones** (`ui/light.mjs`, `ui/light.css`). On Android the page carries
   `data-light="on"`, whatever the width, because a folding phone changes it.
   A view then draws at most 1.25 dots per page pixel and 30 pictures a second,
