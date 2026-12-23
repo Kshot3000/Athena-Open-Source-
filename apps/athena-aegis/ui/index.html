@@ -987,10 +987,10 @@
     <button type="button" class="pulse-close" data-physics="close" aria-label="Close physics playground">×</button>
   </header>
   <p class="physics-status" data-physics="status" role="status" aria-live="polite"></p>
+  <section class="pulse-panel physics-worlds" data-physics="gravity" aria-label="Whose gravity"><h3>Whose gravity</h3><div data-physics="worlds" role="group" aria-label="Whose gravity"></div></section>
   <footer class="pulse-foot">
-    <p class="physics-readout" data-physics="readout"></p>
+    <p class="physics-readout"><span data-physics="readout"></span></p>
     <div class="pulse-tools" data-physics="scenes" role="group" aria-label="What to play with"></div>
-    <div class="pulse-tools" data-physics="worlds" role="group" aria-label="Whose gravity"></div>
     <div class="pulse-tools"><button type="button" class="physics-act" data-physics="act"></button><button type="button" data-physics="slow" aria-pressed="false">Slow motion</button><button type="button" data-physics="reset">Set up again</button></div>
   </footer>
 </dialog>
@@ -999,15 +999,16 @@
   <canvas data-play="canvas" tabindex="0" role="application" aria-label="Piano"></canvas>
   <header class="pulse-bar">
     <h2 id="instruments-title" tabindex="-1" autofocus>Instruments</h2>
+    <div class="pulse-tools" data-play="kinds" role="group" aria-label="Instrument" tabindex="0"></div>
     <button type="button" class="pulse-close" data-play="close" aria-label="Close instruments">×</button>
   </header>
   <p class="instruments-status" data-play="status" role="status" aria-live="polite"></p>
+  <p class="instruments-heard" data-play="heard" data-on="false" translate="no"></p>
   <div class="instruments-pads" data-play="pads" role="group" aria-label="Easy keys" hidden></div>
   <footer class="pulse-foot" data-play="foot">
     <div class="pulse-tools" data-play="tunes" hidden><select data-play="tune" aria-label="Tune"></select><button type="button" data-play="again">Start again</button></div>
-    <div class="pulse-tools" data-play="shift"><button type="button" data-play="lower" aria-label="Lower notes">◀ Lower</button><button type="button" data-play="higher" aria-label="Higher notes">Higher ▶</button><button type="button" data-play="midi">MIDI keyboard</button></div>
+    <div class="pulse-tools" data-play="shift"><button type="button" data-play="back" hidden>Hear it back</button><button type="button" data-play="lower" aria-label="Lower notes">◀ Lower</button><button type="button" data-play="higher" aria-label="Higher notes">Higher ▶</button><button type="button" data-play="midi">MIDI keyboard</button></div>
     <div class="pulse-tools" data-play="modes" role="group" aria-label="How to play" tabindex="0"></div>
-    <div class="pulse-tools" data-play="kinds" role="group" aria-label="Instrument" tabindex="0"></div>
   </footer>
 </dialog>
 

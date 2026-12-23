@@ -1,0 +1,33 @@
+// STAGE-1: the parts the full-screen 3D views share.
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import test from "node:test";
+import { FINE } from "../ui/planet-maps.mjs";
+import { VIEWS } from "../ui/physics-scene.mjs";
+import { createPile, dominoPieces, towerPieces } from "../ui/physics-sim.mjs";
+import { SCENES, WORLDS } from "../ui/physics-source.mjs";
+
+const at = path => new URL(`../${path}`, import.meta.url), read = path => readFileSync(at(path), "utf8");
+
+test("every sharp planet picture is there, is small enough and has a small one to start with", () => {
+  assert.deepEqual(readdirSync(at("ui/vendor/planets/4k/")).sort(), FINE.map(id => `${id}.webp`).sort());
+  let total = 0; for (const id of FINE) { total += statSync(at(`ui/vendor/planets/4k/${id}.webp`)).size; assert.ok(existsSync(at(`ui/vendor/planets/${id}.webp`)), id); }
+  assert.ok(total < 10e6, `${total} bytes`);
+  const licence = read("ui/vendor/planets/LICENSE"); for (const id of FINE) assert.match(licence, new RegExp(`^  ${id} .*(?:mosaic|MDIM)`, "m"), id);
+});
+
+test("every part of three.js that a view asks for is in the bundle", () => {
+  const names = new Set([...read("ui/vendor/three/three-pulse.min.js").match(/export\{[^}]*\}[^}]*$/)[0].matchAll(/(?:as |[{,])([A-Za-z]\w+)(?=[,}])/g)].map(m => m[1]));
+  for (const file of readdirSync(at("ui/")).filter(name => /\.mjs$/.test(name))) {
+    const code = read(`ui/${file}`); if (!code.includes("three-pulse.min.js") && file !== "stage-kit.mjs" && file !== "planet-maps.mjs") continue;
+    for (const [, name] of code.matchAll(/(?<![\w.])T\.([A-Z]\w+)/g)) assert.ok(names.has(name), `${file} asks for ${name}`);
+  }
+});
+
+test("each scene's floor holds its pieces, and past its edge they fall", () => {
+  for (const { id } of SCENES) assert.ok(VIEWS[id].plate >= 8, id);
+  for (const { id, pull, gravity } of WORLDS) assert.ok(Math.abs(Number.parseFloat(pull) - gravity / 9.81) < 0.04, id);
+  for (const [pieces, plate] of [[towerPieces(12), VIEWS.tower.plate], [dominoPieces(120), VIEWS.dominoes.plate]]) for (const { at: [x, , z], size } of pieces) assert.ok(Math.hypot(x, z) + Math.max(size[0], size[2]) < plate);
+  const pile = createPile([{ size: [0.5, 0.3, 0.5], at: [9, 0.3, 0], turn: 0, tint: 0 }], { gravity: 9.81, edge: 8.5 }); pile.push(0, 1, 0, 0.2); for (let i = 0; i < 90; i++) pile.run(1 / 60);
+  assert.ok(pile.bodies[0].position.y < -1, String(pile.bodies[0].position.y));
+});
