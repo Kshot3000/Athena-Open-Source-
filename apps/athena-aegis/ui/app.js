@@ -92,7 +92,7 @@ import { asTyped } from "./typing.mjs";
 import { parseAppRequest, parsePageRequest } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
-import { createSky } from "./sky-view.mjs";
+import { SKY_PLACE_KEY, createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
 import { followMoney, moneyLast } from "./money-abroad.mjs";
 import { createNow } from "./now-view.mjs";
@@ -6022,6 +6022,9 @@ const olympus=createOlympus($("olympus"),{
   },
   // OLYMPUS-STATE-1: the real signals behind the core's state.
   signals:olympusSignals,
+  // SKY-HOUR-1: the sky behind her is the one over the place chosen in Night sky, or over the PC's time zone.
+  skyPlace:math=>{try{return math.admitPlace(JSON.parse(deviceStorage().getItem(SKY_PLACE_KEY)));}catch{return null;}},
+  moon:()=>{closeMenu();sky.open({target:"body:Moon",near:true});},
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   graphics:()=>graphics,
   pace:card=>({fps:heroFrameRate({platform,busy:state.busy,graphics:graphics==="ultra"||graphics==="auto"&&strongCard(card)?"ultra":"standard"}),busy:state.busy}),
