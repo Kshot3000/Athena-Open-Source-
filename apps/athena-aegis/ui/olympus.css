@@ -80,15 +80,32 @@
 .oly-core[data-still=true] canvas{display:none}
 .oly-touch{position:absolute;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .oly-links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.oly-links line{stroke:#8fd0ff;stroke-width:1.5;opacity:.3;transition:opacity .3s,stroke-width .3s}
+.oly-links line{stroke:#8fd0ff;stroke-width:1.2;opacity:.26;transition:opacity .3s,stroke-width .3s}
+/* The way to the orb shows only while light travels it. */
+.oly-links line[data-group]:not([data-working=true]){opacity:0}
 .oly-links line[data-working=true]{opacity:1;stroke-width:2.5;stroke-dasharray:3 9;stroke-linecap:round;animation:oly-run .8s linear infinite}
 @keyframes oly-run{to{stroke-dashoffset:-12}}
-.oly-orb{position:absolute;translate:-50% calc(var(--a-u)*-2.3);display:grid;justify-items:center;gap:var(--a-gap-2);padding:0;border:0;border-radius:var(--a-round-l);background:none;color:var(--a-ink);font:600 calc(var(--a-u)*1.05)/1.3 var(--a-face);cursor:pointer}
-.oly-glass{display:grid;place-items:center;width:calc(var(--a-u)*4.6);height:calc(var(--a-u)*4.6);border-radius:50%;
- background:radial-gradient(circle at 34% 26%,#cfeaff66,transparent 34%),radial-gradient(circle at 50% 60%,#1b5fc0,#0c2c69 55%,#071a43 78%);
- box-shadow:inset 0 0 1.1em #7fd2ff88,0 0 0 1px #9fdcff77,0 0 1.8em #3b9dff55;transition:scale var(--a-calm),box-shadow var(--a-calm)}
-.oly-glass .oly-glyph{width:1.6em;height:1.6em;color:#fff}
-.oly-orb:is(:hover,:focus-visible,[data-working=true]) .oly-glass{scale:1.08;box-shadow:inset 0 0 1.3em #a5e4ff,0 0 0 2px #cdefff,0 0 2.6em #4fb0ffaa}
+.oly-orb{position:absolute;translate:-50% calc(var(--a-u)*-2.3);display:grid;justify-items:center;gap:0;padding:0;border:0;border-radius:var(--a-round-l);background:none;color:var(--a-ink);font:600 calc(var(--a-u)*1.05)/1.3 var(--a-face);cursor:pointer}
+/* Each group is a star (owner, 2026-12-23: "instead of floating orbs we use
+   stars"): a white heart, a halo in its own colour and rays, four long and
+   four short. It twinkles slowly, and flares for what she is really using. */
+.oly-star{position:relative;display:block;width:calc(var(--a-u)*4.6);height:calc(var(--a-u)*4.6);transition:scale var(--a-calm),filter var(--a-calm)}
+.oly-star::before,.oly-star::after{content:"";position:absolute;inset:-44%;border-radius:50%;pointer-events:none}
+.oly-star::before{background:radial-gradient(circle,#fff 0 4%,color-mix(in srgb,var(--star) 70%,#fff) 7%,color-mix(in srgb,var(--star) 46%,transparent) 12%,color-mix(in srgb,var(--star) 17%,transparent) 24%,color-mix(in srgb,var(--star) 5%,transparent) 36%,transparent 50%),
+ radial-gradient(50% 1.15% at 50% 50%,#fff,color-mix(in srgb,var(--star) 65%,transparent) 32%,transparent 88%),radial-gradient(1.15% 50% at 50% 50%,#fff,color-mix(in srgb,var(--star) 65%,transparent) 32%,transparent 88%)}
+.oly-star{margin-bottom:calc(var(--a-u)*.75)}
+.oly-star::after{rotate:45deg;scale:.5;opacity:.75;background:radial-gradient(50% 1.7% at 50% 50%,#fff,color-mix(in srgb,var(--star) 55%,transparent) 35%,transparent 86%),radial-gradient(1.7% 50% at 50% 50%,#fff,color-mix(in srgb,var(--star) 55%,transparent) 35%,transparent 86%)}
+.oly-orb{--star:#8fd4ff}
+.oly-orb:nth-child(3n+2){--star:#ffd98a}
+.oly-orb:nth-child(3n){--star:#b9ccff}
+.olympus[data-live=true][data-view=home] .oly-star::before{animation:oly-twinkle 5.5s ease-in-out infinite alternate}
+.olympus[data-live=true][data-view=home] .oly-star::after{animation:oly-glint 4.1s ease-in-out infinite alternate}
+.oly-orb:nth-child(2n) .oly-star:is(::before,::after){animation-delay:-2.3s!important}
+.oly-orb:nth-child(3n) .oly-star:is(::before,::after){animation-delay:-3.7s!important}
+@keyframes oly-twinkle{from{scale:.94;opacity:.86}to{scale:1.05;opacity:1}}
+@keyframes oly-glint{from{scale:.42;opacity:.45}to{scale:.56;opacity:.9}}
+.oly-orb:is(:hover,:focus-visible) .oly-star{scale:1.22}
+.oly-orb[data-working=true] .oly-star{scale:1.4;filter:brightness(1.35)}
 .oly-name{text-shadow:0 0 .4em var(--a-night),0 0 .8em var(--a-night)}
 .oly-orb:hover .oly-name{color:#fff}
 :is(.oly-orb,.oly-links){transition:opacity .35s}

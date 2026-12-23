@@ -111,19 +111,24 @@ export function createOlympus(root, host) {
     tabs.set(tab.dataset.group, tab);
     tab.addEventListener("click", () => { host.closeMenu(); open(tab.dataset.group); });
   }
-  if (!simple) for (const { id, name, icon } of ORB_GROUPS) {
-    const orb = action("", () => open(id), "oly-orb"), glass = make("span", "oly-glass"), mark = make("i", "oly-glyph");
+  if (!simple) for (const { id, name } of ORB_GROUPS) {
+    const orb = action("", () => open(id), "oly-orb"), star = make("span", "oly-star");
     orb.dataset.group = id;
-    mark.style.setProperty("--icon", `url("./assets/olympus/app-${icon}.svg")`);
-    glass.setAttribute("aria-hidden", "true");
-    glass.append(mark);
-    orb.append(glass, make("span", "oly-name", name));
+    star.setAttribute("aria-hidden", "true");
+    orb.append(star, make("span", "oly-name", name));
     orbs.set(id, orb);
     $("nodes").append(orb);
     const wire = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    wire.dataset.group = id;
     wires.set(id, wire);
     $("links").append(wire);
   }
+  // The stars of each side are joined, as in a chart of the sky.
+  const joins = simple ? [] : [[0, 1], [1, 2], [3, 4], [4, 5]].map(([from, to]) => {
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    $("links").append(line);
+    return { from, to, line };
+  });
   // Each card also offers words to try, so people learn that they can just ask.
   for (const [id, words] of Object.entries(TRY)) {
     const ability = document.getElementById(id);
@@ -203,6 +208,12 @@ export function createOlympus(root, host) {
         const [x1, y1] = at(from), [x2, y2] = at(to);
         for (const [name, value] of Object.entries({ x1, y1, x2, y2 })) wire.setAttribute(name, value);
       });
+      if (view === "home" && home.ring.length) for (const { from, to, line } of joins) {
+        const a = home.ring[from], b = home.ring[to], far = Math.hypot(b.x - a.x, b.y - a.y), away = [(b.x - a.x) / far, (b.y - a.y) / far];
+        // It leaves room for each star's rays, and for the name under the upper one.
+        const start = u * 5, end = far - u * 2.4;
+        for (const [name, value] of Object.entries({ x1: a.x + away[0] * start, y1: a.y + away[1] * start, x2: a.x + away[0] * end, y2: a.y + away[1] * end })) line.setAttribute(name, value.toFixed(1));
+      }
     } else {
       // It waits in the Ask bar, where the Talk button is.
       const box = seat.getBoundingClientRect(), from = middle.getBoundingClientRect();
