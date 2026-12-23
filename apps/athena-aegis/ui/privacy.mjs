@@ -44,7 +44,7 @@ export const SETTINGS = Object.freeze([
   "athena.earlierChats.v1",
   "athena.access.v1", "athena.language.v1", "athena.backup.v1", "athena.keepConversations", "athena.chats.keepAsked.v1", "athena.reminderNotices.v1", "athena.voice.settings.v1", "athena.sounds.v1", "athena.graphics.v1", "athena.wake-word.v1", "athena.translator.pair.v1", "athena.calendar.settings.v1", "athena.reasoning.settings.v1",
   "athena.reasoning.phone-speed.v1", "athena-aegis.quick-replies.v1", "athena.tool.permissions.v1", "athena.world.sources.v5",
-  "athena.music.scene.v1", "athena.music.how.v1", "athena.obelisk-launcher.v1", "athena.quick-ask.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
+  "athena.music.scene.v1", "athena.music.how.v1", "athena.obelisk-launcher.v1", "athena.quick-ask.v1", "athena.dictate.v1", "athena.updates.check.v1", "athena.updates.auto.v1", "athena.license.token.v1",
 ]);
 
 const FORGETTING = "athena.forgetting";

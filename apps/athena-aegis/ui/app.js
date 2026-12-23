@@ -10,7 +10,7 @@ import { researchFeed, pcState, pcVolume, nowFeed, readWebPage, jobReadyNotice, 
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, openByName, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -59,6 +59,7 @@ import { renderMarkdown } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from "./quick-ask.mjs";
+import { createDictation, parseDictateRequest } from "./dictate.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
@@ -448,7 +449,7 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
-let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}};
+let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false};
 const info = message => {
   $("composer-hint").textContent = message; syncOlympus();
   // True only while that window is open, and nothing says when it closed.
@@ -1529,6 +1530,7 @@ function toggleVoiceIn(){
   if(!talking()){
     if(meeting.listening){info("She is taking notes with the microphone. Pause or finish the notes first.");return;}
     if(translator.listening){info("The translator is using the microphone. Stop it first.");return;}
+    if(dictation.listening){info("She is writing down what you say. Finish that first.");return;}
     const choice=voiceInEngineChoice(VOICE_IN_MEASUREMENTS);
     if(!choice.engine||!state.hearing.available){
       info((choice.engine?state.hearing.reason:choice.reason)+" Mic motion reacts to sound without transcribing it.");
@@ -1686,7 +1688,7 @@ function stopTalking(){
 // How the microphone should be open right now, or null for closed.
 function earMode(){
   // Her recorded lines are short and can hold her own name.
-  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening||translator.listening)return null;
+  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening||translator.listening||dictation.listening)return null;
   const byName=state.wake&&state.wakeReady&&!(document.hidden&&platform==="android")?"name":null;
   if(!talking())return byName;
   if(speakingAloud())return "over";
@@ -2668,7 +2670,7 @@ function handleWorldRequest(request,content,t,draft=""){
 // while it was closed is delivered on the next launch and says so. A
 // reply in progress is never interrupted; the next check picks it up.
 /** News nobody just asked for is written, not said, while others are talking. */
-const mustBeQuiet=()=>meeting.listening||translator.listening;
+const mustBeQuiet=()=>meeting.listening||translator.listening||dictation.listening;
 const openedAt=new Date(),toldEarly=new Set();
 function deliverDueReminders(){
   if(state.busy){
@@ -3525,6 +3527,7 @@ const forgetBusy=()=>state.busy||state.pendingSend||state.recapping?"Wait until 
 const restartBusy=()=>forgetBusy()
   ||(meeting.listening?"She is taking meeting notes. Finish them first.":"")
   ||(translator.listening?"The translator is listening. Stop it first.":"")
+  ||(dictation.listening?"She is writing down what you say. Finish that first.":"")
   ||(studio.busy?"She is making something in the Studio. Let her finish, or press Stop there.":"")
   ||(workshop.current?"She is building something in the Workshop. Let her finish, or press Stop there.":"")
   ||(siteRunner.current?"She is using a website for you. Let her finish, or press Stop there.":"")
@@ -3816,7 +3819,7 @@ function handleStudioRequest(request,content,t,options={}){
 // stays open between sentences; Talk and her name wait until it is closed.
 const meeting=createMeeting($("meeting"),$("meeting-badge"),{
   storage:deviceStorage,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
-  cannotHear:()=>translator.listening?"Stop the translator first. It is using the microphone.":!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first."
+  cannotHear:()=>translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first."
     :!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   // Echo removal would also take out people heard over the loudspeakers.
   openEar(on){
@@ -3914,7 +3917,7 @@ const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athen
 const translator=createTranslator($("translate"),{
   storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
   languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:async on=>nativeAvailable()&&nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),
-  cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
+  cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   openEar(on){const translateEar=createEar(on,{button:"Start listening"});void translateEar.open("name");return translateEar;},
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),
   async speak(parts,lang){
@@ -4368,6 +4371,8 @@ async function sendMessage(options={}){
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
   const anywhereRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAnywhereRequest(said):null;
   if(anywhereRequest){const at=current();if(at)await handleAnywhereRequest(anywhereRequest,content,at,options);return;}
+  const dictateRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseDictateRequest(said):null;
+  if(dictateRequest){const at=current();if(at)await handleDictateRequest(dictateRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(said):null;
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   const skillRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSkillRequest(said,allSkills()):null;
@@ -5213,6 +5218,28 @@ async function handleAnywhereRequest(request,content,t,options={}){
     :"Other programs already use the keys I tried. Choose another one in the window I just opened.","access",options);
   if(request.do==="open")quickView.open();
 }
+// DICTATE-1: speak into any program, and she types it there.
+dictation=createDictation({
+  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,zoom:()=>access.text/100,
+  ear:on=>createEar(on,{button:()=>keyWords(dictation.key)}),warm:()=>tongues.warm().catch(()=>{}),hear:hearWords,tongue:words=>language==="en"?"en":languageOf(words),
+  busy:()=>meeting.listening?"She is taking meeting notes. Finish them first.":translator.listening?"The translator is listening. Stop it first."
+    :!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first.":"",
+  begin(){stopTalking();stopSpeech();stopMic();if(ear.active){ear.close();handsFree.start(null);}syncEar();},end(){syncEar();},
+  focus(){if(!document.activeElement?.matches("input,textarea,[contenteditable=true]"))el.prompt.focus({preventScroll:true});},
+});
+const dictateView=createQuickView($("dictate"),dictation,{works:key=>`${key} writes what you say now.`,drawn(ui){ui.last.hidden=ui.copy.hidden=!dictation.last;ui.words.textContent=dictation.last;}});
+$("dictate").querySelector("[data-quick=copy]").addEventListener("click",()=>void copyText(dictation.last));
+$("nav-dictate").hidden=!anywhere;
+$("nav-dictate").addEventListener("click",()=>{closeMenu();dictateView.open();});
+if(anywhere)void dictation.start();
+async function handleDictateRequest(request,content,t,options={}){
+  if(!anywhere){answerLocally(t,content,childHere?CHILD_ANSWER:"That works on a Windows PC. Here, press Talk and speak to me.","access",options);return;}
+  if(request.do!=="open")await dictation.turn(request.do==="on");
+  answerLocally(t,content,!dictation.on?"Done. The dictation key does nothing now. Say “turn on dictation” to have it back."
+    :dictation.key?`Click where you want to write, hold **${keyWords(dictation.key)}**, speak, and let go. I type your words there. For something longer, press the keys once, talk, and press them again.`
+    :"Other programs already use the keys I tried. Choose another one in the window I just opened.","access",options);
+  if(request.do==="open")dictateView.open();
+}
 // On Windows she can shrink to a small launcher that stays on the desktop.
 // Clicking it brings this window back and puts the launcher away.
 if(nativeAvailable()&&platform==="windows"){
@@ -5395,7 +5422,7 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parseDictateRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,

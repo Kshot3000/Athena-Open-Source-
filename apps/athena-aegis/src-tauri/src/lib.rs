@@ -91,6 +91,8 @@ mod memory_share;
 mod obelisk_window;
 #[cfg(any(target_os = "windows", test))]
 mod quick_ask;
+#[cfg(any(target_os = "windows", test))]
+mod dictate;
 #[cfg(target_os = "windows")]
 mod local_server;
 
@@ -2669,6 +2671,8 @@ fn leave_person(app: &AppHandle, state: &AppState, other_brain: bool) {
     site_window::put_away(app);
     #[cfg(target_os = "windows")]
     quick_ask::put_away(app);
+    #[cfg(target_os = "windows")]
+    dictate::put_away(app);
     if other_brain { let _ = stop_engine(state); }
     else if let Ok(slot) = state.cancel.lock() { if let Some(token) = &*slot { token.cancel(); } }
 }
@@ -2939,6 +2943,18 @@ pub fn run() {
             quick_ask::quick_ask_hide,
             #[cfg(target_os = "windows")]
             quick_ask::quick_ask_open,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_keys,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_line,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_done,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_hello,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_type,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_back,
             updates::app_update_capability,
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::check_app_update,

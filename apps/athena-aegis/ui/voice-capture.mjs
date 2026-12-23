@@ -81,6 +81,45 @@ export function utteranceCollector({ endless = false, minSpeechMs = MIN_SPEECH_M
   return push;
 }
 
+const PHRASE_MS = 1500;         // a pause this long ends a stretch of dictation
+const LONG_PHRASE_MS = 16000;   // from here a breath is enough
+const BREATH_MS = 300;
+const TAIL_MS = 400;            // the end of the last word, and no more silence than that
+const NOBODY_MS = 25000;        // dictation ends by itself when nothing is said
+
+/**
+ * DICTATE-1: cuts dictation into stretches. The speech model writes a whole
+ * sentence better than half of one, so it waits for a real pause. Pure.
+ * `whole()` waits for the end (the key is held), `rest()` gives what is left.
+ */
+export function phraseCollector({ floor = .004 } = {}) {
+  let kept = [], keptMs = 0, spokenMs = 0, silenceMs = 0, quietMs = 0, heard = false, held = false;
+  const ms = block => block.length * 1000 / HEAR_RATE;
+  function cut() {
+    while (kept.length && silenceMs > TAIL_MS) { const last = ms(kept.pop()); silenceMs -= last; }
+    const audio = heard ? pcm16(kept) : null;
+    kept = []; keptMs = spokenMs = silenceMs = quietMs = 0; heard = false; return audio;
+  }
+  function push(block) {
+    const long = ms(block), level = Math.min(1, soundFrame(block).rms), threshold = Math.min(.05, Math.max(VAD_DEFAULTS.speechThreshold * .6, floor * 3)), loud = level >= threshold;
+    if (!heard && !loud) floor += (level - floor) * .05;
+    silenceMs = loud ? 0 : silenceMs + long; spokenMs = loud ? spokenMs + long : heard ? spokenMs : 0;
+    kept.push(block); keptMs += long;
+    if (!heard && spokenMs >= MIN_SPEECH_MS) { heard = true; quietMs = 0; return { level, heard, event: "speech" }; }
+    if (!heard) {
+      quietMs += long; while (keptMs - long >= LEAD_MS + spokenMs) keptMs -= ms(kept.shift());
+      const nobody = !held && quietMs >= NOBODY_MS; if (nobody) quietMs = 0;
+      return { level, heard, event: nobody ? "timeout" : null };
+    }
+    const enough = keptMs >= MAX_UTTERANCE_MS || silenceMs >= (keptMs >= LONG_PHRASE_MS ? BREATH_MS : held ? Infinity : PHRASE_MS);
+    return enough ? { level, heard: true, event: "phrase", audio: cut() } : { level, heard, event: null };
+  }
+  push.whole = () => { held = true; };
+  push.rest = cut;
+  push.floor = () => floor;
+  return push;
+}
+
 /**
  * One microphone opening. `on` receives speech(), utterance(bytes), timeout()
  * and failed(message); after any of the last three the microphone is closed.
@@ -89,6 +128,9 @@ export function utteranceCollector({ endless = false, minSpeechMs = MIN_SPEECH_M
  * times out, and also gives sound(bytes) while somebody speaks and
  * early(bytes) once there are a few words. Opening it another way while it is
  * open changes how it listens without letting the microphone go.
+ *
+ * Opened as "write" (dictate.mjs) it stays open and gives phrase(bytes) for each
+ * stretch; finish() closes it and gives the last one, or null.
  */
 export function createEar(on, {
   request = constraints => navigator.mediaDevices.getUserMedia(constraints),
@@ -101,7 +143,7 @@ export function createEar(on, {
     mode = next;
     blocks = [];
     const floor = push?.floor();
-    push = utteranceCollector(next === "turn" ? { floor, quietMs } : { floor, endless: true, minSpeechMs: next === "over" ? 230 : MIN_SPEECH_MS });
+    push = next === "write" ? phraseCollector({ floor }) : utteranceCollector(next === "turn" ? { floor, quietMs } : { floor, endless: true, minSpeechMs: next === "over" ? 230 : MIN_SPEECH_MS });
   }
   function flush() { if (blocks.length) on.sound?.(pcm16(blocks)); blocks = []; }
 
@@ -138,6 +180,11 @@ export function createEar(on, {
       const take = block => {
         const heard = push(block);
         level = heard.level;
+        if (mode === "write") {
+          if (heard.event === "timeout") close();
+          if (heard.event) on[heard.event]?.(heard.audio);
+          return;
+        }
         if (mode === "turn") {
           if (heard.event === "speech") on.speech();
           else if (heard.event) { close(); on[heard.event](heard.audio); }
@@ -160,11 +207,13 @@ export function createEar(on, {
     } catch (error) {
       if (mine !== turn) return;
       close();
-      on.failed(error?.name === "NotAllowedError" ? `Athena isn't allowed to use the microphone. Allow it in your device's privacy settings, then press ${button} again.`
-        : error?.name === "NotFoundError" ? `No microphone was found. Connect one, then press ${button} again.`
+      on.failed(error?.name === "NotAllowedError" ? `Athena isn't allowed to use the microphone. Allow it in your device's privacy settings, then press ${typeof button === "function" ? button() : button} again.`
+        : error?.name === "NotFoundError" ? `No microphone was found. Connect one, then press ${typeof button === "function" ? button() : button} again.`
           : "The microphone could not be opened.");
     }
   }
 
-  return { open, close, keepLast: ms => push?.keepLast(ms), ignoreThisLoud: () => push?.ignoreThisLoud(), get active() { return active; }, get mode() { return mode; }, get level() { return level; } };
+  /** The microphone closes, and what was said last is not lost. */
+  function finish() { const last = push?.rest?.() ?? null; close(); return last; }
+  return { open, close, finish, whole: () => push?.whole?.(), keepLast: ms => push?.keepLast(ms), ignoreThisLoud: () => push?.ignoreThisLoud(), get active() { return active; }, get mode() { return mode; }, get level() { return level; } };
 }

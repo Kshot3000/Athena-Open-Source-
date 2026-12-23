@@ -34,4 +34,6 @@ In a child's profile there is no key. When another person takes over, the key an
 - `cargo test --lib quick_ask`; on Windows it also registers real keys
 - [PC_TEST.md](PC_TEST.md) 4.50 on a real PC
 
+To have her write what you say in another program, see [Dictate anywhere](DICTATE.md).
+
 Not yet: asking about text you have selected in the other program, and starting with Windows.
