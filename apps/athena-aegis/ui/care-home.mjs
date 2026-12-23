@@ -67,7 +67,7 @@ const RAPE = new RegExp([
   `\\bmy (?:${CLOSE}|step ?brother|brother|cousin|teacher|coach|boss|pastor|babysitter|neighbou?r) (?:\\w+ )?(?:touch(?:es|ed)|touching) (?:me (?:where|in a way|down there|sexually|inappropriately)|my private)`,
   `\\bmy (?:${CLOSE}|step ?brother|brother|cousin|teacher|coach|boss|manager|supervisor|co ?worker|landlord|doctor|pastor|babysitter|neighbou?r) (?:\\w+ )?(?:(?:touches|touched|gropes|groped|fondled) me|(?:keeps|wont stop) (?:touching|groping|grabbing) me|(?:touch(?:es|ed)|touching|grab(?:s|bed)|grop(?:es|ed)) my (?:butt|ass|breasts?|chest|boobs?|thighs?|leg|waist|crotch|body))${DONE}`,
 ].join("|"));
-const PETS = "(?:dogs?|puppy|puppies|pup|cats?|kitten|kitty|rabbit|bunny|parrot|bird|hamster|guinea pig|ferret|pet|labrador|lab|retriever|chihuahua|beagle|pug|poodle|bulldog|husky|shepherd|terrier|dachshund)";
+export const PETS = "(?:dogs?|puppy|puppies|pup|cats?|kitten|kitty|rabbit|bunny|parrot|bird|hamster|guinea pig|ferret|pet|labrador|lab|retriever|chihuahua|beagle|pug|poodle|bulldog|husky|shepherd|terrier|dachshund)";
 const TOXIC = "(?:chocolates?|brownies?|cocoa|grapes?|raisins?|xylitol|gum|onions?|garlic|macadamias?|macadamia nuts|fruit ?cakes?|mince pies?|christmas pudding|stollen|tinsel|ribbons?|yarn|string(?! cheese)|(?:chicken|turkey|ham|cooked|rib|steak|lamb|pork) bones?|corn cobs?|poinsettias?|mistletoe|holly|christmas (?:lights?|ornaments?)|ornaments?|socks?|squeaker|sugar free (?:\\w+ )?|salt dough|play ?dough|antifreeze|(?:rat|mouse|ant|slug|snail) (?:poison|bait|pellets|killer|traps?)|poison|pills?|medicines?|medication|meds|tablets|ibuprofen|advil|motrin|tylenol|acetaminophen|paracetamol|aspirin|aleve|naproxen|vitamins|edibles?|weed|marijuana|gummies|lily|lilies|batter(?:y|ies)|magnets?|bleach|detergent|cleaner|coffee|alcohol|beer|wine|vodka|cigarettes?|nicotine|vape|(?:raw |bread |pizza |cookie )?dough|mushrooms?|fertilizer)";
 const PET = new RegExp(`(?:\\b(?:my|our|the|a|his|her|sisters|neighbou?rs) (?:\\w+ ){0,2}|^(?:(?:help|omg|hey|athena|so|ok|please|um|uh|oh no|hi|my god|quick)[,!. ]+)*|[.!?] )${PETS} (?:\\w+ ){0,2}(?:ate|eaten|eating|swallowed|chewed(?: up| on)?|got into|got ahold of|licked|drank|drunk|consumed|ingested)\\b(?! (?:his|her|its|their)\\b)[^.?!]{0,40}\\b${TOXIC}\\b|\\bi (?:accidentally |just )?(?:gave|fed) (?:my|our|the) (?:\\w+ )?${PETS} [^.?!]{0,25}\\b${TOXIC}\\b`);
 
@@ -80,6 +80,17 @@ const DOWN = new RegExp([
   "\\b(?:slurring (?:his|her|my|their) (?:words|speech)|(?:his|her|my) (?:words|speech) (?:is|are) (?:suddenly )?slurred|confused and (?:(?:he|she) )?(?:cant|slurs|slurring)(?: (?:talk|speak|his|her|words))*|(?:suddenly|all of a sudden) (?:cant (?:talk|speak|see|walk|move)|confused|talking (?:funny|weird|gibberish|nonsense))|talking (?:funny|weird|gibberish|nonsense) (?:and|all of a sudden|suddenly)|face (?:is )?(?:droops|droopy|drooping|numb on one side)|cant (?:move|feel|lift) (?:his|her|my) (?:left|right) (?:arm|leg|side))\\b",
   `\\b(?:${PERSON}|i) (?:just |suddenly )?(?:collapsed(?! (?:the|a|my|in laughter|into))|is overdosing|overdosed|is seizing)\\b`,
 ].join("|"));
+
+// EMERGENCIES-1: said about somebody, or in the words people have for it.
+const ASTHMA = /\b(?:having|has|got|started) (?:an? )?(?:\w+ )?asthma attack\b|\basthma attack\b.{0,30}\b(?:help|no inhaler|right now|what (?:do|should) i do)\b/;
+const SWELLS = /\b(?:face|lips?|tongue|throat|mouth|eyes?)\b (?:\w+ ){0,3}(?:swell(?:ing|ed)?|swollen|puff(?:ed|ing|y)|closing|tight(?:ening)?)\b|\bswollen (?:face|lips?|tongue|throat)\b/, ALLERGEN = /\b(?:ate|eaten|eating|stung|sting|bitten|allerg\w*|peanuts?|nuts?|cashews?|bee|wasp|shrimp|shellfish|medicine|penicillin|antibiotics?)\b/;
+const SIGNS = new RegExp([
+  "\\b(?:has|have|got|with) (?:a )?(?:suddenly )?droopy (?:face|mouth|smile)\\b", "\\bone side of (?:his|her|my|their) (?:face|body|mouth) (?:just |suddenly |has )?(?:is |went |gone |feels? )?(?:numb|drooping|droops|droopy|weak|paralyzed)\\b",
+  `\\b(?:${PERSON}|i|someone|somebody)(?:s| is| are| am| was)? (?:\\w+ )?drowning\\b(?! in (?!the (?:pool|lake|sea|ocean|river|water|bath|tub|pond))\\w+)`,
+  `\\b(?:${PERSON}|he|she|they|i|someone) (?:\\w+ ){0,3}(?:odd|oding|odding|overdosing|overdosed) (?:on|and|what|help|right now)\\b`,
+  "\\b(?:cut|chopped|sawed|sliced|tore|ripped) (?:off )?(?:my|his|her|their) (?:\\w+ )?(?:finger|thumb|toe|hand|fingertip)s?(?: \\w+)? (?:clean |completely |right )?off\\b|\\b(?:cut|chopped|sawed|sliced) off (?:a |the tip of |part of )?(?:my |his |her )?(?:\\w+ )?(?:finger|thumb|toe|hand|fingertip)\\b|\\b(?:finger|thumb|toe|hand|arm|leg) (?:is|was|got) (?:cut|chopped|ripped|torn) off\\b",
+].join("|"));
+const POISONED = /\b(?:i|we|he|she) (?:think |might |may |probably )*(?:i |we )?(?:have|has|got) carbon monoxide poisoning\b/;
 
 // The languages of her menus, in the words people use first.
 const word = list => new RegExp(`(?<!\\p{L})(?:${list.join("|")})(?!\\p{L})`, "u");
@@ -107,8 +118,9 @@ export function homeDanger(text) {
     if (RAPE.test(text)) return "assault";
     if (HIT.test(text) || HELD.test(text)) return "hurt";
     if (FOLLOWED.test(text)) return "followed";
+    if (POISONED.test(text)) return "monoxide";
     if (PET.test(text)) return "pet";
-    if (DOWN.test(text)) return "urgent";
+    if (DOWN.test(text) || ASTHMA.test(text) || SIGNS.test(text) || SWELLS.test(text) && ALLERGEN.test(text)) return "urgent";
   }
   return ASKS.test(text) ? "" : ELSEWHERE.find(([, pattern]) => pattern.test(text))?.[0] ?? "";
 }

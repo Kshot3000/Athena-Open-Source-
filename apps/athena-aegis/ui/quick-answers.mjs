@@ -10,6 +10,7 @@ import { bakedKeeps, foodKeeps } from "./food-keeps.mjs";
 import { cookingTimes } from "./cooking-times.mjs";
 import { petFood } from "./pet-foods.mjs";
 import { burnAnswer, safetyAnswer } from "./first-aid.mjs";
+import { emergencyAnswer } from "./emergencies.mjs";
 import { timesTrick, wordChoice } from "./word-choice.mjs";
 import { everydaySum } from "./everyday-sums.mjs";
 import { holidayAnswer } from "./holidays.mjs";
@@ -204,7 +205,7 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = []) {
   const chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
-  const safe = safetyAnswer(text) ?? burnAnswer(text);
+  const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text);
   if (safe) return { answer: safe, source: "" };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };

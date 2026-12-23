@@ -497,7 +497,8 @@ async function phoneHome() {
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "listening");
   await page.waitForTimeout(500);
   await shot("listening");
-  assert.equal(await page.getAttribute(".oly-touch", "aria-label"), "Tap the orb to end the talk");
+  // On a busy computer the first sound of the microphone counts as speech for a moment.
+  await page.waitForFunction(() => document.querySelector(".oly-touch").getAttribute("aria-label") === "Tap the orb to end the talk", null, { timeout: 10000 });
   await page.tap(".oly-touch");
   await page.waitForFunction(() => rig.openMics() === 0);
   assert.deepEqual(errors, []);

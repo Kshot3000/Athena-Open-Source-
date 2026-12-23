@@ -37,11 +37,13 @@ export const BRIEF_LIMITS = Object.freeze({
 // The home screen can be read by anyone who walks past, so what someone says
 // about their heart, health, family or money is never offered there.
 const PRIVATE = /\b(?:(?:i|im|ive|i'm|i've|we|me|my|hes|he's|shes|she's)\b.{0,60}\b(?:alone|lonely|sad|depress\w*|anxi\w*|panic\w*|hopeless|worthless|ashamed|scared|afraid|crying|cried|hate|heartbr\w+|overwhelmed|suicid\w*|abus\w+|hits? me|hurts? (?:me|myself)|cheat\w*|affair|divorc\w*|break(?:ing)? up|broke up|pregnan\w*|miscarr\w*|period|sex\w*|gay|trans|drunk|drinking|addict\w*|rehab|therap\w+|cancer|hiv|std|diagnos\w*|symptoms?|rash|fired|laid off|lost my job|broke|debts?|evict\w*|bankrupt\w*|owe|scammed|arrested|died|dying|funeral|grie\w+)|suicid\w*|self[- ]harm|overdose|birth control|std|erectile)\b/i;
+// What happened to them on their worst day (emergencies.mjs).
+const WORST = /\b(?:blackmail\w*|sextort\w*|extort\w*|nudes?|naked|(?:private|intimate) (?:pics?|pictures?|photos?|videos?)|threat\w* to (?:post|share|send|leak|hurt|kill)|stranger\w* online|dementia|alzheimer'?s|gun ?shots?|shooter|(?:is|are|went) missing|too (?:much|many) (?:tylenol|acetaminophen|paracetamol|ibuprofen|advil|benadryl|pills|medicine)|hit (?:his|her|my) head|bleeding|burst pipe|car (?:accident|crash)|hit by a car|see (?:the|a|any) point|disappear)\b/i;
 // A present on the home screen is no surprise any more.
 const HUSH = /\b(?:dont|don't|do not|doesnt|doesn't|never) (?:\w+ ){0,3}(?:want|let|tell) (?:\w+ ){0,4}(?:to )?(?:know|find out|tell|see)|\b(?:dont|don't|do not|never) tell\b|\bbetween (?:us|you and me)\b|\bsecret(?:ly)?\b(?! santa)|\bsurprise\b|\b(?:gifts?|presents?|engagement ring|propose|proposal|get|buy) (?:\w+ ){0,4}(?:for|to|my) (?:my |our )?(?:wife|husband|girlfriend|boyfriend|partner|mom|mum|dad|son|daughter|sister|brother|kids?|grand\w+|friend|boss|fianc\w+|her|him)\b/i;
 // "Pick up “cancel it”" says nothing to anyone.
 const THROWN = /^(?:(?:please|ok|okay|and|now|just|can you|no|actually)[, ]+)*(?:(?:cancel|delete|remove|stop|undo|do|make|put|change|move|add|save|send|read|fix|print|open) (?:it|that|this|them)\b.{0,14}|nvm|never ?mind|ok(?:ay)?|yes|no|thanks?(?: you)?|again|shorter|longer|cancel|stop|undo)[.!?]*$/i;
-export const isPrivate = thread => [thread.title ?? "", ...thread.messages.filter(m => m.role === "user").map(m => String(m.content ?? "").slice(0, 600))].some(text => PRIVATE.test(text) || HUSH.test(text)) || thread.messages.some(m => m.care);
+export const isPrivate = thread => [thread.title ?? "", ...thread.messages.filter(m => m.role === "user").map(m => String(m.content ?? "").slice(0, 600))].some(text => PRIVATE.test(text) || WORST.test(text) || HUSH.test(text)) || thread.messages.some(m => m.care);
 
 const APP_SOURCES = new Set(["memory", "reminder"]);
 

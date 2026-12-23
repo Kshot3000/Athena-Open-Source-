@@ -676,7 +676,7 @@ quick | chicken was in the fridge 5 days raw still ok?
 quick | i left the pizza out all night can i still eat it
 quick | how long does cooked chicken last in the fridge
 chat | were driving to denver from chicago with 2 kids, how long and where do we stop
-chat | my kid has 38.9 fever and wont drink, what do i do
+quick | my kid has 38.9 fever and wont drink, what do i do
 chat | i lost my job and rent is due in 9 days, i have 400 dollars, im really scared
 chat | need a meal plan for the week for 4 people under 100 dollars
 chat | make it sound like a kid wrote it
@@ -796,3 +796,13 @@ chat | my dad is 72 and wont stop driving what do i do
 chat | my kid wont sleep
 chat | can u make a chore chart for my 3 kids 6 9 and 12
 chat | how do i ask for a raise
+quick | my kid is missing
+quick | i hit a deer
+quick | theres a bat in my house
+quick | a pipe burst water everywhere
+quick | im having a panic attack
+quick | i got bit by a dog
+quick | my baby fell off the bed
+quick | i have a fever of 101
+chat | my kid is gone to camp for a week and i miss him
+chat | my dog is so lazy
