@@ -8,6 +8,7 @@ import { KINDS, LAYOUTS, LIMITS, fileName, givenSheet, loadWorks, newPiece, only
 import { SHAPES, PICTURE_LIMITS, PICTURE_REFUSED, picturePrompt, pictureRefused, pictureTitle, pngUrl, progressWords, readDescription, shapeIn, slideWish, tookWords } from "./picture-source.mjs";
 import { FONTS, PAGE, THEMES, canHoldPicture, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
 import { makeFile, ready } from "./studio-files.mjs";
+import { WHOLE, drawWords, readMarks } from "./studio-text.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 const LAYOUT_NAMES = { points: "Points", steps: "Steps", compare: "Two sides", table: "Table", idea: "One idea" };
@@ -70,12 +71,13 @@ export function createStudio(root, host) {
 
   // ── Drawing ─────────────────────────────────────────────────
   const inch = n => `${(n / PAGE.w * 100).toFixed(3)}%`, tall = n => `${(n / PAGE.h * 100).toFixed(3)}%`, unit = n => `${(n / PAGE.w * 100).toFixed(4)}cqw`;
-  function editable(node, target, path, label) {
+  /** `block` is there for words with bold and links in them: what is left of those after a change is kept. */
+  function editable(node, target, path, label, block = null) {
     node.contentEditable = "plaintext-only"; if (node.contentEditable !== "plaintext-only") node.contentEditable = "true";
     node.spellcheck = true; node.setAttribute("role", "textbox"); node.setAttribute("aria-label", label);
     const before = node.textContent;
-    node.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing || e.key === "Escape") { e.preventDefault(); if (e.key === "Escape") node.textContent = before; node.blur(); } });
-    node.addEventListener("blur", () => { if (node.textContent === before) return; setWords(target, path, node.textContent.slice(0, LIMITS.paragraph)); keep(); render(); });
+    node.addEventListener("keydown", e => { e.stopPropagation(); if (e.key === "Enter" && !e.isComposing && node.localName !== "pre" || e.key === "Escape") { e.preventDefault(); if (e.key === "Escape") { if (block) drawWords(node, block); else node.textContent = before; } node.blur(); } });
+    node.addEventListener("blur", () => { if (node.textContent === before) return; if (block) { block.marks = readMarks(node); setWords(target, path, node.textContent.slice(0, WHOLE.text)); } else setWords(target, path, node.textContent.slice(0, LIMITS.paragraph)); keep(); render(); });
   }
   function drawSlide(index, { edit = false } = {}) {
     const piece = index ? work.pieces[index - 1] : null, { bg, boxes } = index ? pieceSlide(work, index - 1) : titleSlide(work);
@@ -115,20 +117,23 @@ export function createStudio(root, host) {
       if (piece.heading || piece.state !== "done") part.append(line("h4", piece.heading, piece, ["heading"], `Heading ${i + 1}`));
       let list = null;
       if (piece.state === "done") piece.blocks.forEach((block, b) => {
-        if (block.type !== "ul" && block.type !== "ol") list = null;
-        if (block.type === "table") { part.append(table(block.rows, (r, c) => ["blocks", b, "rows", r, c], piece)); return; }
-        if (block.type === "p" || block.type === "h") { part.append(line(block.type === "h" ? "h5" : "p", block.text, piece, ["blocks", b, "text"], "Paragraph")); return; }
-        if (list?.localName !== block.type) { list = make(block.type); part.append(list); }
-        list.append(line("li", block.text, piece, ["blocks", b, "text"], "List item"));
+        if (block.type === "table") { list = null; part.append(table(block.rows, (r, c) => ["blocks", b, "rows", r, c], piece, block.aligns)); return; }
+        const item = block.type === "ul" || block.type === "ol", node = make({ h: "h5", code: "pre", p: "p" }[block.type] ?? "li"); drawWords(node, block);
+        if (!busy) editable(node, piece, ["blocks", b, "text"], item ? "List item" : "Paragraph", block);
+        if (block.level) node.dataset.level = block.level;
+        if (!item) { list = null; part.append(node); return; }
+        if (list?.localName !== block.type) { const deep = String(block.level ?? 0); if (list && list.dataset.deep !== deep) list.classList.add("studio-goes-on"); list = make(block.type); list.dataset.deep = deep; part.append(list); }
+        if (typeof block.box === "boolean") node.dataset.box = block.box; if (block.n !== undefined) node.value = block.n;
+        list.append(node);
       }); else part.append(waiting(piece));
       part.addEventListener("focusin", () => pick(i, false)); part.addEventListener("click", () => pick(i, false));
       paper.append(part);
     });
     return paper;
   }
-  function table(rows, path, target) {
+  function table(rows, path, target, aligns = []) {
     const node = make("table"), body = make("tbody");
-    rows.forEach((row, r) => { const tr = make("tr"); row.forEach((cell, c) => { const td = make(r ? "td" : "th", "", cell); if (!busy) editable(td, target, path(r, c), `Row ${r + 1}, column ${c + 1}`); tr.append(td); }); body.append(tr); });
+    rows.forEach((row, r) => { const tr = make("tr"); row.forEach((cell, c) => { const td = make(r ? "td" : "th", "", cell); if (aligns[c]) td.style.textAlign = aligns[c]; if (!busy) editable(td, target, path(r, c), `Row ${r + 1}, column ${c + 1}`); tr.append(td); }); body.append(tr); });
     node.append(body); return node;
   }
   const shown = value => typeof value === "number" ? value.toLocaleString(undefined, { maximumFractionDigits: 2 }) : value;
@@ -255,7 +260,7 @@ export function createStudio(root, host) {
       if (unfinished && !busy) out.push(button(work.kind === "picture" ? "Paint it" : "Keep writing", () => void run()));
       if (work.kind === "slides") out.push(button("Present", () => { showing = true; at = 0; render(); root.focus(); }));
       const save = button(saving ? "Saving…" : `Save as ${kind.file}`, () => void store(kind.ext), "studio-gold"); save.disabled = !done || busy || saving || work.kind === "picture" && current().state !== "done"; out.push(save);
-      if (work.kind !== "picture") { const more = button("Copy text", () => { host.copy(workMarkdown(work)); say("Copied."); }); more.disabled = !done; out.push(more); }
+      if (work.kind !== "picture") { const more = button("Copy text", () => { void Promise.resolve(host.copy(workMarkdown(work))).then(() => say("Copied."), () => say("Copying did not work here.", "error")); }); more.disabled = !done; out.push(more); }
       const drop = button("Delete", () => { if (drop.dataset.sure) { const gone = idsOf(work); works = works.filter(w => w !== work); work = null; keep(); letGo(gone); say("Deleted."); render(); } else { drop.dataset.sure = "1"; drop.textContent = "Delete for good?"; setTimeout(() => { if (drop.isConnected) { delete drop.dataset.sure; drop.textContent = "Delete"; } }, 4000); } }); drop.disabled = busy; out.push(drop);
     }
     ui.tools.replaceChildren(...out);
@@ -445,7 +450,9 @@ export function createStudio(root, host) {
     work = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, kind, brief: (brief || title).slice(0, LIMITS.brief), title, subtitle: "", theme: "olympus", source: "", at: Date.now(), pieces: parts };
     dropOld([work, ...works]); at = 0; keep();
     if (!root.open) root.showModal();
-    root.removeAttribute("data-browse"); say(kind === "sheet" ? "Click any cell to change it, then save it." : "Change any words here, then save it."); render(); return true;
+    root.removeAttribute("data-browse"); say(kind === "sheet" ? "Click any cell to change it, then save it." : "Change any words here, then save it."); render();
+    // What comes next is saving it, not another new one.
+    ui.tools.querySelector(".studio-gold")?.focus({ preventScroll: true }); return true;
   }
   /** One more slide or section at the end of what is open. Null when there is nothing to add to. */
   function extend(about) {

@@ -3,7 +3,8 @@
  * into the Studio word for word, where it can be changed and saved. Her model
  * is not asked: it would write another one, or say that it cannot.
  */
-import { LIMITS, plain, readSection, readTable } from "./studio-source.mjs";
+import { LIMITS, plain, readTable } from "./studio-source.mjs";
+import { answerBlocks, documentBlocks, markedWords } from "./studio-text.mjs";
 
 const LEAD = "(?:(?:ok|okay|great|good|perfect|nice|thanks|thank you|now|and|then|so)[,.!]* )*(?:athena[, ]+)?(?:(?:can|could|would|will) you |please |i (?:want|need|would like|'d like) (?:you to )?)*(?:please )?(?:now |just )?";
 const WHAT = "(?:(?:that|this|it|them|these|those)|(?:all (?:of )?)?(?:that|this|the|my|your) (?:whole |last |final )?(?:[\\w'-]+ ){0,3}?(?:answer|text|letter|invitation|invite|e-?mail|message|note|poem|story|recipe|plan|list|essay|report|speech|summary|table|draft|version|one|document|resume|cv|bio|post|ad|agenda|itinerary|menu|schedule|guide|review|toast|script))";
@@ -18,7 +19,9 @@ const ASK_SHEET = new RegExp(ASK.source.replace(FILE, SHEET), "i");
 export const wantsSheet = text => ASK_SHEET.test(String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/\b(?:that|this|the|my|these|those) (?:table|numbers|budget|data|figures|schedule) (?=into |to |as |in )/i, "that "));
 /** The table she just wrote as a work for the Studio, or null when there is none with something in it. */
 export function sheetFrom(answer, title = "") {
-  const rows = readTable(onlyTheText(answer)); if (!rows || !rows.slice(1).some(row => row.slice(1).some(Boolean))) return null;
+  // Of several tables the longest, with every word of its cells.
+  const tables = answerBlocks(onlyTheText(answer)).filter(block => block.type === "table").map(block => documentBlocks([block])[0].rows).filter(rows => rows.length > 1 && rows[0].length > 1);
+  const rows = tables.length ? tables.reduce((most, one) => one.length > most.length ? one : most) : readTable(onlyTheText(answer)); if (!rows || !rows.slice(1).some(row => row.slice(1).some(Boolean))) return null;
   const head = String(answer).split("\n").map(line => HEAD.exec(line.trim())?.[2] ?? /^\*\*([^*]{2,90}?):?\*\*$/.exec(line.trim())?.[1]).find(Boolean);
   return { kind: "sheet", title: plain(head ?? title).slice(0, LIMITS.heading) || rows[0][0] || "Table", pieces: [{ heading: "", covers: "", state: "done", sheet: { rows: rows.map(row => row.map(cell => plain(cell))), formulas: [] } }] };
 }
@@ -51,19 +54,18 @@ export function titleFrom(ask) {
   return words[0].toUpperCase() + words.slice(1);
 }
 const HEAD = /^(#{1,3})\s+(.+)$/;
-/** { title, pieces } for the Studio, or null when there is nothing to put in it. */
+/** { title, pieces } for the Studio, or null when there is nothing to put in it. Every word of the answer is in it. */
 export function documentFrom(answer, title = "") {
   const lines = onlyTheText(answer).split("\n"), first = lines.findIndex(line => line.trim());
   if (first < 0) return null;
   const top = HEAD.exec(lines[first].trim())?.[2] ?? /^\*\*([^*]{2,90})\*\*$/.exec(lines[first].trim())?.[1] ?? /^(?:\*\*)?subject:(?:\*\*)?\s*(.{2,90})$/i.exec(lines[first].trim())?.[1];
   if (top) lines.splice(0, first + 1);
-  const parts = [{ heading: "", lines: [] }];
-  for (const line of lines) { const head = HEAD.exec(line.trim()); if (head) parts.push({ heading: plain(head[2]).slice(0, LIMITS.heading), lines: [] }); else parts.at(-1).lines.push(line); }
-  const pieces = parts.flatMap(part => {
-    // One line break in a letter or a poem is meant.
-    const text = part.lines.join("\n").replace(/([^\n|])\n(?=[^\n|\s])/g, "$1\n\n"), read = readSection(part.heading, text);
-    return read ? [{ heading: part.heading, covers: "", state: "done", ...read }] : part.heading ? [{ heading: part.heading, covers: "", state: "done", blocks: [] }] : [];
-  });
+  const pieces = [], part = heading => pieces.push({ heading, covers: "", state: "done", blocks: [] });
+  for (const block of answerBlocks(lines.join("\n"))) {
+    const heading = block.type === "heading" && block.level < 4 ? markedWords(block.inline).text : "";
+    if (heading && heading.length <= LIMITS.heading) part(heading);
+    else { const blocks = documentBlocks([block]); if (blocks.length && !pieces.length) part(""); pieces.at(-1)?.blocks.push(...blocks); }
+  }
   return pieces.length ? { title: plain(top ?? title).slice(0, LIMITS.heading) || "Document", pieces } : null;
 }
 /**

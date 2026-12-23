@@ -16,7 +16,7 @@ test("the words stay as she wrote them, without what was said around them", () =
   assert.doesNotMatch(onlyTheText(INVITE), /Here is|Would you/);
   const made = documentFrom(INVITE, "Party");
   assert.equal(made.title, "You are invited!");
-  assert.deepEqual(made.pieces[0].blocks.map(block => [block.type, block.text]), [["p", "Dear friends,"], ["p", "Join us at 3 pm."], ["ul", "Cake"], ["ul", "Games"], ["p", "Warmly,"], ["p", "[Your name]"]]);
+  assert.deepEqual(made.pieces[0].blocks.map(block => [block.type, block.text]), [["p", "Dear friends,\nJoin us at 3 pm."], ["ul", "Cake"], ["ul", "Games"], ["p", "Warmly,\n[Your name]"]]);
   assert.equal(documentFrom("Dear Sam, thank you.", "Letter to Sam").title, "Letter to Sam");
   const parts = documentFrom("# Trip\n\nIntro.\n\n## Day 1\n\nRome.\n\n## Day 2\n\n| A | B |\n|---|---|\n| 1 | 2 |");
   assert.deepEqual([parts.title, ...parts.pieces.map(piece => piece.heading)], ["Trip", "", "Day 1", "Day 2"]);

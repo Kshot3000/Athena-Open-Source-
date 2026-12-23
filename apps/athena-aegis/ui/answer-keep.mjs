@@ -1,0 +1,145 @@
+/**
+ * ANSWER-KEEP-1: what can be done with an answer.
+ *
+ * She could already turn an answer into a Word document or print it, but only
+ * who knew the words found out. "Save or send" under every answer shows the
+ * ways, and only those that work for this answer on this device. Nothing is
+ * written, printed or sent by the press itself: the Studio, Windows' print
+ * window and the letter each ask in their own place.
+ *
+ * Copy puts the answer on the clipboard twice, as clean text and as formatted
+ * text, so Word and an email get real headings and tables, not ** and |.
+ */
+import { onlyTheText, sheetFrom } from "./answer-document.mjs";
+import { parseMarkdown } from "./markdown.mjs";
+
+const said = pieces => pieces.map(piece => piece.inside ? said(piece.inside) + (piece.url && said(piece.inside) !== piece.url ? ` (${piece.url})` : "") : piece.text).join("");
+const lines = (text, by) => text.split("\n").map(line => by + line).join("\n");
+function listText({ items, ordered, start = 1, tasks, under }) {
+  return items.map((item, i) => {
+    const mark = tasks?.[i] === true ? "☑ " : tasks?.[i] === false ? "☐ " : ordered ? `${start + i}. ` : "• ", more = under?.[i]?.length ? `\n${lines(blocksText(under[i], "\n"), "   ")}` : "";
+    return mark + said(item).replace(/\n/g, "\n   ") + more;
+  }).join("\n");
+}
+function blocksText(blocks, between = "\n\n") {
+  return blocks.map(block => {
+    if (block.type === "list") return listText(block);
+    if (block.type === "table") return [block.head, ...block.rows].map(row => row.map(cell => said(cell).replace(/\s+/g, " ")).join("\t")).join("\n");
+    if (block.type === "rule") return "";
+    return block.inline ? said(block.inline) : block.text;
+  }).filter(Boolean).join(between);
+}
+/** An answer as plain text: no Markdown signs, a tab between table cells. */
+export const answerText = answer => blocksText(parseMarkdown(answer, { rich: true }));
+
+const safe = text => String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const TAGS = { strong: "strong", em: "em", del: "s" };
+const drawn = pieces => pieces.map(piece => piece.type === "link" ? `<a href="${safe(piece.url)}">${drawn(piece.inside)}</a>`
+  : TAGS[piece.type] ? `<${TAGS[piece.type]}>${drawn(piece.inside)}</${TAGS[piece.type]}>` : piece.type === "code" ? `<code>${safe(piece.text)}</code>` : safe(piece.text).replace(/\n/g, "<br>")).join("");
+function blocksHtml(blocks) {
+  return blocks.map(block => {
+    if (block.type === "para") return `<p>${drawn(block.inline)}</p>`;
+    if (block.type === "heading") return `<h${Math.min(block.level, 4)}>${drawn(block.inline)}</h${Math.min(block.level, 4)}>`;
+    if (block.type === "quote") return `<blockquote>${drawn(block.inline)}</blockquote>`;
+    if (block.type === "rule") return "<hr>";
+    if (block.type === "math") return `<p>${safe(block.text)}</p>`;
+    if (block.type === "code") return `<pre>${safe(block.text)}</pre>`;
+    if (block.type === "table") {
+      const row = (cells, tag) => `<tr>${cells.map((cell, i) => `<${tag}${block.aligns[i] ? ` align="${safe(block.aligns[i])}"` : ""}>${drawn(cell)}</${tag}>`).join("")}</tr>`;
+      return `<table border="1" cellpadding="6" style="border-collapse:collapse">${row(block.head, "th")}${block.rows.map(cells => row(cells, "td")).join("")}</table>`;
+    }
+    const tag = block.ordered ? "ol" : "ul";
+    return `<${tag}${block.ordered && block.start > 1 ? ` start="${Number(block.start)}"` : ""}>${block.items.map((item, i) => `<li>${block.tasks?.[i] === true ? "☑ " : block.tasks?.[i] === false ? "☐ " : ""}${drawn(item)}${block.under?.[i]?.length ? blocksHtml(block.under[i]) : ""}</li>`).join("")}</${tag}>`;
+  }).join("");
+}
+/** The same as formatted text. Everything she wrote is escaped, so it can only ever be read. */
+export const answerHtml = answer => blocksHtml(parseMarkdown(answer, { rich: true }));
+
+/** Both on the clipboard. A device that takes plain text only gets that. */
+export async function copyAnswer(answer, { clipboard = navigator.clipboard, Item = globalThis.ClipboardItem } = {}) {
+  const text = answerText(answer);
+  if (Item && clipboard.write) {
+    try { return await clipboard.write([new Item({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([answerHtml(answer)], { type: "text/html" }) })]); } catch { /* Plain text is allowed where this is not. */ }
+  }
+  return clipboard.writeText(text);
+}
+
+const SUBJECT = /^(?:\*\*)?subject(?: line)?:(?:\*\*)?\s*(.{2,180}?)\**\s*(?:\n|$)/i;
+/** An answer as a letter to send: { subject, text }. */
+export function letterFrom(answer, title = "") {
+  const own = onlyTheText(answer).trim(), line = SUBJECT.exec(own);
+  return { subject: line ? line[1].trim() : title, text: answerText(line ? own.slice(line[0].length) : own) };
+}
+
+/** What works for this answer here, in the order most people want it. None for a word or two, or for the app's own "I set your timer". */
+export function waysFor(answer, { pc = false, child = false, app = false } = {}) {
+  if (String(answer ?? "").trim().length <= (app ? 200 : 40)) return [];
+  return [
+    { id: "word", name: "Word document", line: "Opens in the Studio, ready to change and save" },
+    ...(sheetFrom(answer) ? [{ id: "sheet", name: "Excel sheet", line: "The table, with cells you can change" }] : []),
+    ...(pc ? [{ id: "print", name: "Print or save as PDF", line: "Opens the print window" }] : []),
+    ...(child ? [] : [{ id: "mail", name: "Email", line: "You choose who gets it and press Send" }]),
+  ];
+}
+
+const SIGNS = {
+  listen: "M5 9.5v5h3l4.5 4v-13L8 9.5ZM16 9.4a4 4 0 0 1 0 5.2M18.5 7a7.4 7.4 0 0 1 0 10",
+  stop: "M8 8h8v8H8Z",
+  again: "M19 12a7 7 0 1 1-2.1-5M19 4.2v4h-4",
+  copy: "M10.5 8.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM5.6 15.5a1.1 1.1 0 0 1-1.1-1.1V6.5a2 2 0 0 1 2-2h7.9a1.1 1.1 0 0 1 1.1 1.1",
+  done: "m5 12.5 4.5 4.5L19 7.5",
+  save: "M12 15V4.2M8 8l4-4 4 4M5 13.5v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4",
+  edit: "m5 19 .9-3.9L16 5l3 3L8.9 18.1Z",
+  word: "M7 3.8h6.8L18 8v12.2H7ZM13.6 4v4.2h4.2M9.6 12.2h5.6M9.6 15.8h5.6",
+  sheet: "M4.5 5.5h15v13h-15ZM4.5 9.9h15M4.5 14.2h15M10 5.5v13",
+  print: "M7.5 9V4h9v5M7.5 16.5H6A1.5 1.5 0 0 1 4.5 15v-4.5A1.5 1.5 0 0 1 6 9h12a1.5 1.5 0 0 1 1.5 1.5V15a1.5 1.5 0 0 1-1.5 1.5h-1.5M7.5 14h9v6h-9Z",
+  mail: "M4 6.5h16v11H4ZM4 7.2l8 6 8-6",
+};
+/** A small line drawing before a word. */
+export function sign(doc, name) {
+  const NS = "http://www.w3.org/2000/svg", box = doc.createElementNS(NS, "svg"), path = doc.createElementNS(NS, "path");
+  box.setAttribute("viewBox", "0 0 24 24"); box.setAttribute("aria-hidden", "true"); box.setAttribute("class", "act-sign");
+  path.setAttribute("d", SIGNS[name] ?? SIGNS.save); box.append(path); return box;
+}
+
+/** Where the list opens: above its button when there is room, else below, always whole in the window. */
+export function placeWays(button, list, room, edge = 8) {
+  const y = button.top - list.height - 6 >= edge ? button.top - list.height - 6 : button.bottom + 6;
+  return { x: Math.max(edge, Math.min(button.left, room.width - list.width - edge)), y: Math.max(edge, Math.min(y, room.height - list.height - edge)) };
+}
+
+/** The one list of ways, opened from the answer it belongs to. */
+export function createWays(root) {
+  const doc = root.ownerDocument, win = doc.defaultView;
+  let from = null, shut = 0;
+  // Before, not after: a press on the same button closes it first and is then a press on that button.
+  root.addEventListener("beforetoggle", event => {
+    if (event.newState !== "closed") return;
+    from?.setAttribute("aria-expanded", "false"); shut = performance.now(); from = null;
+  });
+  root.addEventListener("keydown", event => {
+    // Esc closes the list and nothing else.
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); root.hidePopover(); return; }
+    const step = { ArrowDown: 1, ArrowUp: -1 }[event.key], all = [...root.children]; if (!step) return;
+    event.preventDefault(); all[(all.indexOf(doc.activeElement) + step + all.length) % all.length].focus();
+  });
+  // It belongs to a place on the page, so it goes when the page moves.
+  doc.addEventListener("scroll", event => { if (from && event.target !== root) root.hidePopover(); }, { capture: true, passive: true });
+  win.addEventListener("resize", () => { if (from) root.hidePopover(); });
+  return {
+    /** Closes it; false when it was not open. */
+    close() { if (!from) return false; root.hidePopover(); return true; },
+    show(button, ways, pick) {
+      // The press that closed it does not open it again.
+      if (from || performance.now() - shut < 250) return;
+      root.replaceChildren(...ways.map(way => {
+        const row = doc.createElement("button"), name = doc.createElement("strong"), line = doc.createElement("small");
+        row.type = "button"; row.setAttribute("role", "menuitem"); row.dataset.way = way.id; name.textContent = way.name; line.textContent = way.line;
+        row.append(sign(doc, way.id), name, line); row.addEventListener("click", () => { root.hidePopover(); pick(way.id); }); return row;
+      }));
+      from = button; button.setAttribute("aria-expanded", "true"); root.showPopover();
+      const at = placeWays(button.getBoundingClientRect(), root.getBoundingClientRect(), { width: win.innerWidth, height: win.innerHeight });
+      root.style.left = `${at.x}px`; root.style.top = `${at.y}px`; root.firstElementChild?.focus({ preventScroll: true });
+    },
+  };
+}

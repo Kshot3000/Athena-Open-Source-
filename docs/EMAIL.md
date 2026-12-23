@@ -12,6 +12,8 @@ She fills in a card with the address, the subject and the letter. Its fields can
 
 A name is looked up in the owner's own letters. One match fills in the address, several are offered, none leaves the field empty.
 
+**Save or send**, then **Email**, under any answer puts that answer into the same card, with nobody in the *To* field. With no email linked it asks for that first and then opens the letter. A draft the owner was writing is not lost to it.
+
 ## Linking
 
 An address and an **app password**, which most services make in their security settings: Gmail, iCloud, Yahoo, AOL, Fastmail, or any service with IMAP and SMTP over TLS. The password is tried for reading and for sending before it is kept.
