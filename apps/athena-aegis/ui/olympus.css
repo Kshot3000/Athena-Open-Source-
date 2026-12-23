@@ -25,6 +25,8 @@
 .olympus[data-night=alive]:is(::before,::after){opacity:0}
 .olympus[data-night=alive]::after{display:none}
 .olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.42}
+/* On a phone the words cover the whole picture, so it steps back further. */
+@media (max-width:820px){.olympus:is([data-view=chat],[data-view=group],[data-view=scene]) .oly-night{opacity:.2}}
 
 /* The tabs. */
 .sidebar{position:fixed;inset:0 auto 0 0;z-index:30;width:var(--a-rail-w);display:flex;flex-direction:column;gap:2px;padding:var(--a-gap-4) var(--a-gap-3) var(--a-gap-3);background:var(--a-rail);border-right:1px solid var(--a-line);box-shadow:none;overflow:hidden auto;scrollbar-width:none}
@@ -137,7 +139,7 @@
 @keyframes oly-in{from{opacity:0;translate:0 12px}}
 .oly-talk .workspace-body{container:none;display:block;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:rgb(157 180 208/.2) transparent;background:none}
 .oly-talk .conversation{width:min(calc(var(--a-u)*46),100%);margin:0 auto;padding:var(--a-gap-5) var(--a-gap-4) var(--a-gap-4)}
-.olympus .messages{display:grid;gap:var(--a-gap-5)}
+.olympus .messages{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--a-gap-5)}
 .olympus .message{position:relative;display:block;margin:0}
 .olympus .message-avatar{display:none}
 .olympus .message-body{padding:0;border:0;background:none;box-shadow:none}
@@ -161,6 +163,39 @@
 .olympus .message-content.md li::marker{color:var(--a-ink-3)}
 .olympus .message-content.md :is(th,td){font-size:var(--a-type);padding:.55em .9em}
 .olympus .message-content.md th{color:var(--a-ink-2);font-weight:600}
+
+/* ANSWER-LOOK-1: what an answer is made of, wherever one is shown. */
+.md :is(ul,ol) :is(ul,ol){margin:.2em 0 .35em}
+.md :is(.md-code,.md-table){margin:1em 0}
+.md li>:is(p,.md-code,.md-table,.md-formula){margin:.5em 0}
+.olympus .md-table{border-color:var(--a-line);border-radius:var(--a-round-m);background:rgb(8 23 51/.6)}
+.olympus .md-table :is(th,td){border-bottom-color:var(--a-line)}
+.olympus .md-table th{background:rgb(110 214 255/.06);letter-spacing:0}
+.olympus .md-table tbody tr:nth-child(even) td{background:none}
+.olympus .md blockquote{padding:.15em 0 .15em 1em;border-left:3px solid var(--a-raised);color:var(--a-ink-2)}
+.olympus .md hr{border-top-color:var(--a-line)}
+.olympus .md-code{border-color:var(--a-line);border-radius:var(--a-round-m);background:#050f22}
+.olympus .md-code-bar{gap:0;padding:var(--a-gap-1) var(--a-gap-1) var(--a-gap-1) var(--a-gap-4);border-bottom-color:var(--a-line);color:var(--a-ink-3);font-size:var(--a-type-small);letter-spacing:0;text-transform:none}
+.olympus .md-code-bar>span:first-child{margin-right:auto}
+.olympus .md-code pre{padding:var(--a-gap-3) var(--a-gap-4) var(--a-gap-4);font-size:calc(var(--a-u)*.92);line-height:1.65;color:#dcebff;tab-size:4;scrollbar-width:thin;scrollbar-color:rgb(157 180 208/.2) transparent}
+.hl-comment,.hl-quote{color:#8fa6c4;font-style:italic}
+.hl-keyword,.hl-doctag,.hl-selector-tag,.hl-section{color:#c4b1ff}
+.hl-string,.hl-regexp,.hl-addition,.hl-char{color:#a8e6b8}
+.hl-number,.hl-literal,.hl-symbol,.hl-bullet{color:#ffcf8a}
+.hl-title,.hl-name,.hl-selector-id,.hl-selector-class{color:#7fd4ff}
+.hl-built_in,.hl-type,.hl-attr,.hl-attribute,.hl-variable,.hl-property,.hl-template-variable{color:#8fe3e0}
+.hl-meta,.hl-tag{color:#b7c9e2}
+.hl-deletion{color:#ffb0a0}
+.hl-emphasis{font-style:italic}.hl-strong{font-weight:600}
+.hl-subst,.hl-params{color:inherit}
+.md-math{white-space:nowrap}
+.md-math:not(.md-set){white-space:normal;font-style:italic}
+.md-math .katex{font-size:1.14em}
+.md-math-wide{display:block;margin:.4em 0;overflow:auto hidden;text-align:center}
+.md-formula{padding:.35em 0;overflow:auto hidden;text-align:center;scrollbar-width:thin;scrollbar-color:rgb(157 180 208/.2) transparent}
+.md-math-wide .katex-display,.md-formula .katex-display{margin:0;padding:.2em 0}
+.md-link{overflow-wrap:anywhere}
+.md-link small{font-size:.86em;color:var(--a-ink-3)}
 /* What waits for his yes is asked once, on the card above the Ask bar. */
 .olympus :is(.agent-step-ask,.agent-step-preview){display:none}
 .olympus .agent-steps:is(details:not([open])){padding:0;border-color:transparent;background:none}
