@@ -36,7 +36,7 @@ export function createJobsView(root, host) {
   /** Her words with each [2] turned into a link to that source. */
   function written(text) {
     const box = make("div", "jobs-words md");
-    box.append(renderMarkdown(document, text));
+    box.append(renderMarkdown(document, text, { onLink: host.page }));
     const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), nodes = [];
     while (walk.nextNode()) if (/\[\d/.test(walk.currentNode.data) && !walk.currentNode.parentElement.closest("code")) nodes.push(walk.currentNode);
     for (const node of nodes) node.replaceWith(...node.data.split(/(\[\d+(?:, \d+)*\])/).flatMap(bit => /^\[\d/.test(bit)
@@ -111,9 +111,9 @@ export function createJobsView(root, host) {
       const list = make("ol", "jobs-sources");
       for (const source of each.sources) {
         const item = make("li"); item.dataset.source = String(source.n); item.tabIndex = -1; item.value = source.n;
-        const copy = button("Copy link", () => host.copy(source.url, copy)); copy.setAttribute("aria-label", `Copy link to ${source.title}`);
+        const page = button("Open the page", () => host.page(source.url)); page.setAttribute("aria-label", `Open the page: ${source.title}`);
         const words = make("div"); words.append(make("strong", "", source.title), make("small", "", `${new URL(source.url).hostname}${source.opened ? "" : ", search preview only"}`));
-        item.append(words, copy); list.append(item);
+        item.append(words, page); list.append(item);
       }
       box.append(make("h4", "", "Sources"), list);
     }

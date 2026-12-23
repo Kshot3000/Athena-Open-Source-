@@ -375,7 +375,7 @@
   <section class="w-panel w-events" aria-label="Events"><h2>Events <small data-w="count"></small></h2><p data-w="empty" class="w-empty"></p><button type="button" class="w-gold" data-w="live">Go live</button><div class="w-list" data-w="list"></div></section>
   <article class="w-card" data-w="card" aria-label="Selected event" hidden>
     <button type="button" class="w-close" data-w="card-close" aria-label="Close event">×</button>
-    <p class="w-kind" data-w="card-kind"></p><h2 data-w="card-title"></h2><ul data-w="card-facts"></ul><p class="w-source" data-w="card-source"></p><p class="w-url" data-w="card-url"></p><div class="w-more" data-w="card-more"></div>
+    <p class="w-kind" data-w="card-kind"></p><h2 data-w="card-title"></h2><ul data-w="card-facts"></ul><p class="w-source" data-w="card-source"></p><button type="button" class="w-url" data-w="card-url">Open the page</button><div class="w-more" data-w="card-more"></div>
     <button type="button" data-w="card-ask">Ask Athena about this</button>
   </article>
   <section class="w-consent" data-w="consent" role="alertdialog" aria-labelledby="world-consent-title" hidden>
@@ -1415,6 +1415,13 @@
     <button type="button" data-hands="stop" aria-label="Turn off hand control and the camera">Stop</button>
   </div>
 </aside>
+<dialog class="tool-library-dialog work-dialog" id="open-page" aria-labelledby="open-page-title">
+  <header><h2 id="open-page-title">Open this page?</h2></header>
+  <p>It opens in your own browser: <strong data-page="site"></strong></p>
+  <p class="page-address" data-page="address" tabindex="0"></p>
+  <p data-page="status" role="status"></p>
+  <div class="page-buttons"><button type="button" class="primary" data-page="open" autofocus>Open</button><button type="button" data-page="copy">Copy address</button><button type="button" data-page="cancel">Not now</button></div>
+</dialog>
 <dialog class="tool-library-dialog work-dialog" id="mic-confirm" aria-labelledby="mic-title">
   <header><h2 id="mic-title">React to your voice</h2></header>
   <p>Athena moves when she hears sound. For up to one minute this device measures microphone volume. No sound is saved, sent or transcribed. Tap Stop to end early.</p>
