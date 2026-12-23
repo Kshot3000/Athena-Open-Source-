@@ -298,7 +298,7 @@ quick | write a birthday message for my dad
 chat/mail | write an email to my boss asking for Friday off
 chat | what's a good name for a black cat
 chat | give me three dinner ideas with chicken
-chat | how do I boil an egg
+quick | how do I boil an egg
 chat | how long do I cook rice
 quick | what's 15% of 80
 quick | what is 347 times 29
@@ -318,7 +318,7 @@ chat | help me decide between a dog and a cat
 chat | give me a workout for my back
 quick | how do I get a red wine stain out of carpet
 chat | what should I watch tonight
-chat | I can't sleep, any tips
+quick | I can't sleep, any tips
 chat | write a haiku about winter
 chat | write a python function that reverses a string
 chat | what are some good questions for a job interview
@@ -568,7 +568,7 @@ physics/chat | why do heavy and light things fall at the same speed
 physics | I want to play with gravity
 physics | let me throw balls at a tower on Mars
 chat | how much water should I drink
-water/chat | I can't sleep
+quick | I can't sleep
 water | show me something calming to look at
 places | I wish I could be in a forest right now
 places/chat | show me somewhere peaceful to walk
@@ -1039,3 +1039,18 @@ quick | half the lights in my house are out
 quick | how long do sweet potatoes take
 quick | got a text my package cant be delivered click here
 chat | the ham radio wont connect with my pc
+# SMALL-WORRIES-1: a roof that leaks is not a burst pipe, and what else goes wrong on an ordinary day.
+quick | my roof is leaking
+quick | ice on my roof is dripping inside
+quick | my phone fell in water
+quick | someone hacked my facebook
+quick | i cant log in to my email
+quick | how do i dispute a charge on my card
+quick | lost my luggage
+quick | my son has lice
+quick | my baby is teething what helps
+quick | what time should a 7 year old go to bed
+quick | how do i get rid of mice
+quick | how do i unclog the toilet without a plunger
+quick | how do i boil eggs
+chat | should i pay off my credit card or save
