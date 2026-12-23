@@ -129,11 +129,13 @@ const TOWN = /\b(?:city|capital|town|village|municipality|commune|borough|suburb
 /** The settlement to name the click after, when one is close enough. */
 export const townOf = nearby => nearby.find(p => TOWN.test(p.kind) && !/\b(?:station|school|hall|council|club|government|building|university|hospital)\b/i.test(p.kind)) ?? null;
 
+// A game belongs to its own city, and comes after what can hurt people.
+const GAME_KM = 60, game = ({ entity }) => entity.layer === "sports";
 /** Loaded events close to a point, nearest first. */
 export function eventsNear(entities, point, now = Date.now(), km = 800, limit = 4) {
   // Droughts stay open for a year; "happening nearby" means this month.
-  return entities.filter(e => ["quakes", "events", "disasters"].includes(e.layer) && e.lat !== null && e.time !== null && now - e.time < 30 * DAY)
-    .map(entity => ({ entity, km: distanceKm(point, entity) })).filter(e => e.km <= km).sort((a, b) => a.km - b.km).slice(0, limit);
+  return entities.filter(e => ["quakes", "events", "disasters", "sports"].includes(e.layer) && e.lat !== null && e.time !== null && now - e.time < 30 * DAY)
+    .map(entity => ({ entity, km: distanceKm(point, entity) })).filter(e => e.km <= (game(e) ? GAME_KM : km)).sort((a, b) => game(a) - game(b) || a.km - b.km).slice(0, limit);
 }
 /** Where World opens: the Americas, Africa, India or Japan and Australia,
  *  whichever is nearest to noon, so the Earth is in the sun. */

@@ -185,7 +185,8 @@ test("ages read naturally", () => {
 
 test("layers, native feeds and the page agree", () => {
   const native = read("../src-tauri/src/world_feeds.rs"), html = read("../ui/index.html"), app = read("../ui/app.js"), view = read("../ui/world-view.mjs");
-  const ids = new Set([...native.matchAll(/^\s+feed\("([a-z-]+)", "https:\/\/([^/"]+)/gm)].map(m => m[1]).concat("aircraft"));
+  // The airport reports keep their long address apart; world-live.test.mjs reads it.
+  const ids = new Set([...native.matchAll(/^\s+feed\("([a-z-]+)", (?:"https:\/\/([^/"]+)|REPORTS)/gm)].map(m => m[1]).concat("aircraft"));
   for (const layer of LAYERS) for (const feed of layer.feeds) assert.ok(ids.has(feed), feed);
   assert.deepEqual([...ids].filter(id => !LAYERS.some(l => l.feeds.includes(id))), []);
   for (const [, host] of native.matchAll(/^\s+feed\("[a-z-]+", "https:\/\/(?:www\.)?([^/"]+)/gm))
