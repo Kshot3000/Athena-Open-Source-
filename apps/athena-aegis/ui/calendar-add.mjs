@@ -21,7 +21,7 @@ const TAIL = /(?:,? (?:please|thanks|thank you|for me|ok|okay))+$/i;
 
 // ── What is no entry ────────────────────────────────────────────
 /** Other parts of the app, or things that are written into something else. */
-const OTHER = /\b(?:reminders?|timers?|alarms?|lists?|notes?|slides?|pages?|sheets?|cells?|files?|folders?|columns?|rows?|tables?|charts?|graphs?|recipes?|playlists?|songs?|photos?|pictures?|paragraphs?|sentences?|sections?|contacts?|routine|email|text|message|cart|budget|poem|story|essay|flights to|tickets?)\b/i;
+const OTHER = /\b(?:reminders?|timers?|alarms?|lists?|notes?|slides?|pages?|sheets?|cells?|files?|folders?|columns?|rows?|tables?|charts?|graphs?|recipes?|playlists?|songs?|photos?|pictures?|paragraphs?|sentences?|sections?|contacts?|routine|email|text|message|cart|budget|poem|story|essay|flights to|tickets?)\b(?! (?:day|night|shoot|meeting|class|club|call|review|workshop|session|time))/i;
 /** These are told for another reason than to be written down. */
 const HARD = /\b(?:funeral|memorial|burial|wake|viewing|hospice|chemo(?:therapy)?|radiation|surgery|biopsy|dialysis|court|custody|divorce|detox|rehab|probation|parole|abortion|rehearsal of my life)\b/i;
 /** Then it is a question, a feeling or a story, and hers to answer. */
@@ -84,6 +84,7 @@ export function mealTime(title, when) {
   const start = new Date(when.start.getFullYear(), when.start.getMonth(), when.start.getDate(), HOURS[m[1].toLowerCase()]); return { start, end: new Date(+start + HOUR), allDay: false };
 }
 
+const NAMED_DATE = new RegExp(`\\b(?:mon|tues|wednes|thurs|fri|satur|sun)day,? (?=(?:the )?(?:${MONTH} \\d|\\d{1,2}(?:st|nd|rd|th)\\b))`, "i");
 const TWO_HOURS = /\b((?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow|today|tonight) (\d{1,2}(?::\d\d)?) ?(?:to|-|until) ?(\d{1,2}(?::\d\d)?)(?=$| (?:with|at|in|for) )/i;
 /** A named thing and its time as a request, or null. `need`: "hour" when only a day is not enough. */
 function made(text, now, { need = "day", kind = KIND, extra = {} } = {}) {
@@ -124,6 +125,8 @@ export function parseEntryAsk(content, now = new Date()) {
 }
 function entry(content, now) {
   const ask = glue(flat(content)).replace(LEAD, "").replace(/[.!\s]+$/, "").replace(TAIL, "")
+    // "Friday, january 8" is one day.
+    .replace(NAMED_DATE, "")
     // "Open house thursday 6 to 8", and "is coming thursday" is not "this coming Thursday".
     .replace(TWO_HOURS, "$1 from $2 to $3").replace(/\b(is|are) coming (?=(?:mon|tues|wednes|thurs|fri|satur|sun)day)/i, "$1 coming on ");
   if (!ask || ask.length > 140 || /\?/.test(ask)) return null;
@@ -182,3 +185,5 @@ export const entryBefore = (text, now = new Date()) => { const got = parseEntryA
 export const isPronoun = title => PRONOUN.test(title);
 /** A whole day that surely has an hour: then she says how to give it one. */
 export const lacksHour = ({ title, when, every }) => !!when?.allDay && !every && when.end - when.start < DAY + 2 * HOUR && KIND.test(title) && !/\b(?:day|birthday|anniversary|holiday)$/i.test(title);
+/** Something that was agreed with someone: a visit, a flight, a booking. */
+export const madeWith = title => new RegExp(`\\b(?:${VISIT}|appointment|flight|train|ferry|reservation|booking|photo shoot|inspection)\\b`, "i").test(title);
