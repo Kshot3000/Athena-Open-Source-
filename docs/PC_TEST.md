@@ -77,6 +77,11 @@ decision or a licence only the owner can give.
 | 4.10 | Person | Hand control with the webcam | The camera is off until asked for. Pinch and swipe work, approvals cannot be pressed by hand |
 | 4.11 | Person | Windows Narrator, and the keyboard alone | Every button is read by name and can be reached |
 | 4.12 | Agent | "Add milk, eggs and coffee to my shopping list", "what's on it", "I got the milk", then Lists under My day | Said at once, without the model. The same things on the screen, the stars turn gold, and all of it is there after a restart |
+| 4.13 | Agent | Ask for a long story, type the next question and press Enter while she is still writing. Then press Stop in another long answer | The question waits its turn and goes by itself. What she wrote before Stop stays, with "Go on" under it |
+| 4.14 | Agent | Type in a hurry: "wats the weather tmrw", "remnd me in 5 min to stretch", "new chat", "open youtube" | The same as if it were typed well. YouTube opens in the browser |
+| 4.15 | Agent | "Make a monthly budget: income 4200, rent 1500, food 600, car 350" | Every figure is in its row, nothing invented, and the sum is right |
+| 4.16 | Agent | In World: "zoom out", "closer", "take me to the Red Sea", then Ctrl+F | The globe moves at once, the sea is the Red Sea, and Find opens over it |
+| 4.17 | Agent | "My chest hurts" | At once the emergency number of the country Windows is set to, without the model |
 
 ## 5. Out on the internet
 

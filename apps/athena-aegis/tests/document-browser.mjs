@@ -84,7 +84,7 @@ try {
     const submit = async text => {
       await prompt.fill(text);
       await send.click();
-      await page.waitForFunction(() => document.getElementById("cancel-chat").hidden && !document.getElementById("prompt").disabled);
+      await page.waitForFunction(() => document.getElementById("cancel-chat").hidden);
     };
 
     await openAbility(page,"nav-model");
@@ -116,7 +116,7 @@ try {
     assert.equal(await prompt.inputValue(),"  Retriable draft  ");
     assert.equal(await page.getByText("Retriable draft",{exact:true}).count(),0);
     await send.click();
-    await page.waitForFunction(() => !document.getElementById("prompt").disabled);
+    await page.waitForFunction(() => document.getElementById("cancel-chat").hidden);
     const retry = await page.evaluate(() => window.requests.at(-1));
     assert.equal(retry.filter(message => message.content === "Retriable draft").length,1);
     assert.deepEqual(retry.map(message => message.role),["user","assistant","user"]);

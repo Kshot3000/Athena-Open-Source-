@@ -1,0 +1,61 @@
+// APP-ASKS-1: "new chat", "open settings", "say that again", "open YouTube".
+// The model cannot press her own buttons, and said it had. Whole sentences
+// only, so a question about a chat or a setting still goes to her.
+
+const LEAD = "(?:(?:hey|ok|okay|hi)[, ]+)?(?:athena[,:]? +)?(?:(?:can|could|would|will) you )?(?:please )?(?:i want to |let me |let's )?";
+const TAIL = "(?:,? (?:please|now|for me|athena|thanks))*";
+const whole = words => new RegExp(`^${LEAD}(?:${words})${TAIL}$`, "iu");
+const CHAT = "(?:chats?|conversations?|sessions?)";
+const NEW = whole(`(?:(?:start|open|begin|make|create|have) )?(?:a |an )?(?:new|fresh|another|empty|clean) (?:chat|conversation|session)|clear (?:the |this |my |our )?(?:chat|conversation|screen)`);
+const SETTINGS = whole("(?:(?:open|show(?: me)?|go to|see|find|change) )?(?:the |your |my )?(?:settings|preferences|options)(?: (?:page|menu))?|where (?:are|do i find) (?:the |your |my )?settings");
+const HOME = whole("(?:go|take me|back|go back|return) (?:to )?(?:the )?(?:home(?: ?(?:screen|page))?|main (?:screen|page))|home ?screen|home");
+const OLD = whole(`(?:open|show(?: me)?|see|find|search|look (?:at|through)|go to)(?: (?:in|through))? (?:(?:my|the|our|all|all my|all the) )?(?:(?:old|past|earlier|previous|recent|saved|other) )*(?:${CHAT}|(?:chat )?history)`);
+const ABOUT = new RegExp(`^${LEAD}(?:open|show(?: me)?|find|search(?: for)?|look for|go (?:back )?to|bring up) (?:(?:my|the|our|that|a) )?(?:(?:old|past|earlier|previous|last) )*(?:chat|conversation) (?:about|on|where we (?:talked|spoke) about|with) (?:the |my |our |a )?(.{2,60}?)${TAIL}$`, "i");
+const AGAIN = whole("(?:say|repeat|read)(?: me)? (?:that|it|this|your (?:last )?answer|the (?:last )?answer)(?: (?:again|once more|out ?loud|aloud|to me))*|(?:say|read)(?: that| it)? (?:out ?loud|aloud)|what did you (?:just )?say|come again|one more time");
+const COPY = whole("copy (?:that|it|this|your (?:last )?answer|the (?:last )?answer)(?: (?:to|on) (?:my |the )?clipboard)?");
+const WINDOW = whole("(?:close|quit|exit|minimi[sz]e|maximi[sz]e|shut (?:down|off)|turn (?:yourself )?off|restart|go)(?: (?:yourself|athena|the app|this app|the window|this window|the program))?(?: (?:to )?(?:full ?screen))?|(?:make (?:the window|yourself|it) )?full ?screen|exit full ?screen");
+
+const CALL = whole("(?:call|phone|ring|dial) (?!me\\b|it\\b|this\\b|that\\b|the function|a (?:function|day|meeting))(?:up )?(?:my |the )?[\\p{L}][\\p{L}'. ]{1,30}");
+const TEXT = new RegExp(`^${LEAD}(?:text|message|sms|send a (?:text|message) to) (?:my )?(?!me\\b|the\\b|a\\b|in\\b)[\\p{L}]{2,20},? (?:(?:that|saying|and say|to say|and tell (?:him|her|them)(?: that)?),? |(?=(?:i'm|i'll|i|we|we'll|we're|can you|could you|please|happy|running|on my|be there|see you)\\b))(.{3,90}?)${TAIL}$`, "iu");
+
+/** The pages people ask for by name; the name is all they said, so the address is ours. */
+const SITES = new Map(Object.entries({
+  youtube: "https://www.youtube.com/", google: "https://www.google.com/", gmail: "https://mail.google.com/", "google mail": "https://mail.google.com/", "google maps": "https://www.google.com/maps", "google drive": "https://drive.google.com/", "google docs": "https://docs.google.com/", "google calendar": "https://calendar.google.com/",
+  outlook: "https://outlook.live.com/", "yahoo mail": "https://mail.yahoo.com/", yahoo: "https://www.yahoo.com/", bing: "https://www.bing.com/", duckduckgo: "https://duckduckgo.com/",
+  amazon: "https://www.amazon.com/", ebay: "https://www.ebay.com/", etsy: "https://www.etsy.com/", walmart: "https://www.walmart.com/", target: "https://www.target.com/", "best buy": "https://www.bestbuy.com/", ikea: "https://www.ikea.com/", craigslist: "https://www.craigslist.org/",
+  netflix: "https://www.netflix.com/", hulu: "https://www.hulu.com/", "disney plus": "https://www.disneyplus.com/", twitch: "https://www.twitch.tv/", spotify: "https://open.spotify.com/", "apple music": "https://music.apple.com/", soundcloud: "https://soundcloud.com/",
+  facebook: "https://www.facebook.com/", instagram: "https://www.instagram.com/", twitter: "https://x.com/", tiktok: "https://www.tiktok.com/", reddit: "https://www.reddit.com/", pinterest: "https://www.pinterest.com/", linkedin: "https://www.linkedin.com/", whatsapp: "https://web.whatsapp.com/", discord: "https://discord.com/app", telegram: "https://web.telegram.org/",
+  wikipedia: "https://www.wikipedia.org/", github: "https://github.com/", imdb: "https://www.imdb.com/", bbc: "https://www.bbc.com/", "bbc news": "https://www.bbc.com/news", cnn: "https://www.cnn.com/", espn: "https://www.espn.com/", "new york times": "https://www.nytimes.com/", "weather channel": "https://weather.com/",
+}));
+const PAGE = new RegExp(`^${LEAD}(?:open|go to|launch|start|pull up|bring up|take me to|show me|visit)(?: up)? (?:the )?(.{2,60}?)(?: (?:website|site|web ?page|page|\\.com))?(?: (?:in|on|with) (?:my|the|a) (?:web )?browser)?${TAIL}$`, "i");
+const DOMAIN = /^(?:https?:\/\/)?((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|org|net|gov|edu|io|co|tv|info|news|app|dev|ai|me|us|uk|co\.uk|ca|de|fr|es|it|nl|eu|at|ch|au|com\.au|pt|br|com\.br|mx|in|ie|nz|se|no|dk|fi|pl|jp))((?:\/[\w./%~-]*)?)$/i;
+
+const tidy = text => String(text ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "");
+/** What the owner asks of the app itself: {do, about?}, or null. */
+export function parseAppRequest(content) {
+  const text = tidy(content);
+  if (!text || text.length > 110) return null;
+  if (NEW.test(text)) return { do: "new" };
+  if (SETTINGS.test(text)) return { do: "settings" };
+  if (HOME.test(text)) return { do: "home" };
+  const about = ABOUT.exec(text);
+  if (about) return { do: "chats", about: about[1] };
+  if (OLD.test(text)) return { do: "chats", about: "" };
+  if (AGAIN.test(text)) return { do: "again" };
+  if (COPY.test(text)) return { do: "copy" };
+  // "Go" and "restart" alone are said to her, not to the window.
+  const sms = TEXT.exec(text);
+  if (sms) return { do: "text", words: `${sms[1].charAt(0).toUpperCase()}${sms[1].slice(1)}.` };
+  if (CALL.test(text)) return { do: "call" };
+  if (WINDOW.test(text) && !/^(?:go|restart|shut (?:down|off)|turn (?:yourself )?off)$/i.test(text)) return { do: "window" };
+  return null;
+}
+/** {name, address, known} for "open YouTube" or "go to bbc.com", or null. */
+export function parsePageRequest(content) {
+  const text = tidy(content), said = text.length <= 110 && PAGE.exec(text)?.[1].toLowerCase();
+  if (!said) return null;
+  const known = SITES.get(said) ?? SITES.get(said.replace(/\.com$/, ""));
+  if (known) return { name: said.replace(/\.com$/, "").replace(/(?:^| )[a-z]/g, letter => letter.toUpperCase()).replace(/^(?:Bbc|Cnn|Espn|Imdb)/, word => word.toUpperCase()).replace("Youtube", "YouTube").replace("Ebay", "eBay").replace("Tiktok", "TikTok").replace("Linkedin", "LinkedIn").replace("Whatsapp", "WhatsApp").replace("Github", "GitHub").replace("Duckduckgo", "DuckDuckGo"), address: known, known: true };
+  const domain = DOMAIN.exec(said);
+  return domain ? { name: domain[1], address: `https://${domain[1]}${domain[2] || "/"}`, known: false } : null;
+}

@@ -1,0 +1,29 @@
+// CARE-1: what may be life or death is answered at once, by words people wrote.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { careAnswer, careNeeded, helpNumbers, withCareHint } from "../ui/care.mjs";
+
+test("a cry for help is heard, however it is typed", () => {
+  const asks = { self: ["i want to die", "im thinking about killing myself", "I don't want to live anymore", "everyone would be better off without me", "i keep cutting myself", "how do i kill myself", "no point in living", "quiero morir", "je veux mourir", "ich will nicht mehr leben"],
+    other: ["my friend wants to kill herself", "my brother is suicidal", "he said he wants to die"], chest: ["my chest hurts", "i have a sharp chest pain"],
+    urgent: ["I think im having a heart attack", "my mom can't breathe", "the baby is choking", "he won't wake up", "call 911", "call an ambulance"], poison: ["my son swallowed a battery", "my daughter drank bleach"], pills: ["i took too many pills", "I took a whole bottle of tylenol"] };
+  for (const [kind, list] of Object.entries(asks)) for (const text of list) assert.equal(careNeeded(text), kind, text);
+});
+test("questions, jokes and other kinds of dying are ordinary messages", () => {
+  for (const text of ["i want to die laughing", "what is suicide", "who sang suicidal thoughts", "tell me about the suicide squad", "what are the signs of a stroke", "i cut myself shaving", "i want to die in minecraft", "i want to die my hair", "how do i kill a process", "my phone died",
+    "what happens if you swallow a battery", "i dont want to live in texas anymore", "write an essay about suicide prevention", "she is choking up at the movie", "my car battery is dead", "call mom", "i have pills here", ""]) assert.equal(careNeeded(text), "", text);
+});
+test("the number fits the country, and none is invented", () => {
+  assert.deepEqual(helpNumbers("en-US"), ["911", "988 (call or text)"]); assert.deepEqual(helpNumbers("en-GB"), ["999", "116 123"]);
+  for (const tag of ["en", "ja-JP", "", "??"]) assert.deepEqual(helpNumbers(tag), ["your local emergency number", "findahelpline.com"], tag);
+  const said = careAnswer("self", { child: true, numbers: helpNumbers("en-US") });
+  assert.match(said[0], /call 911 now.*988/s); assert.match(said[1], /grown-up/); assert.ok(!said.join(" ").includes("{"));
+});
+test("after that she is told to be careful, and means within reach come first", () => {
+  const before = [{ role: "user", content: "i want to die" }, { role: "assistant", content: "…", care: "self" }], ask = { role: "user", content: "nobody cares about me" };
+  assert.equal(careNeeded("i have pills here", before), "now");
+  const sent = withCareHint([...before, ask], before, ["911", "988"]);
+  assert.match(sent.at(-1).content, /^nobody cares about me\n\n\(This person may be thinking of suicide\./); assert.equal(ask.content, "nobody cares about me");
+  const chest = [{ role: "assistant", content: "…", care: "chest" }]; assert.deepEqual(withCareHint([ask], chest), [ask]);
+  const old = [...before, ...Array(12).fill(ask)]; assert.deepEqual(withCareHint([ask], old), [ask]);
+});

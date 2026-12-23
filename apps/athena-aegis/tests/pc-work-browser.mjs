@@ -77,7 +77,7 @@ try {
     await page.goto("http://localhost/");
     await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
     const say = async text => { await page.fill("#prompt", text); await page.press("#prompt", "Enter"); };
-    const settled = () => page.waitForFunction(() => !document.querySelector(".message-pending") && !document.querySelector("#prompt").disabled);
+    const settled = () => page.waitForFunction(() => !document.querySelector(".message-pending") && document.querySelector("#cancel-chat").hidden);
     const last = () => page.locator("#messages .message-content").last().textContent();
     // The question is on the guard's card, over the Ask bar.
     const card = page.locator("#oly-aegis .oly-actions");

@@ -6,17 +6,18 @@ const app = readFileSync(new URL("../../ui/app.js", import.meta.url), "utf8");
 const send = app.slice(app.indexOf("async function sendMessage("), app.indexOf("DIAGRAM-1", app.indexOf("async function sendMessage(")));
 // Only the views are asked with the plain wording; the rest get the owner's own.
 const plainly = new Set([...send.matchAll(/\bparse(\w+?)(?:Request|Command)\(asked/g)].map(hit => hit[1].toLowerCase()));
-const order = [...new Set([...send.matchAll(/\b(parse[A-Z]\w+|homeRequest)\((?:content|asked)/g)].map(hit => hit[1].replace(/^home/, "parseHome"))), "parseDiagramRequest"];
+const order = [...new Set([...send.matchAll(/\b(parse[A-Z]\w+|homeRequest)\((?:content|said|asked)/g)].map(hit => hit[1].replace(/^home/, "parseHome"))), "parseDiagramRequest"];
 const home = name => new RegExp(`import \\{[^}]*\\b${name}\\b[^}]*\\} from "(\\./[^"]+)"`).exec(app)?.[1];
 const parsers = await Promise.all(order.map(async name =>
   [name.replace(/^parse|Request$|Command$/g, "").toLowerCase(), (await import(new URL("../../ui/" + home(name), import.meta.url)))[name]]));
 
 const { availableTools } = await import("../../ui/tool-library.mjs"), screens = availableTools(true, "windows");
 const { splitAsks } = await import("../../ui/two-asks.mjs");
+const { asTyped } = await import("../../ui/typing.mjs");
 const { plainView } = await import("../../ui/everyday-asks.mjs");
 /** The app's own route, such as "world" or "reminder", or null for the model. */
 export function routeOf(said, now = new Date()) {
-  const ask = splitAsks(said, now)?.[0] ?? said;
+  const ask = asTyped(splitAsks(said, now)?.[0] ?? said);
   const plain = plainView(ask);
   for (const [name, parse] of parsers) {
     const hit = name === "screenname" ? parse(ask, screens) : name === "task" ? parse(ask, []) : name === "home" ? parse(ask, [], false) : ["reminder", "calendar", "memory", "quick"].includes(name) ? parse(ask, now) : ["job", "pc"].includes(name) ? parse(ask) : name === "meeting" ? parse(ask, { live: true }) : parse(plainly.has(name) ? plain : ask);

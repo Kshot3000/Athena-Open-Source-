@@ -3449,4 +3449,6 @@ export default {
   "Tap the orb when you are done": "Toca la esfera cuando termines",
   "Back to the conversation": "Volver a la conversación",
   "Athena, main screen": "Athena, pantalla principal",
+  "Thank you for telling me. Please get away from it first: give it to someone, or go where you can't reach it. Then call {}, or {}. Do that now, before you write anything else. I'm here when you have called.": "Gracias por decírmelo. Primero aléjate de eso: dáselo a alguien o ve a un lugar donde no lo tengas a mano. Después llama al {}, o a {}. Hazlo ahora, antes de escribir nada más. Aquí estaré cuando hayas llamado.",
+  "Done. I left the prices for you to fill in. Click any cell to change it.": "Listo. He dejado los precios para que los pongas tú. Pulsa cualquier celda para cambiarla.",
 };

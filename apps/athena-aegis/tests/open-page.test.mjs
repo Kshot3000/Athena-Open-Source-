@@ -27,6 +27,8 @@ test("a link shows its address and waits for the press", async () => {
   refuse = "Athena is set to stay offline."; await parts.open.press(); assert.equal(dialog.open, true); assert.match(parts.status.textContent, /stay offline/);
   refuse = ""; await parts.open.press(); assert.equal(dialog.open, false); assert.deepEqual(opened, ["https://www.bbc.co.uk/news?x=1"]);
   pc = false; ask("https://a.example/"); assert.equal(parts.open.hidden, true);
+  // A headline names its paper, and still says where the link leads.
+  ask("https://news.google.com/rss/articles/x", "Reuters"); assert.equal(parts.site.textContent, "Reuters · news.google.com");
 });
 
 test("the native side checks the address again, writes the visit down and is closed to a child", () => {

@@ -15,6 +15,8 @@ import { parseWorldRequest } from "../ui/world-brief.mjs";
 import { parseNowRequest } from "../ui/now-ask.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
 import { plainView } from "../ui/everyday-asks.mjs";
+import { asTyped } from "../ui/typing.mjs";
+import { parseAppRequest, parsePageRequest } from "../ui/app-asks.mjs";
 
 // Exercise the actual event handlers with a small set of UI and native
 // dependencies. No installed model, audio device or stored chat is used.
@@ -53,7 +55,7 @@ test("loading queue sends once and never sends a different draft or session",()=
     let active=thread;
     const state={busy:false,model:{state:"starting"},pendingSend:{thread,draft:"first"},tasks:[]};
     const el={send:{},cancel:{},prompt:{value:"first"},clear:{},find:{}};
-    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},document:{hidden:false},parseRoutineCommand,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,sendComposerMessage:()=>sent.push(el.prompt.value)},
+    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},document:{hidden:false},parseRoutineCommand,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
       section("const modelLoading=","function renderPersona(")+
       section("function flushPendingSend(","async function refreshStatus(")+
       section("function matchOwnerTool","async function sendMessage(")+
@@ -77,7 +79,7 @@ test("loading queue sends once and never sends a different draft or session",()=
 test("Ask matches Enter offline: local commands and edits reach the handler, ordinary chat waits for Qwen",()=>{
   const state={busy:false,model:{state:"error"},pendingSend:false,editing:null,tasks:[{name:"morning check"}]};
   const el={send:{},cancel:{},prompt:{value:""},clear:{},find:{}};
-  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},parseRoutineCommand,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView},
+  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},parseRoutineCommand,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest},
     section("const modelLoading=","function renderPersona(")+
     section("function matchOwnerTool","async function sendMessage(")+"return {renderComposer}");
   const ask=(model,draft,editing=null,busy=false)=>{

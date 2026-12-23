@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { GAMES, STATIONS, crowd, gameLine, gamesScript, labelBox, matchDays, parseGames, parseGamesAsk, parseReports, pickLabels, skyWords, stories, thin, topGame, warmth } from "../ui/world-live.mjs";
 import { cityPlace } from "../ui/world-cities.mjs";
+import { placeScript } from "../ui/world-place.mjs";
+import { regionCalled, regionNames } from "../ui/world-waters.mjs";
 import { parseWorldCommand, parseWorldRequest, planBriefing } from "../ui/world-brief.mjs";
 import { eventsNear } from "../ui/world-place.mjs";
 import { LAYERS } from "../ui/world-feeds.mjs";
@@ -146,4 +148,15 @@ test("World opens on the whole Earth, without the last visit's words", () => {
   const view = read("../ui/world-view.mjs"), fresh = /function fresh\(\) \{[\s\S]*?\n  \}/.exec(view)[0];
   assert.match(view, /if \(!dialog\.open\) \{ fresh\(\); dialog\.showModal\(\); \}/);
   for (const part of ["choose(null)", 'caption("")', "setTime(null)", "globe?.home("]) assert.ok(fresh.includes(part), part);
+});
+
+test("closer, farther, the whole Earth, and the seas by name", () => {
+  for (const [said, closer] of [["zoom in", true], ["go closer", true], ["zoom out", false], ["further away", false], ["zoom out a bit", false]]) assert.deepEqual([parseWorldCommand(said).action, parseWorldCommand(said).closer], ["zoom", closer], said);
+  assert.equal(parseWorldCommand("zoom out a lot").far, true); assert.equal(parseWorldCommand("zoom all the way out").action, "home");
+  assert.deepEqual(parseWorldCommand("zoom in on Paris"), { action: "find", name: "Paris" }); assert.equal(parseWorldCommand("go back").action, "ask");
+  assert.deepEqual([regionCalled("the Red Sea").title, regionCalled("red sea").named, regionCalled("Siberia").named, regionCalled("Red Sea Hills")], ["Red Sea", "the Red Sea", "Siberia", null]);
+  assert.equal(new Set(regionNames()).size, regionNames().length);
+  for (const name of regionNames()) { const { lat, lon, height } = regionCalled(name); assert.ok(Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && height >= 1e5 && height <= 2e7, name); }
+  const said = placeScript({ title: "Red Sea", region: "the Red Sea", country: null, sea: null, weather: { celsius: 26, offset: 0 }, about: null });
+  assert.equal(said, "This is the Red Sea.");
 });
