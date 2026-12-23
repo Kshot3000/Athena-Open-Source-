@@ -58,6 +58,18 @@ A line under the Ask bar that says why something could not be done ("That time h
 
 The rules are in `ui/reminder-moves.mjs`. Her model has no part in it.
 
+## Timers and the stopwatch
+
+What counts stands above the Ask bar, on the main screen and in every chat: each timer with the time it has left, and the stopwatch. Two signs beside it pause it and stop it. The row is only there while something counts.
+
+- **Pause:** press the sign, or say "pause the pasta timer", "pause it" and "pause all timers". "Resume", "continue the pasta timer" or the same sign lets it go on with what was left. "How much time is left", "start it again", "add 5 minutes" and "cancel the timer" mean a paused one too.
+- **Its time is up:** a bell rings every few seconds until you touch a key or the screen, press *OK*, or say "stop": a minute for a timer, three for an alarm. While her window is out of sight it is 15 seconds, because the system shows its own notice then. The bell also rings with Sounds off, waits while she speaks, and is silent during a meeting, the translator and dictation. Reading aloud starts after its first stroke. Any other reminder gives one soft tone when she doesn't read aloud. "Stop the timer" as it rings is about that one, never about another that still runs.
+- **Stopwatch:** "start a stopwatch", "time me", "how long has it been", "lap", "stop the stopwatch", "resume", "reset the stopwatch". "Open the stopwatch" still opens a program of that name on this PC.
+- **When Athena closes:** a running timer is a reminder and keeps its time. A paused timer and the stopwatch are gone, because neither has a moment at which she could call.
+- A timer started in the [kitchen](COOK.md) rings in the kitchen while that is open.
+
+"When is my next reminder" and "what's my next alarm" name the one that comes first, also when it is one that [repeats](ROUTINES.md).
+
 ## When one comes due
 
 - **You are looking at Athena:** she says it in the chat.

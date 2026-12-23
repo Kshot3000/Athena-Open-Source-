@@ -27,7 +27,7 @@ const PICTURE = word => `(?:use |set |switch to |turn on |give me )?(?:the )?(?:
 const SWAP = "(?:use|switch (?:back )?to|change (?:back )?to|go (?:back )?to|run|load) (?:an?|the|your)?(?: ?muse(?= glimmer))?";
 const SAID = [
   ["aloud", true, "(?:always )?(?:read|say|speak)(?: me)? (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)(?: to me)?(?: (?:out loud|aloud))?|(?:talk|speak) to me(?: (?:out loud|aloud))|(?:answer|reply)(?: me)? (?:out loud|aloud|with your voice)"],
-  ["aloud", false, "(?:stop|don't|do not|quit) (?:reading|read|speaking|speak|saying|say)(?: me)?(?:(?: (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)| everything)(?: to me)?(?: (?:out loud|aloud))?| (?:out loud|aloud))|mute yourself|stay silent"],
+  ["aloud", false, "(?:stop|don't|do not|quit) (?:reading|read|speaking|speak|saying|say)(?: me)?(?:(?: (?:your|the|all(?: your)?|every) (?:answers?|replies|messages)| everything)(?: to me)?(?: (?:out loud|aloud))?| (?:out loud|aloud))|mute yourself|(?:stay|be|keep) (?:silent|quiet)|stop talking(?: to me)?|(?:don't|do not) talk(?: to me)?|hush(?: now)?|shush|shut up|quiet|silence"],
   ["wake", true, "(?:listen|wait) for (?:your name|hey athena|the wake word)|wake up when i (?:say|call) your name"],
   ["wake", false, "(?:stop|don't) listen(?:ing)? (?:for your name|for the wake word|all the time)"],
   ["keep", true, "(?:keep|save|store|remember) (?:all )?(?:my|our|the|these) (?:chats|conversations|chat history)(?: (?:after|when) (?:closing|(?:i|you) close(?: you| the app| athena)?)| on this (?:device|pc|computer))?"],
@@ -78,7 +78,7 @@ export const FOR_A_CHILD = new Set(["sounds", "contrast", "captions", "aloud", "
 /** Which setting the owner means, and what it should be: { set, to }, or null. */
 export function parseSettingAsk(content) {
   const text = tidy(content);
-  if (text.length < 5 || text.length > 100) return null;
+  if (text.length < 4 || text.length > 100) return null;
   for (const [set, on, off] of SWITCHES) { if (off.test(text)) return { set, to: false }; if (on.test(text)) return { set, to: true }; }
   for (const { set, to, form } of SAID) if (form.test(text)) return { set, to };
   const brain = brainAsk(text);

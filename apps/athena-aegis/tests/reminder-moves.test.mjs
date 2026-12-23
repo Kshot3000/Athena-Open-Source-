@@ -36,7 +36,7 @@ test("a clock keeps the day, a day keeps the clock, and nobody is woken by a gue
 test("nothing changes without a clear reminder and a clear time", () => {
   for (const [said, words] of [
     ["move my reminder to 5", /^Which one: .*call mom.*dentist/], ["move the yoga reminder to 6", /hold no reminder that matches/], ["postpone the dentist reminder", /^To when\?/],
-    ["move my dentist reminder to whenever", /could not read a time/], ["take 20 minutes off my timer", /already passed\. It stays today at 1:12 pm/], ["pause the timer", /can't pause/], ["snooze", /Nothing has just come due/],
+    ["move my dentist reminder to whenever", /could not read a time/], ["take 20 minutes off my timer", /already passed\. It stays today at 1:12 pm/], ["snooze", /Nothing has just come due/],
     ["move my dentist reminder by 2 years", /could not read|year ahead/],
   ]) { const plan = ask(said); assert.ok(plan, said); assert.equal(plan.ok, false, said); assert.equal(plan.reminders, HELD, said); assert.match(plan.reply, words, said); }
   assert.doesNotMatch(ask("move my reminder to 5").reply, /timer|alarm/, "a timer is not what “my reminder” means");
