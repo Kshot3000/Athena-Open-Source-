@@ -6,7 +6,7 @@
 
 import { splitBill } from "./bill-split.mjs";
 import { scamAnswer } from "./first-help.mjs";
-import { bakedKeeps, foodKeeps } from "./food-keeps.mjs";
+import { rawDough, bakedKeeps, foodKeeps } from "./food-keeps.mjs";
 import { cookingTimes } from "./cooking-times.mjs";
 import { petFood } from "./pet-foods.mjs";
 import { burnAnswer, safetyAnswer } from "./first-aid.mjs";
@@ -18,6 +18,9 @@ import { howFar } from "./how-far.mjs";
 import { homeWorkout, packingList } from "./family-help.mjs";
 import { formulaAmount, jumpStart, mixDanger, stainAnswer, swapFor } from "./home-facts.mjs";
 import { driveTime, gasCost, flightRights, planeItem } from "./trip-sums.mjs";
+import { familySum } from "./family-sums.mjs";
+import { greeting } from "./greetings.mjs";
+import { coldAnswer, doseAnswer } from "./medicine-dose.mjs";
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextDate } from "./named-days.mjs";
@@ -73,6 +76,8 @@ function timeIn(place, now) {
   return `It is ${at({ hour: "numeric", minute: "2-digit" })} on ${at({ weekday: "long" })} in ${name}.`;
 }
 
+/** What the clock on the wall shows there, as a number that can be taken away from another. */
+const wall = (date, timeZone) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(date).map(({ type, value }) => [type, Number(value)])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); };
 /** "If it's 3pm here, what time is it in London", and "what time is 3pm London time here". */
 function timeThere(text, now) {
   // "What time is it in London when it's 3pm here" is the same question, turned around.
@@ -82,12 +87,25 @@ function timeThere(text, now) {
   const m = there ?? here, zone = m && zoneOf(m[2]); if (!zone) return null;
   const parts = /^(\d{1,2})(?::(\d{2}))? ?([ap])?/.exec(m[1]), hour = m[1] === "noon" ? 12 : m[1] === "midnight" ? 0 : parts[3] ? Number(parts[1]) % 12 + (parts[3] === "p" ? 12 : 0) : Number(parts[1]), minute = Number(parts?.[2] ?? 0);
   if (hour > 23 || minute > 59 || parts?.[3] && Number(parts[1]) > 12) return null;
-  const wall = (date, timeZone) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(date).map(({ type, value }) => [type, Number(value)])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); };
   const mine = Intl.DateTimeFormat().resolvedOptions().timeZone, from = there ? mine : zone, to = there ? zone : mine, today = wall(now, from), start = Math.floor(today / 864e5) * 864e5 + (hour * 60 + minute) * 6e4;
   // The moment when the clock over there shows that hour, found from the gap between the two clocks.
   const moment = new Date(now.getTime() + start - today), at = wall(moment, to), days = Math.floor(at / 864e5) - Math.floor(start / 864e5), say = ms => { const h = new Date(ms).getUTCHours(), min = new Date(ms).getUTCMinutes(); return `${h % 12 || 12}:${String(min).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
   const name = m[2].replace(/\b(?!of\b|the\b)[a-z]/g, letter => letter.toUpperCase()).replace(/\b(?:Uk|Nyc|Dc)\b/, word => word.toUpperCase()), gap = (there ? 1 : -1) * (at - start) / 36e5, day = days === 1 ? " the next day" : days === -1 ? " the day before" : "";
   return `${say(start)} ${there ? "here" : `in ${name}`} is **${say(at)}**${day} ${there ? `in ${name}` : "here"}.${gap ? ` ${name} is ${Math.abs(gap)} hour${Math.abs(gap) === 1 ? "" : "s"} ${gap > 0 ? "ahead" : "behind"}.` : " Both places have the same time."}`;
+}
+
+/** "When should I call them so it's morning there": the hours here, with the place of the message before if need be. */
+function callThere(text, now, earlier = []) {
+  const said = tidy(text).toLowerCase().replace(/['’]/g, ""); if (said.length > 160 || !/\b(?:when|what time|best time|good time|how late|how early)\b/.test(said) || !/\b(?:call|phone|ring|facetime|skype|video ?call|video ?chat|whatsapp)\b/.test(said) || /\b(?:remind|did|called|recall|back|doctor|vet|store|plumber)\b/.test(said)) return null;
+  const find = words => { for (const [, rest] of tidy(words).toLowerCase().matchAll(/\b(?:in|to|from|at|call|phone|facetime|skype) (?=([a-z .-]{2,40}))/g)) for (let list = rest.trim().split(" ").slice(0, 3); list.length; list.pop()) { const zone = zoneOf(list.join(" ")); if (zone) return [list.join(" "), zone]; } return null; };
+  const hit = find(said) ?? (/\b(?:them|her|him|there|mom|mum|dad|sister|brother|grandma|grandpa|family|friend|son|daughter)\b/.test(said) ? earlier.slice(-4).reverse().map(find).find(Boolean) : null); if (!hit) return null;
+  const mine = Intl.DateTimeFormat().resolvedOptions().timeZone, [name, zone] = hit, gap = (wall(now, zone) - wall(now, mine)) / 36e5;
+  const title = name.replace(/\b(?!of\b|the\b)[a-z]/g, letter => letter.toUpperCase()).replace(/\b(?:Uk|Nyc|Dc)\b/, word => word.toUpperCase()), say = hour => { const h = (hour % 24 + 24) % 24, whole = Math.floor(h), minute = Math.round((h - whole) * 60); return `${whole % 12 || 12}${minute ? `:${String(minute).padStart(2, "0")}` : ""} ${whole < 12 ? "AM" : "PM"}`; };
+  if (!gap) return `${title} has the same time as you, so any hour that suits you.`;
+  const parts = [["morning", 8, 11], ["afternoon", 13, 17], ["evening", 18, 21]], asked = parts.find(([word]) => said.includes(word)), here = ([word, from, to]) => { const start = ((from - gap) % 24 + 24) % 24, day = Math.floor((start + gap) / 24); return { word, awake: start >= 7 && start + to - from <= 23, words: `**${say(start)} to ${say(start + to - from)}** your time. That is ${say(from)} to ${say(to)} there${day > 0 ? ", the next day" : day < 0 ? ", the day before" : ""}` }; };
+  const want = asked && here(asked), others = parts.map(here).filter(each => each.awake && each.word !== want?.word), far = `${title} is ${Math.abs(gap)} hour${Math.abs(gap) === 1 ? "" : "s"} ${gap > 0 ? "ahead of" : "behind"} you.`;
+  if (want) return `Call at ${want.words}. ${far}${want.awake ? "" : `\n\nYou would have to be up at night for that.${others.length ? ` Their ${others[0].word} is easier: ${others[0].words}.` : ""}`}`;
+  return others.length ? `Good hours for both of you:\n\n${others.map(each => `- ${each.words}, their ${each.word}`).join("\n")}\n\n${far}` : `${far} That leaves few hours. The best: ${here(["evening", 20, 22]).words}.`;
 }
 
 function clock(ask, now) {
@@ -207,6 +225,8 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (chance) return { answer: chance, source: "chance" };
   const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text);
   if (safe) return { answer: safe, source: "" };
+  const dose = doseAnswer(text, earlier) ?? coldAnswer(text);
+  if (dose) return { answer: dose, source: "" };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };
   // "N how many weeks is that", after "how many days until march 1".
@@ -215,9 +235,9 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
     if (days && /weeks/i.test(text)) return { answer: weeks ? `${days} days are ${weeks} week${weeks > 1 ? "s" : ""}${rest ? ` and ${rest} day${rest > 1 ? "s" : ""}` : ""}.` : `${days} days, so less than a week.` };
     if (days) return { answer: `${days} days are about ${Math.max(1, Math.round(days / 30.44 * 2) / 2)} month${days > 38 ? "s" : ""}.` };
   }
-  const trip = gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
+  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
-  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text, earlier, now) ?? foodKeeps(text, now) ?? bakedKeeps(text) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now);
+  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text, earlier, now) ?? foodKeeps(text, now) ?? rawDough(text) ?? bakedKeeps(text) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };

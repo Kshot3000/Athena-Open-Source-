@@ -9,14 +9,32 @@ import { decoded, lateMap } from "./planet-maps.mjs";
 
 /** Has the graphics driver build every program of a scene aside, and resolves
  *  when all are there. A view that waits for this before its first picture
- *  does not make the page stand still. `into` is what it will be drawn into. */
-export async function readied(T, renderer, scene, camera, { into = null, materials = [] } = {}) {
-  const was = renderer.getRenderTarget(), room = new T.Scene(), sheet = new T.PlaneGeometry(1, 1);
-  for (const material of materials) room.add(new T.Mesh(sheet, material));
-  renderer.setRenderTarget(into); const built = [renderer.compileAsync(scene, camera), renderer.compileAsync(room, camera)]; renderer.setRenderTarget(was);
+ *  does not make the page stand still. `into` is what it will be drawn into.
+ *  `more` are things of a later moment: shapes, or materials for plain ones.
+ *  `sheets`, `flat` and `last` are steps of the composer. three.js builds a program for each
+ *  kind of shape, so each is asked for with the kind it will be used on. */
+export async function readied(T, renderer, scene, camera, { into = null, more = [], sheets = [], flat = [], last = [] } = {}) {
+  const was = renderer.getRenderTarget(), sheet = new T.PlaneGeometry(1, 1), bare = new T.BufferGeometry(), spare = [sheet, bare], group = () => new T.Scene(), later = group(), steps = group(), ends = group(), built = [];
+  bare.setAttribute("position", new T.BufferAttribute(new Float32Array(9), 3)); bare.setAttribute("uv", new T.BufferAttribute(new Float32Array(6), 2));
+  for (const thing of more) if (thing.isMaterial) later.add(new T.Mesh(sheet, thing)); for (const material of sheets) steps.add(new T.Mesh(sheet, material)); for (const material of flat) steps.add(new T.Mesh(bare, material)); for (const material of last) ends.add(new T.Mesh(bare, material));
+  const ask = (what, target, place = null) => { if (!what.isScene || what.children.length || what === scene) { renderer.setRenderTarget(target); built.push(renderer.compileAsync(what, camera, place)); } };
+  ask(scene, into); ask(later, into, scene); for (const thing of more) if (!thing.isMaterial) ask(thing, into, scene); ask(steps, into); ask(ends, null); ask(shadowed(T, renderer, [scene, ...more.filter(thing => !thing.isMaterial)]), into, scene); renderer.setRenderTarget(was);
   // A lost picture never says that it is done.
-  await Promise.race([Promise.all(built), new Promise(done => setTimeout(done, 8000))]); sheet.dispose();
+  await Promise.race([Promise.all([...built, scene.environment?.filtered]), new Promise(done => setTimeout(done, 8000))]); for (const one of spare) one.dispose();
   await introduced(renderer, scene, camera, into);
+}
+/** What three.js draws shadows with. It makes these programs itself, at the
+ *  first shadow, so here are some that come out the same. They are not let go:
+ *  the driver would throw their programs away again. */
+const depths = new WeakMap();
+function shadowed(T, renderer, things) {
+  const room = new T.Scene(), known = new Set(), kept = depths.get(renderer) ?? new Map(); depths.set(renderer, kept); if (!renderer.shadowMap.enabled) return room;
+  for (const thing of things) thing.traverse(({ castShadow, geometry, material, isInstancedMesh, instanceColor }) => {
+    if (!castShadow || !geometry || !material) return;
+    for (const { side } of [material].flat()) { const smooth = Boolean(geometry.attributes.normal), name = `${side}${smooth}${isInstancedMesh ? Boolean(instanceColor) : ""}`; if (known.has(name)) continue; known.add(name);
+      if (!kept.has(name)) kept.set(name, new T.MeshDepthMaterial({ side: [1, 0, 2][side] })); const depth = kept.get(name), mesh = isInstancedMesh ? new T.InstancedMesh(geometry, depth, 1) : new T.Mesh(geometry, depth); if (instanceColor) mesh.instanceColor = instanceColor; room.add(mesh); }
+  });
+  return room;
 }
 const nextPicture = () => new Promise(done => requestAnimationFrame(done));
 /** Draws every material once, on one dot, a few in each picture of the page.
@@ -78,36 +96,50 @@ export function closeness(T, { camera, reach = 0.1, strength = 0.8, tint = [0, 0
  *  `close` soft shade where things nearly touch. A phone gets none of them and
  *  draws straight to the screen. */
 export function finishing(T, { renderer, scene, camera, phone, glow = [0.35, 0.5, 1], corners = 4, close = null }) {
-  if (phone) return { ready: () => readied(T, renderer, scene, camera), render: () => renderer.render(scene, camera), size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); }, dispose() {} };
+  if (phone) return { ready: (more = []) => readied(T, renderer, scene, camera, { more }), render: () => renderer.render(scene, camera), size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); }, dispose() {} };
   const composer = new T.EffectComposer(renderer);
   // Without this the glow passes draw every edge as steps.
   composer.renderTarget1.samples = composer.renderTarget2.samples = corners;
   const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), ...glow);
   const shade = close ? closeness(T, { camera, ...close }) : null; if (shade) for (const target of [composer.renderTarget1, composer.renderTarget2]) target.depthTexture = new T.DepthTexture(2, 2);
-  composer.addPass(new T.RenderPass(scene, camera)); if (shade) composer.addPass(shade); composer.addPass(bloom); composer.addPass(new T.OutputPass());
+  const colours = new T.OutputPass(); composer.addPass(new T.RenderPass(scene, camera)); if (shade) composer.addPass(shade); composer.addPass(bloom); composer.addPass(colours);
+  /** The last step settles what it does when it is first drawn: have it do so with nothing to draw on. */
+  const settled = () => { colours.render({ outputColorSpace: renderer.outputColorSpace, toneMapping: renderer.toneMapping, toneMappingExposure: 1, setRenderTarget() {}, clear() {}, render() {} }, null, { texture: null }); return colours.material; };
   return {
-    bloom, shade, ready: (more = []) => readied(T, renderer, scene, camera, { into: composer.renderTarget1, materials: [...Object.values(bloom).flat().filter(part => part?.isMaterial), ...shade?.materials ?? [], ...more] }), render: seconds => composer.render(seconds),
+    bloom, shade, ready: (more = []) => readied(T, renderer, scene, camera, { into: composer.renderTarget1, more, sheets: shade?.materials ?? [], flat: Object.values(bloom).flat().filter(part => part?.isMaterial), last: [settled()] }), render: seconds => composer.render(seconds),
     size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); composer.setPixelRatio(ratio); composer.setSize(x, y); },
     dispose() { for (const pass of composer.passes) pass.dispose?.(); composer.dispose(); },
   };
 }
 
 /** What polished things mirror: a night hall with a warm window high on the
- *  right, a long cool one on the left and a gold lamp behind. */
-export function hall(T, renderer, { warm = 1, cool = 1 } = {}) {
+ *  right, a long cool one on the left and a gold lamp behind. The map comes at
+ *  once and is softened over the next pictures: `filtered` says when it is done,
+ *  and `readied` waits for that. */
+export async function hall(T, renderer, { warm = 1, cool = 1 } = {}) {
   const room = new T.Scene(), studio = new T.PMREMGenerator(renderer);
-  const walls = new T.Mesh(new T.SphereGeometry(10, 48, 32), new T.ShaderMaterial({ side: T.BackSide, vertexShader: "varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-    fragmentShader: `varying vec3 d;
+  const walls = new T.Mesh(new T.SphereGeometry(10, 48, 32), new T.ShaderMaterial({ side: T.BackSide, uniforms: { uWarm: { value: warm }, uCool: { value: cool } }, vertexShader: "varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+    fragmentShader: `varying vec3 d; uniform float uWarm,uCool;
       float lamp(vec3 v, vec3 at, vec2 half_, float soft){ vec3 f=normalize(at), r=normalize(cross(vec3(0.0,1.0,0.0),f)), u=cross(f,r); float z=dot(v,f); if(z<=0.0) return 0.0; vec2 p=vec2(dot(v,r),dot(v,u))/z; vec2 e=smoothstep(half_+soft,half_-soft,abs(p)); return e.x*e.y; }
       void main(){ vec3 v=normalize(d);
         vec3 c=mix(vec3(0.045,0.052,0.066),vec3(0.13,0.155,0.19),smoothstep(-0.5,0.9,v.y));
         c+=vec3(0.13,0.15,0.17)*exp(-pow(v.y*5.0,2.0));
-        c+=vec3(9.0,7.6,5.6)*${warm.toFixed(2)}*lamp(v,vec3(0.75,0.95,0.55),vec2(0.42,0.30),0.06);
-        c+=vec3(1.1,1.7,2.3)*${cool.toFixed(2)}*lamp(v,vec3(-0.95,0.55,0.35),vec2(0.16,0.60),0.10);
-        c+=vec3(3.4,2.3,1.1)*${warm.toFixed(2)}*lamp(v,vec3(-0.35,0.42,-1.0),vec2(0.55,0.10),0.07); c+=vec3(2.6,1.9,1.1)*${warm.toFixed(2)}*lamp(v,vec3(-0.25,0.12,1.0),vec2(0.75,0.28),0.22);
-        c+=vec3(1.1,1.7,2.2)*${cool.toFixed(2)}*lamp(v,vec3(0.0,1.0,-0.02),vec2(0.7,0.35),0.25);
+        c+=vec3(9.0,7.6,5.6)*uWarm*lamp(v,vec3(0.75,0.95,0.55),vec2(0.42,0.30),0.06);
+        c+=vec3(1.1,1.7,2.3)*uCool*lamp(v,vec3(-0.95,0.55,0.35),vec2(0.16,0.60),0.10);
+        c+=vec3(3.4,2.3,1.1)*uWarm*lamp(v,vec3(-0.35,0.42,-1.0),vec2(0.55,0.10),0.07); c+=vec3(2.6,1.9,1.1)*uWarm*lamp(v,vec3(-0.25,0.12,1.0),vec2(0.75,0.28),0.22);
+        c+=vec3(1.1,1.7,2.2)*uCool*lamp(v,vec3(0.0,1.0,-0.02),vec2(0.7,0.35),0.25);
         gl_FragColor=vec4(c,1.0); }` }));
-  room.add(walls); const map = studio.fromScene(room, 0.012).texture; studio.dispose(); walls.geometry.dispose(); walls.material.dispose(); return map;
+  room.add(walls); const dot = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType }); await readied(T, renderer, room, new T.PerspectiveCamera(), { into: dot }); dot.dispose();
+  // three.js would build the three programs that soften it while the page
+  // waits. So its steps are written down, and done once the programs are there.
+  const maker = studio._cubeMapGenerator, steps = [], softened = () => { studio.dispose(); walls.geometry.dispose(); walls.material.dispose(); };
+  if (maker?.render) maker.render = (target, level, material) => { steps.push({ target, level, material, values: Object.entries(material.uniforms).map(([name, { value }]) => [name, value]) }); };
+  const target = studio.fromScene(room, 0.012), map = target.texture; if (!steps.length) { softened(); return map; }
+  delete maker.render; const box = new T.Scene(); for (const material of new Set(steps.map(step => step.material))) box.add(new T.Mesh(maker._boxMesh.geometry, material));
+  renderer.setRenderTarget(target); const built = renderer.compileAsync(box, new T.PerspectiveCamera()); renderer.setRenderTarget(null);
+  map.filtered = Promise.race([built, new Promise(done => setTimeout(done, 8000))]).then(async () => {
+    let from = performance.now(); for (const { target, level, material, values } of steps) { if (renderer.getContext().isContextLost()) break; for (const [name, value] of values) material.uniforms[name].value = value; maker.render(target, level, material); if (performance.now() - from > 5) { await nextPicture(); from = performance.now(); } }
+  }).finally(softened); return map;
 }
 
 /** A flat mirror: a level floor at height 0, or any other plane through `on`
@@ -148,36 +180,46 @@ export function mirrored(material, { uniforms }, { strength = 0.5, blur = 2 } = 
 
 /** Noise for stone, worked out at each point of the solid, so veins run
  *  through a piece instead of round it. */
-const NOISE = layers => `float sk_h(vec3 p){ p=fract(p*0.3183099+vec3(0.71,0.113,0.419)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-  float sk_n(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f); return mix(mix(mix(sk_h(i),sk_h(i+vec3(1,0,0)),f.x),mix(sk_h(i+vec3(0,1,0)),sk_h(i+vec3(1,1,0)),f.x),f.y),mix(mix(sk_h(i+vec3(0,0,1)),sk_h(i+vec3(1,0,1)),f.x),mix(sk_h(i+vec3(0,1,1)),sk_h(i+vec3(1,1,1)),f.x),f.y),f.z); }
+const GRAIN = 256; let grain = null;
+/** A small picture of chance. Its second colour is the first one moved by 37 to
+ *  the right and 17 up, so one look gives two layers of a solid. */
+function grainMap(T) {
+  if (grain) return grain; let seed = 20261; const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647, one = Uint8Array.from({ length: GRAIN * GRAIN }, () => chance() * 256), data = new Uint8Array(GRAIN * GRAIN * 4);
+  for (let y = 0; y < GRAIN; y++) for (let x = 0; x < GRAIN; x++) data.set([one[y * GRAIN + x], one[(y + 17) % GRAIN * GRAIN + (x + 37) % GRAIN], 0, 255], (y * GRAIN + x) * 4);
+  grain = new T.DataTexture(data, GRAIN, GRAIN); grain.minFilter = grain.magFilter = T.LinearFilter; grain.wrapS = grain.wrapT = T.RepeatWrapping; grain.needsUpdate = true; return grain;
+}
+const NOISE = layers => `uniform sampler2D uGrain;
+  float sk_n(vec3 x){ vec3 i=floor(x),f=x-i; f=f*f*(3.0-2.0*f); vec2 at=textureLod(uGrain,(i.xy+vec2(37.0,17.0)*i.z+f.xy+0.5)/256.0,0.0).rg; return mix(at.x,at.y,f.z); }
   float sk_f(vec3 p){ float s=0.0,a=0.5; for(int i=0;i<${layers};i++){ s+=a*sk_n(p); p=p*2.03+vec3(3.1,1.7,5.3); a*=0.5; } return s; }`;
 /** 0 white marble, 1 gold, 2 lapis lazuli with gold flecks, 3 night stone:
  *  almost black, with thin pale veins. */
-const ROCK = `void sk_rock(float kind, vec3 p, inout vec3 colour, inout float rough, inout float metal){
-    if(kind<0.5){ float w=sk_f(p*0.9), v=1.0-abs(2.0*sk_f(p*1.15+w*2.4)-1.0), fine=1.0-abs(2.0*sk_f(p*3.1+w*3.0+7.0)-1.0);
-      colour=mix(vec3(0.80,0.80,0.785),vec3(0.60,0.635,0.67),smoothstep(0.30,0.68,w)); colour=mix(colour,vec3(0.20,0.25,0.32),pow(v,16.0)*0.80); colour=mix(colour,vec3(0.36,0.40,0.45),pow(fine,22.0)*0.45); rough=0.20+0.10*w; metal=0.0; }
-    else if(kind<1.5){ float w=sk_f(p*2.2); colour=mix(vec3(0.86,0.60,0.24),vec3(1.0,0.77,0.38),w); rough=0.17+0.16*sk_n(p*5.0); metal=1.0; }
-    else if(kind<2.5){ float w=sk_f(p*1.1), deep=sk_f(p*2.1+w*2.0), wisp=1.0-abs(2.0*sk_f(p*1.5+w*2.8+4.0)-1.0);
+const ROCKS = Object.freeze([
+  `float w=sk_f(p*0.9), v=1.0-abs(2.0*sk_f(p*1.15+w*2.4)-1.0), fine=1.0-abs(2.0*sk_f(p*3.1+w*3.0+7.0)-1.0);
+      colour=mix(vec3(0.80,0.80,0.785),vec3(0.60,0.635,0.67),smoothstep(0.30,0.68,w)); colour=mix(colour,vec3(0.20,0.25,0.32),pow(v,16.0)*0.80); colour=mix(colour,vec3(0.36,0.40,0.45),pow(fine,22.0)*0.45); rough=0.20+0.10*w; metal=0.0;`,
+  `float w=sk_f(p*2.2); colour=mix(vec3(0.86,0.60,0.24),vec3(1.0,0.77,0.38),w); rough=0.17+0.16*sk_n(p*5.0); metal=1.0;`,
+  `float w=sk_f(p*1.1), deep=sk_f(p*2.1+w*2.0), wisp=1.0-abs(2.0*sk_f(p*1.5+w*2.8+4.0)-1.0);
       colour=mix(vec3(0.006,0.022,0.13),vec3(0.018,0.10,0.44),smoothstep(0.28,0.72,deep)); colour=mix(colour,vec3(0.34,0.48,0.68),pow(wisp,14.0)*0.55);
-      float fleck=smoothstep(0.79,0.84,sk_n(p*21.0))*smoothstep(0.42,0.60,sk_f(p*1.7+9.0)); colour=mix(colour,vec3(1.0,0.76,0.36),fleck); rough=mix(0.16,0.28,fleck); metal=fleck; }
-    else { float w=sk_f(p*0.8), v=1.0-abs(2.0*sk_f(p*1.3+w*2.6)-1.0), fine=1.0-abs(2.0*sk_f(p*3.7+w*3.4+11.0)-1.0);
-      colour=mix(vec3(0.007,0.013,0.024),vec3(0.018,0.032,0.054),w); colour=mix(colour,vec3(0.10,0.16,0.22),pow(v,40.0)*0.26); colour=mix(colour,vec3(0.36,0.27,0.13),pow(fine,80.0)*0.20); rough=0.16+0.10*w; metal=0.0; }
-  }`;
+      float fleck=smoothstep(0.79,0.84,sk_n(p*21.0))*smoothstep(0.42,0.60,sk_f(p*1.7+9.0)); colour=mix(colour,vec3(1.0,0.76,0.36),fleck); rough=mix(0.16,0.28,fleck); metal=fleck;`,
+  `float w=sk_f(p*0.8), v=1.0-abs(2.0*sk_f(p*1.3+w*2.6)-1.0), fine=1.0-abs(2.0*sk_f(p*3.7+w*3.4+11.0)-1.0);
+      colour=mix(vec3(0.007,0.013,0.024),vec3(0.018,0.032,0.054),w); colour=mix(colour,vec3(0.10,0.16,0.22),pow(v,40.0)*0.26); colour=mix(colour,vec3(0.36,0.27,0.13),pow(fine,80.0)*0.20); rough=0.16+0.10*w; metal=0.0;`
+]);
+/** Only the kinds that a material has: a driver takes long over what it never needs. */
+const ROCK = kinds => `void sk_rock(float kind, vec3 p, inout vec3 colour, inout float rough, inout float metal){ ${kinds.map((kind, i) => `${i + 1 < kinds.length ? `if(kind<${kind}.5)` : ""}{ ${ROCKS[kind]} }`).join("\n    else ")} }`;
 /** Turns a physical material into stone. Each copy of an instanced mesh brings
  *  `aRock`: where in the rock it was cut from (xyz) and which rock (w). A
  *  single mesh passes `kind` instead. */
-export function carve(material, { phone = false, kind = null, grain = 1 } = {}) {
+export function carve(T, material, { phone = false, kind = null, grain = 1, kinds = kind === null ? [0, 1, 2] : [kind] } = {}) {
   const before = material.onBeforeCompile;
   material.onBeforeCompile = (s, r) => {
-    before?.call(material, s, r);
+    before?.call(material, s, r); s.uniforms.uGrain = { value: grainMap(T) };
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${kind === null ? "attribute vec4 aRock; " : ""}varying vec4 vRock;`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvRock=${kind === null ? `vec4(position*${grain.toFixed(3)}+aRock.xyz,aRock.w)` : `vec4((position+modelMatrix[3].xyz*0.37)*${grain.toFixed(3)},${kind.toFixed(1)})`};`);
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec4 vRock;\n${NOISE(phone ? 2 : 5)}\n${ROCK}`)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec4 vRock;\n${NOISE(phone ? 2 : 5)}\n${ROCK(kinds)}`)
       .replace("#include <color_fragment>", "#include <color_fragment>\nfloat rockRough=0.3, rockMetal=0.0; vec3 rockColour=vec3(1.0); sk_rock(vRock.w,vRock.xyz,rockColour,rockRough,rockMetal); diffuseColor.rgb=rockColour;")
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=rockRough;").replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor=rockMetal;")
       // Gold keeps some of its own warmth where the hall is dark.
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=rockMetal*rockColour*vec3(0.13,0.10,0.05);");
   };
-  const key = material.customProgramCacheKey?.bind(material); material.customProgramCacheKey = () => `${key?.() ?? ""}rock${kind}|${grain}|${phone}`;
+  const key = material.customProgramCacheKey?.bind(material); material.customProgramCacheKey = () => `${key?.() ?? ""}rock${kind}|${kinds}|${grain}|${phone}`;
   return material;
 }
 

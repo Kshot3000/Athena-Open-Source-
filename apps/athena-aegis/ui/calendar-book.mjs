@@ -3,6 +3,7 @@
  * and it prepares a change; nothing in a linked calendar changes before
  * commit() is called, and only the owner's press on the card calls that.
  */
+import { dayKey, moveAll, nextOnes, spread } from "./calendar-repeats.mjs";
 import { LIMITS, dayStart, eventWords, fixedReason, loadOwn, loadSettings, makeEvent, moment, movedFile, newFile, readBatch, saveOwn, saveSettings, within } from "./calendar-source.mjs";
 
 export function createCalendarBook(host) {
@@ -38,26 +39,40 @@ export function createCalendarBook(host) {
   const isTarget = c => settings.target !== "own" && settings.target[0] === c.link && settings.target[1] === c.href;
   const target = () => writable().find(isTarget) ?? null;
 
-  const events = (from = null, to = null) => { const all = [...own, ...linked]; return from ? within(all, from, to) : all.sort((a, b) => a.start - b.start); };
+  const events = (from = null, to = null) => { const all = [...own.flatMap(e => spread(e, from ?? first(now()), to ?? last(now()))), ...linked]; return from ? within(all, from, to ?? last(now())) : all.sort((a, b) => a.start - b.start); };
   const clashes = (when, but = null) => when.allDay ? [] : events(when.start, when.end).filter(e => !e.allDay && !e.free && e.id !== but && e.end > when.start);
 
-  /** A change made ready: what it is, where, and nothing done yet. */
+  /** What stands in the way in the next weeks, each thing once. */
+  function inTheWay(to, but) {
+    if (!to.every) return clashes(to, but);
+    const found = nextOnes(to, now(), 6).flatMap(one => clashes(one, but)); return found.filter((e, i) => found.findIndex(other => other.id === e.id) === i);
+  }
+  /**
+   * A change made ready: what it is, where, and nothing done yet. One of a row
+   * is changed by itself, unless `all` is set or the row itself was handed over.
+   * `every` is the row's new rule, or null when it stops repeating.
+   */
   function prepare(change) {
     if (change.kind !== "add") { const reason = fixedReason(change.event); if (reason) return { refused: reason }; }
     const place = change.kind === "add" ? (change.target ?? settings.target) : change.event.source === "own" ? "own" : [change.event.link, change.event.at];
-    const to = change.kind === "drop" ? null : makeEvent({ title: change.title ?? change.event?.title, place: change.place ?? change.event?.place, when: change.when }, change.event?.id ?? newId());
+    const { event } = change, row = event?.source === "own" && event.every ? own.find(e => e.id === event.id) ?? event : null, one = !!row && !!event.one && !change.all;
+    const names = { title: change.title ?? event?.title, place: change.place ?? event?.place }, moved = row && !one && change.kind === "move" && change.every !== null ? moveAll({ ...row, every: change.every ?? row.every }, event, change.when) : null;
+    const to = change.kind === "drop" ? null : makeEvent(moved ? { ...names, when: moved, every: moved.every, skip: moved.skip } : { ...names, when: change.when, every: one ? null : change.every }, one ? newId() : event?.id ?? newId());
     if (change.kind !== "drop" && !to) return { refused: "It needs a name and a time, with the end after the start." };
     if (change.kind === "add" && place === "own" && own.length >= LIMITS.own) return { refused: `Her own calendar holds ${LIMITS.own} events. Remove some first.` };
     const where = place === "own" ? "Athena's own calendar" : writable().find(c => c.link === place[0] && c.href === place[1]);
     if (!where) return { refused: "That calendar can only be read here." };
-    return { kind: change.kind, event: change.event ?? null, to, place, where: typeof where === "string" ? where : `${where.name}, ${where.account}`, clash: to ? clashes(to, change.event?.id) : [] };
+    return { kind: change.kind, event: one ? event : row ?? event ?? null, row, one, to, place, where: typeof where === "string" ? where : `${where.name}, ${where.account}`, clash: to ? inTheWay(to, event?.id) : [] };
   }
   /** Do what was prepared. Called for her own calendar, or from the card. */
   async function commit(ready) {
-    const { kind, event, to, place } = ready;
+    const { kind, event, row, one, to, place } = ready;
     if (place === "own") {
       // Taken out by hand first: an event dropped twice is simply gone.
-      if (kind === "add") keepOwn([...own, to]); else { if (!own.some(e => e.id === event.id)) throw new Error("That event is no longer there."); keepOwn(kind === "drop" ? own.filter(e => e.id !== event.id) : own.map(e => e.id === event.id ? to : e)); }
+      if (kind === "add") keepOwn([...own, to]); else { if (!own.some(e => e.id === event.id)) throw new Error("That event is no longer there.");
+        // One day taken out of a row. A row with no day left is gone as well.
+        if (one) { const rest = makeEvent({ ...row, when: row, skip: [...row.skip, dayKey(event.start)] }, row.id); keepOwn([...own.flatMap(e => e.id !== row.id ? [e] : spread(rest, rest.start, new Date(8.64e15), 1).length ? [rest] : []), ...(to ? [to] : [])]); return `${to ? "Changed" : "Removed"}: ${eventWords(to ?? event, now())}.`; }
+        keepOwn(kind === "drop" ? own.filter(e => e.id !== event.id) : own.map(e => e.id === event.id ? to : e)); }
     } else {
       const at = { link: place[0], calendar: place[1] };
       if (kind === "add") { const id = newId(); await host.call("save", { ...at, href: `${id}.ics`, etag: "", ics: newFile(to, id, now()) }); }

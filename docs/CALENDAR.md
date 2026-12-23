@@ -12,6 +12,8 @@ The sentences are understood by the app itself (`ui/calendar-source.mjs`), so th
 
 It needs no account and stays on this device. Adding to it happens at once and she repeats what she understood. Changing or removing something waits for a press on the card that shows it.
 
+Things that come back are one entry with a rule: "add soccer practice every tuesday at 5 to my calendar", "every other friday", "the first thursday of every month", "on the 1st of every month", "every weekday until june". A birthday or an anniversary without an hour comes back every year. Right after she put something there, "n every saturday after that" makes it repeat, "only till june" gives it a last day, and "cancel that" takes it off again. "Skip soccer practice next tuesday" and "cancel all soccer practices" open the card, which offers *Only this one* and *All of them*. The form in the calendar has *Repeats* and *Until*. On the 31st means the last day of a shorter month.
+
 ## The calendar you already use
 
 | Service | How | Athena can |
@@ -23,7 +25,7 @@ Google and Microsoft allow changes only to apps registered with them. That needs
 
 Nothing in a linked calendar changes until the owner presses the button on the card. The card shows exactly what will be saved, and its fields can still be edited. If the event was changed elsewhere in the meantime, the change is refused and she asks to look again.
 
-Two kinds of events are shown but not changed: repeating ones, and ones with guests, because a change would make the calendar service send them mail.
+A new one that repeats can be added to a linked calendar. Two kinds that are already there are shown but not changed: repeating ones, and ones with guests, because a change would make the calendar service send them mail.
 
 ## Before something starts
 
@@ -38,6 +40,7 @@ Two kinds of events are shown but not changed: repeating ones, and ones with gue
 
 ## Checking it
 
+- `node --test tests/calendar-repeats.test.mjs` and `NODE_PATH=$(npm root -g) node tests/calendar-repeats-browser.mjs`
 - `node --test tests/calendar-source.test.mjs`
 - `node tests/calendar-browser.mjs`
 - `cargo test --lib calendar`, and against a real CalDAV server (Radicale, for one): `ATHENA_LIVE_CALENDAR="http://127.0.0.1:5232/ name password" cargo test --lib live_calendar -- --ignored`

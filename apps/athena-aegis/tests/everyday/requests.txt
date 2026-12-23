@@ -302,7 +302,7 @@ quick | convert 5 miles to kilometers
 quick | how many ounces in a cup
 quick | spell necessary
 chat | what does ubiquitous mean
-chat | translate good morning to Spanish
+quick | translate good morning to Spanish
 chat | who wrote Hamlet
 chat | what's the capital of Australia
 chat | who was the first person on the moon
@@ -499,6 +499,13 @@ room | come out of the screen
 physics | let me knock over some dominoes
 physics | what would falling on the moon look like
 physics | drop a ball on Jupiter
+physics | let me knock down a temple
+physics | show me a double pendulum
+physics | show me what chaos looks like
+physics | let me throw planets around a star
+physics | drop a silk cloth over a ball
+physics | drop a hammer and a feather on the moon
+physics/chat | how does gravity bend space
 water | help me relax
 water | I need to calm down, breathe with me
 water | guide me through a breathing exercise
@@ -549,7 +556,7 @@ chat/web | who is the mayor of Chicago
 chat | what's the difference between RAM and storage
 chat | write a thank you note to my teacher
 chat | my wife is mad at me what do I do
-chat | is it safe to eat raw cookie dough
+quick | is it safe to eat raw cookie dough
 translate | translate for me and a Spanish speaker
 meeting | what did we decide in the meeting?
 chat | what should I say in my interview?
@@ -814,3 +821,35 @@ quick | my baby fell off the bed
 quick | i have a fever of 101
 chat | my kid is gone to camp for a week and i miss him
 chat | my dog is so lazy
+# FAMILY-SUMS-1: what a family asked on the test PC and got wrong.
+quick | our flight is at 645 am how early do i set the alarm, airport is 50 min away
+quick | we spent 640 on gifts budget was 500 how much over in percent
+quick | if i pay 200 a month how long to pay 1450 no interest
+quick | split rent 1850 between 3 but one has the big room
+quick | what does apr mean
+quick | drank 3 glasses wine can i drive in 2 hours
+quick | tip for hairdresser at xmas
+quick | turkey is done 2 hrs early what do i do
+quick | gravy for 12 how much
+quick | how long to defrost 6lb ham in cold water
+quick | when should i call manila so its morning there
+quick | translate merry christmas grandma we miss you to spanish
+chat | write to my landlord heater broken 3 days, nice but serious
+chat | sorry note to teacher my son hit another kid
+chat | tips for christmas shopping
+chat | can i drive to chicago in 2 hours
+# CALENDAR-REPEATS-1: things that come back.
+calendar | add soccer practice every tuesday at 5 to my calendar
+calendar | put book club on my calendar the first thursday of every month at 7
+calendar | put trash day on my calendar every other thursday
+calendar | add moms birthday to my calendar march 3
+routine | remind me to take amoxicillin twice a day for 10 days
+routine | remind me every day at 8 to water the plants until sunday
+# MEDICINE-1: amounts from the hospitals' table, food that keeps.
+quick | how much tylenol for a 40 lb kid
+quick | how often can i give my son advil
+quick | what can i give my 2 year old for a cough
+quick | how long is leftover turkey good for
+quick | can you freeze leftover ham
+quick | is it bad to eat raw cookie dough
+chat | can i take tylenol while pregnant

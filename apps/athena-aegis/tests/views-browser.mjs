@@ -56,6 +56,7 @@ async function tour(size, options) {
         await page.setViewportSize(options.viewport); await page.waitForTimeout(500);
       }
       const wide = await tooWide(page, `#${id} > :not(.pulse-foot, [data-quiet])`); if (wide.length) wrong(`wider than the window: ${wide}`);
+      const cramped = await page.evaluate(id => [...document.getElementById(id).querySelectorAll("button")].filter(e => e.checkVisibility() && e.clientWidth && e.scrollWidth > e.clientWidth + 2).map(e => e.id || e.textContent.trim().slice(0, 24)), id); if (cramped.length) wrong(`words wider than their button: ${cramped.join(", ")}`);
       const lost = await page.evaluate(id => [...document.getElementById(id).querySelectorAll("button,input,select")].filter(e => { if (!e.checkVisibility()) return false; const b = e.getBoundingClientRect(); if (b.left >= -1 && b.top >= -1 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1) return false; for (let up = e.parentElement; up; up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflow)) return false; return true; }).map(e => e.id || e.textContent.trim() || e.className), id);
       if (lost.length) wrong(`out of reach: ${lost.join(", ")}`);
       if (view.errors.length > errors) wrong(view.errors.slice(errors).join(" | "));
