@@ -444,6 +444,12 @@ def stage(runtime, runtime_fast=None, variant="standard", test_copy=False):
                 fixed = re.sub(r'\s*(/?)>$', r' android:required="false" \1>',
                                element)
             xml = xml[:feature.start()] + fixed + xml[feature.end():]
+    # PHONE-MIC-1: Tauri's WebView asks Android for RECORD_AUDIO together with
+    # this one, and refuses the page the microphone unless both are given. Android
+    # never gives a permission the manifest does not name, so without this line
+    # Talk, the translator, dictation and meeting notes got no sound at all.
+    if "android.permission.MODIFY_AUDIO_SETTINGS" not in masked(xml):
+        additions.append('<uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />')
     # REMIND-CLOSED-1: a reminder or timer rings on the minute with Athena
     # closed. Android 13+ gives calendar and reminder apps the first one;
     # Android 12 knows only the second. Without them it can be minutes late.
