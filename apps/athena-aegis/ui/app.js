@@ -45,7 +45,7 @@ import { loadConversations, saveConversations, savedHistoryBlocker, keepConversa
 import { conversationTitle, givenTitle, chatName } from "./chat-title.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
 import { splitAsks } from "./two-asks.mjs";
-import { parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
+import { afterRoutine, endRoutine, parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
 import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
@@ -161,6 +161,7 @@ import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
 import { asksForText, withWriteHint } from "./write-it.mjs";
+import { withGreetings } from "./greetings.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
 import { createSitesView } from "./sites-view.mjs";
 import { WORKSHOP_STORAGE_KEY, decodeWorkshop, encodeWorkshop, kindOfBlock, parseWorkshopRequest } from "./workshop.mjs";
@@ -2819,15 +2820,23 @@ function dropRoutines(gone){
   state.routines=state.routines.filter(routine=>!gone.includes(routine));
   void persistRoutines();
 }
+/** The routine her last words were about, while she still has it: "only till sunday" and "cancel that" mean this one. */
+const routineAbout=new WeakMap();
+const routineLately=()=>{const last=current()?.messages.at(-1),id=last&&routineAbout.get(last);return id?state.routines.find(each=>each.id===id)??null:null;};
 function handleRoutineCommand(command,content,t,options={}){
-  let reply,made=false,start=null,reaches=false;const reach=reminderReach();
+  let reply,made=false,start=null,reaches=false,about=null;const reach=reminderReach();
   if(command.action==="add"){
     if(childHere&&command.steps?.some(step=>closedToChild(step.ask))){answerLocally(t,content,CHILD_ANSWER,"profile",options);return;}
     const plan=planRoutine(state.routines,command,{now:new Date(),reach});
     if(!plan.ok&&(plan.reason==="aegis"||plan.reason==="secret"))return rejectLocalCommand(plan,t,options);
-    reaches=plan.reply.includes(reach);reply=reaches?reachOnce(plan.reply,reach):plan.reply;made=plan.ok;state.routines=plan.routines;
+    reaches=plan.reply.includes(reach);reply=reaches?reachOnce(plan.reply,reach):plan.reply;made=plan.ok;state.routines=plan.routines;about=plan.routine;
     // "Make that every day": the one-time reminder becomes the repeating one.
     if(plan.ok&&command.from&&state.reminders.some(r=>r.id===command.from)){state.reminders=state.reminders.filter(r=>r.id!==command.from);void persistReminders();}
+  }else if(command.action==="end"){
+    const plan=endRoutine(state.routines,routineLately(),command,new Date());
+    reply=plan.reply;made=plan.ok;state.routines=plan.routines;about=plan.routine;
+  }else if(command.action==="drop"){
+    const routine=routineLately();dropRoutines([routine]);reply=`Cancelled. I will no longer ${routine.kind==="say"?"remind you":"do this"} ${whenWords(routine)}: ${whatWords(routine)}.`;
   }else if(command.action==="list")reply=routineListReply(state.routines);
   else if(command.action==="cancel_all"){
     reply=state.routines.length?`Cancelled all your routines (${state.routines.length}).`:"You have no routines to cancel.";dropRoutines([...state.routines]);
@@ -2844,6 +2853,7 @@ function handleRoutineCommand(command,content,t,options={}){
   }
   state.aegisBlock=0;
   const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"routine"};
+  if(about)routineAbout.set(message,about.id);
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -4146,6 +4156,8 @@ function handleCalendarRequest(request,content,t,options={}){
 }
 /** What her last answer put on her own calendar, which is what "it" means next. */
 const calendarAbout=new WeakMap(),calendarLately=()=>{const id=calendarAbout.get(current()?.messages.at(-1));return id?book.own.find(e=>e.id===id)??null:null;};
+/** " The first one is on Friday.", for something that comes back. */
+const firstOf=(event,now)=>event.every?` The first one is ${dayName(event.start,now)}.`:"";
 async function calendarReply(request,message){
   const now=new Date(),clashes=ready=>ready.clash.length?` That is at the same time as ${ready.clash.slice(0,3).map(e=>`${e.title}, ${timeWords(e)}`).join(", and ")}.`:"",wait=(change,say)=>{if(calendarWaiting)finishLater(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
   if(request.do==="open"){calendar.open();return "Your calendar is open.";}
@@ -4156,7 +4168,13 @@ async function calendarReply(request,message){
     const ready=book.prepare({kind:"add",...request});if(ready.refused)return ready.refused;
     await book.commit(ready);
     calendarAbout.set(message,ready.to.id);
-    return `It is on your calendar: ${eventWords(ready.to,now)}.${clashes(ready)}`;
+    return `It is on your calendar: ${eventWords(ready.to,now)}.${firstOf(ready.to,now)}${clashes(ready)}`;
+  }
+  // "N every saturday after that", "only till june": the same event with a rule.
+  if(request.do==="repeat"){
+    const ready=book.prepare({kind:"move",event:request.event,when:request.when,every:request.every});if(ready.refused)return ready.refused;
+    await book.commit(ready);calendarAbout.set(message,request.event.id);
+    return `Changed. It is on your calendar: ${eventWords(ready.to,now)}.${firstOf(ready.to,now)}${clashes(ready)}`;
   }
   // "Actually it's Friday", right after she put it there: no second question.
   if(request.event){
@@ -4166,20 +4184,21 @@ async function calendarReply(request,message){
     return off?`It is off your calendar again: ${eventWords(event,now)}.`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${clashes(ready)}`;
   }
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
-  const all=book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
+  const all=request.span?book.events(request.span.from,request.span.to):book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
   if(request.do==="look"){
     const due=state.reminders.filter(r=>{const at=new Date(r.due);return at>=request.span.from&&at<request.span.to;}).map(r=>`${dueLabel(new Date(r.due),now)}, ${r.text}`);
     return lookReply(all,request.span,now)+(due.length?`\n\nReminders: ${due.join("; ")}.`:"")+missed;
   }
   if(request.do==="free")return freeReply(all,request.span,now)+missed;
   if(request.do==="next")return nextReply(all,now)+missed;
-  const found=findEvents(all,request.what,now,request.day),name=request.what||dayName(request.day??now,now);
+  // The days of a row are one thing here: the next of them stands for it.
+  const found=findEvents(all,request.what,now,request.day).filter((e,i,them)=>e.source!=="own"||them.findIndex(other=>other.id===e.id)===i),name=request.what||dayName(request.day??now,now);
   if(!found.length)return `I can't find “${name}” on your calendar.${missed}`;
-  if(request.do==="find")return found.slice(0,3).map(e=>`${eventWords(e,now)}.`).join(" ")+missed;
+  if(request.do==="find")return found.slice(0,3).map(e=>e.every?`${eventWords({...e,one:false},now)}. The next one is ${dayName(e.start,now)}.`:`${eventWords(e,now)}.`).join(" ")+missed;
   if(found.length>1&&found[0].id.split("|")[2]!==found[1].id.split("|")[2]||found.length>1&&found[0].source==="own")return `I found more than one. Which do you mean?\n${found.slice(0,6).map(e=>`- ${eventWords(e,now)}`).join("\n")}`;
   const event=found[0],fixed=fixedReason(event);if(fixed)return `${event.title} can't be changed here. ${fixed}`;
-  if(request.do==="drop")return wait({kind:"drop",event},"Should I remove this? It stays until you press Remove it.");
-  return wait({kind:"move",event,when:movedTo(event,request.when)},"Is this the new time? It changes when you press Save the change.");
+  if(request.do==="drop")return wait({kind:"drop",event,all:!!request.all},event.every?request.all?"Should I remove all of them? They stay until you press All of them.":"It repeats. Should I remove only this one, or all of them? Nothing is gone until you press one.":"Should I remove this? It stays until you press Remove it.");
+  return wait({kind:"move",event,when:movedTo(event,request.when),all:!!event.every&&!request.day&&!!request.when.timeOnly},"Is this the new time? It changes when you press Save the change.");
 }
 // MAIL-1: her answers about email. A letter is a stranger's words, so none of
 // them join what the model reads in later turns, when it has its tools.
@@ -4496,7 +4515,7 @@ async function sendMessage(options={}){
   if(filled)said=filled;
   // Before one-time reminders, which would only say that they can't repeat.
   const spoken=task||state.editing||options.replaceTail||options.restoreOnFailure?null:justSpoken();
-  const routineCommand=!task&&(repeatThat(said,spoken)??parseRoutineCommand(said));
+  const routineCommand=!task&&(repeatThat(said,spoken)??(options.replaceTail||options.restoreOnFailure||state.editing?null:afterRoutine(said,routineLately(),new Date()))??parseRoutineCommand(said));
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
   const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answerWhich(said,current()?.messages.at(-1)?.asking,lists)??parseListRequest(said,lists,listLately(),new Date()):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
@@ -4718,7 +4737,7 @@ async function sendMessage(options={}){
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),photo);
+  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),question),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};

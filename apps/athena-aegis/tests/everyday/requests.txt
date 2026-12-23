@@ -296,7 +296,7 @@ quick | convert 5 miles to kilometers
 quick | how many ounces in a cup
 quick | spell necessary
 chat | what does ubiquitous mean
-chat | translate good morning to Spanish
+quick | translate good morning to Spanish
 chat | who wrote Hamlet
 chat | what's the capital of Australia
 chat | who was the first person on the moon
@@ -808,3 +808,27 @@ quick | my baby fell off the bed
 quick | i have a fever of 101
 chat | my kid is gone to camp for a week and i miss him
 chat | my dog is so lazy
+# FAMILY-SUMS-1: what a family asked on the test PC and got wrong.
+quick | our flight is at 645 am how early do i set the alarm, airport is 50 min away
+quick | we spent 640 on gifts budget was 500 how much over in percent
+quick | if i pay 200 a month how long to pay 1450 no interest
+quick | split rent 1850 between 3 but one has the big room
+quick | what does apr mean
+quick | drank 3 glasses wine can i drive in 2 hours
+quick | tip for hairdresser at xmas
+quick | turkey is done 2 hrs early what do i do
+quick | gravy for 12 how much
+quick | how long to defrost 6lb ham in cold water
+quick | when should i call manila so its morning there
+quick | translate merry christmas grandma we miss you to spanish
+chat | write to my landlord heater broken 3 days, nice but serious
+chat | sorry note to teacher my son hit another kid
+chat | tips for christmas shopping
+chat | can i drive to chicago in 2 hours
+# CALENDAR-REPEATS-1: things that come back.
+calendar | add soccer practice every tuesday at 5 to my calendar
+calendar | put book club on my calendar the first thursday of every month at 7
+calendar | put trash day on my calendar every other thursday
+calendar | add moms birthday to my calendar march 3
+routine | remind me to take amoxicillin twice a day for 10 days
+routine | remind me every day at 8 to water the plants until sunday

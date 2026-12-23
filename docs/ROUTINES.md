@@ -10,7 +10,7 @@ Say once what Athena should do and when, and she does it by herself.
 - "Remind me every day at 8am and 8pm to take my pills", "Wake me up every weekday at 6:30"
 - "Move my pills reminder to 9" gives one that reminds you another time of day
 
-She repeats the days, the time and what she will do. "What are my routines?" lists them, "run my morning routine" does one now, "cancel the routine about the news" ends one. They are also under **Memory**, and each is an orb in the Constellation.
+She repeats the days, the time and what she will do. "What are my routines?" lists them, "run my morning routine" does one now, "cancel the routine about the news" ends one. "Remind me to take my antibiotic twice a day for 10 days" and "every day at 8 until sunday" end by themselves after the last day. Right after she took one on, "only till sunday" gives it a last day and "cancel that" drops it. They are also under **Memory**, and each is an orb in the Constellation.
 
 ## When the time comes
 

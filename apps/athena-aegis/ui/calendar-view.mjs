@@ -5,6 +5,7 @@
  * calendars.
  */
 import { LOCALE, language } from "./language.mjs";
+import { everyWords, moveAll, ruleKind, simpleRule, untilWords } from "./calendar-repeats.mjs";
 import { clockWords, dayName, dayStart, fixedReason, movedTo, parseCalendarRequest, sameDay, timeWords } from "./calendar-source.mjs";
 
 const HOUR_PX = 60, DAY_MIN = 1440;
@@ -16,6 +17,7 @@ const SERVICES = Object.freeze([
   { id: "yahoo", name: "Yahoo", address: "https://caldav.calendar.yahoo.com", user: "Your Yahoo address", steps: ["Open your Yahoo account's Security page.", "Make an app password named Athena, and paste it here."] },
   { id: "other", name: "Nextcloud or other", address: "", user: "User name", steps: ["Any calendar that speaks CalDAV works. Paste its address, and an app password if it offers one."] },
 ]);
+const REPEATS = Object.freeze({ none: "Does not repeat", day: "Every day", weekday: "Every weekday", week: "Every week", week2: "Every 2 weeks", month: "Every month", year: "Every year" });
 const two = n => String(n).padStart(2, "0");
 const dateValue = d => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`, timeValue = d => `${two(d.getHours())}:${two(d.getMinutes())}`;
 const fromInputs = (date, time = "00:00") => { const [y, m, d] = date.split("-").map(Number), [h, n] = time.split(":").map(Number); return new Date(y, m - 1, d, h, n); };
@@ -101,14 +103,17 @@ export function createCalendarView(root, host) {
   function look(event) {
     show({ event, draw() {
       const box = make("section", "cal-sheet"), actions = make("div", "pulse-actions"), fixed = fixedReason(event);
-      box.append(own(make("h3", "", event.title)), make("p", "cal-when", `${sentence(dayName(event.start, now()))}, ${timeWords(event)}`)); if (event.place) box.append(own(make("p", "", event.place)));
+      box.append(own(make("h3", "", event.title)), make("p", "cal-when", `${sentence(dayName(event.start, now()))}, ${timeWords(event)}`)); if (event.every) box.append(make("p", "cal-every", repeating(event))); if (event.place) box.append(own(make("p", "", event.place)));
       box.append(make("p", "cal-where", event.source === "own" ? "Athena's own calendar, on this device" : event.calendar));
       if (fixed) box.append(make("p", "pulse-note", fixed));
-      else actions.append(button("Change", () => edit({ kind: "move", event, title: event.title, place: event.place, when: { start: event.start, end: event.end, allDay: event.allDay } }), "jobs-main"), button("Remove", () => card(book().prepare({ kind: "drop", event }))));
+      else actions.append(button("Change", () => edit({ kind: "move", event, title: event.title, place: event.place, when: { start: event.start, end: event.end, allDay: event.allDay } }), "jobs-main"), button("Remove", () => card({ kind: "drop", event })));
       box.append(actions); return box;
     } });
   }
   const sentence = text => (text = text.replace(/^on /, ""), text[0].toUpperCase() + text.slice(1));
+
+  /** "Every Tuesday until May 4". In another language the plain choice, such as "Every week". */
+  const repeating = event => language === "en" ? sentence(everyWords(event) + untilWords(event, now())) : REPEATS[ruleKind(event)] ?? "It repeats";
 
   /** The event as fields; what stands in them is what will be saved. */
   function edit(change, waiting = false) {
@@ -125,6 +130,21 @@ export function createCalendarView(root, host) {
     from.addEventListener("change", () => { if (from.value && !values.when.allDay) to.value = timeValue(new Date(fromInputs(day.value, from.value).getTime() + length)); }); to.addEventListener("change", () => { if (from.value && to.value) { length = fromInputs("2000-01-01", to.value) - fromInputs("2000-01-01", from.value); if (length <= 0) length += 86_400_000; } });
     day.addEventListener("change", () => { if (day.value) until.value = dateValue(new Date(fromInputs(day.value).getTime() + Math.max(0, dayLength) + 43_200_000)); });
     times.append(field("Day", day), fromField, toField, untilField); form.append(field("What", title), times, allField, field("Where (if you like)", place));
+    // How often it comes back. A linked event that is already there keeps its own rule.
+    const row = change.event?.source === "own" && change.event.every ? change.event : null, rule = change.every ?? row?.every ?? null, first = { every: rule, start: values.when.start }, kind = ruleKind(first), repeats = make("select"), stop = input("date", rule?.until ? dateValue(rule.until) : "");
+    for (const [value, label] of Object.entries({ ...REPEATS, ...(kind === "same" ? { same: repeating(first) } : {}) })) repeats.append(Object.assign(make("option", "", label), { value })); repeats.value = kind;
+    const repeatsField = field("Repeats", repeats), stopField = field("Until (if you like)", stop), which = make("select"), whichField = field("Which ones", which), again = make("div", "cal-times cal-again");
+    for (const [value, label] of [["one", "Only this one"], ["all", "All of them"]]) which.append(Object.assign(make("option", "", label), { value })); which.value = change.all || !change.event?.one ? "all" : "one";
+    const canRepeat = !change.event || change.event.source === "own", syncAgain = () => { const one = row && which.value === "one"; whichField.hidden = !row?.one; repeatsField.hidden = !canRepeat || !!one; stopField.hidden = repeatsField.hidden || repeats.value === "none"; again.hidden = whichField.hidden && repeatsField.hidden; };
+    which.addEventListener("change", syncAgain); repeats.addEventListener("change", syncAgain); syncAgain(); again.append(whichField, repeatsField, stopField); times.after(allField); allField.after(again);
+    /** The rule as the fields have it now: undefined leaves a row's own, null ends it. */
+    function chosenRule(when) {
+      if (!canRepeat || row && which.value === "one") return undefined; if (repeats.value === "none") return row ? null : undefined;
+      const until = stop.value ? fromInputs(stop.value) : null, same = repeats.value === kind;
+      // Untouched, a row moves with its own days. Else the day in the form is the first one.
+      if (same && row && String(until ?? "") === String(rule.until ?? "")) return undefined;
+      return same ? { ...moveAll({ ...first, allDay: when.allDay }, first, when)?.every ?? rule, until } : simpleRule(repeats.value, when.start, until);
+    }
     if (change.kind === "add" && choices.length > 1) form.append(field("Calendar", where)); else if (change.event) form.append(make("p", "cal-where", change.event.source === "own" ? "Athena's own calendar" : change.event.calendar));
     const send = make("button", "jobs-main", change.kind === "add" ? "Add it" : "Save the change"); send.type = "submit"; const actions = make("div", "pulse-actions"); actions.append(send, button("Not now", shut)); form.append(problem, actions);
     form.addEventListener("submit", event => {
@@ -132,7 +152,7 @@ export function createCalendarView(root, host) {
       if (all.checked) when = { start: fromInputs(day.value), end: dayStart(fromInputs(until.value), 1), allDay: true };
       else { when = { start: fromInputs(day.value, from.value), end: fromInputs(day.value, to.value), allDay: false }; if (when.end <= when.start) when.end = new Date(when.end.getFullYear(), when.end.getMonth(), when.end.getDate() + 1, when.end.getHours(), when.end.getMinutes()); }
       const target = choices.find(c => c.value === where.value)?.to ?? "own"; if (change.kind === "add" && choices.length > 1) book().set({ target });
-      const ready = book().prepare({ ...change, title: title.value, place: place.value, when, target }); if (ready.refused) { problem.textContent = ready.refused; return; }
+      const every = chosenRule(when), ready = book().prepare({ ...change, title: title.value, place: place.value, when, target, every, all: which.value === "all" }); if (ready.refused) { problem.textContent = ready.refused; return; }
       void act(ready, send, problem);
     });
     const clash = change.when ? book().clashes(change.when, change.event?.id) : [];
@@ -140,11 +160,11 @@ export function createCalendarView(root, host) {
     show({ event: change.event, waiting, draw: () => box }); if (!change.title) title.focus();
   }
   /** Removing waits for a yes with the whole event in sight. */
-  function card(ready, waiting = false) {
-    if (ready.refused) { say(ready.refused, "error"); return; }
-    const box = make("section", "cal-sheet cal-card"), e = ready.event, problem = make("p", "jobs-problem"), actions = make("div", "pulse-actions"), yes = button("Remove it", () => void act(ready, yes, problem), "cal-remove"); problem.setAttribute("role", "alert");
-    box.append(make("h3", "", "Remove this?"), own(make("p", "cal-title", e.title)), make("p", "cal-when", `${sentence(dayName(e.start, now()))}, ${timeWords(e)}`)); if (e.place) box.append(own(make("p", "", e.place)));
-    box.append(make("p", "cal-where", `From ${ready.where}`), problem); actions.append(yes, button("Keep it", shut)); box.append(actions); show({ event: e, waiting, draw: () => box });
+  function card(change, waiting = false) {
+    const ready = book().prepare(change); if (ready.refused) { say(ready.refused, "error"); return; }
+    const box = make("section", "cal-sheet cal-card"), e = ready.event, problem = make("p", "jobs-problem"), actions = make("div", "pulse-actions"), yes = button(ready.one ? "Only this one" : ready.row ? "All of them" : "Remove it", () => void act(ready, yes, problem), "cal-remove"); problem.setAttribute("role", "alert");
+    box.append(make("h3", "", "Remove this?"), own(make("p", "cal-title", e.title)), make("p", "cal-when", `${sentence(dayName(e.start, now()))}, ${timeWords(e)}`)); if (e.every) box.append(make("p", "cal-every", repeating(e))); if (e.place) box.append(own(make("p", "", e.place)));
+    box.append(make("p", "cal-where", `From ${ready.where}`), problem); actions.append(yes); if (ready.one) { const all = button("All of them", () => void act(book().prepare({ ...change, all: true }), all, problem), "cal-remove"); actions.append(all); } actions.append(button("Keep it", shut)); box.append(actions); show({ event: e, waiting, draw: () => box });
   }
   async function act(ready, press, problem) {
     if (busy) return; busy = true; press.disabled = true; problem.textContent = ""; say("Saving.");
@@ -191,7 +211,7 @@ export function createCalendarView(root, host) {
   ui.form.addEventListener("submit", event => {
     event.preventDefault(); const text = ui.quick.value.trim(); if (!text) return;
     const asked = parseCalendarRequest(text, now()) ?? parseCalendarRequest(`add ${text} to my calendar`, now()); if (asked?.do !== "add" || !asked.when || !asked.title) { say("Tell me what and when, like “Dentist Friday at 3 pm”.", "error"); return; }
-    ui.quick.value = ""; edit({ kind: "add", title: asked.title, place: asked.place, when: asked.when });
+    ui.quick.value = ""; edit({ kind: "add", title: asked.title, place: asked.place, when: asked.when, every: asked.every });
   });
   root.addEventListener("cancel", event => { if (panel) { event.preventDefault(); shut(); } });
   root.addEventListener("close", () => { if (panel) shut(); host.closed?.(); });
@@ -201,7 +221,7 @@ export function createCalendarView(root, host) {
     render, get isOpen() { return root.open; },
     open(day = null) { if (!root.open) root.showModal(); go(day ?? now()); ui.title.focus({ preventScroll: true }); if (book().links.length) void book().refresh().catch(() => {}); },
     /** A change asked for in the chat, shown and waiting for a yes. */
-    ask(change) { this.open(change.when?.start ?? change.event.start); if (change.kind === "drop") card(book().prepare(change), true); else edit({ ...change, title: change.title ?? change.event.title, place: change.place ?? change.event?.place ?? "" }, true); },
+    ask(change) { this.open(change.when?.start ?? change.event.start); if (change.kind === "drop") card(change, true); else edit({ ...change, title: change.title ?? change.event.title, place: change.place ?? change.event?.place ?? "" }, true); },
     move(event, when) { this.ask({ kind: "move", event, when: movedTo(event, when) }); }, link() { this.open(); linking(); },
     tick() { if (root.open && !panel) render(); },
   };
