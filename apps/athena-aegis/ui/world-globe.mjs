@@ -1,6 +1,7 @@
 // ATHENA-WORLD-1: the globe itself. CesiumJS (Apache-2.0) runs from
 // ui/vendor with its bundled map; it is loaded only when World first opens
 // and never contacts a map or tile service.
+import { readTone, toneTile } from "./world-tone.mjs";
 import { json2satrec } from "./vendor/satellite/io.js";
 import { gstime, propagate } from "./vendor/satellite/propagation.js";
 import { eciToEcf } from "./vendor/satellite/transforms.js";
@@ -13,6 +14,8 @@ const ASSETS = new URL("./vendor/cesium/", import.meta.url).href;
 const EARTH = new URL("./vendor/earth/", import.meta.url).href;
 // The whole Earth fits a tall phone from here, and a wide window from closer in.
 const FAR = 21_000_000, WIDE = 17_500_000;
+// The same light for the bundled Earth and for the close-ups.
+const DAYLIGHT = Object.freeze({ brightness: 1.08, saturation: 1.15, gamma: 1.05 });
 // The bundled map blurs below this; the satellite pictures hold up far lower.
 const FLOOR = 250_000, PICTURE_FLOOR = 15_000;
 
@@ -27,7 +30,11 @@ void main() {
   if (look < 1.5) {
     float bright = pow(light, 0.62) * 1.25 + (grain(gl_FragCoord.xy + fract(czm_frameNumber * 0.137) * 91.0) - 0.5) * 0.09;
     bright *= 0.93 + 0.07 * sin(gl_FragCoord.y * 1.6);
-    out_FragColor = vec4(vec3(0.16, 1.0, 0.34) * bright * (1.0 - dot(off, off) * 1.1) + vec3(0.0, 0.035, 0.012), 1.0);
+    vec3 green = vec3(0.16, 1.0, 0.34) * bright * (1.0 - dot(off, off) * 1.1) + vec3(0.0, 0.035, 0.012);
+    // The marks of events keep their colours, or nobody could tell them apart.
+    // No ground is as bright and as warm as red and yellow marks are.
+    float mark = smoothstep(0.34, 0.5, seen.r - seen.b) * smoothstep(0.72, 0.86, seen.r);
+    out_FragColor = vec4(mix(green, seen.rgb, 0.95 * mark), 1.0);
   } else {
     float t = clamp(pow(light, 0.7) * 1.15, 0.0, 1.0);
     vec3 heat = mix(vec3(0.02, 0.01, 0.10), vec3(0.42, 0.04, 0.52), smoothstep(0.0, 0.3, t));
@@ -73,6 +80,30 @@ function arrow(color) {
   return canvas;
 }
 
+/** NOAA's aurora forecast is one number a degree. Spread over its neighbours it
+ *  is a glow instead of steps; 360 by 181, north up, from 180 degrees west. */
+function softened(cells) {
+  let field = new Float32Array(360 * 181);
+  for (const [lon, lat, chance] of cells) field[Math.round(90 - lat) * 360 + ((Math.round(lon) + 180) % 360 + 360) % 360] = chance;
+  for (let pass = 0; pass < 2; pass++) field = field.map((_, i) => {
+    const x = i % 360, y = (i - x) / 360, up = Math.max(0, y - 1) * 360, down = Math.min(180, y + 1) * 360, west = (x + 359) % 360, east = (x + 1) % 360, line = y * 360;
+    return (4 * field[i] + 2 * (field[line + west] + field[line + east] + field[up + x] + field[down + x]) + field[up + west] + field[up + east] + field[down + west] + field[down + east]) / 16;
+  });
+  return field;
+}
+
+const pixels = async (file, width) => {
+  const image = new Image(); image.src = `${EARTH}${file}`; await image.decode();
+  const canvas = document.createElement("canvas"); canvas.width = width ?? image.naturalWidth; canvas.height = (canvas.width / image.naturalWidth) * image.naturalHeight;
+  const c = canvas.getContext("2d", { willReadFrequently: true }); c.drawImage(image, 0, 0, canvas.width, canvas.height);
+  return c.getImageData(0, 0, canvas.width, canvas.height);
+};
+/** What brings the close-ups to the colours of the Earth, see world-tone.mjs. */
+async function toneMaps() {
+  const [tone, sky] = [readTone((await pixels("tone.webp")).data), await pixels("sky.webp", isLight() ? 2048 : undefined)];
+  return { tone, open: { width: sky.width, height: sky.height, data: Uint8Array.from({ length: sky.width * sky.height }, (_, i) => sky.data[i * 4 + 1]) } };
+}
+
 export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   globalThis.CESIUM_BASE_URL = ASSETS;
   const C = await import("./vendor/cesium/index.js");
@@ -106,7 +137,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   const earth = (name, maximumLevel, options) => widget.imageryLayers.add(new C.ImageryLayer(new C.UrlTemplateImageryProvider({
     url: `${EARTH}${name}/{z}/{y}_{x}.webp`, tilingScheme: new C.GeographicTilingScheme(), tileWidth: 512, tileHeight: 512, maximumLevel,
   }), options));
-  earth("day", 3, { brightness: 1.08, saturation: 1.15, gamma: 1.05 });
+  earth("day", 3, DAYLIGHT);
   // Cesium shows the night side at three tenths of its light; this gives it back.
   earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 2, gamma: 1.1 });
   // Drawn with the solid things, straight after the ground: among the
@@ -220,12 +251,12 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     if (aurora?.cells.length) {
       const canvas = document.createElement("canvas");
       canvas.width = 360; canvas.height = 181;
-      const c = canvas.getContext("2d");
-      for (const [lon, lat, chance] of aurora.cells) {
+      const c = canvas.getContext("2d"), glow = c.createImageData(360, 181);
+      softened(aurora.cells).forEach((chance, i) => {
         const strength = Math.min(1, chance / 70);
-        c.fillStyle = `rgba(${Math.round(60 + 150 * strength)},${Math.round(235 - 40 * strength)},${Math.round(150 + 70 * strength)},${0.12 + 0.6 * strength})`;
-        c.fillRect((lon + 180) % 360, 90 - lat, 1, 1);
-      }
+        glow.data.set([70 + 90 * strength, 245 - 10 * strength, 150 + 50 * strength, 255 * 0.72 * Math.min(1, strength * 1.6) ** 0.8], i * 4);
+      });
+      c.putImageData(glow, 0, 0);
       marks.set("aurora", scene.primitives.add(new C.Primitive({ asynchronous: false, allowPicking: false,
         geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 110_000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }),
         // Marked translucent by hand: Cesium takes an image for opaque, and an
@@ -238,7 +269,19 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
 
   /** Real satellite pictures under a low camera. `fetchTile` answers with JPEG
    *  bytes from the native side; this page has no network of its own. */
-  let source = [null, null], wide = false;
+  let source = [null, null], wide = false, tone = null;
+  const overhead = new C.Cartesian3();
+  // By night the lights of the cities show from afar, the ground from close by.
+  const nightly = () => Math.min(1, Math.max(0, (1_100_000 - camera.positionCartographic.height) / 700_000));
+  scene.preUpdate.addEventListener(() => {
+    if (!pictures) return;
+    // This close Cesium lights the night side like the day. A little darker, the
+    // ground stays readable and still looks like night.
+    const dark = Math.min(1, Math.max(0, -5 * C.Cartesian3.dot(C.Cartesian3.normalize(camera.positionWC, overhead), scene.context.uniformState.sunDirectionWC)));
+    const near = nightly();
+    // Seen from afar they match the big Earth; close by they may be clearer.
+    pictures.nightAlpha = near; pictures.gamma = DAYLIGHT.gamma + 0.3 * near; pictures.brightness = DAYLIGHT.brightness * (1 - 0.35 * dark);
+  });
   function setImagery(fetchTile, report) {
     source = [fetchTile, report];
     if (pictures) { widget.imageryLayers.remove(pictures, true); pictures = null; }
@@ -247,7 +290,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       let active = 0, rest = 0;
       const scheme = new C.WebMercatorTilingScheme();
       const provider = {
-        tilingScheme: scheme, rectangle: scheme.rectangle, tileWidth: 256, tileHeight: 256, minimumLevel: 0, maximumLevel: 14, hasAlphaChannel: false,
+        tilingScheme: scheme, rectangle: scheme.rectangle, tileWidth: 256, tileHeight: 256, minimumLevel: 0, maximumLevel: 14, hasAlphaChannel: true,
         errorEvent: new C.Event(), credit: undefined, proxy: undefined, tileDiscardPolicy: undefined, getTileCredits: () => undefined, pickFeatures: () => undefined,
         requestImage(x, y, level) {
           // Undefined asks Cesium to try again on a later frame.
@@ -256,12 +299,16 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
           return fetchTile(level, x, y).then(async bytes => {
             // On Windows the bytes arrive as a plain list of numbers, which a Blob would write out as text.
             const picture = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/jpeg" })), canvas = document.createElement("canvas");
-            canvas.width = canvas.height = 256; canvas.getContext("2d").drawImage(picture, 0, 0, 256, 256); picture.close();
+            canvas.width = canvas.height = 256;
+            const c = canvas.getContext("2d", { willReadFrequently: true }); c.drawImage(picture, 0, 0, 256, 256); picture.close();
+            // In the colours of the Earth around them; without the map they stay as they are.
+            const maps = await (tone ??= toneMaps()).catch(() => null);
+            if (maps) { const square = c.getImageData(0, 0, 256, 256); toneTile(square.data, level, x, y, maps.tone, maps.open); c.putImageData(square, 0, 0); }
             report(""); return canvas;
           }).catch(error => { rest = performance.now() + 15_000; report(String(error?.message ?? error)); throw error; }).finally(() => { active--; draw(); });
         },
       };
-      pictures = new C.ImageryLayer(provider, { minimumTerrainLevel: wide ? 0 : 5, brightness: 0.95, contrast: 1.08, saturation: 0.95 });
+      pictures = new C.ImageryLayer(provider, { minimumTerrainLevel: wide ? 0 : 5, ...DAYLIGHT, nightAlpha: nightly() });
       widget.imageryLayers.add(pictures);
     }
     draw();

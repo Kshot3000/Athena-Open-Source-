@@ -57,7 +57,8 @@ World's place cards use Open-Meteo (weather and place search, data CC BY 4.0;
 its free service is for non-commercial use) and Wikipedia (text CC BY-SA 4.0,
 linked on the card). Close-up pictures: EOxCloudless, https://cloudless.eox.at,
 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &
-2017), CC BY 4.0. Only the 2016 edition is used: later ones are licensed for
+2017), CC BY 4.0. Changed: Athena matches their colours to Blue Marble and
+leaves the open sea clear. Only the 2016 edition is used: later ones are licensed for
 non-commercial use.
 
 ## last30days-skill
