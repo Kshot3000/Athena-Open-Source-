@@ -39,7 +39,7 @@
 @media (max-width:860px) {
   .wiki:is([open],.leaving) {grid-template-columns:minmax(0,1fr);gap:0;padding-inline:calc(14*var(--a-px))}
   .wiki>:is(.wiki-status,.wiki-get,.wiki-start,.wiki-paper) {grid-column:1}
-  .wiki .pulse-bar {display:grid;grid-template-columns:1fr auto auto;gap:calc(10*var(--a-px))}
+  .wiki .pulse-bar {display:grid;grid-template-columns:auto 1fr auto;gap:calc(10*var(--a-px))}
   .wiki .pulse-form {grid-column:1/-1;grid-row:2;width:100%}
   .wiki .pulse-side {display:none;grid-row:3;grid-column:1}
   .wiki:not([data-stage=get]) [data-wiki=browse] {display:block}
