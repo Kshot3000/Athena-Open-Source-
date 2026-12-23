@@ -245,11 +245,11 @@ test("app wiring: Aegis Listen, the picker, and the voice-on clip stay honest", 
   // visible notice, never another voice. Turning off always works.
   assert.match(appJs, /playClip\("athenaVoiceOn",\{onError:\(\)=>info\(clipNotice\)\}\)/);
   assert.match(appJs, /if\(!voiceAvailable\(\)&&!state\.voice\.autoSpeak\)/);
-  // Chat auto-speak starts after the timings notice, so a silence
+  // Chat auto-speak starts after the closing notice, so a silence
   // reason is left standing instead of overwritten.
-  assert.ok(appJs.indexOf("formatTurnTimings(answer.timings)")
+  assert.ok(appJs.indexOf("info([notice,saveNotice,teachable]")
     < appJs.indexOf("startSpeechStream(reply)"),
-    "the timings notice overwrites the Kokoro silence reason");
+    "the closing notice overwrites the Kokoro silence reason");
 });
 
 test("native side: feature-gated, offline, bf_isabella, secret-screened", () => {
@@ -333,7 +333,7 @@ test("turning on automatic speech during Listen keeps the answer as the only aud
   const state = { voice: { autoSpeak: false }, speechStream: "speaking" };
   const noop = () => {};
   new Function("$", "state", "closeMenu", "voiceAvailable", "saveVoiceSettings",
-    "renderVoice", "info", "playClip", "obelisk", handler)(
+    "renderVoice", "infoBriefly", "playClip", "obelisk", handler)(
     () => ({ addEventListener: (_, fn) => { toggle = fn; } }), state, noop,
     () => true, value => value, noop, message => events.push(message),
     () => { events.push("clip"); return { ok: true }; }, { refresh: noop });

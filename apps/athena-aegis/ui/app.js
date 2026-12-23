@@ -64,7 +64,7 @@ import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
 import { takesQuickLane, quickLaneStops, loadQuickReplies, saveQuickReplies, quickRepliesHint } from "./quick-lane.mjs";
-import { formatTurnTimings, phoneToolIntent } from "./phone-speed.mjs";
+import { phoneToolIntent } from "./phone-speed.mjs";
 import { declinedReply, loadTasks, parseTaskCommand, planForgetTask, planTaskRun, planTeach, saveTasks, stepStopped, stoppedReply, taskListReply, taskReply, taskWindow, unknownTaskReply } from "./taught-tasks.mjs";
 import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPulse } from "./pulse-view.mjs";
@@ -415,6 +415,9 @@ const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{};
 const info = message => { $("composer-hint").textContent = message; syncOlympus(); };
+// Good news needs no lasting place: it leaves after a moment, unless
+// something else was said there meanwhile.
+const infoBriefly = message => { info(message); setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 8000); };
 // CHAT-READ-1: an answer is read from its first line. The view follows it only
 // until the question reaches the top; from there the owner scrolls.
 const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.clientHeight);
@@ -879,7 +882,7 @@ async function copyText(text,button){
   try{
     await navigator.clipboard.writeText(text);
     if(button){const label=button.textContent;button.textContent="Copied";setTimeout(()=>{button.textContent=label;},1400);}
-    else info("Copied to the clipboard.");
+    else infoBriefly("Copied to the clipboard.");
   }catch{info("This device did not allow copying to the clipboard.");}
 }
 // ANSWER-ROOM-1: the answer stopped at the length limit, not because she was done.
@@ -925,9 +928,10 @@ function messageActions(thread,m){
   // PERF-STATS-1: speed and context use, from the runtime's timings.
   if(m.stats){
     const f=formatReplyStats(m.stats);
-    const line=document.createElement("span");line.className="reply-stats";
+    const line=document.createElement("span");line.className="reply-stats reply-speed";
     line.textContent=f.text;line.title=f.title;
-    if(f.usedPercent>=80)line.dataset.full="true";
+    // A chat that fills up is worth knowing without pointing at it.
+    if(f.usedPercent>=80){line.dataset.full="true";line.textContent=`This chat is ${f.usedPercent}% full`;}
     bar.append(line);
   }
   return bar;
@@ -1022,7 +1026,7 @@ function cancelEdit(announce){
   el.prompt.value=edit.stash;
   el.prompt.placeholder=portraits[state.mode]?.placeholder||"";
   renderMessages();renderComposer();
-  if(announce){info(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
+  if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
 const isLocalCommandText=text=>Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));
 // Only a plain composer Ask (or the queued composer draft it becomes)
@@ -1317,7 +1321,7 @@ function toggleVoiceIn(){
     renderVoiceIn();
   }else{
     stopTalking();
-    info("Microphone off.");
+    infoBriefly("Microphone off.");
   }
 }
 // ATHENA-HEARS-1: one press starts a spoken conversation and one press ends
@@ -1407,7 +1411,7 @@ function toggleWake(){
   if(state.wake)return void startWake(true);
   state.wakeReady=false;
   if(!talking())ear.close();
-  info("The microphone no longer listens for her name.");renderVoiceIn();
+  infoBriefly("The microphone no longer listens for her name.");renderVoiceIn();
 }
 async function startWake(announce=false){
   try{
@@ -1440,7 +1444,7 @@ async function hearUtterance(audio){
   // Stopped while the words were being worked out: they are dropped.
   if(session!==voiceSession||state.voiceIn!=="transcribing")return;
   text=withoutName(text);
-  if(isStop(text)&&!world.isOpen){stopTalking();info("Okay.");return;}
+  if(isStop(text)&&!world.isOpen){stopTalking();infoBriefly("Okay.");return;}
   receiveVoiceTranscript(text,true);
 }
 let voiceSession=0;
@@ -1998,7 +2002,7 @@ function renderBrief(brief,review=0){
   }
 }
 function renderMemory(){
-  $("memory-count").textContent=String(state.memory.length);
+  $("memory-count").textContent=String(state.memory.length);$("memory-count").hidden=!state.memory.length;
   const list=$("memory-list");list.replaceChildren();
   for(const note of [...state.memory].reverse()){
     const li=document.createElement("li");
@@ -2138,7 +2142,7 @@ function persistConversations(completed=false){
   // pause as boot, so no later save can overwrite it either.
   if(result.problem&&result.problem!=="oversized")state.historyProblem=result.problem;
   // Return the notice as well as showing it: a caller that writes its
-  // own final notice (turn timings) must fold this in, not erase it.
+  // own final notice must fold this in, not erase it.
   const notice=result.problem==="oversized"
     ?"Saving paused: a chat is too large to save. Previously saved chats are unchanged. Open Memory to keep that chat in memory only."
     :result.problem?"Saving paused to protect saved chats that could not be read."
@@ -4109,10 +4113,10 @@ async function sendMessage(options={}){
     renderAll();
     if(followLatest) scrollToLatest();
     const teachable=!task&&!shown&&!state.tasks.length&&calls.filter(call=>call.state==="done").length>1&&"To have me do this again, say “learn that as” and a name.";
-    info([notice,formatTurnTimings(answer.timings),saveNotice,teachable].filter(Boolean).join(" "));
+    info([notice,saveNotice,teachable].filter(Boolean).join(" "));
     // Auto-speak is Athena-only: Aegis is never spoken unbidden
     // (docs/VOICE.md — Aegis speaks verdicts, and stays visual here).
-    // It starts after the timings notice so a Kokoro silence reason
+    // It starts after the closing notice so a Kokoro silence reason
     // is the notice left standing, never overwritten by it.
     // Someone who spoke to her is answered out loud.
     // A view she opened does its own talking; on a phone it stays quiet
@@ -4283,7 +4287,7 @@ $("nav-voice").addEventListener("click",()=>{
   renderVoice();
   if(state.voice.autoSpeak && state.speechStream==="speaking"){
     // Keep the current answer in control of both sound and lip motion.
-    info("Voice on. Athena will read future answers aloud.");
+    infoBriefly("Voice on. Athena will read future answers aloud.");
   }else if(state.voice.autoSpeak){
     // Athena confirms in her own cast clip. A clip that cannot
     // play stays silent with this visible notice — the line is
@@ -4304,7 +4308,7 @@ $("quick-replies").addEventListener("change",event=>{
   state.quickReplies=saveQuickReplies(event.target.checked,deviceStorage());
   state.quickHelper="off";state.preparedFor="";
   renderQuickReplies();prepareModel();
-  info(state.quickReplies?"Quick replies on.":"Quick replies off. Every message gets her full brain.");
+  infoBriefly(state.quickReplies?"Quick replies on.":"Quick replies off. Every message gets her full brain.");
 });
 // Models: the real list, on the Settings page.
 $("nav-model").addEventListener("click",()=>{closeMenu();olympus.open("settings");$("model-settings").scrollIntoView({block:"start"});$("model-settings").focus({preventScroll:true});});

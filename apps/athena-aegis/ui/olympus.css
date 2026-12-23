@@ -135,7 +135,7 @@
 /* The conversation. */
 .oly-talk{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;animation:oly-in var(--a-calm)}
 @keyframes oly-in{from{opacity:0;translate:0 12px}}
-.oly-talk .workspace-body{container:none;display:block;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent;background:none}
+.oly-talk .workspace-body{container:none;display:block;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:rgb(157 180 208/.2) transparent;background:none}
 .oly-talk .conversation{width:min(calc(var(--a-u)*46),100%);margin:0 auto;padding:var(--a-gap-5) var(--a-gap-4) var(--a-gap-4)}
 .olympus .messages{display:grid;gap:var(--a-gap-5)}
 .olympus .message{position:relative;display:block;margin:0}
@@ -172,7 +172,7 @@
 .olympus .jump-latest span{margin:0;color:inherit}
 
 /* The pages: every ability is a card with a picture, one line and words to try. */
-.oly-pages{flex:1;min-height:0;overflow:auto;padding:var(--a-gap-5) max(var(--a-gap-4),calc((100% - var(--a-u)*68)/2)) var(--a-gap-5);scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent;outline:none;animation:oly-in var(--a-calm)}
+.oly-pages{flex:1;min-height:0;overflow:auto;padding:var(--a-gap-5) max(var(--a-gap-4),calc((100% - var(--a-u)*68)/2)) var(--a-gap-5);scrollbar-width:thin;scrollbar-color:rgb(157 180 208/.2) transparent;outline:none;animation:oly-in var(--a-calm)}
 .olympus:not([data-group=explore]) .oly-explore{display:none}
 .oly-pages h2{font:500 var(--a-type-title)/1.25 var(--a-face-title);letter-spacing:.02em;color:var(--a-gold)}
 .oly-page-line{color:var(--a-ink-2);font-size:var(--a-type-lead)}
@@ -182,7 +182,7 @@
 .oly-explore input,#oly-search{width:100%;min-height:calc(var(--a-u)*3);margin-top:var(--a-gap-4);padding:0 var(--a-gap-4);border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:var(--a-panel);color:var(--a-ink);font:inherit;font-size:var(--a-type-lead)}
 .olympus input[type=search]:focus-visible{outline:none;border-color:var(--a-light)}
 .olympus input::placeholder{color:var(--a-ink-3)}
-.oly-abilities{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--a-u)*17)),1fr));gap:var(--a-gap-4);margin-top:var(--a-gap-4)}
+.oly-abilities{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--a-u)*15)),1fr));gap:var(--a-gap-4);margin-top:var(--a-gap-4)}
 .oly-away{display:none!important}
 .ability-box{display:flex;flex-direction:column;border-radius:var(--a-round-l);background:var(--a-card);border:1px solid var(--a-line);overflow:hidden;transition:border-color var(--a-quick)}
 .ability-box:hover{border-color:var(--a-line-strong)}
@@ -217,6 +217,8 @@
 .oly-prefs :is(small,label){font-size:var(--a-type);color:var(--a-ink-2);line-height:1.5}
 .oly-brain{display:flex;align-items:center;gap:var(--a-gap-4)}
 .oly-brain .model-status{flex:1;display:grid;margin:0;justify-items:start;text-align:left}
+.oly-brain .model-status strong{color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face);letter-spacing:0;text-shadow:none}
+.oly-brain .model-status small{font-size:var(--a-type);color:var(--a-ink-2);line-height:1.5}
 .oly-sub{margin-top:var(--a-gap-5)!important;color:var(--a-ink);font:600 var(--a-type-lead)/1.4 var(--a-face)}
 .oly-page-head+.oly-sub{margin-top:var(--a-gap-4)!important}
 .olympus[data-group=explore] .oly-sub{display:none}

@@ -50,28 +50,3 @@ export function phoneToolIntent(text, { previousUsedTools = false } = {}) {
   // again; a long new topic does not get schemas on that excuse.
   return previousUsedTools && message.length <= 120;
 }
-
-// The native layer returns the server's own timings for the turn
-// (llama.cpp `timings`: prompt_n processed + cache_n reused,
-// prompt_per_second, predicted_per_second) plus a natively measured
-// first-token time. Render only what was actually measured; never
-// invent a speed. Returns "" when nothing was measured.
-export function formatTurnTimings(timings) {
-  if (!timings || typeof timings !== "object") return "";
-  const num = value => (Number.isFinite(value) && value > 0 ? value : null);
-  const processed = num(timings.prompt_tokens);
-  const cached = Number.isFinite(timings.cached_tokens) && timings.cached_tokens >= 0
-    ? timings.cached_tokens : null;
-  const parts = [];
-  if (processed !== null || cached) {
-    const total = (processed ?? 0) + (cached ?? 0);
-    parts.push(`prompt ${total} tokens${cached ? ` (${cached} cached)` : ""}`);
-  }
-  const promptSpeed = num(timings.prompt_per_second);
-  if (promptSpeed) parts.push(`prompt ${Math.round(promptSpeed)} tok/s`);
-  const decode = num(timings.predicted_per_second);
-  if (decode) parts.push(`decode ${decode >= 10 ? Math.round(decode) : decode.toFixed(1)} tok/s`);
-  const ttft = num(timings.first_token_ms);
-  if (ttft) parts.push(`first token ${(ttft / 1000).toFixed(1)}s`);
-  return parts.length ? `Last turn: ${parts.join(" · ")}.` : "";
-}

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { formatTurnTimings, phoneToolIntent } from "../ui/phone-speed.mjs";
+import { phoneToolIntent } from "../ui/phone-speed.mjs";
 import { firstRunReasoningSettings, loadReasoningSettings, saveReasoningSettings } from "../ui/reasoning.mjs";
 
 test("phone ordinary chat offers no tools", () => {
@@ -38,16 +38,6 @@ test("a brief follow-up to a tool turn keeps tools, a long new topic does not", 
   assert.equal(phoneToolIntent("x".repeat(200), { previousUsedTools: true }), false);
 });
 
-test("timings render only real measurements", () => {
-  assert.equal(formatTurnTimings(null), "");
-  assert.equal(formatTurnTimings({}), "");
-  assert.equal(formatTurnTimings({ predicted_per_second: 0 }), "");
-  assert.equal(
-    formatTurnTimings({ prompt_tokens: 30, cached_tokens: 180, prompt_per_second: 121.4,
-      predicted_per_second: 34.6, first_token_ms: 840 }),
-    "Last turn: prompt 210 tokens (180 cached) · prompt 121 tok/s · decode 35 tok/s · first token 0.8s.");
-});
-
 test("phone thinking is off by default, migrated once, then the owner wins", () => {
   const store = () => {
     const data = new Map();
@@ -68,11 +58,11 @@ test("phone thinking is off by default, migrated once, then the owner wins", () 
   assert.deepEqual(loadReasoningSettings(pc, "bundled"), { level: "low" });
 });
 
-test("app wiring: phone gate, motion hold and timings line are in app.js", () => {
+test("app wiring: phone gate and motion hold are in app.js, no numbers under the Ask bar", () => {
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   assert.match(app, /phoneToolIntent\(content,\{previousUsedTools\}\)/);
   assert.match(app, /platform==="android"\?"phone":"bundled"/);
-  assert.match(app, /formatTurnTimings\(answer\.timings\)/);
+  assert.doesNotMatch(app, /answer\.timings|Last turn:/);
   assert.match(app, /platform==="android"&&state\.busy/);
 });
 

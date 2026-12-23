@@ -7,7 +7,7 @@ const group = (id, name, icon, abilities) => Object.freeze({ id, name, icon, abi
 
 export const GROUPS = Object.freeze([
   group("files", "Files", "files", ["nav-files", "nav-folders", "nav-photos", "nav-pc"]),
-  group("world", "World", "world", ["nav-now", "nav-world", "nav-map", "nav-places", "nav-sky", "nav-solar", "nav-pulse"]),
+  group("world", "World", "world", ["nav-world", "nav-now", "nav-map", "nav-places", "nav-sky", "nav-solar", "nav-pulse"]),
   group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play"]),
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-wiki", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-music", "nav-water", "nav-room", "nav-hands"]),
