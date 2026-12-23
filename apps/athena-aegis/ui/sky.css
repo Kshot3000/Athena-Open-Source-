@@ -85,7 +85,7 @@ dialog.pulse.sky button.solar-when:not(.w) {min-height:calc(28*var(--a-px));padd
 @media (min-width:761px) and (max-width:1320px) {dialog.pulse.sky .pulse-side {bottom:calc(166*var(--a-px))}}
 @media (max-width:760px) {
  .sky [data-sky=canvas],.sky-labels {height:56dvh;bottom:auto}
- .sky .pulse-side,.sky .pulse-info {top:calc(56dvh + 4px);bottom:calc(calc(178*var(--a-px)) + env(safe-area-inset-bottom));max-height:none}
+ .sky .pulse-side,.sky .pulse-info {top:calc(56dvh + 4px);bottom:calc(calc(194*var(--a-px)) + env(safe-area-inset-bottom));max-height:none}
  .sky .pulse-side {background:var(--a-panel)}
  .sky .pulse-tools {display:grid;grid-template-columns:repeat(6,1fr);gap:calc(6*var(--a-px))}
  .sky .pulse-tools button {grid-column:span 2}

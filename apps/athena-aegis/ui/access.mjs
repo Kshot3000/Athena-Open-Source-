@@ -55,7 +55,7 @@ export function createAccess(root, host) {
   function draw() {
     ui.smaller.disabled = settings.text === TEXT_SIZES[0]; ui.larger.disabled = settings.text === TEXT_SIZES.at(-1);
     ui.size.textContent = `${settings.text}%`;
-    ui.sizes.hidden = !host.zoom; ui.phone.hidden = !!host.zoom;
+    ui.sizes.hidden = ui.keysTitle.hidden = ui.keys.hidden = !host.zoom; ui.phone.hidden = !!host.zoom;
     ui.captions.setAttribute("aria-checked", String(settings.captions));
     ui.contrast.setAttribute("aria-checked", String(settings.contrast || strong.matches)); ui.contrast.disabled = strong.matches;
     ui.contrastNote.hidden = !strong.matches;
