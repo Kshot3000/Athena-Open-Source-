@@ -81,13 +81,36 @@ export function parseWeather(text) {
 /** Clock and day names where the weather is, not where the device is. */
 export const placeTime = (ms, offset, options) => new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(ms + offset * 1000);
 
-export function weatherWords(place, w, when = "now") {
+const dayName = (d, offset) => placeTime(d.time, offset, { weekday: "long" });
+/** The days a question is about, as places in `days`: tomorrow, or what is left of the weekend. */
+export function daysAsked(w, when) {
+  if (when === "tomorrow") return w.days[1] ? [1] : [];
+  if (when !== "weekend") return [];
+  const free = w.days.map((d, i) => i).filter(i => /^S/.test(dayName(w.days[i], w.offset)));
+  return free.filter((i, n) => !n || i === free[0] + 1).slice(0, 2);
+}
+/** The day to show large when the question is not about today, else undefined. */
+export const dayAhead = (w, when, big = true) => big ? w.days[daysAsked(w, when)[0] || -1] : undefined;
+export const aheadLabel = (w, day, when) => `${when === "tomorrow" ? "Tomorrow" : dayName(day, w.offset)}: ${skyFor(day.code).label.toLowerCase()}`;
+/** What to put on, from the forecast alone. */
+export function wearWords(days) {
+  if (!days.length) return "";
+  const high = Math.max(...days.map(d => d.high)), low = Math.min(...days.map(d => d.low)), wet = days.some(d => (d.rain ?? 0) >= 40);
+  const wear = high >= 26 ? "Light clothes and something against the sun" : high >= 19 ? "A T-shirt is enough by day" : high >= 11 ? "Take a jacket" : high >= 4 ? "Wear a warm coat" : "Wear a warm coat, a hat and gloves";
+  return `${wear}${high >= 19 && high - low >= 9 ? ", with a layer for when it cools down" : ""}${wet ? ", and take something for the rain or snow" : ""}.`;
+}
+export function weatherWords(place, w, when = "now", wear = false) {
+  if (wear) { const asked = daysAsked(w, when); return `${weatherWords(place, w, when)} ${wearWords(asked.length ? asked.map(i => w.days[i]) : w.days.slice(0, 1))}`.trim(); }
   const f = usesFahrenheit(place), t = value => degrees(value, f), [today, tomorrow] = w.days;
   const rain = day => day.rain === null ? "" : `, ${Math.round(day.rain)}% chance of rain or snow`;
   const now = `It's ${t(w.temp)} in ${placeLabel(place)} with ${skyFor(w.code).label.toLowerCase()}${w.feels !== null && Math.abs(w.feels - w.temp) >= 2 ? `, and it feels like ${t(w.feels)}` : ""}.`;
   const next = tomorrow ? `Tomorrow: ${skyFor(tomorrow.code).label.toLowerCase()}, high ${t(tomorrow.high)}, low ${t(tomorrow.low)}${rain(tomorrow)}.` : "";
   const day = today ? `Today's high is ${t(today.high)} and the low is ${t(today.low)}${rain(today)}.` : "";
   if (when === "tomorrow" && tomorrow) return `${next.replace("Tomorrow:", `Tomorrow in ${placeLabel(place)}:`)} Right now it's ${t(w.temp)}.`;
+  if (when === "weekend") {
+    const asked = daysAsked(w, when);
+    if (asked.length) return `This weekend in ${placeLabel(place)}: ${asked.map(i => w.days[i]).map(d => `${dayName(d, w.offset)} ${skyFor(d.code).label.toLowerCase()}, high ${t(d.high)}, low ${t(d.low)}${rain(d)}.`).join(" ")}`;
+  }
   if (when === "week") {
     const name = d => placeTime(d.time, w.offset, { weekday: "long" }), wet = w.days.filter(d => d.rain !== null && d.rain >= 50).map(name);
     const warm = w.days.reduce((a, b) => b.high > a.high ? b : a, w.days[0]), cold = w.days.reduce((a, b) => b.low < a.low ? b : a, w.days[0]);
@@ -95,6 +118,9 @@ export function weatherWords(place, w, when = "now") {
   }
   return [now, day, next].filter(Boolean).join(" ");
 }
+/** The same for a day to come. What it is now stays in the list. */
+export const dayDetail = (place, w, d) => [["Low", degrees(d.low, usesFahrenheit(place))], ...(d.rain !== null ? [["Rain or snow", `${Math.round(d.rain)}%`]] : []),
+  ...(d.sunrise ? [["Sunrise", placeTime(d.sunrise * 1000, w.offset, { hour: "numeric", minute: "2-digit" })]] : []), ["Right now", degrees(w.temp, usesFahrenheit(place))]];
 export const weatherDetail = (place, w) => [
   ...(w.feels !== null ? [["Feels like", degrees(w.feels, usesFahrenheit(place))]] : []), ...(w.wind !== null ? [["Wind", wind(w.wind, usesFahrenheit(place))]] : []), ...(w.humidity !== null ? [["Humidity", `${Math.round(w.humidity)}%`]] : []),
   ...(w.days[0]?.sunset ? [["Sunset", placeTime(w.days[0].sunset * 1000, w.offset, { hour: "numeric", minute: "2-digit" })]] : []),

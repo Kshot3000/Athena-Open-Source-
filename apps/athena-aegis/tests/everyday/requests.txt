@@ -71,6 +71,9 @@ pulse/web | what's the buzz about the Steam Deck
 now | What's the weather today?
 now | what's the weather in Chicago
 now | will it rain tomorrow in Dallas
+now | whats the weekend weather gonna be and what should i wear, were going to the zoo with the kids
+now | what should i wear tomorrow
+chat | what should I wear to a wedding
 now | do I need an umbrella today
 now | is it going to snow this weekend in Denver
 now | how cold is it outside
