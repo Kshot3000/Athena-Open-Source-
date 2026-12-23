@@ -1,3 +1,4 @@
+import { chatName, wholeCharacters } from "./chat-title.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 
 // ATHENA-ALIVE-1: versioned conversation persistence — pure logic plus
@@ -60,28 +61,6 @@ function cleanMessage(m) {
   if (m.source === "list" && typeof m.list === "string" && /^[\w-]{1,40}$/.test(m.list)) out.list = m.list;
   if (m.source === "connection" && typeof m.connection === "string") out.connection = m.connection.slice(0, 40);
   return out;
-}
-
-/** Slicing by UTF-16 code units can land between the halves of a
- *  surrogate pair; the lone high surrogate left behind would be
- *  written into the persisted JSON. Drop that half character. */
-function wholeCharacters(text) {
-  const last = text.charCodeAt(text.length - 1);
-  return last >= 0xD800 && last <= 0xDBFF ? text.slice(0, -1) : text;
-}
-
-/** The title a conversation takes from its first message: the old
- *  38-unit cut, moved back to the last whole word, with whitespace flattened and an ellipsis when the
- *  message ran longer, except the cut never leaves half a character
- *  in front of that ellipsis — the store's trailing-half guard above
- *  cannot see a lone surrogate the ellipsis already covers. */
-export function conversationTitle(content) {
-  const text = String(content ?? "");
-  if (text.length <= 38) return text.replace(/\s+/g, " ");
-  const cut = wholeCharacters(text.slice(0, 38)).replace(/\s+/g, " ");
-  // Between two words, unless that would leave almost nothing.
-  const words = /\s/.test(text[38]) ? cut : cut.slice(0, cut.lastIndexOf(" ") + 1);
-  return (words.length > 20 ? words.replace(/[\s,;:.–-]+$/u, "") : cut) + "…";
 }
 
 /** A kept draft is the composer's own text, capped at the composer's
@@ -172,7 +151,8 @@ export function decodeConversations(raw) {
   const threads = data.threads.map(rawThread => {
     const thread = cleanThread(rawThread);
     if (!thread || thread.messages.length !== rawThread.messages.length) incomplete = true;
-    return thread;
+    // A chat an older version named after its raw first words is named again.
+    return thread && { ...thread, title: chatName(thread.title, thread.messages) };
   }).filter(Boolean).slice(0, STORE_LIMITS.maxThreads);
   const savedAt = typeof data.savedAt === "string" && !Number.isNaN(Date.parse(data.savedAt))
     ? new Date(data.savedAt) : null;
