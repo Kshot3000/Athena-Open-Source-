@@ -64,7 +64,7 @@ export function olympusState(s = {}) {
     case "thinking": return s.writing && !words(s.step) ? result("thinking", "Answering") : result("thinking", "Thinking", words(s.step));
   }
   const model = s.model ?? {}, description = words(model.description);
-  if (s.loading || model.state === "starting") return result("standby", "Waking up", "Her brain is loading on this device.");
+  if (s.loading || model.state === "starting") return result("standby", "Waking up", "Her brain is loading on this device.", [], { greeted: true });
   // The failed request is the newest news, unless the model itself is down.
   if (model.missing && model.arriving?.running) return result("standby", "On her way", words(model.arriving.line), ["see-downloads"], { light: model.arriving.share });
   if (model.missing && model.arriving?.share) return result("error", "Her download is paused", words(model.arriving.line) || `${Math.round(model.arriving.share * 100)}% of her brain is here. It carries on from there.`, ["carry-on"], { light: model.arriving.share });

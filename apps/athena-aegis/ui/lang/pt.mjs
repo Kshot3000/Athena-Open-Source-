@@ -15,7 +15,7 @@ export default {
   "Last time we were on “{}”.": "Da última vez falávamos de “{}”.",
   "I am keeping {} notes you asked me to remember.": "Guardo {} notas que você me pediu para lembrar.",
   "I am keeping {} note you asked me to remember.": "Guardo {} nota que você me pediu para lembrar.",
-  "My model is still waking on this device.": "Meu modelo ainda está despertando neste dispositivo.",
+  "I am still waking up. You can ask already.": "Ainda estou acordando. Já pode perguntar.",
   "Ask, and I will answer from this device alone.": "Pergunte, e responderei apenas deste dispositivo.",
   "Your day": "Seu dia",
   "Nothing is waiting on you today.": "Nada espera por você hoje.",
