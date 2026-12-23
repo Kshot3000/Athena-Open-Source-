@@ -23,6 +23,14 @@ export async function readied(T, renderer, scene, camera, { into = null, more = 
   await Promise.race([Promise.all([...built, scene.environment?.filtered]), new Promise(done => setTimeout(done, 8000))]); for (const one of spare) one.dispose();
   await introduced(renderer, scene, camera, into);
 }
+/** Have the graphics card build the programs of things that are not in the scene
+ *  yet, while the scene goes on being drawn. Nothing is drawn for it. Keep the
+ *  things' materials afterwards: a program that nothing uses is thrown away. */
+export function warmed(T, renderer, scene, camera, { into = null, things = [] }) {
+  const was = renderer.getRenderTarget(); renderer.setRenderTarget(into);
+  const built = [...things, shadowed(T, renderer, things)].filter(thing => !thing.isScene || thing.children.length).map(thing => renderer.compileAsync(thing, camera, scene));
+  renderer.setRenderTarget(was); return Promise.race([Promise.all(built), new Promise(done => setTimeout(done, 30000))]);
+}
 /** What three.js draws shadows with. It makes these programs itself, at the
  *  first shadow, so here are some that come out the same. They are not let go:
  *  the driver would throw their programs away again. */
@@ -31,8 +39,9 @@ function shadowed(T, renderer, things) {
   const room = new T.Scene(), known = new Set(), kept = depths.get(renderer) ?? new Map(); depths.set(renderer, kept); if (!renderer.shadowMap.enabled) return room;
   for (const thing of things) thing.traverse(({ castShadow, geometry, material, isInstancedMesh, instanceColor }) => {
     if (!castShadow || !geometry || !material) return;
-    for (const { side } of [material].flat()) { const smooth = Boolean(geometry.attributes.normal), name = `${side}${smooth}${isInstancedMesh ? Boolean(instanceColor) : ""}`; if (known.has(name)) continue; known.add(name);
-      if (!kept.has(name)) kept.set(name, new T.MeshDepthMaterial({ side: [1, 0, 2][side] })); const depth = kept.get(name), mesh = isInstancedMesh ? new T.InstancedMesh(geometry, depth, 1) : new T.Mesh(geometry, depth); if (instanceColor) mesh.instanceColor = instanceColor; room.add(mesh); }
+    // A shadow of something with a picture on it is drawn with that picture, which is one program more.
+    for (const { side, map } of [material].flat()) { const smooth = Boolean(geometry.attributes.normal), name = `${side}${smooth}${isInstancedMesh ? Boolean(instanceColor) : ""}${map ? "map" : ""}`; if (known.has(name)) continue; known.add(name);
+      if (!kept.has(name)) kept.set(name, new T.MeshDepthMaterial({ side: [1, 0, 2][side], map: map ? new T.DataTexture(new Uint8Array(4), 1, 1) : null })); const depth = kept.get(name), mesh = isInstancedMesh ? new T.InstancedMesh(geometry, depth, 1) : new T.Mesh(geometry, depth); if (instanceColor) mesh.instanceColor = instanceColor; room.add(mesh); }
   });
   return room;
 }
@@ -96,7 +105,7 @@ export function closeness(T, { camera, reach = 0.1, strength = 0.8, tint = [0, 0
  *  `close` soft shade where things nearly touch. A phone gets none of them and
  *  draws straight to the screen. */
 export function finishing(T, { renderer, scene, camera, phone, glow = [0.35, 0.5, 1], corners = 4, close = null }) {
-  if (phone) return { ready: (more = []) => readied(T, renderer, scene, camera, { more }), render: () => renderer.render(scene, camera), size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); }, dispose() {} };
+  if (phone) return { ready: (more = []) => readied(T, renderer, scene, camera, { more }), warm: things => warmed(T, renderer, scene, camera, { things }), render: () => renderer.render(scene, camera), size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); }, dispose() {} };
   const composer = new T.EffectComposer(renderer);
   // Without this the glow passes draw every edge as steps.
   composer.renderTarget1.samples = composer.renderTarget2.samples = corners;
@@ -106,7 +115,7 @@ export function finishing(T, { renderer, scene, camera, phone, glow = [0.35, 0.5
   /** The last step settles what it does when it is first drawn: have it do so with nothing to draw on. */
   const settled = () => { colours.render({ outputColorSpace: renderer.outputColorSpace, toneMapping: renderer.toneMapping, toneMappingExposure: 1, setRenderTarget() {}, clear() {}, render() {} }, null, { texture: null }); return colours.material; };
   return {
-    bloom, shade, ready: (more = []) => readied(T, renderer, scene, camera, { into: composer.renderTarget1, more, sheets: shade?.materials ?? [], flat: Object.values(bloom).flat().filter(part => part?.isMaterial), last: [settled()] }), render: seconds => composer.render(seconds),
+    bloom, shade, ready: (more = []) => readied(T, renderer, scene, camera, { into: composer.renderTarget1, more, sheets: shade?.materials ?? [], flat: Object.values(bloom).flat().filter(part => part?.isMaterial), last: [settled()] }), warm: things => warmed(T, renderer, scene, camera, { into: composer.renderTarget1, things }), render: seconds => composer.render(seconds),
     size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); composer.setPixelRatio(ratio); composer.setSize(x, y); },
     dispose() { for (const pass of composer.passes) pass.dispose?.(); composer.dispose(); },
   };

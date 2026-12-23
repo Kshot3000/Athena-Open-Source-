@@ -57,17 +57,25 @@ test("days that are over, and stretches of time", () => {
   assert.equal(parseTrackRequest("log $300 for food last month", NOW).do, "when");
 });
 
+test("undo says what it took out", () => {
+  const { say } = chat();
+  say("I spent 12 dollars on lunch"); say("log my weight 180"); assert.equal(say("undo that"), "Taken out again: 180 pounds.");
+  say("I drank a glass of water"); assert.equal(say("undo"), "Taken out again: 1 glass of water.");
+  say("write in my journal that we went to the lake"); assert.equal(say("undo"), "Taken out again: what you wrote in your journal.");
+  say("I took my pills"); assert.equal(say("undo"), "Taken out again: your pills.");
+});
+
 test("a day with her", () => {
   const { say, at } = chat({ now: days(3) });
   assert.equal(say("how much did I spend"), null, "nothing kept: her model may know it from the chat"); assert.match(say("how much did I spend today"), /^Nothing is written down yet about spending\. Say “I spent 12 dollars/);
   assert.equal(say("log my weight 182"), "Written down: 182 pounds."); assert.equal(say("I drank a glass of water"), "Written down: 1 glass of water."); assert.equal(say("another one"), "Written down: 1 glass of water. That makes 2 glasses today."); assert.equal(say("I spent 12 dollars on lunch"), "Written down: $12 for lunch."); assert.equal(say("and 5 on coffee"), "Written down: $5 for coffee. That makes $17 today.");
-  assert.equal(say("undo"), "Taken out again."); assert.equal(say("undo"), null, "one step back"); assert.equal(say("I took my pills"), "Written down: you took your pills at 12:00 pm.");
+  assert.equal(say("undo"), "Taken out again: $5 for coffee."); assert.equal(say("undo"), null, "one step back"); assert.equal(say("I took my pills"), "Written down: you took your pills at 12:00 pm.");
   at.now = NOW;
   assert.equal(say("log my weight 180"), "Written down: 180 pounds. That is 2 pounds less than on Sunday."); assert.equal(say("no, it was 181"), "Changed to 181 pounds."); assert.equal(say("how much weight have I lost"), "1 pound less: from 182 pounds on Sunday to 181 pounds today.");
   assert.equal(say("I spent $40 on gas yesterday"), "Written down: $40 for gas, yesterday."); assert.equal(say("make that 45"), "Changed to $45 for gas."); assert.equal(say("I spent 20 on milk and eggs"), "Written down: $20 for milk and eggs.");
   assert.equal(say("how much did I spend this week"), "$65 this week, since Monday.\n\n- Today: $20 for milk and eggs\n- Yesterday: $45 for gas"); assert.match(say("how much did I spend on food in december"), /^\$32 on food in December\./); assert.match(say("what about last week"), /^\$12 on food last week/);
   assert.equal(say("I spent 10 euros on a taxi"), "Written down: €10 for taxi. That makes $20 and €10 today.", "two currencies are not added up");
-  assert.equal(say("delete my last expense"), "Taken out: €10 for taxi, today. Say “undo” to have it back."); assert.equal(say("undo"), "It is back.");
+  assert.equal(say("delete my last expense"), "Taken out: €10 for taxi, today. Say “undo” to have it back."); assert.equal(say("undo"), "It is back: €10 for taxi.");
 });
 
 test("medicine: what was told, and never more than that", () => {
