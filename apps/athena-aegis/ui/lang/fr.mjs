@@ -869,6 +869,7 @@ export default {
   "Unload": "Décharger",
   "Make default": "Par défaut",
   "Placed at the centre of the first country each headline names.": "Placé au centre du premier pays cité par chaque titre.",
+  "About this layer": "À propos de cette couche",
   "League games": "Matchs de ligue",
   "Credits": "Crédits",
   "Happening now": "En ce moment",
