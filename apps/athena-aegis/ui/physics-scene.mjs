@@ -136,11 +136,11 @@ export async function createPhysicsScene(canvas, { phone }) {
   /** Where the pointer is on the sheet that faces the camera through a point. */
   function across(px, py, through) { aim(px, py); camera.getWorldDirection(d); const t = o.set(...through).sub(from).dot(d) / ray.dot(d); return from.clone().addScaledVector(ray, t).toArray(); }
   return Object.freeze({
-    showPile, light, puff, showCradle, setCradle, showWave, setWave, showRace, setRace, setWorld, look, pick, across, get kind() { return kind; }, touch() { dirty = true; },
+    ready: finish.ready, showPile, light, puff, showCradle, setCradle, showWave, setWave, showRace, setRace, setWorld, look, pick, across, get kind() { return kind; }, touch() { dirty = true; },
     ahead(px, py) { aim(px, py); return from.clone().addScaledVector(ray, 24).toArray(); }, hand() { place(); return camera.position.clone().addScaledVector(camera.getWorldDirection(d), 3).add(o.set(0, -1.1, 0)).toArray(); },
     swing(dx, dy) { wantYaw += dx; wantPitch = Math.max(0.02, Math.min(1.45, wantPitch + dy)); dirty = true; }, scale(by) { zoom = Math.max(0.6, Math.min(2.4, zoom * by)); dirty = true; }, setFree(next) { free = next; dirty = true; },
     screenOf(x, y, z) { place(); p.set(x, y, z).project(camera); return { x: (p.x + 1) / 2 * canvas.clientWidth, y: (1 - p.y) / 2 * canvas.clientHeight }; },
     start(options) { ({ tick, motion, voice } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },
-    dispose() { live = false; cancelAnimationFrame(frame); watcher.disconnect(); clear(); for (const map of maps.values()) map.letGo(); extras?.clouds.dispose(); extras?.night.dispose(); glass?.dispose(); finish.dispose(); renderer.dispose(); },
+    dispose() { live = false; cancelAnimationFrame(frame); watcher.disconnect(); clear(); for (const map of maps.values()) map.letGo(); extras?.clouds.letGo(); extras?.night.letGo(); glass?.dispose(); finish.dispose(); renderer.dispose(); },
   });
 }

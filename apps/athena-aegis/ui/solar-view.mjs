@@ -103,7 +103,9 @@ export function createSolarSystem(root, host) {
   function close() { if (root.open) root.close(); }
 
   ui.form.addEventListener("submit", e => { e.preventDefault(); const next = findBody(ui.find.value); if (!next) { root.toggleAttribute("data-lost", true); ui.status.textContent = `I don't have ${ui.find.value.slice(0, 40) || "that"} here. Try a planet, the Moon, or one of Jupiter's four big moons.`; return; } ui.find.value = ""; ui.find.blur(); show(next.id, { byOwner: true }); });
-  ui.when.addEventListener("click", () => { ui.date.value = date.toISOString().slice(0, 10); try { ui.date.showPicker(); } catch { ui.date.focus(); } });
+  // The day as it is written beside it: a chosen day is one everywhere, now is the owner's own.
+  const dayOf = when => new Intl.DateTimeFormat("en-CA", { ...(held ? { timeZone: "UTC" } : {}), year: "numeric", month: "2-digit", day: "2-digit" }).format(when);
+  ui.when.addEventListener("click", () => { ui.date.value = dayOf(date); try { ui.date.showPicker(); } catch { ui.date.focus(); } });
   ui.date.min = new Date(FIRST_DAY).toISOString().slice(0, 10); ui.date.max = new Date(LAST_DAY - 1).toISOString().slice(0, 10);
   ui.date.addEventListener("change", () => { const day = new Date(`${ui.date.value}T12:00:00Z`); if (day >= FIRST_DAY && day < LAST_DAY) { endTour(); goTo(day); } });
   ui.whole.addEventListener("click", () => { endTour(); if (sizes && !chosen) lineUp(false); else show(null); });
