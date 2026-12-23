@@ -29,7 +29,7 @@ const NOT_A_PLACE = /\b(?:earth|moon|sun|mars|venus|jupiter|saturn|planet|star|g
 /** "directions from A to B", "directions to B", and, with a map on this
  *  device, "how long to walk from A to B". Without one that is a question for her. */
 function parseWay(plain, saved) {
-  const lead = "(?:give me |get me |show me |show |find |i need |what are |what is )?(?:the |a )?", how = "(?:walking |driving |cycling |biking |bike )?", sure = `${lead}${how}(?:directions?|route)`;
+  const lead = "(?:give me |get me |show me |show |find |i need |what are |what is )?(?:the |a )?", how = "(?:walking |driving |cycling |biking |bike )?", sure = `${lead}${how}(?:directions?|route)(?: on foot| by bike| by bicycle| by car)?`;
   const soft = `${lead}(?:best |fastest |shortest |quickest )?way|how (?:do|can|would|should) (?:i|we) (?:get|go|walk|drive|cycle|bike)|how (?:long|far)(?: is it| does it take| would it take| will it take)? (?:to |by )?(?:walk|drive|cycle|bike|foot|car|get|go)|(?:walk|drive|cycle|bike)`, by = "(?: (on foot|walking|by bike|by bicycle|cycling|by car|driving))?";
   const both = new RegExp(`^(${sure}|${soft}) from (.+?) to (.+?)${by}$`, "i").exec(plain), one = both ? null : new RegExp(`^(${sure}) to (.+?)${by}$`, "i").exec(plain);
   const hit = both ?? one; if (!hit || !saved && !new RegExp(`^(?:${sure})$`, "i").test(hit[1])) return null;

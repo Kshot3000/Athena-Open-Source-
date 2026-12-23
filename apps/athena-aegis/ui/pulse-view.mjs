@@ -7,7 +7,7 @@
  * results, quoted from a screened headline, or her model's own read,
  * labelled as that. A source that fails is named with its reason.
  */
-import { PULSE_SOURCES, WINDOW_DAYS, admitFeed, briefPrompt, dateText, engagementText, groundBrief, parseBrief, pulseSource, rankPulse, tourScript } from "./pulse-rank.mjs";
+import { PULSE_SOURCES, WINDOW_DAYS, admitFeed, briefPrompt, dateText, engagementText, groundBrief, parseBrief, plainTopic, pulseSource, rankPulse, tourScript } from "./pulse-rank.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { language } from "./language.mjs";
 import { createPulseScene } from "./pulse-scene.mjs";
@@ -18,7 +18,7 @@ export const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330
 
 /** Decide a search before anything leaves the device. */
 export function planPulse(topic, { permission, native }) {
-  const words = String(topic ?? "").trim().replace(/\s+/g, " ");
+  const words = plainTopic(topic);
   if (!words) return { ok: false, reason: "Name a topic to look up." };
   if (words.length > 120) return { ok: false, reason: "Keep the topic under 120 characters." };
   if (screenInput(words).length) return { ok: false, aegis: true, reason: "Aegis blocked this search. The topic was not sent anywhere." };
@@ -79,8 +79,8 @@ export function pulseSummary(topic, stories, statuses) {
 export function createPulse(root, host) {
   const $ = name => root.querySelector(`[data-pulse="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-  const ui = Object.fromEntries(["canvas", "labels", "form", "topic", "go", "disclosure", "status", "sources", "list", "detail", "read", "days", "caption", "line", "tour", "whole", "close", "count"].map(name => [name, $(name)]));
-  let run = 0, tour = 0, scene = null, scenePending = null, stories = [], today = "", selected = null, topic = "", searching = false, touring = false, statuses = [], read = null, reading = false;
+  const ui = Object.fromEntries(["canvas", "labels", "form", "topic", "go", "disclosure", "status", "sources", "list", "detail", "read", "days", "caption", "line", "tour", "whole", "hint", "close", "count"].map(name => [name, $(name)]));
+  let run = 0, tour = 0, scene = null, scenePending = null, stories = [], today = "", selected = null, topic = "", here = 0, searching = false, touring = false, statuses = [], read = null, reading = false;
 
   // On a narrow screen her read heads the list instead of floating.
   const narrow = matchMedia("(max-width: 760px)");
@@ -95,7 +95,7 @@ export function createPulse(root, host) {
       labels: ui.labels, phone: host.phone,
       onPick: entry => select(entry ? entry.story.id : null, { byOwner: true }),
       onDay: paintDay, onWhole: paintWhole,
-    })).then(made => { scene = made; panels(); if (today) scene.setWindow(today); scene.setStories(stories); if (selected) scene.focus(selected, { instant: true }); wake(); return made; })
+    })).then(made => { scene = made; panels(); if (today) scene.setWindow(today); scene.setStories(stories); if (selected) scene.focus(selected, { instant: true }); paintWhole(); wake(); return made; })
       .catch(() => { root.dataset.scene = "off"; });
   }
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel }); }
@@ -111,7 +111,16 @@ export function createPulse(root, host) {
   }
   new ResizeObserver(panels).observe(root);
   /** "Whole month" is offered wherever the whole month is not what is seen. */
-  function paintWhole() { ui.whole.hidden = selected === null && (scene?.whole ?? true); }
+  function paintWhole() {
+    ui.whole.hidden = selected === null && (scene?.whole ?? true);
+    paintHint(); paintDay(here);
+  }
+  /** One quiet line says how to move, and what the bars are. */
+  function paintHint() {
+    ui.hint.hidden = !stories.length || !scene || searching || touring;
+    ui.hint.textContent = ui.whole.hidden ? "Each bar is a day. Click one or turn the wheel to fly in. Drag to walk around the month."
+      : "Turn the wheel to travel through the days. Drag to look around.";
+  }
 
   function renderSources() {
     const shown = shownBySource(stories);
@@ -149,13 +158,18 @@ export function createPulse(root, host) {
       const bar = make("button", "pulse-day"); bar.type = "button"; bar.dataset.age = String(age);
       bar.style.setProperty("--n", (n / most).toFixed(3));
       bar.setAttribute("aria-label", `${dateText(day, true)}, ${n} ${n === 1 ? "item" : "items"}`);
-      bar.title = `${dateText(day)} · ${n}`;
+      // Shown at once above the bar, where a tooltip would take a second.
+      bar.dataset.tip = `${dateText(day)} · ${n}`;
       bar.addEventListener("click", () => { endTour(); select(null); scene?.goToDay(age); });
       return bar;
     }).reverse() : []));
+    paintDay(here);
   }
+  /** The day the eye is at, while it is inside the tunnel: seen from outside it is at none. */
   function paintDay(age) {
-    for (const bar of ui.days.children) bar.toggleAttribute("data-here", Number(bar.dataset.age) === age);
+    here = age;
+    const inside = selected !== null || !(scene?.whole ?? true);
+    for (const bar of ui.days.children) bar.toggleAttribute("data-here", inside && Number(bar.dataset.age) === age);
   }
   function renderDetail() {
     const story = stories.find(s => s.id === selected);
@@ -202,6 +216,7 @@ export function createPulse(root, host) {
     ui.go.textContent = searching ? "Searching…" : "Search";
     ui.tour.hidden = !stories.length || searching;
     ui.tour.textContent = touring ? "Stop" : "Talk me through it";
+    paintHint();
     root.dataset.state = searching ? "searching" : stories.length ? "ready" : "empty";
   }
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };

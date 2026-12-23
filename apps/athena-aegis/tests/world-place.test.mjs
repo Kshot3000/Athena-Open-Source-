@@ -128,6 +128,34 @@ test("satellite pictures are read as bytes, also when Windows hands over a list 
   assert.match(source, /createImageBitmap\(new Blob\(\[new Uint8Array\(bytes\)\]/);
 });
 
+test("the still clouds are put on the globe at once", () => {
+  // Seen while filming: setClouds(null) ran before `draw` was named, threw, and the catch kept it quiet.
+  // The globe had no clouds until the live cover arrived.
+  const source = readFileSync(new URL("../ui/world-globe.mjs", import.meta.url), "utf8");
+  const named = source.indexOf("const draw = () => scene.requestRender();"), first = source.indexOf("void setClouds(null)");
+  assert.ok(named > 0 && first > named, "draw is named before the first clouds ask for a picture");
+  assert.equal(source.split("const draw = ").length, 2);
+});
+
+test("the air around the Earth is a soft glow that can never blacken the picture", () => {
+  const source = readFileSync(new URL("../ui/world-globe.mjs", import.meta.url), "utf8");
+  const air = /const AIR = `([^`]+)`/.exec(source)[1];
+  // Near the ground the engine draws in several depths; measured from the far end of the last one
+  // every point of the picture became "not a number", which is black.
+  assert.doesNotMatch(air, /czm_inverseProjection/);
+  assert.match(air, /vec3 sight = normalize\(vec3\(at\.x \/ czm_projection\[0\]\[0\], at\.y \/ czm_projection\[1\]\[1\], -1\.0\)\);/);
+  // Over the ground the height above the edge is negative: its power of e would be endless.
+  assert.match(air, /up = max\(above, 0\.0\)/);
+  assert.doesNotMatch(air, /exp\(-above/);
+  assert.match(air, /max\(length\(near\), 0\.001\)/);
+  assert.match(air, /czm_sunDirectionWC/, "lit by where the sun stands, none on the night side");
+  assert.match(source, /if \(!isLight\(\)\) scene\.postProcessStages\.add\(new C\.PostProcessStage\(\{ fragmentShader: AIR \}\)\);/, "not on a phone");
+  assert.doesNotMatch(source, /atmosphereRayleighScaleHeight/, "the engine's own air is left as thin as it is");
+  // Coming nearer the thin clouds go first; far away (near = 1) every cloud is kept as it was.
+  assert.match(source, /float gone = 1\.0 - near, kept = smoothstep\(gone \* 1\.6 - 0\.6, gone \* 1\.6, seen\.r\);/);
+  assert.match(source, /m\.alpha = cloud \+ glint \* near;/);
+});
+
 test("World opens on the sunny side of the Earth", () => {
   const at = hour => sunnySide(Date.UTC(2026, 11, 23, hour));
   assert.deepEqual([at(2), at(7), at(12), at(18)], [130, 80, 15, -85]);

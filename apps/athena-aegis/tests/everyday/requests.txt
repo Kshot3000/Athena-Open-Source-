@@ -62,6 +62,7 @@ solar/chat | how long is a day on Venus
 
 # The last 30 days
 pulse | what are people saying about the new iPhone
+pulse | show me what people are saying about local AI models in the last 30 days
 pulse | what have people been saying about electric cars this month
 pulse | research the last 30 days on local AI models
 pulse | what's new with Bitcoin in the last month
@@ -594,6 +595,7 @@ map | download a map of Chicago
 map | save a map of Denver for offline use
 map | show me a street map of Boston
 map | directions from Navy Pier to Wrigley Field
+map | directions on foot from Navy Pier to Wrigley Field
 map | give me walking directions to the Art Institute
 map | show me the route from Union Station to Millennium Park by bike
 chat | how far is it from the earth to the moon

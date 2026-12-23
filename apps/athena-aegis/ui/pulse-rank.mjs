@@ -96,6 +96,15 @@ const jaccard = (a, b) => { const n = shared(a, b); return n ? n / (a.size + b.s
 export const similarity = (a, b) => Math.max(jaccard(a.grams, b.grams), jaccard(a.words, b.words));
 
 const SAFE_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** A text without the title it opens with. A market's question is often the name of its event,
+ * and she would say it twice, and the card show it twice. */
+export function saidOnce(title, text) {
+  const name = title.replace(/[.?!…\s]+$/, "");
+  if (!name || text.slice(0, name.length).toLowerCase() !== name.toLowerCase()) return text;
+  const rest = text.slice(name.length), end = /^[.?!…]+(?:\s+|$)/.exec(rest);
+  return end ? rest.slice(end[0].length) : rest.trim() ? text : "";
+}
+
 /** Trust boundary for one native answer. Anything odd is dropped; text
  * the Aegis screen flags is withheld and counted, never shown. */
 export function admitFeed(sourceId, result) {
@@ -114,7 +123,7 @@ export function admitFeed(sourceId, result) {
       const n = raw.engagement?.[name];
       if (Number.isFinite(n) && n >= 0) engagement[name] = n;
     }
-    items.push({ source: sourceId, title: raw.title.trim(), text, url: raw.url, date: raw.date, live: raw.live === true, engagement });
+    items.push({ source: sourceId, title: raw.title.trim(), text: saidOnce(raw.title.trim(), text), url: raw.url, date: raw.date, live: raw.live === true, engagement });
   }
   return { items, withheld, from: result.from, to: result.to };
 }
@@ -270,12 +279,22 @@ export function parseBrief(text, stories) {
   return { parts, invented, cited: parts.some(part => part.cite) };
 }
 
+const MONTH = "(?:last|past) (?:30|thirty) days|(?:last|past) month";
+/** A topic without words that only say "the last 30 days". The view is about them anyway,
+ * and searched along with the topic they find nothing. */
+export function plainTopic(topic) {
+  const words = String(topic ?? "").trim().replace(/\s+/g, " ");
+  const plain = words.replace(new RegExp(`,? (?:in|over|during|for|from|within|of) the (?:${MONTH})[?.!]*$`, "i"), "")
+    .replace(new RegExp(`^(?:the )?(?:${MONTH})(?: of| on| in| about| for|:) `, "i"), "").trim();
+  return plain || words;
+}
+
 /** The topic, when a message asks for the last 30 days on one; else null.
  * "What's going on in the world" belongs to World view, never here. */
 export function parsePulseRequest(content) {
   const text = String(content).trim().replace(/[’]/g, "'").replace(/\s+/g, " ");
   if (!text || text.length > 200 || /[\n\r]/.test(content.trim())) return null;
-  const month = "(?:last|past) (?:30|thirty) days|(?:last|past) month";
+  const month = MONTH;
   const lead = "(?:hey |ok |okay )?(?:athena,? )?(?:(?:can|could|would) you )?(?:please )?";
   const forms = [
     /^\/last30(?:days)? (.+)$/i,
@@ -284,7 +303,7 @@ export function parsePulseRequest(content) {
     new RegExp(`^${lead}(?:research|look up|look into|search|search for|brief me on|catch me up on) (.+?),? (?:in|over|during|for|from) the (?:${month})$`, "i"),
     new RegExp(`^(?:the )?(?:${month})(?: of| on| in| about| for|:) (.+)$`, "i"),
     new RegExp(`^${lead}what(?:'s| is|s) the (?:${month}) (?:of|on|in|about|for) (.+)$`, "i"),
-    new RegExp(`^${lead}what (?:are|have) people (?:been )?(?:saying|talking) about (.+?)(?:,? (?:in|over|during) the (?:${month})| lately| recently| right now| these days| this month)?$`, "i"),
+    new RegExp(`^${lead}(?:(?:show|tell)(?: me)? )?what (?:(?:are|have) people|people (?:are|have)) (?:been )?(?:saying|talking|said|written|writing|posting|posted) (?:about|on) (.+?)(?:,? (?:in|over|during) the (?:${month})| lately| recently| right now| these days| this month)?$`, "i"),
   ];
   const bare = text.replace(/[?.!\s]+$/, "");
   for (const form of forms) {

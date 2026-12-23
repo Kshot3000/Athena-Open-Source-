@@ -20,7 +20,9 @@
 #pulse .pulse-labels::before {top:0;height:calc(120*var(--a-px));background:linear-gradient(#02060dd9,#02060d00)}
 #pulse .pulse-labels::after {bottom:0;height:calc(130*var(--a-px));background:linear-gradient(#02060d00,#02060dcc)}
 #pulse .pulse-labels span {display:block;width:max-content;max-width:calc(196*var(--a-px));overflow:visible;text-align:left;text-shadow:none}
-#pulse .pulse-labels b {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:calc(5*var(--a-px)) calc(10*var(--a-px));font-weight:600;line-height:1.3;color:#eef6fb;
+/* The two lines are cut inside the card's padding, or the top of a third line shows in it. */
+#pulse .pulse-labels bdi {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#pulse .pulse-labels b {display:block;padding:calc(5*var(--a-px)) calc(10*var(--a-px));font-weight:600;line-height:1.3;color:#eef6fb;
  background:linear-gradient(180deg,#0d2036f0,#06111ef0);border:1px solid color-mix(in srgb,var(--source) 45%,transparent);border-left:calc(3*var(--a-px)) solid var(--source);border-radius:calc(8*var(--a-px));pointer-events:auto;cursor:pointer}
 #pulse .pulse-labels b:hover {border-color:var(--source)}
 #pulse .pulse-labels i {position:absolute;left:0;top:0;height:1px;transform-origin:0 50%;background:linear-gradient(90deg,color-mix(in srgb,var(--source) 60%,transparent),color-mix(in srgb,var(--source) 22%,transparent));pointer-events:none}
@@ -77,6 +79,17 @@
 .pulse .pulse-day {flex:1;min-width:0;min-height:0;height:100%;padding:0;border:0;border-radius:4px;background:none;position:relative}
 .pulse-day::before {content:"";position:absolute;inset:auto 0 0;height:calc(5px + var(--n)*calc(51*var(--a-px)));border-radius:4px;background:linear-gradient(180deg,#62e5ff,#62e5ff38);opacity:calc(.3 + var(--n)*.7)}
 .pulse-day:hover::before {opacity:1}
+/* The day and its count stand above the bar the eye is at, and above one the pointer is on. */
+.pulse-day:is([data-here],:hover,:focus-visible)::after {content:attr(data-tip);position:absolute;left:50%;bottom:calc(11px + var(--n)*calc(51*var(--a-px)));transform:translateX(-50%);
+ padding:calc(2*var(--a-px)) calc(7*var(--a-px));border-radius:calc(6*var(--a-px));background:#06111ef0;border:1px solid #62e5ff40;color:#dce8f0;font-weight:600;font-size:calc(12*var(--a-px));line-height:1.3;white-space:nowrap;pointer-events:none;z-index:1}
+.pulse-day[data-here]::after {border-color:#c5a66b99;color:#f7dda4}
+.pulse-day:is(:hover,:focus-visible)::after {z-index:2}
+.pulse-days:hover .pulse-day[data-here]:not(:hover)::after {display:none}
+.pulse-day:nth-child(-n+2)::after {left:0;transform:none}
+.pulse-day:nth-last-child(-n+2)::after {left:auto;right:0;transform:none}
+/* The line keeps its place when it has nothing to say, so the tunnel never jumps for it. */
+#pulse .pulse-hint {grid-column:1/-1;margin:0;min-height:1.3em;font-size:calc(12*var(--a-px));line-height:1.3;color:#9db4c4;text-shadow:0 1px 3px #02060d}
+#pulse .pulse-hint[hidden] {display:block;visibility:hidden}
 .pulse-day[data-here]::before {background:linear-gradient(180deg,#f7dda4,#c5a66b80);opacity:1}
 .pulse-tools {display:flex;gap:calc(8*var(--a-px))}
 .pulse-caption {
@@ -100,6 +113,7 @@
  .pulse-info {z-index:2;bottom:calc(calc(66*var(--a-px)) + env(safe-area-inset-bottom));background:var(--a-panel)}
  .pulse-info[data-pulse=read] {position:static;border-width:0 0 1px;border-radius:0;box-shadow:none;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;max-height:none;flex:none;padding:calc(14*var(--a-px)) calc(18*var(--a-px))}
  .pulse-foot {inset:auto calc(12*var(--a-px)) max(calc(10*var(--a-px)),env(safe-area-inset-bottom));grid-template-columns:1fr}
+ #pulse .pulse-hint,#pulse .pulse-hint[hidden],#pulse .pulse-day::after {display:none}
  .pulse-days {position:absolute;bottom:calc(46dvh - max(calc(10*var(--a-px)),env(safe-area-inset-bottom)) + calc(10*var(--a-px)));left:0;right:0;height:calc(34*var(--a-px))}
  .pulse-day::before {height:calc(3px + var(--n)*calc(28*var(--a-px)))}
  .pulse-tools button {flex:1}
