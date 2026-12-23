@@ -10,7 +10,7 @@ import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, replyLanguage, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, LOCALE, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, replyLanguage, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -139,6 +139,8 @@ import { askForRecipe, asksForRecipe, dishOf, parseCookRequest, recipeAmong } fr
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
+import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
+import { createTrackView } from "./track-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
 import { parseLessonRequest } from "./lessons-source.mjs";
@@ -3607,6 +3609,7 @@ const forgetKept={
   routines(){dropRoutines([...state.routines]);},
   calendar(){book.forget();},
   lists(){lists.forget();},
+  track(){track.forget();},
   tasks(){state.tasks=[];saveTasks(state.tasks);olympus.refresh();},
   jobs(){
     if(jobRunner.jobs.some(job=>["running","planning"].includes(job.state)))return "Stop the long job she is working on first.";
@@ -4139,9 +4142,34 @@ function handleCookRequest(request,content,t,options={}){
   kitchen.open(recipe??undefined);
   return true;
 }
+// TRACK-1: spending, water, weight, a journal. The app writes them down and
+// answers from them; her model has nowhere to keep such a thing.
+const track=createTrack({storage:deviceStorage,changed(){trackView.render();},pounds:/^en-(?:US|LR)$|^my\b/i.test(navigator.language)});
+const trackView=createTrackView($("track"),{book:()=>track,screen:screenInput,save:saveMadeFile,locale:LOCALE});
+$("nav-track").addEventListener("click",()=>{closeMenu();trackView.open();});
+/** What her last answer wrote down or looked up, which is what "make that 15" means. */
+const trackAbout=new WeakMap(),trackLately=()=>trackAbout.get(current()?.messages.at(-1))??null;
+function handleTrackRequest(request,content,t,options={}){
+  // "How much did we spend", with a receipt beside the Ask bar, is about the receipt.
+  if(request.do==="ask"&&(t.document||t.photo&&!t.photo.message))return false;
+  const now=new Date(),got=answerTrack(request,track,{now,screen:screenInput,lately:trackLately()});
+  if(!got)return false;
+  if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
+  state.aegisBlock=0;
+  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"track"};
+  if(got.lately)trackAbout.set(message,got.lately);
+  t.messages.push({role:"user",content,mode:"athena",ts:now},message);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();
+  if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  renderAll();scrollToLatest();
+  if(got.open)trackView.open(got.open);
+  return true;
+}
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
-const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc","cook"].includes(m.source));
+const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc","cook","track"].includes(m.source));
 /** LISTS-3: what her model has to write before the app can put it on a list, or null. */
 function herFirst(request,t){
   if(request.do!=="take")return null;
@@ -4597,6 +4625,8 @@ async function sendMessage(options={}){
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said):null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
+  const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately()}):null;
+  if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(said,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
   const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
@@ -5308,6 +5338,7 @@ let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
   if(parsePackRequest(content,knownPacks)||BRAIN_ASKED.test(content)||parsePageRequest(content)||["delete","deleteAll","privacy"].includes(parseAppRequest(content)?.do))return true;
+  const log=parseTrackRequest(content);if(log&&!log.casual)return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))
@@ -5796,5 +5827,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseTickAsk,parseCookRequest,asksForRecipe
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseTickAsk,parseCookRequest,asksForRecipe,said=>parseTrackRequest(said)
 ]),3000);
