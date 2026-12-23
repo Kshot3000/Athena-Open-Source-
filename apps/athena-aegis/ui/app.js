@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, pcState, pcVolume, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -145,6 +145,7 @@ import { answersHerself, withEverydayHelp } from "./everyday-help.mjs";
 import { beforeDue } from "./before-due.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
+import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -1076,6 +1077,13 @@ function messageActions(thread,m){
     // Only this one, when several came due together.
     snooze.addEventListener("click",()=>handleMoveRequest({action:"snooze",it:true,when:{by:SNOOZE_MS}},"Snooze for 10 minutes",thread,{keepDraft:el.prompt.value},{kind:"told",told:[rang.mine],together:rang.told}));
     bar.prepend(snooze);
+  }
+  const page=thread.messages.at(-1)===m&&!childHere&&settingsFor.get(m);
+  if(page){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent="Open it in Windows Settings";
+    go.addEventListener("click",async()=>{const wrong=await openSettings(page);if(wrong)answerLocally(thread,"Open it",wrong,"pc",{keepDraft:el.prompt.value});});
+    bar.prepend(go);
   }
   // A recipe is one press away from the shopping list.
   if(!m.source&&!m.cut&&thread.messages.at(-1)===m&&recipeNeeds(m.content).length>2){
@@ -3273,6 +3281,18 @@ async function handleThisPc(request,content,t,options={}){
     return say(stateReply(request.about,await pcState()));
   }catch(error){return say(String(error?.message??error));}
 }
+// PC-HOWTO-1: how something is done in Windows, and the page of Windows Settings
+// that belongs to it, one press away. A child's profile gets the steps only.
+const settingsFor=new WeakMap();
+/** What went wrong, or nothing. */
+const openSettings=page=>openSettingsPage(page).then(()=>"",error=>String(error?.message??error));
+async function handleSettingsPage(page,content,t,options={}){
+  answerLocally(t,content,childHere?"Ask a grown-up to open Windows Settings.":await openSettings(page)||(page==="home"?"Windows Settings is open.":`Windows Settings is open at *${SETTINGS_PAGES[page]}*.`),"pc",options);
+}
+function handleHowTo(how,content,t,options={}){
+  answerLocally(t,content,how.answer,"pc",options);
+  if(how.page){settingsFor.set(t.messages.at(-1),how.page);renderMessages();}
+}
 const ALSO_APPS=/^(?:spotify|discord|whatsapp|telegram|netflix|outlook|apple music|disney plus)$/i;
 async function handlePageRequest({name,address,known},content,said,t,options={}){
   if(known&&onPc()&&ALSO_APPS.test(name)){
@@ -4376,6 +4396,11 @@ async function sendMessage(options={}){
   if(appRequest){const at=current();if(at&&handleAppRequest(appRequest,content,at,options))return;}
   const thisPc=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseThisPc(said,{playing:!!music.player.playing}):null;
   if(thisPc){const at=current();if(at&&await handleThisPc(thisPc,content,at,options))return;}
+  const inWindows=!task&&onPc()&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
+  const settingsRequest=inWindows?parseSettingsPage(said)??(opensThat(said)?settingsFor.get(current()?.messages.at(-1)):null):null;
+  if(settingsRequest){const at=current();if(at){await handleSettingsPage(settingsRequest,content,at,options);return;}}
+  const howTo=inWindows?parseHowTo(said):null;
+  if(howTo){const at=current();if(at){handleHowTo(howTo,content,at,options);return;}}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
   // What the home's own things are called decides, so nothing else is caught.
@@ -5395,7 +5420,7 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
