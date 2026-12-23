@@ -98,5 +98,5 @@ test("Coinbase stands in when Yahoo has no answer or answers for something else"
 });
 
 test("the app asks the follow-up with the messages before it", () => {
-  assert.match(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), /parseNowRequest\(asked\)\?\?followMoney\(said,moneyAsked\(current\(\)\)\)/);
+  assert.match(readFileSync(new URL("../ui/app.js", import.meta.url), "utf8"), /parseNowRequest\(asked\)\?\?\(childHere\?null:followMoney\(said,moneyAsked\(current\(\)\)\)\)/);
 });
