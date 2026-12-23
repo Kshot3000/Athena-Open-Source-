@@ -11,9 +11,22 @@ A shopping list, a to-do list and any list of your own. Say it in the chat, by v
 - "Remove milk from my shopping list", "Move the tent to my camping list"
 - "What's on my shopping list?", "Do we need milk?", "What do I have to do today?"
 - "I got the eggs", "I called the plumber", "Cross off the second one"
+- "Running low on dish soap", "Don't forget the butter", "Never mind the ham", "We have butter already", "I got everything", "What's left to buy?"
 - "Move call Sam to the top", "Put the tent before the lamp", "Put milk last", "Add pay the rent to the top of my to-do list", "Sort my to-do list alphabetically"
 - "Start a list called Camping with tent and lamp", "Rename my camping list to Lake trip", "Clear my shopping list", "Put it back"
 - "Add pay the rent tomorrow at 5pm to my to-do list" also sets a [reminder](REMINDERS.md)
+
+## A talk about a list
+
+After an answer about a list, the next sentence can be short.
+
+- After the shopping list the thing alone is enough: "cheese", "eggs, bread and ham", "apples too".
+- "It" and "that" are what she just named: "Is the milk on there?", then "Take it off". "Make that 3", "I meant oat milk", "Cross it off", "Move it to my to-do list".
+- "Is butter on my list?" gets "No, butter is not on your shopping list. Shall I put it there?" Say yes, or press **Put it there**.
+- When two things fit ("Remove milk", with oat milk and almond milk), each of them is a button under her question.
+- "Make a list" asks for its name. Then say the things one after another, and "that's all" at the end.
+- "What should I do first?" after your to-do list names the first thing on it.
+- A list emptied by mistake comes back with **Put it back**.
 
 These sentences are in English for now. The screen is in every language of the menus.
 
@@ -40,6 +53,11 @@ The app reads these sentences itself (`ui/lists.mjs`), so they work at once, als
 - What is said in passing ("I called the plumber") crosses something off only when a list says exactly that. Otherwise it stays a conversation.
 - "We're out of eggs" adds eggs. "We're out of time" does not: the last word has to be something a shop sells (`ui/list-aisles.mjs`).
 - "Eggs" and "2 large eggs" become one line that says how many. "200 g butter" and "50 g butter" stay two lines.
+- What people say in many ways, and the short sentences after an answer, are in `ui/list-talk.mjs`. It is asked last, so nothing the other rules understand can change. Without a list in the last answer only what is surely about one counts: "I need coffee", "make that shorter" and "we're done with the movie" go to her model.
+- An answer about a list carries what it named (`named`) and what it asked (`asking`), so the next sentence can mean it. Another message in between ends that.
+- "Change the eggs to 3" keeps the eggs: "3 eggs". "Which one?" is asked when nothing, or more than one thing, was named.
+- "Got the milk and eggs", with no eggs on the list, crosses off the milk and says that the eggs were not on it.
+- In the [kitchen](COOK.md) the recipe comes first: "how much milk do I need" is about the pan, also right after something was put on a list.
 - "Move the meeting after lunch" is about a list only if two things on it say exactly that. Otherwise the calendar hears it.
 - When two things fit, she asks which one. "The brown one", "the first one", "both" and "never mind" answer that. "Milk" means the "4 cups milk", not the oat milk.
 - "Milk eggs and bread" and "2 cups flour 3 eggs" are said without a pause and are still three things and two things. "Banana bread" is one: only plain staples and amounts are taken apart.
@@ -56,7 +74,8 @@ On this device, and on any you connect, under `athena.lists.v1`, one set for eac
 
 ## Checking it
 
-- `node --test tests/lists.test.mjs tests/lists-order.test.mjs tests/list-from-answer.test.mjs`
+- `node --test tests/lists.test.mjs tests/lists-order.test.mjs tests/list-from-answer.test.mjs tests/list-talk.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/list-talk-browser.mjs` (a whole talk about lists, and the buttons under her questions)
 - `NODE_PATH=$(npm root -g) node tests/lists-browser.mjs` (chat and screen, on a laptop, a large screen and a phone)
 - `NODE_PATH=$(npm root -g) node tests/lists-order-browser.mjs` drags with a mouse and a finger, and moves with the keyboard
 

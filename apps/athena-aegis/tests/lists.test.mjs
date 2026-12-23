@@ -51,7 +51,8 @@ test("what only sounds like one stays a conversation", () => {
   for (const said of ["we're out of time", "I'm out of ideas", "we need a plan", "I need to buy a car, any advice?", "let's get coffee", "make a list of the planets", "make me a packing list for Rome", "give me a list of dog breeds", "what's on the UNESCO list",
     "add me to the mailing list", "put him on the wait list", "take me off the list", "add 2 and 2", "add a comma after hello", "remove the last sentence", "put the kettle on", "what do I have to do to renew a passport", "what should I do about my knee", "is milk good for cats",
     "mark my words", "check the weather", "check my spelling", "I called my mother yesterday", "I got a dog", "I finished school in 2004", "who is on the list of presidents", "delete everything", "add bread crumbs and stir", "what's my name", "what is my best option", "what's my list price", "tell me about shopping lists", "how do I make a to-do list", "clear the chat", "undo", "put it back", "call the plumber", "milk"])
-    for (const last of [null, SHOPPING]) { if (last && /^(?:undo|put it back|add bread crumbs and stir)$/.test(said)) continue; assert.equal(parseListRequest(said, book, last, now), null, `${said} (${last})`); }
+    for (const last of [null, SHOPPING]) { // Right after the shopping list these are about it: list-talk.test.mjs.
+      if (last && /^(?:undo|put it back|add bread crumbs and stir|delete everything|milk)$/.test(said)) continue; assert.equal(parseListRequest(said, book, last, now), null, `${said} (${last})`); }
 });
 
 test("a long message is read in a moment", () => {
@@ -182,7 +183,7 @@ test("things said without a pause are single things, and one thing stays one", (
   answerList(parseListRequest("put milk eggs and bread on my shopping list", book, null), book);
   assert.deepEqual(book.things(SHOPPING).map(thing => thing.text).sort(), ["Bread", "Eggs", "Milk"]);
   answerList(parseListRequest("add 2 cups flour 3 eggs and a pinch of salt", book, null), book);
-  assert.ok(["2 cups flour", "Pinch of salt"].every(text => book.things(SHOPPING).some(thing => thing.text === text)));
+  assert.ok(["2 cups flour", "A pinch of salt"].every(text => book.things(SHOPPING).some(thing => thing.text === text)));
   for (const text of ["do i have anything on my shopping list", "is there anything on my shopping list", "are there any items on my shopping list", "do i need anything from the store", "do I need to buy anything?"])
     assert.deepEqual(parseListRequest(text, book, null), { do: "read", list: SHOPPING }, text);
   assert.equal(parseListRequest("do i have milk on my shopping list", book, null).do, "has");
