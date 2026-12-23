@@ -52,7 +52,7 @@ import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
-import { SNOOZE_MS, TOLD_FOR_MS, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
+import { SNOOZE_MS, TOLD_FOR_MS, afterReply, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
 import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, kindReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
@@ -181,6 +181,8 @@ import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { WEB_OFF_SEEN, lookUpAsk, lookUpCall, withWebOffHint } from "./look-up.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
+import { openReminder } from "./remind-ask.mjs";
+import { reminderSteps } from "./reminder-steps.mjs";
 import { answerTicks, parseTickAsk } from "./tick-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { createSearchKey } from "./search-key.mjs";
@@ -1228,6 +1230,18 @@ function messageActions(thread,m){
     snooze.addEventListener("click",()=>handleMoveRequest({action:"snooze",it:true,when:{by:SNOOZE_MS}},"Snooze for 10 minutes",thread,{keepDraft:el.prompt.value},{kind:"told",told:[rang.mine],together:rang.told}));
     bar.prepend(snooze);
   }
+  // REMIND-ASK-1: a time she asked for, which one she should cancel, or a cancelled one back, with one press.
+  if(rang&&thread.messages.at(-1)===m)for(const step of reminderSteps(rang,state.reminders,new Date()).reverse()){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent=step.label??step.thing;go.disabled=state.busy||!!state.pendingSend;
+    if(step.thing)go.translate=false;
+    go.addEventListener("click",()=>{
+      const options={keepDraft:el.prompt.value};
+      if(step.move)handleMoveRequest(step.move,step.said,thread,options);
+      else handleReminderCommand(parseReminderCommand(step.order,new Date()),step.said,thread,options);
+    });
+    bar.prepend(go);
+  }
   // OWN-HOWTO-1: "Show me" lights up the place her answer speaks of.
   const place=thread.messages.at(-1)===m&&shownFor.get(m);
   if(place&&placeOf(place)){
@@ -1396,7 +1410,9 @@ function cancelEdit(announce){
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
 const notForList=text=>parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks);
-const listOrMove=text=>parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),state.reminders);
+const listOrMove=text=>parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),state.reminders)||toOpenAsk(text);
+// Her own question ("When should I remind you?") is answered without the model, and so is one that makes her ask.
+const toOpenAsk=text=>{const open=reminderLately()?.open;return open&&completeOpen(open,text)||leftOpen(text);};
 const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));};
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
@@ -2814,19 +2830,30 @@ function handleReminderCommand(command,content,t,options={}){
   let reply,about=null;
   if(command.action==="set"){
     const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach});
-    if(!plan.ok)return rejectLocalCommand(plan,t,options);
+    if(!plan.ok){
+      // REMIND-ASK-1: only the time or the thing is missing, so she asks for it.
+      const open=["empty","no_time","event","past","which_day"].includes(plan.reason)?openReminder(command):null;
+      if(!open)return rejectLocalCommand(plan,t,options);
+      return sayReminder(answerReminder(content,openQuestion(open),{kind:"open",open},t,options));
+    }
     state.reminders=plan.reminders;reply=reachOnce(plan.reply,reach);about={kind:"set",ids:[plan.reminder.id]};
   }else if(command.action==="cancel"){
-    const plan=planCancel(state.reminders,command.query,now,command.kind);state.reminders=plan.reminders;reply=plan.reply;
+    let plan=planCancel(state.reminders,command.query,now,command.kind);
+    // Several fit: she names them, and one press or "the first one" picks.
+    if(plan.reason==="ambiguous")plan=planMove(state.reminders,{action:"drop",kind:command.kind||"reminder",query:command.query},now,reminderLately(t));
+    state.reminders=plan.reminders;reply=plan.reply;about=plan.about??(plan.removed?{kind:"dropped",rows:[plan.removed]}:null);
     const say=plan.reason==="not_found"?state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)):[],picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},repeating=picked.routine;
     if(say.length&&!command.query)reply=picked.reply;
-    if(repeating){dropRoutines([repeating]);reply=`Cancelled. I will no longer remind you ${whenWords(repeating)}: ${repeating.text}.`;}
+    if(repeating){dropRoutines([repeating]);about={kind:"dropped",rows:[],routines:[repeating]};reply=`Cancelled. I will no longer remind you ${whenWords(repeating)}: ${repeating.text}.`;}
   }else if(command.action==="cancel_all"){
     const plan=planCancelAll(state.reminders,command.kind),repeating=state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind));state.reminders=plan.reminders;reply=plan.reply;
+    if(plan.removed.length||repeating.length)about={kind:"dropped",rows:plan.removed,routines:repeating};
     if(repeating.length){
       reply=`${plan.reply.startsWith("Cancelled")?plan.reply+" ":""}I will no longer repeat ${repeating.map(whatWords).join("; ")}.`;
       dropRoutines(repeating);
     }
+  }else if(command.about){
+    ({reply,about}=afterReply(state.reminders,state.routines.filter(r=>r.kind==="say").map(r=>({text:r.text,when:whenWords(r)})),command.about,now));
   }else{
     // TIMER-STATUS-1: asked after her timers or alarms, she answers about those only.
     const asked=command.kind?kindReply(state.reminders,command.kind,command.query,now):null;
@@ -2892,6 +2919,7 @@ function handleMoveRequest(command,content,t,options={},lately=reminderLately(t)
   let {reply,about}=plan;
   if(plan.ok){
     state.reminders=plan.reminders;
+    if(plan.routines?.length){state.routines=[...state.routines,...plan.routines];void persistRoutines();}
     for(const one of plan.used??[])for(const list of [known.told,known.together??[]]){const at=list.indexOf(one);if(at>=0)list.splice(at,1);}
   }else if(plan.reason==="not_found"){
     // One that repeats keeps its days and gets another time of day.
