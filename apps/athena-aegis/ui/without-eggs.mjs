@@ -27,6 +27,19 @@
  * Allergy Diet for Children" (pasta, macaroni, mayonnaise, a shiny glaze).
  * Another allergy beside it, a week of dinners and "is pasta ok" are answered
  * by allergy-meals.mjs. A diet beside it still goes to the model with its hint.
+ *
+ * WITHOUT-EGGS-2 (round 7 on a real PC, 2026-12-23): "recipe for meatballs, my
+ * son is allergic to eggs" got the chocolate cake, because any "recipe" counted
+ * as baking. Now a recipe counts only when nothing else is named with it, and
+ * meatballs, meatloaf and burgers have an answer of their own: what binds them
+ * in place of the egg. Read 2026-12-23: Healthy Eating Advisory Service
+ * (Victoria, with the National Allergy Council), "Menu planning for children's
+ * education and care: Egg allergy" (in meatballs egg only binds; an egg
+ * replacer, or flaxseed meal mixed with water, binds in its place; patties,
+ * burgers, meatloaf and crumbed foods may contain egg), and Golisano
+ * Children's Hospital, "Egg-Free Diet" (2 tablespoons of pureed vegetable for
+ * one egg; bread crumbs and sausages often contain egg). The flaxseed amount
+ * is the one from Food Allergy Research & Education above.
  */
 import { allergies } from "./allergy-meals.mjs";
 
@@ -36,7 +49,24 @@ const steps = (...list) => list.map((each, i) => `${i + 1}. ${each}`).join("\n")
 const ALLERGY = /\b(?:egg allerg\w*|allerg\w+ to (?:\w+ and )?eggs?|eggs? ?-?free|eggless|(?:cant|cannot|can not|doesnt|dont|does not|do not|shouldnt|not allowed to|isnt allowed to|mustnt) (?:have|eat|do|tolerate) (?:any )?eggs?|(?:no|without)(?: any)? eggs?)\b/;
 const NONE_LEFT = /\b(?:(?:im|were|we are|i am|ran|run|all) out of eggs?|(?:have|got|theres|there are) no (?:more )?eggs?|dont have (?:any |enough )?eggs?|no eggs? (?:left|in the house|at home)|forgot (?:the |to buy )?eggs?)\b/;
 const SWAP = /\b(?:(?:substitut\w+|replace\w*|swap\w*|stand ?-?ins?) (?:for |of )?(?:the |an? )?eggs?|eggs? (?:substitut\w+|replace\w*|swap\w*)|instead of (?:the |an? )?eggs?|replace (?:the |an? )?eggs?|what can i use)\b/;
-const BAKE = /\b(?:bak\w+|cakes?|cupcakes?|cookies?|muffins?|brownies?|bars|pancakes?|waffles?|banana bread|birthday|party|dessert\w*|treats?|sweets?|recipes?)\b/;
+const BAKE = /\b(?:bak\w+|cakes?|cupcakes?|cookies?|muffins?|brownies?|bars|pancakes?|waffles?|banana bread|birthday|party|dessert\w*|treats?|sweets?)\b/;
+// "egg free recipes" asks for anything at all, and the cake answers it. "Recipe for meatballs" asks for meatballs.
+const FILLER = new Set(("a an the for of my our his her their your me i we you he she they it is are was who whos that which with has have had got and or but to do does can could would should will please some any good easy simple quick nice best favorite favourite great little big "
+  + "kid kids child children son daughter boy girl toddler baby husband wife friend grandson granddaughter grandchild niece nephew brother sister mom dad guest guests someone somebody people person family year years old "
+  + "need needs want wants give find show tell make making made know looking like something anything what whats how there one two three recipe recipes idea ideas egg eggs eggless free allergy allergies allergic no without not cant cannot dont doesnt eat eats").split(" "));
+const NAMED = /\b(son|daughter|boy|girl|kid|child|toddler|baby|husband|wife|friend|grandson|granddaughter|grandchild|niece|nephew|brother|sister) (\w+) (?=is |has |cant |cannot |doesnt |shouldnt |who |whos )/;
+const anyRecipe = said => /\brecipes?\b/.test(said) && (said.replace(NAMED, "$1 ").match(/[\p{L}\p{N}]+/gu) ?? []).every(word => FILLER.has(word) || /^\d+$/.test(word));
+// WITHOUT-EGGS-2: in these the egg only holds the meat together.
+const BOUND = /\b(meat ?balls?|meat ?loa(?:f|ves)|(?:ham|cheese|turkey |chicken |veggie |bean )?burgers?|patt(?:y|ies)|rissoles?)\b/;
+// Whether a bought one has egg in it is another question, with another answer.
+const WHATS_IN = /^(?:is|are|do|does|did|will|would|should|has|have|can (?:he|she|they|my \w+|a \w+|someone|somebody|kids?|children) (?:still )?(?:eat|have))\b/;
+const NOT_MADE = /\b(?:dogs?|cats?|pupp\w+|kittens?|restaurants?|order\w*|take ?out|deliver\w*|buy|bought|stores?|shop\w*|frozen|price|cost|calories|protein|vaccin\w+|flu shot|essay|poem|story|joke|remind me|shopping list|grocery list|vegans?|vegetarians?|how (?:long|many|much|hot))\b/;
+const bound = (dish, allergy) => {
+  const name = /loa/.test(dish) ? "Meatloaf holds" : /ball/.test(dish) ? "Meatballs hold" : /riss/.test(dish) ? "Rissoles hold" : /patt/.test(dish) ? "Patties hold" : "Burgers hold";
+  const swaps = `**${name} together without egg.** The egg in the mix is only there to bind, and other things do that job. For each egg in your recipe, take one of these:\n\n${dots("**1 tablespoon of ground flaxseed** stirred into 3 tablespoons of water", "**2 tablespoons of pureed vegetable**", "**a bought egg replacer**, used the way its box says")}\n\nThen mix, shape and cook as your recipe says.`;
+  if (!allergy) return swaps;
+  return `${swaps}\n\n**Where egg still hides in this dish:**\n\n${dots("Bread crumbs often have egg in them. Read the bag.", "Sausage meat can have it too.", /ball/.test(dish) ? "Meatballs bought ready-made, and the pasta or noodles served with them." : "The same dish bought ready-made, and buns with a shiny glaze, which may be brushed-on egg.", "Many cartons sold as “egg substitute” are made from egg white, so read the label of whatever you buy in place of egg.")}\n\n**Read every label, every time.** On a label albumin, globulin and words that begin with “ovo” mean egg, and recipes change without warning.`;
+};
 const SMALL = /\b(?:cookies?|muffins?|brownies?|bars|pancakes?|waffles?|banana bread)\b/;
 const NOT = /\b(?:dogs?|cats?|pupp\w+|kittens?|chickens?|hens?|easter|dye|boil\w*|scrambl\w+|omelet\w*|fried eggs?|poach\w*|restaurants?|order|buy|store|shop|price|cost|calories|protein|breakfast|dinner|lunch|supper|salad|mayo\w*|vaccin\w+|flu shot|essay|poem|story|joke|remind me|shopping list|grocery list|vegan)\b/;
 
@@ -94,9 +124,17 @@ export function mealsWithoutEggs(text) {
  * @returns {string|null}
  */
 export function withoutEggs(text) {
-  const said = plain(text); if (!said || said.length > 220 || NOT.test(said) || OTHER.test(said)) return null;
+  const said = plain(text); if (!said || said.length > 220 || OTHER.test(said)) return null;
   const allergy = ALLERGY.test(said) && !NONE_LEFT.test(said), none = NONE_LEFT.test(said), swap = SWAP.test(said) && /\beggs?\b/.test(said);
-  if (!(allergy || none || swap) || !(BAKE.test(said) || swap || none && /\b(?:what|how|can i)\b/.test(said))) return null;
+  const dish = BOUND.exec(said)?.[1];
+  if (dish) {
+    // Milk, nuts or anything else beside the egg: the crumbs and the cheese in the mix are not checked here.
+    const named = allergies(said);
+    if (!(allergy || none || swap) || WHATS_IN.test(said) || NOT_MADE.test(said) || MILK.test(said) || NUTS.test(said) || named.unknown || named.kinds.some(kind => kind !== "egg")) return null;
+    return bound(dish, allergy);
+  }
+  if (NOT.test(said)) return null;
+  if (!(allergy || none || swap) || !(BAKE.test(said) || anyRecipe(said) || swap || none && /\b(?:what|how|can i)\b/.test(said))) return null;
   // No eggs in the house is a kitchen question. The labels matter when it is an allergy.
   if (!allergy) return `In baking, ${SWAPS}\n\nA cake that needs none at all: say *a cake without eggs*.`;
   if (swap || SMALL.test(said) && !/\b(?:cakes?|cupcakes?|party|birthday)\b/.test(said)) return `In your own recipe, ${SWAPS}\n\n${LABELS}\n\nA cake that needs none at all: say *a cake without eggs*.`;
