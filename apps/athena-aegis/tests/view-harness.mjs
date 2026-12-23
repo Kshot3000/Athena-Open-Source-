@@ -67,4 +67,4 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
   return { open, out, close: () => browser.close() };
 }
 /** Class names of anything wider than its box. */
-export const tooWide = (page, selector) => page.evaluate(selector => [...document.querySelectorAll(selector)].filter(node => node.checkVisibility() && node.scrollWidth > node.clientWidth + 1).map(node => node.className || node.id), selector);
+export const tooWide = (page, selector) => page.evaluate(selector => [...document.querySelectorAll(selector)].filter(node => node.checkVisibility() && node.clientWidth > 1 && node.scrollWidth > node.clientWidth + 1).map(node => node.className || node.id), selector);

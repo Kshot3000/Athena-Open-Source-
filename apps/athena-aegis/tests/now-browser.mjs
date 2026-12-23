@@ -4,6 +4,7 @@
 // small samples in now-fixtures.mjs, so the captures prove the view and its
 // wiring, not the live sources, Windows or Android. NOW_ANSWERS can name a
 // module whose default export (kind, query, lat, lon) answers instead.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { mkdirSync } from "node:fs";
@@ -74,7 +75,7 @@ const lastReply = page => page.evaluate(() => [...document.querySelectorAll("#me
 
 for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 860 } }], ["phone", { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
   const { context, page, errors, shot } = await open({ deviceScaleFactor: process.env.NOW_SCALE ? Number(process.env.NOW_SCALE) : 1, ...options });
-  await page.click("#mobile-menu"); await page.click("#nav-now"); await settled(page); await page.waitForTimeout(300);
+  await openAbility(page, "nav-now"); await settled(page); await page.waitForTimeout(300);
   assert.equal(await page.locator(".now-card").count(), 7);
   await shot(`${label}-everything`);
   for (const [name, words] of [["weather", "what's the weather in Denver, CO"], ["team", "did the Lakers win?"], ["coin", "bitcoin price"], ["stock", "Apple stock"], ["war", "war news"], ["scores", "nba scores"]]) {

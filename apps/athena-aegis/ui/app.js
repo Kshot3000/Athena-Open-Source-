@@ -173,7 +173,8 @@ const childHere = who.active.child;
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 // LIGHT-1: phones draw every view the simple way.
 if(platform==="android")document.documentElement.dataset.light="on";
-frameViews(document,()=>olympus.open("chat"));
+// On the chat already, whatever she shows there stays.
+frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");});
 const mobileLayout = matchMedia("(max-width: 820px)");
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
 try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}

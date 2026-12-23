@@ -6,6 +6,7 @@
 // answers and the final launch are scripted. It proves what the owner sees and
 // what happens to the files, not the Windows dialog or how well the model
 // picks a tool.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
@@ -154,7 +155,7 @@ try {
   const sent = await page.evaluate(() => rig.requests.at(-1));
   assert.ok(sent.open_tools && /I moved 9 files/.test(sent.messages.at(-1).content));
 
-  await page.click("#mobile-menu"); await page.click("#nav-pc"); await shot("panel");
+  await openAbility(page, "nav-pc"); await shot("panel");
   await page.fill("#pc-open-text", "Spotify"); await page.click("#pc-open button"); await card.waitFor();
   await page.click("#cancel-chat"); await settled();
   assert.equal(await page.evaluate(() => rig.calls.filter(c => c === "pc_open").length), 3, "Stop opens nothing");

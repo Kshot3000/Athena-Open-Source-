@@ -66,4 +66,6 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  dialog button[data-frame=back]:is(.pulse-close,.w-close) {width:var(--a-tap);padding:0;justify-content:center}
  dialog [data-frame=back] span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font-size:calc(21*var(--a-px))}
+ dialog.translate :is(.pulse-bar h2,.translate-tools button) {font-size:var(--a-type)}
+ dialog.translate .translate-tools button {padding-inline:calc(8*var(--a-px));font-size:var(--a-type-small)}
 }
