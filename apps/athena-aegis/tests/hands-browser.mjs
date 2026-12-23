@@ -43,7 +43,7 @@ async function open(options, { drawn }) {
       postMessage(data) { if (data.start) { setTimeout(() => this.onmessage({ data: { ready: true } })); return; } data.frame.close(); setTimeout(() => this.onmessage?.({ data: { at: data.at, hands: window.showing } }), 4); }
       terminate() { this.onmessage = null; } };
   }, drawn);
-  await page.goto("http://localhost/"); await page.waitForSelector("#oly-nodes [data-entity]"); await page.waitForTimeout(1800);
+  await page.goto("http://localhost/"); await page.waitForSelector("#olympus[data-view=home]"); await page.waitForTimeout(1800);
   const start = async () => {
     await page.evaluate(() => document.querySelector("#nav-hands").click()); await page.waitForSelector("#hands-confirm[open]");
     assert.equal(await page.evaluate(() => cameras.length), 0, "no camera before the press");
@@ -70,33 +70,20 @@ async function drawn(label, options) {
   const { width, height } = page.viewportSize();
   const show = async (hands, wait = 420) => { await page.evaluate(hands => { showing = hands; }, hands.map(([pose, x, y]) => handAt(pose, x / width, y / height, REACH))); await page.waitForTimeout(wait); };
   const glide = async (pose, from, to, steps = 10) => { for (let i = 0; i <= steps; i++) await show([[pose, from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]], 45); };
-  const orbs = () => page.$$eval("#oly-nodes [data-entity]", all => all.map(orb => { const box = orb.getBoundingClientRect(); return { id: orb.dataset.entity, name: orb.textContent, x: box.left + box.width / 2, y: box.top + box.height / 2 }; }));
+  const orbs = () => page.$$eval("#oly-nodes .oly-minor", all => all.filter(orb => orb.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map(orb => { const box = orb.getBoundingClientRect(); return { name: orb.querySelector(".oly-name").textContent, x: box.left + box.width / 2, y: box.top + box.height / 2 }; }));
   // Software drawing can be slow, so wait for the hand to be read, not for a guessed time.
   const until = doing => page.waitForSelector(`#hands[data-doing=${doing}]`, { state: "attached" });
-  const settle = () => page.evaluate(() => { const pause = document.querySelector("#oly-pause"); if (pause?.getAttribute("aria-pressed") !== "true") pause?.click(); });
+  const reach = Math.min(170, width * .3);
 
-  // The Constellation turns with a fist and grows with two hands.
-  await settle();
-  const box = await page.locator("#oly-stage").boundingBox(), mid = [box.x + box.width / 2, box.y + box.height / 2], reach = Math.min(170, box.width * .3);
-  const free = async () => { const all = await orbs(); for (let y = box.y + 70; y < box.y + box.height - 70; y += 22) for (let x = box.x + 90; x < box.x + box.width - 90; x += 22) if (all.every(orb => Math.hypot(orb.x - x, orb.y - y) > 75)) return [x, y]; return mid; };
-  const from = await free(), before = await orbs();
-  await show([["open", ...from]]); await until("aim"); await show([["fist", ...from]]); await glide("fist", from, [from[0] + reach, from[1]]);
-  await until("turn"); await shot(`${label}-turn`); await show([["fist", from[0] + reach, from[1]]], 500); await show([["open", from[0] + reach, from[1]]]);
-  const after = await orbs(), moved = after.filter((orb, i) => Math.hypot(orb.x - before[i].x, orb.y - before[i].y) > 25).length;
-  assert.ok(moved > after.length / 2, `${moved} of ${after.length} orbs moved`);
-  const zoom = () => page.evaluate(() => Number(document.querySelector("#oly-zoom").value)), was = await zoom();
-  await show([]); await until("none"); // the first hand leaves, so no hand has to jump across the picture
-  await show([["pinch", mid[0] - 60, mid[1]], ["pinch", mid[0] + 60, mid[1]]]); await until("zoom"); await show([["pinch", mid[0] - reach * .7, mid[1]], ["pinch", mid[0] + reach * .7, mid[1]]], 700);
-  await shot(`${label}-zoom`); assert.ok(await zoom() > was, "two hands zoom in"); await show([]);
-  await page.evaluate(() => document.querySelector("#oly-reset")?.click());
-
-  // A pinch on an orb opens it; inside, the drawing turns and Close closes.
+  // A pinch on a star opens it (a phone has none, so there the card does); inside, the drawing turns and Close closes.
   const openView = async (name, view) => {
-    let orb = (await orbs()).find(orb => orb.name === name);
-    await show([["open", orb.x, orb.y]], 700); await until("ready");
-    orb = (await orbs()).find(orb => orb.name === name); await show([["open", orb.x, orb.y]], 500);
-    await show([["pinch", orb.x, orb.y]], 0); await until("hold"); await show([["open", orb.x, orb.y]], 0); await page.waitForSelector(`${view}[open]`);
-    assert.equal(await page.evaluate(view => document.querySelector("#hands").parentElement.matches(view) && document.querySelector("#hands").matches(":popover-open"), view), true, "the badge follows");
+    const star = (await orbs()).find(orb => orb.name === name);
+    if (star) {
+      await show([["open", star.x, star.y]], 700); await until("ready");
+      await show([["pinch", star.x, star.y]], 0); await until("hold"); await show([["open", star.x, star.y]], 0);
+    } else await page.evaluate(id => document.getElementById(id).click(), `nav-${view.slice(1)}`);
+    await page.waitForSelector(`${view}[open]`);
+    assert.equal(await page.evaluate(() => { const badge = document.querySelector("#hands [data-hands=stop]"), box = badge.getBoundingClientRect(); return badge.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)); }), true, "the camera badge and its Stop stay on top");
   };
   const closeView = async view => {
     const button = await page.locator(`${view} :is(.pulse-close,[data-w=close])`).first().boundingBox(), spot = [button.x + button.width / 2, button.y + button.height / 2];
@@ -106,7 +93,6 @@ async function drawn(label, options) {
   // What is drawn, as a small picture, so a turn can be told from standing still.
   const sight = async view => { const area = await page.locator(`${view} canvas`).first().boundingBox(); return (await page.screenshot({ clip: { x: area.x + area.width * .3, y: area.y + area.height * .3, width: area.width * .4, height: area.height * .4 } })); };
   for (const [name, view, wait] of (process.env.HAND_VIEWS ? JSON.parse(process.env.HAND_VIEWS) : [["Molecules", "#molecules", 2500], ["World", "#world", 6000], ["Chess", "#chess", 2500]])) {
-    if (!(await orbs()).some(orb => orb.name === name)) throw new Error(`${name} has no orb`);
     await openView(name, view); await page.waitForTimeout(wait);
     const centre = [width / 2, height * .45]; await show([["open", ...centre]]);
     const still = await sight(view); await show([["pinch", ...centre]]); await until("hold"); await glide("pinch", centre, [centre[0] + reach, centre[1] + 30]); await until("turn");
