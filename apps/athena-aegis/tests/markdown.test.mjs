@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseInline, parseMarkdown } from "../ui/markdown.mjs";
+import { parseInline, parseMarkdown, parseRich } from "../ui/markdown.mjs";
 
 test("inline bold, italic and code become spans; the rest stays text", () => {
   assert.deepEqual(parseInline("a **b** _c_ `d`"), [
@@ -49,4 +49,73 @@ test("the chat renders answers through the markdown module and user text literal
   const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
   assert.match(app, /if\(m\.role==="user"\) text\.textContent=m\.content;/);
   assert.match(app, /renderMarkdown\(document,m\.content,/);
+});
+
+// ANSWER-LOOK-1: the rich reading, for the screen.
+const words = pieces => pieces.map(p => p.text ?? words(p.inside)).join("");
+
+test("points under points stay under them, with their own code and tables", () => {
+  const [list, after] = parseMarkdown("- pot\n- dish\n  - 60 cm\n  - matte\n- time\n\nDone.");
+  assert.deepEqual(list.items.map(words), ["pot", "dish", "time"]);
+  assert.deepEqual(list.under.map(u => u.length), [0, 1, 0]);
+  assert.deepEqual(list.under[1][0].items.map(words), ["60 cm", "matte"]);
+  assert.equal(after.type, "para");
+  const [steps] = parseMarkdown("1. Install it:\n   ```sh\n   npm i\n     --quiet\n   ```\n2. Run it\n\n   - once\n   - twice\n\n3. Rest");
+  assert.deepEqual(steps.items.map(words), ["Install it:", "Run it", "Rest"]);
+  assert.deepEqual(steps.under[0], [{ type: "code", lang: "sh", text: "npm i\n  --quiet" }]);
+  assert.equal(steps.under[1][0].items.length, 2);
+  assert.equal("under" in parseMarkdown("- a\n- b")[0], false, "a flat list is unchanged");
+  // Numbers after bullets are a new list, and a half-written point is still a point.
+  assert.deepEqual(parseMarkdown("1. a\n- b\n2. c").map(b => [b.ordered, b.start]), [[true, 1], [false, 1], [true, 2]]);
+  assert.equal(parseMarkdown("- a\n  - ")[0].type, "list");
+});
+
+test("deep nesting and long unclosed marks end quickly", () => {
+  const deep = Array.from({ length: 300 }, (_, k) => " ".repeat(k * 2) + "- x").join("\n");
+  const started = performance.now();
+  assert.equal(parseMarkdown(deep, { rich: true })[0].type, "list");
+  for (const mark of ["*a ", "_a ", "[a", "$a ", "**a ", "`a ", "![", "\\["]) parseMarkdown(mark.repeat(3000), { rich: true });
+  assert.ok(performance.now() - started < 3000, `took ${Math.round(performance.now() - started)} ms`);
+});
+
+test("rich: bold holds italic, code and formulas; names with underscores stay whole", () => {
+  assert.deepEqual(parseRich("**a *b* `c*` $x^2$** snake_case_name 2 * 3 * 4"), [
+    { type: "strong", inside: [{ type: "text", text: "a " }, { type: "em", inside: [{ type: "text", text: "b" }] }, { type: "text", text: " " },
+      { type: "code", text: "c*" }, { type: "text", text: " " }, { type: "math", tex: "x^2", display: false, text: "x^2" }] },
+    { type: "text", text: " snake_case_name 2 * 3 * 4" }]);
+  assert.deepEqual(parseRich("***both***")[0].inside[0].type, "em");
+  // The same mark inside itself: the reader must come back out of it.
+  assert.equal(words(parseRich("**a __b *c _d_ e* f__ g** [x [**y**](https://b.example)](https://a.example) tail")).endsWith(" tail"), true);
+  assert.deepEqual(parseRich("**open"), [{ type: "text", text: "**open" }]);
+  assert.deepEqual(parseRich("C:\\Users\\me and 5 \\* 3"), [{ type: "text", text: "C:\\Users\\me and 5 * 3" }]);
+});
+
+test("rich: formulas are found, money is not", () => {
+  for (const money of ["it costs $5 and $10", "between $5-$10", "$5/month and 10$", "$HOME/bin and $PATH", "cost \\$5 exactly"])
+    assert.ok(parseRich(money).every(p => p.type === "text"), money);
+  assert.deepEqual(parseRich("so $x$ is \\(y_1\\)").map(p => p.type), ["text", "math", "text", "math"]);
+  const blocks = parseMarkdown("The time is\n\\[\nt = \\frac{Q}{P}\n\\]\n\n$$\na\n- b\n$$\n\\begin{align}\na &= b\n\\end{align}", { rich: true });
+  assert.deepEqual(blocks.map(b => [b.type, b.tex]), [["para", undefined], ["math", "t = \\frac{Q}{P}"], ["math", "a\n- b"], ["math", "\\begin{align}\na &= b\n\\end{align}"]]);
+  assert.equal(blocks[1].text, "t = (Q)/(P)");
+  // Half written: words for now. Never closed before a gap: not a formula.
+  assert.deepEqual(parseMarkdown("$$\nx = \\frac{1}{2}", { rich: true }), [{ type: "math", tex: "x = \\frac{1}{2}", text: "x = (1)/(2)", open: true }]);
+  assert.equal(parseMarkdown("$$ is a lot\n\nof money", { rich: true })[0].type, "para");
+});
+
+test("rich: a link shows its words and keeps its address; anything but the web stays words", () => {
+  assert.deepEqual(parseRich("See [the **docs**](https://en.wikipedia.org/wiki/Mercury_(planet)) now"), [
+    { type: "text", text: "See " },
+    { type: "link", url: "https://en.wikipedia.org/wiki/Mercury_(planet)", inside: [{ type: "text", text: "the " }, { type: "strong", inside: [{ type: "text", text: "docs" }] }] },
+    { type: "text", text: " now" }]);
+  for (const other of ["[x](javascript:alert(1))", "[x](file:///etc/passwd)", "[1] and (see)", "[a]"]) assert.ok(parseRich(other).every(p => p.type === "text"), other);
+});
+
+test("formulas and code are drawn by engines that come with the app, without HTML from the model", () => {
+  const look = readFileSync(new URL("../ui/answer-type.mjs", import.meta.url), "utf8");
+  assert.doesNotMatch(look, /innerHTML|outerHTML|insertAdjacentHTML|DOMParser|https?:/);
+  assert.match(look, /trust: false/);
+  for (const file of ["katex/katex.min.js", "katex/katex.min.css", "katex/LICENSE", "highlight/highlight.min.js", "highlight/LICENSE"])
+    assert.ok(readFileSync(new URL("../ui/vendor/" + file, import.meta.url)).length > 500, file);
+  const css = readFileSync(new URL("../ui/vendor/katex/katex.min.css", import.meta.url), "utf8");
+  for (const [, font] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(readFileSync(new URL("../ui/vendor/katex/" + font, import.meta.url)).length > 1000, font);
 });

@@ -742,3 +742,17 @@ the licenses recorded in `athena/models.json`.
   THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
   (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
   OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## KaTeX 0.19.1 (formulas in her answers, ANSWER-LOOK-1)
+
+- Source: https://github.com/KaTeX/KaTeX, npm package `katex`
+- Licence: MIT, Copyright (c) 2013-2020 Khan Academy and other contributors, in `apps/athena-aegis/ui/vendor/katex/LICENSE`.
+  The KaTeX fonts in `fonts/` are part of the package and under the same licence. Its chemistry part, mhchem, is by
+  Martin Hensel and is distributed with KaTeX.
+- Changes: bundled by `apps/athena-aegis/scripts/katex.entry.mjs`; the style sheet names only the .woff2 fonts.
+
+## highlight.js 11.13.0 (coloured code in her answers, ANSWER-LOOK-1)
+
+- Source: https://github.com/highlightjs/highlight.js, npm package `@highlightjs/cdn-assets`
+- Licence: BSD 3-Clause, Copyright (c) 2006, Ivan Sagalaev, in `apps/athena-aegis/ui/vendor/highlight/LICENSE`
+- Use: `es/highlight.min.js` with its 36 common languages, unchanged.
