@@ -18,6 +18,8 @@ const CLOSING = /^(?:would you like|do you want|shall i|should i|let me know|if 
 export function onlyTheText(answer) {
   const parts = String(answer ?? "").replace(/[’]/g, "'").trim().split(/\n\s*\n/).filter(part => part.trim());
   if (parts.length > 1 && OPENING.test(plain(parts[0]))) parts.shift();
+  // "I have not saved this yet." and "Here is the letter:" on lines of their own.
+  else { const lines = parts[0]?.split("\n") ?? [], at = lines.slice(0, 3).findIndex(line => OPENING.test(plain(line))); if (at >= 0 && (at < lines.length - 1 || parts.length > 1) && lines.slice(0, at).every(line => /^I\b/.test(plain(line)))) { lines.splice(0, at + 1); if (lines.length) parts[0] = lines.join("\n"); else parts.shift(); } }
   while (parts.length > 1 && (CLOSING.test(plain(parts.at(-1))) || /^[-*_]{3,}$/.test(parts.at(-1).trim()))) parts.pop();
   while (parts.length > 1 && /^[-*_]{3,}$/.test(parts[0].trim())) parts.shift();
   return parts.join("\n\n");
@@ -44,4 +46,17 @@ export function documentFrom(answer, title = "") {
     return read ? [{ heading: part.heading, covers: "", state: "done", ...read }] : part.heading ? [{ heading: part.heading, covers: "", state: "done", blocks: [] }] : [];
   });
   return pieces.length ? { title: plain(top ?? title).slice(0, LIMITS.heading) || "Document", pieces } : null;
+}
+/**
+ * "Make it shorter and save it as Word", "write a letter to my landlord and
+ * put it in a Word document": she writes first, then the app keeps it. Returns
+ * what is hers to write, or "".
+ */
+export function thenDocument(text) {
+  const said = String(text ?? "").trim(); if (said.length > 1200) return "";
+  for (const m of [...said.matchAll(/(?:[,.;]\s*(?:and\s+)?(?:then\s+)?|\s+(?:and\s+then|and|then)\s+)(?=(?:save|put|turn|convert|export|make|download|give|copy)\b)/gi)].reverse()) {
+    const first = said.slice(0, m.index).trim();
+    if (first.split(/\s+/).length > 1 && wantsDocument(said.slice(m.index + m[0].length))) return first;
+  }
+  return "";
 }

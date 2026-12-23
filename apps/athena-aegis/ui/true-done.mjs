@@ -74,6 +74,19 @@ export function withoutSaveLine(answer, question) {
   return left || answer;
 }
 
+/**
+ * "I have not set any reminder for you." in front of a letter: her prompt
+ * talks about reminders, and the line ended up in the saved Word file. It goes
+ * unless the owner spoke of one.
+ */
+const ASIDE = /^\s*(?:I (?:have not|haven't|have|did not|didn't|do not|don't)(?: yet)? (?:set|saved?|added?|created?|made|stored?)(?: up)? (?:any|a|an|the|this|that|it|your)\b(?: new)?(?: (?:reminders?|timers?|alarms?|notes?|facts?|letter|text|message|e-?mail))?(?: (?:or|and) (?:any )?(?:reminders?|timers?|alarms?|notes?|facts?))?(?: (?:for|on|to|in|as) [^.!?\n]{1,60})?(?: yet)?[.!])[ \t]*\n*/i;
+export function withoutAside(answer, question) {
+  const said = String(answer ?? "").replace(/[’]/g, "'");
+  if (/\b(?:remind\w*|timer|alarm|remember|sav(?:e|ed|ing)|notes?|memory|did you|have you|calendar|list)\b/i.test(String(question ?? "")) || !ASIDE.test(said)) return answer;
+  const left = String(answer).slice(ASIDE.exec(said)[0].length).trim();
+  return left.length > 40 ? left : answer;
+}
+
 const NOTHING = "I have not done that yet, so nothing has changed.";
 /**
  * What she says in place of it.
