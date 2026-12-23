@@ -133,6 +133,15 @@ mod engine {
 
     pub fn synthesize(dir: &std::path::Path, text: &str, pace: Option<f32>) -> Result<Vec<u8>, String> { say(dir, text, None, pace) }
 
+    /// VOICE-WARM-1: her voice in memory before the first answer needs it. Loading
+    /// took as long as saying two sentences, and the first answer waited for it.
+    /// One word is made and thrown away, so the first real one is as quick as the
+    /// rest. Once she is loaded this does nothing.
+    pub fn warm(dir: &std::path::Path) -> Result<(), String> {
+        let loaded = ENGINE.get_or_init(|| Mutex::new(None)).lock().map_err(|_| "Voice engine lock unavailable".to_string())?.is_some();
+        if loaded { Ok(()) } else { say(dir, "Yes.", None, None).map(|_| ()) }
+    }
+
     /// `sounds` replaces her English pronunciation, for other languages.
     pub fn say(dir: &std::path::Path, text: &str, sounds: Option<String>, pace: Option<f32>) -> Result<Vec<u8>, String> {
         let cell = ENGINE.get_or_init(|| Mutex::new(None));
@@ -151,6 +160,10 @@ mod engine {
         Ok(wav_bytes(audio.samples(), audio.sample_rate() as u32))
     }
 }
+
+/// Loading her voice ahead, as the app does at its start (VOICE-WARM-1).
+#[cfg(all(test, feature = "neural-voice"))]
+pub fn warm_for_test(dir: &std::path::Path) -> Result<(), String> { engine::warm(dir) }
 
 /// Her real voice, for the recognizer's round-trip test (speech_in.rs).
 #[cfg(all(test, feature = "neural-voice"))]
@@ -200,6 +213,24 @@ pub async fn athena_speak(app: AppHandle, text: String, pace: Option<f32>) -> Re
     }
 }
 
+/// VOICE-WARM-1: load her voice ahead of the first answer that is read aloud.
+#[tauri::command]
+pub async fn athena_voice_warm(app: AppHandle) -> Result<(), String> {
+    #[cfg(feature = "neural-voice")]
+    {
+        #[cfg(target_os = "android")]
+        ensure_voice_files();
+        let dir = voice_dir(&app)?;
+        tauri::async_runtime::spawn_blocking(move || engine::warm(&dir))
+            .await.map_err(|_| "Speech was interrupted".to_string())?
+    }
+    #[cfg(not(feature = "neural-voice"))]
+    {
+        let _ = app;
+        Err("This build does not include Athena's neural voice".into())
+    }
+}
+
 /// TRANSLATE-1: the languages she can say on this device right now. English
 /// needs only her voice.
 pub fn spoken_languages(app: &AppHandle) -> Vec<&'static str> {
@@ -241,6 +272,21 @@ mod tests {
         let wav = engine::synthesize(std::path::Path::new(&dir), "The shield logged it. Aegis passes nothing.", None).unwrap();
         let seconds = (wav.len() - 44) as f32 / 2.0 / 24_000.0;
         assert!(seconds > 1.5 && seconds < 8.0, "{seconds}s of audio");
+    }
+    /// VOICE-WARM-1, with the real voice files: loaded ahead, her first words are
+    /// made as quickly as her later ones. Prints the three times.
+    #[cfg(feature = "neural-voice")]
+    #[test]
+    fn loaded_ahead_her_first_words_do_not_wait() {
+        let Some(dir) = std::env::var_os("ATHENA_VOICE_DIR") else { return };
+        let (dir, line) = (std::path::Path::new(&dir), "Birds find their way in three ways.");
+        let timed = |work: &dyn Fn()| { let began = std::time::Instant::now(); work(); began.elapsed().as_secs_f32() };
+        let loading = timed(&|| warm_for_test(dir).unwrap());
+        let first = timed(&|| { engine::synthesize(dir, line, None).unwrap(); });
+        let later = timed(&|| { engine::synthesize(dir, line, None).unwrap(); });
+        println!("loading ahead {loading:.2} s, her first words {first:.2} s, the same words again {later:.2} s");
+        assert!(timed(&|| warm_for_test(dir).unwrap()) < 0.05, "asked again, it does nothing");
+        assert!(first < later * 1.5 + 0.2, "her first words waited: {first:.2} s against {later:.2} s");
     }
     #[test]
     fn her_pace_stays_where_words_are_clear() {

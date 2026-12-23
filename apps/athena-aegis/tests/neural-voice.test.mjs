@@ -328,13 +328,15 @@ test("turning on automatic speech during Listen keeps the answer as the only aud
   const events = [];
   const state = { voice: { autoSpeak: false }, speechStream: "speaking" };
   const noop = () => {};
+  let warmed = 0;
   new Function("$", "state", "closeMenu", "voiceAvailable", "saveVoiceSettings",
-    "renderVoice", "infoBriefly", "playClip", "obelisk", handler)(
+    "renderVoice", "infoBriefly", "playClip", "obelisk", "warmVoice", handler)(
     () => ({ addEventListener: (_, fn) => { toggle = fn; } }), state, noop,
     () => true, value => value, noop, message => events.push(message),
-    () => { events.push("clip"); return { ok: true }; }, { refresh: noop });
+    () => { events.push("clip"); return { ok: true }; }, { refresh: noop }, () => { warmed++; });
   toggle();
   assert.equal(state.voice.autoSpeak, true);
+  assert.equal(warmed, 1, "switched on, her voice is loaded before the next answer needs it");
   assert.equal(events.length, 1);
   assert.match(events[0], /Voice on/);
   state.speechStream = "idle";
@@ -461,4 +463,18 @@ test("a new speed is heard from her next passage, and every passage still once",
   assert.deepEqual(made, ["One.@1", "Two.@1", "Three.@1", "Two.@1.3", "Three.@1.3", "Four.@1.3"]);
   // With nothing being read, a new speed has nothing to make again.
   player.stop(); player.remake(); await flush(); assert.equal(made.length, 6);
+});
+
+// VOICE-WARM-1: her voice was loaded by the first answer that needed it, and that
+// answer waited (3.7 s on four slow cores). Now it is loaded ahead.
+test("her voice is loaded ahead of the first answer that is read aloud", () => {
+  assert.match(speechRs, /pub fn warm\(dir: &std::path::Path\) -> Result<\(\), String>/);
+  assert.match(speechRs, /pub async fn athena_voice_warm\(app: AppHandle\)/);
+  assert.match(libRs, /speech_out::athena_voice_warm/);
+  const warm = appJs.slice(appJs.indexOf("function warmVoice()"), appJs.indexOf("\n}", appJs.indexOf("function warmVoice()")));
+  assert.match(warm, /if\(voiceWarm\|\|!voiceAvailable\(\)\|\|!nativeAvailable\(\)\)return;/, "asked once, and only where she has a voice");
+  assert.match(warm, /\.catch\(\(\)=>\{voiceWarm=false;\}\)/, "a failure is not final: the next answer loads her as before");
+  // At the start when answers are read aloud or her name wakes her, when Talk begins, when her name is switched on.
+  assert.match(appJs, /\.finally\(\(\)=>\{renderVoice\(\);if\(state\.voice\.autoSpeak\|\|state\.wake\)warmVoice\(\);\}\)/);
+  assert.equal(appJs.split("void tongues.warm().catch(()=>{});warmVoice();").length, 3);
 });

@@ -1153,3 +1153,31 @@ quick | can my 3 year old have popcorn
 quick | how do i cut grapes for a toddler
 quick | when can babies have peanuts
 chat | best car seat for a 2 year old
+# DATE-ASKS-2: dates and clocks of two places, worked out by the app.
+quick | what's the date next Friday
+quick | what date is next monday
+quick | what day is the 15th
+quick | what was the date last tuesday
+quick | what is the date on friday
+quick | how many days until the 1st
+quick | how many days in february
+quick | how many days are left in the year
+quick | what day of the year is it
+quick | whats the last day of the month
+quick | when is the first monday of february
+quick | what is the last friday of january
+quick | how many business days until friday
+quick | what's 3 business days from today
+quick | how many hours until 8am tomorrow
+quick | what time is 90 minutes after 2:45pm
+quick | how many sleeps until christmas
+quick | when it's 3pm in new york what time is it in london
+quick | what time is it in london when its 3pm in new york
+quick | what is 9am pacific in eastern
+quick | convert 5pm pacific to central
+quick | what's 3pm EST in my time
+quick | what is the time difference between new york and london
+quick | how many hours ahead is tokyo
+quick | what time zone am i in
+quick | when do the clocks change
+quick | when does daylight saving time end

@@ -350,3 +350,60 @@ test("a full stop after a bracket or a quote is kept, and a bracket in mid sente
   growing.feed("Phones of many makers (Samsung, Pixel, etc.) are good for this and that. Pick one that fits. Then", 0);
   assert.deepEqual(growing.plan.chunks.map(chunk => chunk.text), ["Phones of many makers (Samsung, Pixel, etc.) are good for this and that."]);
 });
+
+// SPEAK-SOONER-1: a long first sentence kept her silent until its last word was
+// written and all of it was made into sound. She begins with its first part.
+test("she begins with the first part of a long sentence, where a speaker takes a breath", () => {
+  const first = text => { const growing = createGrowingPlan(); growing.feed(text); return growing.plan.chunks.map(chunk => chunk.text); };
+  // Before a joining word, after the opening part of a sentence, at a colon. The sentence is still being written.
+  assert.deepEqual(first("The sky appears blue because sunlight scatters off the air, with shorter waves scat"), ["The sky appears blue because sunlight scatters off the air,"]);
+  assert.deepEqual(first("If your dog ate chocolate today, call your vet at once or"), ["If your dog ate chocolate today,"]);
+  assert.deepEqual(first("Here is how you can think about all of it: if a candy bar co"), ["Here is how you can think about all of it:"]);
+  // Not until a few words stand behind the breath, and not after a few words only.
+  assert.deepEqual(first("Birds find their way home in three ways, and"), []);
+  assert.deepEqual(first("Sure, and here is what I would do if I"), []);
+  // Not in a row of things, between two describing words, or before a figure.
+  for (const whole of [
+    "First, move the car to a flat, safe place away from the traffic and",
+    "The flu brings a sudden high fever, body aches, tiredness and a cough that",
+    "Lincoln was born on the morning of February 12, 1809 in a small log cabin",
+    "In the spring of that long and cold year, 1809 was",
+  ]) assert.deepEqual(first(whole), [], whole);
+  // A first sentence that is short enough is said whole, as it always was.
+  assert.deepEqual(first("Birds use the sun to find their way home, and the stars. And"), ["Birds use the sun to find their way home, and the stars."]);
+  // Nor is a sentence cut for its last few words.
+  const tail = "Birds find their way home over many thousands of miles of open blue water, and so on.";
+  assert.deepEqual(first(`${tail} Next`), [tail]);
+});
+
+test("after her first part the rest of the sentence follows on its own, and every word is said once", () => {
+  const answer = "Birds find their way home in three ways, and they use all of them together on one long flight over the sea. They watch the sun by day. They watch the stars by night, which is harder than it sounds to us. That is all.";
+  for (const step of [1, 2, 5, 11]) for (const ahead of [0, 1]) {
+    const growing = createGrowingPlan();
+    for (let end = step; end < answer.length; end += step) growing.feed(answer.slice(0, end), growing.plan.chunks.length ? ahead : 0);
+    const early = growing.plan.chunks.map(chunk => chunk.text);
+    assert.deepEqual(early.slice(0, 2), ["Birds find their way home in three ways,", "and they use all of them together on one long flight over the sea."], `step ${step}`);
+    // With more to say she is given whole sentences: no second breath in the middle of one.
+    assert.ok(!early.slice(2).some(text => text.endsWith(",")), `step ${step}, ahead ${ahead}: ${early}`);
+    assert.equal(growing.finish(answer), true); assert.equal(spoken(growing.plan), answer);
+  }
+  // Fallen silent because the writing is slow, she takes the next part as soon as it is there.
+  const slow = createGrowingPlan();
+  slow.feed("Birds find their way home in three ways, and they use all of them. They watch"); slow.feed("Birds find their way home in three ways, and they use all of them. They watch", 0, true);
+  const draft = "Birds find their way home in three ways, and they use all of them. They watch the stars by night for many hours, which is harder than";
+  assert.equal(slow.feed(draft, 0, false), 0, "while she still speaks, the sentence may end in time");
+  assert.equal(slow.feed(draft, 0, true), 1); assert.equal(slow.plan.chunks.at(-1).text, "They watch the stars by night for many hours,");
+  // The finished answer goes on differently after her first part: it is read from its start, as before.
+  const other = createGrowingPlan(); other.feed("If your dog ate chocolate today, call your vet at once or");
+  assert.equal(other.finish("If your dog ate chocolate today or yesterday, do not wait."), false);
+});
+
+test("a short form caught half written is no end of a sentence", () => {
+  const answer = "Prices rise a little every year, and that is what the word means. Sources: National Bureau of Economic Research, U.S. Bureau of Labor Statistics.";
+  for (const step of [1, 2, 3]) {
+    const growing = createGrowingPlan();
+    for (let end = step; end < answer.length; end += step) growing.feed(answer.slice(0, end));
+    assert.ok(growing.plan.chunks.every(chunk => !/U\.$/.test(chunk.text)), growing.plan.chunks.map(chunk => chunk.text).join(" | "));
+    assert.equal(growing.finish(answer), true, "the finished answer begins as she read it early"); assert.equal(spoken(growing.plan), answer);
+  }
+});
