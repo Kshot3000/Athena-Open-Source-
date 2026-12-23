@@ -4294,7 +4294,8 @@ if(platform==="android")globalThis.athenaBack=()=>goBack(document,{
 let motionHeld=false;
 function syncMotion(focused=document.hasFocus()){
   if(motionHeld||document.hidden||!focused)stopMic();
-  document.documentElement.dataset.motion=motionHeld||document.hidden||!focused||(platform==="android"&&state.busy)?"paused":"running";
+  // While she answers on a phone everything rests but her orb, which shows it.
+  document.documentElement.dataset.motion=motionHeld||document.hidden||!focused?"paused":platform==="android"&&state.busy?"resting":"running";
 }
 function openDownloads(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});}
 const languagePage=createLanguagePage($("language"),{
