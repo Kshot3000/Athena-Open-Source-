@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WRITE_HINT, asksForText, withWriteHint } from "../ui/write-it.mjs";
+import { WRITE_HINT, asksForText, daysMeant, withWriteHint } from "../ui/write-it.mjs";
 
 test("an order for a text is told from a question about one", () => {
   for (const text of ["write my landlord a letter, the heating is broken since friday and he doesnt answer my calls", "can you write a birthday message for my sister", "please draft an email to my boss saying I'm sick", "help me write a cover letter", "I need to write a complaint to the airline", "write me a short poem about autumn"])
@@ -10,7 +10,15 @@ test("an order for a text is told from a question about one", () => {
 });
 test("the line goes to the model with the owner's words, and nowhere else", () => {
   const messages = [{ role: "assistant", content: "Hi." }, { role: "user", content: "write a letter to my landlord" }];
-  assert.equal(withWriteHint(messages, messages[1].content)[1].content, messages[1].content + WRITE_HINT);
+  assert.equal(withWriteHint(messages, messages[1].content)[1].content, messages[1].content + WRITE_HINT.replace(/\)$/, " Work out no other date yourself.)"));
   assert.equal(messages[1].content, "write a letter to my landlord");
   assert.equal(withWriteHint(messages, "how are you"), messages);
+});
+test("the days in a letter are worked out for her, not by her", () => {
+  const now = new Date(2026, 11, 22, 22), ask = "write my landlord a letter, the heating is broken since friday, i need it fixed by monday";
+  assert.deepEqual(daysMeant(ask, now), ['"since friday" is Friday, December 18, 2026', '"by monday" is Monday, December 28, 2026']);
+  assert.deepEqual(daysMeant("not next friday but tomorrow, it was fine yesterday", now).map(day => day.replace(/^.* is /, "")), ["Friday, December 25, 2026", "Wednesday, December 23, 2026", "Monday, December 21, 2026"]);
+  assert.deepEqual(daysMeant("write a poem about friday nights", now), []);
+  const sent = withWriteHint([{ role: "user", content: "the heating is broken since friday" }, { role: "assistant", content: "I am sorry." }, { role: "user", content: "write my landlord a letter about it" }], "write my landlord a letter about it", now);
+  assert.match(sent.at(-1).content, /In it, "since friday" is Friday, December 18, 2026\. Work out no other date yourself\.\)$/);
 });
