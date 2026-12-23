@@ -1,0 +1,39 @@
+/* VIEW-FRAME-1. The full-screen views in the calm look of the new design:
+   flat deep blue, quiet cards, gold for the one main action, no glow behind
+   words. The names below are the only colours and sizes used here. */
+:root {
+ --vf-deep:#050c1a;--vf-mid:#0c234d;--vf-card:#0b1c3aeb;--vf-field:#0c1b38e6;--vf-line:#8fb8ff29;--vf-line-strong:#8fb8ff5c;
+ --vf-text:#e8eefb;--vf-quiet:#aebcd6;--vf-gold:#f5ca7b;--vf-ink:#0b1426;--vf-sky:#8fdcff;
+ --vf-round:16px;--vf-gap:24px;--vf-top:92px;--vf-panel:360px;
+}
+dialog:is(.pulse,.world) {color:var(--vf-text)}
+dialog.pulse {background:radial-gradient(ellipse 70% 60% at 50% 42%,var(--vf-mid),var(--vf-deep))}
+dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {animation:none!important;background:radial-gradient(ellipse 70% 60% at 50% 42%,var(--vf-mid),var(--vf-deep));inset:0}
+
+/* The way back: same button, same corner, in every view. */
+dialog [data-frame=back]:is(.pulse-close,.w-close) {
+ order:-1;flex:none;width:auto;height:44px;min-height:44px;padding:0 18px 0 12px;display:inline-flex;align-items:center;gap:8px;
+ border-radius:12px;border:1px solid var(--vf-line);background:var(--vf-field);color:var(--vf-text);font:500 15px/1 "DM Sans",system-ui,sans-serif;box-shadow:none;white-space:nowrap;
+}
+dialog [data-frame=back]:hover {border-color:var(--vf-line-strong)}
+
+/* Title, search and buttons. */
+dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font:500 26px/1.1 "Cinzel",Georgia,serif;letter-spacing:.02em;color:var(--vf-gold);text-shadow:none}
+dialog.pulse button:not(.pulse-close,.pulse-cite,.pulse-day,.pulse-story,[class*=card]) {background:var(--vf-field);border-color:var(--vf-line);box-shadow:none;font-weight:500;font-size:15px}
+dialog.pulse button:not(.pulse-close,.pulse-cite,.pulse-day):hover:not(:disabled) {border-color:var(--vf-line-strong);box-shadow:none}
+dialog.pulse button[aria-pressed=true]:not(.pulse-story,.pulse-day) {background:#1b3566;border-color:var(--vf-sky);color:#fff}
+dialog.pulse .pulse-form button[type=submit] {background:var(--vf-gold);border-color:transparent;color:var(--vf-ink);font-weight:600}
+dialog.pulse .pulse-form :is(input,select) {background:var(--vf-field);border-color:var(--vf-line);box-shadow:none}
+dialog.pulse .pulse-form :is(input,select):focus-visible {outline:2px solid var(--vf-sky);outline-offset:1px;box-shadow:none}
+
+/* Cards beside and under a scene. */
+dialog.pulse .pulse-panel {background:var(--vf-card);border-color:var(--vf-line);box-shadow:none;border-radius:var(--vf-round)}
+dialog.world :is(.w-panel,.w-card,.w-athena) {background:var(--vf-card);border-color:var(--vf-line);box-shadow:none;border-radius:var(--vf-round)}
+dialog.pulse .pulse-info h3 {font-size:19px}
+dialog.pulse .pulse-info p {font-size:15px}
+dialog.pulse .pulse-caption img {box-shadow:0 0 0 1px var(--vf-line-strong)}
+
+@media (min-width:1041px) {
+ dialog.pulse .pulse-bar {inset:var(--vf-gap) var(--vf-gap) auto}
+ dialog.world .w-bar {padding:var(--vf-gap) var(--vf-gap) 12px}
+}
