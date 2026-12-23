@@ -12,7 +12,7 @@ import { TABS, THINGS, graphsAnswer, parseGraphRequest, thingById } from "../ui/
 const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`), read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
 test("every place to fly to lies on the figure, with something to see around it", () => {
-  assert.equal(plain(fixed("-0.75")), -0.75); assert.equal(fixed("0.1") * 10n > fixed("1") - 100n, true, "200 digits are kept");
+  assert.equal(plain(fixed("-0.75")), -0.75); assert.equal(fixed(NaN), 0n, "a view closed while it opens has no width: no step, and no error"); assert.equal(fixed(Infinity), 0n); assert.equal(fixed("0.1") * 10n > fixed("1") - 100n, true, "200 digits are kept");
   for (const place of PLACES) {
     const path = pathOf(fixed(place.re), fixed(place.im), 6000); assert.ok(place.wide >= NARROW);
     const round = Array.from({ length: 24 }, (_, i) => stepsFrom(path, Math.cos(i * Math.PI / 12) * place.wide * 0.45, Math.sin(i * Math.PI / 12) * place.wide * 0.3, 6000)), away = round.filter(n => n < 6000);

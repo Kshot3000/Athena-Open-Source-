@@ -240,3 +240,9 @@ test("the view has no way onto the network and is reachable", () => {
   const html = read("../ui/index.html");
   for (const name of read("../ui/sky-view.mjs").match(/fromEntries\(\[(.*?)\]\.map\(name => \[name, \$/)[1].matchAll(/"(\w+)"/g)) assert.ok(html.includes(`data-sky="${name[1]}"`), name[1]);
 });
+
+// A square is written as a product: pow() of a number below zero is not defined, and some
+// graphics cards answer it with a black point.
+test("the sky's shaders square by multiplying", () => {
+  for (const name of ["sky-glass", "sky-land"]) assert.doesNotMatch(readFileSync(new URL(`../ui/${name}.mjs`, import.meta.url), "utf8"), /pow\([^;]*?,\s*2\.0*\)/, name);
+});

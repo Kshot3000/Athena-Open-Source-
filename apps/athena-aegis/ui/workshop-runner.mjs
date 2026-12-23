@@ -95,7 +95,8 @@ export function createWorkshop(host, projects = []) {
       const from = code;
       try { code = await edited(project, from, pieces => changePrompt({ kind: project.kind, code: from, change: part, files: heads(project), whole: pieces })); }
       catch (error) { if (error === STOPPED || parts.length === 1) throw error; }
-      if (code === from) project.undone.push(part);
+      // A file written again with other blank lines or spaces at line ends is no change: she must not say "I changed it".
+      if (bare(code) === bare(from)) { code = from; project.undone.push(part); }
     }
     if (code === project.code) throw new Error(parts.length > 1 ? "Nothing in it changed. Ask for one change at a time." : "What came back changed nothing. Say it in other words.");
     return code;
@@ -165,6 +166,7 @@ export function createWorkshop(host, projects = []) {
     fileName: id => fileNameOf(find(id)),
   });
 }
+const bare = code => code.replace(/[ \t]+$/gm, "").replace(/\n{2,}/g, "\n").trim();
 /** What she says in the chat when it is done. */
 export function workshopReply(project, change = "") {
   const it = `**${project.name}**`;
@@ -173,7 +175,10 @@ export function workshopReply(project, change = "") {
   if (project.state === "unsure") return `${it} is in the Workshop, but it still has a problem I could not fix: ${project.reason.split("\n").at(-1)}`;
   // Asked for two things, she says which one she did not do.
   const undone = change && project.undone?.length ? ` This part changed nothing, so it is not done: ${project.undone.map(part => `“${part}”`).join(" and ")}. Ask for it again on its own.` : "";
-  if (project.kind === "app") return change ? `I changed ${it}.${undone} It is open in the Workshop.` : `I made ${it} and tried it out. It is in the Workshop, ready to use.`;
+  // WORKSHOP-HONEST-1: her test opens it and presses its buttons. It cannot see whether a change does what was
+  // asked ("count down three seconds" came back as a wait of three seconds with nothing counted), so she says
+  // what she checked, and how to take the change back.
+  if (project.kind === "app") return change ? `I changed ${it}, and it still runs without an error.${undone} Have a look whether it does what you asked. It is open in the Workshop, and Undo the last change takes it back.` : `I made ${it} and tried it out. It is in the Workshop, ready to use.`;
   const output = project.output.trim(), fence = "`".repeat(Math.max(3, ...[...output.matchAll(/`+/g)].map(([run]) => run.length + 1)));
   return `${change ? "I changed" : "I wrote"} ${it} and ran it.${undone}${output ? ` It printed:\n\n${fence}text\n${output.length > 1500 ? `${output.slice(0, 1500)}\n…` : output}\n${fence}` : ""}${project.made.length ? `\n\nIt made ${project.made.map(file => file.name).join(", ")}. Save ${project.made.length === 1 ? "it" : "them"} from the Workshop.` : ""}`;
 }
