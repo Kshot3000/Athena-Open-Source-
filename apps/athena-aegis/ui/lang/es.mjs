@@ -997,6 +997,8 @@ export default {
   "Free space": "Espacio libre",
   "Glimmer, a bigger brain": "Glimmer, un cerebro más grande",
   "Already on this PC. Once she is awake, pick it in the menu under Models. Its maker, Meta, says it is not for anyone under 18.": "Ya está en este PC. Cuando esté despierta, elígelo en el menú, en Modelos. Su creador, Meta, dice que no es para menores de 18 años.",
+  "She reached the length limit for one answer.": "Llegó al límite de longitud de una respuesta.",
+  "She stopped speaking. Press Listen to hear it from the start.": "Dejó de hablar. Pulsa Escuchar para oírlo desde el principio.",
   "Could not check": "No se pudo comprobar",
   "None she can use": "Ninguna que pueda usar",
   "Looking at this PC…": "Mirando este PC…",

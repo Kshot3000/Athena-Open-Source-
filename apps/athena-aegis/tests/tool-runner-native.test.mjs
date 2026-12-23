@@ -31,7 +31,7 @@ test("write uses its own grant, never the read-only shared folders", () => {
 test("shell fails closed and fetch is pinned public HTTPS", () => {
   assert.match(code, /pub fn shell[\s\S]*no shell runner/);
   assert.match(code, /url\.scheme\(\) != "https"/);
-  assert.match(code, /\.resolve\(host, addr\)/);
+  assert.match(code, /\.resolve_to_addrs\(host, addrs\)/);
   assert.match(code, /Policy::none\(\)/);
   assert.match(code, /is_public_ip/);
 });

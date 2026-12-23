@@ -175,14 +175,14 @@ fn may_ask(url: &str) -> bool {
     true
 }
 
-/// A client pinned to the public address this URL's host resolves to now.
+/// A client pinned to the public addresses this URL's host resolves to now.
 async fn client_for(target: String) -> Result<(reqwest::Client, reqwest::Url, String), String> {
-    let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || plan_fetch(&target))
+    let (url, host, addrs) = tauri::async_runtime::spawn_blocking(move || plan_fetch(&target))
         .await.map_err(|_| "The feed was interrupted.".to_string())??;
     let client = reqwest::Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
-        .resolve(&host, addr)
+        .resolve_to_addrs(&host, &addrs)
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(45))
         .user_agent("Athena-Aegis/0.1")
@@ -217,7 +217,8 @@ async fn bounded(request: reqwest::RequestBuilder, host: &str, max_bytes: usize)
 
 async fn download(plan: &FeedPlan) -> Result<String, String> {
     let (client, url, host) = client_for(plan.url.clone()).await?;
-    let text = String::from_utf8(body(&client, url, &host, plan.max_bytes).await?).map_err(|_| format!("{host} did not send text."))?;
+    let bytes = crate::tool_runner::unpacked(body(&client, url, &host, plan.max_bytes).await?, plan.max_bytes)?;
+    let text = String::from_utf8(bytes).map_err(|_| format!("{host} did not send text."))?;
     if text.trim().is_empty() { return Err(format!("{host} sent an empty answer.")); }
     Ok(text)
 }

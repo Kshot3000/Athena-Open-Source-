@@ -273,10 +273,12 @@ pub fn is_public_ip(ip: IpAddr) -> bool {
     }
 }
 
-/// Validate a fetch URL and resolve it to one checked public
-/// address the connection will be pinned to. Blocking DNS: call
-/// from a blocking thread.
-pub fn plan_fetch(raw: &str) -> Result<(reqwest::Url, String, SocketAddr), String> {
+/// Validate a fetch URL and resolve it to the checked public addresses
+/// the connection will be pinned to. All of them, not only the first:
+/// that one may be an IPv6 address on a network without IPv6, and the
+/// client can only fall back to an address it was given. Blocking DNS:
+/// call from a blocking thread.
+pub fn plan_fetch(raw: &str) -> Result<(reqwest::Url, String, Vec<SocketAddr>), String> {
     if raw.len() > 2048 || has_control_or_invisible(raw) {
         return Err("Aegis refused this fetch: the URL is too long or carries control characters.".into());
     }
@@ -298,12 +300,30 @@ pub fn plan_fetch(raw: &str) -> Result<(reqwest::Url, String, SocketAddr), Strin
         return Err("Aegis refused this fetch: that host is local or a cloud metadata endpoint.".into());
     }
     went_online::allowed()?;
-    let addrs: Vec<SocketAddr> = (host.as_str(), 443).to_socket_addrs()
+    let mut addrs: Vec<SocketAddr> = (host.as_str(), 443).to_socket_addrs()
         .map_err(|_| "Athena could not resolve that host.".to_string())?.collect();
     if addrs.is_empty() || !addrs.iter().all(|a| is_public_ip(a.ip())) {
         return Err("Aegis refused this fetch: the host resolves to a non-public address.".into());
     }
-    Ok((url, host, addrs[0]))
+    ipv4_first(&mut addrs);
+    Ok((url, host, addrs))
+}
+
+/// On the owner's PC an IPv6 site accepts the connection and then cuts it, so
+/// the client never gets to fall back. IPv4 works on nearly every network, and
+/// where it is missing the attempt fails at once and IPv6 is next.
+fn ipv4_first(addrs: &mut [SocketAddr]) { addrs.sort_by_key(SocketAddr::is_ipv6); }
+
+/// Some content networks hand their stored gzip copy to everybody, whether or
+/// not it was asked for (news.un.org sends no `Vary: Accept-Encoding`).
+pub(crate) fn unpacked(body: Vec<u8>, max: usize) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    if !body.starts_with(&[0x1f, 0x8b]) { return Ok(body); }
+    let mut plain = Vec::new();
+    flate2::read::MultiGzDecoder::new(&body[..]).take(max as u64 + 1).read_to_end(&mut plain)
+        .map_err(|_| "The page arrived damaged.".to_string())?;
+    if plain.len() > max { return Err("Aegis refused this fetch: the page is over the size cap.".into()); }
+    Ok(plain)
 }
 
 /// Classify one HTTP status for a page fetch: None means "this is a real
@@ -325,13 +345,13 @@ pub fn fetch_status_error(status: u16) -> Option<String> {
     }
 }
 
-/// Fetch one planned URL, pinned to its checked address. Returns the
+/// Fetch one planned URL, pinned to its checked addresses. Returns the
 /// full capped body and its byte count; callers decide what is shown.
-pub(crate) async fn fetch_text(url: &reqwest::Url, host: &str, addr: SocketAddr, user_agent: &str, max: usize) -> Result<(String, usize), String> {
+pub(crate) async fn fetch_text(url: &reqwest::Url, host: &str, addrs: &[SocketAddr], user_agent: &str, max: usize) -> Result<(String, usize), String> {
     let client = reqwest::Client::builder()
         .no_proxy()
         .redirect(reqwest::redirect::Policy::none())
-        .resolve(host, addr)
+        .resolve_to_addrs(host, addrs)
         .connect_timeout(Duration::from_secs(5))
         .timeout(Duration::from_secs(15))
         .user_agent(user_agent)
@@ -361,6 +381,7 @@ pub(crate) async fn fetch_text(url: &reqwest::Url, host: &str, addr: SocketAddr,
             return Err("Aegis refused this fetch: the page is over the size cap.".into());
         }
     }
+    let body = unpacked(body, max)?;
     if body.iter().take(8192).any(|&b| b == 0) {
         return Err("Aegis refused this fetch: the page is not text.".into());
     }
@@ -393,9 +414,9 @@ fn withhold_fetch_output(out: RunnerOutput) -> Result<RunnerOutput, String> {
     Ok(out)
 }
 
-pub async fn web_fetch(url: reqwest::Url, host: &str, addr: SocketAddr) -> Result<RunnerOutput, String> {
+pub async fn web_fetch(url: reqwest::Url, host: &str, addrs: &[SocketAddr]) -> Result<RunnerOutput, String> {
     screen_fetch_url(url.as_str())?;
-    let (text, bytes) = fetch_text(&url, host, addr, "Athena-Aegis/0.1", MAX_FETCH).await?;
+    let (text, bytes) = fetch_text(&url, host, addrs, "Athena-Aegis/0.1", MAX_FETCH).await?;
     let mut end = text.len().min(MAX_FETCH_RETURN);
     while !text.is_char_boundary(end) { end -= 1; }
     let shown = url.to_string();
@@ -428,12 +449,12 @@ pub fn weather_points_url(latitude: f64, longitude: f64) -> Result<String, Strin
 /// the host must stay api.weather.gov even for URLs a response named.
 async fn nws_json(raw: &str) -> Result<serde_json::Value, String> {
     let owned = raw.to_owned();
-    let (url, host, addr) = tokio::task::spawn_blocking(move || plan_fetch(&owned))
+    let (url, host, addrs) = tokio::task::spawn_blocking(move || plan_fetch(&owned))
         .await.map_err(|_| "The weather request was interrupted".to_string())??;
     if host != "api.weather.gov" {
         return Err("Aegis refused this weather request: it left api.weather.gov.".into());
     }
-    let (text, _) = fetch_text(&url, &host, addr, WEATHER_USER_AGENT, MAX_FETCH).await?;
+    let (text, _) = fetch_text(&url, &host, &addrs, WEATHER_USER_AGENT, MAX_FETCH).await?;
     serde_json::from_str(&text).map_err(|_| "The National Weather Service sent unreadable data.".to_string())
 }
 
@@ -557,6 +578,40 @@ mod tests {
         std::fs::create_dir_all(dir.join("notes")).unwrap();
         let roots = vec![std::fs::canonicalize(&dir).unwrap()];
         (dir, roots)
+    }
+
+    #[test]
+    fn ipv4_goes_first_and_an_unasked_gzip_is_opened_within_the_cap() {
+        let at = |text: &str| text.parse::<SocketAddr>().unwrap();
+        let mut addrs = [at("[2600:9000::1]:443"), at("[2600:9000::2]:443"), at("192.0.2.1:443"), at("192.0.2.2:443")];
+        ipv4_first(&mut addrs);
+        assert_eq!(addrs, [at("192.0.2.1:443"), at("192.0.2.2:443"), at("[2600:9000::1]:443"), at("[2600:9000::2]:443")]);
+
+        use std::io::Write;
+        let mut zip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        zip.write_all("<rss>é</rss>".repeat(100).as_bytes()).unwrap();
+        let zip = zip.finish().unwrap();
+        assert_eq!(unpacked(zip.clone(), 1_300).unwrap(), "<rss>é</rss>".repeat(100).into_bytes());
+        assert!(unpacked(zip.clone(), 1_299).is_err(), "a small download may not grow past the cap");
+        assert!(unpacked(zip[..20].to_vec(), 1_300).is_err());
+        assert_eq!(unpacked(b"plain".to_vec(), 3).unwrap(), b"plain");
+    }
+
+    /// A host whose first address is dead is still reached through the next,
+    /// the way an unusable IPv6 address comes first on some networks.
+    #[tokio::test]
+    async fn a_dead_first_address_does_not_hide_a_site() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let live = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let _ = stream.read(&mut [0; 1024]).await;
+            stream.write_all(b"HTTP/1.1 200 OK\r\ncontent-type: text/plain\r\ncontent-length: 2\r\nconnection: close\r\n\r\nok").await.unwrap();
+        });
+        let dead: SocketAddr = format!("[::1]:{}", live.port()).parse().unwrap();
+        let url = reqwest::Url::parse(&format!("http://feed.test:{}/", live.port())).unwrap();
+        assert_eq!(fetch_text(&url, "feed.test", &[dead, live], "test", 100).await.unwrap().0, "ok");
     }
 
     #[test]

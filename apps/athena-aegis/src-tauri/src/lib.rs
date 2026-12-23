@@ -942,6 +942,25 @@ const MAX_OUTPUT_TOKENS: i64 = 768;
 /// conservative; this only stops a phone reply rambling to 768.
 const PHONE_MAX_OUTPUT_TOKENS: i64 = 384;
 const ANSWER_RESERVE_TOKENS: i64 = 256;
+/// ANSWER-ROOM-1: on a PC an answer may run past the cap above into whatever
+/// the conversation leaves free, up to here. Longer than this and the answer
+/// would not fit the 12,000 bytes one message may carry back as history.
+const ROOMY_OUTPUT_TOKENS: usize = 2_048;
+/// A photo's share of the window, rounded up (PHOTO_TOKENS in ui/photo-ask.mjs).
+const PHOTO_COST: usize = 1_100;
+
+/// What this turn may write beyond MAX_OUTPUT_TOKENS. `messages` are already
+/// fitted, so a full window leaves nothing extra and the old cap stands.
+fn extra_output_tokens(messages: &[Value], tool_cost: usize, context: usize) -> i64 {
+    if cfg!(target_os = "android") { return 0; }
+    let used: usize = messages.iter().map(|m| match &m["content"] {
+        Value::Array(parts) => parts.iter()
+            .map(|part| part["text"].as_str().map_or(PHOTO_COST, message_cost)).sum(),
+        other => message_cost(other.as_str().unwrap_or("")),
+    } + m.get("tool_calls").map_or(0, |calls| estimate_tokens(&calls.to_string()))).sum();
+    let free = context.saturating_sub(used + tool_cost + 64);
+    free.clamp(MAX_OUTPUT_TOKENS as usize, ROOMY_OUTPUT_TOKENS) as i64 - MAX_OUTPUT_TOKENS
+}
 
 /// GLIMMER-APP-1: Muse Glimmer has no thinking switch. Its template takes
 /// only an effort and falls back to the longest one, and neither
@@ -1032,33 +1051,28 @@ fn thinking_off_controls() -> ReasoningControls {
     }
 }
 
-/// A thinking-level reply the server cut short at the token cap
-/// (finish_reason=length) shows the customer a half-sentence — or
-/// nothing at all, when the trace starved the answer channel
-/// (REASONING_ONLY). The bundled server does not strictly enforce
-/// reasoning_budget_tokens, so the same body can finish at 540 tokens
-/// on one run and hit the 768 cap on the next. Detect it here so
-/// local_qwen_reply can retry once with thinking off.
+/// Shorter than this, a cut answer is a stub that is better asked for again.
+const BARELY_STARTED_CHARS: usize = 240;
+
+/// A reply the server cut at the token cap (finish_reason=length) before it
+/// said anything much: the thinking used up the allowance, and the owner would see
+/// a blank or an error. The bundled server does not strictly enforce
+/// reasoning_budget_tokens, so the same body can finish at 540 tokens on one
+/// run and hit the cap on the next. local_qwen_reply then asks once more with
+/// thinking off.
 ///
-/// An explicit thinking level (low/medium/high) truncates whenever
-/// finish_reason=length. At the DEFAULT level (thinking=None) the
-/// request asks the server to disable thinking, but a server that
-/// ignores that — or a foreign/old server shape — can still burn the
-/// cap on reasoning; when it does, the answer channel comes back EMPTY
-/// and the customer sees nothing (T95 probe 2026-12-15) — that silent
-/// truncation retries too. A length-finished reply that still carries
-/// text is not silent. Off-level (thinking=Some(false)) replies never
-/// retry: the retry body would be identical. A reply with no
-/// finish_reason (foreign/old server shape) is never retried.
+/// ANSWER-ROOM-1: a cut reply that does carry an answer is kept. It used to be
+/// thrown away too, and on a real PC the owner watched a good long answer
+/// vanish and a worse one take its place. It is marked as cut instead
+/// (ChatResponse::cut), so they can ask her to go on.
+///
+/// Off-level replies (thinking=Some(false)) never retry: the retry body would
+/// be identical. Nor does a reply without a finish_reason (foreign/old server).
 fn thinking_reply_truncated(reply: &Value, controls: &ReasoningControls) -> bool {
     let cut_at_cap = reply["choices"][0]["finish_reason"].as_str() == Some("length");
-    if controls.thinking == Some(true) {
-        return cut_at_cap;
-    }
-    if controls.thinking.is_some() || !cut_at_cap {
+    if controls.thinking == Some(false) || !cut_at_cap {
         return false;
     }
-    // Default level: retry only the silent shape (cut to NOTHING).
     // Silence is measured on the answer reply_text would return, not
     // the raw content (CHAT-SILENT-2): content that is only a think
     // block — closed or still open when the cap hit — and content
@@ -1068,7 +1082,9 @@ fn thinking_reply_truncated(reply: &Value, controls: &ReasoningControls) -> bool
     let message = &reply["choices"][0]["message"];
     let Some(content) = message["content"].as_str() else { return true; };
     let reasoning = message["reasoning_content"].as_str().or(message["reasoning"].as_str());
-    reply_text::answer_text(content, reasoning).map_or(true, |answer| answer.trim().is_empty())
+    // At a thinking level the trace can also leave room for a few words only.
+    let least = if controls.thinking == Some(true) { BARELY_STARTED_CHARS } else { 1 };
+    reply_text::answer_text(content, reasoning).map_or(true, |answer| answer.trim().chars().count() < least)
 }
 /// PHONE-SPEED-1: what the server itself measured for one turn
 /// (llama.cpp `timings`), plus the natively timed first token.
@@ -1119,6 +1135,9 @@ struct ChatResponse {
     /// QUICK-REPLY-1: this answer came from the quick lane.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     quick: bool,
+    /// ANSWER-ROOM-1: the answer stopped at the length cap, mid-thought.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    cut: bool,
 }
 
 /// PERF-STATS-1: the numbers shown under an answer. Every field is
@@ -1436,10 +1455,8 @@ async fn local_qwen_reply(
         return Err("Local Qwen runtime returned an error".into());
     }
     let result = read_local_json(response).await?;
-    // CYCLE 2026-12-07 (HERMES live test): a thinking-level reply the
-    // server cut short at the token cap (finish_reason=length) shows the
-    // customer a half-sentence — or nothing when the trace starved the
-    // answer channel. Retry once with thinking off so they get the direct
+    // CYCLE 2026-12-07 (HERMES live test): the trace can starve the
+    // answer channel, and the customer sees nothing. Retry once with thinking off so they get the direct
     // answer instead. If the retry fails for any reason, fall through and
     // return the original reply rather than surfacing a new error.
     if thinking_reply_truncated(&result, &reasoning) {
@@ -1646,9 +1663,7 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
     // (~24k tokens), far beyond the served 4096-token window. Trim to
     // the window here so long chats degrade gracefully instead of the
     // server rejecting the request with 400 exceed_context_size_error.
-    let tool_cost = if tools.is_empty() { 0 } else {
-        TOOL_TEMPLATE_TOKENS + estimate_tokens(&agent_tools::tool_schemas(tools).to_string())
-    };
+    let tool_cost = tool_cost(tools);
     let budget = if request.long { context - long_output_tokens(context) - 64 } else { input_token_budget(context).saturating_sub(tool_cost) };
     let mut messages = fit_messages_with_budget(&messages, budget);
     vision::into_parts(&mut messages);
@@ -1656,6 +1671,12 @@ fn prepare_chat(request: &ChatRequest, shared: &[PathBuf], write_shared: &[PathB
         return Err("Last message must be from the user".into());
     }
     Ok((messages, reasoning, tools))
+}
+
+fn tool_cost(tools: agent_tools::ToolSet) -> usize {
+    if tools.is_empty() { 0 } else {
+        TOOL_TEMPLATE_TOKENS + estimate_tokens(&agent_tools::tool_schemas(tools).to_string())
+    }
 }
 
 /// The base prompts say there are no tools; a tool turn removes that
@@ -1762,7 +1783,7 @@ async fn qwen_chat(mut request: ChatRequest, state: State<'_, AppState>) -> Resu
         let connection = qwen_connection(state).await?;
         let (content, timings) = local_qwen_reply(
             &state.client, connection, &request.mode, &messages, reasoning).await?;
-        Ok(ChatResponse { content, model: current_model(), mode: request.mode.clone(), tool_call: None, stats: timings.as_ref().and_then(|t| reply_stats(t, context)), timings, quick: false })
+        Ok(ChatResponse { content, model: current_model(), mode: request.mode.clone(), tool_call: None, stats: timings.as_ref().and_then(|t| reply_stats(t, context)), timings, quick: false, cut: false })
     }).await
 }
 
@@ -1802,7 +1823,7 @@ async fn qwen_recap(request: RecapRequest, state: State<'_, AppState>) -> Result
         }
         let result = read_local_json(response).await?;
         let content = recap::finish_recap(&reply_text::local_reply(&result)?)?;
-        Ok(ChatResponse { content, model: current_model(), mode: "athena".into(), tool_call: None, stats: None, timings: None, quick: false })
+        Ok(ChatResponse { content, model: current_model(), mode: "athena".into(), tool_call: None, stats: None, timings: None, quick: false, cut: false })
     }).await
 }
 
@@ -1860,6 +1881,7 @@ async fn stream_once(
     controls: &ReasoningControls,
     tools: agent_tools::ToolSet,
     long: Option<usize>,
+    extra: i64,
     emit: &(dyn Fn(StreamEvent) + Send + Sync),
 ) -> Result<(stream_gate::StreamGate, Option<TurnTimings>), String> {
     let mut body = chat_request_body(&connection.model, mode, messages, controls);
@@ -1868,6 +1890,8 @@ async fn stream_once(
         body["temperature"] = json!(0.2);
         // Code repeats itself; the phone's penalty would break it.
         if let Some(body) = body.as_object_mut() { body.remove("repeat_penalty"); }
+    } else {
+        body["max_tokens"] = json!(body["max_tokens"].as_i64().unwrap_or(MAX_OUTPUT_TOKENS) + extra);
     }
     offer_tools(&mut body, tools);
     stream_body(client, connection, body, emit).await
@@ -1952,23 +1976,25 @@ async fn local_qwen_stream(
     reasoning: ReasoningControls,
     tools: agent_tools::ToolSet,
     long: Option<usize>,
+    extra: i64,
     emit: &(dyn Fn(StreamEvent) + Send + Sync),
-) -> Result<(stream_gate::Finished, Option<TurnTimings>), String> {
-    let (mut gate, timings) = stream_once(client, &connection, mode, messages, &reasoning, tools, long, emit).await?;
+) -> Result<(stream_gate::Finished, Option<TurnTimings>, bool), String> {
+    let was_cut = |gate: &stream_gate::StreamGate| gate.finish_reason() == Some("length");
+    let (mut gate, timings) = stream_once(client, &connection, mode, messages, &reasoning, tools, long, extra, emit).await?;
     // Same rule as local_qwen_reply — literally the same predicate,
-    // fed the gate's assembled reply (CHAT-SILENT-2): a thinking-level
-    // reply cut at the token cap retries once with thinking off, and
-    // at the default level a cap-cut reply with no answer (reasoning
-    // only) retries too. A cap-cut tool call is not a silent reply.
+    // fed the gate's assembled reply (CHAT-SILENT-2): a cap-cut reply
+    // with no answer (reasoning only) retries once with thinking off. A cap-cut tool call is not a silent reply.
     // If the retry fails, the original reply stands.
     if !gate.has_tool_call() && thinking_reply_truncated(&gate.as_reply(), &reasoning) {
         emit(StreamEvent::Reset);
         if let Ok((mut retry, retry_timings)) = stream_once(
-            client, &connection, mode, messages, &thinking_off_controls(), tools, long, emit).await {
-            if let Ok(done) = retry.finish_turn() { return Ok((done, retry_timings)); }
+            client, &connection, mode, messages, &thinking_off_controls(), tools, long, extra, emit).await {
+            let cut = was_cut(&retry);
+            if let Ok(done) = retry.finish_turn() { return Ok((done, retry_timings, cut)); }
         }
     }
-    Ok((gate.finish_turn()?, timings))
+    let cut = was_cut(&gate);
+    Ok((gate.finish_turn()?, timings, cut))
 }
 
 /// A full turn, with the tools the owner's real grants allow. The
@@ -1995,20 +2021,21 @@ async fn qwen_chat_stream(
     let context = serving_context(&state);
     photo_door(&request, &state)?;
     let (messages, reasoning, tools) = prepare_full(&mut request, &state)?;
+    let extra = extra_output_tokens(&messages, tool_cost(tools), context);
     let state = &*state;
     let emit = move |event: StreamEvent| { let _ = on_event.send(event); };
     with_cancel(state, async {
         let connection = qwen_connection(state).await?;
-        let (done, timings) = local_qwen_stream(
+        let (done, timings, cut) = local_qwen_stream(
             &state.client, connection, &request.mode, &messages, reasoning, tools,
-            request.long.then(|| long_output_tokens(context)), &emit).await?;
+            request.long.then(|| long_output_tokens(context)), extra, &emit).await?;
         let stats = timings.as_ref().and_then(|t| reply_stats(t, context));
         let (content, tool_call) = match done {
             stream_gate::Finished::Answer(text) => (text, None),
             stream_gate::Finished::Tool(call) if tools.contains(&call.name) => (String::new(), Some(call)),
             stream_gate::Finished::Tool(_) => return Err("The local model asked for a tool Athena does not have.".into()),
         };
-        Ok(ChatResponse { content, model: current_model(), mode: request.mode.clone(), tool_call, stats, timings, quick: false })
+        Ok(ChatResponse { content, model: current_model(), mode: request.mode.clone(), tool_call, stats, timings, quick: false, cut })
     }).await
 }
 
@@ -2203,9 +2230,9 @@ async fn tool_web_fetch(url: String) -> Result<tool_runner::RunnerOutput, String
     // Screen the raw URL before DNS so a credential-shaped query
     // never leaves this device and never rides back in an error.
     let url = tool_runner::screen_fetch_url(&url)?.to_owned();
-    let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&url))
+    let (url, host, addrs) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&url))
         .await.map_err(|_| "The tool was interrupted".to_string())??;
-    tool_runner::web_fetch(url, &host, addr).await
+    tool_runner::web_fetch(url, &host, &addrs).await
 }
 
 /// ADDON-1: an add-on file, or a page an add-on may read. The screen checks
@@ -2213,9 +2240,9 @@ async fn tool_web_fetch(url: String) -> Result<tool_runner::RunnerOutput, String
 #[tauri::command]
 async fn addon_fetch(url: String) -> Result<String, String> {
     let url = tool_runner::screen_fetch_url(&url)?.to_owned();
-    let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&url))
+    let (url, host, addrs) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&url))
         .await.map_err(|_| "The tool was interrupted".to_string())??;
-    Ok(tool_runner::fetch_text(&url, &host, addr, "Athena-Aegis/0.1", tool_runner::MAX_FETCH).await?.0)
+    Ok(tool_runner::fetch_text(&url, &host, &addrs, "Athena-Aegis/0.1", tool_runner::MAX_FETCH).await?.0)
 }
 
 /// LONG-JOBS-1: the readable text of one public page (src/page_reader.rs).
@@ -2481,7 +2508,7 @@ async fn quick_reply(
             return Err("The quick reply asked for a tool".into());
         };
         let stats = timings.as_ref().and_then(|t| reply_stats(t, context));
-        Ok(ChatResponse { content, model, mode: request.mode.clone(), tool_call: None, stats, timings, quick: true })
+        Ok(ChatResponse { content, model, mode: request.mode.clone(), tool_call: None, stats, timings, quick: true, cut: false })
     }).await
 }
 
@@ -3037,7 +3064,7 @@ mod tests {
             full.web_tools = true;
             let (messages, _, tools) = prepare_chat(&full, &[], &[], 16_384).unwrap();
             let (_, timings) = stream_once(&state.client, &qwen_connection(&state).await.unwrap(), "athena",
-                &messages, &thinking_off_controls(), tools, None, &|_| {}).await.unwrap();
+                &messages, &thinking_off_controls(), tools, None, 0, &|_| {}).await.unwrap();
             println!("{timings:?}");
             assert!(timings.unwrap().cached_tokens.unwrap() > 900);
             // Beside a larger brain, the second server gives the reply.
@@ -3489,6 +3516,12 @@ mod tests {
             assert!(!thinking_reply_truncated(&stopped, &controls),
                 "{level}: a complete thinking reply must not be retried");
         }
+        // ANSWER-ROOM-1: a long answer the owner has been reading stays.
+        let long = json!({"choices": [{"finish_reason": "length",
+            "message": {"content": "Rome began as a small town on the Tiber. ".repeat(12)}}]});
+        for level in ["low", "medium", "high", "default", "off"] {
+            assert!(!thinking_reply_truncated(&long, &reasoning_controls(Some(level)).unwrap()), "{level}");
+        }
         // Off-level replies never retry (the retry body would be
         // identical), and a default-level reply that still CARRIES TEXT
         // is not silent, so neither shape retries here; the
@@ -3506,6 +3539,17 @@ mod tests {
         assert!(!thinking_reply_truncated(&bare, &high));
         let empty = json!({});
         assert!(!thinking_reply_truncated(&empty, &high));
+    }
+    #[test]
+    fn an_answer_may_use_the_room_the_conversation_leaves() {
+        let say = |n: usize| vec![json!({"role": "user", "content": "word ".repeat(n)})];
+        let most = ROOMY_OUTPUT_TOKENS as i64 - MAX_OUTPUT_TOKENS;
+        assert_eq!(extra_output_tokens(&say(20), 0, 16_384), most);
+        assert_eq!(extra_output_tokens(&say(20), 14_900, 16_384), 16_384 - 14_900 - 64 - 8 - 34 - MAX_OUTPUT_TOKENS);
+        assert_eq!(extra_output_tokens(&say(9_000), 1_000, 16_384), 0, "a full window keeps the old cap");
+        let photo = vec![json!({"role": "user", "content": [
+            {"type": "text", "text": "What is this?"}, {"type": "image_url", "image_url": {"url": "data:"}}]})];
+        assert!(extra_output_tokens(&photo, 0, 3_000) < extra_output_tokens(&say(3), 0, 3_000));
     }
     #[test]
     fn default_level_silent_truncation_is_retried_but_truncated_text_is_not() {

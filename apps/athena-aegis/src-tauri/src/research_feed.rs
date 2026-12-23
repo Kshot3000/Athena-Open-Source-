@@ -348,9 +348,9 @@ pub async fn collect(source: &str, topic: &str) -> Result<FeedResult, String> {
     let topic = check_topic(topic)?;
     let today = today();
     let raw = feed_url(source, &topic, today)?.to_string();
-    let (url, host, addr) = tokio::task::spawn_blocking(move || tool_runner::plan_fetch(&raw))
+    let (url, host, addrs) = tokio::task::spawn_blocking(move || tool_runner::plan_fetch(&raw))
         .await.map_err(|_| "The search was interrupted.".to_string())??;
-    let (body, _) = tool_runner::fetch_text(&url, &host, addr, USER_AGENT, MAX_FEED).await?;
+    let (body, _) = tool_runner::fetch_text(&url, &host, &addrs, USER_AGENT, MAX_FEED).await?;
     let (items, withheld) = admit(parse_feed(source, &body, today)?, today);
     Ok(FeedResult { source: source.to_owned(), from: iso(today - (WINDOW_DAYS - 1)), to: iso(today), items, withheld })
 }

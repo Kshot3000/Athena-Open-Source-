@@ -111,6 +111,8 @@ test("earthquakes, natural events and disaster alerts", () => {
   const [flood, ...rest] = parseDisasters(JSON.stringify({ features: [alert, alert] }));
   assert.equal(rest.length, 0);
   assert.deepEqual([flood.time, flood.alert, flood.kind], [Date.UTC(2026, 5, 9, 10), "Orange", "Flood"]);
+  const [gap] = parseDisasters(JSON.stringify({ features: [{ ...alert, properties: { ...alert.properties, name: "Flood in Colombia, , Guyana", country: "Colombia, , Guyana, " } }] }));
+  assert.deepEqual([gap.title, gap.country], ["Flood in Colombia, Guyana", "Colombia, Guyana"]);
 });
 
 test("news is placed by country, old or future items are dropped", () => {
@@ -127,6 +129,8 @@ test("orbits, aurora and exploited flaws", () => {
   assert.deepEqual(parseOrbits("OBJECT_NAME,MEAN_MOTION\r\nISS,15.5\r\nbroken\r\n"), [{ OBJECT_NAME: "ISS", MEAN_MOTION: "15.5" }]);
   assert.deepEqual(parseAurora(JSON.stringify({ "Forecast Time": iso(now), coordinates: [[0, 65, 40], [1, 65, 2], [400, 65, 40]] })), { forecast: now, cells: [[0, 65, 40]] });
   const [flaw] = parseExploited(JSON.stringify({ vulnerabilities: [{ cveID: "CVE-2026-00001", vendorProject: "Example", product: "Server", dateAdded: "2026-06-01", knownRansomwareCampaignUse: "Known" }, { cveID: "../x", dateAdded: "2026-06-01" }] }));
+  const [same] = parseExploited(JSON.stringify({ vulnerabilities: [{ cveID: "CVE-2026-00002", vendorProject: "Example", product: "Example Backup", dateAdded: "2026-06-01" }] }));
+  assert.equal(same.title, "CVE-2026-00002, Example Backup", "the maker is named once");
   assert.equal(flaw.url, "https://nvd.nist.gov/vuln/detail/CVE-2026-00001");
 });
 

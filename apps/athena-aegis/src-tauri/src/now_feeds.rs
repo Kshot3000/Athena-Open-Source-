@@ -183,13 +183,13 @@ pub async fn read(kind: &str, query: &str, latitude: Option<f64>, longitude: Opt
     }
     let target = plan.url.clone();
     let answer = async {
-        let (url, host, addr) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&target))
+        let (url, host, addrs) = tauri::async_runtime::spawn_blocking(move || tool_runner::plan_fetch(&target))
             .await.map_err(|_| "The lookup was interrupted.".to_string())??;
-        let mut got = tool_runner::fetch_text(&url, &host, addr, USER_AGENT, MAX_BYTES).await;
+        let mut got = tool_runner::fetch_text(&url, &host, &addrs, USER_AGENT, MAX_BYTES).await;
         // Yahoo turns some requests away and answers the next one.
         if got.as_ref().is_err_and(|e| e.contains("HTTP 429")) {
             tokio::time::sleep(Duration::from_millis(600)).await;
-            got = tool_runner::fetch_text(&url, &host, addr, USER_AGENT, MAX_BYTES).await;
+            got = tool_runner::fetch_text(&url, &host, &addrs, USER_AGENT, MAX_BYTES).await;
         }
         got.map_err(|e| plain(&host, &e))
     }.await;
