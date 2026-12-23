@@ -2,7 +2,7 @@ import { deviceStorage } from "./device-storage.mjs";
 import { manualDialog } from "./manual-tools.mjs";
 import { mountPhotos, photoAccess } from "./photo-view.mjs";
 import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-source.mjs";
-import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
+import { PHOTO_TOKENS, photoBlind, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
@@ -141,7 +141,7 @@ import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-sou
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
-import { documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
+import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { firstAidSteps } from "./first-aid.mjs";
 import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
@@ -1076,7 +1076,7 @@ async function copyFrom(m,button){
 const answerWays=createWays($("answer-ways"));
 function useAnswer(way,thread,m){
   const at=thread.messages.indexOf(m);if(at<0)return;
-  const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=titleFrom(ask)||conversationTitle(ask).replace(/…$/,"");
+  const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=answerName(thread.messages,at);
   if(way==="print"){printAnswer(thread,at,title);return;}
   if(way==="mail"){void mail.letter(letterFrom(m.content,title));return;}
   const made=way==="sheet"?sheetFrom(m.content,title):documentFrom(m.content,title);
@@ -1385,7 +1385,7 @@ function photoThumb(photo){
 // PHOTO-SEE-1. Returns why the photo was not taken, or "".
 function attachPhoto(photo){
   const t=current();
-  if(!t||!state.model.vision)return PHOTO_BLIND;
+  if(!t||!state.model.vision)return photoBlind(state.model);
   if(answering()||state.readingDocument)return "Wait for the current step to finish, then add the photo.";
   photo.since=t.messages.length;delete t.document;t.photo=photo;renderComposer();el.prompt.focus();
   info("Ask anything about this photo. It stays on this device.");
@@ -1421,7 +1421,7 @@ async function lookAtScreen(onlyWindow=false){
   if(!t||looking)return false;
   if(!onPc()){info(SCREEN_ELSEWHERE);return false;}
   if(state.model.state!=="ready"){info("She can look once her model has started. Ask again then.");return false;}
-  if(!state.model.vision){info(PHOTO_BLIND);return false;}
+  if(!state.model.vision){info(photoBlind(state.model));return false;}
   looking=true;
   try{
     const look=await globalThis.__TAURI__.core.invoke("look_at_screen",{onlyWindow});
@@ -3362,7 +3362,7 @@ async function handleThisPc(request,content,t,options={}){
     quickAsk.front();
     // The page is drawn before the print window takes its picture of it.
     if(list)requestAnimationFrame(()=>printSheet(lists.nameOf(list),listNode(things)));
-    else printAnswer(t,at,titleFrom(t.messages.slice(0,at).findLast(m=>m.role==="user")?.content));
+    else printAnswer(t,at,answerName(t.messages,at));
     return true;
   }
   if(!onPc())return false;
@@ -3410,7 +3410,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
     startProgress(t,"athena");state.progress.steps=steps;
     renderAll();scrollToLatest();
   };
-  state.busy=true;state.agentCancelled=false;state.turnError="";syncHeroMotion();syncMotion();
+  state.busy=true;state.agentCancelled=false;state.turnError="";lostTurn=null;syncHeroMotion();syncMotion();
   try{
     // "open the window" may be ordinary chat, so nothing shows until it fits.
     if(request.action!=="open"||request.sure)show();
@@ -3872,7 +3872,7 @@ function documentFromReply(reply,ask,t){
   return made?{role:"assistant",content:inStudio(made,studio.take(made,ask)),mode:"athena",ts:new Date(),source:"studio"}:null;
 }
 function handleDocumentRequest(content,t,options){
-  const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(t.messages[at].content,titleFrom(ask));
+  const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(t.messages[at].content,answerName(t.messages,at));
   if(!made)return false;
   const done=studio.take(made,ask);
   answerLocally(t,content,inStudio(made,done),"studio",options);
@@ -3890,7 +3890,7 @@ function handleServings(asked,content,t,options){
 }
 /** The table she just wrote, as it stands. Anything else she turns into one herself. */
 function handleSheetRequest(content,t,options){
-  const last=t.messages.findLast(m=>m.role==="assistant"&&m.content.length>20),ask=t.messages.slice(0,t.messages.indexOf(last)).findLast(m=>m.role==="user")?.content,made=last&&sheetFrom(last.content,titleFrom(ask)||(ask?givenTitle(conversationTitle(ask.replace(/[,.]? (?:as|in|into) an? (?:\w+ )?(?:table|chart|grid|spreadsheet|sheet|list)\b/i,""))):""));
+  const last=t.messages.findLast(m=>m.role==="assistant"&&m.content.length>20),ask=t.messages.slice(0,t.messages.indexOf(last)).findLast(m=>m.role==="user")?.content,made=last&&sheetFrom(last.content,answerName(t.messages,t.messages.indexOf(last)));
   // It is one already, in the Studio.
   if(!made&&last?.source==="studio"&&studio.work?.kind==="sheet"&&!studio.busy){answerLocally(t,content,inStudio(studio.work,true),"studio",options);return true;}
   if(made){answerLocally(t,content,inStudio(made,studio.take(made,ask)),"studio",options);return true;}
@@ -4277,7 +4277,7 @@ function flushPendingSend(){
   if(!queuedDraftMatches()){cancelQueuedAsk();renderComposer();return;}
   if(state.model.state==="ready"){state.pendingSend=false;renderComposer();sendComposerMessage();}
   else if(state.model.state!=="starting"&&!state.startingModel){
-    state.pendingSend=false;renderComposer();
+    lostTurn=state.pendingSend;state.pendingSend=false;renderComposer();
     info("Her brain could not finish loading, so your message was not sent. It is still here to edit or send again.");
   }
 }
@@ -4297,14 +4297,31 @@ async function refreshStatus(force=false){
 // question that lost its answer goes out once more if it still stands there.
 const selfWake=createSelfWake();
 let lostTurn=null;
+const standsThere=lost=>!!lost&&lost.thread===current()&&lost.draft===el.prompt.value&&!state.editing&&!state.pendingSend;
 function wakeAgain(){
-  const lost=lostTurn;if(!state.busy)lostTurn=null;
-  if(state.busy||state.startingModel||!nativeAvailable()||!selfWake.may(state.model))return false;
-  const again=!!lost&&lost.thread===current()&&lost.draft===el.prompt.value&&!state.editing&&!state.pendingSend;
-  if(again){state.pendingSend={thread:lost.thread,draft:lost.draft};state.turnError="";}
+  // Just after it ended, her brain can still look as if it were loading.
+  // The question is kept until it is clear which of the two it is.
+  if(state.busy||state.startingModel||state.model.state==="starting")return false;
+  const lost=lostTurn;
+  if(!nativeAvailable()||!selfWake.may(state.model)){
+    // Still awake: then something else went wrong, and that is said.
+    if(state.model.state==="ready"){lostTurn=null;if(lost?.message)failTurn(lost.message);}
+    return false;
+  }
+  lostTurn=null;
+  const again=standsThere(lost);
+  if(again)state.pendingSend={thread:lost.thread,draft:lost.draft};
   info(wakeWords(state.model,again));
   void startModel().then(()=>{if(!again&&state.model.state==="ready")infoBriefly("She is awake again.");});
   return true;
+}
+const failTurn=message=>{state.turnError=message;info(plainRefusal(message)+" Your draft is ready to edit or send again.");};
+/** "Wake her up" was pressed. A question she never answered goes out with it. */
+function wakeHer(){
+  if(firstRun?.needed()){void firstRun.open();return;}
+  const lost=lostTurn;lostTurn=null;
+  if(standsThere(lost)){state.pendingSend={thread:lost.thread,draft:lost.draft};info("She is waking up. Your message goes out as soon as she is awake.");}
+  void startModel();
 }
 async function startModel(){
   if(state.model.state==="ready"||state.model.state==="starting"||state.loading||state.startingModel)return;
@@ -4639,7 +4656,7 @@ async function sendMessage(options={}){
   if(photo&&!state.model.vision){
     if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
     if(options.restoreOnFailure||options.replaceTail){el.prompt.value=options.failureDraft??options.keepDraft??"";t.draft=el.prompt.value;renderAll();}
-    info(PHOTO_BLIND);return;
+    info(photoBlind(state.model));return;
   }
   // A taught task answers the question it was taught with.
   const question=task?task.ask:toList?toList.ask:toWord||content;
@@ -4871,7 +4888,7 @@ async function sendMessage(options={}){
     }else if(!(state.agentCancelled&&state.pendingSend))giveBack(t,options.shown??draft);
     const message=String(error);
     // Asked again by itself only when nothing was done for it yet.
-    if(!Object.keys(options).some(key=>key!=="keepDraft")&&!state.agentCancelled&&!state.progress?.steps?.length&&brainGone(message))lostTurn={thread:t,draft};
+    if(!Object.keys(options).some(key=>key!=="keepDraft")&&!state.agentCancelled&&!state.progress?.steps?.length&&brainGone(message))lostTurn={thread:t,draft,message};
     // Aegis delivers his own verdict, in his own cast voice, when
     // the user has voice on. The words stay laconic by design.
     if(message.includes("Aegis blocked this message")||/^(?:Error: )?Aegis (?:withheld|refused)/.test(message)){
@@ -4879,8 +4896,8 @@ async function sendMessage(options={}){
       // Inspector (the still's blocked layout) until dismissed.
       state.aegisBlock=Date.now();state.aegisReason=message;
       if(state.voice.autoSpeak) playClip("aegisBlocked");
-    }else if(!state.agentCancelled) state.turnError=message;
-    info(plainRefusal(message)+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
+    }else if(!state.agentCancelled&&!lostTurn) state.turnError=message;
+    info(lostTurn?"Her brain stopped in the middle of that. One moment.":plainRefusal(message)+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
     if(/Qwen did not respond|not started|could not start/i.test(message)){
       state.model={...state.model,state:"error",description:message};
     }
@@ -5224,7 +5241,7 @@ document.addEventListener("visibilitychange",()=>{
 // Owner-operated tools use the same native bridge and approval plans as chat.
 const photos=mountPhotos({permissions:()=>state.toolPermissions,prompt:el.prompt,
   canEdit:()=>!state.busy&&!state.pendingSend&&!el.prompt.disabled,closeMenu,
-  canAsk:()=>!!state.model.vision,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
+  canAsk:()=>!!state.model.vision,off:()=>!!state.model.photos_off,ask:(canvas,name)=>{try{return attachPhoto(photoFrom(canvas,name));}catch(error){return error.message;}}});
 const READY_TOOLS=availableTools(nativeAvailable(),platform).filter(tool=>(!childHere||CHILD_SCREENS.includes(tool.target))&&(platform!=="android"||!TOO_HEAVY.includes(tool.target)));
 const showManual=manualDialog({
   invoke:agentInvoke,permissions:()=>state.toolPermissions,
@@ -5327,7 +5344,7 @@ const olympus=createOlympus($("olympus"),{
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
-  retryModel:()=>void(firstRun?.needed()?firstRun.open():startModel()),
+  retryModel:wakeHer,
   carryOn:()=>void firstRun?.carryOn(),
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
   // The open conversation, for its panel: which one, how long, and whether

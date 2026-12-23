@@ -5,6 +5,7 @@
  */
 import { LIMITS, plain, readTable } from "./studio-source.mjs";
 import { answerBlocks, documentBlocks, markedWords } from "./studio-text.mjs";
+import { capital, conversationTitle, properNames } from "./chat-title.mjs";
 
 const LEAD = "(?:(?:ok|okay|great|good|perfect|nice|thanks|thank you|now|and|then|so)[,.!]* )*(?:athena[, ]+)?(?:(?:can|could|would|will) you |please |i (?:want|need|would like|'d like) (?:you to )?)*(?:please )?(?:now |just )?";
 const WHAT = "(?:(?:that|this|it|them|these|those)|(?:all (?:of )?)?(?:that|this|the|my|your) (?:whole |last |final )?(?:[\\w'-]+ ){0,3}?(?:answer|text|letter|invitation|invite|e-?mail|message|note|poem|story|recipe|plan|list|essay|report|speech|summary|table|draft|version|one|document|resume|cv|bio|post|ad|agenda|itinerary|menu|schedule|guide|review|toast|script))";
@@ -44,14 +45,36 @@ export function onlyTheText(answer) {
   while (parts.length > 1 && /^[-*_]{3,}$/.test(parts[0].trim())) parts.shift();
   return parts.join("\n\n");
 }
-const NOUN = /\b(birthday |thank[- ]you |cover |love |wedding |party |complaint |apology |resignation )?(letter|invitation|e-?mail|message|note|poem|story|recipe|plan|list|essay|report|speech|summary|agenda|itinerary|menu|schedule|guide|review|toast|script|resume|cv|bio|ad|card|checklist)\b((?: (?:to|for|about|on|of) [^,.;!?\n]{2,60})?)/i;
+// "A meal plan", "packing list": the word before says which one. Small words, verbs and sizes do not.
+const PLAIN_WORD = "(?:an?|the|my|our|your|his|her|their|me|us|you|him|them|it|this|that|these|those|some|any|every|each|no|and|or|of|for|to|in|on|with|from|as|is|are|do|does|make|write|give|get|need|want|send|print|save|draft|create|show|find|help|start|plan|build|put|one|two|three|another|other|new|old|short|long|quick|quicker|brief|simple|small|little|big|full|whole|single|good|great|best|better|nice|really|very|just|please|pls|can|could|would|will|u|i|we|first|second|next|last)";
+const NOUN = new RegExp(`(?:\\b(thank[- ]you|to[- ]do|(?!${PLAIN_WORD}\\b)[a-z]{3,}) |\\b(${PLAIN_WORD}) |(^|[^a-z' -] *))(letter|invitation|e-?mail|message|note|poem|story|recipe|plan|list|essay|report|speech|summary|agenda|itinerary|menu|schedule|guide|review|toast|script|resume|cv|bio|ad|card|checklist)\\b((?: (?:to|for|about|on|of) [^,.;!?\\n]{2,60})?)`, "gi");
+const NAMES_ONE = /^(?:an?|the|my|our|your|his|her|their|me|us|him|them|some|any|another|new|short|long|quick|brief|simple|small|little|big|full|good|great|better|nice)$/i;
 /** "write a letter to Sam about the parcel" is titled "Letter to Sam about the parcel". */
 export function titleFrom(ask) {
-  const flat = String(ask ?? "").replace(/\s+/g, " "), m = NOUN.exec(flat);
+  const flat = String(ask ?? "").replace(/\s+/g, " ");
+  // "Plan dinners for the week" and "list the planets" want something done; only "a plan" and "plan for" name a thing.
+  const m = [...flat.matchAll(NOUN)].find(([, kind, before, , , about]) => kind || about || NAMES_ONE.test(before ?? ""));
   // "Make me a table with my budget of rent 1300 and car 280" is titled "Budget".
-  if (!m) { const table = /\b(?:table|chart|grid|spreadsheet) (?:of|with|for|about|showing) (?:(?:my|our|the|all|an?) )*([a-z][a-z' -]{2,40}?)(?= of\b| with\b|[,.:;!?]| \d|$)/i.exec(flat)?.[1] ?? /\b(?:an?|my|our|the) ((?:[a-z]+ )?(?:budget|chart|timetable))\b/i.exec(flat)?.[1]; return table ? table[0].toUpperCase() + table.slice(1) : ""; }
-  const words = `${m[1] ?? ""}${m[2]}${m[3].length > 52 ? "" : m[3]}`.trim();
-  return words[0].toUpperCase() + words.slice(1);
+  if (!m) { const table = /\b(?:table|chart|grid|spreadsheet) (?:of|with|for|about|showing) (?:(?:my|our|the|all|an?) )*([a-z][a-z' -]{2,40}?)(?= of\b| with\b|[,.:;!?]| \d|$)/i.exec(flat)?.[1] ?? /\b(?:an?|my|our|the) ((?:[a-z]+ )?(?:budget|chart|timetable))\b/i.exec(flat)?.[1]; return table ? capital(properNames(table, true)) : ""; }
+  return capital(properNames(`${m[1] ? `${m[1]} ` : ""}${m[4]}${m[5].length > 52 ? "" : m[5]}`.trim(), true));
+}
+// Words that begin a request of their own, and words that only add to the one before.
+const OF_ITS_OWN = /^(?:(?:please|pls|can you|could you|hey|ok|okay|so|now|athena)[, ]+)*(?:what|whats|who|how|why|where|when|which|is|are|do|does|did|should|can|could|tell|explain|write|make|give|show|find|list|compare|plan|create|draft|describe|suggest|recommend|teach|help|i (?:need|want|would|wanna)|i'd|was|wer|wie|warum|wo|wann|erklär|schreib|qué|cómo|quién|cuál|por|escribe|que|quoi|comment|pourquoi|qui|écris|che|cosa|come|perché|chi|scrivi|como|quem|qual|escreva)\b/iu;
+const LOOKS_BACK = /\b(?:it|its|that|this|them|these|those|instead|same|shorter|longer|cheaper|simpler|again|above)\b/i;
+const ADDS = /^(?:\d|(?:and|but|or|also|plus|for|with|without|no|not|yes|yeah|yep|only|just|more|less|add|remove|change|und|aber|oder|für|mit|ohne|nur|y|pero|para|con|sin|solo|et|mais|pour|avec|sans|e|ma|per|senza|mas|com|sem)\b)/iu;
+const asked = text => { const last = String(text ?? "").trim().split(/\n+/).at(-1) ?? ""; return last.includes("?") && !CLOSING.test(plain(last)); };
+/** Does this message say by itself what the answer is about? `before` is what she had said last. */
+function saysWhat(text, before) {
+  const flat = text.replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
+  if (flat.split(" ").length < 3 || LOOKS_BACK.test(flat)) return false;
+  return OF_ITS_OWN.test(flat) || !asked(before) && !ADDS.test(flat);
+}
+/** The name for the answer at `at`, as a file, a page or the subject of an email. "4 people, cheap" after "plan dinners for the week" is about the dinners. */
+export function answerName(messages, at) {
+  const asks = messages.slice(0, at).flatMap((m, i) => m.role === "user" && m.content ? [{ text: m.content, before: messages.slice(0, i).findLast(x => x.role === "assistant")?.content }] : []);
+  const about = asks.findLast(({ text, before }) => titleFrom(text) || saysWhat(text, before)) ?? asks[0];
+  if (!about) return "";
+  return titleFrom(about.text) || conversationTitle(about.text.replace(/[,.]? (?:as|in|into) an? (?:\w+ )?(?:table|chart|grid|spreadsheet|sheet|list)\b/i, "")).replace(/…$/, "");
 }
 const HEAD = /^(#{1,3})\s+(.+)$/;
 /** { title, pieces } for the Studio, or null when there is nothing to put in it. Every word of the answer is in it. */
