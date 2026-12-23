@@ -25,11 +25,11 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   assert.match(await lastReply(), /^2 timers are running:\s*your eggs timer, [34] minutes left\s*your pasta timer, (?:10|9) minutes left$/);
   await say("how much longer on the eggs timer"); assert.match(await lastReply(), /^Your eggs timer has [34] minutes left\.$/);
   await shot(`${label}-timers`);
-  await say("cancel that one"); assert.match(await lastReply(), /^Cancelled\. .*your eggs timer\.$/, "“that one” is the one she just named");
+  await say("cancel that one"); assert.match(await lastReply(), /^Cancelled: your eggs timer\.$/, "“that one” is the one she just named");
   await say("is my alarm set"); assert.equal(await lastReply(), "No alarm is set.");
   await say("wake me up at 6"); await say("do I have an alarm set for tomorrow");
   assert.match(await lastReply(), /^Your wake-up alarm is set for (?:today|tomorrow) at 6:00 am\.$/);
-  await say("stop timer"); assert.match(await lastReply(), /^Cancelled\. .*your pasta timer\.$/);
+  await say("stop timer"); assert.match(await lastReply(), /^Cancelled: your pasta timer\.$/);
   await say("is the timer still going"); assert.equal(await lastReply(), "No timer is running.");
   assert.deepEqual(errors, []); assert.equal(asked.length, 0, "her model was never asked");
   await page.close(); console.log(`${label}: timers and alarms answered by the app`);

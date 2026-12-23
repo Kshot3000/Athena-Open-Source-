@@ -55,7 +55,7 @@ async function room(options, more) {
   await told("do I have a reminder about the dentist", /No, I hold no reminder about the dentist\. Tell me when, and I will set one\./); await shot("none");
   await press("Tomorrow at 9", /tomorrow at 9:00 am: the dentist\./);
   // A timer and an alarm have times to press as well.
-  await told("start a timer for the pasta", /How long should the pasta timer run\?/); await press("10 minutes", /your pasta timer/);
+  await told("start a timer for the pasta", /How long should the pasta timer run\?/); await press("10 minutes", /^Your pasta timer is set: 10 minutes, until/);
   await told("set a reminder", /What should I remind you of\?/); await told("never mind", /All right, no reminder\./);
   assert.deepEqual(errors, []); await page.close();
 }
