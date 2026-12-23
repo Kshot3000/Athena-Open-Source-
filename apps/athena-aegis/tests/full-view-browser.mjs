@@ -22,7 +22,10 @@ try {
     await open(); const before = await seen();
     assert.equal(await pressed(), "false", id); assert.ok(before.sides || before.info.length, `${id}: it has panels to clear`); assert.equal(await button.locator("span").textContent(), "Full view");
     const middle = await page.evaluate(id => { const node = document.querySelector(`#${id} > :is(.pulse-side,.physics-toys,.pulse-info)`), box = node.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height * 0.6]; }, id);
-    await press(); await page.waitForTimeout(1600); const after = await seen(); await shot(`${id}-full`);
+    await press(); await page.waitForTimeout(1600); const after = await seen();
+    // Graphs opens with its endless pattern: it is drawn, not a flat dark page (that is under 60 kB as a PNG).
+    if (id === "graphs") { let size = 0; for (let k = 0; k < 20 && size < 200_000; k++) { size = (await page.locator('#graphs [data-graph="deep"]').screenshot()).length; if (size < 200_000) await page.waitForTimeout(500); } assert.ok(size >= 200_000, `the figure is drawn: ${size} bytes`); }
+    await shot(`${id}-full`);
     assert.equal(await pressed(), "true"); assert.equal(await button.getAttribute("title"), "Show the panels again"); assert.equal(after.sides, 0, `${id}: no list`);
     assert.ok(after.info.every(part => ["h3", "chess-words"].includes(part)), `${id}: only its name is left: ${after.info}`); assert.ok(after.wide <= 345, `${id}: ${after.wide} px`);
     assert.ok(await page.evaluate(([id, [x, y]]) => { const node = document.elementFromPoint(x, y); return !!node && !node.closest(".pulse-panel") && !!node.closest(`#${id}`); }, [id, middle]), `${id}: the picture is where a panel was`);

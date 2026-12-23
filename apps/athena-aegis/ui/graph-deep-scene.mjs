@@ -33,7 +33,7 @@ void main(){
   c=mix(vec3(0.95,0.80,0.52)*(0.45+0.6*light),c,smoothstep(0.0,2.2,away)); dot_=vec4(c,1.0);
 }`;
 const SHOW = `#version 300 es
-precision highp float; uniform sampler2D uPicture; uniform vec2 uScreen, uShift; uniform float uTimes, uEdge; out vec4 dot_;
+precision highp float; uniform sampler2D uPicture; uniform vec2 uScreen, uShift, uTimes; uniform float uEdge; out vec4 dot_;
 void main(){ vec2 p=(gl_FragCoord.xy/uScreen-0.5-uShift)*uTimes, q=abs(p); if(max(q.x,q.y)>0.5) discard; vec2 e=smoothstep(vec2(0.5),vec2(0.5-uEdge),q); dot_=vec4(texture(uPicture,p+0.5).rgb,uEdge>0.0?e.x*e.y:1.0); }`;
 
 /** Resolves when the graphics driver has built the programs, off the page. */
@@ -46,7 +46,7 @@ async function programs(gl, list) {
 export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = () => {} }) {
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance" }); if (!gl || !gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("EXT_color_buffer_half_float")) throw new Error("No WebGL 2");
   const [work, show] = await programs(gl, [[FLAT, WORK], [FLAT, SHOW]]), sheet = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, sheet); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const KEPT = phone ? 3 : 5; let sharp = 1, W = 0, H = 0, live = false, frame = 0, last = 0, dirty = true, julia = null, layers = [], spare = [], job = null, strip = 0, fence = null, waited = 0, flight = null, slide = null, path = null, reader = null, unseated = null;
+  const KEPT = phone ? 3 : 5; let sharp = 1, W = 0, H = 0, live = false, frame = 0, last = 0, dirty = true, julia = null, layers = [], spare = [], job = null, strip = 0, fence = null, waited = 0, flight = null, slide = null, path = null, reader = null, unseated = null, seat = null;
   let view = { re: fixed("-0.7"), im: 0n, w: 3.7 }, free = { left: 0, right: 0, top: 0, bottom: 0 };
   // DEEP-UNSIZED-1: asked for before the screen has a size (the owner left Graphs while it loaded), there is no shape yet. 0 / 0 made every number of the view NaN.
   const tall = () => W ? H / W : 0.72, far = (a, b) => ({ x: plain(a.re - b.re), y: plain(a.im - b.im) }), moved = (at, x, y) => ({ re: at.re + fixed(x), im: at.im + fixed(y), w: at.w });
@@ -87,19 +87,21 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
   }
   /** The layer to give up: a rough one, in a flight the one left furthest behind, or else the one furthest from what is shown. Never the newest, or it would be worked out again for ever. */
   function leastUse(old) { const behind = flight ? behindInFlight(old.map(l => l.scale === 1 ? l.at.w : 0), view.w) : -1, off = l => { const d = far(view, l.at); return Math.abs(Math.log2(l.at.w / view.w)) + Math.log2(1 + Math.hypot(d.x, d.y) / Math.max(l.at.w, view.w)) * 4; }; return old.find(l => l.scale < 1) ?? old[behind] ?? old.reduce((a, b) => off(b) > off(a) ? b : a); }
-  const same = (a, b) => a.w === b.w && a.re === b.re && a.im === b.im, covers = l => { const d = far(view, l.at); return l.at.w >= view.w * 0.999 && Math.abs(d.x) + view.w / 2 <= l.at.w / 2 * 1.02 && Math.abs(d.y) + view.w * tall() / 2 <= l.at.w * tall() / 2 * 1.02; };
+  /** How tall a layer is for its width: like the screen, but for one from before the screen changed its shape. */
+  const shape = l => l.kept ? l.picture.h / l.picture.w : tall();
+  const same = (a, b) => a.w === b.w && a.re === b.re && a.im === b.im, covers = l => { const d = far(view, l.at); return l.at.w >= view.w * 0.999 && Math.abs(d.x) + view.w / 2 <= l.at.w / 2 * 1.02 && Math.abs(d.y) + view.w * tall() / 2 <= l.at.w * shape(l) / 2 * 1.02; };
   const best = () => layers.findLast(l => l.scale === 1);
   /** What to work on next, if anything. */
   function next() {
     if (flight) { const w = aheadInFlight(layers.filter(l => l.scale === 1).map(l => l.at.w), view.w, flight.wide, KEPT); if (w) begin(along(w), 1); return; }
-    if (layers.some(l => l.scale === 1 && same(l.at, view))) return; if (!layers.some(covers) || layers.every(l => l.at.w > view.w * 6)) { if (!layers.some(l => l.scale < 1 && same(l.at, view))) { begin(view, 0.25); return; } } if (!fingers.size) begin(view, 1);
+    if (layers.some(l => l.scale === 1 && same(l.at, view))) return; if (!layers.some(covers) || layers.every(l => l.at.w > view.w * 6)) { if (!layers.some(l => l.scale < 1 && !l.kept && same(l.at, view))) { begin(view, 0.25); return; } } if (!fingers.size) begin(view, 1);
   }
   function stale() { if (!job || flight) return false; const d = far(view, job.at), off = Math.hypot(d.x, d.y) / view.w, by = Math.abs(Math.log2(view.w / job.at.w)); return job.pass > 0 ? !same(job.at, view) : off > 0.2 || by > 0.35; }
 
   // --- What is on the screen.
   function draw() {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.clearColor(0.004, 0.009, 0.022, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(show.p); const u = show.at; gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uPicture, 0); gl.uniform2f(u.uScreen, W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    for (const { at, picture: p } of layers) { const d = far(at, view), times = view.w / at.w; gl.bindTexture(gl.TEXTURE_2D, p.texture); gl.uniform2f(u.uShift, d.x / view.w, d.y / view.w / tall()); gl.uniform1f(u.uTimes, times); gl.uniform1f(u.uEdge, times > 1.001 ? 0.05 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.disable(gl.BLEND);
+    for (const l of layers) { const { at, picture: p } = l, d = far(at, view), times = view.w / at.w, up = times * tall() / shape(l); gl.bindTexture(gl.TEXTURE_2D, p.texture); gl.uniform2f(u.uShift, d.x / view.w, d.y / view.w / tall()); gl.uniform2f(u.uTimes, times, up); gl.uniform1f(u.uEdge, Math.max(times, up) > 1.001 ? 0.05 : 0); gl.drawArrays(gl.TRIANGLES, 0, 3); } gl.disable(gl.BLEND);
   }
 
   // --- Flying.
@@ -120,7 +122,12 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
     if (fence) { waited++; if (gl.getSyncParameter(fence, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(fence); fence = null; strip = waited <= 1 ? Math.min(1, strip * 1.35) : waited > 2 ? Math.max(1 / 400, strip * 0.6) : strip; if (job && job.y >= job.picture.h) finished(); } }
     if (!fence) { if (stale()) giveUp(); if (!job && !slide) next(); if (job) work_(); } if (dirty) { dirty = false; draw(); }
   }
-  function resize() { const { clientWidth: w, clientHeight: h } = canvas; if (!w || !h) return; sharp = pace.sharpness; const ratio = sharp * pixelsFor(phone, 2), x = Math.round(w * ratio), y = Math.round(h * ratio); if (x === W && y === H) return; W = canvas.width = x; H = canvas.height = y; empty(); for (const p of spare.splice(0)) drop(p); strip = 1 / 12; dirty = true; if (unseated) { const again = unseated; unseated = null; scene.whole(again); } }
+  function resize() { const { clientWidth: w, clientHeight: h } = canvas; if (!w || !h) return; sharp = pace.sharpness; const ratio = sharp * pixelsFor(phone, 2), x = Math.round(w * ratio), y = Math.round(h * ratio); if (x === W && y === H) return; W = canvas.width = x; H = canvas.height = y; giveUp(); fence = null; for (const p of spare.splice(0)) drop(p); strip = 1 / 12;
+    // DEEP-KEEP-1: what is drawn stays, a little soft, until the new size has its own picture. It was black until then, at every step of a window that is pulled larger.
+    layers = layers.map(l => ({ ...l, scale: Math.min(l.scale, 0.9), kept: true })); if (unseated) { const again = unseated; unseated = null; scene.whole(again); } else if (seated()) scene.whole({ point: julia }); if (layers.length) draw(); dirty = true; }
+
+  /** Is the whole figure shown, just as it was seated? Then it is seated anew when the screen or its free part changes; a place someone went to stays. */
+  const seated = () => Boolean(W && seat && !flight && (slide ? slide.to === seat : same(view, seat)));
 
   // --- Hands.
   const stop = new AbortController(), on = { signal: stop.signal }, fingers = new Map(); let pinch = 0;
@@ -140,11 +147,11 @@ export async function createDeep(canvas, { phone, onMove = () => {}, onArrive = 
   };
   const scene = Object.freeze({
     /** Everything at once: the set itself, or the Julia set of a point. Without a size yet it is seated again when the screen gets one. */
-    whole({ point = null, instant = true } = {}) { unseated = W ? null : { point }; if (point?.x !== julia?.x || point?.y !== julia?.y || Boolean(point) !== Boolean(julia)) { julia = point; path = null; empty(); } const to = home(point); if (instant) { flight = slide = null; view = to; } else goTo(to, Math.min(6, 0.6 + Math.abs(Math.log2(to.w / view.w)) * 0.07)); dirty = true; onMove(view); },
+    whole({ point = null, instant = true } = {}) { unseated = W ? null : { point }; if (point?.x !== julia?.x || point?.y !== julia?.y || Boolean(point) !== Boolean(julia)) { julia = point; path = null; empty(); } const to = seat = home(point); if (instant) { flight = slide = null; view = to; } else goTo(to, Math.min(6, 0.6 + Math.abs(Math.log2(to.w / view.w)) * 0.07)); dirty = true; onMove(view); },
     fly({ re, im, wide, name }, rate = 0.62) { slide = null; const to = { re: fixed(re), im: fixed(im) }, d = far(view, to); flight = { ...to, x: d.x / view.w, y: d.y / view.w, w0: view.w, wide, rate, speed: 0, name }; for (const l of layers.filter(l => l.at.w < view.w * 0.99)) { layers.splice(layers.indexOf(l), 1); spare.push(l.picture); } giveUp(); },
     halt() { flight = null; }, at(place) { flight = slide = null; view = { re: fixed(place.re), im: fixed(place.im), w: place.wide }; dirty = true; onMove(view); }, zoom, move(x, y) { flight = slide = null; view = { ...moved(view, x * view.w, y * view.w), w: view.w }; dirty = true; onMove(view); },
     /** The free part of the screen. While everything is seen at once it is seated in the new one; a place that was flown to stays. */
-    setPanels(next, { instant = true } = {}) { const was = home(julia), d = far(view, was), seated = W && !flight && Math.abs(view.w / was.w - 1) < 0.02 && Math.hypot(d.x, d.y) < was.w * 0.02, same = ["left", "right", "top", "bottom"].every(side => next[side] === free[side]); free = next; if (seated && !same) scene.whole({ point: julia, instant }); }, get flying() { return Boolean(flight); }, get view() { return view; }, get zoomed() { return 3.7 / view.w; }, get ready() { return !job?.pass ? 0 : job.pass; }, get settled() { return !job && !flight && !slide && layers.some(l => l.scale === 1 && same(l.at, view)); },
+    setPanels(next, { instant = true } = {}) { const again = seated(), same = ["left", "right", "top", "bottom"].every(side => next[side] === free[side]); free = next; if (again && !same) scene.whole({ point: julia, instant }); }, get flying() { return Boolean(flight); }, get view() { return view; }, get zoomed() { return 3.7 / view.w; }, get ready() { return !job?.pass ? 0 : job.pass; }, get settled() { return !job && !flight && !slide && layers.some(l => l.scale === 1 && same(l.at, view)); },
     /** How much the sharpest picture around all that is seen is enlarged; 1 is sharp. */
     get stretch() { return Math.min(Infinity, ...layers.filter(l => l.scale === 1 && l.at.w >= view.w * 0.999).map(l => l.at.w / view.w)); },
     /** The screen as it is, for a picture. */
