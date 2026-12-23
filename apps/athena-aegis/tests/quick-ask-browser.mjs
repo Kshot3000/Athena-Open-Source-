@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { launch } from "./view-harness.mjs";
 
 const REPLY = "Use **VLOOKUP**, or the newer **XLOOKUP**:\n\n1. Click the cell for the price\n2. Type `=XLOOKUP(A2, Prices!A:A, Prices!B:B)`\n3. Press Enter and copy it down\n\nIt finds the name in column A and gives the price beside it.";
-let barCalls = [], percents = [], taken = [], main, bar, sizes = [], hold = null;
+let copies = 0, clip = "", putWorks = true, placed = [], asks = [], changed = "", barCalls = [], percents = [], taken = [], main, bar, sizes = [], hold = null;
 const hear = (page, name, payload = null) => page.evaluate(([name, payload]) => globalThis.heard?.[name]?.({ payload }), [name, payload]);
 const refused = [], native = async (command, args = {}, from = "main") => {
   if ("zoom" in args && !(Number.isFinite(args.zoom) && args.zoom >= 1)) { refused.push([command, args.zoom]); throw new Error("Rust takes a number here and refuses anything else"); }
@@ -18,11 +18,13 @@ const refused = [], native = async (command, args = {}, from = "main") => {
   if (command === "quick_ask_hide") return void hear(main.page, "quick-ask", { do: "hidden" });
   if (command === "quick_ask_open") return from === "bar" ? void hear(main.page, "quick-ask", { do: "open" }) : null;
   if (command === "quick_ask_try") return void await press();
+  if (command === "quick_ask_copy") { copies++; return clip ? { how: "text", words: clip } : { how: "none", words: "" }; }
+  if (command === "quick_ask_put") { if (!putWorks) return false; placed.push(args.words); await hear(main.page, "quick-ask", { do: "hidden" }); return true; }
   if (command === "athena_hearing_status") return { available: true };
   throw new Error("Not in this stand-in");
 };
 const listening = () => { globalThis.heard = {}; globalThis.__TAURI__.event = { listen: async (name, then) => { globalThis.heard[name] = then; return () => {}; } }; };
-const h = await launch(process.argv[2] ?? "/tmp/p-quick-ask", { native, answer: async prompt => { if (hold) await hold; return /capital/i.test(prompt) ? "Paris." : REPLY; } });
+const h = await launch(process.argv[2] ?? "/tmp/p-quick-ask", { native, answer: async (prompt, request) => { asks.push(request); if (/finished text only|finished reply only/.test(prompt)) return changed; if (hold) await hold; return /capital/i.test(prompt) ? "Paris." : REPLY; } });
 main = await h.open({ viewport: { width: 1396, height: 889 } }, { init: listening });
 
 async function press() { await hear(main.page, "quick-ask", { do: "shown" }); await hear(bar, "quick-ask-shown"); }
@@ -98,6 +100,32 @@ assert.deepEqual(JSON.parse(await main.page.evaluate(() => localStorage.getItem(
 await main.page.click("#anywhere [data-quick=switch]"); await main.page.waitForTimeout(100);
 assert.deepEqual(main.calls.filter(([command]) => command === "quick_ask_keys").at(-1)[1].keys, []);
 
+// SELECT-1: text selected in the other program.
+await main.page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); });
+const MAIL = "Hi Tom,\n\nthe invoice is wrong again. Send me the right one by Friday or I will not pay.\n\nKarl", NICE = "Hi Tom,\n\ncould you please send me the corrected invoice by Friday?\nThank you!\n\nKarl";
+const select = async words => { await press(); if (words) await hear(main.page, "quick-ask", { do: "selected", words }); };
+const cards = () => main.page.evaluate(() => document.querySelector("#messages .message-user:last-of-type .message-about")?.textContent ?? "");
+await ask("").catch(() => {}); await hear(main.page, "quick-ask", { do: "fresh" });
+await select(MAIL); await bar.waitForFunction(() => !document.querySelector("#quick-picked").hidden); assert.match(await text("#quick-start"), /^Hi Tom, the invoice is wrong/); assert.equal(await bar.getAttribute("#quick-words", "placeholder"), "What should I do with it?"); await bar.waitForTimeout(150); await shot("8-selected");
+assert.ok(await bar.evaluate(() => { const box = document.querySelector("#quick-picked"); return box.getBoundingClientRect().bottom <= innerHeight + 1 && box.scrollWidth <= box.clientWidth + 1; }), "the bar has room for it");
+changed = `Here's a friendlier version:\n\n${NICE}\n\nLet me know if you'd like it shorter.`;
+await bar.click("[data-do=change]:has-text('Friendlier')"); await bar.waitForFunction(() => !document.querySelector("#quick-put").hidden);
+assert.equal(await text("#quick-answer"), NICE, "only the new text, with its lines"); assert.ok(!await seen("#quick-picked")); await bar.waitForTimeout(150); await shot("9-changed");
+const last = asks.at(-1); assert.ok(last.messages.at(-1).content.includes(MAIL) && !last.tools && !last.web_tools && !last.views, JSON.stringify(Object.keys(last))); assert.equal(copies, 0, "nothing was pressed in the other program");
+assert.equal(await main.page.evaluate(() => [...document.querySelectorAll("#messages .message-about")].at(-1)?.textContent), MAIL, "the chat shows what it was about");
+// Once more, from her version, and then into the other program.
+changed = "Tom, please send the right invoice by Friday. Thanks, Karl"; await ask("a bit shorter"); await bar.waitForFunction(() => /^Tom, please/.test(document.querySelector("#quick-answer").textContent) && !document.querySelector("#quick-put").hidden); assert.ok(asks.at(-1).messages.at(-1).content.includes("could you please send me the corrected invoice"));
+await bar.click("#quick-put"); await bar.waitForTimeout(200); assert.deepEqual(placed, [changed]);
+// It can't be put there: it is on the clipboard, and she says so.
+putWorks = false; await select(MAIL); await ask("correct it"); await bar.waitForFunction(() => !document.querySelector("#quick-put").hidden); await ask("put it in place"); await bar.waitForFunction(() => /press Ctrl \+ V where you want it/.test(document.querySelector("#quick-note").textContent)); putWorks = true;
+// A question about it, one about something else, and one of her own abilities.
+await select("IRR"); await bar.click("[data-do=about]"); await phase("done"); assert.match(asks.at(-1).messages.at(-1).content, /My question about it: Explain it/); assert.ok(!await seen("#quick-put"));
+await select(MAIL); await ask("what is the capital of france"); await phase("done"); assert.ok(!asks.at(-1).messages.at(-1).content.includes("invoice")); assert.equal(await text("#quick-answer"), "Paris.");
+await select("oat milk"); await ask("add this to my shopping list"); await bar.waitForFunction(() => /oat milk on your shopping list/i.test(document.querySelector("#quick-answer").textContent));
+// The program says nothing by itself: she copies once, and only because "this" was meant.
+await hear(main.page, "quick-ask", { do: "fresh" }); await select(""); assert.ok(!await seen("#quick-picked")); clip = "teh cat"; changed = "The cat"; await ask("fix the spelling"); await bar.waitForFunction(() => document.querySelector("#quick-answer").textContent === "The cat"); assert.equal(copies, 1);
+clip = ""; await hear(main.page, "quick-ask", { do: "fresh" }); await select(""); await ask("make this friendlier"); await bar.waitForFunction(() => /can't see any selected text/.test(document.querySelector("#quick-note").textContent)); assert.equal(await bar.inputValue("#quick-words"), "make this friendlier", "the words are not lost"); await shot("10-nothing");
+await bar.fill("#quick-words", ""); await select(MAIL); await bar.click("#quick-drop"); await bar.waitForFunction(() => document.querySelector("#quick-picked").hidden); await hear(main.page, "quick-ask", { do: "hidden" });
 // A larger text and more contrast reach the bar, though it is loaded already.
 await main.page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); }); await main.say("make the text bigger"); await main.say("turn on high contrast"); await main.page.waitForTimeout(200);
 percents = []; await press(); await bar.waitForFunction(() => document.documentElement.dataset.contrast === "more"); await main.page.waitForTimeout(150);

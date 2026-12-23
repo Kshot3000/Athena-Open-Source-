@@ -83,6 +83,9 @@ words or no picture. Do not add a star or a tab without asking the owner.
   spacing grow with the window through `--a-u`. No text under 12 pixels.
 - `ui/dialogs.css` is the look of all small windows and Settings,
   `ui/view-frame.css` of full-screen views, `ui/panels.css` of panes in them.
+- A small window sets no width and no text size of its own: sizes in pixels stay behind on a
+  large screen. `tests/small-windows-browser.mjs` opens all of them at three sizes and says which
+  words are too small and which field stands in the margin.
 - Design for the owner's real window first (1396 by 889), then 2560 by 1440.
 - No Greek-key rings. Nothing moves behind words.
 
@@ -305,11 +308,17 @@ The program that holds her model can end by itself, for example after the comput
 She starts it again without being asked (`ui/self-wake.mjs`, WAKE-SELF-1), says so in one
 line, and a question that lost its answer goes out once more. Nothing is asked again when a
 tool already did something for it, or when the owner changed the words. After two times in ten
-minutes she stops trying, and the reason stands on the screen with **Wake her up**. A question
-asked while she sleeps wakes her too.
+minutes she stops trying, and the reason stands on the screen with **Wake her up**, which takes
+a question she never answered along. A question asked while she sleeps wakes her too. Just after
+the program ended it can still look as if it were loading; the question is kept until that is clear.
 
 ### Small things that keep it calm
 
+- **Checklists** (TICK-1). A box in her answer can be ticked. The tick changes that one mark in
+  what is kept of the answer (`tickTask` in `ui/markdown.mjs`), so it is still there after a
+  restart, in a copy and on paper, and she reads it when she is asked what is left. **Save or
+  send** offers **My lists** for an answer with a list in it: what is still open goes on a list
+  with the name of the answer, food under "Ingredients" on the shopping list, with an undo.
 - **A chat's name** (`ui/chat-title.mjs`, CHAT-TITLE-1) is made by rules from what the
   owner asked, at once and without the model: "can you please help me plan a trip to
   denver" becomes "Trip to Denver". A name the owner or the app gave stays. A chat that

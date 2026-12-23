@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { documentFrom, onlyTheText, thenDocument, titleFrom, wantsDocument } from "../ui/answer-document.mjs";
+import { answerName, documentFrom, onlyTheText, thenDocument, titleFrom, wantsDocument } from "../ui/answer-document.mjs";
 import { makeFile } from "../ui/studio-files.mjs";
 import { parseStudioRequest, workMarkdown } from "../ui/studio-source.mjs";
 
@@ -44,4 +44,21 @@ test("a line of hers in front of the letter stays out of the file", () => {
   assert.equal(onlyTheText(`Here is the letter:\n${letter}`), letter);
   assert.equal(onlyTheText(letter), letter);
   const list = "I need these things:\n- milk\n- eggs"; assert.equal(onlyTheText(list), list);
+});
+test("a file is named after the subject, not after the last hurried words", () => {
+  const chat = (...texts) => { const messages = [...texts, "The answer."].map((content, i) => ({ role: i % 2 ? "assistant" : "user", content })); return answerName(messages, messages.length - 1); };
+  for (const [name, ...texts] of [
+    ["Plan dinners for the week", "plan dinners for the week", "How many people, and is there anything you avoid?", "4 people, cheap, we eat anything"],
+    ["Plan dinners for the week", "plan dinners for the week. 4 people, cheap, we eat anything"],
+    ["Meal plan for the week and a grocery list", "can u make me a meal plan for the week and a grocery list? 4 people, cheap"],
+    ["Packing list for Lisbon", "i need a packing list for lisbon!! spring, 2 people", "Here it is.", "make it shorter"],
+    ["Quasar", "what is a quasar", "A bright core.", "and a black hole?"],
+    ["How to change a tire", "what is a quasar", "A bright core.", "how do i change a tire"],
+    ["My car makes a noise when I brake", "plan dinners for the week", "Here.\n\nWould you like a shopping list?", "my car makes a noise when i brake"],
+    ["Compare iPhone and samsung", "compare iphone and samsung as a table"],
+    ["5 vegetarian dinners for the week", "remind me an hour before", "Done.", "5 vegetarian dinners for the week as a table"],
+  ]) assert.equal(chat(...texts), name);
+  assert.equal(answerName([], 0), "");
+  // What is to be done is not the name of a thing.
+  for (const [ask, title] of [["list the planets", ""], ["email my boss", ""], ["make me a to-do list", "To-do list"], ["a wedding speech for my brother", "Wedding speech for my brother"]]) assert.equal(titleFrom(ask), title);
 });

@@ -1,19 +1,19 @@
 /* PROFILE-1. The page shares the dialog of access.css. */
 .who-list {list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
-.who-list .who-person {display:flex;justify-content:flex-start;flex-wrap:wrap;align-items:center;gap:12px;min-height:64px;padding:10px 14px;border-radius:14px;background:var(--a-card);border:1px solid var(--a-line)}
-.who-face {width:44px;height:44px;flex:none;border-radius:50%;display:grid;place-items:center;font:600 20px/1 "DM Sans",sans-serif;color:var(--a-gold-ink);background:var(--a-gold)}
+.who-list .who-person {display:flex;justify-content:flex-start;flex-wrap:wrap;align-items:center;gap:12px;min-height:calc(var(--a-u)*4);padding:var(--a-gap-2) var(--a-gap-3);border-radius:14px;background:var(--a-card);border:1px solid var(--a-line)}
+.who-face {width:calc(var(--a-u)*2.75);height:calc(var(--a-u)*2.75);flex:none;border-radius:50%;display:grid;place-items:center;font:600 calc(var(--a-u)*1.25)/1 var(--a-face);color:var(--a-gold-ink);background:var(--a-gold)}
 .who-face[data-child=true] {background:var(--a-light)}
-.who-list .who-name {flex:1;min-width:110px;text-align:left}.who-name strong {display:block;font-size:17px;color:#fff;overflow-wrap:anywhere}.who-name small {font-size:13px;color:var(--a-ink-3)}
-.who-person button,.who-pin button {min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--a-line-strong);background:var(--a-raised);color:#fff;font:600 15px/1.2 "DM Sans",sans-serif}
+.who-list .who-name {flex:1;min-width:110px;text-align:left}.who-name strong {display:block;font-size:var(--a-type-lead);color:#fff;overflow-wrap:anywhere}.who-name small {font-size:var(--a-type-small);color:var(--a-ink-3)}
+.who-person button,.who-pin button {min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--a-line-strong);background:var(--a-raised);color:#fff;font:600 var(--a-type)/1.2 var(--a-face)}
 .who-person .who-remove {background:none;border-color:#ffd7a055;color:#ffd7a0}
 .who-pin {display:flex;align-items:end;gap:8px;flex:1 1 240px}
-.who-pin label {flex:1;display:grid;gap:4px;font-size:13px;color:var(--a-ink-2)}
-.who-pin input {min-height:44px;width:100%;box-sizing:border-box;padding:8px 12px;border-radius:10px;border:1px solid var(--a-line-strong);background:#071321;color:#fff;font:400 17px/1.2 "DM Sans",sans-serif}
+.who-pin label {flex:1;display:grid;gap:4px;font-size:var(--a-type-small);color:var(--a-ink-2)}
+.who-pin input {min-height:44px;width:100%;box-sizing:border-box;padding:8px 12px;border-radius:10px;border:1px solid var(--a-line-strong);background:#071321;color:#fff;font:400 var(--a-type-lead)/1.2 var(--a-face)}
 .who-list :is(button,input):focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
-.who-trouble {flex-basis:100%;margin:0;font-size:14px;color:#ffd7a0}.who-trouble:empty {display:none}
+.who-trouble {flex-basis:100%;margin:0;font-size:var(--a-type-small);color:#ffd7a0}.who-trouble:empty {display:none}
 .who-door {width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;margin:auto;padding:32px;border-radius:20px;border:1px solid var(--a-line-strong);background:linear-gradient(160deg,#142b40,#071321);color:#fff;font-family:"DM Sans",sans-serif}
 .who-door::backdrop {background:#03070d}
 .who-door h1 {margin:0 0 18px;font:500 30px/1.2 "Cinzel",Georgia,serif;color:var(--a-gold);text-align:center}
 .profiles [hidden] {display:none!important}
-.profiles [data-profiles=mypin] .who-remove {display:block;margin-top:16px}
+.profiles [data-profiles=mypin] .who-remove {display:block;margin-top:var(--a-gap-3)}
 [data-empty=true],.oly-orb[hidden],.oly-tab[hidden] {display:none!important}

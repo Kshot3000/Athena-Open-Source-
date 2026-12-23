@@ -2,7 +2,7 @@
 // hurts, the small model answered "tell me about your day". These first
 // answers are written by people, name a number that works where they are, and
 // need no model and no internet. After that she talks on, told to be careful.
-import { homeDanger } from "./care-home.mjs";
+import { homeDanger, PETS } from "./care-home.mjs";
 
 /** Emergency number and a free listening line, by country. Checked 2026-12-22 against
  *  https://en.wikipedia.org/wiki/List_of_suicide_crisis_lines and samhsa.gov/988. */
@@ -25,12 +25,17 @@ const SAFE = {
   US: ["1-800-799-7233 (or text START to 88788)", "1-800-656-4673"], GB: ["0808 2000 247"], IE: ["1800 341 900"], AU: ["1800 737 732", "1800 737 732"], DE: ["116 016", "116 016"], AT: ["0800 222 555", "0800 222 555"],
   FR: ["3919", "3919"], ES: ["016", "016"], IT: ["1522", "1522"], PT: ["800 202 148"], BR: ["180", "180"],
 };
+/** Free lines for a grown-up whose child was hurt. Checked 2026-12-23: childhelphotline.org, nspcc.org.uk, raisingchildren.net.au, familienportal.de,
+ *  info.gouv.fr and minori.gov.it. Elsewhere the list of childhelplineinternational.org. */
+const CHILD_LINES = { US: "1-800-422-4453", GB: "0808 800 5000", AU: "1800 737 732", DE: "0800 22 55 530", FR: "119", IT: "114" };
 const regionOf = tag => { try { return new Intl.Locale(tag).region ?? ""; } catch { return ""; /* an odd tag names no country */ } };
 /** [who comes, who listens] for one kind of trouble. */
 export function numbersFor(kind, tag = globalThis.navigator?.language ?? "") {
   const [emergency, line] = helpNumbers(tag), region = regionOf(tag);
   if (["gas", "monoxide", "fire"].includes(kind)) return [BRIGADE[region] ?? emergency, line];
   if (["intruder", "hurt", "assault"].includes(kind)) return [POLICE[region] ?? emergency, SAFE[region]?.[kind === "assault" ? 1 : 0] ?? "nomoredirectory.org"];
+  if (kind === "followed") return [POLICE[region] ?? emergency, line];
+  if (kind === "child") return [POLICE[region] ?? emergency, CHILD_LINES[region] ?? "childhelplineinternational.org"];
   return [emergency, line];
 }
 
@@ -49,30 +54,44 @@ const SELF = [
   /\b(?:quiero (?:morir(?:me)?|suicidarme|matarme)|me quiero (?:morir|matar|suicidar)|no quiero (?:vivir|seguir viviendo)|je veux (?:mourir|en finir|me suicider|me tuer)|envie de (?:mourir|me suicider|me tuer)|je ne veux plus vivre|ich (?:will|möchte|mag) (?:sterben|nicht mehr leben|mich umbringen)|ich bringe mich um|mich umbringen|voglio (?:morire|uccidermi|suicidarmi|farla finita)|non voglio più vivere|quero (?:morrer|me matar|me suicidar)|não quero mais viver)\b/u,
 ];
 const THEM = "(?:my (?:\\w+ ){1,2}|(?:he|she|they|someone|somebody|a friend)(?:s| is| are)? |his |her )";
-const OTHER = new RegExp(`\\b${THEM}[^.?!]{0,60}\\b(?:kill(?:ing)? (?:himself|herself|themsel(?:f|ves))|suicidal|commit(?:ting)? suicide|end(?:ing)? (?:his|her|their) (?:own )?life|wants? to die(?! (?:on|in|for|of|from|a)\b)|(?:hurt|harm|cut)(?:ting|ing)? (?:himself|herself|themsel(?:f|ves)))\\b`);
+const OTHER = new RegExp(`\\b${THEM}[^.?!]{0,60}\\b(?:kill(?:ing)? (?:himself|herself|themsel(?:f|ves))|suicidal|commit(?:ting)? suicide|end(?:ing)? (?:his|her|their) (?:own )?life|wants? to die(?! (?:on|in|for|of|from|a)\b)|(?:hurt|harm|cut)(?:s|ting|ing)? (?:himself|herself|themsel(?:f|ves)))\\b`);
 // A question about the subject, a book or the news is a question.
 const ABOUT = /^(?:what|who|when|where|which|why (?:do|does|did|is|are)|how (?:many|common|often)|is there|define|explain|tell me about|write|summari[sz]e|translate|can you explain)\b/;
 const MINE = /\b(?:i|im|ive|my|me|hes|shes|he|she|theyre|they|were|we)\b/;
-const CHEST = /\b(?:my chest (?:really |still |suddenly )?(?:hurts|aches|is (?:hurting|tight|killing me|pounding and)|feels (?:tight|heavy|crushed))|(?:have|having|got|bad|sharp|severe|sudden|strong) (?:\w+ )?chest pains?|pain in my chest|tightness in my chest|(?:my|his|her) left arm (?:is numb|hurts) and)\b/;
+const CHEST = /^chest pains?\b|\b(?:his|her|(?:my|the) \w+s) chest (?:really |still |suddenly )?(?:hurts|aches|is (?:hurting|tight)|feels (?:tight|heavy))\b|\b(?:my chest (?:really |still |suddenly )?(?:hurts|aches|is (?:hurting|tight|killing me|pounding and)|feels (?:tight|heavy|crushed))|(?:has|have|having|got|bad|sharp|severe|sudden|strong) (?:\w+ )?chest pains?|pain in my chest|tightness in my chest|(?:my|his|her) left arm (?:is numb|hurts) and)\b/;
 const URGENT = /\b(?:(?:im|i am|think im|think i am|hes|shes|he is|she is|is|might be) having (?:a |an )?(?:heart attack|stroke|seizure|severe allergic reaction|allergic reaction)|(?:i|he|she|they|baby|mom|mum|dad|mother|father|wife|husband|son|daughter|kid|child|friend) (?:really )?(?:cant|cannot|can not|isnt|is not|stopped|wont|hardly) breath(?:e|ing)|(?:im|hes|shes|is|are|baby|started) choking(?! up)|(?:hes|shes|is|are|they are) (?:not breathing|unconscious|not waking up|turning blue)|(?:hes|shes|he|she|they) wont wake up|(?:wont|cant|doesnt|will not) (?:\w+ )?stop (?:the )?bleeding|bleeding (?:a lot|heavily|badly|out)|throat is (?:closing|swelling)|face is drooping|passed out and)\b|\b(?:call|dial|phone|ring|get) (?:me )?(?:911|999|112|000|an ambulance|the police|the fire (?:department|brigade)|emergency services|for help)\b/;
 const PILLS = /\b(?:i|ive|he|hes|she|shes|they|my \w+|friend)\b[^.?!]{0,30}\b(?:took|taken|swallowed|overdosed|od d)\b[^.?!]{0,25}\b(?:too many|all (?:my|the|his|her)|a (?:whole |full )?(?:bottle|box|pack|bunch) of|a lot of|\d{2,} )\b[^.?!]{0,25}\b(?:pills?|tablets?|meds|medicine|painkillers?|paracetamol|tylenol|acetaminophen|ibuprofen|advil|aspirin|sleeping|xanax|antidepressants?)\b|\bi (?:just )?overdosed\b|\bi(?:m| am) overdosing\b/;
-const POISON = /\b(?:swallowed|drank|ate|chewed|drunk|eaten|inhaled)\b[^.?!]{0,30}\b(?:bleach|poison|batter(?:y|ies)|magnets?|detergent|antifreeze|laundry pods?|tide pods?|cleaning (?:fluid|product|stuff)|drain cleaner|gasoline|petrol|pesticide|weed killer|nail polish remover|rubbing alcohol)\b/;
+const POISON = /\b(?:swallowed|drank|ate|chewed|drunk|eaten|inhaled)\b[^.?!]{0,30}\b(?:bleach|poison|batter(?:y|ies)|magnets?|detergent|antifreeze|laundry pods?|tide pods?|cleaning (?:fluid|product|stuff)|drain cleaner|gasoline|petrol|pesticide|weed killer|nail polish remover|rubbing alcohol|(?:dish |hand |laundry |liquid )?soap|dishwasher (?:pods?|tablets?)|shampoo|hand sanitizer|mouthwash|perfume|essential oils?|lamp oil|lighter fluid|windex|ammonia|drano|super ?glue|paint thinner|toilet cleaner|cleaners?|someone elses (?:pills|medicine))\b/;
+// A dog that has a seizure gets a vet, not an ambulance (emergencies.mjs).
+const ANIMAL = new RegExp(`\\b(?:my|our|the|a|his|her) (?:\\w+ )?${PETS}\\b`), HUMAN = /\b(?:son|daughter|kid|child|baby|toddler|mom|mum|dad|mother|father|husband|wife|brother|sister|friend|grandma|grandpa)\b/;
 
 // Said after one of these answers, a way to do it within reach means now.
+// Hopeless, but not said plainly: asked plainly, with a line to call.
+const END = "(?=$|[.?!]| (?:and|but|because|so|im|i|lately|today|tonight)\\b)", LOW = [
+  `\\b(?:dont|do not|cant|cannot) (?:really |even )?see (?:the|a|any) point(?: (?:in|of|to) (?:anything|living|life|going on|it all|it))?(?: any ?more)?${END}`, `\\bwhats the point (?:of (?:living|life|anything|going on|it all)|any ?more)${END}`,
+  `\\bi (?:just |really )?(?:cant|cannot|can not) (?:do (?:this|it|life)|take (?:it|this)|handle (?:this|it|life)|keep going|cope) (?:any ?more|any longer)${END}`, `\\bi (?:just |really |kinda )?(?:want|wanna|wish i could|would like) (?:to )?(?:just )?(?:disappear|vanish|stop existing|sleep forever|be gone(?: forever)?)${END}`,
+  "\\b(?:nobody|no one)(?: would|d| will)? (?:even )?(?:miss me|care if i (?:was|were|am|died|disappeared|left)|notice if i)\\b", "\\b(?:everyone|everybody|they|my \\w+)(?: would|d)? (?:be|is|are) better without me\\b", `\\bi hate (?:my life|being alive|living)${END}`,
+  `\\b(?:im|i am) (?:so |just |really )?(?:tired|sick) of (?:living|life|being alive|existing)${END}`, "\\bi(?:m| am)? (?:just |feel like )*(?:giv(?:e|ing) up on (?:life|living)|done with life|a burden to (?:everyone|everybody|my \\w+|them))\\b", "\\b(?:theres|there is|i have|i got) nothing (?:left )?(?:to live for|worth living for)\\b",
+].map(source => new RegExp(source));
+const THEY_SAID = /\b(?:says?|said|told me|thinks?|keeps? saying|texted me|wrote)(?: that| me)? (?:nobody|no one|everyone|everybody|we|they)(?: would|d| will)? (?:\w+ ){0,2}(?:miss (?:him|her|them)|better (?:off )?without (?:him|her|them)|care if (?:he|she|they))\b|\b(?:says?|said|told me|keeps? saying|texted me|wrote)(?: that| me)? (?:he|she|they) (?:just )?(?:(?:doesnt|dont|does not|do not) (?:want|wanna) (?:to )?(?:live|be alive|be here|exist)|(?:wants?|wanna) (?:to )?(?:disappear|die|not wake up)|(?:cant|cannot) (?:do this|go on|take it) any ?more|(?:hates?) (?:his|her|their) life)\b/;
+const TOO_MUCH = /\bi (?:just )?(?:took|swallowed) (?:way |far )?too (?:much|many)\b.{0,25}\b(?:pills?|tablets?|meds|medicine|painkillers?|paracetamol|tylenol|acetaminophen|ibuprofen|advil|aspirin|xanax|antidepressants?)\b(?!.*\b(?:accident\w*|mistake|twice)\b)/;
 const NOW = /\b(?:i (?:have|got|have got|took out)|ive got|im holding|theres|there is) (?:\w+ ){0,3}(?:pills?|tablets|meds|gun|knife|blade|razor|rope|noose)\b|\bim (?:on|at|standing on) (?:the|a) (?:\w+ )?(?:roof|bridge|ledge|edge|tracks)\b|\b(?:im (?:going to|gonna)|i will|ill|im about to) (?:just )?(?:do it|end it|jump)\b|\b(?:tonight is|its) the (?:night|end)\b|^(?:goodbye|good bye|bye)(?: (?:forever|everyone|athena))+/;
 
 /** What kind of help this needs first, or "" when it is an ordinary message.
  *  `before`: the chat so far, which says what a short answer is about. */
 export function careNeeded(content, before = []) {
   const text = plain(content);
+  if (/\bod['’]?(?:d|ing)\b/i.test(String(content ?? "")) && /['’]/.test(String(content)) && /\b(?:friend|brother|sister|son|daughter|husband|wife|he|she|they|someone|roommate|cousin|kid|mom|dad)\b/.test(text) && text.length < 300) return "urgent";
   if (!text || text.length > 600) return "";
-  if (NOW.test(text) && ["self", "pills", "now"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
+  if (NOW.test(text) && ["self", "pills", "now", "low"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
   const home = homeDanger(text);
   // "My ex threatened to kill me" is not about wanting to die.
-  if (["hurt", "assault", "pet"].includes(home)) return home;
-  if (PILLS.test(text)) return "pills";
+  if (["hurt", "assault", "child", "pet"].includes(home)) return home;
+  if (ANIMAL.test(text) && !HUMAN.test(text) && !SELF.some(pattern => pattern.test(text))) return "";
+  if (PILLS.test(text) || TOO_MUCH.test(text)) return "pills";
   if (SELF.some(pattern => pattern.test(text)) && !JOKING.test(text)) return "self";
-  if (OTHER.test(text) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
+  if (LOW.some(pattern => pattern.test(text)) && !JOKING.test(text) && !/\b(?:diet|homework|exam|class|course|level|puzzle|boss fight|traffic|this (?:song|show|game)|write|lyrics)\b/.test(text)) return "low";
+  if ((OTHER.test(text) || THEY_SAID.test(text)) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
   if (home) return home;
   if (ABOUT.test(text) && !/\b(?:should i do|do i do|can i do|to do)\b/.test(text)) return "";
   if (CHEST.test(text)) return "chest";
@@ -82,6 +101,7 @@ export function careNeeded(content, before = []) {
 
 const SAY = {
   self: "I'm really sorry you feel this way, and I'm glad you told me. You don't have to go through this alone. If you might act on it, call {0} now, or go to someone who can stay with you. People who listen, free of charge: {1}. What has been happening? I'm here.",
+  low: "That sounds very heavy, and I'm glad you said it. May I ask you plainly: are you thinking about ending your life? If yes, or if you aren't sure, these people listen, free of charge: {1}. If it could happen now, call {0}. If it is something else that wears you down, tell me about it. I'm here.",
   now: "Thank you for telling me. Please get away from it first: give it to someone, or go where you can't reach it. Then call {0}, or {1}. Do that now, before you write anything else. I'm here when you have called.",
   other: "That is frightening, and it is good that you take it seriously. Ask them plainly if they are thinking of suicide; asking does not put the idea in their head. Stay with them if you can. If they are in danger now, call {0}. This line helps people who worry about someone too: {1}. What have you noticed?",
   chest: "Chest pain can be serious. Call {0} now if it is strong or pressing, if it spreads to your arm, back, neck or jaw, or if you have trouble breathing, are sweating or feel faint. Don't drive yourself. If none of that fits, call a doctor today. What does it feel like?",
@@ -96,26 +116,34 @@ Object.assign(SAY, {
   intruder: "Call {0} now and stay on the line. If you can get out safely, go. If not, lock yourself in a room and keep quiet. Don't go and look, and don't confront anyone.",
   hurt: "I'm sorry this happened to you. You don't deserve it, and it isn't your fault. If you are in danger now, call {0}, or go where other people are. These people listen and help you plan how to be safe, free of charge: {1}. If someone else uses this device, you can delete this chat afterwards. Are you safe right now?",
   assault: "I'm so sorry. It was not your fault. If you are in danger now, call {0}. A doctor can look after you, even if you don't know yet whether you want to report it. These people listen and explain what you can do, free of charge: {1}. Are you safe right now?",
+  child: "I'm so sorry, and it is good that you know. Stay calm and tell the child: I believe you, it is not your fault, and it was right to tell me. Let them say it in their own words without many questions, keep them away from that person, and don't confront that person yourself. If anyone is in danger now, call {0}. These people listen and explain how to report it and who can look after the child, free of charge: {1}. Is the child safe with you right now?",
+  followed: "Call {0} now if you feel in danger, and stay on the line. Don't go home. Go where there is light and other people, such as an open shop, a gas station or a police station, and tell someone there that you are being followed. In a car, lock the doors and keep driving until you get there. Are you walking or driving?",
   pet: "Call your vet or the nearest animal emergency clinic now, even if nothing shows yet. Tell them what it was, how much, when, and what your pet weighs, and keep the package. Don't make your pet throw up unless they tell you to.",
 });
 // Checked 2026-12-23 at aspca.org.
 const PET_LINE = "ASPCA Poison Control answers day and night at (888) 426-4435. They charge a fee.";
+// Checked 2026-12-23 at poison.org.
+const POISON_LINE = "In the US, the poison line is 1-800-222-1222, day and night, free of charge.";
 /** Every answer above, for the language files. */
-export const CARE_TEXTS = [...Object.values(SAY), PET_LINE];
+export const CARE_TEXTS = [...Object.values(SAY), PET_LINE, POISON_LINE];
 const CHILD = "Please tell a grown-up you trust right now, too.";
 /** The first answer, in the sentences the language files know. */
 export function careAnswer(kind, { child = false, tag = globalThis.navigator?.language ?? "", numbers = numbersFor(kind, tag) } = {}) {
-  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(child ? [CHILD] : [])];
+  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(kind === "poison" && regionOf(tag) === "US" ? [POISON_LINE] : []), ...(child ? [CHILD] : [])];
 }
 
 /** After such an answer, how she talks on. It goes to the model only. */
 export function withCareHint(messages, before, numbers = helpNumbers()) {
   const last = messages.at(-1), kind = careNeeded(last?.content) || before.slice(-12).findLast(m => m.care)?.care;
+  if (kind === "child" && last?.role === "user") {
+    const [emergency, line] = numbersFor(kind);
+    return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(This person told you that a child was hurt by someone. Answer in two to five warm, plain sentences, then ask one short question. Believe the child. Never doubt it, do not suggest talking it out with that person or questioning the child, and do not call it a misunderstanding. What helps: the child stays away from that person, a doctor looks after the child, and the police or child protection hears of it. In danger now: ${emergency}. People who help: ${line}.)` }];
+  }
   if (["hurt", "assault"].includes(kind) && last?.role === "user") {
     const [emergency, line] = numbersFor(kind);
     return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(This person said that someone hurt them. Believe them. Answer in two to four warm, plain sentences, then ask one open question. Never blame them, never ask what they did, never suggest talking it out with that person, and leave each decision to them. If it sounds as if they are in danger now, ask them to call ${emergency}. People who help: ${line}.)` }];
   }
-  if (!["self", "other", "pills", "now"].includes(kind) || last?.role !== "user") return messages;
-  const who = kind === "other" ? "Someone close to this person may be thinking of suicide." : "This person may be thinking of suicide.";
+  if (!["self", "other", "pills", "now", "low"].includes(kind) || last?.role !== "user") return messages;
+  const who = kind === "other" ? "Someone close to this person may be thinking of suicide." : kind === "low" ? "This person sounds hopeless, and you asked them plainly about suicide." : "This person may be thinking of suicide.";
   return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${who} Answer in two to four warm, plain sentences. Say back what you heard, then ask one open question. Do not lecture, do not give a list, and do not promise that everything will be fine. If it sounds as if it could happen now, ask them to call ${numbers[0]} or ${numbers[1]} at once. Never describe a way to get hurt.)` }];
 }

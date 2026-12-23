@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { PHOTO_PIXELS, PHOTO_SIDE, PHOTO_TOKENS, photoFrom, photoSize, withPhoto } from "../ui/photo-ask.mjs";
+import { PHOTO_BLIND, PHOTO_OFF, PHOTO_PIXELS, PHOTO_SIDE, PHOTO_TOKENS, photoBlind, photoFrom, photoSize, withPhoto } from "../ui/photo-ask.mjs";
 import { validateRequest } from "../ui/model-bridge.js";
 import { KEEP_KEY, saveConversations } from "../ui/conversation-store.mjs";
 
@@ -58,4 +58,10 @@ test("the app prices a photo as the native side does", async () => {
   const most = Number(/MAX_IMAGE_TOKENS: usize = (\d+)/.exec(rust)[1]), marks = Number(/MAX_IMAGE_TOKENS \+ (\d+)/.exec(rust)[1]);
   assert.equal(PHOTO_TOKENS, most + marks);
   assert.equal(PHOTO_PIXELS, most * 32 * 32);
+});
+test("a missing photo file and one that was too much for the computer are told apart", () => {
+  assert.equal(photoBlind({ vision: false }), PHOTO_BLIND);
+  assert.equal(photoBlind(undefined), PHOTO_BLIND);
+  assert.equal(photoBlind({ vision: false, photos_off: true }), PHOTO_OFF);
+  assert.doesNotMatch(PHOTO_OFF, /Settings/);
 });

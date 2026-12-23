@@ -55,7 +55,7 @@ export const FIRST = Object.freeze(["nav-world", "nav-solar", "nav-body", "nav-s
 // Other words people use for the same thing, so Explore finds the card.
 export const WORDS = Object.freeze({
   "nav-files": "pdf word document upload attach read text", "nav-folders": "directory project many files", "nav-photos": "picture image camera gallery crop rotate",
-  "nav-dictate": "dictation speech voice typing speak write talk type microphone hotkey words email", "nav-anywhere": "hotkey shortcut key keyboard quick bar overlay anywhere program window", "nav-pc": "computer desktop windows launch program application organize clean search disk", "nav-now": "forecast rain temperature headlines score game football stocks bitcoin crypto price today",
+  "nav-dictate": "dictation speech voice typing speak write talk type microphone hotkey words email", "nav-anywhere": "selected highlighted text rewrite correct translate hotkey shortcut key keyboard quick bar overlay anywhere program window", "nav-pc": "computer desktop windows launch program application organize clean search disk", "nav-now": "forecast rain temperature headlines score game football stocks bitcoin crypto price today",
   "nav-world": "globe gods eye god's map satellite earthquake plane flight aircraft storm wind war country", "nav-map": "directions address road city navigate route",
   "nav-places": "scan visit travel walk tour room", "nav-sky": "constellation astronomy star moon space telescope", "nav-solar": "space planet mars moon sun saturn orbit astronomy",
   "nav-pulse": "research trend reddit news topic opinions internet month recent", "nav-studio": "powerpoint presentation word excel spreadsheet image photo draw art generate write create letter pdf",

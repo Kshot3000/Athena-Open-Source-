@@ -11,7 +11,7 @@ const MEAT = "(?:chicken|turkey|poultry|duck)", RED = "(?:beef|steaks?|pork|pork
 const FOODS = [
   ["hard-boiled eggs", /\b(?:hard[- ]?(?:boiled|cooked)|boiled) eggs?\b/, WEEKS(1, 1), "are"],
   ["an egg, chicken, tuna or pasta salad", /\b(?:egg|chicken|ham|tuna|macaroni|pasta|potato) salad\b/, DAYS(3, 4), "keeps"],
-  ["raw eggs in the shell", /\beggs?\b/, WEEKS(3, 5), "are"],
+  ["raw eggs in the shell", /\beggs?\b(?! ?(?:rolls?|nog|noodles?|plants?)\b)/, WEEKS(3, 5), "are"],
   ["raw sausage", /\braw sausages?\b|\buncooked sausages?\b/, DAYS(1, 2), "raw"],
   ["bacon", /\bbacon\b/, DAYS(7, 7), "raw"],
   ["hot dogs from an open pack", /\bhot ?dogs?\b/, DAYS(7, 7), "are"],
@@ -22,7 +22,7 @@ const FOODS = [
   ["shrimp", /\b(?:shrimps?|prawns?)\b/, DAYS(3, 5), "either"],
   ["fish", /\b(?:fish|salmon|tuna|cod|tilapia|trout|halibut)\b/, DAYS(1, 3), "either"],
   ["soup or stew", /\b(?:soup|stew|chili|broth|curry)\b/, DAYS(3, 4), "keeps"],
-  ["leftovers", /\b(?:leftovers?|left ?over \w+|pizza|(?:cooked |fried )?rice|(?:cooked )?pasta|spaghetti|lasagn[ae]|casserole|mac and cheese|takeout|chinese food|meat ?loaf|meatballs|gravy|mashed potatoes|cooked \w+)\b/, DAYS(3, 4), "are"],
+  ["leftovers", /\b(?:leftovers?|left ?over \w+|pizza|(?:cooked |fried )?rice|(?:cooked )?pasta|spaghetti|lasagn[ae]|casserole|mac and cheese|takeout|chinese food|meat ?loaf|meatballs|gravy|mashed potatoes|stuffing|egg ?rolls?|cooked \w+)\b/, DAYS(3, 4), "are"],
 ];
 const COOKED = /\b(?:cooked|leftovers?|left ?over|fried|roasted?|grilled|baked|rotisserie|smoked|bbq|barbecued?|nuggets|from (?:dinner|lunch|last night|sunday|monday|tuesday|wednesday|thursday|friday|saturday))\b/, RAW = /\b(?:raw|uncooked|not cooked|fresh|thawed|defrosted)\b/;
 const NUMBER = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, couple: 2, few: 3 };
@@ -81,4 +81,20 @@ export function foodKeeps(text, now = new Date()) {
   if (been === null) return `${what} ${verb} ${time(lasts)} in the fridge. ${WHERE}`;
   if (been > lasts.high) return `Throw it away. ${what} ${verb} ${time(lasts)} in the fridge, and yours ${kind === "are" ? "have" : "has"} been there ${days(been)}. ${WHY} ${WHERE}`;
   return `${kind === "are" ? "They" : "It"} should still be fine if ${kind === "are" ? "they were" : "it was"} in the fridge the whole time. ${what} ${verb} ${time(lasts)} there.${been >= lasts.low ? " Use it today, and throw it away if it smells sour or feels slimy." : ""} ${WHERE}`;
+}
+
+// Baked things, from North Dakota State, Clemson and Maine Extension, read 2026-12-23.
+const BAKED = [
+  [/\b(?:pumpkin|pecan|sweet potato|custard|cream|coconut cream|key lime|lemon meringue|quiche|cheese ?cake)\b/, /\b(?:pies?|cheese ?cakes?|quiche|tarts?)\b/, "It belongs in the fridge once it has cooled, because of the eggs and milk in it, and keeps **3 to 4 days** there. If it stood out for more than two hours, throw it away."],
+  [/\b(?:pies?|cobblers?|tarts?)\b/, /\b(?:apple|cherry|blueberry|berry|peach|fruit|pies?|cobblers?)\b/, "A fruit pie keeps **1 to 2 days** on the counter, covered, and after that up to a week in the fridge. A pie with eggs or milk in it, like pumpkin, pecan or cream pie, goes in the fridge at once and keeps 3 to 4 days."],
+  [/\bcookies?\b|\bgingerbread\b/, /./, "In a tin or box that closes tightly, most cookies keep **2 to 3 weeks** at room temperature, and taste best in the first days. Frozen, they keep for months. Cookies with cream cheese, custard or fresh cream go in the fridge.\n\nKeep soft and crisp ones apart, or the crisp ones go soft. A slice of bread in the tin keeps soft ones soft."],
+  [/\b(?:cakes?|cupcakes?|brownies|muffins?)\b/, /./, "Covered on the counter, most cakes keep **3 to 7 days**; one with a lot of fruit in it only about 2. With cream cheese, whipped cream or custard, keep it in the fridge. Frozen and without frosting it keeps for months."],
+  [/\bbread\b|\brolls\b/, /./, "On the counter, well wrapped, bread keeps about **3 to 7 days**, homemade bread the shorter time. The fridge makes it stale sooner. The freezer keeps it for about 3 months: slice it first, and toast it straight from there. With mold on it, throw the whole loaf away."],
+];
+/** "How long do cookies stay fresh", "does pumpkin pie need to be in the fridge". */
+export function bakedKeeps(text) {
+  const said = plain(text).replace(/[?!. ]+$/, "");
+  if (said.length > 120 || /\b(?:bak(?:e|ing)|cook|oven|browser|cache|website|computer|ate|dog|cat|recipe|mix|dough|batter|buy|calories|rise|proof|fry|warm|reheat|thaw|santa|eat a day|movies?|films?|songs?|albums?|games?|egg rolls?)\b/.test(said)) return null;
+  if (!/\bhow long\b.{0,60}\b(?:last|lasts|keep|keeps|stay|stays|good|fresh|sit out|store|stored)\b|\b(?:need|needs|have|has|go|goes|should|does|do)\b.{0,50}\b(?:fridge|refrigerat\w*)\b|\b(?:still (?:good|ok|okay|safe)|go(?:es)? bad|get stale)\b|\bhow (?:do|should) i (?:store|keep)\b|\b(?:can|should) i leave\b.{0,40}\bout\b|\bleft\b.{0,30}\bout\b/.test(said)) return null;
+  return BAKED.find(([what, also]) => what.test(said) && also.test(said))?.[2] ?? null;
 }

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  FIRST_CHUNK_CHARS, MAX_CHUNK_CHARS, SPEECH_STREAM_BUDGETS, nextSpeechChunk, speechBargeIn,
+  FIRST_CHUNK_CHARS, MAX_CHUNK_CHARS, SPEECH_STREAM_BUDGETS, createGrowingPlan, nextSpeechChunk, speechBargeIn,
   speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition,
 } from "../ui/speech-stream.mjs";
 
@@ -215,7 +215,7 @@ test("slice 2 wiring: both speak entry points go through the one plan", () => {
   const toggle = appJs.slice(appJs.indexOf("function toggleSpeak"),
     appJs.indexOf("function stopSpeech"));
   assert.ok(toggle.includes("startSpeechStream(m)"), "Listen does not use the stream plan");
-  const auto = appJs.slice(appJs.indexOf('state.voice.autoSpeak&&mode==="athena"'));
+  const auto = appJs.slice(appJs.indexOf("}else if(answersAloud(mode)){"));
   assert.ok(auto.slice(0, 400).includes("startSpeechStream(reply)"),
     "auto-speak does not use the stream plan");
 });
@@ -247,4 +247,58 @@ test("an unbroken astral run chunks on whole characters, losing none", () => {
   // The cut moves back a unit; the character is spoken in the next
   // chunk, never dropped.
   assert.equal(plan.chunks.map(c => c.text).join(""), text);
+});
+
+// SPEAK-EARLY-1: she reads while she is still writing.
+const LONG_ANSWER = "Birds find their way in **three** ways. First, they watch the sun and the stars. Second, they feel the pull of the [magnetic field](https://example.org), like a compass.\n\n## What young birds do\n\n1. They follow the older ones. They learn the coast.\n2. They remember a smell or two, e.g. the sea.\n\nIt cost 3.5 million dollars to find out, and Dr. Smith wrote it down. ".repeat(3);
+/** Feeds the answer a few letters at a time; she is always hungry unless `ahead` says otherwise. */
+function written(answer, { step = 7, ahead = () => 0 } = {}) {
+  const growing = createGrowingPlan(), at = [];
+  for (let end = step; end < answer.length; end += step) if (growing.feed(answer.slice(0, end), ahead(growing.plan))) at.push(end);
+  return { growing, at };
+}
+const spoken = plan => plan.chunks.map(chunk => chunk.text).join(" ");
+
+test("a growing plan says exactly the words of the finished answer, once and in order", () => {
+  for (const step of [1, 3, 7, 40, 200]) for (const ahead of [() => 0, () => 1]) {
+    const { growing, at } = written(LONG_ANSWER, { step, ahead }), early = growing.plan.chunks.length;
+    if (step < 200) assert.ok(early >= 2 && at[0] < 200, `step ${step}: ${early} passages, first after ${at[0]} letters`);
+    assert.equal(growing.finish(LONG_ANSWER), true);
+    assert.equal(spoken(growing.plan), spoken(speechChunkPlan({ text: LONG_ANSWER, gatePassed: true })), `step ${step}`);
+    assert.ok(growing.plan.chunks.every((chunk, i) => chunk.index === i && chunk.text.length <= MAX_CHUNK_CHARS)); assert.equal(growing.plan.open, false);
+    assert.doesNotMatch(spoken(growing.plan), /[*#[\]]|https/);
+  }
+});
+
+test("the newest sentence waits, and so does one whose markup is still open", () => {
+  const growing = createGrowingPlan();
+  assert.equal(growing.feed("Birds use the sun to find their way home"), 0); assert.equal(growing.feed("Birds use the sun to find their way home."), 0);
+  assert.equal(growing.feed("Birds use the sun to find their way home. And"), 1); assert.equal(growing.plan.chunks[0].text, "Birds use the sun to find their way home.");
+  const open = createGrowingPlan();
+  assert.equal(open.feed("[Watch the sun when you travel. Then the stars. They"), 0); assert.equal(open.feed("[Watch the sun when you travel. Then the stars.](https://example.org) They"), 1);
+  assert.equal(createGrowingPlan().feed("Sure! Here"), 0, "one short word would leave a gap after it");
+});
+
+test("code is not read out while it is being written", () => {
+  const growing = createGrowingPlan(), answer = "Here is a small program for your list. It prints every name.\n\n```js\nfor (const name of names) print(name). Then stop. Now\n```\n\nRun it once. That is all.";
+  for (let end = 5; end < answer.length; end += 5) growing.feed(answer.slice(0, end));
+  assert.equal(growing.finish(answer), true); assert.equal(spoken(growing.plan), "Here is a small program for your list. It prints every name. code block omitted. Run it once. That is all.");
+});
+
+test("with enough to say she waits for a fuller passage", () => {
+  const growing = createGrowingPlan(), text = "Birds use the sun to find their way home. They do. It works";
+  assert.equal(growing.feed(text), 1); assert.equal(growing.plan.chunks[0].text, "Birds use the sun to find their way home. They do.");
+  assert.equal(growing.feed(text + " well. So", 1), 0); assert.equal(growing.feed(text + " well. So", 0), 1); assert.equal(growing.plan.chunks[1].text, "It works well.");
+});
+
+test("an answer that begins otherwise than planned is refused, and nothing is added", () => {
+  const { growing } = written(LONG_ANSWER), before = growing.plan.chunks.length;
+  assert.equal(growing.finish("I have not done that yet, so nothing has changed."), false); assert.equal(growing.plan.chunks.length, before); assert.equal(growing.feed(LONG_ANSWER), 0, "closed");
+  const dropped = written(LONG_ANSWER).growing, planned = dropped.plan.chunks.length; dropped.close();
+  assert.equal(dropped.feed(LONG_ANSWER), 0); assert.equal(nextSpeechChunk(dropped.plan, planned), null);
+});
+
+test("an answer longer than she reads aloud ends where it always did", () => {
+  const long = "This sentence is one of very many in a long answer. ".repeat(60), { growing } = written(long, { step: 30 });
+  assert.equal(growing.finish(long), true); assert.equal(spoken(growing.plan), spoken(speechChunkPlan({ text: long, gatePassed: true })));
 });

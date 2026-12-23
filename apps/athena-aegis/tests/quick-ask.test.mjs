@@ -27,6 +27,8 @@ test("people ask for it in their own words, and nothing else is caught", () => {
   for (const text of ["how do i ask you from another program", "How can I ask you from any program?", "can i use you in other apps", "how do I open you from anywhere?", "what's the hotkey", "what is the shortcut to open you", "change the hotkey", "Athena, change your shortcut please", "ask from anywhere", "show me the keyboard shortcut for you"])
     assert.deepEqual(parseAnywhereRequest(text), { do: "open" }, text);
   assert.deepEqual(parseAnywhereRequest("turn off the hotkey"), { do: "off" }); assert.deepEqual(parseAnywhereRequest("turn ask from anywhere on"), { do: "on" });
+  for (const text of ["how do i ask about text i selected", "how can i ask you about text I've selected in word?", "how do i use you on selected text", "can you rewrite text in another program", "how do i fix an email in other apps", "can i translate text in any program"]) assert.deepEqual(parseAnywhereRequest(text), { do: "open" }, text);
+  for (const text of ["can you rewrite the text", "how do i select text in excel", "translate this text into german", "how do i highlight text in pdf", "fix the email i sent"]) assert.equal(parseAnywhereRequest(text), null, text);
   for (const text of ["what's the shortcut for copy", "what's the keyboard shortcut for a screenshot", "how do i call you a cab from anywhere in town", "can i ask you a question", "how do i open a program", "change the key of this song", "shortcut to the airport", "turn off the lights", "how do i ask someone from another program at my school out"])
     assert.equal(parseAnywhereRequest(text), null, text);
 });
@@ -84,6 +86,41 @@ test("what she opens brings the main window up, and what lay open before does no
   d.view = ["world", "chess"]; d.quick.sync(); assert.equal(opens(), 1);
   d.view = []; d.tell("shown"); d.pass(60_000); d.view = ["settings"]; d.quick.sync(); assert.equal(opens(), 1, "opened by the owner, not by the question");
   d.tell("link", "https://example.org/"); assert.deepEqual(d.calls.at(-1), ["page", "https://example.org/"]);
+});
+
+test("a question about the selected text takes the text along, and her version goes in its place", async () => {
+  const clip = { how: "none", words: "" }, placed = [], attached = []; let fits = true, reply = "Nice.";
+  const d = desk({
+    language: () => "en", about: (chat, what) => { if (what) chat.about = what; else delete chat.about; }, attach: async text => { attached.push(text); },
+    send: async words => { const { about } = d.at; d.at.messages.push({ role: "user", content: words, ...(about ? { about } : {}) }, { role: "assistant", content: reply, ...(about?.change || about?.reply ? { plain: true } : {}) }); delete d.at.about; },
+    invoke: async (name, args) => { d.calls.push([name, args]); if (name === "quick_ask_copy") return { ...clip }; if (name === "quick_ask_put") { if (fits) placed.push(args.words); return fits; } return name === "quick_ask_keys" ? args.keys[0] : null; },
+  });
+  const user = () => d.at.messages.findLast(m => m.role === "user"), copies = () => d.calls.filter(([name]) => name === "quick_ask_copy").length;
+  await d.quick.start(); d.tell("shown"); d.tell("selected", "come  here\nnow"); await soon(); assert.equal(d.shown().picked, "come here now"); assert.equal(d.shown().phase, "rest");
+  d.tell("change", "Friendlier"); await soon(); assert.deepEqual(user().about, { text: "come  here\nnow", change: true }); assert.deepEqual([d.shown().put, d.shown().plain, d.shown().picked], [true, true, undefined]);
+  // Once more, from her version.
+  reply = "Nicer."; d.tell("ask", "a bit shorter"); await soon(); assert.equal(user().about.text, "Nice."); d.tell("put"); await soon(); assert.deepEqual(placed, ["Nicer."]); assert.equal(copies(), 0);
+  // It came out the same: nothing to put.
+  d.tell("shown"); d.tell("selected", "Fine."); reply = "Fine."; d.tell("change", "Correct it"); await soon(); assert.equal(d.shown().put, undefined); assert.match(d.shown().note, /same as before/);
+  // Something else in between, and "it" is that answer. "This" is still the text.
+  d.tell("ask", "who was Ann Lee"); await soon(); assert.equal(user().about, undefined); assert.equal(d.shown().put, undefined);
+  d.tell("ask", "make it shorter"); await soon(); assert.equal(user().about, undefined); d.tell("ask", "make this shorter"); await soon(); assert.equal(user().about.text, "Fine.");
+  // It can't be put there.
+  fits = false; reply = "Good."; d.tell("ask", "make this friendlier"); await soon(); d.tell("ask", "ok put it there"); await soon(); assert.match(d.shown().note, /press Ctrl \+ V/); assert.equal(user().content, "make this friendlier");
+  // Nothing was seen: she copies once, and only when "this" is meant.
+  d.tell("fresh"); d.tell("shown"); d.tell("ask", "how old is Rome"); await soon(); assert.equal(copies(), 0); d.tell("fresh"); d.tell("shown"); d.tell("ask", "make this friendlier"); await soon(); assert.equal(copies(), 1); assert.equal(d.shown().refused, true, "the bar puts the words back"); assert.match(d.shown().note, /can't see any selected text/); assert.equal(user().content, "how old is Rome", "nothing was sent");
+  clip.how = "terminal"; d.tell("shown"); d.tell("ask", "fix the spelling"); await soon(); assert.match(d.shown().note, /Copy the text and paste it here/);
+  // Too long to be written again, but not to be asked about.
+  const long = "word ".repeat(1700); d.tell("shown"); d.tell("selected", long); d.tell("ask", "make this friendlier"); await soon(); assert.match(d.shown().note, /too long/); d.tell("ask", "summarize this"); await soon(); assert.deepEqual(attached, [long]); assert.equal(user().about, undefined);
+  // Left out by the owner, and gone with the next key press.
+  d.tell("shown"); d.tell("selected", "abc"); d.tell("unselect"); await soon(); assert.equal(d.shown().picked, undefined); d.tell("ask", "explain this"); await soon(); assert.equal(user().about, undefined); assert.equal(copies(), 2);
+});
+
+test("spoken words about the selected text take it along too", async () => {
+  const d = desk({ about: (chat, what) => { chat.about = what; } }); await d.quick.start();
+  assert.equal(d.quick.spoken("make this friendlier"), "make this friendlier"); d.tell("shown"); d.tell("selected", "oat milk"); assert.equal(d.quick.spoken("make this friendlier"), "make this friendlier"); assert.equal(d.at.about, undefined, "typed, not spoken");
+  d.tell("talk"); assert.equal(d.quick.spoken("add this to my shopping list"), "add to my shopping list: \n- oat milk");
+  d.tell("shown"); d.tell("selected", "come here"); d.tell("talk"); assert.equal(d.quick.spoken("make this friendlier"), "make this friendlier"); assert.deepEqual(d.quick.chat?.about ?? d.host.current().about, { text: "come here", change: true });
 });
 
 test("talking ends with the bar", async () => {

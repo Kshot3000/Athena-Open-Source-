@@ -248,7 +248,7 @@ test("the greeting is built only from real facts, in her voice", () => {
   const back = greet.greetingPlan({ now, lastSeenAt: new Date(2026, 11, 8, 9), lastTitle: "Plan the Android launch",
     memoryCount: 3, modelState: "starting", ownerName: "Kyle" });
   assert.equal(back.line, "Good evening, Kyle. Welcome back.");
-  assert.equal(back.detail, "My model is still waking on this device.", "one sentence, the most useful one");
+  assert.equal(back.detail, "I am still waking up. You can ask already.", "one sentence, the most useful one");
   const awake = { now, lastTitle: "Plan the Android launch", memoryCount: 3, modelState: "ready" };
   assert.equal(greet.greetingPlan(awake).detail, "Last time we were on “Plan the Android launch”.");
   assert.equal(greet.greetingPlan({ ...awake, lastTitle: "" }).detail, "I am keeping 3 notes you asked me to remember.");
@@ -320,7 +320,7 @@ test("app wiring: memory commands bypass Qwen, replies are labelled, storage lab
     "memory works before the model has loaded");
   assert.match(appJs, /Memory · on this device/);
   assert.match(appJs, /loadMemory\(deviceStorage\(\),screenInput\)/);
-  assert.match(appJs, /\{said:content,tools:offer,webTools,views,openTools,continuity\}/);
+  assert.match(appJs, /\{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity\}/);
   assert.match(html, /id="about-chat-storage"/);
   assert.match(html, /id="memory-dialog"/);
   assert.match(html, /id="athena-greeting"/);

@@ -175,11 +175,11 @@ function splitLong(sentence) {
 // are preserved exactly (pieces rejoined with the single space
 // speechText collapsed whitespace to); a piece already over the
 // first cap stands alone.
-function coalesce(pieces) {
+function coalesce(pieces, first = FIRST_CHUNK_CHARS) {
   const chunks = [];
   let current = "";
   for (const piece of pieces) {
-    const cap = chunks.length === 0 ? FIRST_CHUNK_CHARS : MAX_CHUNK_CHARS;
+    const cap = chunks.length === 0 ? first : MAX_CHUNK_CHARS;
     if (!current) current = piece;
     else if (current.length + 1 + piece.length <= cap) current += " " + piece;
     else { chunks.push(current); current = piece; }
@@ -229,6 +229,64 @@ export function speechChunkPlan({ text, gatePassed = false, persona = "athena" }
     speakable: true, chunks: Object.freeze(chunks), truncated,
     refused: null,
     reason: "Gate-passed answer, sentence-chunked for streaming synthesis.",
+  });
+}
+
+// SPEAK-EARLY-1: a plan that grows while she is still writing, so
+// she starts to speak after her first sentence instead of her last.
+// It is still ONE plan and still only gate-passed text: the draft
+// the UI holds is what src-tauri/src/stream_gate.rs released, and
+// every word of it was scanned together with all before it.
+//
+// - Only finished sentences are taken. The newest one never is: its
+//   end may still be on its way. Nor is one inside an open link.
+// - What was planned stays. When the finished answer turns out to
+//   begin differently (the app corrects some answers), finish() says
+//   so and the caller reads that answer from its start instead.
+const STILL_MARKUP = /[*_`|#~[\]<>]/;
+const FIRST_WORDS = 30;    // "Sure!" alone would leave a gap after it
+const FULL_ENOUGH = 90;    // shorter ones wait for company while she has more to say
+
+export function createGrowingPlan() {
+  const chunks = [], planned = [];
+  const plan = { speakable: true, chunks, open: true };
+  const sentencesOf = text => splitSentences(speechText(text).text);
+  const goesOn = sentences => planned.every((sentence, i) => sentence === sentences[i]);
+  const add = texts => { for (const text of texts) chunks.push(Object.freeze({ index: chunks.length, text, final: false })); };
+  return Object.freeze({
+    plan,
+    /**
+     * Take the next passage from what is written so far. `ahead` is how many
+     * planned passages she has not begun. Says how many were added.
+     */
+    feed(draft, ahead = 0) {
+      if (!plan.open) return 0;
+      // An open code block would be read out as words.
+      const closed = draft.split("```").length % 2 ? draft : draft.slice(0, draft.lastIndexOf("```"));
+      const sentences = sentencesOf(closed).slice(0, -1);
+      if (!goesOn(sentences)) return 0;
+      const cap = chunks.length ? MAX_CHUNK_CHARS : FIRST_CHUNK_CHARS;
+      let text = "", taken = 0, full = false;
+      for (const sentence of sentences.slice(planned.length)) {
+        if (STILL_MARKUP.test(sentence)) break;
+        if (text && text.length + 1 + sentence.length > cap) { full = true; break; }
+        text += (text ? " " : "") + sentence; taken++;
+      }
+      if (!taken || !full && (chunks.length ? ahead > 0 && text.length < FULL_ENOUGH : text.length < FIRST_WORDS)) return 0;
+      planned.push(...sentences.slice(planned.length, planned.length + taken));
+      const before = chunks.length;
+      add(splitLong(text));
+      return chunks.length - before;
+    },
+    /** The answer is finished: plan the rest. False when it does not begin as planned. */
+    finish(text) {
+      const sentences = sentencesOf(text), same = goesOn(sentences);
+      plan.open = false;
+      if (same) add(coalesce(sentences.slice(planned.length).flatMap(splitLong), MAX_CHUNK_CHARS));
+      return same;
+    },
+    /** Nothing more belongs to it: she says what is planned and no more. */
+    close() { plan.open = false; },
   });
 }
 

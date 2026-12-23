@@ -1,7 +1,8 @@
 //! ANYWHERE-1: ask Athena from whatever program is in front, with one key.
 //!
 //! Windows itself tells Athena when that one key is pressed (RegisterHotKey).
-//! She never sees any other key, and no other program is read or changed.
+//! She never sees any other key. From the program in front she reads the text
+//! that is selected, if there is any, and nothing else (selected.rs).
 //!
 //! The key opens a small bar over the other program. The bar holds no model
 //! and no notes: it hands the words to the main window, which asks as it always
@@ -44,7 +45,7 @@ pub fn read_key(words: &str) -> Option<Key> {
 }
 
 /// What the bar may ask of the main window.
-const NOTES: &[&str] = &["ask", "stop", "fresh", "talk", "link", "hello"];
+const NOTES: &[&str] = &["ask", "change", "about", "put", "unselect", "stop", "fresh", "talk", "link", "hello"];
 
 #[cfg(target_os = "windows")]
 pub use windows::*;
@@ -52,6 +53,7 @@ pub use windows::*;
 #[cfg(target_os = "windows")]
 mod windows {
     use super::{read_key, Key, ALT, NOTES};
+    use crate::selected;
     use serde::Deserialize;
     use serde_json::{json, Value};
     use std::{
@@ -239,7 +241,11 @@ mod windows {
             if front == handle(&bar) && bar.is_visible().unwrap_or(false) { return put_down(app, &bar, true); }
         }
         BEFORE.store(front as isize, Ordering::SeqCst);
+        let selected = selected::peek(front);
         if show(app, front).is_err() { let _ = open_main(app); }
+        // Only after "shown", which forgets what was selected the last time.
+        let app = app.clone();
+        let _ = selected.send(Box::new(move |words| tell_main(&app, json!({ "do": "selected", "words": words }))));
     }
 
     /// Another person takes over: the key and the bar go with the one who left.
@@ -295,6 +301,30 @@ mod windows {
         only(&window, LABEL)?;
         if !NOTES.contains(&note.r#do.as_str()) || note.words.chars().count() > LONGEST { return Err("That is too long to ask here.".into()); }
         app.emit_to("main", "quick-ask", json!({ "do": note.r#do, "words": note.words })).map_err(say)
+    }
+
+    /// The owner asks about "this", and the quiet way found nothing: Ctrl+C for
+    /// them, once. The bar has the keyboard again afterwards.
+    #[tauri::command]
+    pub async fn quick_ask_copy(app: AppHandle, window: WebviewWindow) -> Result<selected::Copied, String> {
+        only(&window, "main")?;
+        let copied = tauri::async_runtime::spawn_blocking(|| selected::copy_from(BEFORE.load(Ordering::SeqCst) as HWND)).await.map_err(say)?;
+        if let Some(bar) = app.get_webview_window(LABEL) { if bar.is_visible().unwrap_or(false) { let _ = bar.set_focus(); } }
+        Ok(copied)
+    }
+
+    /// Her version in the place of the selected text. False: it could not be put
+    /// there, and is on the clipboard instead.
+    #[tauri::command]
+    pub async fn quick_ask_put(app: AppHandle, window: WebviewWindow, words: String) -> Result<bool, String> {
+        only(&window, "main")?;
+        if words.trim().is_empty() || words.chars().count() > selected::LONGEST { return Err("There is nothing to put there.".into()); }
+        let into = BEFORE.load(Ordering::SeqCst);
+        let put = tauri::async_runtime::spawn_blocking(move || selected::put_into(into as HWND, &words)).await.map_err(say)?;
+        if let Some(bar) = app.get_webview_window(LABEL) {
+            if put { let _ = bar.hide(); tell_main(&app, json!({ "do": "hidden" })); } else { let _ = bar.set_focus(); }
+        }
+        Ok(put)
     }
 
     /// As high as what is in it, and never past the end of the screen. Says how
@@ -356,8 +386,8 @@ mod tests {
 
     #[test]
     fn quick_ask_hands_on_only_what_it_knows() {
-        for known in ["ask", "stop", "fresh", "talk", "link", "hello"] { assert!(NOTES.contains(&known)); }
-        for own in ["shown", "hidden", "here", "open"] { assert!(!NOTES.contains(&own), "{own} is said by Athena herself"); }
+        for known in ["ask", "change", "about", "put", "unselect", "stop", "fresh", "talk", "link", "hello"] { assert!(NOTES.contains(&known)); }
+        for own in ["shown", "selected", "hidden", "here", "open"] { assert!(!NOTES.contains(&own), "{own} is said by Athena herself"); }
     }
 
     /// The real keys of Windows (and of Wine): a taken key is passed over, a

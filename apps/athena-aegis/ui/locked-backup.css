@@ -1,18 +1,17 @@
 /* BACKUP-1. Shares the dialog of access.css. */
-.backup form {display:grid;gap:10px;margin:8px 0 0}
-.backup label {display:grid;gap:5px;font-size:14px;color:var(--a-ink-2)}
-.backup input:not([type=checkbox]) {min-height:44px;width:100%;padding:8px 12px;border-radius:10px;border:1px solid var(--a-line-strong);background:#071321;color:#fff;font:400 16px/1.3 inherit;font-family:inherit}
-.backup input:focus-visible {outline:2px solid var(--a-light);outline-offset:2px}
-.backup .backup-show {display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px}
-.backup .backup-show input {width:20px;height:20px;accent-color:var(--a-gold)}
-.backup form button,.backup [data-backup=restore] {justify-self:start;padding:0 20px}
-.backup p {font-size:14px;line-height:1.55;color:var(--a-ink-2);margin:0}
-.backup form+p {margin-top:12px}
+.backup form {display:grid;gap:var(--a-gap-3);margin:var(--a-gap-3) 0 0}
+.backup label {display:grid;gap:var(--a-gap-1);font-size:var(--a-type);color:var(--a-ink-2)}
+.backup input:not([type=checkbox]) {width:100%}
+.backup form .backup-show {margin-top:0}
+.backup form button,.backup [data-backup=restore] {justify-self:start}
+.backup p {margin:0}
+.backup :is(form,button)+p {margin-top:var(--a-gap-3)}
+.backup p+p:not([hidden]) {margin-top:var(--a-gap-2)}
 .backup .backup-warn {color:#ffd7a0}
-.backup [data-backup=status] {min-height:22px;color:#9fdcf0;font-size:15px}
+.backup [data-backup=status] {color:#9fdcf0}
 .backup [data-backup=status][data-tone=error] {color:#ffd7a0}
-.backup h4 {font-size:16px;margin:16px 0 4px;color:#fff}.backup h4:focus {outline:none}
+.backup h4:focus {outline:none}
 .backup ul {list-style:none;margin:0 0 12px;padding:0}
-.backup li {display:flex;justify-content:space-between;gap:16px;padding:8px 0;border-bottom:1px solid var(--a-line);font-size:14px;color:var(--a-ink-2)}
+.backup li {display:flex;justify-content:space-between;gap:16px;padding:var(--a-gap-2) 0;border-bottom:1px solid var(--a-line);color:var(--a-ink-2)}
 .backup li strong {color:#fff;font-weight:600}.backup li span {text-align:right}
 @media (min-width:601px) {.backup .backup-two {grid-template-columns:1fr 1fr}.backup .backup-two>button {grid-column:1/-1}}

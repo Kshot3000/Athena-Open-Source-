@@ -6,14 +6,17 @@
 
 import { splitBill } from "./bill-split.mjs";
 import { scamAnswer } from "./first-help.mjs";
-import { foodKeeps } from "./food-keeps.mjs";
+import { bakedKeeps, foodKeeps } from "./food-keeps.mjs";
 import { cookingTimes } from "./cooking-times.mjs";
 import { petFood } from "./pet-foods.mjs";
 import { burnAnswer, safetyAnswer } from "./first-aid.mjs";
+import { emergencyAnswer } from "./emergencies.mjs";
 import { timesTrick, wordChoice } from "./word-choice.mjs";
 import { everydaySum } from "./everyday-sums.mjs";
 import { holidayAnswer } from "./holidays.mjs";
 import { howFar } from "./how-far.mjs";
+import { homeWorkout, packingList } from "./family-help.mjs";
+import { formulaAmount, jumpStart, mixDanger, stainAnswer, swapFor } from "./home-facts.mjs";
 import { driveTime, gasCost, flightRights, planeItem } from "./trip-sums.mjs";
 import { partySum, openOnChristmas, mailByChristmas } from "./party-sums.mjs";
 import { moneySum } from "./money-sums.mjs";
@@ -202,7 +205,7 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 export function parseQuickRequest(text, now = new Date(), before = "", earlier = []) {
   const chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
-  const safe = safetyAnswer(text) ?? burnAnswer(text);
+  const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text);
   if (safe) return { answer: safe, source: "" };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };
@@ -212,9 +215,9 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
     if (days && /weeks/i.test(text)) return { answer: weeks ? `${days} days are ${weeks} week${weeks > 1 ? "s" : ""}${rest ? ` and ${rest} day${rest > 1 ? "s" : ""}` : ""}.` : `${days} days, so less than a week.` };
     if (days) return { answer: `${days} days are about ${Math.max(1, Math.round(days / 30.44 * 2) / 2)} month${days > 38 ? "s" : ""}.` };
   }
-  const trip = gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now);
+  const trip = gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
-  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text, earlier, now) ?? foodKeeps(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now);
+  const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text, earlier, now) ?? foodKeeps(text, now) ?? bakedKeeps(text) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };

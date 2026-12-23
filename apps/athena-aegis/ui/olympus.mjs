@@ -466,6 +466,8 @@ export function createOlympus(root, host) {
       : mood.actions.map(id => action(...ACTIONS[id]));
     const box = guarded ? $("aegis") : failed ? $("fault") : $("calm");
     for (const other of [$("aegis"), $("fault"), $("calm")]) other.hidden = other !== box || (!mood.detail && !buttons.length);
+    // Her greeting says it already, so the home screen has no second line for it and nothing moves.
+    $("calm").toggleAttribute("data-greeted", !!mood.greeted);
     // The question itself is the headline of what she asks.
     box.querySelector("h3")?.replaceChildren(request?.preview?.title ?? mood.label);
     box.querySelector("p").textContent = request?.preview ? "" : mood.detail;

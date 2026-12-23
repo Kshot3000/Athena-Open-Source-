@@ -1170,7 +1170,7 @@
   <form data-backup="make" class="backup-two">
     <label>Password<input type="password" data-backup="password" autocomplete="new-password" maxlength="200"></label>
     <label>Same password again<input type="password" data-backup="again" autocomplete="new-password" maxlength="200"></label>
-    <button type="submit" data-backup="save">Save a backup</button>
+    <button type="submit" data-backup="save" class="primary">Save a backup</button>
   </form>
   <p class="backup-warn">Write the password down. Nobody can open the file without it, and nobody can reset it.</p>
   <p data-backup="last"></p>
@@ -1312,7 +1312,7 @@
   <div class="dialog-head"><h2 id="reminders-title">Reminders</h2><button type="button" data-remind="close" aria-label="Close reminders">×</button></div>
   <form data-remind="add" class="remind-add" novalidate>
     <label class="sr-only" for="remind-what">What should she remind you of?</label>
-    <input id="remind-what" data-remind="what" type="text" maxlength="200" autocomplete="off" placeholder="Call mum tomorrow at 5">
+    <input id="remind-what" data-remind="what" type="text" maxlength="200" autocomplete="off" placeholder="Call mom tomorrow at 5">
     <label>Day<input type="date" data-remind="day"></label>
     <label>Time<input type="time" data-remind="time"></label>
     <label>Repeat<select data-remind="repeat"><option value="">Once</option><option value="daily">Every day</option><option value="weekdays">Every weekday</option><option value="weekly">Every week</option></select></label>
@@ -1572,10 +1572,11 @@
 <dialog id="anywhere" class="about-dialog access-dialog anywhere" aria-labelledby="anywhere-title" closedby="any">
   <div class="dialog-head"><h2 id="anywhere-title" tabindex="-1" autofocus>Ask from anywhere</h2><button type="button" data-quick="close" aria-label="Close ask from anywhere">×</button></div>
   <p>Press these keys in any program. A small bar opens over it: ask, read the answer right there, and press Esc to go on working.</p>
+  <p>Select some text first, and the bar asks what to do with it: correct it, make it friendlier or shorter, translate it or explain it. One button puts her version in its place.</p>
   <p data-quick="keys" class="quick-keys"></p>
   <p data-quick="status" role="status"></p>
   <p class="quick-row"><button type="button" data-quick="try" class="primary">Try it now</button><button type="button" data-quick="change">Change the key</button></p>
-  <div class="access-row"><div><strong id="anywhere-switch-label">Listen for the key</strong><span id="anywhere-switch-hint">It works while Athena is open, minimized too. She sees this key and no other.</span></div>
+  <div class="access-row"><div><strong id="anywhere-switch-label">Listen for the key</strong><span id="anywhere-switch-hint">It works while Athena is open, minimized too. She sees this key and no other, and she reads selected text only when you press it.</span></div>
     <button type="button" role="switch" aria-checked="false" aria-labelledby="anywhere-switch-label" aria-describedby="anywhere-switch-hint" data-quick="switch"><i></i></button></div>
 </dialog>
 <dialog id="dictate" class="about-dialog access-dialog anywhere" aria-labelledby="dictate-title" closedby="any">
