@@ -654,6 +654,7 @@ function renderMessages(){
     // DOCS-READ-1: the passages she was given, under the answer.
     for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
     if(m.recalled?.length)right.append(recalledRow(m.recalled));
+    if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow());
     if(m.role!=="user") right.append(messageActions(thread,m));
     else{
       if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
@@ -856,6 +857,21 @@ async function copyText(text,button){
     if(button){const label=button.textContent;button.textContent="Copied";setTimeout(()=>{button.textContent=label;},1400);}
     else info("Copied to the clipboard.");
   }catch{info("This device did not allow copying to the clipboard.");}
+}
+// ANSWER-ROOM-1: the answer stopped at the length limit, not because she was done.
+function cutRow(){
+  const row=document.createElement("p"),more=document.createElement("button");row.className="message-actions";
+  more.type="button";more.className="message-action";more.textContent="Go on";
+  more.disabled=state.busy||state.model.state!=="ready";
+  more.addEventListener("click",()=>{
+    if(state.busy||state.model.state!=="ready")return;
+    const keepDraft=el.prompt.value;
+    el.prompt.value="Go on from where you stopped.";
+    void sendMessage({keepDraft});
+  });
+  const why=document.createElement("span");why.className="reply-stats";why.textContent="She reached the length limit for one answer.";
+  row.append(more,why);
+  return row;
 }
 // Copy for every answer; Regenerate for the newest one, which asks
 // Qwen again with the same message (the old answer is replaced).
@@ -1758,6 +1774,8 @@ function renderToolPermissions(){
   box.replaceChildren();
   for(const id of TOOL_IDS){
     if(["file-move","app-open"].includes(id)&&platform!=="windows")continue;
+    // Her chat has no shell, so there is nothing to set here.
+    if(id==="shell")continue;
     const row=document.createElement("div");row.className="reasoning-row tool-row";
     const label=document.createElement("label");
     label.htmlFor=`tool-perm-${id}`;label.textContent=TOOLS[id].label;
@@ -4043,7 +4061,7 @@ async function sendMessage(options={}){
       if(shown?.late){answer={content:shown.answer};break;}
     }
     const stats=replyStats(answer.stats);
-    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+    const reply={role:"assistant",content:answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(recalled.length&&!quick?{recalled}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     t.messages.push(reply);

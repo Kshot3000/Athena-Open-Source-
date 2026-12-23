@@ -263,6 +263,6 @@ export function speechBargeIn({ spokenChunks = 0, totalChunks = 0 } = {}) {
     discardQueue: true,
     unspokenChunks: totalChunks - spokenChunks,
     resume: "never-silent",
-    reason: "Owner interrupted: stop synthesis, mark the partial answer interrupted, discard the queue; speaking again needs an explicit owner replay from the start.",
+    reason: "She stopped speaking. Press Listen to hear it from the start.",
   });
 }
