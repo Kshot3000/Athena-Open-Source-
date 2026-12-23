@@ -13,6 +13,7 @@ test("a reminder, timer or note beside something else is done first, in the owne
     ["remind me to call mom at 5 and tell me the weather", ["remind me to call mom at 5", "tell me the weather"]],
     ["remind me at 5 to call mom, and what's in the news", ["remind me at 5 to call mom", "what's in the news"]],
     ["remind me to call mom at 5 and why is the sky blue", ["remind me to call mom at 5", "why is the sky blue"]],
+    ["remember that my sister is Ana and what's 7 times 8?", ["remember that my sister is Ana", "what's 7 times 8?"]],
     ["set a timer for 10 minutes and tell me a joke", ["set a timer for 10 minutes", "tell me a joke"]],
     ["play some music and set a 20 minute timer", ["set a 20 minute timer", "play some music"]],
     ["tell me the weather and remind me every day at 8 to take my pills", ["remind me every day at 8 to take my pills", "tell me the weather"]],
@@ -27,6 +28,8 @@ test("a reminder, timer or note beside something else is done first, in the owne
 test("a sentence that can be read as one thing stays whole", () => {
   for (const said of [
     "remind me to buy milk and eggs at 5",
+    "remember that my rule is to do what's kind and what is right",
+    "remind me at 5 to check who's coming and what's for dinner",
     "remind me to lock up and set an alarm at 5",
     "remind me to call mom and tell her about the weather at 5",
     "every weekday at 7:30 tell me the weather and remind me to stretch",
