@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,
@@ -125,6 +125,14 @@ const SCENES = {
 
   sites: () => panel("left:130px;top:66px;width:384px;height:262px;transform:rotateY(-14deg) rotateX(5deg) translateZ(10px)", `${bar(true)}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:18px">${range(6, at => `<div class="offer ${at === 1 ? "gold" : ""}"><b></b>${line(80)}${line(48, at === 1 ? "gold" : "")}</div>`)}</div>`, "front")
     + svg(`<circle cx="338" cy="186" r="30" fill="none" stroke="#ffd98a" stroke-width="4" opacity=".75"/>${pointer(334, 182)}`),
+
+  // Maps has a picture of the real screen on its card. This one stands on its first page, where no map is saved yet.
+  map: () => panel("left:150px;top:96px;width:340px;height:236px;transform:rotateX(56deg) rotateZ(-24deg)", svg(`
+      <path d="M-10 150C70 120 110 190 190 160S300 90 360 120" fill="none" stroke="#8fd8ff" stroke-width="24" stroke-opacity=".55"/>
+      <rect x="54" y="58" width="62" height="34" rx="6" fill="#7be0b0" opacity=".55"/><rect x="242" y="126" width="46" height="66" rx="6" fill="#7be0b0" opacity=".5"/>
+      ${range(9, at => `<rect x="${[56, 86, 146, 180, 146, 186, 242, 56, 150][at]}" y="${[14, 14, 14, 14, 60, 60, 58, 214, 214][at]}" width="${[22, 26, 26, 34, 30, 28, 44, 60, 64][at]}" height="${[22, 22, 22, 22, 32, 32, 34, 16, 16][at]}" rx="4" fill="#dff3ff" opacity=".34"/>`)}
+      <g stroke="#f2fbff" stroke-linecap="round" fill="none"><path d="M40-10v260M130-10v260M228-10v260M300-10v260M-10 46h360M-10 104h360M-10 204h360" stroke-width="5" stroke-opacity=".62"/><path d="M-10 236L228 46l130-70" stroke="url(#gold)" stroke-width="8" filter="url(#glow)"/></g>`, "0 0 340 236"), "front")
+    + svg(`<ellipse cx="350" cy="196" rx="26" ry="8" fill="#ffc45a" opacity=".8" filter="url(#soft)"/><path d="M350 194c-36-52-52-76-52-104a52 52 0 0 1 104 0c0 28-16 52-52 104z" fill="url(#gold)" stroke="#fff3cf" stroke-width="3" filter="url(#glow)"/><circle cx="350" cy="90" r="19" fill="#0d2148" opacity=".85"/>`),
 
   home: () => svg(`<ellipse cx="320" cy="326" rx="190" ry="26" fill="#ffc860" opacity=".4" filter="url(#soft)"/><path d="M320 70L486 194h-28v126q0 8-8 8H190q-8 0-8-8V194h-28z" fill="url(#pane)" stroke="#c4e8ff" stroke-width="4" stroke-linejoin="round" filter="url(#glow)"/>
       ${[226, 350].map(x => `<rect x="${x - 14}" y="194" width="92" height="82" fill="#ffc45a" opacity=".6" filter="url(#soft)"/><rect x="${x}" y="208" width="64" height="54" rx="6" fill="url(#gold)" filter="url(#glow)"/><path d="M${x + 32} 208v54M${x} 235h64" stroke="#a7691a" stroke-width="3" opacity=".6"/>`).join("")}

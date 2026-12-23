@@ -28,7 +28,7 @@ The app reads these sentences itself (`ui/track-words.mjs`), so they work at onc
 
 ## On the screen
 
-Press an entry to change it and × to take it out. **Undo** takes the last change back. The chart draws only what was written down: a day without an entry is a gap, not a zero. **Save as a table** writes a CSV file that any spreadsheet opens.
+Press an entry to change it and × to take it out. **Undo** takes the last change back. The chart draws only what was written down: a day without an entry is a gap, not a zero. **Save as a table** writes a CSV file that any spreadsheet opens. A kind with nothing written down yet shows a picture and how to say it to her. Nothing is written into a log by a press on an example: what is in it is what you wrote or said.
 
 ## Where it is kept
 

@@ -5,7 +5,17 @@
 /* The last selector outweighs the rule in jobs.css that hides an unpicked page in a narrow window: this screen has one page only, and it opened empty there. */
 .home-view .jobs-body,.home-view[open] .jobs-body,.jobs.home-view:not([data-picked=true]):not([data-any=false]) .jobs-body {display:block;grid-column:1}
 .home-sheet {max-width:calc(1100*var(--a-px))}
-.home-link {max-width:calc(640*var(--a-px))}
+/* HOME-FIRST-1: not linked yet. */
+.home-link {max-width:calc(940*var(--a-px));margin-inline:auto}
+.home-hello {text-align:center}
+.home-hello .start-art {height:min(22vh,calc(190*var(--a-px)));margin:0 auto calc(10*var(--a-px))}
+.home-hello h3 {margin:0;font:500 calc(36*var(--a-px))/1.15 var(--a-face-title);color:var(--a-ink);text-wrap:balance}
+.home-hello .jobs-lead {max-width:calc(640*var(--a-px));margin:calc(12*var(--a-px)) auto 0;font-size:var(--a-type-lead);color:var(--a-ink-2);text-wrap:balance}
+.home-pair {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(20*var(--a-px));align-items:start;margin-top:calc(28*var(--a-px))}
+.home-pair>* {box-sizing:border-box;min-height:100%;padding:calc(20*var(--a-px)) calc(22*var(--a-px));border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-panel)}
+.jobs .home-pair .links-heading {margin-top:0}
+.home-link>.pulse-note {text-align:center;text-wrap:balance}
+@media (max-width:760px) {.home-pair {grid-template-columns:minmax(0,1fr)}.home-hello h3 {font-size:calc(27*var(--a-px))}.home-hello .jobs-lead {font-size:var(--a-type)}}
 .home-room {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:calc(10*var(--a-px));margin:calc(30*var(--a-px)) 0 calc(12*var(--a-px))}
 .home-room:first-child {margin-top:0}
 .home-room h3 {margin:0;font-size:calc(22*var(--a-px))}
