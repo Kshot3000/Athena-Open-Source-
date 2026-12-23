@@ -712,6 +712,14 @@ once the dark covers the home screen (`data-flight`). Only `transform` and
 motion, light graphics, a narrow window or on a phone there is no flight. A new
 view gets all of this from `frameViews` and has nothing to do for it.
 
+## A page of cards arrives (PAGE-ARRIVE-1)
+
+The cards of a page come one after the other in the order they are read, all
+within 0.8 seconds, and can be pressed from the start. On its way up to its
+place above her the orb passes behind the page, as it does behind the words of a
+chat: nothing lies over what is being read. In Explore, where typing sorts the
+cards, they stand still.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a
