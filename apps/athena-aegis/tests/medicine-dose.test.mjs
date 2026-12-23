@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { careAnswer, careNeeded, heavyBefore, withCareHint } from "../ui/care.mjs";
 import { foodKeeps, rawDough } from "../ui/food-keeps.mjs";
-import { coldAnswer, doseAnswer } from "../ui/medicine-dose.mjs";
+import { coldAnswer, doseAnswer, kidsMedicine } from "../ui/medicine-dose.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
 
 const dose = (text, earlier = [], tag = "en-US") => doseAnswer(text, earlier, tag) ?? "";
@@ -43,4 +43,35 @@ test("how long leftovers keep, what freezes, and raw dough", () => {
   assert.match(keeps("how long is leftover turkey good for"), /^Cooked turkey keeps 3 to 4 days/); assert.match(keeps("how long is leftover ham good for"), /^Cooked ham keeps 3 to 5 days/); assert.match(keeps("is 5 day old chicken still good"), /^Throw it away/); assert.match(keeps("how long can turkey stay out"), /two hours/); assert.match(keeps("can you freeze leftover ham"), /^Yes\.[^]*1 to 2 months/); assert.match(keeps("can i freeze gravy"), /2 to 6 months/); assert.match(keeps("can i freeze eggs"), /not in the shell/);
   for (const text of ["how long do i cook chicken", "how long does it take to cook a ham", "how long are chickens pregnant", "why does my pc freeze", "how long is the turkey trot"]) assert.equal(keeps(text), "", text);
   assert.match(rawDough("is it bad to eat raw cookie dough"), /^Better not/); assert.match(rawDough("my son ate raw cookie dough is he ok"), /^Most likely nothing happens[^]*bloody diarrhea/); assert.equal(rawDough("my dog ate raw bread dough"), null);
+});
+
+// KIDS-MEDICINE-1
+test("for a child's other medicines nothing is guessed", () => {
+  const kids = (text, earlier = [], tag = "en-US") => kidsMedicine(text, earlier, tag) ?? "";
+  const poison = /Gave too much\? Call Poison Help, 1-800-222-1222, day and night, before anything shows\.$/;
+  for (const text of ["how much benadryl for a 2 year old", "can i give my toddler benadryl to sleep on the plane", "how much benedryl for my 4 yr old"]) { assert.match(kids(text), /^\*\*Not under 6 years unless their doctor says so\.\*\*/, text); assert.match(kids(text), poison, text); }
+  assert.match(kids("can i give my toddler benadryl to sleep on the plane"), /It is no sleep aid either/);
+  assert.match(kids("how much benadryl can i give my 6 year old"), /^From 6 years on, go by the box of the children's product: the amount is by weight or age, every 6 hours at most/);
+  assert.match(kids("how much benadryl for a 40 lb kid"), /^\*\*Under 6 years, not unless their doctor says so\.\*\* From 6 years on/);
+  assert.doesNotMatch(kids("how much benadryl for a 40 lb kid"), /\d ?(?:mL|mg)\b/, "no amount of Benadryl is given");
+  // The children's syrups, as their makers print them.
+  assert.match(kids("how much zyrtec for a 3 year old"), /^\*\*2\.5 mL\*\* once a day\. If that is not enough, up to 5 mL in 24 hours/);
+  assert.match(kids("how much zyrtec for an 8 year old"), /^\*\*5 mL or 10 mL\*\* once a day, by how bad it is, and not more than 10 mL in 24 hours/);
+  assert.match(kids("how much zyrtec for my 18 month old"), /^\*\*Under 2 years, ask their doctor or a pharmacist first\.\*\*/);
+  assert.match(kids("how much claritin for a 5 year old"), /^\*\*5 mL\*\* once a day, and not more in 24 hours\./);
+  assert.match(kids("how much claritin for a 9 year old"), /^\*\*10 mL\*\* once a day/);
+  assert.match(kids("is zyrtec safe for kids"), /^By age, for Children's Zyrtec syrup:\n- Under 2 years: ask their doctor or a pharmacist first\n- 2 to 5 years: \*\*2\.5 mL\*\*.*\n- 6 years and older: \*\*5 mL or 10 mL\*\*/);
+  assert.match(kids("how much pepto for a kid"), /^\*\*Not under 12 years\*\* unless a doctor says so\..*Reye's syndrome/);
+  assert.equal(kids("how much pepto for my 14 year old"), "");
+  for (const text of ["can kids take aspirin", "can i give my 15 year old aspirin", "how much baby aspirin for a 3 year old"]) assert.match(kids(text), /^\*\*No aspirin for children or teenagers\*\*.*"Baby aspirin" is only the name of the small dose/, text);
+  assert.match(kids("how much melatonin for a 6 year old"), /^Only after talking with their pediatrician.*0\.5 or 1 mg, taken 30 to 90 minutes before bedtime.*no more than 3 to 6 mg/s);
+  for (const text of ["how much miralax for a 4 year old", "how much dramamine for a 7 year old", "can i give my 3 year old imodium"]) assert.match(kids(text), /^For that one I have no table to read from, and I won't guess a child's dose\./, text);
+  // Another country, another medicine under the same name.
+  assert.match(kids("how much benadryl for a 2 year old", [], "en-GB"), /^Children's medicines differ from country to country.*In an emergency: 999/s);
+  assert.match(kids("can kids take aspirin", [], "en-GB"), /^\*\*No aspirin for children or teenagers\*\*/);
+  // A grown-up, a pet, a child that already took it, an allergy, food: not this.
+  for (const text of ["how much benadryl for an adult", "can i take benadryl", "how much zyrtec can i take", "how much benadryl for a 50 lb dog", "my son took too much benadryl", "my daughter is allergic to benadryl",
+    "how much iron does a child need", "can my kid take a bath", "how much melatonin should i take", "can i take aspirin with ibuprofen", "what is benadryl", "how much tylenol for a 40 lb kid", "can kids have melatonin while on antibiotics together"]) assert.equal(kids(text), "", text);
+  assert.equal(parseQuickRequest("how much benadryl for a 2 year old", new Date(2026, 11, 23, 12)).urgent, true);
+  assert.match(parseQuickRequest("how much tylenol for a 40 lb kid", new Date(2026, 11, 23, 12)).answer, /^\*\*7\.5 mL\*\*/);
 });

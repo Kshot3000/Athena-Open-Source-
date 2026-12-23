@@ -432,3 +432,29 @@ Proof: `tests/ask-part-browser.mjs`.
 - The orb-still picture is a frame of `light-orb.mjs`. If the owner ever asks
   for another orb, make the picture again from the new one.
 
+## The orb stays calm (ORB-CALM-1)
+
+Three faults measured in pictures of the owner's PC on 2026-12-23:
+
+- **Its light flickered with her voice.** The brightness followed every
+  syllable (140 to 163 within a fifth of a second). The orb now has two
+  measures of a voice. `sound` is quick and reaches only the place of the waves
+  inside (`stir` in `light-orb.mjs`). `hum` is the same sound eased twice
+  (`SWELL`, `EBB` in `olympus.mjs`) and is all that light gets: the orb is
+  brighter while she speaks and swells over a phrase. The small light that each
+  arriving word gave (`pulse`) is eased the same way.
+- **It flew into a chat in jerks.** A PC that ran late for a moment while an
+  answer began was held to 8 pictures a second for every later answer. That
+  rule is for PCs that draw without a graphics chip, where drawing takes the
+  processor from her brain. A PC with a chip now only goes down to 30
+  (`EASED_FPS`, `meetCard` in `pace.mjs`). And the orb's way has its own clock:
+  between two pictures `float` and `place` still move it, which costs next to
+  nothing, so its flight is smooth however few pictures the rest gets.
+- **Asleep looked the same as awake.** With her brain switched off only the
+  small word "Asleep" said so. Now the orb and Athena rest: dimmer, paler,
+  slower, without the gold, her eyes closed (`ASLEEP` in `olympus-state.mjs`).
+  It is not the grey of a fault, and "Waking up" has her light back.
+
+Proof: `tests/orb-calm-browser.mjs` measures all three in the real screen and
+fails on each without its fix; `tests/orb-calm.test.mjs` holds the rules.
+
