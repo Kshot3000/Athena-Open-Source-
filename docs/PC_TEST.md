@@ -105,6 +105,7 @@ decision or a licence only the owner can give.
 | 4.38 | Agent | "why is my computer so slow", "how much space is left on my computer", "whats my ip address" | Free memory, free drive and the last restart match Task Manager and Explorer. The address matches Windows' network settings |
 | 4.39 | Agent | "who is playing tonight", "are the packers playing today" | Right now opens on sports with real games |
 | 4.40 | Agent | "Show me the human body", press Muscles, Look inside, Look deeper and move the pointer over the chest. Then "show me how digestion works", and "quiz me on the bones" | The heart beats inside the lens and names follow the pointer. The light goes from the mouth to the end in seven stops. A right tap turns the bone gold. Note the longest stop at opening and the pictures a second |
+| 4.41 | Agent | "Let's play chess", drag a pawn two squares, press Show danger, then Hint. Then "give me a chess puzzle", ask three hints. Then "look back over our game" and press The turning point | The piece follows the pointer and drops with a knock; dropped on a wrong square it goes back. The third hint is an arrow. The look back draws a line and names the slips. Note the longest stop at opening and the pictures a second |
 
 ## 5. Out on the internet
 

@@ -1,7 +1,7 @@
-/* CHESS-1. Panels and bar are pulse.css. */
-.chess {background:radial-gradient(ellipse 60% 60% at 42% 50%,#10344d,#071a2c 58%,#040a14)}
+/* CHESS-2. Panels and bar are pulse.css. */
+.chess {background:#03070f}
 .chess h2:focus {outline:none}
-.chess [data-chess=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
+.chess [data-chess=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:default}
 .chess[data-scene=off] [data-chess=canvas] {display:none}
 .chess .pulse-info {display:flex;flex-direction:column;gap:calc(12*var(--a-px))}
 .chess .pulse-info>* {margin:0;flex:none}
@@ -26,8 +26,46 @@
 .chess-promote span {flex-basis:100%;text-align:center}
 .chess-promote button::first-letter {text-transform:uppercase}
 .chess .pulse-foot {display:flex;justify-content:center}
+/* What belongs to another mode is not there. */
+.chess[data-mode=game] [data-for]:not([data-for~=game]),.chess[data-mode=puzzle] [data-for]:not([data-for~=puzzle]),.chess[data-mode=review] [data-for]:not([data-for~=review]) {display:none!important}
+.chess-modes {display:grid;grid-template-columns:repeat(3,auto);gap:calc(4*var(--a-px));padding:calc(4*var(--a-px));border-radius:var(--a-round-s);background:#040d18}
+dialog.chess .chess-modes button {min-height:calc(38*var(--a-px));padding:0 calc(6*var(--a-px));border-color:transparent;background:none;white-space:nowrap}
+dialog.pulse.chess .chess-modes button[aria-pressed=true] {background:var(--a-raised);border-color:var(--a-line-strong)}
+.chess .chess-side {grid-template-columns:repeat(3,1fr)}
+.chess[data-mode=game] .chess-set {grid-template-columns:1fr}
+.chess[data-mode=puzzle] .chess-set {grid-template-columns:1fr}
+/* The curve of a game, and a hand on it to go to any move. */
+.chess-curve {position:relative;display:grid;gap:calc(2*var(--a-px));color:var(--a-quiet,#a9c0cf)}
+.chess-curve[hidden] {display:none}
+.chess-curve small {font-size:var(--a-type-small)}
+.chess-curve svg {display:block;width:100%;height:calc(84*var(--a-px));overflow:visible}
+.chess-curve path {fill:none;vector-effect:non-scaling-stroke}
+.chess-curve .chess-area {fill:#7cc7ff24}
+.chess-curve .chess-even {stroke:#dce8f03d;stroke-width:1}
+.chess-curve .chess-line {stroke:#7cc7ff;stroke-width:2;stroke-linejoin:round}
+.chess-curve [data-chess=marks] {position:absolute;inset:calc(var(--a-type-small)*1.35 + 2*var(--a-px)) 0 auto;height:calc(84*var(--a-px));pointer-events:none}
+.chess-curve [data-chess=marks]::before {content:"";position:absolute;left:var(--at,0%);top:0;bottom:0;width:1px;background:#fff}
+.chess-curve i {position:absolute;width:calc(10*var(--a-px));height:calc(10*var(--a-px));margin:calc(-5*var(--a-px)) 0 0 calc(-5*var(--a-px));border-radius:50%;background:#ff9a6e;box-shadow:0 0 0 2px var(--a-panel)}
+.chess-curve i[data-kind=slip] {background:#e2bf7c}
+.chess-curve input {position:absolute;inset:calc(var(--a-type-small)*1.35 + 2*var(--a-px)) calc(-8*var(--a-px)) auto;width:calc(100% + 16*var(--a-px));height:calc(84*var(--a-px));margin:0;opacity:0;cursor:ew-resize}
+.chess-curve:has(input:focus-visible) svg {outline:2px solid var(--a-light);outline-offset:calc(4*var(--a-px));border-radius:4px}
+/* Moves that can be pressed. */
+.chess-moves>li>button {all:unset}
+dialog.pulse.chess .chess-moves button {all:unset;box-sizing:border-box;min-height:calc(26*var(--a-px));padding:0 calc(8*var(--a-px));margin-left:calc(-8*var(--a-px));border-radius:calc(7*var(--a-px));cursor:pointer;font-variant-numeric:tabular-nums;font-size:var(--a-type-small)}
+dialog.pulse.chess .chess-moves button:hover {background:var(--a-card)}
+dialog.pulse.chess .chess-moves button[aria-current] {background:var(--a-raised);color:#fff}
+dialog.pulse.chess .chess-moves button:focus-visible {outline:2px solid var(--a-light)}
+.chess-moves i {font-style:normal;font-weight:700;margin-left:2px;color:#e2bf7c}
+.chess-moves [data-kind=big] i {color:#ff9a6e}
+.chess[data-mode=review] .chess-moves {max-height:none;flex:0 1 auto;min-height:calc(90*var(--a-px))}
+/* When a puzzle is done, the next one is the thing to press. */
+dialog.pulse.chess[data-over=true] [data-chess=next] {border-color:var(--a-gold);color:var(--a-gold)}
+/* The buttons stand under the board, and the panel has the whole side. */
+@media (min-width:1041px) {
+ dialog.pulse.chess .pulse-foot {right:calc(366*var(--a-px))}
+ dialog.pulse.chess .pulse-info {max-height:calc(100dvh - calc(100*var(--a-px)))}
+}
 @media (max-width:760px) {
- .chess {background:radial-gradient(ellipse 90% 34% at 50% 36%,#10344d,#071a2c 60%,#040a14)}
  .chess [data-chess=canvas] {top:calc(112*var(--a-px));height:calc(60dvh - calc(112*var(--a-px)));bottom:auto}
  .chess .pulse-info {top:60dvh;bottom:calc(calc(76*var(--a-px)) + env(safe-area-inset-bottom))}
  .chess .pulse-foot {gap:calc(6*var(--a-px))}

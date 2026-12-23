@@ -438,6 +438,13 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
   The full license texts are in `apps/athena-aegis/ui/vendor/studio/LICENSE`. In PptxGenJS one line is
   changed: the list of parts names the one slide master the file has, not one for every slide.
 
+## Lichess puzzle database
+
+- Project: https://database.lichess.org/#puzzles
+- License: CC0 1.0 (public domain)
+- Use: `apps/athena-aegis/ui/vendor/chess/puzzles.txt` holds 1,499 puzzles from it, picked by
+  `apps/athena-aegis/scripts/build-chess-puzzles.py`.
+
 ## js-chess-engine
 
 - Project: https://github.com/josefjadrny/js-chess-engine (2.4.6)

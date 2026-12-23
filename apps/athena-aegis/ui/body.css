@@ -20,7 +20,8 @@
 .body .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#62e5ff24}
 .body-apart {display:flex;align-items:center;gap:calc(10*var(--a-px));min-height:calc(44*var(--a-px));padding:0 calc(14*var(--a-px));border:1px solid #62e5ff45;border-radius:calc(12*var(--a-px));background:#0e2438cc;font-size:var(--a-type-small);font-weight:600;white-space:nowrap}
 .body-apart input {width:calc(120*var(--a-px));height:calc(44*var(--a-px));margin:0;accent-color:#f0d9a6;cursor:pointer}
-.body .pulse-side,.body .pulse-info {max-height:calc(100dvh - calc(178*var(--a-px)))}
+.body .pulse-side,.body .pulse-info {max-height:calc(100dvh - calc(118*var(--a-px)) - var(--foot,60px))}
+.body[data-inside] .body-apart {display:none}
 @media (min-width:761px) {dialog.pulse.body .pulse-caption {left:var(--free-left,18px);right:var(--free-right,18px);width:auto;min-width:0;max-width:calc(720*var(--a-px));margin-inline:auto;transform:none}}
 .body [data-body=browse] {display:none}
 @media (max-width:760px) {

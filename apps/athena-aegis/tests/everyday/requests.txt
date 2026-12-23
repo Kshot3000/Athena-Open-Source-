@@ -139,6 +139,8 @@ chess | I'd like a chess game
 chess | open the chess board
 chess | can you beat me at chess
 chess | set up a chess game
+chess | give me a chess puzzle
+chess | review my last chess game
 
 # Reminders
 calendar | what's on my calendar today?

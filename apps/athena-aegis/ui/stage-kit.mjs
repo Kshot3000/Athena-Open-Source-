@@ -151,14 +151,17 @@ export function mirrored(material, { uniforms }, { strength = 0.5, blur = 2 } = 
 const NOISE = layers => `float sk_h(vec3 p){ p=fract(p*0.3183099+vec3(0.71,0.113,0.419)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
   float sk_n(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.0-2.0*f); return mix(mix(mix(sk_h(i),sk_h(i+vec3(1,0,0)),f.x),mix(sk_h(i+vec3(0,1,0)),sk_h(i+vec3(1,1,0)),f.x),f.y),mix(mix(sk_h(i+vec3(0,0,1)),sk_h(i+vec3(1,0,1)),f.x),mix(sk_h(i+vec3(0,1,1)),sk_h(i+vec3(1,1,1)),f.x),f.y),f.z); }
   float sk_f(vec3 p){ float s=0.0,a=0.5; for(int i=0;i<${layers};i++){ s+=a*sk_n(p); p=p*2.03+vec3(3.1,1.7,5.3); a*=0.5; } return s; }`;
-/** 0 white marble, 1 gold, 2 lapis lazuli with gold flecks. */
+/** 0 white marble, 1 gold, 2 lapis lazuli with gold flecks, 3 night stone:
+ *  almost black, with thin pale veins. */
 const ROCK = `void sk_rock(float kind, vec3 p, inout vec3 colour, inout float rough, inout float metal){
     if(kind<0.5){ float w=sk_f(p*0.9), v=1.0-abs(2.0*sk_f(p*1.15+w*2.4)-1.0), fine=1.0-abs(2.0*sk_f(p*3.1+w*3.0+7.0)-1.0);
       colour=mix(vec3(0.80,0.80,0.785),vec3(0.60,0.635,0.67),smoothstep(0.30,0.68,w)); colour=mix(colour,vec3(0.20,0.25,0.32),pow(v,16.0)*0.80); colour=mix(colour,vec3(0.36,0.40,0.45),pow(fine,22.0)*0.45); rough=0.20+0.10*w; metal=0.0; }
     else if(kind<1.5){ float w=sk_f(p*2.2); colour=mix(vec3(0.86,0.60,0.24),vec3(1.0,0.77,0.38),w); rough=0.17+0.16*sk_n(p*5.0); metal=1.0; }
-    else { float w=sk_f(p*1.1), deep=sk_f(p*2.1+w*2.0), wisp=1.0-abs(2.0*sk_f(p*1.5+w*2.8+4.0)-1.0);
+    else if(kind<2.5){ float w=sk_f(p*1.1), deep=sk_f(p*2.1+w*2.0), wisp=1.0-abs(2.0*sk_f(p*1.5+w*2.8+4.0)-1.0);
       colour=mix(vec3(0.006,0.022,0.13),vec3(0.018,0.10,0.44),smoothstep(0.28,0.72,deep)); colour=mix(colour,vec3(0.34,0.48,0.68),pow(wisp,14.0)*0.55);
       float fleck=smoothstep(0.79,0.84,sk_n(p*21.0))*smoothstep(0.42,0.60,sk_f(p*1.7+9.0)); colour=mix(colour,vec3(1.0,0.76,0.36),fleck); rough=mix(0.16,0.28,fleck); metal=fleck; }
+    else { float w=sk_f(p*0.8), v=1.0-abs(2.0*sk_f(p*1.3+w*2.6)-1.0), fine=1.0-abs(2.0*sk_f(p*3.7+w*3.4+11.0)-1.0);
+      colour=mix(vec3(0.007,0.013,0.024),vec3(0.018,0.032,0.054),w); colour=mix(colour,vec3(0.10,0.16,0.22),pow(v,40.0)*0.26); colour=mix(colour,vec3(0.36,0.27,0.13),pow(fine,80.0)*0.20); rough=0.16+0.10*w; metal=0.0; }
   }`;
 /** Turns a physical material into stone. Each copy of an instanced mesh brings
  *  `aRock`: where in the rock it was cut from (xyz) and which rock (w). A

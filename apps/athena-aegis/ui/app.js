@@ -92,7 +92,7 @@ import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-source.mjs";
 import { createGraphs } from "./graph-view.mjs";
-import { parseChessRequest } from "./chess-source.mjs";
+import { parseChessAsk } from "./chess-review.mjs";
 import { createChess } from "./chess-view.mjs";
 import { parseHandsRequest } from "./hand-source.mjs";
 import { createHands } from "./hand-view.mjs";
@@ -3442,7 +3442,7 @@ const chess=createChess($("chess"),{
   autoSpeak:()=>state.voice.autoSpeak,voiceLevel:voiceInView,
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  draft:draftFromView,
+  draft:draftFromView,tone:name=>tones.play(name),
 });
 $("nav-chess").addEventListener("click",()=>{closeMenu();chess.open();});
 function handleChessRequest(request,content,t,options={}){
@@ -3484,6 +3484,7 @@ const forgetKept={
   lessons(){lessons.forget();renderGreeting();},
   places(){rightNow.forgetPlace();sky.forgetPlace();},
   chess(){chess.forget();},
+  chessPuzzles(){chess.forgetPuzzles();},
   board(){whiteboard.forget();},
   skills(){$("skill-dialog").dispatchEvent(new Event("athena-forgot"));},
 };
@@ -4374,7 +4375,7 @@ async function sendMessage(options={}){
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
   if(handsRequest){const ct=current();if(ct){if(platform==="android"){answerLocally(ct,content,TOO_HEAVY_WORDS,"access",options);return;}handleHandsRequest(handsRequest,content,ct,options);return;}}
-  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessRequest(asked):null;
+  const chessRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseChessAsk(asked):null;
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   // PAST-ASKS-1: what was asked before, from the chats on this device.
   const pastAsk=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePastAsk(said):null;
@@ -5288,6 +5289,6 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
-  parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
+  parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,leftOpen
 ]),3000);

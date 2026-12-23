@@ -162,7 +162,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Chess",
-    "description": "Play Athena on a marble and obsidian board",
+    "description": "Play Athena, solve puzzles, look back at a game",
     "target": "nav-chess"
   },
   {

@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { STRENGTHS, afterMine, balance, bookMove, captured, ending, hintWords, loose, moveWords, newGame, openingName, openings, parseChessRequest, readMove, readSaved, whoIsAhead } from "../ui/chess-source.mjs";
+import { STRENGTHS, afterMine, balance, bookMove, captured, dangerWords, ending, hintWords, loose, moveWords, newGame, openingName, openings, parseChessRequest, readMove, readSaved, sideWords, whoIsAhead } from "../ui/chess-source.mjs";
 import { search } from "../ui/chess-worker.mjs";
+import { framed, steepness } from "../ui/chess-scene.mjs";
 
 const after = text => newGame(text.split(" "));
 const step = (text, san) => { const game = after(text), move = game.move(san); return { game, move }; };
@@ -46,7 +47,32 @@ test("a saved game comes back, and a damaged one does not", () => {
   const saved = readSaved(JSON.stringify({ moves: ["e4", "e5"], you: "b", strength: "strong" })); assert.deepEqual(saved.game.history(), ["e4", "e5"]); assert.equal(saved.you, "b"); for (const bad of [null, "", "{}", "{", JSON.stringify({ moves: ["e4", "Ke4"], you: "w" }), JSON.stringify({ moves: [], you: "x" })]) assert.equal(readSaved(bad), null);
 });
 test("the view is wired in and its libraries are clean", () => {
-  const read = path => readFileSync(new URL(path, import.meta.url), "utf8"), html = read("../ui/index.html"), view = read("../ui/chess-view.mjs"); for (const name of view.match(/Object\.fromEntries\(\[([^\]]+)\]/)[1].match(/[a-z]+/g)) assert.ok(html.includes(`data-chess="${name}"`), name);
-  assert.ok(html.includes('id="nav-chess"')); assert.ok(read("../ui/tool-library.mjs").includes('"nav-chess"')); assert.ok(read("../ui/olympus-entities.mjs").includes('"nav-chess": "chess"')); assert.ok(read("../ui/app.js").includes("parseChessRequest(asked)")); assert.match(read("../ui/conversation-store.mjs"), /"chess"/);
+  const read = path => readFileSync(new URL(path, import.meta.url), "utf8"), html = read("../ui/index.html"), view = read("../ui/chess-view.mjs"); for (const name of view.match(/const PARTS = \[([^\]]+)\]/)[1].match(/[a-z]+/g)) assert.ok(html.includes(`data-chess="${name}"`), name);
+  assert.ok(html.includes('id="nav-chess"')); assert.ok(read("../ui/tool-library.mjs").includes('"nav-chess"')); assert.ok(read("../ui/olympus-entities.mjs").includes('"nav-chess": "chess"')); assert.ok(read("../ui/app.js").includes("parseChessAsk(asked)")); assert.match(read("../ui/conversation-store.mjs"), /"chess"/);
   for (const [file, licence] of [["rules", /BSD-2-Clause/], ["engine", /MIT License/]]) { const code = read(`../ui/vendor/chess/${file}.min.js`); assert.match(code.split("\n")[0], licence); assert.doesNotMatch(code, /new Function|\beval\(/); }
+});
+
+test("two people can share the board, and she speaks of white and black", () => {
+  assert.deepEqual(parseChessRequest("play chess with my daughter"), { side: "both", strength: null, fresh: false }); assert.equal(parseChessRequest("let's play two player chess").side, "both"); assert.equal(parseChessRequest("play chess with you").side, null);
+  const take = step("e4 d5", "exd5"); assert.equal(sideWords(take.move), "White takes the pawn on d5 with the pawn."); assert.equal(sideWords(step("e4", "Nf6").move), "Black moves the knight to f6."); assert.equal(sideWords(step("e4 e5 Nf3 Nc6 Bc4 Bc5", "O-O").move), "White castles.");
+  assert.equal(whoIsAhead(take.game, "both"), "White is ahead by 1 point"); assert.equal(whoIsAhead(newGame(), "both"), "Even on pieces"); assert.equal(ending(after("f3 e5 g4 Qh4#"), "both").text, "Checkmate. Black wins.");
+});
+test("danger is what the board shows", () => {
+  const game = after("e4 e5 Nf3 Nc6 Bc4 a6 Nc3 b5"); assert.equal(dangerWords(game, "w"), "Your bishop on c4 is in danger."); assert.equal(dangerWords(newGame(), "w"), "Nothing of yours is in danger."); assert.equal(dangerWords(after("e4 e5 Nf3 a6"), "w"), "Nothing of yours is in danger. You could take my pawn on e5."); assert.equal(dangerWords(after("e4 Nf6 e5"), "both"), "The knight on f6 is in danger.");
+});
+test("moves are read in the languages of her menus, and hers can be named", () => {
+  const game = after("e4 d5 Nc3 Nf6"); for (const [said, san] of [["Springer nach f3", "Nf3"], ["mi caballo a f3", "Nf3"], ["cavalier en f3", "Nf3"], ["Dame nach h5", "Qh5"], ["Läufer nach b5", "Bb5+"], ["alfil a c4", "Bc4"]]) assert.equal(readMove(game, said)?.move?.san, san, said);
+  assert.equal(readMove(after("e4 e5 Nf3 d6 Nxe5"), "take the knight on e5").move.san, "dxe5"); assert.match(readMove(game, "take the pawn on d5").problem, /More than one/); assert.match(readMove(game, "take a7").problem, /Nothing of yours can take on a7/); assert.equal(readMove(game, "tell me about the knight on d5"), null);
+});
+test("the game before stays for a look back", () => {
+  const kept = readSaved(JSON.stringify({ moves: [], you: "w", strength: "easy", past: { moves: ["e4", "e5"], you: "both" } })); assert.deepEqual(kept.past.game.history(), ["e4", "e5"]); assert.equal(kept.past.you, "both"); assert.equal(readSaved(JSON.stringify({ moves: ["e4"], you: "w", past: { moves: ["Ke9"], you: "w" } })).past, null);
+});
+test("the board fills the free part of any window, whichever way it is turned", () => {
+  const points = [[-5.7, -0.46, 5.1], [5.7, -0.46, 5.1], [-5.7, -0.46, -5.1], [5.7, -0.46, -5.1], [-4, 1.55, -3.7], [4, 1.55, 3.7]], half = Math.tan(28 * Math.PI / 360);
+  for (const [wide, tall, free] of [[1148, 889, { left: 24, right: 370, top: 78, bottom: 84 }], [2246, 1369, { left: 30, right: 470, top: 100, bottom: 108 }], [412, 440, { left: 0, right: 0, top: 4, bottom: 4 }]]) for (const yaw of [0, 0.6, Math.PI]) for (const pitch of [0.2, steepness(wide - free.left - free.right, tall - free.top - free.bottom), 1.54]) {
+    const { far, x, y, back } = framed({ points, yaw, pitch, fov: 28, wide, tall, free }), right = [Math.cos(yaw), 0, -Math.sin(yaw)], up = [-Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), -Math.cos(yaw) * Math.sin(pitch)], dot = (a, b) => a.reduce((sum, n, i) => sum + n * b[i], 0);
+    const on = points.map(p => { const d = [p[0], p[1] - 0.2, p[2]], deep = far - dot(d, back), size = tall / 2 / half / deep; return [wide / 2 + dot(d, right) * size - x, tall / 2 - dot(d, up) * size + y]; }), xs = on.map(p => p[0]), ys = on.map(p => p[1]), room = [free.left, wide - free.right, free.top, tall - free.bottom];
+    assert.ok(Math.min(...xs) >= room[0] - 1 && Math.max(...xs) <= room[1] + 1 && Math.min(...ys) >= room[2] - 1 && Math.max(...ys) <= room[3] + 1, `${wide} ${yaw} ${pitch} ${[Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)].map(Math.round)}`);
+    assert.ok(Math.max(...xs) - Math.min(...xs) > (room[1] - room[0]) * 0.985 || Math.max(...ys) - Math.min(...ys) > (room[3] - room[2]) * 0.985, "it touches one pair of edges");
+  }
 });
