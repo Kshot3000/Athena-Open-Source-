@@ -26,7 +26,7 @@ test("the window's title bar is the menu column's blue, with words that can be r
 });
 
 test("the frame is dressed when she opens, and stays dark whatever the theme of Windows", () => {
-  assert.match(read("src-tauri/src/lib.rs"), /#\[cfg\(target_os = "windows"\)\]\s+if let Some\(window\) = app\.get_webview_window\("main"\) \{ window_frame::dress\(&window\); \}/);
+  assert.match(read("src-tauri/src/lib.rs"), /#\[cfg\(target_os = "windows"\)\]\s+if let Some\(window\) = app\.get_webview_window\("main"\) \{ window_frame::dress\(&window\);/);
   const main = JSON.parse(read("src-tauri/tauri.conf.json")).app.windows.find(each => each.label === "main");
   assert.equal(main.theme, "Dark", "light signs for closing and resizing, also on a light Windows");
   // Her page is dark in any case, so nothing in it changes with that.
@@ -61,4 +61,24 @@ test("a link says its site once", () => {
   for (const [words, url] of [["the Python site", "https://www.python.org"], ["paypal.com", "https://paypal.com.evil.example/"], ["paypal.com", "https://evil.example/paypal.com"], ["python.org/downloads", "https://www.python.org/"], ["", "https://example.com"]])
     assert.equal(wordsNameSite(words, url), false, `${words} for ${url}`);
   assert.match(read("ui/markdown.mjs"), /if \(!wordsNameSite\(plainWords\(piece\.inside\), piece\.url\)\) \{ const small = doc\.createElement\("small"\); small\.textContent = site;/);
+});
+
+test("her window opens where it was left, and as large", () => {
+  // WINDOW-KEEP-1: it opened at 1380 x 850 every time, also for an owner who works with her maximised.
+  const place = read("src-tauri/src/window_place.rs"), lib = read("src-tauri/src/lib.rs"), main = JSON.parse(read("src-tauri/tauri.conf.json")).app.windows.find(each => each.label === "main");
+  // The kept place goes into the window's description before the window exists, so nothing jumps at the start.
+  assert.match(lib, /for window in &mut config\.app\.windows \{[^}]*\}\s+\/\/ WINDOW-KEEP-1[^\n]*\n\s+if window\.label == "main" \{ window_place::open\(&config\.identifier, window\); \}/);
+  assert.match(place, /\(window\.x, window\.y, window\.width, window\.height\) = \(Some\(place\.x\), Some\(place\.y\), place\.width, place\.height\);\s+window\.maximized = place\.maximized;/);
+  // Once it is there, a place on a screen that is gone is given up; and every move is remembered before a close is weighed.
+  assert.match(lib, /window_frame::dress\(&window\); window_place::settle\(&window\);/);
+  assert.ok(lib.indexOf("window_place::window_event(window, event);") > 0 && lib.indexOf("window_place::window_event(window, event);") < lib.indexOf("stay::window_event(window, event);"));
+  assert.match(place, /if !screens\.is_empty\(\) && !in_reach\(.*?, &screens\) \{ let _ = window\.center\(\); \}/);
+  // She is never kept smaller than she may be, and a minimised or full-screen window is not a place.
+  assert.match(place, new RegExp(`pub const SMALLEST: \\(f64, f64\\) = \\(${main.minWidth}\\.0, ${main.minHeight}\\.0\\);`));
+  assert.match(place, /if window\.is_minimized\(\)\.unwrap_or\(false\) \|\| window\.is_fullscreen\(\)\.unwrap_or\(false\) \{ return; \}/);
+  // Maximised, the place to go back to stays as it was.
+  assert.match(place, /if window\.is_maximized\(\)\.unwrap_or\(false\) \{\s+if let Some\(place\) = place \{ if !place\.maximized \{ place\.maximized = true; \*changed = true; \} \}\s+return;/);
+  // One small file of five numbers beside her other settings, written when she is left or closed, not at every step of a drag.
+  assert.match(place, /join\(identifier\)\.join\("window-place\.txt"\)/);
+  assert.match(place, /WindowEvent::Moved\(_\) \| WindowEvent::Resized\(_\) => note\(window\),\s+WindowEvent::Focused\(false\) \| WindowEvent::CloseRequested \{ \.\. \} \| WindowEvent::Destroyed => keep\(\),/);
 });

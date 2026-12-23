@@ -584,3 +584,31 @@ experience and interface".
   (`reachesBeyond`), not at the raw text in between.
 - Proof: `tests/own-window-browser.mjs`. Not seen on a real PC yet: that
   WebView2 honours all seven keys (Chromium does, and F5 is the common one).
+
+## She opens where she was left (WINDOW-KEEP-1)
+
+Her window opened at 1380 x 850 every time. An owner who works with her
+maximised, or on a second screen, set that up again at every start. Owner,
+2026-12-23: "improving User experience and interface".
+
+- **Size, place and "maximised" are kept** for her main window, in one small
+  file of five numbers beside her other settings (`window-place.txt`, next to
+  `stay.json`). `src-tauri/src/window_place.rs`.
+- **Nothing jumps at the start.** The kept place goes into the window's
+  description before the window exists (`open`, called where the start already
+  prepares the windows), so she is drawn where she belongs from the first
+  picture, also at a quiet start with Windows.
+- **Maximised keeps the place to go back to.** While she is maximised the
+  smaller place underneath stays as it was, so leaving "maximised" returns to
+  it. A minimised or full-screen window is not a place.
+- **A screen that is gone.** A place on no screen falls back to where Windows
+  puts a new window (the framework does that), and if less than a hand's width
+  of the top edge can be reached she is moved to the middle (`settle`,
+  `in_reach`).
+- **Written rarely.** Every move is remembered, and written when she is left
+  for another window, hidden or closed: not at every step of a drag.
+- A broken file, a size below the smallest she may have, or the place where
+  Windows parks a minimised window (-32000) is no place: she opens as before.
+- Not seen on a real PC yet. The rules are tested (`rustc --test` on the file
+  alone, `tests/window-frame.test.mjs` for the wiring) and it compiles for
+  Windows.
