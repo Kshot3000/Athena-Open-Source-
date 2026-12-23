@@ -12,20 +12,20 @@ const storageKey = "athena.license.token.v1";
 let revision = 0;
 
 function describe(result) {
-  if (!result) return "Preview · No license saved on this device.";
+  if (!result) return "You don't need one";
   if (result.ok) {
     // The v1 plan field is a historical identifier, not a billing schedule.
     const until = new Date(result.payload.exp * 1000).toLocaleString();
-    return "License verified offline · Token valid until " + until;
+    return "Your license is good until " + until;
   }
   return ({
-    no_key: "Activation is unavailable in this preview build.",
-    unavailable: "Offline verification could not finish. Try again.",
-    expired: "This token has expired.",
-    not_yet_valid: "This token is not active yet. Check your device clock.",
-    wrong_product: "This token is for a different product.",
-    bad_signature: "The signature could not be verified. Check the original token.",
-  })[result.reason] || "Check that you copied the complete license token.";
+    no_key: "This version cannot check licenses yet.",
+    unavailable: "It could not be checked just now. Try again.",
+    expired: "This license has run out.",
+    not_yet_valid: "This license starts later. Check the clock of this device.",
+    wrong_product: "This license is for something else.",
+    bad_signature: "This is not a license made for Athena. Check that you copied all of it.",
+  })[result.reason] || "Check that you copied all of it.";
 }
 
 async function check(token) {
@@ -39,7 +39,7 @@ async function refresh() {
   try { token = readStoredToken(localStorage.getItem(storageKey)); }
   catch {
     remove.hidden = true;
-    row.textContent = status.textContent = "License storage is unavailable on this device.";
+    row.textContent = status.textContent = "This device does not let Athena save a license.";
     return;
   }
   remove.hidden = !token;
@@ -62,13 +62,13 @@ dialog.addEventListener("close", () => {
 });
 tokenField.addEventListener("input", () => {
   ++revision;
-  status.textContent = "Verify the token before saving it on this device.";
+  status.textContent = "Press Check and save when it is complete.";
 });
 remove.addEventListener("click", () => {
   ++revision;
   try { localStorage.removeItem(storageKey); }
   catch {
-    status.textContent = "The saved token could not be removed.";
+    status.textContent = "The license could not be removed.";
     return;
   }
   tokenField.value = "";
@@ -78,19 +78,19 @@ activate.addEventListener("click", async () => {
   const ticket = ++revision;
   const token = readStoredToken(tokenField.value);
   if (!token) {
-    status.textContent = "Paste the complete signed token to verify it.";
+    status.textContent = "Paste your license first.";
     return;
   }
-  status.textContent = "Verifying offline…";
+  status.textContent = "Checking it on this device…";
   const result = await check(token);
   if (ticket !== revision || !dialog.open || token !== readStoredToken(tokenField.value)) return;
   if (!result.ok) {
-    status.textContent = describe(result) + " No changes were saved.";
+    status.textContent = describe(result) + " Nothing was saved.";
     return;
   }
   try { localStorage.setItem(storageKey, token); }
   catch {
-    status.textContent = "The verified token could not be saved on this device.";
+    status.textContent = "It is good, but this device did not save it.";
     return;
   }
   tokenField.value = "";

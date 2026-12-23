@@ -26,7 +26,8 @@ function read(answer) {
       if (BUY.test(words)) under = "buy"; else if (INGREDIENTS.test(words)) under = "ingredients"; else if (OTHER.test(words)) under = "";
       title = words.replace(/:$/, ""); open = null; continue;
     }
-    if (!words || words.length > LIMIT.text) continue;
+    // "[item] [amount]" is a form she left empty.
+    if (!words || words.length > LIMIT.text || /^(?:\[[^\]]*\]|<[^>]*>|_{2,}|\.+|…|(?:item|thing|amount|ingredient)(?: (?:\d|name))?|[\s,:()–-])+$/i.test(words)) continue;
     // "- Produce" with its own lines under it is a heading too.
     if (bullet && open && bullet[1].length > open.depth && (open.words.endsWith(":") || !isGrocery(noAmount(open.words)))) for (const list of open.on) if (list.at(-1) === open.words) list.pop();
     const on = [bullet ? found.bullets : found.numbers, ...(bullet && under ? [found[under]] : [])];
@@ -45,7 +46,10 @@ export function linesOf(answer, which = "all", name = "") {
   const { bullets, numbers, ingredients, buy, named } = read(answer), own = name && named.get(name.toLowerCase());
   const needed = buy.length ? buy : ingredients.length ? ingredients : null;
   const lines = own?.length ? own : which === "all" ? (buy.length ? buy : bullets.length ? bullets : numbers) : needed ?? (which === "asked" && !bullets.length ? numbers : bullets);
-  return lines.slice(0, LIMIT.lines);
+  // "1 Up, 2 Coco, 3 Frozen" under bullets is counting; and a small model can write one line forty times.
+  const counted = lines.length > 2 && lines.every((line, at) => line.startsWith(`${at + 1} `)) && lines.filter(line => isGrocery(noAmount(line))).length * 2 < lines.length;
+  const seen = new Set(), once = (counted ? lines.map(line => line.replace(/^\d+ /, "")) : lines).filter(line => !seen.has(line.toLowerCase()) && seen.add(line.toLowerCase()));
+  return once.slice(0, LIMIT.lines);
 }
 
 const UNIT = "(?:g|kg|mg|ml|cl|dl|l|oz|lbs?|pounds?|ounces?|grams?|kilos?|lit(?:er|re)s?|pints?|quarts?|gallons?|cups?|tbsps?|tsps?|(?:table|tea)spoons?|cans?|tins?|packs?|packets?|packages?|bottles?|cartons?|bags?|box(?:es)?|jars?|loa(?:f|ves)|slices?|cloves?|heads?|bunch(?:es)?|dozen|pinch|sticks?|pieces?|fillets?|stalks?)";
@@ -89,4 +93,4 @@ export function askFirst(ask, { answer = "", shopping = false, todo = false } = 
   return has || !answer ? "" : need(" for all of that");
 }
 /** That question with how to write the answer, for her model only. */
-export const askForList = (question, heading) => `${question}\n\nEnd your answer with everything needed under the heading "${heading}", as bullets: one thing on each line, with its amount first.`;
+export const askForList = (question, heading, shopping = true) => `${question}\n\nDo not ask me anything first: where I left something open, choose what suits most people. End your answer with ${shopping ? "everything needed" : "the list"} under the heading "${heading}", as bullets: one thing on each line${shopping ? ", with its amount first" : ""}.`;

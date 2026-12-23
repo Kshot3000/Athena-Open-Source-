@@ -65,6 +65,11 @@ test("the things are taken from the right part of an answer", () => {
   const nested = "Shopping list:\n- Produce\n  - Onions\n  - Garlic\n- Dairy:\n  - Milk"; assert.deepEqual(linesOf(nested, "asked"), ["Onions", "Garlic", "Milk"]);
   assert.deepEqual(linesOf("Rome is warm in May.\n\n**Packing for Rome**\n- Passport\n- Socks\n\n**Good to know**\n- Shops close early.", "asked", "Packing for Rome"), ["Passport", "Socks"]);
   assert.deepEqual(linesOf("1. Up\n2. Coco", "asked"), ["Up", "Coco"]);
+  // Seen from the real model: a form that nobody filled in.
+  assert.deepEqual(linesOf("What do you like to eat?\n\n**Shopping list**\n\n- [item] [amount]\n- Item 1: ...\n- <thing>", "asked"), []);
+  assert.deepEqual(linesOf("Movies\n- 1 Toy Story\n- 2 Up\n- 3 Frozen", "asked"), ["Toy Story", "Up", "Frozen"]);
+  assert.deepEqual(linesOf("- 1 onion\n- 2 eggs\n- 3 carrots", "asked"), ["1 onion", "2 eggs", "3 carrots"]);
+  assert.deepEqual(linesOf("- Socks\n- 2 scarves\n- 2 scarves\n- 2 Scarves", "asked"), ["Socks", "2 scarves"]);
   assert.deepEqual(toBuy(["Eggs: 2 large", "Pasta, 1 lb", "Dairy: milk, butter and cheese", "Olive oil, salt, pepper", "1 onion, finely chopped", "4 cloves garlic, minced", "Fresh basil, for garnish", "Chicken thighs, boneless", "Salt to taste", "2 cups water", "Mac and cheese", "Avocado, 1"]),
     ["2 large eggs", "1 lb pasta", "milk", "butter", "cheese", "Olive oil", "salt", "pepper", "1 onion", "4 cloves garlic", "Fresh basil", "Chicken thighs, boneless", "Salt", "Mac and cheese", "1 avocado"]);
 });

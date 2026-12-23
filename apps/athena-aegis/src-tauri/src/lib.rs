@@ -1965,6 +1965,7 @@ async fn stream_body(
                     }
                     if let Some(event) = stream_progress(&chunk, &mut reasoned, budget) { emit(event); }
                     for event in gate.push_chunk(&chunk)? { emit(event.into()); }
+                    if chunk["choices"][0]["delta"]["content"].as_str().is_some_and(|text| text.contains('\n')) && gate.stop_going_round() { break 'read; }
                 }
                 None => {}
             }
