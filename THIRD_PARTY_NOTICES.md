@@ -21,8 +21,10 @@ and `scripts/vendor-world.mjs` is the only way they change.
 - NASA Earth Observatory, Blue Marble (day) and Black Marble (night), in
   `ui/vendor/earth`, tiles by EOX::Maps (https://maps.eox.at).
 - NOAA, Global Mosaic of Geostationary Satellite Imagery, December 22, 2026,
-  as the cloud picture in `ui/vendor/earth/sky.webp`. Open data,
-  https://registry.opendata.aws/noaa-gmgsi.
+  as the cloud picture in `ui/vendor/earth/sky.webp`, and a year of it as the
+  cloudless views in `ui/vendor/earth/clear`. The clouds of the hour are read
+  from it while World is open. Open data,
+  https://registry.opendata.aws/noaa-gmgsi. NOAA does not endorse Athena.
 
 Adapted in `ui/world-feeds.mjs`, with the full MIT texts and copyright
 notices in `apps/athena-aegis/ui/world-licenses.txt`, which ships with

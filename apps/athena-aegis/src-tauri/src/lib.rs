@@ -42,6 +42,7 @@ mod stream_gate;
 mod agent_tools;
 mod tool_runner;
 mod page_reader;
+mod world_clouds;
 mod world_feeds;
 mod research_feed;
 mod now_feeds;
@@ -2271,6 +2272,13 @@ async fn world_wind(app: AppHandle, level: String) -> Result<tauri::ipc::Respons
     world_feeds::wind(&level, dir).await.map(tauri::ipc::Response::new)
 }
 
+/// LIVE-CLOUDS-1: this hour's clouds from the weather satellites.
+#[tauri::command]
+async fn world_clouds(app: AppHandle) -> Result<tauri::ipc::Response, String> {
+    let dir = app.path().app_cache_dir().map_err(|_| "App cache folder unavailable".to_string())?.join("world");
+    world_clouds::read(dir).await.map(tauri::ipc::Response::new)
+}
+
 /// ATHENA-WORLD-2: one satellite picture tile, by number.
 #[tauri::command]
 async fn world_tile(z: u32, x: u32, y: u32) -> Result<tauri::ipc::Response, String> {
@@ -2849,7 +2857,7 @@ pub fn run() {
             shared_folders, share_folder, unshare_folders, tool_list_folder, tool_read_file, tool_read_document, tool_search_files, tool_read_recording,
             encyclopedia_shelf::encyclopedia_state, encyclopedia_shelf::encyclopedia_prepare, encyclopedia_shelf::encyclopedia_search, encyclopedia_shelf::encyclopedia_article, encyclopedia_shelf::encyclopedia_passages,
             maps_shelf::map_areas, maps_shelf::map_plan, maps_shelf::map_download, maps_shelf::map_stop, maps_shelf::map_remove, maps_shelf::map_tile, maps_shelf::map_lights, maps_shelf::map_find,
-            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
+            share_folder_for_writing, writable_folders, tool_file_read, tool_file_write, tool_web_fetch, addon_fetch, tool_read_page, tool_get_weather, world_feed, world_clouds, world_tile, world_wind, tool_shell, pc_folders, pc_allow, tool_find_files, pc_plan_tidy, pc_plan_undo, pc_plan_open, pc_move, pc_open, research_feed, now_feed, stop_qwen, local_diagnostics,
             set_text_size,
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
