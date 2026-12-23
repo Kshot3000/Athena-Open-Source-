@@ -1,0 +1,153 @@
+// EXPLORE-2: the pictures on the cards whose screens are mostly text (files,
+// calendar, lists...). Small scenes of glass and light without a word in them,
+// so they hold in every language. Cards with a scene of their own (World, Night
+// sky, chess...) keep a picture of the real screen.
+//
+//   NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> [name...]
+//
+// writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
+// in ui/assets/abilities.
+import { mkdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const ui = new URL("../ui/", import.meta.url).pathname;
+const picture = path => `data:image/webp;base64,${readFileSync(join(ui, path)).toString("base64")}`;
+
+const range = (count, make) => Array.from({ length: count }, (_, at) => make(at)).join("");
+/** The same "chance" every time, so a picture can be made again. */
+const chance = at => Math.abs(Math.sin(at * 127.1 + 3.7) * 43758.5453) % 1;
+const panel = (style, inside, extra = "") => `<div class="glass ${extra}" style="${style}">${inside}</div>`;
+const line = (width, tone = "", style = "") => `<i class="line ${tone}" style="width:${width}%;${style}"></i>`;
+const svg = (inside, box = "0 0 640 400") => `<svg class="drawn" viewBox="${box}">${inside}</svg>`;
+const DEFS = `<svg width="0" height="0" style="position:absolute"><defs>
+ <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5" result="a"/><feMerge><feMergeNode in="a"/><feMergeNode in="a"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="18"/></filter>
+ <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f2fbff"/><stop offset=".5" stop-color="#8fd8ff"/><stop offset="1" stop-color="#3f9bff"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff3cf"/><stop offset=".5" stop-color="#ffd27a"/><stop offset="1" stop-color="#f0a53c"/></linearGradient>
+ <linearGradient id="pane" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9ad4ff" stop-opacity=".42"/><stop offset="1" stop-color="#2a66c8" stop-opacity=".22"/></linearGradient>
+ <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3a62a0"/><stop offset="1" stop-color="#0d2148"/></linearGradient>
+ <linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4cf"/><stop offset=".4" stop-color="#ffc45a"/><stop offset="1" stop-color="#ff7a2e"/></linearGradient></defs></svg>`;
+
+const bar = (address = false) => `<div class="bar"><s></s><s></s><s></s>${address ? "<b></b>" : ""}</div>`;
+const page = (style, marked, extra = "") => panel(`width:172px;height:226px;padding:26px 22px;${style}`,
+  line(58, "bright", "height:9px;margin-bottom:17px") + range(8, at => line([96, 88, 94, 72, 92, 97, 84, 48][at], at === marked ? "gold" : "")), extra);
+const pointer = (x, y) => `<path d="M${x} ${y}l0 62 16-14 11 25 13-6-11-24 21-1z" fill="#fff" stroke="#1b4c9c" stroke-width="2" filter="url(#glow)"/>`;
+
+const SCENES = {
+  files: () => page("left:142px;top:88px;transform:rotateY(26deg) rotateZ(-7deg) translateZ(-120px);opacity:.75", -1)
+    + page("left:326px;top:86px;transform:rotateY(-26deg) rotateZ(7deg) translateZ(-120px);opacity:.75", -1)
+    + page("left:234px;top:80px;transform:translateZ(60px)", 4, "front"),
+
+  folders: () => page("left:196px;top:56px;transform:rotateZ(-9deg) translateZ(-60px)", 2)
+    + page("left:272px;top:48px;transform:rotateZ(6deg) translateZ(-30px)", -1)
+    + svg(`<path d="M176 168q0-16 16-16h74q9 0 15 7l14 17h153q16 0 16 16v112q0 18-18 18H194q-18 0-18-18z" fill="#1d5cc0" fill-opacity=".82" stroke="#a9dcff" stroke-width="2.5"/>
+      <path d="M168 214q-2-16 14-16h276q16 0 14 16l-12 92q-2 16-18 16H198q-16 0-18-16z" fill="url(#ice)" fill-opacity=".62" stroke="#eafaff" stroke-width="2.5" filter="url(#glow)"/>`),
+
+  photos: () => panel("left:112px;top:92px;width:230px;height:176px;transform:rotateY(22deg) rotateZ(-8deg) translateZ(-90px)", `<img src="${picture("assets/abilities/sky.webp")}">`, "photo")
+    + panel("left:300px;top:84px;width:250px;height:190px;transform:rotateY(-20deg) rotateZ(5deg) translateZ(-60px)", `<img src="${picture("assets/abilities/water.webp")}">`, "photo")
+    + panel("left:178px;top:96px;width:284px;height:206px;transform:translateZ(50px)", `<img src="${picture("assets/abilities/places.webp")}">`
+      + ["left:14px;top:14px;border-width:4px 0 0 4px", "right:14px;top:14px;border-width:4px 4px 0 0", "left:14px;bottom:14px;border-width:0 0 4px 4px", "right:14px;bottom:14px;border-width:0 4px 4px 0"].map(at => `<b class="corner" style="${at}"></b>`).join(""), "photo"),
+
+  pc: () => panel("left:92px;top:80px;width:270px;height:178px;transform:rotateY(24deg) translateZ(-60px)", bar() + range(6, at => `<s class="tile ${at === 4 ? "gold" : ""}" style="left:${22 + at % 3 * 80}px;top:${46 + (at / 3 | 0) * 62}px"></s>`))
+    + panel("left:290px;top:108px;width:270px;height:186px;transform:rotateY(-16deg) translateZ(30px)", bar() + `<div style="padding:16px 20px">${range(5, at => `<div class="row"><s class="dot ${at === 1 ? "gold" : ""}"></s>${line([62, 74, 48, 68, 55][at], at === 1 ? "gold" : "")}</div>`)}</div>`, "front")
+    + svg(pointer(318, 236)),
+
+  now: () => svg(`<circle cx="250" cy="150" r="92" fill="#ffcf6b" opacity=".4" filter="url(#soft)"/><circle cx="250" cy="150" r="56" fill="url(#gold)" filter="url(#glow)"/>
+      ${range(12, at => `<path d="M250 72v-20" stroke="#ffdf9a" stroke-width="6" stroke-linecap="round" transform="rotate(${at * 30} 250 150)"/>`)}
+      <path d="M236 252q-44 0-44-38 0-36 40-38 14-46 64-46 48 0 62 42 50-4 54 40 2 40-44 40z" fill="url(#ice)" stroke="#fff" stroke-width="2" filter="url(#glow)" opacity=".95"/>`)
+    + panel("left:352px;top:188px;width:200px;height:112px;transform:rotateY(-18deg) translateZ(50px)", svg(`<path d="M16 84L44 70 66 78 92 46 118 58 146 26 184 34" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" filter="url(#glow)"/><circle cx="184" cy="34" r="7" fill="#fff"/>`, "0 0 200 112"), "front"),
+
+  room: () => svg(`<g stroke="#5db8ff" stroke-width="1.6" opacity=".55">${range(13, at => `<path d="M${320 + (at - 6) * 22} 236L${320 + (at - 6) * 92} 400"/>`)}${range(6, at => `<path d="M0 ${240 + at * at * 5.6}H640"/>`)}</g>
+      <ellipse cx="320" cy="322" rx="96" ry="22" fill="#59c4ff" opacity=".55" filter="url(#soft)"/><ellipse cx="320" cy="322" rx="80" ry="15" fill="none" stroke="#bfeaff" stroke-width="3" filter="url(#glow)"/>`)
+    + `<img src="${picture("assets/goddess/athena-launch.webp")}" class="her">`
+    + svg(`<g fill="none" stroke="#ffd98a" stroke-width="5" stroke-linecap="round" filter="url(#glow)">${["M196 104V74h32", "M444 104V74h-32", "M196 304v30h32", "M444 304v30h-32"].map(d => `<path d="${d}"/>`).join("")}</g>`),
+
+  hands: () => {
+    const at = [[318, 336], [272, 306], [238, 268], [212, 234], [188, 208], [280, 218], [266, 166], [258, 130], [252, 98], [316, 210], [314, 150], [313, 112], [312, 76], [350, 216], [358, 160], [363, 126], [367, 94], [382, 232], [402, 188], [414, 162], [424, 138]];
+    const bones = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [9, 10], [10, 11], [11, 12], [13, 14], [14, 15], [15, 16], [0, 17], [17, 18], [18, 19], [19, 20], [5, 9], [9, 13], [13, 17]];
+    const bone = ([a, b]) => `<path d="M${at[a]}L${at[b]}"/>`;
+    return svg(`<g stroke="#3f8fe8" stroke-width="40" stroke-linecap="round" stroke-linejoin="round" opacity=".34">${bones.map(bone).join("")}<path d="M${[0, 1, 5, 9, 13, 17].map(i => at[i]).join("L")}z" fill="#3f8fe8"/></g>
+      <g stroke="#a5e0ff" stroke-width="5" stroke-linecap="round" filter="url(#glow)">${bones.map(bone).join("")}</g>${at.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 4 || !i ? 7 : 10}" fill="${i % 4 || !i ? "#f2fbff" : "#ffd98a"}" filter="url(#glow)"/>`).join("")}
+      ${range(3, i => `<path d="M${466 + i * 26} ${150 - i * 14}q${34 + i * 8} ${56 + i * 14} 0 ${112 + i * 28}" fill="none" stroke="#ffd98a" stroke-width="5" stroke-linecap="round" opacity="${.85 - i * .25}"/>`)}`);
+  },
+
+  calendar: () => panel("left:150px;top:66px;width:340px;height:262px;padding:20px;transform:rotateX(16deg) rotateY(-14deg) rotateZ(2deg) translateZ(20px)", `<div style="display:flex;justify-content:space-between;margin-bottom:16px">${line(34, "bright", "height:11px;margin:0")}${line(12, "gold", "height:11px;margin:0")}</div>
+      <div class="month">${range(35, at => `<u class="${at === 17 ? "today" : at < 2 || at > 32 ? "off" : ""}">${[4, 9, 12, 20, 25, 29].includes(at) ? `<em class="${at % 3 ? "" : "gold"}"></em>` : ""}${[9, 25].includes(at) ? "<em class='gold'></em>" : ""}</u>`)}</div>`, "front"),
+
+  reminders: () => svg(`<circle cx="320" cy="200" r="150" fill="#2f8cff" opacity=".2" filter="url(#soft)"/><circle cx="320" cy="200" r="118" fill="url(#pane)" stroke="#a9dcff" stroke-width="3"/>
+      ${range(60, at => `<path d="M320 94v${at % 5 ? 6 : 14}" stroke="${at % 5 ? "#8cc6f4" : "#f2fbff"}" stroke-width="${at % 5 ? 2 : 4}" stroke-linecap="round" transform="rotate(${at * 6} 320 200)"/>`)}
+      <path d="M320 200V82A118 118 0 0 1 422.2 259z" fill="#ffd27a" opacity=".24"/><path d="M320 82A118 118 0 0 1 422.2 259" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linecap="round" filter="url(#glow)"/>
+      <path d="M320 200V124.01" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M320 200l58 33" stroke="#ffd98a" stroke-width="7" stroke-linecap="round" filter="url(#glow)"/><circle cx="320" cy="200" r="9" fill="#fff"/><circle cx="422.2" cy="259" r="12" fill="#ffe9bd" filter="url(#glow)"/>`),
+
+  lists: () => panel("left:178px;top:62px;width:290px;height:274px;padding:30px 28px;transform:rotateY(-18deg) rotateX(6deg) rotateZ(1.5deg) translateZ(20px)", range(5, at => `<div class="row" style="margin-bottom:21px"><s class="tick ${at < 3 ? "on" : ""}">${at < 3 ? '<svg viewBox="0 0 24 24"><path d="M5 13l5 5 9-11" fill="none" stroke="#3b2503" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""}</s>${line([54, 70, 46, 64, 38][at], at < 3 ? "dim" : "bright", "height:10px")}</div>`), "front"),
+
+  mail: () => page("left:234px;top:44px;height:210px;transform:translateZ(-20px)", 3)
+    + svg(`<path d="M170 178q0-16 16-16h268q16 0 16 16v132q0 16-16 16H186q-16 0-16-16z" fill="#1d5cc0" fill-opacity=".5" stroke="#a9dcff" stroke-width="2.5"/><path d="M172 320l118-88q30-22 60 0l118 88" fill="url(#ice)" fill-opacity=".34" stroke="#d6f1ff" stroke-width="2.5"/>
+      <path d="M170 176l122 92q28 20 56 0l122-92v134q0 16-16 16H186q-16 0-16-16z" fill="url(#ice)" fill-opacity=".52" stroke="#eafaff" stroke-width="2.5" filter="url(#glow)"/><circle cx="464" cy="166" r="20" fill="url(#gold)" filter="url(#glow)"/>`),
+
+  meeting: () => svg(`<g filter="url(#glow)">${range(41, at => {
+      const tall = 14 + 96 * Math.exp(-(((at - 11) / 7) ** 2)) * (.45 + .55 * chance(at)) + 110 * Math.exp(-(((at - 29) / 7) ** 2)) * (.4 + .6 * chance(at + 60));
+      return `<rect x="${113 + at * 10.2}" y="${146 - tall / 2}" width="5.4" height="${tall}" rx="2.7" fill="${at < 21 ? "#8fd8ff" : "#ffd27a"}"/>`;
+    })}</g>`)
+    + panel("left:122px;top:226px;width:200px;height:88px;padding:20px", range(3, at => line([92, 78, 54][at])))
+    + panel("left:322px;top:246px;width:196px;height:88px;padding:20px", range(3, at => line([88, 96, 40][at], "gold")), "warm"),
+
+  jobs: () => svg(`<g fill="none" stroke="#9ad8ff" stroke-width="3.5" stroke-dasharray="1 9" stroke-linecap="round"><path d="M200 116C262 116 268 180 340 190"/><path d="M182 208C230 208 270 204 340 200"/><path d="M212 300C262 300 268 226 340 212"/></g>
+      ${[[164, 116], [146, 208], [176, 300]].map(([x, y], at) => `<circle cx="${x}" cy="${y}" r="44" fill="#4aa8ff" opacity=".35" filter="url(#soft)"/><circle cx="${x}" cy="${y}" r="25" fill="${at === 1 ? "url(#gold)" : "url(#ice)"}" filter="url(#glow)"/><circle cx="${x}" cy="${y}" r="36" fill="none" stroke="#a9dcff" stroke-width="2" opacity=".45"/><path d="M${x} ${y - 36}A36 36 0 ${["1 1", "0 1", "1 1"][at]} ${[`${x - 36} ${y}`, `${x + 36} ${y}`, `${x} ${y + 36}`][at]}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`).join("")}`)
+    + page("left:336px;top:70px;height:262px;width:196px;transform:rotateY(-18deg) translateZ(30px)", 0, "front"),
+
+  sites: () => panel("left:130px;top:66px;width:384px;height:262px;transform:rotateY(-14deg) rotateX(5deg) translateZ(10px)", `${bar(true)}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:18px">${range(6, at => `<div class="offer ${at === 1 ? "gold" : ""}"><b></b>${line(80)}${line(48, at === 1 ? "gold" : "")}</div>`)}</div>`, "front")
+    + svg(`<circle cx="338" cy="186" r="30" fill="none" stroke="#ffd98a" stroke-width="4" opacity=".75"/>${pointer(334, 182)}`),
+
+  home: () => svg(`<ellipse cx="320" cy="326" rx="190" ry="26" fill="#ffc860" opacity=".4" filter="url(#soft)"/><path d="M320 70L486 194h-28v126q0 8-8 8H190q-8 0-8-8V194h-28z" fill="url(#pane)" stroke="#c4e8ff" stroke-width="4" stroke-linejoin="round" filter="url(#glow)"/>
+      ${[226, 350].map(x => `<rect x="${x - 14}" y="194" width="92" height="82" fill="#ffc45a" opacity=".6" filter="url(#soft)"/><rect x="${x}" y="208" width="64" height="54" rx="6" fill="url(#gold)" filter="url(#glow)"/><path d="M${x + 32} 208v54M${x} 235h64" stroke="#a7691a" stroke-width="3" opacity=".6"/>`).join("")}
+      ${range(3, at => `<path d="M${304 - at * 13} ${162 - at * 13}a${22 + at * 18} ${22 + at * 18} 0 0 1 ${32 + at * 26} 0" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity="${1 - at * .25}"/>`)}<circle cx="320" cy="176" r="6" fill="#fff"/>`),
+
+  lessons: () => svg(`<circle cx="320" cy="104" r="96" fill="#ff9a3e" opacity=".5" filter="url(#soft)"/>${range(30, at => {
+      const angle = -Math.PI / 2 + (chance(at) - .5) * 1.9, far = 26 + chance(at + 40) * 80;
+      return `<circle cx="${320 + Math.cos(angle) * far}" cy="${134 + Math.sin(angle) * far}" r="${1.6 + chance(at + 9) * 3.6}" fill="${at % 3 ? "#ffd27a" : "#fff4cf"}" filter="url(#glow)"/>`;
+    })}
+      <path d="M292 136h56l170 200H122z" fill="url(#rock)" stroke="#8fc8ff" stroke-width="2.5"/>${range(4, at => `<path d="M${262 - at * 36} ${172 + at * 42}q${58 + at * 36} ${18 + at * 5} ${116 + at * 72} 0" fill="none" stroke="#8fc8ff" stroke-width="2" opacity="${.55 - at * .08}"/>`)}
+      <path d="M306 134h28q-4 56 6 106 10 38 52 56 14 28-72 30-86-2-72-30 42-18 52-56 10-50 6-106z" fill="url(#fire)" filter="url(#glow)"/><path d="M318 216q-40 8-66 34M322 190q36 10 58 34" stroke="url(#fire)" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <path d="M300 136q-20 26-42 62M340 136q16 34 36 52" stroke="#ff9a3e" stroke-width="7" fill="none" stroke-linecap="round" filter="url(#glow)"/>`),
+
+  translate: () => svg(`<path d="M146 84h196q18 0 18 18v84q0 18-18 18H222l-40 34 4-34h-40q-18 0-18-18v-84q0-18 18-18z" fill="url(#ice)" fill-opacity=".8" stroke="#eafaff" stroke-width="2.5" filter="url(#glow)"/>
+      ${[[0, 172], [1, 138], [2, 92]].map(([at, wide]) => `<rect x="156" y="${112 + at * 25}" width="${wide}" height="9" rx="4.5" fill="#0f3f8f" opacity=".8"/>`).join("")}
+      <path d="M298 206h196q18 0 18 18v84q0 18-18 18h-40l4 32-40-32H298q-18 0-18-18v-84q0-18 18-18z" fill="url(#gold)" fill-opacity=".9" stroke="#fff3d6" stroke-width="2.5" filter="url(#glow)"/>
+      ${[[0, 150], [1, 176], [2, 110]].map(([at, wide]) => `<rect x="310" y="${234 + at * 25}" width="${wide}" height="9" rx="4.5" fill="#6b4208" opacity=".8"/>`).join("")}
+      <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)"><path d="M394 128q64 4 66 48M446 164l14 14 12-16"/><path d="M262 298q-54-4-56-36M192 276l14-14 14 14"/></g>`),
+
+  wiki: () => page("left:134px;top:86px;transform:rotateY(28deg) translateZ(-90px);opacity:.7", -1) + page("left:334px;top:86px;transform:rotateY(-28deg) translateZ(-90px);opacity:.7", -1)
+    + panel("left:186px;top:66px;width:268px;height:264px;padding:24px;transform:translateZ(40px)", `${line(46, "bright", "height:12px;margin-bottom:18px")}<div class="mars"></div>${range(8, at => line(at < 4 ? [46, 52, 40, 50][at] : [96, 90, 98, 62][at - 4], at === 5 ? "gold" : "", at === 4 ? "clear:both" : ""))}`, "front"),
+};
+
+const STYLE = `*{box-sizing:border-box}body{margin:0;width:640px;height:400px;overflow:hidden;background:radial-gradient(90% 90% at 50% 46%,#1f58b8 0,#123478 34%,#091b44 68%,#040b20 100%);position:relative}
+/* A card shows the middle 640 x 320 of it. */
+.scene{position:absolute;inset:0;perspective:1100px;transform:scale(.88)}
+.sky,.drawn{position:absolute;inset:0;width:100%;height:100%}.sky circle{fill:#dff3ff}
+.glass{position:absolute;border-radius:14px;border:1.6px solid rgb(186 226 255/.6);background:linear-gradient(155deg,rgb(168 216 255/.4),rgb(44 104 200/.4) 55%,rgb(20 56 130/.55));box-shadow:0 0 44px rgb(70 160 255/.34),0 26px 50px rgb(0 6 26/.5),inset 0 1px 0 rgb(255 255 255/.55);overflow:hidden}
+.front{background:linear-gradient(155deg,rgb(178 222 255/.82),rgb(62 128 226/.86) 50%,rgb(26 72 164/.92));box-shadow:0 0 70px rgb(90 180 255/.5),0 30px 60px rgb(0 6 26/.6),inset 0 1px 0 rgb(255 255 255/.8)}
+.warm{border-color:rgb(255 222 158/.7);background:linear-gradient(155deg,rgb(255 226 160/.34),rgb(120 86 40/.5))}
+.line{display:block;height:7px;border-radius:9px;background:rgb(228 244 255/.66);margin-bottom:12px}.line.bright{background:#fff}.line.dim{opacity:.55}.line.gold{background:linear-gradient(90deg,#ffe7b0,#ffc45a);box-shadow:0 0 16px #ffc45a}
+.photo{padding:0;border:4px solid #eef8ff;border-radius:10px}.photo img{width:100%;height:100%;object-fit:cover;display:block}.corner{position:absolute;width:32px;height:32px;border:0 solid #ffd98a;filter:drop-shadow(0 0 6px #ffc45a)}
+.bar{height:30px;display:flex;align-items:center;gap:7px;padding:0 13px;background:rgb(214 238 255/.24);border-bottom:1px solid rgb(200 232 255/.4)}.bar s{width:9px;height:9px;border-radius:9px;background:#dff3ff}.bar s:first-child{background:#ffd27a}.bar b{flex:1;height:13px;margin-left:12px;border-radius:9px;background:rgb(4 16 48/.5)}
+.tile{position:absolute;width:62px;height:48px;border-radius:9px;background:linear-gradient(160deg,#dff3ff,#5fb2ff);opacity:.88}.tile.gold,.dot.gold{background:linear-gradient(160deg,#fff0c8,#ffc45a);box-shadow:0 0 22px #ffc45a}
+.row{display:flex;align-items:center;gap:16px;margin-bottom:12px}.row .line{margin:0}.dot{width:16px;height:16px;border-radius:5px;background:#d3edff;flex:none}
+.tick{width:28px;height:28px;border-radius:9px;border:2.5px solid #eaf8ff;flex:none}.tick.on{border:0;background:linear-gradient(160deg,#fff0c8,#ffc45a);box-shadow:0 0 18px rgb(255 196 90/.8)}
+.month{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.month u{height:31px;border-radius:7px;background:rgb(228 244 255/.24);display:grid;align-content:end;gap:3px;padding:5px;text-decoration:none}.month .off{opacity:.35}.month .today{background:linear-gradient(160deg,#fff0c8,#ffc45a);box-shadow:0 0 26px #ffc45a}.month em{height:5px;border-radius:5px;background:#eaf8ff}.month em.gold{background:#ffd27a}
+.offer{border-radius:10px;padding:8px;background:rgb(228 244 255/.18)}.offer b{display:block;height:44px;border-radius:7px;margin-bottom:9px;background:linear-gradient(150deg,#dcf0ff,#4b9bf0)}.offer.gold b{background:linear-gradient(150deg,#fff0c8,#f0a53c)}.offer .line{height:5px;margin-bottom:6px}.offer.gold{box-shadow:0 0 0 2px #ffd98a,0 0 24px rgb(255 196 90/.6)}
+.her{position:absolute;left:50%;top:60px;height:270px;transform:translateX(-50%);filter:drop-shadow(0 0 18px #59c4ff)}
+.mars{float:right;width:96px;height:96px;margin:0 0 14px 16px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#ffd9a8,#e88a4a 38%,#a8472a 68%,#3c1420);box-shadow:0 0 30px rgb(255 140 70/.6)}`;
+
+const [folder, ...only] = process.argv.slice(2);
+mkdirSync(folder, { recursive: true });
+const browser = await chromium.launch(), tab = await browser.newPage({ viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 });
+const stars = range(46, at => `<circle cx="${chance(at) * 640}" cy="${chance(at + 100) * 400}" r="${.4 + chance(at + 200) * 1.1}" opacity="${.2 + chance(at + 300) * .6}"/>`);
+for (const [name, scene] of Object.entries(SCENES)) {
+  if (only.length && !only.includes(name)) continue;
+  await tab.setContent(`<style>${STYLE}</style>${DEFS}<svg class="sky" viewBox="0 0 640 400">${stars}</svg><div class="scene">${scene()}</div>`);
+  await tab.waitForTimeout(60);
+  await tab.screenshot({ path: join(folder, `${name}.png`) });
+}
+await browser.close();

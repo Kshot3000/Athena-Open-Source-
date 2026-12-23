@@ -9,7 +9,7 @@
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
 import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
-import { ORB_GROUPS, PICTURED, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
+import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { createNight } from "./night.mjs";
 import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
@@ -165,20 +165,14 @@ export function createOlympus(root, host) {
     return { from, button, node, line };
   }));
 
-  // A card shows the screen it opens, or its icon where the screen is mostly text.
+  // A card shows the screen it opens, or a small scene where that is mostly text
+  // (release/ability_pictures.mjs).
   for (const { abilities } of ORB_GROUPS) for (const id of abilities) {
-    const ability = document.getElementById(id), name = id.slice(4), look = make("span", "ability-look");
+    const ability = document.getElementById(id), look = make("span", "ability-look"), picture = make("img", "");
     look.setAttribute("aria-hidden", "true");
-    if (PICTURED.includes(name)) {
-      const picture = make("img", "");
-      Object.assign(picture, { alt: "", loading: "lazy", decoding: "async", width: 640, height: 400, src: `./assets/abilities/${name}.webp` });
-      look.append(picture);
-      ability.querySelector(".oly-glyph").remove();
-    } else {
-      const mark = make("span", "ability-mark");
-      mark.append(ability.querySelector(".oly-glyph"));
-      look.append(mark);
-    }
+    Object.assign(picture, { alt: "", loading: "lazy", decoding: "async", width: 640, height: 400, src: `./assets/abilities/${id.slice(4)}.webp` });
+    look.append(picture);
+    ability.querySelector(".oly-glyph").remove();
     ability.classList.add("ability-tall");
     ability.prepend(look);
   }
@@ -191,6 +185,21 @@ export function createOlympus(root, host) {
     box.append(ability, ask);
   }
 
+  // One thing large at the top of Explore, another each time it opens.
+  const first = $("first"), [firstOpen, firstTry] = first.querySelectorAll("button");
+  let turnOf = Math.floor(Date.now() / 86_400_000);
+  function showFirst() {
+    const ready = FIRST.map(id => document.getElementById(id)).filter(card => !card.hidden && !card.disabled), card = ready[turnOf++ % ready.length];
+    first.hidden = !card;
+    if (!card) return;
+    first.querySelector("img").src = `./assets/abilities/wide/${card.id.slice(4)}.webp`;
+    first.querySelector("h3").textContent = card.querySelector("b").textContent;
+    first.querySelector("p").textContent = card.querySelector(".ability-line").textContent;
+    firstTry.textContent = card.parentElement.querySelector(".ability-try").textContent;
+    firstOpen.onclick = () => card.click();
+  }
+  firstTry.addEventListener("click", () => host.ask(firstTry.textContent));
+
   /** Open a page by its tab, "explore" for all of them, or "chat". */
   function open(id, part = "all") {
     for (const over of document.querySelectorAll("dialog:is(.pulse,.world)[open]")) over.close();
@@ -202,7 +211,7 @@ export function createOlympus(root, host) {
     for (const node of parts) node.hidden = node.id !== `settings-${part}`;
     settings.dataset.part = part;
     show();
-    if (group) { pages.scrollTop = 0; if (id === "explore") explore.focus({ preventScroll: true }); }
+    if (group) { pages.scrollTop = 0; if (id === "explore") { showFirst(); explore.focus({ preventScroll: true }); } }
     if (part !== "all") document.getElementById(`${part}-title`).focus({ preventScroll: true });
   }
   const explore = $("explore"), allPages = [...pages.querySelectorAll(".oly-page")];
@@ -223,6 +232,7 @@ export function createOlympus(root, host) {
       found += any;
     }
     $("explore-none").hidden = !all || found > 0;
+    first.classList.toggle("oly-away", explore.value.trim() !== "");
   }
   explore.addEventListener("input", filterCards);
   const settings = document.getElementById("page-settings"), parts = [...settings.querySelectorAll(":scope>:is(.oly-settings,.oly-part)")];
@@ -622,7 +632,7 @@ export function createOlympus(root, host) {
     core_.style.transform = `translate3d(${(spot.x - size / 2).toFixed(2)}px,${(spot.y - size / 2).toFixed(2)}px,0)`;
     $("presence").style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
     const graphics = graphicsNow(), coarse = graphics === "light" ? .62 : detail.sharpness;
-    core?.draw({ ...look, size, sharpness: coarse, deep: graphics === "ultra" && !simple && size > 300, phone: simple, seconds, heat, sound, level });
+    core?.draw({ ...look, size, sharpness: coarse, deep: graphics === "ultra" && !simple && size > 120, phone: simple, seconds, heat, sound, level });
     // Olympus rests while there are words to read, and on the light setting.
     const awake = view === "home" || view === "voice";
     if (night && (!painted || (awake || flying()) && graphics !== "light" && (graphics === "ultra" || turn % 2 === 0)))
