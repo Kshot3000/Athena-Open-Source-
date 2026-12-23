@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -38,7 +38,7 @@ import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
-import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, promptBytes, saveEarlierSettings, statementDate } from "./earlier-chats.mjs";
+import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
@@ -137,8 +137,10 @@ import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-sou
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
-import { documentFrom, thenDocument, titleFrom, wantsDocument } from "./answer-document.mjs";
+import { documentFrom, onlyTheText, thenDocument, titleFrom, wantsDocument } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
+import { listNode, printSheet } from "./print-sheet.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
@@ -3205,6 +3207,39 @@ function handleAppRequest(request,content,t,options={}){
   if(request.do==="copy")void copyText(last.content);else{stopSpeech();startSpeechStream(last);}
   return true;
 }
+// THIS-PC-1: what the owner asks of the computer itself. False when it is
+// about something else here, so the words go on to her.
+async function handleThisPc(request,content,t,options={}){
+  const say=reply=>{answerLocally(t,content,reply,"pc",options);return true;};
+  if(request.do==="file"){
+    const add=$("attach-document");
+    if(childHere||add.hidden||t.document||t.photo||answering()||state.readingDocument)return false;
+    // A window opens only for a press or a key just now, not for a spoken word.
+    const now=navigator.userActivation?.isActive!==false;
+    say(now?"Choose the file. Then ask me anything about it. It stays on this device.":"Press + beside the Ask bar, then “Ask about a document”, and choose the file. It stays on this device.");
+    if(now)$("attach-file").click();
+    return true;
+  }
+  if(request.do==="print"){
+    const list=request.list&&lists.find(request.list),things=list?lists.open(list).map(i=>i.text):[],at=t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc"].includes(m.source));
+    if(request.list&&!list||!request.list&&at<0)return request.list?false:say("There is nothing here to print yet. Ask me for something first, then say “print that”.");
+    if(platform==="android")return say("Printing works on the PC. Here you can copy the text and print it from another app.");
+    if(list&&!things.length)return say("That list is empty, so there is nothing to print.");
+    const title=list?lists.nameOf(list):titleFrom(t.messages.slice(0,at).findLast(m=>m.role==="user")?.content);
+    // As it stands on the screen, with its formulas, but without "Here is your letter:".
+    const words=!list&&t.messages[at].content,own=!list&&onlyTheText(words),drawn=!list&&own.trim()===words.trim()&&standing.get(t.messages[at])?.node.querySelector(".message-content"),node=list?listNode(things):drawn?drawn.cloneNode(true):document.createElement("div");
+    if(!list&&!drawn)node.append(renderMarkdown(document,own));
+    say("Windows' print window is open. Choose the printer there and press Print.");
+    // The page is drawn before the print window takes its picture of it.
+    requestAnimationFrame(()=>printSheet(title,node));
+    return true;
+  }
+  if(!onPc())return false;
+  try{
+    if(request.do==="volume")return say(volumeReply(await pcVolume(request)));
+    return say(stateReply(request.about,await pcState()));
+  }catch(error){return say(String(error?.message??error));}
+}
 const ALSO_APPS=/^(?:spotify|discord|whatsapp|telegram|netflix|outlook|apple music|disney plus)$/i;
 async function handlePageRequest({name,address,known},content,said,t,options={}){
   if(known&&onPc()&&ALSO_APPS.test(name)){
@@ -4274,6 +4309,8 @@ async function sendMessage(options={}){
   if(skillRequest){const kt=current();if(kt&&handleSkillRequest(skillRequest,content,kt,options))return;}
   const appRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAppRequest(said):null;
   if(appRequest){const at=current();if(at&&handleAppRequest(appRequest,content,at,options))return;}
+  const thisPc=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseThisPc(said,{playing:!!music.player.playing}):null;
+  if(thisPc){const at=current();if(at&&await handleThisPc(thisPc,content,at,options))return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
   // What the home's own things are called decides, so nothing else is caught.
@@ -4544,8 +4581,9 @@ async function sendMessage(options={}){
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
     const untrue=!task&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
+    const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question);
     const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
-      ...(recalled.length&&!quick?{recalled}:{}),...(skill?{skill:skill.name}:{}),
+      ...(leaned.length?{recalled:leaned}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
     if(untrue==="reminder"&&state.reminders.length){const last=newestReminder(state.reminders);reply.source="reminder";reminderAbout.set(reply,{kind:"set",ids:[last.id]});}
@@ -5246,7 +5284,7 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,

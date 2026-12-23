@@ -1,0 +1,15 @@
+/* PRINT-1: one white page with what she said. Loaded for paper only. */
+@page { margin: 18mm 16mm; }
+html, body { display: block !important; height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+body::before, body::after { content: none !important; }
+body > :not(#print-sheet) { display: none !important; }
+#print-sheet { display: block !important; position: static; color: #000; font: 12pt/1.5 "DM Sans", Georgia, serif; }
+#print-sheet * { color: #000 !important; background: none !important; border-color: #999 !important; box-shadow: none !important; text-shadow: none !important; animation: none !important; opacity: 1 !important; max-height: none !important; overflow: visible !important; }
+#print-sheet h1 { margin: 0 0 6mm; font-size: 18pt; }
+#print-sheet table { width: 100%; border-collapse: collapse; }
+#print-sheet th, #print-sheet td { padding: 1.5mm 2mm; border: 1px solid #999; text-align: left; }
+#print-sheet pre { white-space: pre-wrap; }
+#print-sheet li, #print-sheet tr, #print-sheet pre { break-inside: avoid; }
+#print-sheet h2, #print-sheet h3 { break-after: avoid; }
+#print-sheet .print-list { margin: 0; padding: 0; list-style: none; font-size: 14pt; line-height: 1.9; }
+#print-sheet .print-list li::before { content: ""; display: inline-block; width: 4mm; height: 4mm; margin-right: 4mm; border: 1.5px solid #000; vertical-align: -0.5mm; }
