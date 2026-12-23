@@ -14,6 +14,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import shutil
 from pathlib import Path
 import tempfile
 import unittest
@@ -106,6 +107,7 @@ class StageValidation(unittest.TestCase):
         reviewed.mkdir(parents=True)
         (reviewed / "MainActivity.kt").write_text(
             PACKAGE + "\n// reviewed activity\n")
+        shutil.copytree(ROOT / "apps/athena-aegis/release/android/icon", reviewed / "icon")
         main = self.project / "app/src/main"
         activity_dir = main / "java/com/example"
         activity_dir.mkdir(parents=True)
@@ -164,6 +166,30 @@ class StageValidation(unittest.TestCase):
         # Reminders ring on the minute with the app closed.
         self.assertEqual(self.manifest.read_text().count("android.permission.USE_EXACT_ALARM"), 1)
         self.assertEqual(self.manifest.read_text().count("android.permission.SCHEDULE_EXACT_ALARM"), 1)
+
+    def test_the_home_network_stays_open_until_the_app_asks_for_it(self):
+        self.runtime.write_bytes(elf())
+        self.gradle.write_text("android {\n    compileSdk = 37\n    targetSdk = 37\n}\n")
+        module.stage(self.runtime)
+        self.assertIn("compileSdk = 37", self.gradle.read_text())
+        self.assertIn("targetSdk = 36\n", self.gradle.read_text())
+
+    def test_the_home_screen_icon_is_athena_in_every_size(self):
+        self.runtime.write_bytes(elf())
+        res = self.project / "app/src/main/res"
+        for folder in ("mipmap-mdpi", "mipmap-xxxhdpi"):
+            (res / folder).mkdir(parents=True)
+            for name in ("ic_launcher", "ic_launcher_round", "ic_launcher_foreground"):
+                (res / folder / f"{name}.png").write_bytes(b"generated logo")
+        module.stage(self.runtime)
+        module.stage(self.runtime)
+        art = ROOT / "apps/athena-aegis/release/android/icon"
+        self.assertEqual(sorted(str(p.relative_to(res)) for p in res.rglob("*") if p.is_file()), [
+            "drawable-nodpi/athena_icon.webp", "mipmap-anydpi-v26/ic_launcher.xml",
+            "mipmap-xxxhdpi/ic_launcher.png"])
+        self.assertEqual((res / "mipmap-xxxhdpi/ic_launcher.png").read_bytes(),
+                         (art / "ic_launcher.png").read_bytes())
+        self.assertIn("@drawable/athena_icon", (res / "mipmap-anydpi-v26/ic_launcher.xml").read_text())
 
     def test_androids_cloud_backup_is_off_however_the_project_started(self):
         self.runtime.write_bytes(elf())
