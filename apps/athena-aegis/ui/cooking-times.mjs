@@ -40,6 +40,12 @@ const SAFE = [
   ["Lamb", /\blamb\b/, 145, true], ["Beef steaks and roasts", /\b(?:beef|steaks?|prime rib|roast)\b/, 145, true],
   ["Fish", /\b(?:fish|salmon|tuna|cod|tilapia|trout|halibut)\b/, 145], ["Quiche and egg dishes", /\b(?:quiche|frittata|egg (?:bake|dish(?:es)?))\b/, 160],
 ];
+/** COOK-1: how hot the meat and fish of a recipe have to be inside, from the same chart. */
+export function safeInside(needs) {
+  const found = new Map();
+  for (const need of needs) { const said = plain(need), hit = !/\b(?:broth|stock|bouillon|gravy|sauce|seasoning|fat|drippings|canned|cans? of)\b/.test(said) && SAFE.find(([, food]) => food.test(said)); if (hit) found.set(hit[0], { food: hit[0], inside: heat(hit[2]), rest: !!hit[3] }); }
+  return [...found.values()];
+}
 const ELSEWHERE = /\b(?:air ?fry\w*|slow cook\w*|crock ?pot|instant ?pot|pressure cook\w*|grill\w*|smoker|smoke it|deep ?fr\w+|fry|fried|microwave|sous ?vide|boil\w*|convection|rotisserie|spatchcock\w*|roaster|bag|pellet|traeger|recipe|calories|buy|cost|dog|cat|soup|stew|chili|joke|story|poem|write|song)\b/;
 const COOKS = /\b(?:cook\w*|roast(?:ing|ed)?|bak(?:e|ing)|in the oven|oven|put (?:it|the \w+|my \w+|a \w+|this) in|takes?|done|start(?:ing)?|warm|heat|reheat)\b/;
 const SOURCE = "Times and temperatures are from foodsafety.gov.";

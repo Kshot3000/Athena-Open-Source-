@@ -175,7 +175,7 @@ test("the app answers reminders itself and delivers them in the chat", () => {
   assert.ok(appJs.indexOf("parseReminderCommand(said") < appJs.indexOf("parseMemoryCommand(said)"));
   assert.match(appJs, /source:"reminder"/);
   assert.match(appJs, /Reminder · on this device/);
-  assert.match(appJs, /function deliverDueReminders\(\)\{\n  if\(state\.busy\)\{[^}]*toldEarly/);
+  assert.match(appJs, /function deliverDueReminders\(\)\{\n  \/\/ [^\n]*\n  kitchen\?\.due\(\);\n  if\(state\.busy\)\{[^}]*toldEarly/);
   assert.match(appJs, /setInterval\(deliverDueReminders,15000\)/);
   assert.match(appJs, /loadReminders\(deviceStorage\(\),screenInput\)/);
   assert.match(appJs, /if\(!m\.source&&thread\.messages\.at\(-1\)===m/);

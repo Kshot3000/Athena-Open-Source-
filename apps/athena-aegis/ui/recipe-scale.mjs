@@ -43,7 +43,7 @@ const plural = (words, value) => words.replace(new RegExp(`^(${UNITS})\\b`, "i")
 
 /** How many the recipe is for: its own words first, then what was asked. */
 export function servingsOf(answer, ask = "") {
-  const of = text => { const m = /\b(?:serves|servings?:?|yields?:?|makes|feeds|portions?:?)\W{0,6}(?:about )?(\d{1,2})\b|\bfor (\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)\b(?! (?:min|hour|day|week|sec|cup|pound|inch))|\b(\d{1,2})(?:-| )(?:servings?|people|persons?)\b/i.exec(String(text ?? "").replace(/\*\*/g, "")); const n = m && (m[1] ?? m[2] ?? m[3]).toLowerCase(); return m ? PEOPLE[n] ?? Number(n) : null; };
+  const of = text => { const m = /\b(?:serves|servings?:?|yields?:?|makes|feeds|portions?:?)\W{0,6}(?:about )?(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)\b|\bfor (\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)\b(?!(?: ?(?:to|or|-|–) ?\w+)?(?: more| additional| full)?[ -](?:min|hour|hr|day|week|sec|cup|pound|inch|degrees))|\b(\d{1,2})(?:-| )(?:servings?|people|persons?)\b/i.exec(String(text ?? "").replace(/\*\*/g, "")); const n = m && (m[1] ?? m[2] ?? m[3]).toLowerCase(); return m ? PEOPLE[n] ?? Number(n) : null; };
   return of(answer) ?? of(ask);
 }
 /** Her recipe with new amounts, or null. `asked` is what asksForServings gave. */
