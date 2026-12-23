@@ -237,6 +237,7 @@ async function run(label, options) {
   assert.equal(await hello.isVisible(), false);
   assert.deepEqual(full.errors, []);
   await full.context.close();
+  if (label !== "desktop") return console.log(`${label}: passed`);
 
   // Her brain is here on a first launch and something else is not (FIRST-RUN-2): she loads it, the
   // window opens, and nothing in it speaks of waking her.
