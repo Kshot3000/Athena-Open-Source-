@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import test from "node:test";
 import { LIST_IDEAS, starsOf } from "../ui/lists-view.mjs";
+import { PULSE_SOURCES } from "../ui/pulse-rank.mjs";
 import { SHOPPING, TODO } from "../ui/lists.mjs";
 
 const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
@@ -57,4 +58,20 @@ test("Meeting notes says what will happen before the microphone opens", () => {
   assert.deepEqual(steps, ["Put this device where it hears everyone", "What is said appears as words", "Decisions and things to do are picked out", "Finish, and save the notes as Word"]);
   steps.forEach(known);
   assert.match(view("meeting"), /data-meeting="start">Start taking notes<\/button>\s*<ol class="start-steps">/, "under the button, in the common look of first pages");
+});
+
+// FIRST-PAGES-3: Studio and Lessons opened on a few plain buttons, Last 30 days on an empty month with nothing to press.
+test("Studio, Lessons and Last 30 days offer something to begin with, in every language", () => {
+  const cards = [...view("studio").matchAll(/data-kind="(\w+)"><img src="\.\/([^"]+)"[^>]*><strong>([^<]+)<\/strong><small>([^<]+)<\/small><em>([^<]+)<\/em>/g)];
+  assert.deepEqual(cards.map(([, kind]) => kind), ["slides", "document", "sheet", "picture"], "one card for each thing she can make");
+  for (const [, , file, ...words] of cards) { assert.ok(existsSync(new URL(`../ui/${file}`, import.meta.url)), file); words.forEach(known); }
+  for (const id of ["lessons", "pulse"]) {
+    const ideas = [...view(id).matchAll(/<strong>([^<]+)<\/strong><small>([^<]+)<\/small><\/span><\/button>/g)]; assert.equal(ideas.length, 6, id);
+    for (const [, name, line] of ideas) { known(name); known(line); }
+  }
+  [...view("lessons").matchAll(/<li>([^<]+)<\/li>/g)].forEach(([, text]) => known(text)); known("Start with one of these");
+  const names = PULSE_SOURCES.map(source => source.label); known(`${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
+  // A topic is looked up as it stands on the button, and a press is a press on Search beside the words on where it goes.
+  for (const [, topic, name] of view("pulse").matchAll(/data-topic="([^"]+)">.*?<strong>([^<]+)</g)) assert.equal(topic, name);
+  assert.match(read("pulse-view.mjs"), /ui\.topic\.value = node\.dataset\.topic; ui\.form\.requestSubmit\(\)/);
 });

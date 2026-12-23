@@ -25,9 +25,15 @@ try {
   const { page, errors, shot, context } = await app.open(DESKTOP, {});
   await page.evaluate(() => document.getElementById("nav-pulse").click()); await page.waitForSelector("#pulse[open]");
   const $ = name => `#pulse [data-pulse="${name}"]`, whole = () => page.isVisible($("whole"));
+  // Before the first search: topics to press beside the words on where a topic is sent, and the empty month has its days marked.
+  await page.waitForFunction(() => [...document.querySelectorAll("#pulse .pulse-labels em")].some(node => node.textContent === "Today"), null, { timeout: 60000 }); await page.waitForTimeout(1200);
+  assert.equal(await page.locator("#pulse [data-topic]:visible").count(), 6); assert.match(await page.textContent($("disclosure")), /^Your topic is sent to /); assert.deepEqual(asked, [], "nothing is asked by opening it"); await shot("0-first-page");
+  const ring = await page.evaluate(() => { const tag = [...document.querySelectorAll("#pulse .pulse-labels em")].find(node => node.textContent === "Today").getBoundingClientRect(); return tag.bottom <= document.querySelector("#pulse .pulse-start").getBoundingClientRect().top; }); assert.ok(ring, "the month stands above the topics");
+  await page.click('#pulse [data-topic="Electric cars"]'); await page.waitForFunction(() => /^Nothing public matched Electric cars/.test(document.querySelector("#pulse [data-pulse=status]").textContent), null, { timeout: 60000 });
+  assert.ok(asked.length === 8 && asked.every(topic => topic === "Electric cars"), `a press searches that topic at the eight sources: ${asked}`); assert.equal(await page.locator("#pulse [data-topic]:visible").count(), 6, "nothing found: the topics are there again"); asked.length = 0;
   // Her own request for the view named the month along with the topic.
   await page.fill($("topic"), "test tunnel in the last 30 days"); await page.click($("go"));
-  await page.waitForFunction(() => document.querySelector("#pulse").dataset.state === "ready", null, { timeout: 60000 });
+  await page.waitForFunction(() => document.querySelector("#pulse").dataset.state === "ready", null, { timeout: 60000 }); assert.equal(await page.isVisible($("start")), false, "with stories the topics are gone");
   assert.equal(await page.inputValue($("topic")), "test tunnel", "the field shows the topic alone");
   assert.ok(asked.length && asked.every(topic => topic === "test tunnel"), `only the topic is searched: ${[...new Set(asked)]}`);
   if (await page.textContent($("tour")) === "Stop") await page.click($("tour"));

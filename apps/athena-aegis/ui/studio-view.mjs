@@ -8,6 +8,7 @@ import { KINDS, LAYOUTS, LIMITS, fileName, givenSheet, loadWorks, newPiece, only
 import { SHAPES, PICTURE_LIMITS, PICTURE_REFUSED, picturePrompt, pictureRefused, pictureTitle, pngUrl, progressWords, readDescription, shapeIn, slideWish, tookWords } from "./picture-source.mjs";
 import { FONTS, PAGE, THEMES, canHoldPicture, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
 import { makeFile, ready } from "./studio-files.mjs";
+import { seatForm } from "./start-page.mjs";
 import { WHOLE, drawWords, readMarks } from "./studio-text.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
@@ -16,7 +17,7 @@ const LAYOUT_NAMES = { points: "Points", steps: "Steps", compare: "Two sides", t
 export function createStudio(root, host) {
   const make = (tag, className = "", text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
-  const ui = Object.fromEntries([...root.querySelectorAll("[data-studio]")].map(node => [node.dataset.studio, node]));
+  const ui = Object.fromEntries([...root.querySelectorAll("[data-studio]")].map(node => [node.dataset.studio, node])), bar = root.querySelector(".pulse-bar");
   const sources = new Map();
   let works = loadWorks(host.storage()), work = null, at = 0, job = 0, busy = false, status = "", showing = false, talk = 0, talking = false, saving = false, large = false;
   /** Prices the model made up were taken out of the sheet. */
@@ -158,14 +159,14 @@ export function createStudio(root, host) {
   }
 
   function render() {
-    root.dataset.kind = work?.kind ?? "none"; root.toggleAttribute("data-show", showing); root.toggleAttribute("data-busy", busy);
+    root.dataset.kind = work?.kind ?? "none"; root.dataset.any = String(works.length > 0); root.toggleAttribute("data-show", showing); root.toggleAttribute("data-busy", busy);
     ui.list.replaceChildren(...works.map(w => {
       const row = make("li"), open = button("", () => { if (busy) { say("Let her finish this one, or press Stop.", "error"); return; } stopTalk(); work = w; at = 0; root.removeAttribute("data-browse"); say(""); render(); }, "pulse-story");
       open.setAttribute("aria-pressed", String(w === work)); open.append(make("strong", "", w.title || w.brief), make("small", "", KINDS[w.kind].name)); row.append(open); return row;
     }));
     ui.none.hidden = works.length > 0;
     const scroll = ui.stage.querySelector(".studio-paper")?.scrollTop ?? 0;
-    ui.welcome.hidden = !!work; ui.stage.hidden = !work; ui.side.hidden = !work || showing;
+    ui.welcome.hidden = !!work; seatForm(ui.form, bar, work ? null : ui.welcome); ui.stage.hidden = !work; ui.side.hidden = !work || showing;
     ui.stop.hidden = !busy; ui.make.disabled = busy;
     if (!work) { ui.foot.hidden = true; return; }
     ui.foot.hidden = false;

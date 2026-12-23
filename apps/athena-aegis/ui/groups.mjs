@@ -41,11 +41,11 @@ export function groupOf(entity) {
 // Something to say for each ability, in the words a person would use. The home
 // screen offers one or two of them and Explore shows them on the cards.
 export const TRY = Object.freeze({
-  "nav-anywhere": "How do I ask you from another program?", "nav-dictate": "How do I dictate in Word?", "nav-now": "What's the weather?", "nav-world": "Brief me on the world",
-  "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place",
+  "nav-photos": "Open my photos", "nav-pc": "Find my resume", "nav-anywhere": "How do I ask you from another program?", "nav-dictate": "How do I dictate in Word?", "nav-now": "What's the weather?", "nav-world": "Brief me on the world",
+  "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place", "nav-map": "Show me a street map of Boston",
   "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Fly into the Mandelbrot set", "nav-play": "Open the instruments",
   "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up Mars on Wikipedia", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
-  "nav-physics": "Knock down a temple", "nav-chess": "Let's play chess", "nav-music": "Play something calm", "nav-water": "Breathe with me",
+  "nav-physics": "Knock down a temple", "nav-chess": "Let's play chess", "nav-music": "Play something calm", "nav-water": "Breathe with me", "nav-room": "Stand in my room", "nav-hands": "Open hand control",
   "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-track": "I spent $12 on lunch", "nav-cook": "Cook pancakes with me", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
 });
 

@@ -27,8 +27,14 @@ try {
     if (id === "graphs") { let size = 0; for (let k = 0; k < 20 && size < 200_000; k++) { size = (await page.locator('#graphs [data-graph="deep"]').screenshot()).length; if (size < 200_000) await page.waitForTimeout(500); } assert.ok(size >= 200_000, `the figure is drawn: ${size} bytes`); }
     await shot(`${id}-full`);
     assert.equal(await pressed(), "true"); assert.equal(await button.getAttribute("title"), "Show the panels again"); assert.equal(after.sides, 0, `${id}: no list`);
-    assert.ok(after.info.every(part => ["h3", "chess-words"].includes(part)), `${id}: only its name is left: ${after.info}`); assert.ok(after.wide <= 345, `${id}: ${after.wide} px`);
+    assert.ok(after.info.every(part => ["h3", "chess-words", "graph-key"].includes(part)), `${id}: only its name is left: ${after.info}`); assert.ok(after.wide <= 345, `${id}: ${after.wide} px`);
     assert.ok(await page.evaluate(([id, [x, y]]) => { const node = document.elementFromPoint(x, y); return !!node && !node.closest(".pulse-panel") && !!node.closest(`#${id}`); }, [id, middle]), `${id}: the picture is where a panel was`);
+    // Something typed has no name of its own: the card shows the formula, and never stands there empty. Numbers are a chart, not a flat line for each.
+    if (id === "graphs") for (const [typed, reads] of [["sin(x)*cos(y)", /^z = sin\(x\)·cos\(y\)$/], ["12, 15, 18", /^Your own numbers$/]]) {
+      await page.fill("#graph-find", typed); await page.press("#graph-find", "Enter"); await page.waitForTimeout(1500);
+      const card = await page.evaluate(() => [...document.querySelectorAll("#graphs > .pulse-info > *")].filter(node => node.checkVisibility()).map(node => node.textContent.trim()).join(" ")); assert.match(card, reads, `${typed}: ${card}`);
+    }
+    if (id === "graphs") { await press(); await page.waitForTimeout(300); Object.assign(before, await seen()); await press(); await page.waitForTimeout(500); }
     // Escape brings the panels back and leaves the view open; the next one closes it. Opened again, it has its panels.
     await page.keyboard.press("Escape"); await page.waitForTimeout(500); assert.deepEqual({ ...await seen(), info: 0, wide: 0 }, { ...before, info: 0, wide: 0 }, `${id}: the panels are back`); assert.ok(await page.locator(`#${id}[open]`).count(), `${id} is still open`);
     // In Real places the walk is on when it opens, and there Escape ends the walk before it closes the view.

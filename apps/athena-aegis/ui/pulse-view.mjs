@@ -80,12 +80,12 @@ export function pulseSummary(topic, stories, statuses) {
 export function createPulse(root, host) {
   const $ = name => root.querySelector(`[data-pulse="${name}"]`);
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-  const ui = Object.fromEntries(["canvas", "labels", "form", "topic", "go", "disclosure", "status", "sources", "list", "detail", "read", "days", "caption", "line", "tour", "whole", "hint", "close", "count"].map(name => [name, $(name)]));
+  const ui = Object.fromEntries(["canvas", "labels", "form", "topic", "go", "disclosure", "status", "sources", "list", "detail", "read", "days", "caption", "line", "tour", "whole", "hint", "start", "close", "count"].map(name => [name, $(name)]));
   let run = 0, tour = 0, scene = null, scenePending = null, stories = [], today = "", selected = null, topic = "", here = 0, searching = false, touring = false, statuses = [], read = null, reading = false;
 
-  // On a narrow screen her read heads the list instead of floating.
+  // On a narrow screen her read heads the list instead of floating, and so do the topics to begin with.
   const narrow = matchMedia("(max-width: 760px)");
-  const placeRead = () => narrow.matches ? ui.list.before(ui.read) : ui.detail.before(ui.read);
+  const placeRead = () => { if (narrow.matches) ui.list.before(ui.start, ui.read); else { ui.detail.before(ui.read); ui.hint.before(ui.start); } };
   narrow.addEventListener("change", placeRead); placeRead();
 
   const names = PULSE_SOURCES.map(source => source.label);
@@ -96,7 +96,7 @@ export function createPulse(root, host) {
       labels: ui.labels, phone: host.phone,
       onPick: entry => select(entry ? entry.story.id : null, { byOwner: true }),
       onDay: paintDay, onWhole: paintWhole,
-    })).then(made => { scene = made; panels(); if (today) scene.setWindow(today); scene.setStories(stories); if (selected) scene.focus(selected, { instant: true }); paintWhole(); wake(); return made; })
+    })).then(made => { scene = made; panels(); scene.setWindow(today || new Date().toISOString().slice(0, 10)); /* the empty month has its days marked too */ scene.setStories(stories); if (selected) scene.focus(selected, { instant: true }); paintWhole(); wake(); return made; })
       .catch(() => { root.dataset.scene = "off"; });
   }
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel }); }
@@ -218,7 +218,9 @@ export function createPulse(root, host) {
     ui.tour.hidden = !stories.length || searching;
     ui.tour.textContent = touring ? "Stop" : "Talk me through it";
     paintHint();
-    root.dataset.state = searching ? "searching" : stories.length ? "ready" : "empty";
+    const state = searching ? "searching" : stories.length ? "ready" : "empty";
+    // The topics to begin with stand under the month only while it is empty, and the month is seated above them.
+    if (root.dataset.state !== state) { root.dataset.state = state; panels(); }
   }
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
   const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; panels(); };
@@ -333,6 +335,9 @@ export function createPulse(root, host) {
     const done = pendingDone; pendingDone = undefined;
     void search(ui.topic.value, { done });
   });
+  // A topic to begin with is a press on Search with that topic: it stands beside the words on where it is sent. It is
+  // looked up in English in every language, because that is what the sources are mostly written in.
+  for (const node of root.querySelectorAll("[data-topic]")) node.addEventListener("click", () => { ui.topic.value = node.dataset.topic; ui.form.requestSubmit(); });
   ui.tour.addEventListener("click", () => touring ? endTour() : void startTour({ aloud: true }));
   ui.whole.addEventListener("click", () => select(null, { byOwner: true }));
   ui.close.addEventListener("click", close);

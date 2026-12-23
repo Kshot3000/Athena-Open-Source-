@@ -573,6 +573,17 @@
     <p data-pulse="line"></p>
   </div>
   <footer class="pulse-foot">
+    <section class="pulse-start" data-pulse="start" aria-label="Topics to begin with">
+      <h3>Start with one of these</h3>
+      <div class="start-ideas" data-many="6">
+        <button type="button" class="start-idea" data-topic="Local AI models"><span class="start-glyph" style="--icon:url(./assets/olympus/app-reasoning.svg)" aria-hidden="true"></span><span><strong>Local AI models</strong><small>What people run at home</small></span></button>
+        <button type="button" class="start-idea" data-topic="Space telescopes"><span class="start-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span><span><strong>Space telescopes</strong><small>New pictures and finds</small></span></button>
+        <button type="button" class="start-idea" data-topic="Electric cars"><span class="start-glyph" style="--icon:url(./assets/olympus/app-pace.svg)" aria-hidden="true"></span><span><strong>Electric cars</strong><small>Prices, range and charging</small></span></button>
+        <button type="button" class="start-idea" data-topic="Video games"><span class="start-glyph" style="--icon:url(./assets/olympus/app-chess.svg)" aria-hidden="true"></span><span><strong>Video games</strong><small>What people play and argue about</small></span></button>
+        <button type="button" class="start-idea" data-topic="Extreme weather"><span class="start-glyph" style="--icon:url(./assets/olympus/app-weather.svg)" aria-hidden="true"></span><span><strong>Extreme weather</strong><small>Storms, heat and floods</small></span></button>
+        <button type="button" class="start-idea" data-topic="Sleep research"><span class="start-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span><strong>Sleep research</strong><small>What studies found this month</small></span></button>
+      </div>
+    </section>
     <p class="pulse-hint" data-pulse="hint" hidden></p>
     <div class="pulse-days" data-pulse="days" role="group" aria-label="Items found each day, oldest first"></div>
     <div class="pulse-tools">
@@ -708,11 +719,17 @@
     <p data-studio="none">What you make is kept here, on this device, until you delete it.</p>
   </section>
   <p class="studio-status"><span data-studio="status" role="status" aria-live="polite"></span><button type="button" data-studio="stop" hidden>Stop</button><button type="button" data-studio="get" hidden>Go to Downloads</button></p>
-  <section class="studio-welcome" data-studio="welcome">
-    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
+  <section class="start studio-start" data-studio="welcome">
     <h3>What shall we make?</h3>
-    <p>Tell me what it is about. I plan it, write it piece by piece, and you can change any word before you save it.</p>
-    <div class="pulse-actions"><button type="button" data-example="how the seasons work, for ten-year-olds" data-kind="slides">Slides on how the seasons work</button><button type="button" data-example="a guide to getting a new puppy settled at home" data-kind="document">A guide to settling a new puppy</button><button type="button" data-example="a monthly household budget, planned and actual" data-kind="sheet">A monthly budget</button><button type="button" data-example="a lighthouse in a storm at night, oil painting" data-kind="picture">A lighthouse in a storm</button></div>
+    <p class="start-words">Tell me what it is about. I plan it, write it piece by piece, and you can change any word before you save it.</p>
+    <div class="start-ask"></div>
+    <div class="start-kinds">
+      <button type="button" class="start-kind" data-example="how the seasons work, for ten-year-olds" data-kind="slides"><img src="./assets/start/make-slides.webp" alt="" width="640" height="400" loading="lazy" decoding="async"><strong>Slides</strong><small>With notes to speak from, for PowerPoint</small><em>How the seasons work</em></button>
+      <button type="button" class="start-kind" data-example="a guide to getting a new puppy settled at home" data-kind="document"><img src="./assets/start/make-document.webp" alt="" width="640" height="400" loading="lazy" decoding="async"><strong>Document</strong><small>A letter, a guide or a report, for Word</small><em>A guide to settling a new puppy</em></button>
+      <button type="button" class="start-kind" data-example="a monthly household budget, planned and actual" data-kind="sheet"><img src="./assets/start/make-sheet.webp" alt="" width="640" height="400" loading="lazy" decoding="async"><strong>Spreadsheet</strong><small>Rows, columns and sums, for Excel</small><em>A monthly budget</em></button>
+      <button type="button" class="start-kind" data-example="a lighthouse in a storm at night, oil painting" data-kind="picture"><img src="./assets/start/make-picture.webp" alt="" width="640" height="400" loading="lazy" decoding="async"><strong>Picture</strong><small>Painted from your words</small><em>A lighthouse in a storm</em></button>
+    </div>
+    <p class="pulse-note">What you make is kept here, on this device, until you delete it.</p>
   </section>
   <section class="studio-stage" data-studio="stage" aria-label="What you are making" hidden></section>
   <section class="pulse-panel pulse-info" data-studio="side" aria-label="Change it" hidden></section>
@@ -892,11 +909,20 @@
     <header class="lessons-head" data-lessons="head" hidden><h3 data-lessons="title"></h3><div data-lessons="tools"></div></header>
     <nav class="lessons-sky" data-lessons="sky" aria-label="Steps of this lesson" hidden></nav>
   </div>
-  <section class="lessons-welcome" data-lessons="welcome">
-    <svg viewBox="0 0 460 150" aria-hidden="true"><g stroke="#f7dda4" stroke-width="1.2" opacity=".75"><path fill="none" d="M20 108 112 46 214 88 322 28 438 74"/></g><g fill="#f7dda4"><circle cx="20" cy="108" r="4"/><circle cx="112" cy="46" r="5"/><circle cx="214" cy="88" r="4"/><circle cx="322" cy="28" r="6"/><circle cx="438" cy="74" r="4"/></g><g fill="#fff"><circle cx="20" cy="108" r="1.800"/><circle cx="112" cy="46" r="2.400"/><circle cx="214" cy="88" r="1.800"/><circle cx="322" cy="28" r="3"/><circle cx="438" cy="74" r="1.800"/></g></svg>
+  <section class="start lessons-start" data-lessons="welcome">
+    <img class="start-art" src="./assets/start/lessons.webp" alt="" decoding="async">
     <h3>What shall I teach you?</h3>
-    <p>I take it one idea at a time and ask you a question after each. I remember how you did, and bring the questions back on later days so it stays with you.</p>
-    <div class="pulse-actions"><button type="button" data-example="how the tides work">How the tides work</button><button type="button" data-example="the basics of photography">The basics of photography</button><button type="button" data-example="how compound interest grows money">How compound interest works</button></div>
+    <p class="start-words">I take it one idea at a time and ask you a question after each. I remember how you did, and bring the questions back on later days so it stays with you.</p>
+    <div class="start-ask"></div>
+    <div class="start-ideas" data-many="6">
+      <button type="button" class="start-idea" data-example="how the tides work"><span class="start-glyph" style="--icon:url(./assets/olympus/app-water.svg)" aria-hidden="true"></span><span><strong>How the tides work</strong><small>The Moon, the Earth and the sea</small></span></button>
+      <button type="button" class="start-idea" data-example="the basics of photography"><span class="start-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span><strong>The basics of photography</strong><small>Light, focus and a good frame</small></span></button>
+      <button type="button" class="start-idea" data-example="how compound interest grows money"><span class="start-glyph" style="--icon:url(./assets/olympus/app-track.svg)" aria-hidden="true"></span><span><strong>How compound interest works</strong><small>Why savings grow faster and faster</small></span></button>
+      <button type="button" class="start-idea" data-example="how the human heart works"><span class="start-glyph" style="--icon:url(./assets/olympus/app-body.svg)" aria-hidden="true"></span><span><strong>How the heart works</strong><small>Four rooms and two round trips</small></span></button>
+      <button type="button" class="start-idea" data-example="the night sky for beginners"><span class="start-glyph" style="--icon:url(./assets/olympus/app-sky.svg)" aria-hidden="true"></span><span><strong>The night sky for beginners</strong><small>Planets, stars and how to find them</small></span></button>
+      <button type="button" class="start-idea" data-example="how to read music"><span class="start-glyph" style="--icon:url(./assets/olympus/app-music.svg)" aria-hidden="true"></span><span><strong>How to read music</strong><small>Notes, beats and a first tune</small></span></button>
+    </div>
+    <ol class="start-steps"><li>You name a subject</li><li>One idea at a time</li><li>A question after each</li><li>It comes back on later days</li></ol>
   </section>
   <section class="lessons-body" data-lessons="body" tabindex="-1" aria-label="Your lesson" hidden></section>
 </dialog>

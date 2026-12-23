@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { FEW, SKY, placeHome } from "../ui/olympus.mjs";
 import { FIRST, GROUPS, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "../ui/groups.mjs";
+import { routeOf } from "./everyday/route.mjs";
 import { READY_TOOLS } from "../ui/tool-library.mjs";
 import { graphicsLevel, heroFrameRate, strongCard } from "../ui/pace.mjs";
 
@@ -32,7 +33,7 @@ test("a tool that opens a screen can be found on a page", () => {
 test("the stars and the words to try belong to real cards", () => {
   assert.deepEqual(Object.keys(STARS), ORB_GROUPS.map(group => group.id));
   for (const { id, abilities } of ORB_GROUPS) assert.ok(STARS[id].length === 2 && STARS[id].every(star => abilities.includes(star)), id);
-  for (const id of Object.keys(TRY)) assert.ok(all.includes(id), id);
+  for (const [id, words] of Object.entries(TRY)) { assert.ok(all.includes(id), id); assert.ok(routeOf(words), `${id}: "${words}" is sent to the app itself, not to the model`); }
   for (const { icon } of ORB_GROUPS) assert.ok(existsSync(new URL(`../ui/assets/olympus/app-${icon}.svg`, import.meta.url)), icon);
   assert.equal(groupOf("tool:get_weather"), "world");
   assert.equal(groupOf("app:nav-chess"), "play");
