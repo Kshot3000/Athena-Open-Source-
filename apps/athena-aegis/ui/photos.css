@@ -1,0 +1,55 @@
+/* PHOTO-VIEW-1: Photos. The bar, buttons and first page are pulse.css, view-frame.css and start-page.css. */
+.photos:is([open],.leaving) {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:calc(14*var(--a-px));padding:max(var(--view-gap),env(safe-area-inset-top)) var(--view-gap) max(calc(14*var(--a-px)),env(safe-area-inset-bottom))}
+.photos .pulse-bar {position:static}
+.photos [hidden],.photos[data-any=false] :is(.photos-stage,.photos-strip,.photos-foot),.photos[data-any=true] .photos-first {display:none!important}
+.photos-first {grid-row:2/-1;overflow:hidden auto}
+.photos .photos-first .photos-gold {min-width:calc(220*var(--a-px));min-height:calc(48*var(--a-px));font-size:var(--a-type-lead)}
+dialog.pulse .photos-first>#photo-drop {margin-top:calc(12*var(--a-px))}
+
+/* One photo has the page. */
+.photos-stage {position:relative;min-height:0;display:grid;place-items:center;outline:none;touch-action:pan-y pinch-zoom}
+.photos-stage>* {grid-area:1/1}
+/* contain: both sides may be the short one, and a small photo is not blown up. */
+.photos-stage canvas {position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;border-radius:var(--a-round-s);box-shadow:var(--a-shade);transition:opacity .2s}
+.photos-stage canvas[data-old] {opacity:.35;transition-delay:.12s}
+.photos-words {z-index:1;display:grid;justify-items:center;gap:var(--a-gap-4);max-width:min(calc(520*var(--a-px)),100%)}
+.photos-words p {margin:0;text-align:center;text-wrap:balance;overflow-wrap:anywhere;font-size:var(--a-type-lead);line-height:1.5;color:var(--a-ink)}
+.photos-words p:empty {display:none}
+/* Something to say while a photo is shown stands on a plate, not on the photo. */
+.photos-stage canvas:not([hidden])~.photos-words p {padding:calc(10*var(--a-px)) calc(18*var(--a-px));border-radius:var(--a-round-m);background:var(--a-panel)}
+dialog.pulse button:is(#photo-prev,#photo-next) {position:absolute;z-index:1;top:50%;translate:0 -50%;display:grid;place-items:center;width:var(--a-tap);height:var(--a-tap);padding:0;border-radius:50%;background:color-mix(in srgb,var(--a-panel) 86%,transparent)}
+dialog.pulse button:is(#photo-prev,#photo-next):hover:not(:disabled) {background:var(--a-raised)}
+/* No way on: no arrow over the photo. */
+.photos-step:disabled {opacity:0}
+.photos-step svg {width:calc(22*var(--a-px));fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#photo-prev {left:0}#photo-next {right:0}
+
+/* The others wait below it. */
+.photos-strip {position:relative;display:flex;gap:calc(8*var(--a-px));overflow:auto hidden;scrollbar-width:none;padding:calc(3*var(--a-px))}
+.photos-strip::-webkit-scrollbar {display:none}
+.photos-strip::before,.photos-strip::after {content:"";flex:1 0 0}
+dialog.pulse button.photos-small {flex:none;position:relative;display:grid;place-items:center;width:calc(64*var(--a-px));height:calc(64*var(--a-px));padding:0;overflow:hidden;opacity:.62;transition:opacity var(--a-quick),border-color var(--a-quick)}
+dialog.pulse button.photos-small:is(:hover,[aria-current]) {opacity:1}
+dialog.pulse button.photos-small[aria-current] {border-color:var(--a-light);box-shadow:0 0 0 1px var(--a-light)}
+.photos-small canvas {width:100%;height:100%}
+.photos-small:empty::before {content:"";width:calc(24*var(--a-px));height:calc(24*var(--a-px));background:var(--a-ink-3);-webkit-mask:url(./assets/olympus/app-photos.svg) center/contain no-repeat;mask:url(./assets/olympus/app-photos.svg) center/contain no-repeat}
+
+.photos-foot {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:calc(10*var(--a-px)) calc(24*var(--a-px));min-height:var(--a-tap)}
+.photos-about {flex:1 1 calc(220*var(--a-px));min-width:0}
+.photos-about strong {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:var(--a-type);color:var(--a-ink)}
+.photos-about p {display:flex;flex-wrap:wrap;align-items:center;gap:calc(4*var(--a-px)) calc(14*var(--a-px));margin:calc(3*var(--a-px)) 0 0;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3);font-variant-numeric:tabular-nums}
+.photos-about span:empty {display:none}
+#photo-palette {display:flex}
+#photo-palette i {width:calc(16*var(--a-px));height:calc(16*var(--a-px));border-radius:50%;background:var(--swatch);box-shadow:0 0 0 2px var(--a-night),inset 0 0 0 1px #ffffff40}
+#photo-palette i+i {margin-left:calc(-4*var(--a-px))}
+.photos-do {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
+.photos .photos-why {flex-basis:100%;margin:0;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-3)}
+@media (max-width:760px) {
+ .photos:is([open],.leaving) {gap:calc(10*var(--a-px));padding-inline:calc(12*var(--a-px))}
+ .photos .pulse-bar {flex-wrap:nowrap}
+ .photos-about {flex-basis:100%}
+ .photos-do {flex:1 1 100%}.photos-do button {flex:1 1 auto;padding-inline:calc(10*var(--a-px))}.photos-do .photos-gold {flex-basis:100%;order:-1}
+ dialog.pulse button.photos-small {width:calc(54*var(--a-px));height:calc(54*var(--a-px))}
+}
+/* A low window, such as a phone on its side: the photo comes first. */
+@media (max-height:520px) {.photos-strip,.photos .photos-why {display:none}}

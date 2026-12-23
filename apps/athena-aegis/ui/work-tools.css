@@ -10,10 +10,6 @@
  white-space:pre-wrap;overflow-wrap:anywhere;background:#030e1c;border-radius:10px;
  border:1px solid #425e72;padding:12px;color:#ecf7ff;max-height:38dvh;overflow:auto;
 }
-#photo-preview {display:block;max-width:100%;max-height:42dvh;margin:8px auto;border-radius:9px}
-#photo-pages,#photo-palette,#photo-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
-#photo-palette span {display:inline-flex;align-items:center;gap:5px;font:12px monospace;color:white}
-#photo-palette span::before {content:"";width:20px;height:20px;background:var(--swatch);border-radius:50%;border:1px solid #fff7}
 /* PC-WORK-1: the Your PC panel and the files she finds. */
 .pc-dialog form>div {display:flex;flex-wrap:wrap;gap:8px}
 .pc-dialog form :is(input,select) {flex:1 1 150px;min-width:0;min-height:44px}
