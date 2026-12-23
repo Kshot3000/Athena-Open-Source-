@@ -139,6 +139,7 @@ import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from 
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { documentFrom, titleFrom, wantsDocument } from "./answer-document.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
+import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
@@ -442,6 +443,7 @@ const info = message => {
   // True only while that window is open, and nothing says when it closed.
   if (/A file window is already open/.test(message)) setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 6000);
 };
+watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
 // something else was said there meanwhile.
 const infoBriefly = message => { info(message); setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 8000); };
@@ -3628,7 +3630,7 @@ const stopAside=()=>{if(asideAsking)void cancelQwen().catch(()=>{});};
 async function saveMadeFile(name,bytes){
   let binary="";
   for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
-  if(nativeAvailable())return globalThis.__TAURI__.core.invoke("save_made_file",{name,data:btoa(binary)});
+  if(nativeAvailable()){takeFileTurn();return globalThis.__TAURI__.core.invoke("save_made_file",{name,data:btoa(binary)});}
   const link=document.createElement("a");
   link.href=URL.createObjectURL(new Blob([bytes]));link.download=name;link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),10000);
@@ -4459,9 +4461,14 @@ async function sendMessage(options={}){
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
       state.progress.draft="";
       const asked=step===0?content:"";
-      const decision=await prepareAgentStep(agentInvoke,planAgentToolCall(answer.tool_call,state.toolPermissions,asked,{globe:world.allowed(),owner:content}),state.toolPermissions);
+      const decision=await prepareAgentStep(agentInvoke,planAgentToolCall(answer.tool_call,state.toolPermissions,asked,{globe:world.allowed(),owner:content,before:t.messages.slice(-4,-1).map(m=>m.content).join(" ").slice(-1500)}),state.toolPermissions);
       if(id!==state.requestSeq)return;
       if(state.agentCancelled)throw new Error("Generation cancelled");
+      // VIEW-FITS-1: a view nobody asked for stays shut. What she already wrote is the answer.
+      if(decision.unasked){
+        if((answer.content??"").trim().length>=80){answer={content:answer.content};break;}
+        exchanges.push({call:answer.tool_call,text:decision.reason,state:"refused"});continue;
+      }
       const entry={label:decision.label||"An unreadable tool request",state:"running"};
       steps.push(entry);state.progress.steps=steps;
       let outcome;
