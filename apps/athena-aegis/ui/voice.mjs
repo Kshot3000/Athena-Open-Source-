@@ -128,8 +128,8 @@ function spokenBlock(block) {
       const task = block.tasks?.[k];
       const prefix = task === true ? "done: " : task === false ? "not done: "
         : block.ordered ? `${block.start + k}. ` : "";
-      const words = spokenInline(item);
-      return words ? asSentence(prefix + words) : (prefix && task !== null && task !== undefined ? prefix.replace(/: $/, ".") : "");
+      const words = spokenInline(item), under = (block.under?.[k] ?? []).map(spokenBlock);
+      return [words ? asSentence(prefix + words) : (prefix && task !== null && task !== undefined ? prefix.replace(/: $/, ".") : ""), ...under].filter(Boolean).join(" ");
     }).filter(Boolean).join(" ");
     case "table": {
       const cellText = spans => spokenInline(spans).trim() || "blank";

@@ -7,13 +7,21 @@
 // ONLY. Model text is never interpreted as HTML, links are shown as
 // text (the app never navigates on a model's say-so), and anything the
 // parser does not recognise stays literal text.
+//
+// ANSWER-LOOK-1: there are two readings of the same blocks. The plain
+// one (the default) has formulas as words and is what Athena speaks.
+// The rich one ({ rich: true }) is what the screen shows: formulas,
+// links with their site, bold and italic inside each other.
 
+import { colourCode, setFormula } from "./answer-type.mjs";
 import { isDiagram } from "./diagram-source.mjs";
 
 const FENCE = /^\s{0,3}(```|~~~)\s*([\w+#.-]*)\s*$/;
 const HEADING = /^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/;
 const BULLET = /^\s{0,3}[-*+]\s+(.*)$/;
 const NUMBERED = /^\s{0,3}(\d{1,9})[.)]\s+(.*)$/;
+// A list line at any depth: its indent, its number if it has one, its text.
+const ITEM = /^(\s*)(?:[-*+]|(\d{1,9})[.)])\s+(.*)$/;
 const QUOTE = /^\s{0,3}>\s?(.*)$/;
 const RULE = /^\s{0,3}([-*_])(\s*\1){2,}\s*$/;
 // APP-CHAT-MD-2: GitHub-style tables, strikethrough and task lists.
@@ -85,10 +93,10 @@ function isTableStart(lines, i) {
   return head.length === aligns.length ? { head, aligns } : null;
 }
 
-function fitRow(cells, width) {
+function fitRow(cells, width, inline) {
   const row = cells.slice(0, width);
   while (row.length < width) row.push("");
-  return row.map(parseInline);
+  return row.map(inline);
 }
 
 /** Inline spans: text / strong / em / code / del. */
@@ -197,13 +205,121 @@ export function parseInline(text) {
   return spans.map(s => s.type === "code" ? s : { type: s.type, text: demoteOutsideCode(s.text) });
 }
 
-/** Block structure of one answer. */
-export function parseMarkdown(source) {
+// "$5/month and 10$" sits between two dollars but is no formula: words
+// without a single sign of mathematics stay words.
+const looksLikeMath = body => /[\\^_=<>{}]/.test(body) || !/[A-Za-z]{3,}|\s[A-Za-z]{2,}\s/.test(body);
+// Everything whose inside is not Markdown, taken out before bold and italic are looked for.
+const ATOM = new RegExp([
+  /(`+)([\s\S]+?)\1(?!`)/, /\\([*_`$~#])/,
+  /\$\$([\s\S]+?)\$\$/, /\\\[([\s\S]+?)\\\]/, /\\\(([\s\S]+?)\\\)/, /\$(?=\S)([^$]+?)(?<=\S)\$(?!\d)/,
+].map(r => r.source).join("|"), "g");
+const LINK = /!?\[((?:[^\[\]]|\[[^\[\]]*\])*)\]\((https?:\/\/[^\s()]*(?:\([^\s()]*\)[^\s()]*)*)(?:\s+"[^"]*")?\)/y;
+const PAIRS = [["del", /~~(?=\S)([\s\S]+?)(?<=\S)~~/y], ["strong", /\*\*(?=\S)([\s\S]+?)(?<=\S)\*\*(?!\*)/y], ["strong", /(?<!\w)__(?=\S)([\s\S]+?)(?<=\S)__(?!\w)/y],
+  ["em", /\*(?=[^\s*])((?:[^*]|\*\*[^*]+\*\*)+?)(?<=\S)\*(?![*\w])/y], ["em", /(?<!\w)_(?=[^\s_])([^_]+?)(?<=\S)_(?!\w)/y]];
+
+/** Inline pieces for the screen: text, code, math, link, strong, em, del; the last four hold pieces themselves. */
+export function parseRich(text) {
+  const source = String(text), atoms = [];
+  let code = 0xe000;
+  while (source.includes(String.fromCodePoint(code))) code += 1;
+  const mark = String.fromCodePoint(code);
+  const masked = source.replace(ATOM, (all, ticks, inCode, escaped, dollars, square, round, single) => {
+    if (inCode !== undefined) atoms.push({ type: "code", text: inCode.trim() || inCode });
+    else if (escaped) atoms.push({ type: "text", text: escaped });
+    else {
+      const tex = (dollars ?? square ?? round ?? single).trim();
+      if (!tex || single !== undefined && !looksLikeMath(single)) return all;
+      atoms.push({ type: "math", tex, display: dollars !== undefined || square !== undefined, text: demoteMathCommands(tex) });
+    }
+    return mark;
+  });
+  // Each mark is met once, from left to right, so the atoms come back in order.
+  let next = 0;
+  const read = part => {
+    const out = [], push = piece => {
+      if (piece.type === "text" && out.at(-1)?.type === "text") out.at(-1).text += piece.text;
+      else if (piece.type !== "text" || piece.text) out.push({ ...piece });
+    };
+    for (let i = 0; i < part.length;) {
+      if (part[i] === mark) { push(atoms[next++]); i += 1; continue; }
+      if (part[i] === "[" || part[i] === "!") {
+        LINK.lastIndex = i; const m = LINK.exec(part);
+        if (m && !m[2].includes(mark)) { push({ type: "link", url: m[2], inside: read(m[1] || m[2]) }); i += m[0].length; continue; }
+      }
+      let found = false;
+      if (part[i] === "*" || part[i] === "_" || part[i] === "~") for (const [type, pattern] of PAIRS) {
+        pattern.lastIndex = i; const m = pattern.exec(part);
+        if (m) { push({ type, inside: read(m[1]) }); i += m[0].length; found = true; break; }
+      }
+      if (!found) { push({ type: "text", text: part[i] }); i += 1; }
+    }
+    return out;
+  };
+  return read(masked);
+}
+const plainWords = pieces => pieces.map(p => p.text ?? plainWords(p.inside)).join("");
+
+// A formula on lines of its own: $$ … $$, \[ … \] or \begin{align} … \end{align}.
+function readFormula(lines, i) {
+  const open = /^\s*(?:(\$\$)(?!\$)|(\\\[)|\\begin\{(align\*?|aligned|equation\*?|gather\*?|cases|[bpv]?matrix)\})/.exec(lines[i]);
+  if (!open) return null;
+  const close = open[1] ?? (open[2] ? "\\]" : `\\end{${open[3]}}`), body = [];
+  for (let j = i; j < lines.length && (j === i || lines[j].trim()); j++) {
+    const line = j === i && !open[3] ? lines[j].slice(open[0].length) : lines[j], at = line.indexOf(close);
+    if (at < 0) { body.push(line); if (j + 1 === lines.length) return { tex: body.join("\n").trim(), open: true, next: j + 1 }; continue; }
+    if (line.slice(at + close.length).replace(/[\s.,;:]/g, "")) return null; // words follow: it stands in a sentence
+    body.push(line.slice(0, open[3] ? at + close.length : at));
+    return { tex: body.join("\n").trim(), open: false, next: j + 1 };
+  }
+  return null;
+}
+
+// One list, with what stands indented under each point: more points, code, a table.
+function readList(lines, i, options, inline) {
+  const depth = line => /^\s*/.exec(line)[0].replace(/\t/g, "    ").length;
+  const base = depth(lines[i]), ordered = !BULLET.test(lines[i]);
+  const list = { type: "list", ordered, start: ordered ? Number(NUMBERED.exec(lines[i])[1]) : 1, items: [] };
+  const points = [], sameList = line => { const m = ITEM.exec(line); return m && depth(line) < base + 2 && depth(line) <= 3 && (m[2] !== undefined) === ordered; };
+  let j = i;
+  while (j < lines.length) {
+    const line = lines[j], point = points.at(-1);
+    if (sameList(line)) { points.push({ words: ITEM.exec(line)[3], under: [] }); j += 1; continue; }
+    if (!line.trim()) {
+      // A gap ends the list, unless the next line is another point or stands under this one.
+      let k = j + 1;
+      while (k < lines.length && !lines[k].trim()) k += 1;
+      if (k === lines.length || !(sameList(lines[k]) || depth(lines[k]) >= base + 2 && (point.under.length || ITEM.test(lines[k]) || FENCE.test(lines[k].trim())))) break;
+      if (!sameList(lines[k])) point.under.push("");
+      j = k; continue;
+    }
+    if (depth(line) < base + 2) break;
+    const fence = FENCE.exec(line.trim());
+    if (!point.under.length && !fence && !ITEM.test(line) && !(options.rich && readFormula(lines, j))) { point.words += "\n" + line.trim(); j += 1; continue; }
+    point.under.push(line); j += 1;
+    if (!fence) continue;
+    for (let shut = false; j < lines.length && !shut; j++) { point.under.push(lines[j]); shut = lines[j].trim() === fence[1]; }
+  }
+  // Task items ("- [ ] todo", "- [x] done") keep their box state
+  // beside the item; tasks[k] is null for an ordinary item.
+  const tasks = points.map(({ words }) => { const t = TASK.exec(words); return t ? t[1] !== " " : null; });
+  list.items = points.map(({ words }, k) => inline(tasks[k] === null ? words : TASK.exec(words)[2] ?? ""));
+  if (tasks.some(t => t !== null)) list.tasks = tasks;
+  if (points.some(p => p.under.length)) list.under = points.map(({ under }) => {
+    if (!under.length) return [];
+    const edge = Math.min(...under.filter(l => l.trim()).map(depth));
+    return parseMarkdown(under.map(l => l.replace(/^[\s]*/, space => " ".repeat(Math.max(0, space.replace(/\t/g, "    ").length - edge)))).join("\n"), options);
+  });
+  return { list, next: j };
+}
+
+/** Block structure of one answer. `options.rich` reads it for the screen, else for the ear. */
+export function parseMarkdown(source, options = {}) {
   const lines = String(source ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const inline = options.rich ? parseRich : parseInline;
   const blocks = [];
   let para = [];
   const flush = () => {
-    if (para.length) blocks.push({ type: "para", inline: parseInline(para.join("\n")) });
+    if (para.length) blocks.push({ type: "para", inline: inline(para.join("\n")) });
     para = [];
   };
   for (let i = 0; i < lines.length; i++) {
@@ -222,6 +338,13 @@ export function parseMarkdown(source) {
       continue;
     }
     if (!line.trim()) { flush(); continue; }
+    const formula = options.rich ? readFormula(lines, i) : null;
+    if (formula?.tex) {
+      flush();
+      blocks.push({ type: "math", tex: formula.tex, text: demoteMathCommands(formula.tex), ...(formula.open ? { open: true } : {}) });
+      i = formula.next - 1;
+      continue;
+    }
     if (RULE.test(line)) { flush(); blocks.push({ type: "rule" }); continue; }
     const table = isTableStart(lines, i);
     if (table) {
@@ -236,37 +359,19 @@ export function parseMarkdown(source) {
         // so the loss is stated, never silent — including in rows
         // past the row cap, whose cells are lost with the row.
         if (raw.length > width) droppedCells += raw.length - width;
-        if (rows.length < TABLE_LIMITS.maxRows) rows.push(fitRow(raw, width));
+        if (rows.length < TABLE_LIMITS.maxRows) rows.push(fitRow(raw, width, inline));
       }
       const omitted = Math.max(0, j - (i + 2) - rows.length);
-      blocks.push({ type: "table", aligns: table.aligns, head: fitRow(table.head, width), rows, omitted, droppedCells });
+      blocks.push({ type: "table", aligns: table.aligns, head: fitRow(table.head, width, inline), rows, omitted, droppedCells });
       i = j - 1;
       continue;
     }
-    if ((m = HEADING.exec(line))) { flush(); blocks.push({ type: "heading", level: m[1].length, inline: parseInline(m[2]) }); continue; }
+    if ((m = HEADING.exec(line))) { flush(); blocks.push({ type: "heading", level: m[1].length, inline: inline(m[2]) }); continue; }
     if (BULLET.test(line) || NUMBERED.test(line)) {
       flush();
-      const ordered = !BULLET.test(line);
-      const start = ordered ? Number(NUMBERED.exec(line)[1]) : 1;
-      const items = [];
-      let j = i;
-      for (; j < lines.length; j++) {
-        const item = ordered ? NUMBERED.exec(lines[j]) : BULLET.exec(lines[j]);
-        if (item) { items.push(ordered ? item[2] : item[1]); continue; }
-        // An indented line continues the previous item.
-        if (items.length && /^\s{2,}\S/.test(lines[j]) && !BULLET.test(lines[j]) && !NUMBERED.test(lines[j])) {
-          items[items.length - 1] += "\n" + lines[j].trim(); continue;
-        }
-        break;
-      }
-      // Task items ("- [ ] todo", "- [x] done") keep their box state
-      // beside the item; tasks[k] is null for an ordinary item.
-      const tasks = items.map(item => { const t = TASK.exec(item); return t ? t[1] !== " " : null; });
-      const texts = items.map((item, k) => tasks[k] === null ? item : TASK.exec(item)[2] ?? "");
-      const list = { type: "list", ordered, start, items: texts.map(parseInline) };
-      if (tasks.some(t => t !== null)) list.tasks = tasks;
+      const { list, next } = readList(lines, i, options, inline);
       blocks.push(list);
-      i = j - 1;
+      i = next - 1;
       continue;
     }
     if (QUOTE.test(line)) {
@@ -274,7 +379,7 @@ export function parseMarkdown(source) {
       const quoted = [];
       let j = i;
       for (; j < lines.length && QUOTE.test(lines[j]); j++) quoted.push(QUOTE.exec(lines[j])[1]);
-      blocks.push({ type: "quote", inline: parseInline(quoted.join("\n")) });
+      blocks.push({ type: "quote", inline: inline(quoted.join("\n")) });
       i = j - 1;
       continue;
     }
@@ -284,12 +389,28 @@ export function parseMarkdown(source) {
   return blocks;
 }
 
-function appendInline(doc, parent, spans) {
-  for (const span of spans) {
-    if (span.type === "text") { parent.append(doc.createTextNode(span.text)); continue; }
-    const tag = span.type === "strong" ? "strong" : span.type === "em" ? "em" : span.type === "del" ? "del" : "code";
-    const node = doc.createElement(tag);
-    node.textContent = span.text;
+function formulaNode(doc, piece) {
+  const node = doc.createElement("span");
+  node.className = piece.display ? "md-math md-math-wide" : "md-math";
+  node.textContent = piece.text;
+  setFormula(node, piece.tex, piece.display);
+  return node;
+}
+
+function appendInline(doc, parent, pieces) {
+  for (const piece of pieces) {
+    if (piece.type === "text") { parent.append(doc.createTextNode(piece.text)); continue; }
+    if (piece.type === "math") { parent.append(formulaNode(doc, piece)); continue; }
+    if (piece.type === "link") {
+      // The words of the link and the site it names. It opens nothing.
+      const node = doc.createElement("span"), site = piece.url.replace(/^https?:\/\/(?:www\.)?/i, "").split(/[/?#]/)[0];
+      node.className = "md-link"; node.title = piece.url;
+      appendInline(doc, node, piece.inside);
+      if (plainWords(piece.inside) !== piece.url) { const small = doc.createElement("small"); small.textContent = site; node.append(doc.createTextNode(" "), small); }
+      parent.append(node); continue;
+    }
+    const node = doc.createElement(piece.type);
+    if (piece.type === "code") node.textContent = piece.text; else appendInline(doc, node, piece.inside);
     parent.append(node);
   }
 }
@@ -299,8 +420,12 @@ function appendInline(doc, parent, spans) {
  * each code block.
  */
 export function renderMarkdown(doc, source, options = {}) {
+  return renderBlocks(doc, parseMarkdown(source, { rich: true }), options);
+}
+
+function renderBlocks(doc, blocks, options) {
   const fragment = doc.createDocumentFragment();
-  for (const block of parseMarkdown(source)) {
+  for (const block of blocks) {
     let node;
     switch (block.type) {
       case "para": node = doc.createElement("p"); appendInline(doc, node, block.inline); break;
@@ -323,6 +448,7 @@ export function renderMarkdown(doc, source, options = {}) {
             li.append(box, doc.createTextNode(" "));
           }
           appendInline(doc, li, item);
+          if (block.under?.[k].length) li.append(renderBlocks(doc, block.under[k], options));
           node.append(li);
         });
         if (block.tasks) node.className = "md-tasks";
@@ -334,7 +460,7 @@ export function renderMarkdown(doc, source, options = {}) {
         node = doc.createElement("div"); node.className = "md-table";
         // Labelled by its own headers so a screen reader (and the tab
         // order) can tell one table from the next in a long answer.
-        const headText = block.head.map(spans => spans.map(s => s.text).join("")).filter(Boolean).join(", ");
+        const headText = block.head.map(plainWords).filter(Boolean).join(", ");
         node.setAttribute("role", "region");
         node.setAttribute("aria-label", headText ? `Table: ${headText}` : "Table");
         node.tabIndex = 0;
@@ -383,7 +509,15 @@ export function renderMarkdown(doc, source, options = {}) {
         }
         const pre = doc.createElement("pre"); const code = doc.createElement("code");
         code.textContent = block.text; pre.append(code);
+        if (!block.diagram) colourCode(code, block.text, block.lang.toLowerCase(), lang);
         node.append(bar, pre);
+        break;
+      }
+      case "math": {
+        // While she still writes it, a formula is shown as words.
+        node = doc.createElement("div"); node.className = "md-formula"; node.tabIndex = 0;
+        node.setAttribute("role", "group"); node.setAttribute("aria-label", "Formula");
+        if (block.open) node.textContent = block.text; else node.append(formulaNode(doc, { ...block, display: true }));
         break;
       }
       default: continue;
