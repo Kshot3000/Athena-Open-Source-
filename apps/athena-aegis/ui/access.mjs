@@ -26,6 +26,8 @@ export function parseAccessRequest(content) {
   if (/^(?:reset (?:the )?text size|normal text size|(?:make )?the text normal(?: size)?(?: again)?)$/.test(text)) return { action: "text", step: 0 };
   const flip = /^(?:turn|switch) (on|off) (?:the )?(captions|subtitles|high contrast)$/.exec(text) ?? /^(?:turn|switch) (?:the )?(captions|subtitles|high contrast) (on|off)$/.exec(text);
   if (flip) { const [a, b] = [flip[1], flip[2]], on = a === "on" || b === "on"; return { action: /contrast/.test(a + b) ? "contrast" : "captions", on }; }
+  const still = /^(?:(turn|switch) (on|off) |(stop|pause|start|resume) )(?:the |your |all (?:the )?|my )?(?:animations?|motion|moving (?:background|things|stuff|picture)|movement)$/.exec(text) ?? /^(turn|switch) (?:the |your |all (?:the )?)?(?:animations?|motion|moving background) (on|off)$/.exec(text);
+  if (still) return { action: "motion", on: /^(?:on|start|resume)$/.test(still[3] ?? still[2]) };
   if (/^show (?:me )?(?:captions|subtitles)$/.test(text)) return { action: "captions", on: true };
   if (/^(?:open|show)(?: me)?(?: the)? (?:accessibility|keyboard shortcuts|shortcuts)(?: settings| page)?$|^\/accessibility$/.test(text)) return { action: "open" };
   return null;
@@ -96,6 +98,10 @@ export function createAccess(root, host) {
         if (!host.zoom) return "On a phone I follow the text size in Android: Settings, then Display, then Font size.";
         const before = settings.text; change({ text: request.step ? nextSize(before, request.step) : 100 });
         return before === settings.text ? `The text is already at ${before}%, ${before === 100 ? "its normal size" : "the largest I have"}.` : `The text is at ${settings.text}% now.`;
+      }
+      if (request.action === "motion") {
+        if (host.motionHeld() === request.on) host.holdMotion();
+        return request.on ? "Everything moves again." : "Everything on screen stands still now. Say “turn on the animations” to bring it back.";
       }
       change({ [request.action]: request.on });
       return request.action === "captions" ? (request.on ? "Captions are on. My words appear at the bottom whenever I speak." : "Captions are off.") : request.on ? "High contrast is on." : settings.contrast || !strong.matches ? "High contrast is off." : "Your device itself asks for high contrast, so it stays on.";

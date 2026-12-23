@@ -44,6 +44,10 @@ const ABOUT_APP = [
     "Your chats, notes and reminders stay on this device unless you link another one of your own, and I do my thinking here too. When I look something up online, only the words of that search or the page I open go out. A service you connect yourself gets what the job you give it needs. The Privacy page lists every site, and telling me to go offline stops it all."],
   [/^(?:are you|do you) (?:always )?(?:listening|listen|recording|record)(?: to)?(?: (?:me|us|everything|everything i say))?(?: (?:all the time|always|right now|now|24\/7))?$|^can you (?:always )?hear me(?: all the time)?$/i,
     "I hear you only while listening is switched on, and the screen shows it when it is. What you say is turned into words on this device."],
+  [/^(?:where am i|what(?:'s| is) my (?:current )?(?:location|address)|(?:do you )?know where i (?:am|live)|which (?:city|town|country) am i in)(?: (?:right now|now|at the moment))?$/i,
+    "I don't know where you are, because I never look at your location. Tell me your town, and I can show it on the globe or give you its weather."],
+  [/^(?:(?:go|turn|switch to|use|turn on|enable) (?:to )?(?:dark|light|night|day)(?: (?:mode|theme))?|(?:dark|light) (?:mode|theme)(?: (?:on|off|please))?|make (?:the (?:screen|app|background)|it|everything) (?:dark|light|darker|lighter|white|black|brighter))$/i,
+    "I have one look, and it is a dark one. If the words are hard to read, say “turn on high contrast” or “make the text bigger”."],
 ];
 export function aboutApp(text) {
   const ask = String(text ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/^(?:(?:hey|ok|okay)[, ]+)?athena[,:]? +/i, "").replace(/[?.!\s]+$/, "");

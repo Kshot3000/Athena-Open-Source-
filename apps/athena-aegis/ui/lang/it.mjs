@@ -3336,4 +3336,5 @@ export default {
   "Tap the orb when you are done": "Tocca la sfera quando hai finito",
   "Back to the conversation": "Torna alla conversazione",
   "Athena, main screen": "Athena, schermata principale",
+  "Thank you for telling me. Please get away from it first: give it to someone, or go where you can't reach it. Then call {}, or {}. Do that now, before you write anything else. I'm here when you have called.": "Grazie di avermelo detto. Prima allontanati: dallo a qualcuno, o vai dove non puoi raggiungerlo. Poi chiama {}, o {}. Fallo adesso, prima di scrivere altro. Sono qui quando avrai chiamato.",
 };

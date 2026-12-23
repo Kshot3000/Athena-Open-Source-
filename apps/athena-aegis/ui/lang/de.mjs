@@ -3336,4 +3336,5 @@ export default {
   "Tap the orb when you are done": "Tippe auf die Kugel, wenn du fertig bist",
   "Back to the conversation": "Zurück zum Gespräch",
   "Athena, main screen": "Athena, Hauptbildschirm",
+  "Thank you for telling me. Please get away from it first: give it to someone, or go where you can't reach it. Then call {}, or {}. Do that now, before you write anything else. I'm here when you have called.": "Danke, dass du es mir sagst. Geh zuerst davon weg: Gib es jemandem, oder geh dorthin, wo du nicht drankommst. Ruf dann {} an, oder {}. Mach das jetzt, bevor du weiterschreibst. Ich bin da, wenn du angerufen hast.",
 };

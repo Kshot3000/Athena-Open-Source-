@@ -448,7 +448,7 @@ backup | back up my chats
 privacy | what did you send online today
 access | make the text bigger
 chat/web/site | order me a pizza online
-chat/pc | open Spotify
+page | open Spotify
 pc | clean up my downloads folder
 pc | find my resume
 
@@ -517,3 +517,23 @@ reminder | remove the dentist reminder
 reminder | how much time is left on my timer
 reminder | what alarms do I have
 reminder | clear my reminders
+
+# TYPED-1, APP-ASKS-1: typed in a hurry, and what the app itself does
+now | wats the weather tmrw
+now | whats bitcoin at
+reminder | remnd me in 20 min to check the oven
+reminder | pls remind me tonite to lock the door
+calendar | whats on my calender today
+screen | whats on my screen
+app | new chat
+app | open settings
+app | find the chat about the landlord
+app | say that again
+app | call mom
+page | open youtube
+page | go to bbc.com
+quick | split 126.40 between 5 people with 20% tip
+quick | what day is july 4th next year
+access | turn off the animations
+chat | call me Sam
+chat | open the door

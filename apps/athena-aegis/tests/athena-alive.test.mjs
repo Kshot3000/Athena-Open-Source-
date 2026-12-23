@@ -333,8 +333,8 @@ test("the Athena system prompt carries her voice guide and stays honest about to
 });
 
 test("app wiring: memory commands bypass Qwen, replies are labelled, storage label is live", () => {
-  assert.match(appJs, /const memoryCommand=!task&&parseMemoryCommand\(content\);\n\s*if\(memoryCommand\)/);
-  assert.ok(appJs.indexOf("parseMemoryCommand(content)") < appJs.indexOf('if(state.model.state!=="ready"){\n    if(modelLoading()'),
+  assert.match(appJs, /const memoryCommand=!task&&parseMemoryCommand\(said\);\n\s*if\(memoryCommand\)/);
+  assert.ok(appJs.indexOf("parseMemoryCommand(said)") < appJs.indexOf('if(state.model.state!=="ready"){\n    if(modelLoading()'),
     "memory works before the model has loaded");
   assert.match(appJs, /Memory · on this device/);
   assert.match(appJs, /loadMemory\(deviceStorage\(\),screenInput\)/);
