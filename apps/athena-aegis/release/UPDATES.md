@@ -66,7 +66,7 @@ PC that never had Athena or a compiler.
 
 ### One Android release, step by step (ANDROID-RELEASE-1)
 
-1. Raise the number in the three files, as above, and in `src-tauri/Cargo.lock`. A phone never goes back to
+1. Raise the number in the three files, as above. A phone never goes back to
    a lower one. Windows and Android share the number, and either may skip one.
 2. Stage **without** `--test-copy` (that gives test builds the id `com.kshot.athenaaegissystems.qa`,
    an app of its own beside the public one), build, and pack with `--small --sign-later`.

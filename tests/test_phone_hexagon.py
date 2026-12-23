@@ -225,7 +225,7 @@ class VariantPins(unittest.TestCase):
         self.assertEqual(manifest["platforms"]["android_lite"]["model_id"], "qwen3.5-0.8b")
         source = (APP / "release/build_android.py").read_text()
         self.assertEqual(source.count('default="standard"'), 2)  # stage CLI + build/pack CLI
-        self.assertIn('variant="standard"):', source)
+        self.assertIn('variant="standard", test_copy=False):', source)
 
 
 class VariantPack(unittest.TestCase):
