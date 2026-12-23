@@ -69,3 +69,5 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
  dialog.translate :is(.pulse-bar h2,.translate-tools button) {font-size:var(--a-type)}
  dialog.translate .translate-tools button {padding-inline:calc(8*var(--a-px));font-size:var(--a-type-small)}
 }
+/* Names in a scene fade out before they reach the title. */
+dialog.pulse :is(.pulse-labels,.sky-labels) {-webkit-mask-image:linear-gradient(transparent calc(58*var(--a-px)),#000 calc(84*var(--a-px)));mask-image:linear-gradient(transparent calc(58*var(--a-px)),#000 calc(84*var(--a-px)))}
