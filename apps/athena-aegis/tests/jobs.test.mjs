@@ -207,3 +207,14 @@ test("the checker sends an answer back once, and what still stands is marked", a
   await until(() => next.state === "done");
   assert.ok(!seen.asked.some(prompt => prompt.startsWith("You check")));
 });
+
+test("with no internet she says so instead of calling an empty report ready, and can go on without it", async () => {
+  const { runner } = rig({ fetchText: async () => { throw new Error("The fetch failed or timed out."); } });
+  const { job } = runner.plan("why cats purr"); await until(() => job.state === "plan");
+  assert.equal(runner.approve(job.id, job.parts), ""); await until(() => job.state === "done");
+  assert.equal(jobStatus(job), "Nothing could be answered");
+  assert.match(finishedReply(job), /^I could not find out about why cats purr\. I could not reach the internet\. In Long jobs/);
+  runner.retry(job.id, { web: false }); await until(() => job.state === "done");
+  assert.equal(job.web, false); assert.ok(job.parts.every(part => part.state === "done" && /already knows/.test(part.note)));
+  assert.match(finishedReply(job), /is ready/);
+});
