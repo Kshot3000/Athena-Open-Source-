@@ -89,6 +89,7 @@ decision or a licence only the owner can give.
 | 4.22 | Agent | "Write my landlord a letter, the heating is broken since Friday", then "turn that into a Word document" | A whole letter with blanks in brackets. The same words in the Studio, and a file Word opens |
 | 4.23 | Agent | "Give me 5 easy dinners for this week", then "ok now what do I need to buy for all that, put it on my shopping list". Then "just add oat milk to the list then", "remove the rice from my shopping list". Ask for a pancake recipe and press *Put on shopping list* | She writes what the dinners need, and one line under it says what went on the list. The same things are under Lists, and she never says she cannot add things |
 | 4.24 | Agent | "Play something calm", close the view, chat for a minute, "what song is this", "next song", press Talk, "stop the music". Then Music, *Choose a folder* with a few songs, and "play" with the name of one | A piece starts within a few seconds and goes on beside the chats. It falls silent while you talk and drops while she speaks. Covers and names are right, and the folder is still there after a restart. Note whether the keyboard's play key works |
+| 4.25 | Agent | "Put milk eggs and bread on my shopping list", "do i have anything on my shopping list", "plan dinners for the week and add everything i need to my shopping list" | Three things. She reads the list. Seven dinners, then real things to buy, each once, with no "[item]" |
 
 ## 5. Out on the internet
 
