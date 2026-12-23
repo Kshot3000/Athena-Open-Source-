@@ -240,9 +240,12 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
 ## Molecule shapes (chemicals, RDKit, Protein Data Bank)
 
 - Projects: https://github.com/CalebBell/chemicals (MIT), https://github.com/rdkit/rdkit (BSD-3-Clause),
-  https://www.rcsb.org/structure/1LCD (public domain, CC0 1.0)
+  https://www.rcsb.org (Protein Data Bank archive, public domain, CC0 1.0)
 - Use: `apps/athena-aegis/ui/vendor/molecules/molecule-data.mjs`. Names and structures were read from
-  chemicals, shapes were computed with RDKit, and the DNA is part of entry 1LCD. No RDKit code is included.
+  chemicals, and shapes and partial charges were computed with RDKit. No RDKit code is included.
+- Use: `apps/athena-aegis/ui/vendor/molecules/proteins` and `protein-data.mjs`, the atoms of Protein Data Bank
+  entries 1GZX, 3I40, 1IGT, 1BKV, 1EMA, 1BPY, 1AOI, 1U19, 1LYZ, 1SMD, 1BL8, 6VXX, 2FHA, 5F9R, 3KIN, 1E79 and 1BNA,
+  without water and hydrogen, rounded to a hundredth of an angstrom.
 
     MIT License
 

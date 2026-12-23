@@ -655,15 +655,14 @@
     <h2 id="mol-title" tabindex="-1" autofocus>Molecules</h2>
     <form class="pulse-form" data-mol="form">
       <label class="sr-only" for="mol-find">Find a molecule</label>
-      <input id="mol-find" data-mol="find" list="mol-names" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Caffeine, vitamin C, DNA">
-      <datalist id="mol-names" data-mol="names"></datalist>
+      <input id="mol-find" data-mol="find" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Caffeine, insulin, DNA">
       <button type="submit">Find</button>
     </form>
     <button type="button" class="pulse-close" data-mol="close" aria-label="Close molecules">×</button>
   </header>
   <section class="pulse-panel pulse-side" aria-label="Choose a molecule">
     <div class="pulse-head"><p data-mol="status" role="status" aria-live="polite"></p></div>
-    <div class="sky-scroll" data-mol="list"></div>
+    <div class="sky-scroll" data-mol="list" tabindex="0" aria-label="Molecules to choose from"></div>
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-mol="detail" aria-label="About this molecule"></section>
   <div class="pulse-panel pulse-caption" data-mol="caption" hidden>

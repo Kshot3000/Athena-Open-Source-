@@ -169,7 +169,7 @@ export function createBody(root, host) {
     if (by) { scene.swing(...by); e.preventDefault(); } else if (e.key === "+" || e.key === "=") scene.zoomBy(1.2); else if (e.key === "-") scene.zoomBy(1 / 1.2);
   });
   root.addEventListener("close", () => { endTour(); tip(null); scene?.stop(); });
-  addEventListener("resize", panels);
+  addEventListener("resize", panels); new ResizeObserver(panels).observe(root.querySelector(".pulse-foot"));
   restWhenClosed(root, ui.canvas, () => { if (!scene) return false; scene.dispose(); scene = pending = trip = null; inside = 0; ring(null); root.removeAttribute("data-inside"); ui.inside.textContent = "Look inside"; ui.inside.setAttribute("aria-pressed", "false"); return true; });
   return Object.freeze({ open, close, go, tap, walk, startQuiz, get quiz() { return quiz; }, get trip() { return trip; }, get isOpen() { return root.open; }, get only() { return only; }, get body() { return body; }, get scene() { return scene; } });
 }

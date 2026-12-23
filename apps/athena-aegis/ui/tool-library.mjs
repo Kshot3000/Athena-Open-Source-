@@ -142,7 +142,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Molecules",
-    "description": "Turn 82 molecules and crystals in 3D, from water to DNA",
+    "description": "Turn 147 molecules, proteins and crystals in 3D",
     "target": "nav-molecules"
   },
   {

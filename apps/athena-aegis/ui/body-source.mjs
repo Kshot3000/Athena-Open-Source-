@@ -129,7 +129,7 @@ export function parseJourney(text) {
   const told = /^(?:show(?: me)?|let me see|let's see|take me through|walk me through|explore) ((?:how|what happens|where) .+)$/.exec(text)?.[1]; return told ? WAYS.find(([, words]) => words.test(told))?.[0] ?? null : null;
 }
 /** "Quiz me on the bones": which things to ask for. */
-function parseQuiz(text) {
+export function parseQuiz(text) {
   const on = /^(?:quiz|test) me (?:on|about) (.+)$/.exec(text)?.[1] ?? /^(?:(?:give me|start|play|open|do|let's do|let's play) )?(?:an? |the )?(.+?) quiz$/.exec(text)?.[1]; if (!on) return null;
   const what = on.replace(/^(?:the |my |our )?(?:names of (?:the )?)?(?:human )?/, "").replace(/ (?:in|of) (?:the|my) (?:human )?body$/, ""); return /^(?:bones?|skeleton)$/.test(what) ? "bones" : /^muscles?$/.test(what) ? "muscles" : /^(?:body|anatomy|body parts|(?:internal )?organs?)$/.test(what) ? "organs" : null;
 }
