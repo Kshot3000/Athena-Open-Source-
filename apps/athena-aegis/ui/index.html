@@ -291,6 +291,7 @@
       <section id="oly-fault" class="oly-fault" role="alert" hidden><h3></h3><p></p><div class="oly-actions"></div></section>
       <button id="oly-talk-open" type="button" class="oly-button oly-talk-open" hidden>Back to the conversation</button>
       <div id="shared-folders" class="shared-folders" aria-label="Folders Athena can read" hidden></div>
+      <div id="attached-skill" class="attached-document" role="status" hidden></div>
       <div id="attached-document" class="attached-document" role="status" hidden></div>
       <input id="attach-file" type="file" hidden aria-label="Document to ask about">
       <input id="attach-photo-file" type="file" hidden accept="image/jpeg,image/png,image/webp" aria-label="Photo to ask about">
@@ -1312,24 +1313,27 @@
   </div>
   <button type="button" class="dialog-done" id="document-ask" disabled>Ask about this text</button>
 </dialog>
-<dialog id="skill-dialog" class="about-dialog document-dialog skill-dialog" aria-labelledby="skill-title">
+<dialog id="skill-dialog" class="about-dialog skill-dialog" aria-labelledby="skill-title">
   <div class="dialog-head"><h2 id="skill-title">Skills</h2><button type="button" id="skill-close" aria-label="Close skills">×</button></div>
-  <p>Reuse instructions in Athena. Review them in your chat draft before sending.</p>
-  <label for="skill-select">Choose a skill</label>
-  <select id="skill-select"></select>
-  <label for="skill-file">Import instructions from a Markdown file</label>
-  <input id="skill-file" type="file" accept=".md,text/markdown">
-  <button type="button" id="skill-cancel-import" hidden disabled>Cancel import</button>
-  <label for="skill-name">Skill name</label>
-  <input id="skill-name" type="text" maxlength="80">
-  <label for="skill-instructions">Instructions</label>
-  <textarea id="skill-instructions" rows="6" maxlength="6000"></textarea>
-  <p id="skill-status" role="status"></p>
-  <div class="skill-actions">
-    <button type="button" id="skill-remove" hidden>Remove saved skill</button>
-    <button type="button" id="skill-save">Save on this device</button>
-    <button type="button" class="dialog-done" id="skill-apply">Add skill to draft</button>
+  <div id="skill-choose">
+    <p>Pick how Athena should work. It stays on for this chat until you take it away.</p>
+    <ul id="skill-list" class="skill-list"></ul>
+    <button type="button" id="skill-new" class="skill-new">Write your own</button>
   </div>
+  <div id="skill-editor" class="skill-editor" hidden>
+    <button type="button" id="skill-back" class="oly-back">All skills</button>
+    <label for="skill-name">Name</label>
+    <input id="skill-name" type="text" maxlength="80" autocomplete="off">
+    <label for="skill-instructions">How she should work</label>
+    <textarea id="skill-instructions" rows="8" maxlength="6000" placeholder="For example: Answer in short steps. Say what to check at the end."></textarea>
+    <div class="text-row"><label for="skill-file">Or take it from a Markdown file</label><input id="skill-file" type="file" accept=".md,text/markdown"><button type="button" id="skill-cancel-import" hidden disabled>Cancel import</button></div>
+    <div class="skill-actions">
+      <button type="button" class="dialog-done" id="skill-apply">Use it in this chat</button>
+      <button type="button" id="skill-save">Save on this device</button>
+      <button type="button" id="skill-remove" hidden>Remove saved skill</button>
+    </div>
+  </div>
+  <p id="skill-status" role="status"></p>
 </dialog>
 <dialog id="license-dialog" class="about-dialog document-dialog" aria-labelledby="license-title">
   <div class="dialog-head"><h2 id="license-title">License</h2><button type="button" id="license-close" aria-label="Close license">×</button></div>

@@ -9,7 +9,7 @@ dialog.pulse.lists button:is(.lists-name,.lists-new,.lists-text,.lists-star,.lis
 dialog.pulse.lists button:is(.lists-name,.lists-new,.lists-quiet):hover {background:#9cc8ff14}
 
 /* The names */
-.lists-side {position:relative;align-self:start;max-height:100%;overflow:auto;padding:var(--a-gap-2);scrollbar-width:thin;scrollbar-color:var(--a-line-strong) transparent}
+.lists-side {position:relative;align-self:start;max-height:100%;overflow:auto;padding:var(--a-gap-2);}
 .lists-side ul {list-style:none;margin:0;padding:0;display:grid;gap:2px}
 .lists-name {display:flex;align-items:center;gap:calc(10*var(--a-px));width:100%;text-align:left}
 .lists-name>span:first-child {flex:1;min-width:0;overflow-wrap:anywhere}
@@ -27,7 +27,7 @@ dialog.pulse.lists button.lists-new {color:var(--a-light)}
 .lists-head p {margin:0;flex:1;font-size:var(--a-type-small);color:var(--a-ink-3);white-space:nowrap;font-variant-numeric:tabular-nums}
 dialog.pulse.lists button.lists-quiet {color:var(--a-ink-2);font-size:var(--a-type-small);padding-inline:calc(10*var(--a-px))}
 dialog.pulse.lists .pulse-form {order:0;flex:none;max-width:none;margin:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(8*var(--a-px)) 0}
-.lists-scroll {overflow:auto;min-height:0;margin-left:calc(-10*var(--a-px));padding:calc(4*var(--a-px)) calc(12*var(--a-px)) calc(4*var(--a-px)) calc(10*var(--a-px));scrollbar-width:thin;scrollbar-color:var(--a-line-strong) transparent}
+.lists-scroll {overflow:auto;min-height:0;margin-left:calc(-10*var(--a-px));padding:calc(4*var(--a-px)) calc(12*var(--a-px)) calc(4*var(--a-px)) calc(10*var(--a-px));}
 .lists-scroll:focus-visible {outline:2px solid var(--a-light);outline-offset:-2px;border-radius:var(--a-round-s)}
 .lists-items {list-style:none;margin:0;padding:0}
 .lists-items+.lists-items {margin-top:calc(10*var(--a-px))}

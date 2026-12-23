@@ -2,13 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 test("pending skill imports cannot apply stale instructions or overwrite owner edits",async()=>{
  const nodes=new Map(),el=id=>{if(!nodes.has(id))nodes.set(id,{value:"",listeners:{},files:[],disabled:false,replaceChildren(){},append(){},setAttribute(){},addEventListener(k,fn){this.listeners[k]=fn},showModal(){this.open=true},close(){this.open=false;this.listeners.close?.()},focus(){},dispatchEvent(){}});return nodes.get(id)};
- const old={document:globalThis.document,Option:globalThis.Option};
+ const sent=[];const old={document:globalThis.document,Option:globalThis.Option};
  try{
- globalThis.document={getElementById:el,createElement:()=>({append(){}}),body:{classList:{contains:()=>false}}};
+ globalThis.document={getElementById:el,createElement:()=>({append(){},setAttribute(){},addEventListener(){},classList:{add(){}}}),dispatchEvent(event){sent.push(event.detail)},body:{classList:{contains:()=>false}}};
  globalThis.Option=class{constructor(label,value){this.label=label;this.value=value}};
  await import("../ui/skill-dialog.js");
  el("skill-open").listeners.click();
- assert.equal(el("skill-save").textContent,"Save a custom copy");
+ // The list comes first; writing one's own opens the editor.
+ assert.equal(el("skill-editor").hidden,true);
+ el("skill-new").listeners.click();
+ assert.equal(el("skill-editor").hidden,false);
+ assert.equal(el("skill-save").textContent,"Save on this device");
  assert.equal(el("skill-remove").hidden,true);
  let resolve;
  const file={name:"new.md",size:20,arrayBuffer:()=>new Promise(r=>{resolve=r})};
@@ -17,7 +21,7 @@ test("pending skill imports cannot apply stale instructions or overwrite owner e
  assert.equal(el("skill-apply").disabled,true);
  assert.equal(el("skill-save").disabled,true);
  el("skill-apply").listeners.click();
- assert.equal(el("prompt").value,"");
+ assert.deepEqual(sent,[]);
  el("skill-name").value="My edit";el("skill-name").listeners.input();
  assert.equal(el("skill-apply").disabled,false);
  resolve(new TextEncoder().encode("# Imported\nDo something").buffer);await pending;
@@ -27,7 +31,7 @@ test("pending skill imports cannot apply stale instructions or overwrite owner e
  assert.equal(el("skill-name").value,"Imported");
  assert.equal(el("skill-save").textContent,"Save on this device");
  assert.equal(el("skill-apply").disabled,false);
- assert.equal(el("prompt").value,"");
+ assert.deepEqual(sent,[]);
  const canceled=el("skill-file").listeners.change();
  assert.equal(el("skill-cancel-import").hidden,false);
  el("skill-cancel-import").listeners.click();
@@ -37,14 +41,18 @@ test("pending skill imports cannot apply stale instructions or overwrite owner e
  resolve(new TextEncoder().encode("# Late\nDo not replace").buffer);await canceled;
  assert.equal(el("skill-name").value,"Imported");
  const closing=el("skill-file").listeners.change();
- el("skill-close").listeners.click();el("skill-open").listeners.click();
+ el("skill-close").listeners.click();el("skill-open").listeners.click();el("skill-new").listeners.click();
  resolve(new TextEncoder().encode("# Late\\nDo not replace").buffer);await closing;
- assert.equal(el("skill-name").value,"Document analysis");
+ assert.equal(el("skill-name").value,"");
  assert.equal(el("skill-apply").disabled,false);
  const oversized=el("skill-file").listeners.change();
  resolve(new Uint8Array(65537).buffer);await oversized;
  assert.match(el("skill-status").textContent,/Import failed.*64 KB/);
- assert.equal(el("skill-name").value,"Document analysis");
+ assert.equal(el("skill-name").value,"");
  assert.equal(el("skill-apply").disabled,false);
+ el("skill-name").value="Mine";el("skill-instructions").value="Answer in steps.";
+ el("skill-apply").listeners.click();
+ assert.deepEqual(sent,[{name:"Mine",instructions:"Answer in steps."}]);
+ assert.equal(el("skill-dialog").open,false);
  }finally{Object.assign(globalThis,old)}
 });

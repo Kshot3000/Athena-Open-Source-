@@ -8,7 +8,7 @@
 .mail-list>p[data-tone=error] {color:#ffd7a0}
 .mail-accounts {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}.mail-accounts:not(:empty) {padding:calc(10*var(--a-px)) calc(14*var(--a-px)) 0}
 .mail .mail-pick {font-size:var(--a-type-small);overflow-wrap:anywhere}.mail-pick[aria-pressed=true] {background:#62e5ff2b!important;border-color:var(--energy)!important}
-.mail-scroll {flex:1;min-height:0;overflow:auto;padding:calc(8*var(--a-px));scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.mail-scroll {flex:1;min-height:0;overflow:auto;padding:calc(8*var(--a-px));}
 .mail-scroll:focus-visible,.mail-sheet:focus-visible {outline:2px solid var(--energy);outline-offset:-3px}
 .mail-scroll ol {list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .mail .mail-row {position:relative;display:flex;flex-direction:column;align-items:stretch;gap:3px;width:100%;padding:calc(11*var(--a-px)) calc(14*var(--a-px)) calc(12*var(--a-px)) calc(34*var(--a-px));text-align:left;border-color:transparent;background:none;font-weight:400;color:#b9ccd8;overflow-wrap:anywhere}
@@ -23,7 +23,7 @@
 .mail-sum {font-size:var(--a-type-small);line-height:1.45;color:#f0d9a6;margin-top:3px}
 .mail .mail-more {width:100%;margin-top:calc(8*var(--a-px))}
 .mail-none {margin:calc(24*var(--a-px)) calc(12*var(--a-px));text-align:center;font-size:var(--a-type);color:#a9c0cf}
-.mail-sheet {position:absolute;top:calc(78*var(--a-px));right:calc(18*var(--a-px));bottom:max(calc(18*var(--a-px)),env(safe-area-inset-bottom));left:calc(min(calc(420*var(--a-px)),36vw) + calc(34*var(--a-px)));overflow:auto;padding:calc(30*var(--a-px)) clamp(calc(20*var(--a-px)),4vw,calc(64*var(--a-px)));scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.mail-sheet {position:absolute;top:calc(78*var(--a-px));right:calc(18*var(--a-px));bottom:max(calc(18*var(--a-px)),env(safe-area-inset-bottom));left:calc(min(calc(420*var(--a-px)),36vw) + calc(34*var(--a-px)));overflow:auto;padding:calc(30*var(--a-px)) clamp(calc(20*var(--a-px)),4vw,calc(64*var(--a-px)));}
 .mail-sheet::before {content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,#f0d9a6,transparent)}
 .mail-sheet>* {max-width:calc(760*var(--a-px));margin-inline:auto}
 .mail .mail-back {display:none}

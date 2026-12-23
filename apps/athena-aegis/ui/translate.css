@@ -17,7 +17,7 @@
 .translate-head {display:flex;align-items:center;gap:calc(12*var(--a-px));padding:calc(14*var(--a-px)) calc(16*var(--a-px)) calc(10*var(--a-px))}
 .translate select {min-height:calc(44*var(--a-px));border-radius:calc(12*var(--a-px));border:1px solid #62e5ff45;background:#04101eda;color:#fff;font:var(--a-type)/1.3 inherit;font-family:inherit;padding:calc(8*var(--a-px)) calc(12*var(--a-px));max-width:100%}
 .translate-head small {font-size:var(--a-type-small);color:#a9c0cf}
-.translate-log {list-style:none;flex:1;min-height:0;overflow:auto;margin:0;padding:calc(6*var(--a-px)) calc(22*var(--a-px)) calc(16*var(--a-px));display:flex;flex-direction:column;gap:calc(14*var(--a-px));scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.translate-log {list-style:none;flex:1;min-height:0;overflow:auto;margin:0;padding:calc(6*var(--a-px)) calc(22*var(--a-px)) calc(16*var(--a-px));display:flex;flex-direction:column;gap:calc(14*var(--a-px));}
 .translate-log li:first-child {margin-top:auto}
 .translate-log li {display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px calc(10*var(--a-px));font-size:var(--a-type-lead);line-height:1.4;color:#dce8f0;overflow-wrap:anywhere}
 .translate-log li>span:first-child {flex:1 1 60%}

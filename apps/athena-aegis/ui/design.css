@@ -21,3 +21,13 @@
 }
 @media (max-width:820px){:root{--a-rail-w:0px;--a-her-w:0px}}
 @media (max-width:1120px){:root{--a-her-w:0px}}
+/* One slim scroll bar everywhere, without the arrow buttons Windows adds to its
+   own. A phone keeps the bar it fades out by itself. */
+@media (hover:hover) and (pointer:fine){
+ ::-webkit-scrollbar{width:10px;height:10px}
+ ::-webkit-scrollbar-button,::-webkit-scrollbar-corner{display:none}
+ ::-webkit-scrollbar-track{background:none}
+ ::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:var(--a-pill);background:#9db4d047 content-box}
+ ::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:#9db4d099}
+}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#9db4d047 transparent}}
