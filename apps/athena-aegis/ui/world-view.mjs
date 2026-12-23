@@ -654,7 +654,8 @@ export function createWorld(dialog, deps) {
     if (talk === brief) { brief = 0; turn(); }
   }
   function setLook(look) {
-    $("look").value = look; globe?.setLook(look);
+    for (const button of $("look").children) button.setAttribute("aria-pressed", String(button.value === look));
+    globe?.setLook(look);
     status(look === "thermal" ? "Thermal colours show how bright the picture is, not heat." : "");
   }
   async function question(text, items) {
@@ -682,7 +683,7 @@ export function createWorld(dialog, deps) {
   $("live").addEventListener("click", () => void goLive());
   $("brief").addEventListener("click", () => (dialog.dataset.briefing === "true" ? stopBriefing() : void startBriefing()));
   $("list").addEventListener("click", event => { const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); choose(row.dataset.id); } });
-  $("look").addEventListener("change", event => setLook(event.target.value));
+  $("look").addEventListener("click", event => { const button = event.target.closest("button"); if (button) setLook(button.value); });
   $("card-more").addEventListener("click", event => { const way = event.target.closest("[data-ride]"); if (way) { if (way.dataset.ride) void ride(chosen.id, way.dataset.ride); else { stopBriefing(); choose(null); caption(""); } return; } const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); caption(""); choose(row.dataset.id); } });
   $("back").addEventListener("click", () => go(steer.at - 1));
   $("next").addEventListener("click", () => go(steer.at + 1));
