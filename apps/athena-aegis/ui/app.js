@@ -33,7 +33,8 @@ import { BESIDE, frameViews } from "./view-frame.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
-import { createGrowingPlan, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
+import { createGrowingPlan, nextSpeechChunk, speechBargeIn, speechChunkPlan, speechListenLabel, speechPlace, speechStreamPresenceActivity, speechStreamTransition } from "./speech-stream.mjs";
+import { createReadAlong, lettersBefore } from "./read-along.mjs";
 import { visionCommentPlan, visionFrameCheck, visionLookPlan, visionLookPresenceActivity, visionLookTransition } from "./vision-look.mjs";
 import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
@@ -259,7 +260,7 @@ const state = {
   voice:loadVoiceSettings(),speaking:null,voiceIn:"off",visionLook:"off",
   // HANDS-FREE-1: the owner's wake word setting, and whether it works now.
   wake:wakeWordOn(deviceStorage()),wakeReady:false,
-  speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,speechWaits:false,
+  speechStream:"idle",speechPlan:null,speechIndex:0,speechMessage:null,speechWaits:false,speechLeft:0,
   reasoning:loadReasoningSettings(deviceStorage(),platform==="android"?"phone":"bundled"),
   // QUICK-REPLY-1: the owner's switch, who gives quick replies now, and
   // the brain that has already been made ready.
@@ -497,7 +498,7 @@ watchFileButtons(document,info);
 const infoBriefly = message => { info(message); setTimeout(() => { if (hintNow === message) info(""); }, 8000); };
 // The line that names the Replay button belongs to the chat it was said in: it
 // goes when that chat leaves the screen, where no such button is (REPLAY-LINE-2).
-let replayLine = "";
+let replayLine = "", readAlong = null;
 const leftChat = () => { if (replayLine && hintNow === replayLine) { replayLine = ""; info(""); } };
 // CHAT-READ-1: an answer is read from its first line. The view follows it only
 // until the question reaches the top; from there the owner scrolls.
@@ -804,7 +805,7 @@ function tickIn(m,n,done){
 function messageKey(thread,m){
   if(m===thread.messages.at(-1)||m===thread.messages[editableUserIndex(thread.messages)]||state.editing?.message===m)return "";
   if(m.photo||m.steps?.length||m.recordings?.length||m.found?.length||m.job||m.documents?.length||m.recalled?.length||m.memoryProposal||m.source)return "";
-  return JSON.stringify([m.content,m.ts,m.mode,m.quick,m.stats,answerPlace(m),state.speaking===m||state.speechMessage===m?state.speechStream+(state.speaking===m):""]);
+  return JSON.stringify([m.content,m.ts,m.mode,m.quick,m.stats,answerPlace(m),state.speaking===m||state.speechMessage===m?state.speechStream+(state.speaking===m)+(state.speechLeft>0):""]);
 }
 function messageNode(thread,m){
   const key=messageKey(thread,m),kept=key&&standing.get(m);
@@ -906,6 +907,7 @@ function renderMessages(){
       keepRoom();
       el.workspace.scrollTop=scrollTop;
       updateLatestControl();
+      readAlong?.sync();
       return;
     }
     const light=document.createElement("span");
@@ -919,6 +921,8 @@ function renderMessages(){
   keepRoom();
   el.workspace.scrollTop=scrollTop;
   updateLatestControl();
+  // READ-ALONG-1: what is lit goes with the answer when the chat is drawn again.
+  readAlong?.sync();
 }
 function renderPanel(){
   const {model,mode,busy,startingModel}=state;
@@ -982,7 +986,7 @@ function onStreamEvent(thread,id,event){
     syncOlympus();
     const followLatest=nearLatest();
     const text=document.getElementById("chat-progress-content");
-    if(text&&state.progress.draft&&text.closest(".message-streaming")){fillStreamingDraft(text);keepRoom();}
+    if(text&&state.progress.draft&&text.closest(".message-streaming")){fillStreamingDraft(text);keepRoom();readAlong?.sync();}
     else renderMessages();
     if(followLatest) scrollToLatest();
   });
@@ -1105,7 +1109,7 @@ function listenButton(m){
   const listen=document.createElement("button");
   listen.type="button";listen.className="message-listen";
   const speaking=state.speaking===m;
-  const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
+  const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m,left:state.speechLeft>0});
   // The sign is drawn beside the word, so the word itself can be translated.
   listen.append(sign(document,listenLabel.sign),listenLabel.label);
   listen.setAttribute("aria-label",listenLabel.ariaLabel);
@@ -1172,6 +1176,14 @@ function messageActions(thread,m){
   const bar=document.createElement("div");bar.className="message-actions";
   if(state.speaking===m)bar.dataset.speaking="true";
   bar.append(listenButton(m));
+  // READ-ON-1: beside Read on, the whole answer from its start is still one press.
+  if(state.speechLeft>0&&state.speechStream==="interrupted"&&state.speechMessage===m){
+    const replay=document.createElement("button");
+    replay.type="button";replay.className="message-action message-replay";replay.append(sign(document,"again"),"Replay");
+    replay.setAttribute("aria-label","Replay this message from the start");
+    replay.addEventListener("click",()=>startSpeechStream(m));
+    bar.append(replay);
+  }
   const copy=document.createElement("button");
   copy.type="button";copy.className="message-action";copy.append(sign(document,"copy"),"Copy");
   copy.setAttribute("aria-label","Copy this answer");
@@ -2017,6 +2029,7 @@ function renderSpeechStream(){
   el.messages.dataset.speechStream=state.speechStream;
   el.messages.dataset.goddessPresence=speechStreamPresenceActivity(state.speechStream);
   syncPresence();
+  readAlong?.sync();
 }
 // ATHENA-ALIVE-2: her stage follows the ONE presence state folded
 // from the real signals (ui/athena-presence.mjs). Called by every
@@ -2076,11 +2089,11 @@ function speakNextChunk(){
   access.caption(chunk.text);
   const owner=state.speechPlan;
   player().speakChunk(state.speechPlan.chunks,chunk.index).then(played=>{
-    if(state.speechPlan!==owner||state.speechMessage!==m||state.speechStream!=="speaking")return;
+    if(state.speechPlan!==owner||state.speechStream!=="speaking")return;
     if(played){state.speechIndex+=1;speakNextChunk();}
     else{state.neuralFailed=true;failSpeechStream(voiceSilenceReason({status:state.neuralVoice,persona:"athena",failed:true}));}
   }).catch(()=>{
-    if(state.speechPlan!==owner||state.speechMessage!==m||state.speechStream!=="speaking")return;
+    if(state.speechPlan!==owner||state.speechStream!=="speaking")return;
     state.neuralFailed=true;
     failSpeechStream(voiceSilenceReason({status:state.neuralVoice,persona:"athena",failed:true}));
   });
@@ -2088,7 +2101,7 @@ function speakNextChunk(){
 }
 /** What she says once an answer has been read to its end. */
 let voiceAsked=null,afterSpeech=null;
-function startSpeechStream(m,growing=null){
+function startSpeechStream(m,growing=null,from=0){
   // A reminder that came due while she was closed is ready before her voice
   // is: it waits for that answer instead of failing on it.
   if(state.neuralVoice.checking&&voiceAsked){void voiceAsked.then(()=>{if(!speakingAloud()&&!mustBeQuiet())startSpeechStream(m);});return false;}
@@ -2103,10 +2116,12 @@ function startSpeechStream(m,growing=null){
     state.speechStream=speechStreamTransition(state.speechStream,"owner_dismiss");
     state.speechMessage=null;
   }
-  const plan=growing??speechChunkPlan({text:m.content,gatePassed:true,persona:"athena"});
+  // READ-ON-1: `from` letters of it were heard before she was stopped; she goes on after them.
+  const plan=growing??speechChunkPlan({text:m.content,gatePassed:true,persona:"athena",from});
   if(!plan.speakable){info(plan.reason);return false;}
   state.neuralFailed=false;state.voiceError="";
-  state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;
+  state.speechPlan=plan;state.speechIndex=0;state.speechMessage=m;state.speaking=m;state.speechWaits=false;state.speechLeft=0;
+  if(replayLine){leftChat();replayLine="";}
   state.speechStream=speechStreamTransition(state.speechStream,replay?"owner_replay":"start");
   renderSpeechStream();renderMessages();
   speakNextChunk();
@@ -2124,6 +2139,17 @@ const EARLY_CHARS=45,EARLY_EVERY=90,EARLY_AHEAD=2;
 // the answer behind it is long enough (withoutAside).
 const EARLY_ASIDE=/^\s*I (?:have|haven|did|do)\b/i,ASIDE_CHARS=110;
 let early=null;
+// READ-ALONG-1: the passage she is saying is lit where it stands in the chat, and
+// the chat moves along with her voice (ui/read-along.mjs). While she still
+// writes, the answer stands in its draft; afterwards in its own message.
+readAlong=createReadAlong({scroller:el.workspace,speaking:()=>state.speechStream==="speaking",still:()=>reduceMotion.matches||document.documentElement.dataset.motion!=="running",telling(){
+  const m=state.speechMessage;
+  if(state.speechStream!=="speaking"||!m||!state.speechPlan||$("olympus").dataset.view!=="chat")return null;
+  const draft=early?.message===m&&state.progress?.draft?document.getElementById("chat-progress-content"):null;
+  const root=draft??written.get(m)?.text;
+  // Lit when it is heard, not while its sound is still being made.
+  return root?{root,plan:state.speechPlan,place:neuralPlayer?.place()??null,grows:!!draft}:null;
+}});
 /** Whether answers of this turn are read aloud by the chat itself. */
 const answersAloud=mode=>!worldAsking&&(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable());
 function readEarly(){
@@ -2148,7 +2174,11 @@ function readOn(){if(state.speechWaits)speakNextChunk();else neuralPlayer?.more(
 /** The answer is finished. False when it still has to be read from its start. */
 function finishEarly(e,reply){
   if(!e?.message||state.speechStream==="error")return false;
-  if(state.speechMessage!==e.message||state.speechStream!=="speaking")return true;
+  // READ-ALONG-1: what she began to read is this answer now. Stop, Replay and
+  // Read on stand under it, and it is lit where it is written.
+  const hers=state.speechMessage===e.message;
+  if(hers){state.speechMessage=reply;if(state.speaking===e.message)state.speaking=reply;e.message=reply;renderMessages();}
+  if(!hers||state.speechStream!=="speaking")return true;
   if(!e.growing.finish(reply.content)){stopSpeech();return false;}
   readOn();return true;
 }
@@ -2170,10 +2200,14 @@ function interruptSpeech(event){
   const m=state.speechMessage;
   // What a view or the home screen said has no answer in the chat to press Replay under.
   const canReplay=event==="barge_in"&&$("olympus").dataset.view==="chat"&&!!current()?.messages.includes(m);
-  const decision=speechBargeIn({spokenChunks:state.speechIndex,totalChunks:state.speechPlan?state.speechPlan.chunks.length:0,canReplay});
+  // READ-ON-1: past her first sentence, she can go on from the one she was in.
+  const place=neuralPlayer?.place(),passage=state.speechPlan?.chunks[place?.index??state.speechIndex];
+  const within=place&&passage?lettersBefore(passage.text,{samples:place.sound.getChannelData(0),rate:place.sound.sampleRate},place.seconds):0;
+  const left=event==="barge_in"&&state.speechPlan?speechPlace(state.speechPlan,place?.index??state.speechIndex)+within:0;
+  const decision=speechBargeIn({spokenChunks:state.speechIndex,totalChunks:state.speechPlan?state.speechPlan.chunks.length:0,canReplay,canReadOn:left>0});
   replayLine=canReplay?decision.reason:"";
   neuralPlayer?.stop();
-  state.speaking=null;state.speechPlan=null;state.speechIndex=0;
+  state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechLeft=left;
   state.speechStream=speechStreamTransition(state.speechStream,event);
   if(event!=="barge_in"){state.speechMessage=null;}
   infoBriefly(decision.reason);
@@ -2192,6 +2226,8 @@ function toggleSpeak(m){
     info(voiceSilenceReason({status:state.neuralVoice,persona:m.mode}));
     return;
   }
+  // READ-ON-1: after a stop, this button goes on from the passage she was in.
+  if(state.speechLeft>0&&state.speechStream==="interrupted"&&state.speechMessage===m){startSpeechStream(m,null,state.speechLeft);return;}
   startSpeechStream(m);
 }
 // One signal drives lips, crown, filaments, halo and all six stars.

@@ -464,6 +464,61 @@ A passage that was still being made when she was stopped is never heard: its
 sound is thrown away when it arrives. New chat while she is still writing an
 answer is refused with a line that says to press Stop first.
 
+## Reading along, and going on after a stop (READ-ALONG-1 and READ-ON-1, 2026-12-23)
+
+An answer that was read aloud stood still on the screen. Nothing showed where
+she was in it, in a long answer her voice went on below the window, and after
+a stop the only choice was to hear all of it again.
+
+**Lit where she reads.** The sentence she is saying is softly lit where it is
+written in the chat, one sentence after the other, and nothing else on the
+screen moves for it. A long sentence she says in two breaths is lit in those
+two parts. In a table the cell she is saying is lit; code is never lit, because
+she does not read it. The same holds while she is still writing: the sentence
+is lit in what is written so far, and in the finished answer afterwards.
+
+**The chat goes with her voice.** When the lit sentence would be out of sight,
+the chat moves it to the upper third of the window, smoothly (at once where
+motion is reduced). If the owner scrolls away to read something else, the chat
+stays where they put it; it goes with her again once her sentence is back in
+sight.
+
+**Read on.** Stopped past her first sentence, the button under the answer says
+**Read on** and she goes on with the sentence she was in. **Replay** stands
+beside it and reads from the start, as before. Stopped in her first sentence
+there is only Replay. The line under the Ask bar names the button that is
+there, and goes when she speaks again.
+
+**Stop under an answer she reads by herself.** With answers read aloud she
+begins while she is still writing. The button under that answer said "Listen"
+while she was reading it, and pressing it began the answer again. It says Stop
+now, and Read on and Replay after a stop, like an answer started with Listen.
+
+How it works, for whoever changes it:
+
+- `ui/read-along.mjs`. The mark is a CSS highlight over a range of the text
+  (`::highlight(read-along)` in `ui/app.css`), so the answer is not drawn again
+  and no element is added. A highlight takes plain colours only. Where a
+  browser has no highlights, nothing is lit and nothing else changes.
+- What she says is not word for word what is written (numbers of a list, names
+  of columns, "code block omitted."). `locatePassage` finds each passage of her
+  plan by its words, in order, from where the passage before it ended, and
+  passes over words on either side that the other does not have. A passage of
+  which less than four words in ten stand there is not lit at all.
+- Which sentence of a passage she is in comes from the sound that is playing
+  (`place()` of the player and `wordTimes` of `ui/talk-words.mjs`, as on the
+  Talk screen): close, not measured.
+- `speechChunkPlan({ from })` plans the rest of an answer like an answer of its
+  own, so the first words after Read on come as soon as the first words of an
+  answer. `speechPlace` and `lettersBefore` say where she was.
+- `finishEarly` in `ui/app.js` makes the answer she began to read early the
+  finished answer (`state.speechMessage = reply`). A passage is known by its
+  plan alone, so this does not disturb the one being said.
+
+Proofs: `tests/read-along-browser.mjs` (the real page: lit in order with
+Listen and while she writes, the answer untouched, the chat follows and stays
+when scrolled away, Read on and Replay), `tests/read-along.test.mjs`.
+
 ## Tables aloud (TABLE-ALOUD-1, 2026-12-23)
 
 A listener has no columns to look down. From three columns on, a row is read
