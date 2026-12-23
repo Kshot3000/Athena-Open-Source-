@@ -15,10 +15,14 @@ first: before adding something to the main screen, take something away.**
   (Files, World, Create, Learn, Play, My day), recent chats, Find and Settings.
   Her name at the top leads back to the orb. Under 820 pixels wide the tabs are
   behind the menu button.
-- **Middle: the orb** (`ui/light-orb.mjs`). Three veils of blue and white silk
-  with clouds of gold inside a glass ball. It moves with real sound only: hers
+- **Middle: the orb** (`ui/light-orb.mjs`). A ball of light in white, gold and
+  light blue ("more White Gold and light blue and more chatgpt style flowing and
+  slowly spinning like planet"). Its clouds are drawn through the whole ball and
+  turn with it. Gold lies only inside the white: over blue it turns grey. It is
+  never a planet with a surface. It moves with real sound only: hers
   while she speaks, the owner's while he does. A press talks to her or stops
-  her. In a conversation it shrinks into the Ask bar and is the Talk button.
+  her. In a conversation it floats up above her at the top right; in a
+  narrow window, where she isn't shown, it sits in the Ask bar as the Talk button.
 - **Round it: stars.** Six big ones open the groups, twelve small ones open what
   people use most (`STARS`). A group lights up only while she really uses
   something of it (`groupOf`). `placeHome` in `ui/olympus.mjs` finds their
