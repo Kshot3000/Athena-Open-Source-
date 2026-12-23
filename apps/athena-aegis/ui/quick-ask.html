@@ -20,6 +20,10 @@
     <button type="button" id="quick-stop" hidden>Stop</button>
     <button type="button" id="quick-close" aria-label="Close this bar">×</button>
   </form>
+  <section id="quick-picked" class="quick-picked" aria-label="What you selected" hidden>
+    <p><q id="quick-start" translate="no"></q><button type="button" id="quick-drop" aria-label="Leave out what I selected">×</button></p>
+    <div class="quick-do"><button type="button" data-do="change">Correct it</button><button type="button" data-do="change">Friendlier</button><button type="button" data-do="change">Shorter</button><button type="button" data-do="about">Explain it</button></div>
+  </section>
   <section id="quick-out" class="quick-out" tabindex="0" aria-label="Her answer" hidden>
     <div id="quick-inside">
       <p id="quick-you" class="quick-you" translate="no"></p>
@@ -28,6 +32,7 @@
     </div>
   </section>
   <footer id="quick-foot" class="quick-foot" data-tauri-drag-region hidden>
+    <button type="button" id="quick-put" class="primary" hidden>Put it in place</button>
     <button type="button" id="quick-copy">Copy</button>
     <button type="button" id="quick-fresh">New chat</button>
     <button type="button" id="quick-open">Open in Athena</button>
