@@ -67,7 +67,7 @@ impl Around<'_> {
     fn subject(&self) -> bool {
         any(PRON, self.p[0]) && !any(BE, self.p[1]) && !any(HAVE, self.p[1]) || between(self.p[0]) && any(PRON, self.p[1])
     }
-    /// A naming word may follow: "the", "your", "Kyle's"; "her" unless she is let do it.
+    /// A naming word may follow: "the", "your", "Mara's"; "her" unless she is let do it.
     fn det(&self) -> bool {
         let w = self.p[0];
         any(DET, w) || w == "her" && !any(LET, self.p[1]) || w.ends_with("'s") && !any(BE, w) && w != "let's"
