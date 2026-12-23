@@ -5,6 +5,8 @@ import { planRemember, loadMemory, saveMemory, parseMemoryCommand } from "../ui/
 import { parseTaskCommand } from "../ui/taught-tasks.mjs";
 import { parseRoutineCommand } from "../ui/routines.mjs";
 import { planReminder, loadReminders, saveReminders, parseReminderCommand } from "../ui/athena-reminders.mjs";
+import { createLists, parseListRequest } from "../ui/lists.mjs";
+import { parseMoveRequest } from "../ui/reminder-moves.mjs";
 import { loadConversations, setKeepConversations } from "../ui/conversation-store.mjs";
 import { loadLastSeen } from "../ui/athena-greeting.mjs";
 import { loadBriefDay, loadDismissed } from "../ui/athena-brief.mjs";
@@ -49,13 +51,15 @@ test("storage denied at the property getter still permits an ephemeral session",
   assert.equal(setKeepConversations(true),false);
 });
 
+const listOrMove=text=>parseListRequest(text,createLists(),null)||parseMoveRequest(text,new Date(),null,[]);
+
 test("loading queue sends once and never sends a different draft or session",()=>{
   for(const change of ["none","input","clear","switch","failure","cancel","programmatic"]){
     const thread={}, sent=[];
     let active=thread;
     const state={busy:false,model:{state:"starting"},pendingSend:{thread,draft:"first"},tasks:[]};
     const el={send:{},cancel:{},prompt:{value:"first"},clear:{},find:{}};
-    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},document:{hidden:false},parseRoutineCommand,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
+    const api=bind({el,state,current:()=>active,$:()=>({}),info:()=>{},syncOlympus:()=>{},document:{hidden:false},parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest,sendComposerMessage:()=>sent.push(el.prompt.value)},
       section("const modelLoading=","function renderPersona(")+
       section("function flushPendingSend(","async function refreshStatus(")+
       section("function matchOwnerTool","async function sendMessage(")+
@@ -79,7 +83,7 @@ test("loading queue sends once and never sends a different draft or session",()=
 test("Ask matches Enter offline: local commands and edits reach the handler, ordinary chat waits for Qwen",()=>{
   const state={busy:false,model:{state:"error"},pendingSend:false,editing:null,tasks:[{name:"morning check"}]};
   const el={send:{},cancel:{},prompt:{value:""},clear:{},find:{}};
-  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},parseRoutineCommand,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest},
+  const api=bind({el,state,current:()=>null,$:()=>({}),info:()=>{},syncOlympus:()=>{},parseRoutineCommand,listOrMove,parseReminderCommand,parseMemoryCommand,parseTaskCommand,parseWorldRequest,parseNowRequest,parseQuickRequest,plainView,asTyped,parseAppRequest,parsePageRequest},
     section("const modelLoading=","function renderPersona(")+
     section("function matchOwnerTool","async function sendMessage(")+"return {renderComposer}");
   const ask=(model,draft,editing=null,busy=false)=>{
@@ -90,6 +94,8 @@ test("Ask matches Enter offline: local commands and edits reach the handler, ord
   assert.equal(ask("error","Remember that I prefer short updates."),true);
   assert.equal(ask("error","Remind me in 20 minutes to review the checklist."),true);
   assert.equal(ask("error","What have I taught you?"),true);
+  assert.equal(ask("error","Add milk to my shopping list"),true,"a list needs no model");
+  assert.equal(ask("error","Move my dentist reminder to 5"),true,"nor does another time for a reminder");
   assert.equal(ask("error","run morning check"),false,"a run needs her model to answer");
   assert.equal(ask("error","What's going on in the world?"),true,"the globe needs no model");
   assert.equal(ask("starting","Ordinary chat"),true,"a loading model queues a plain send");

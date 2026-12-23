@@ -10,7 +10,7 @@ const WORDS = new Map(Object.entries({
   calender: "calendar", calander: "calendar", recieve: "receive", shedule: "schedule", febuary: "february", wensday: "wednesday", wednsday: "wednesday", thrusday: "thursday", saterday: "saturday", dentest: "dentist", alram: "alarm", timmer: "timer", spanis: "spanish", japaneese: "japanese", transalte: "translate",
 }));
 /** Words her shortcuts listen for; one slip inside such a word is put right. */
-const KNOWN = ["remind", "reminder", "reminders", "weather", "tomorrow", "tonight", "calendar", "minutes", "translate", "temperature", "forecast", "appointment", "schedule", "spreadsheet", "presentation", "birthday", "wednesday", "thursday", "saturday", "earthquake", "earthquakes", "spreadsheets", "powerpoint", "invitation", "headlines"];
+const KNOWN = ["remind", "reminder", "reminders", "weather", "tomorrow", "tonight", "calendar", "minutes", "translate", "temperature", "forecast", "appointment", "schedule", "spreadsheet", "presentation", "birthday", "wednesday", "thursday", "saturday", "earthquake", "earthquakes", "spreadsheets", "powerpoint", "invitation", "headlines", "snooze", "postpone", "reschedule"];
 const REAL = new Set(["remainder", "remainders", "reminded", "remained", "whether"]);
 /** a is b with two letters swapped, one dropped or one doubled or added, never at the ends. */
 function slip(a, b) {

@@ -44,10 +44,12 @@ import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
 import { splitAsks } from "./two-asks.mjs";
-import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, loadRoutines, saveRoutines } from "./routines.mjs";
+import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
+import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
+import { SNOOZE_MS, TOLD_FOR_MS, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
 import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
@@ -184,6 +186,7 @@ if(platform==="android")document.documentElement.dataset.light="on";
 // On the chat already, whatever she shows there stays.
 frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");},view=>olympus.showView(view?.id));
 const mobileLayout = matchMedia("(max-width: 820px)");
+const KEEP_ASKED="athena.chats.keepAsked.v1";
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
 try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}
 // ATHENA-ALIVE-1: the whole memory load result is kept, not just the
@@ -229,7 +232,7 @@ const state = {
   tasks:initialTasks.tasks,
   routines:initialRoutines.routines,
   reminderNotices:loadNoticeSetting(),noticesScheduled:null,noticesPermission:null,noticesClosed:false,
-  keepConversations:keepConversationsEnabled(),
+  keepConversations:keepConversationsEnabled(),keepAsked:(()=>{try{return deviceStorage()?.getItem(KEEP_ASKED)==="1";}catch{return false;}})(),dropped:null,
   historyProblem:null,
   // Chats too large to save at all, and the ones the owner chose to
   // keep in memory only so the rest can save. Session-only: the
@@ -472,8 +475,57 @@ function renderThreads(){
       if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
       toChat();selectConversation(t);
     });
-    el.threads.append(button);
+    const row=document.createElement("div");row.className="thread-row";row.hidden=button.hidden;row.append(button);
+    if(!childHere)row.append(deleteButton(t,()=>el.threads));
+    el.threads.append(row);
   }
+  if(state.dropped)el.threads.insertBefore(droppedRow("div"),el.threads.children[state.dropped.index]??null);
+  // Whoever has a chat worth keeping is asked once whether to keep them.
+  $("keep-ask").hidden=childHere||state.keepConversations||state.keepAsked||!state.threads.some(t=>t.messages.length>1);
+}
+// TIDY-CHATS-1: one chat can go without all of them. It leaves this device at
+// once; Undo lasts a few seconds and brings it back from memory only.
+const UNDO_MS=12000;
+function deleteButton(t,list){
+  const button=document.createElement("button");
+  button.type="button";button.className="thread-delete";button.textContent="×";button.title="Delete this chat";
+  button.setAttribute("aria-label",`Delete chat: ${t.title}`);
+  button.addEventListener("click",()=>{if(deleteConversation(t))list().querySelector(".thread-undo")?.focus();});
+  return button;
+}
+function droppedRow(tag){
+  const row=document.createElement(tag),undo=document.createElement("button");
+  row.className="thread-gone";row.append(Object.assign(document.createElement("span"),{textContent:"Chat deleted"}));
+  undo.type="button";undo.className="thread-undo";undo.textContent="Undo";undo.addEventListener("click",restoreConversation);
+  row.append(undo);return row;
+}
+function chatsChanged(){renderThreads();if(el.searchDialog.open)renderSearch();}
+function deleteConversation(t){
+  if(state.busy||state.pendingSend){info("She is still answering. Press Stop first.");return false;}
+  const index=state.threads.indexOf(t);if(index<0)return false;
+  const open=state.selectedId===t.id,draft=el.prompt.value;
+  if(open){stopSpeech();if(state.editing)cancelEdit(false);t.draft=draft;}
+  clearTimeout(state.dropped?.timer);
+  state.threads.splice(index,1);
+  state.dropped={thread:t,index,open,aside:state.earlier.aside.has(t.id),memoryOnly:state.memoryOnlyChatIds.delete(t.id),timer:setTimeout(()=>{state.dropped=null;chatsChanged();},UNDO_MS)};
+  state.unsavableChatIds=(state.unsavableChatIds??[]).filter(id=>id!==t.id);
+  state.statements=state.statements.filter(s=>s.threadId!==t.id);
+  saveEarlier();syncMeaning();
+  // Without a chat open the page has nothing to write into.
+  if(open){state.selectedId=null;el.prompt.value="";newConversation(false);if(!state.threads.some(x=>x.messages.length))olympus.home();}
+  infoBriefly(persistConversations()||"Chat deleted.");
+  chatsChanged();
+  return true;
+}
+function restoreConversation(){
+  const dropped=state.dropped;if(!dropped||state.busy||state.pendingSend)return;
+  clearTimeout(dropped.timer);state.dropped=null;
+  state.threads.splice(Math.min(dropped.index+(dropped.open?1:0),state.threads.length),0,dropped.thread);
+  if(dropped.aside)state.earlier.aside.add(dropped.thread.id);
+  if(dropped.memoryOnly)state.memoryOnlyChatIds.add(dropped.thread.id);
+  saveEarlier();syncMeaning();infoBriefly(persistConversations()||"The chat is back.");
+  if(dropped.open&&!current()?.messages.length&&!el.prompt.value)selectConversation(dropped.thread);
+  chatsChanged();
 }
 
 function openSearchResult({thread,messageIndex}){
@@ -500,7 +552,7 @@ function openSearchResult({thread,messageIndex}){
 function renderSearch(){
   const query=el.searchQuery.value.trim();
   const {results,truncated}=query?findConversationMatches(state.threads,query):
-    {results:state.threads.map(thread=>({thread,messageIndex:null}))};
+    {results:state.threads.filter(thread=>thread.messages.length||thread===current()).map(thread=>({thread,messageIndex:null}))};
   el.searchResults.replaceChildren();
   el.searchResults.hidden=results.length===0;
   el.searchStatus.textContent=!query?(state.keepConversations?(state.historyProblem?"Saving paused":"Kept on this device"):"Chats clear when the app closes"):
@@ -530,8 +582,11 @@ function renderSearch(){
     }
     button.addEventListener("click",()=>openSearchResult(result));
     item.append(button);
+    if(!childHere&&result.thread.messages.length&&results.find(r=>r.thread===result.thread)===result)item.append(deleteButton(result.thread,()=>el.searchResults));
     el.searchResults.append(item);
   }
+  if(state.dropped){el.searchResults.hidden=false;el.searchResults.prepend(droppedRow("li"));}
+  $("delete-chats").hidden=childHere||!state.threads.some(t=>t.messages.length);
 }
 function openSearch(query=""){
   // World and the other views stand beside the tabs; only a window on top is in the way.
@@ -930,6 +985,14 @@ function messageActions(thread,m){
   copy.setAttribute("aria-label","Copy this answer");
   copy.addEventListener("click",()=>copyText(m.content,copy));
   bar.append(copy);
+  const rang=m.source==="reminder"?reminderAbout.get(m):null;
+  if(rang?.mine?.text&&rang.told.includes(rang.mine)&&Date.now()-m.ts<TOLD_FOR_MS){
+    const snooze=document.createElement("button");
+    snooze.type="button";snooze.className="message-action";snooze.textContent="Snooze 10 minutes";snooze.disabled=state.busy||!!state.pendingSend;
+    // Only this one, when several came due together.
+    snooze.addEventListener("click",()=>handleMoveRequest({action:"snooze",it:true,when:{by:SNOOZE_MS}},"Snooze for 10 minutes",thread,{keepDraft:el.prompt.value},{kind:"told",told:[rang.mine],together:rang.told}));
+    bar.append(snooze);
+  }
   // App-answered replies (memory, reminders) are not Qwen's to redo:
   // asking again would repeat the command, not produce a new answer.
   if(!m.source&&thread.messages.at(-1)===m&&thread.messages.at(-2)?.role==="user"){
@@ -1049,7 +1112,8 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||parseListRequest(text,lists)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));};
+const listOrMove=text=>parseListRequest(text,lists,listLately())||parseMoveRequest(text,new Date(),reminderLately(),state.reminders);
+const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));};
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
 // Obelisk and voice transcripts — always go to Qwen as written.
@@ -1247,7 +1311,7 @@ function renderComposer(){
   // refusal instead of leaving a silently dead button.
   const draft=asTyped(el.prompt.value.trim());
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
-    (draft && (parseRoutineCommand(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
+    (draft && (parseRoutineCommand(draft)||listOrMove(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
       (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
@@ -2272,11 +2336,11 @@ function handleQuickRequest({answer,source="exact"},content,t,options={}){
 // reminder store with the exact time it understood, never by Qwen.
 function handleReminderCommand(command,content,t,options={}){
   const mode="athena",now=new Date(),reach=reminderReach();
-  let reply;
+  let reply,about=null;
   if(command.action==="set"){
     const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach});
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
-    state.reminders=plan.reminders;reply=plan.reply;
+    state.reminders=plan.reminders;reply=plan.reply;about={kind:"set",ids:[plan.reminder.id]};
   }else if(command.action==="cancel"){
     const plan=planCancel(state.reminders,command.query,now,command.kind);state.reminders=plan.reminders;reply=plan.reply;
     const say=plan.reason==="not_found"?state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)):[],picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},repeating=picked.routine;
@@ -2293,21 +2357,70 @@ function handleReminderCommand(command,content,t,options={}){
     reply=state.reminders.length||!repeating.length?listReply(state.reminders,now):"";
     if(repeating.length)reply+=`${reply?"\n\n":""}These repeat:\n${repeating.map(r=>`- ${routineLine(r)}`).join("\n")}`;
   }
-  state.aegisBlock=0;
-  t.messages.push({role:"user",content,mode,ts:now});
-  const message={role:"assistant",content:reply,mode,ts:new Date(),source:"reminder"};
-  t.messages.push(message);
-  if(t.title==="New conversation")t.title=conversationTitle(content);
-  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  const message=answerReminder(content,reply,about,t,options);
   // The first one may bring up the phone's own question about notices: put
   // right what she said once it is answered.
   void persistReminders().then(()=>{
     if(command.action!=="set"||reminderReach()===reach)return;
     message.content=message.content.replace(reach,reminderReach());persistConversations();renderAll();
   });
+  sayReminder(message);
+}
+/** Puts an answer about reminders in the chat; `about` is what "it" means next. */
+function answerReminder(content,reply,about,t,options){
+  const now=new Date(),message={role:"assistant",content:reply,mode:"athena",ts:now,source:"reminder"};
+  state.aegisBlock=0;
+  t.messages.push({role:"user",content,mode:"athena",ts:now},message);
+  if(about)reminderAbout.set(message,about);
+  if(t.title==="New conversation")t.title=conversationTitle(content);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  return message;
+}
+function sayReminder(message){
   persistConversations();
   if(state.voice.autoSpeak||talking()) startSpeechStream(message);
   renderAll();scrollToLatest();
+}
+// REMIND-MOVE-1: another time for a reminder that is already there. "It" and
+// "10 more minutes" are read only right after an answer about one.
+const reminderAbout=new WeakMap();
+/** What just came due in this chat, also after a restart, when only her words are left. */
+function toldJust(t){
+  const at=t?.messages.findLastIndex(m=>m.source==="reminder"&&toldText(m.content))??-1,message=t?.messages[at];
+  if(!message||Date.now()-message.ts>TOLD_FOR_MS)return [];
+  return reminderAbout.get(message)?.told??t.messages.filter(m=>m.source==="reminder"&&+m.ts===+message.ts&&toldText(m.content)).map(m=>({text:toldText(m.content),due:m.ts.toISOString(),set:m.ts.toISOString()}));
+}
+function reminderLately(t=current()){
+  const last=t?.messages.at(-1);if(last?.source!=="reminder")return null;
+  return reminderAbout.get(last)??(toldText(last.content)?{kind:"told",told:toldJust(t)}:null);
+}
+/** Puts what came due in the chat; several at once are one "snooze". */
+function tellReminders(t,said,ts){
+  const told=said.map(({text,due,set})=>({text,due:due??ts.toISOString(),set:set??ts.toISOString()}));
+  const messages=said.map(({content},index)=>{const message={role:"assistant",content,mode:"athena",ts,source:"reminder"};reminderAbout.set(message,{kind:"told",told,mine:told[index]});return message;});
+  t.messages.push(...messages);
+  if(t.title==="New conversation")t.title="Reminder";
+  return messages;
+}
+function handleMoveRequest(command,content,t,options={},lately=reminderLately(t)){
+  const now=new Date(),known=command.action==="snooze"&&!command.it&&!lately?.told?{...lately,told:toldJust(t)}:lately;
+  const plan=planMove(state.reminders,command,now,known);
+  let {reply,about}=plan;
+  if(plan.ok){
+    state.reminders=plan.reminders;
+    for(const one of plan.used??[])for(const list of [known.told,known.together??[]]){const at=list.indexOf(one);if(at>=0)list.splice(at,1);}
+  }else if(plan.reason==="not_found"){
+    // One that repeats keeps its days and gets another time of day.
+    const say=state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)),picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},routine=picked.routine;
+    if(routine){
+      const got=command.when&&routine.times.length===1?newDue({text:routine.text,due:nextTimes(routine,now,1)[0]},command.when,now):{},same=got.due&&command.when.to&&isDay(command.when.to);
+      if(!got.due||same)reply=`That one repeats ${whenWords(routine)}. ${routine.times.length>1?"Cancel it and tell me the new times.":"Tell me another time of day for it."}`;
+      else{const next=retime(state.routines,routine,got.due.getHours()*60+got.due.getMinutes(),now);state.routines=next.routines;void persistRoutines();reply=`Moved. I will remind you ${whenWords(next.routine)}: ${routine.text}.`;}
+    }else if(say.length&&!command.query)reply=picked.reply;
+  }
+  const message=answerReminder(content,reply,about,t,options);
+  if(plan.ok)void persistReminders();
+  sayReminder(message);
 }
 // TEACH-ONCE-APP-1: teaching, listing and forgetting are answered by the app
 // from its own record of what ran. Only a run reaches sendMessage's model path.
@@ -2419,12 +2532,7 @@ function deliverDueReminders(){
   const {due,waiting}=takeDue(state.reminders,now);
   if(!due.length)return;
   const t=current();if(!t)return;
-  let first=null;
-  for(const reminder of due){
-    const message={role:"assistant",content:deliveryReply(reminder,now,openedAt),mode:"athena",ts:now,source:"reminder"};
-    t.messages.push(message);first??=message;
-  }
-  if(t.title==="New conversation")t.title="Reminder";
+  const [first]=tellReminders(t,due.map(reminder=>({...reminder,content:deliveryReply(reminder,now,openedAt)})),now);
   state.reminders=waiting;
   persistReminders();persistConversations();
   if(state.voice.autoSpeak&&first&&!mustBeQuiet()) startSpeechStream(first);
@@ -2497,9 +2605,7 @@ const routineRunner=createRoutineRunner({
       still>8000&&(!open.length||still>600000&&open.every(dialog=>AMBIENT.includes(dialog.id)));
   },
   tell(text){
-    const t=current(),message={role:"assistant",content:text,mode:"athena",ts:new Date(),source:"reminder"};
-    t.messages.push(message);
-    if(t.title==="New conversation")t.title="Reminder";
+    const [message]=tellReminders(current(),[{content:text,text:toldText(text)}],new Date());
     persistConversations();
     if(state.voice.autoSpeak&&!mustBeQuiet())startSpeechStream(message);
     renderAll();scrollToLatest();
@@ -2954,6 +3060,16 @@ function handleAppRequest(request,content,t,options={}){
   }
   if(request.do==="settings"){answerLocally(t,content,"Settings are open.","access",options);olympus.open("settings");return true;}
   if(request.do==="home"){done();olympus.home();return true;}
+  if(request.do==="delete"){
+    done();if(!t.messages.length)infoBriefly("This is a new chat.");else deleteConversation(t);
+    return true;
+  }
+  if(request.do==="deleteAll"){done();openSearch();$("delete-chats").focus();return true;}
+  if(request.do==="privacy"){answerLocally(t,content,"The Privacy page is open. Press Delete beside what should go.","access",options);privacy.open();return true;}
+  if(request.do==="rename"){
+    t.title=conversationTitle(request.title);done();persistConversations();chatsChanged();
+    infoBriefly(`This chat is now called “${t.title}”.`);return true;
+  }
   if(request.do==="chats"){done();openSearch(request.about);return true;}
   if(request.do==="call"){answerLocally(t,content,"I can't make calls. Your phone can.","access",options);return true;}
   if(request.do==="text"){answerLocally(t,content,`I can't send texts. Here is one to copy: “${request.words}”`,"access",options);return true;}
@@ -3931,6 +4047,8 @@ async function sendMessage(options={}){
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
   const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListRequest(said,lists,listLately(),new Date()):null;
   if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
+  const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
+  if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   const reminderCommand=!task&&parseReminderCommand(said,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(said,new Date()):null;
@@ -4367,6 +4485,24 @@ async function stopAnswering(){
   if(el.prompt.value.trim()===spokenAsk)el.prompt.value="";
 }
 el.find.addEventListener("click",openSearch);
+// Pressed twice, because nothing brings all of them back.
+let sureOfAll=0;
+const notSure=()=>{clearTimeout(sureOfAll);sureOfAll=0;$("delete-chats").textContent="Delete all chats";};
+$("delete-chats").addEventListener("click",()=>{
+  if(!sureOfAll){$("delete-chats").textContent="Delete all for good?";sureOfAll=setTimeout(notSure,4000);return;}
+  notSure();
+  const problem=forgetBusy()||forgetKept.chats();
+  if(problem){el.searchStatus.textContent=problem;return;}
+  clearTimeout(state.dropped?.timer);state.dropped=null;chatsChanged();el.searchStatus.textContent="All chats are deleted.";el.searchQuery.focus();
+});
+el.searchDialog.addEventListener("close",()=>{if(sureOfAll)notSure();});
+function answerKeep(keep){
+  state.keepAsked=true;try{deviceStorage()?.setItem(KEEP_ASKED,"1");}catch{/* Asked again next time. */}
+  if(keep){const box=$("keep-conversations");box.checked=true;box.dispatchEvent(new Event("change"));if(state.keepConversations&&!state.historyProblem)infoBriefly("Your chats stay on this device from now on.");}
+  renderThreads();
+}
+$("keep-chats").addEventListener("click",()=>answerKeep(true));
+$("drop-chats").addEventListener("click",()=>answerKeep(false));
 $("session-new").addEventListener("click",()=>{
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
@@ -4523,7 +4659,7 @@ if(childHere){
 let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
-  if(parsePackRequest(content,knownPacks)||BRAIN_ASKED.test(content)||parsePageRequest(content))return true;
+  if(parsePackRequest(content,knownPacks)||BRAIN_ASKED.test(content)||parsePageRequest(content)||["delete","deleteAll","privacy"].includes(parseAppRequest(content)?.do))return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))

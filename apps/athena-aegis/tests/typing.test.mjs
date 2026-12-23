@@ -36,3 +36,9 @@ test("the bill, a date next year, another joke, and what stands still", () => {
   assert.match(answer("where am i"), /never look at your location/);
   assert.deepEqual(parseAccessRequest("turn off the animations"), { action: "motion", on: false }); assert.deepEqual(parseAccessRequest("start the animations"), { action: "motion", on: true });
 });
+test("one chat, all of them, or all she keeps: each is its own ask", () => {
+  for (const [said, does] of [["delete this chat", "delete"], ["please delete this conversation", "delete"], ["delete all my chats", "deleteAll"], ["clear my chat history", "deleteAll"], ["erase all conversations", "deleteAll"], ["delete everything you know about me", "privacy"], ["delete all my data", "privacy"],
+    ["delete the chat about the landlord", "chats"], ["rename this chat to Trip to Rome", "rename"]]) assert.equal(parseAppRequest(said)?.do, does, said);
+  assert.equal(parseAppRequest("rename this chat to Trip to Rome").title, "Trip to Rome"); assert.equal(parseAppRequest("call this chat “Sunday bread”").title, "Sunday bread");
+  for (const said of ["delete this", "delete the milk", "delete my reminder", "delete all rows in excel", "clear this up for me", "rename the file to notes.txt", "delete this chat group on whatsapp", "how do I delete my history in chrome", "call this function twice"]) assert.equal(parseAppRequest(said), null, said);
+});

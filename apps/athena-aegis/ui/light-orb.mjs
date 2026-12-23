@@ -1,8 +1,10 @@
-// CALM-HOME-1: the orb you talk to, on every device: a large globe of light with
-// "clouds of gold sparkle and white and blue waves flowing through it" (owner,
-// 2026-12-23). It is drawn from the same state as the rest of her, so it rests,
-// gathers when she listens, churns when she thinks and moves with her voice.
-// One small canvas and no picture files, light enough for a phone.
+// CALM-HOME-1, ORB-WHITE-GOLD-1: the orb you talk to, on every device. The owner
+// asked for "more White Gold and light blue and more chatgpt style flowing and
+// slowly spinning like planet" (2026-12-23). It is a ball of light, not a planet:
+// clouds of white and gold drift through a light blue glow and turn with it. It is
+// drawn from the same state as the rest of her, so it rests, gathers when she
+// listens, churns when she thinks and moves with her voice. One small canvas and
+// no picture files, light enough for a phone.
 
 import { burning, kindle } from "./kindle.mjs";
 
@@ -11,37 +13,41 @@ export const ORB = Object.freeze({ share: .62, most: 1100, phone: 720, deep: 144
 
 const VERTEX = `#version 300 es
 in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}`;
-// Two ways to draw the inside. FLAT folds two waves over each other and runs
-// on anything. DEEP looks through the ball in steps, so its clouds and waves
-// stand behind one another; only a strong graphics card gets it (pace.mjs).
+// Two ways to draw the inside: a few steps through the ball on any device, many
+// on a strong graphics card (pace.mjs), which also lights the clouds from one side.
 const fragment = inside => `#version 300 es
 precision highp float;
 in vec2 q;out vec4 paint;uniform sampler2D grain;uniform float time,energy,heat,sound,ward,ripple,swirl,fault;uniform vec3 tint;
 const float R=${ORB.share.toFixed(2)};
-const vec3 DEEP_=vec3(.006,.045,.20),BLUE=vec3(.05,.36,1.),SKY=vec3(.30,.78,1.),PALE=vec3(.90,.97,1.),GOLD=vec3(1.,.70,.25);
+const vec3 AIR=vec3(.16,.57,1.),SKY=vec3(.56,.88,1.),PALE=vec3(1.),GOLD=vec3(1.,.80,.40),AMBER=vec3(1.,.69,.25),CREAM=vec3(1.,.90,.62);
 float hash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-// Specks of gold: one to a cell, each with its own twinkle, only where the cloud is.
-float specks(vec2 u,float cloud,float size){
- vec2 cell=floor(u),f=fract(u)-.5;float a=hash(cell),b=hash(cell+41.7);
- vec2 d=f-(vec2(a,b)-.5)*.62;float on=step(.93-cloud*.72,hash(cell+9.1));
- float blink=.25+.75*pow(.5+.5*sin(time*(.8+2.2*a)+b*40.),3.);
- return on*blink*(exp(-dot(d,d)*size)+.22*exp(-dot(d,d)*size*.10));}
+// The four soft noises of the small picture, in space: laid in sheets across the
+// axis the ball turns on, each melting into the next.
+vec4 mist(vec3 u){float s=u.y*5.,i=floor(s),f=s-i;f=f*f*(3.-2.*f);
+ return mix(textureLod(grain,u.xz+i*vec2(.37,.17),0.),textureLod(grain,u.xz+(i+1.)*vec2(.37,.17),0.),f);}
+// Space folded over itself, each time a little finer: that is what makes it flow.
+vec3 folded(vec3 s,float t){for(int k=1;k<5;k++){float j=float(k);
+ s+=vec3(sin(j*1.35*s.y+t*.34+j*1.7),sin(j*1.15*s.z-t*.26+j*2.6)*.6,sin(j*1.30*s.x+t*.30+j*.8))*.62/j;}return s;}
+// Gold dust: a speck to a cell of the ball's own space, each with its own twinkle.
+float speck(vec3 u,float share){vec3 cell=floor(u);float a=hash(cell.xy+cell.z*17.3),b=hash(cell.yz+cell.x*9.7+3.1),k=hash(cell.zx+cell.y*5.9+7.7);
+ vec3 off=fract(u)-.5-(vec3(a,b,k)-.5)*.5;
+ return step(1.-share,hash(cell.xy*1.7+cell.z*3.3+11.))*(.25+.75*pow(.5+.5*sin(time*(.7+1.9*a)+b*40.),3.))*exp(-dot(off,off)*90.);}
 void main(){
  float r=length(q);vec3 c=vec3(0.);float a=0.,in_=max(0.,-ripple),out_=max(0.,ripple);
  float power=1.+.9*energy,t=time*.55+heat*1.6;
  if(r<R){
   vec2 e=q/R;float d=r/R,z=sqrt(max(0.,1.-d*d));
   ${inside}
-  // A ball of glass holds it: darker toward the edge, a bright rim, one soft light.
-  c*=.46+.62*smoothstep(0.,.72,z);
-  float rim=pow(1.-z,2.6);c+=mix(SKY,tint,.30)*rim*(1.15+.6*energy);c+=PALE*pow(1.-z,8.)*.55;
+  // A ball of glass holds it: a bright rim and one soft light.
+  c*=.90+.12*smoothstep(0.,.72,z);
+  float rim=pow(1.-z,2.6);c=mix(c,mix(SKY,tint,.25),rim*.75);c+=PALE*pow(1.-z,7.)*.8;
   vec2 l=e-vec2(-.36,.52);l=mat2(.82,.57,-.57,.82)*l;c+=PALE*exp(-dot(l*vec2(3.2,7.5),l*vec2(3.2,7.5)))*.20;
   // Her voice crosses it in rings from the middle.
   c+=PALE*pow(.5+.5*sin(d*24.-sign(ripple)*time*7.),9.)*abs(ripple)*sound*.30*z;
   c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.55,.62,.75),fault*.75);
   // Light is squeezed at the top instead of cut off there, so a bright fold of
   // gold stays gold and keeps its shape.
-  float top=max(c.r,max(c.g,c.b)),lit=top/(1.+.30*top);if(lit>.84)lit=.84+.36*(1.-exp((.84-lit)/.36));
+  float top=max(c.r,max(c.g,c.b)),lit=top>.86?.86+.14*(1.-exp((.86-top)/.14)):top;
   c*=lit/max(top,1e-4);
   a=smoothstep(R,R-max(.005,fwidth(r)*1.5),r);c*=a;
  }
@@ -58,71 +64,36 @@ void main(){
  paint=vec4(c,a);
 }`;
 
-const FLAT = `
-  // Seen through a ball, so it swells in the middle and closes at the edge.
-  vec2 u=e*(.62+.38*(1.-z))/(.42+.58*z)*.62;
+/** The inside, seen in so many steps from the far side to the near one. */
+const within = (steps, lit) => `
+  // It turns slowly about a leaning axis, like a planet, but it is light all the
+  // way through. What flows in it is laid out in the ball's own space, so it comes
+  // round one edge and goes behind the other, and near clouds pass before far ones.
+  float lean=.42,round_=time*.13+heat*.5+swirl*(1.-d)*.35*sin(time*.6);
+  mat2 tilt=mat2(cos(lean),sin(lean),-sin(lean),cos(lean)),spin=mat2(cos(round_),sin(round_),-sin(round_),cos(round_));
   // Listening draws everything inward; her voice pushes it out in time.
-  u*=1.+in_*(.16+.22*sound)-out_*sound*.13*(1.-d);
-  float turn=t*.045+swirl*(1.-d)*1.1*sin(time*.6);u=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*u;
-  // The waves: water folded over itself again and again, so nothing in it is ever sharp or still.
-  vec2 s=u*2.5+vec2(1.7,-.6),m=u*2.1+vec2(-3.1,4.2);
-  for(int i=1;i<5;i++){float k=float(i);
-   s+=vec2(cos(k*1.15*s.y+t*.21+k*1.9),sin(k*1.05*s.x-t*.17+k))*.74/k;
-   m+=vec2(sin(k*.95*m.y-t*.15+k*2.3),cos(k*1.20*m.x+t*.19+k*.7))*.70/k;}
-  float back=s.x+s.y*.6,front=m.y*1.1-m.x*.5,beat=1.+out_*sound*.35;
-  float b1=.5+.5*sin(back*2.3),b2=.5+.5*sin(front*2.6+back*.4),crest1=pow(b1,7.),crest2=pow(b2,9.);
-  // The folds shine along one side, as silk does.
-  float sheen=pow(max(0.,sin(front*2.6+back*.4+.9)),3.);
-  c=mix(DEEP_,BLUE*.55,b1*.8+.12*z);
-  c+=BLUE*crest1*.75*power+mix(BLUE,SKY,.75)*sheen*.55*power;
-  c+=PALE*(crest2*1.05+pow(b1,20.)*.65)*beat*power;
-  // Fine threads that run along the waves.
-  c+=SKY*pow(.5+.5*sin(front*15.+back*3.),10.)*(.10+.30*sheen);
-  // The gold: soft clouds carried by the waves, and sparkle inside them.
-  vec2 o=u*.42+(s-u*2.5)*.030+vec2(t*.010,t*.006);
-  vec4 g=texture(grain,o),k=texture(grain,o*2.1+g.rg*.22-t*.006);
-  float body=g.a*.68+k.b*.32,cloud=smoothstep(.50,.72,body+.06*(1.-d)),core=smoothstep(.60,.82,body);
-  vec3 smoke=mix(vec3(.92,.50,.10),vec3(1.,.82,.44),core*.8+.35*k.r);
-  c=mix(c,c*.35+smoke*(.52+.85*core+.34*k.g),cloud*.80*(1.-.6*fault));
-  float dust=.9*specks(u*34.+m*.8,cloud,70.)+.8*specks(u*62.+s*1.1+7.,cloud,46.)+1.7*specks(u*15.+m*.5+3.,cloud*.8,330.);
-  c+=mix(GOLD,vec3(1.,.95,.80),.35)*dust*1.55*(.35+.65*z)*(1.+.8*energy+out_*sound)*(1.-.8*fault);`;
-const DEEP = `
-  // The glass bends each line of sight. Three veils of silk hang one behind
-  // the other in it, and the gold is a true cloud drifting between them.
-  float turn=t*.045+swirl*(1.-d)*1.1*sin(time*.6),draw_=1.+in_*(.16+.22*sound)-out_*sound*.13*(1.-d),beat=1.+out_*sound*.35;
-  mat2 spin=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
-  vec2 ball=e*(.62+.38*(1.-z))/(.42+.58*z)*.62*draw_,sway=vec2(sin(time*.13),cos(time*.097))*.16,look=e*.34+sway;
-  float hush=hash(gl_FragCoord.xy*.71);
-  c=mix(DEEP_*.8,BLUE*.30,smoothstep(.1,1.,z)*.8);
-  for(int i=0;i<3;i++){
-   float far_=1.-float(i)*.5,close=1.-far_;                   // from the back veil to the front one
-   vec2 u=spin*(ball*(1.+.34*far_)-look*far_*.55);
-   vec2 s=u*2.5+vec2(1.7+far_*2.6,-.6),m=u*2.1+vec2(-3.1,4.2-far_*3.4);
-   for(int k=1;k<5;k++){float j=float(k);
-    s+=vec2(cos(j*1.15*s.y+t*.21+j*1.9),sin(j*1.05*s.x-t*.17+j))*.74/j;
-    m+=vec2(sin(j*.95*m.y-t*.15+j*2.3),cos(j*1.20*m.x+t*.19+j*.7))*.70/j;}
-   // The cloud in front of this veil's back: stepped through, with its own shade.
-   for(int k=0;k<5;k++){
-    float at=far_-(float(k)+hush)*.1;
-    vec2 v=spin*(ball*(1.+.34*at)-look*at*.55),o=v*.42+(s-u*2.5)*.030+t*vec2(.010,.006)+at*vec2(.05,-.03);
-    vec4 g=texture(grain,o),h=texture(grain,o*2.1+g.rg*.22-t*.006);
-    float body=g.a*.68+h.b*.32,cloud=smoothstep(.49,.67,body),core=smoothstep(.60,.80,body);
-    float shade=clamp(1.+(body-texture(grain,o+vec2(.010,.022)).a*.68-h.b*.32)*6.,.45,1.7);
-    vec3 smoke=mix(vec3(.92,.48,.09),vec3(1.,.76,.32),core*.8+.35*h.r)*(.42+.95*core)*shade;
-    float thick=cloud*(1.-.6*fault)*.30;
-    c=mix(c,smoke*1.25,thick);
-   }
-   float back=s.x+s.y*.6,fold=(m.y*1.1-m.x*.5)*2.6+back*.4,one=.5+.5*sin(back*2.3),two=.5+.5*sin(fold);
-   float crest=pow(two,11.),sheen=pow(max(0.,sin(fold+.9)),4.),bright=.42+.40*close,body_=sheen*.34+crest*.30+pow(one,7.)*.22;
-   vec3 silk=BLUE*pow(one,7.)*.8+mix(BLUE,SKY,.72)*sheen*.62+PALE*(crest*.78+pow(one,26.)*.5)*beat+SKY*pow(.5+.5*sin(fold*5.6+back*3.),10.)*(.08+.32*sheen);
-   c=c*(1.-body_*.75)+silk*bright*power*.92;
-   // Sparkle hangs in front of each veil, finer the further it is.
-   vec2 q_=u*(17.+13.*far_)+m*.35+far_*9.;
-   float gold=smoothstep(.40,.62,texture(grain,u*.42+(s-u*2.5)*.030+t*vec2(.010,.006)).a);
-   float dust=1.9*specks(q_,gold*.95,300.)+1.1*specks(q_*2.3+5.,gold*1.1,60.);
-   c+=mix(GOLD,vec3(1.,.95,.80),.40)*dust*(.55+.75*close)*(.35+.65*z)*(1.+.8*energy+out_*sound)*(1.-.8*fault);
-  }`;
-const FRAGMENT = fragment(FLAT), FINE = fragment(DEEP);
+  float drawn=1.+in_*(.10+.16*sound)-out_*sound*.08*(1.-d),beat=1.+out_*sound*.30,hush=hash(gl_FragCoord.xy*.71),gold=0.;
+  // Behind the clouds the ball itself glows, light blue and whiter at its heart.
+  c=mix(AIR,SKY,.12+.55*z*z+.25*dot(e,vec2(-.4,.6)));
+  vec3 at;
+  for(float i=0.;i<${steps}.;i++){
+   at=vec3(e,mix(-.55,1.,(i+.5+(hush-.5)*${lit ? ".8" : ".45"})/${steps}.)*z);at.xy=tilt*at.xy;at.xz=spin*at.xz;at*=drawn;
+   vec3 s=folded(at*vec3(1.,1.5,1.),t),o=s*.16+t*vec3(.004,0.,.003);vec4 m=mist(o);
+   // Clouds drawn out like silk along the folds, so each colour is always in sight.
+   float silk=sin(s.y*3.2+s.x*2.1-s.z*1.7)*.20,body=m.a*.7+m.g*.3+silk,cloud=smoothstep(.38,.64,body);
+   // Gold runs through the white in bands and never touches the blue, or both turn grey.
+   float warm=smoothstep(.60,.86,m.r+sin(s.y*6.5+s.x*3.8-s.z*3.1+m.b*3.)*.20)*smoothstep(.15,.75,cloud);
+   // The far side of a cloud is a deeper shade of its own colour, not a darker one.
+   float near=${lit ? "clamp((m.a-mist(o+vec3(-.032,.045,.035)).a)*4.9+.62,0.,1.)" : ".5+.5*m.b"};
+   c=mix(c,mix(mix(mix(AIR,SKY,.75),PALE,near),mix(AMBER,mix(GOLD,CREAM,near),near),warm),(1.-exp(-cloud*8.8/${steps}.))*(1.-.6*fault));
+   gold=max(gold,warm);
+  }
+  at=vec3(e,z);at.xy=tilt*at.xy;at.xz=spin*at.xz;
+  c+=mix(CREAM,PALE,.45)*(speck(at*11.,.10+.55*gold)*1.7+speck(at*19.+5.,.08+.55*gold)*1.3)*beat*(1.+.8*energy)*(1.-.8*fault);
+  // The side turned from the light keeps its colours and only gets deeper in them.
+  float side=dot(vec3(e,z),vec3(-.45,.62,.64));c=mix(c,c*c*vec3(.84,.94,1.),(1.-smoothstep(-.45,.75,side))*.72);
+  c*=(.98+.10*power)*(.95+.09*side);`;
+const FRAGMENT = fragment(within(6, false)), FINE = fragment(within(22, true));
 
 /** Soft noise that repeats at its edges, four kinds in one small picture. */
 export function grainPixels(size = ORB.grain) {
