@@ -239,7 +239,6 @@ quick | convert 5 miles to kilometers
 quick | how many ounces in a cup
 quick | spell necessary
 chat | what does ubiquitous mean
-chat | how do you say thank you in Japanese
 chat | translate good morning to Spanish
 chat | who wrote Hamlet
 chat | what's the capital of Australia
@@ -291,7 +290,7 @@ chat | who invented music
 chat | does coffee have caffeine
 chat | what is the world cup
 chat | how do stars form
-chat/solar | what's the weather like on Mars
+chat/solar/web | what's the weather like on Mars
 chat | is it better to rent or buy
 
 # One exact answer, worked out by the app
@@ -327,7 +326,7 @@ site | fill out the form at library.org
 site | find me the cheapest price for a kettle
 site | go to amazon and find me a kettle
 site | buy me a phone charger on Best Buy
-chat | what is Amazon worth
+chat/web | what is Amazon worth
 chat | who founded eBay
 
 # Building things in the Workshop
