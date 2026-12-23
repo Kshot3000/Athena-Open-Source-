@@ -50,7 +50,7 @@ function renderReport(result,checkedAt){
     + (result.cpu_threads ? " · " + result.cpu_threads + " logical CPU threads" : "");
   filter.disabled=!blocked.length;
   filter.setAttribute("aria-pressed",String(blockersOnly));
-  filter.textContent=blockersOnly?"Show all checks":"Show blockers only ("+blocked.length+")";
+  filter.textContent=blockersOnly?"Show all checks":"Show only what is wrong ("+blocked.length+")";
   const server = result.checks.some(check => check.id === "local_server");
   const summary = server ? "See the Qwen runtime banner for the live connection. "
     : result.ready_to_start ? "Verified model files were present at the check. " : "Model setup was not ready at the check. ";
