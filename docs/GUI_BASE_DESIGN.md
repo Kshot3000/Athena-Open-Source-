@@ -356,3 +356,9 @@ No answer is lost. They stay on the message (`takes`), up to six, and the arrows
 screen is the one she goes on from, that is copied, printed and searched.
 
 Proof: `tests/answer-takes-browser.mjs`.
+
+## Boxes that were asked for (BOXES-1)
+
+"With tick boxes", "a checklist for the move": her model is told how to write
+one, and `ui/list-repair.mjs` opens up what still comes as one lump, also while
+she writes. It changes where lines begin, never a word.

@@ -9,6 +9,7 @@
  * All of it lives on the message itself: its own fields are the answer on
  * screen, `takes` holds the others and the place the shown one has among them.
  */
+import { LANGUAGES, languageOf } from "./language.mjs";
 import { estimateTokens } from "./model-bridge.js";
 import { withoutTalk } from "./selected.mjs";
 
@@ -37,10 +38,12 @@ export function turnTo(m, at) {
   put(m, all, at); return true;
 }
 
-const SAME = "Keep the language it is in. Write only the new answer, and nothing about what you changed.";
+const SAME = "Write only the new answer, and nothing about what you changed.";
+// Asked in English for more of a German answer, she went on in English.
+const inItsLanguage = answer => { const code = languageOf(answer, ""), name = LANGUAGES.find(each => each.code === code)?.name; return name ? ` Write it in ${name}, like the answer.` : " Keep the language it is in."; };
 const HOW = {
   shorter: `Give me that answer again, clearly shorter: about a third as long. Keep the facts that matter most and leave out the rest. ${SAME}`,
-  detail: `Give me that answer again with more detail, about twice as long and no longer: go deeper into the parts that matter, say why, and add one example. ${SAME}`,
+  detail: `Give me that answer again with more detail, about twice as long but under 400 words: go deeper into the parts that matter, say why, and add one example. ${SAME}`,
   simpler: `Give me that answer again in simpler words, for someone who has never heard of this. Short sentences and everyday words. Say what a word means when it is not an everyday one. Do not make it longer. ${SAME}`,
 };
 const wordsIn = text => (String(text ?? "").match(/[\p{L}\p{N}]+/gu) ?? []).length;
@@ -54,13 +57,14 @@ export function waysAgain(m, { room = 2_000, thinks = false } = {}) {
     { id: "again", name: "Ask again", line: "A new answer to the same question" },
     ...(thinks ? [{ id: "think", name: "Think longer", line: "Slower, for a hard question" }] : []),
     ...(whole && words > 60 ? [{ id: "shorter", name: "Shorter", line: "Only what matters most" }] : []),
-    ...(whole && words > 3 ? [{ id: "detail", name: "More detail", line: "Goes deeper, with an example" }] : []),
+    // Twice a long answer would not fit in one.
+    ...(whole && words > 3 && words < 260 ? [{ id: "detail", name: "More detail", line: "Goes deeper, with an example" }] : []),
     ...(whole && words > 25 ? [{ id: "simpler", name: "Simpler words", line: "As if you had never heard of it" }] : []),
   ];
 }
 /** The question, her answer and what should be different, as her model gets them. */
-export const workedOn = (messages, answer, how) => [...messages, { role: "assistant", content: answer }, { role: "user", content: HOW[how] }];
-export const roomFor = (answer, how) => estimateTokens(answer) + estimateTokens(HOW[how]);
+export const workedOn = (messages, answer, how) => [...messages, { role: "assistant", content: answer }, { role: "user", content: HOW[how] + inItsLanguage(answer) }];
+export const roomFor = (answer, how) => estimateTokens(answer) + estimateTokens(HOW[how]) + 16;
 /** Her new answer without "Here is a shorter version:" before it and "Let me know" after it. */
 export const onlyTheAnswer = (answer, before) => withoutTalk(String(answer ?? "").trim(), before) || answer;
 

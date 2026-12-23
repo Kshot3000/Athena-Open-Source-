@@ -5,9 +5,9 @@ import assert from "node:assert/strict";
 import { PHONE, launch } from "./view-harness.mjs";
 
 const steps = many => Array.from({ length: many }, (_, i) => `${i + 1}. **Step ${i + 1}.** Do this part slowly, and check it twice before you go on.`).join("\n");
-const app = await launch(process.argv[2] ?? "/tmp/still-answer");
+const app = await launch(process.argv[2] ?? "/tmp/still-answer", { bars: true });
 const init = () => {
-  const core = globalThis.__TAURI__.core, invoke = core.invoke, rig = globalThis.rig = { replies: [], tops: [] }, wait = ms => new Promise(done => setTimeout(done, ms));
+  const core = globalThis.__TAURI__.core, invoke = core.invoke, rig = globalThis.rig = { replies: [], tops: [], lines: [] }, wait = ms => new Promise(done => setTimeout(done, ms));
   core.invoke = async (command, args) => {
     if (command !== "qwen_chat_stream") return invoke(command, args);
     const text = rig.replies.shift(); await wait(500);
@@ -15,7 +15,10 @@ const init = () => {
     return { content: text };
   };
   // Where the newest question stands, in every frame.
-  const look = () => { const asked = [...document.querySelectorAll("#messages .message-user")].at(-1); if (asked) rig.tops.push([asked.querySelector(".message-content").textContent, Math.round(asked.getBoundingClientRect().top)]); requestAnimationFrame(look); }; addEventListener("DOMContentLoaded", look);
+  const look = () => { const asked = [...document.querySelectorAll("#messages .message-user")].at(-1); if (asked) rig.tops.push([asked.querySelector(".message-content").textContent, Math.round(asked.getBoundingClientRect().top)]); 
+    // And where the first line of her answer stands, from her first word on.
+    const said = [...document.querySelectorAll("#messages .message:not(.message-user)")].at(-1); if (said && (!said.matches(".message-pending") || said.matches(".message-streaming"))) { const box = said.querySelector(".message-content").firstElementChild?.getBoundingClientRect(); if (box) rig.lines.push(`${Math.round(box.left)} ${Math.round(box.top)}`); }
+    requestAnimationFrame(look); }; addEventListener("DOMContentLoaded", look);
 };
 try {
   for (const [name, device] of [["pc", { viewport: { width: 1396, height: 889 } }], ["large", { viewport: { width: 2560, height: 1369 } }], ["phone", PHONE]]) {
@@ -26,7 +29,7 @@ try {
       return page.evaluate(question => [...new Set(rig.tops.filter(([words]) => words === question).map(([, top]) => top))], question);
     };
     const view = () => page.evaluate(() => { const box = document.querySelector("#workspace-body"); return { top: Math.round(box.scrollTop), end: box.scrollHeight - box.clientHeight, arrow: !document.querySelector("#jump-latest").hidden, spare: document.querySelector("#messages").style.paddingBottom }; });
-    await ask("the first plan", steps(12)); const first = await page.evaluate(() => document.querySelector("#workspace-body").getBoundingClientRect().top);
+    await ask("the first plan", steps(60)); assert.deepEqual(await page.evaluate(() => [...new Set(rig.lines)].length), 1, `${name}: the first line of the first answer moved`); const first = await page.evaluate(() => document.querySelector("#workspace-body").getBoundingClientRect().top);
 
     // A short answer: the question stands at the top from the first moment, and stays.
     const short = await ask("a short one", "Soup is quick, and it is warm.", async () => { await page.waitForTimeout(300); await shot(`${name}-waiting`); });

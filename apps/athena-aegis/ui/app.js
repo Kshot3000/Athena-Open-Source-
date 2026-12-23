@@ -172,6 +172,7 @@ import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
 import { asksForText, withWriteHint } from "./write-it.mjs";
+import { openLists, wantsBoxes, withBoxHint } from "./list-repair.mjs";
 import { withGreetings } from "./greetings.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
 import { createSitesView } from "./sites-view.mjs";
@@ -480,11 +481,12 @@ const infoBriefly = message => { info(message); setTimeout(() => { if ($("compos
 // CHAT-READ-1: an answer is read from its first line. The view follows it only
 // until the question reaches the top; from there the owner scrolls.
 const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.clientHeight);
+// How far to scroll for a question to stand at the top. The first one of a chat already does.
+const topFor = asked => asked===el.messages.firstElementChild?0:asked.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop-20;
 function latestTop(){
   const asked=[...el.messages.querySelectorAll(".message-user")].at(-1);
   if(!asked)return endOfChat();
-  const top=asked.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop;
-  return Math.max(0,Math.min(endOfChat(),top-20));
+  return Math.max(0,Math.min(endOfChat(),topFor(asked)));
 }
 const nearLatest = () => el.workspace.scrollTop>=latestTop()-32;
 let scrolledIn=null;
@@ -498,8 +500,7 @@ function keepRoom(){
   const node=asked&&asked===writtenTo?[...el.messages.querySelectorAll(".message-user")].at(-1):null;
   let need=0;
   if(node){
-    const top=node.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop-20;
-    need=Math.max(0,Math.ceil(el.workspace.clientHeight-(el.workspace.scrollHeight-spare-top)));
+    need=Math.max(0,Math.ceil(el.workspace.clientHeight-(el.workspace.scrollHeight-spare-topFor(node))));
   }
   if(need===spare)return;
   spare=need;el.messages.style.paddingBottom=spare?`${spare}px`:"";
@@ -925,7 +926,7 @@ function fillStreamingDraft(text){
   const p=state.progress;
   if(p.writing?.text!==text)p.writing=createDraft(document,text);
   text.classList.add("md");
-  p.writing.show(p.draft);
+  p.writing.show(openLists(p.draft,p));
 }
 function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
@@ -2340,14 +2341,21 @@ async function loadRegistry(){
 function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current()&&!isPrivate(t));
   const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
-  const plan=greetingPlan({now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
+  const facts={now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
     memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
-    ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)});
+    ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)},plan=greetingPlan(facts);
   $("athena-greeting-line").textContent=plan.line;
   const brief=briefPlan({now,agenda:[childHere?"":agendaToday(now),listGreeting(lists)].filter(Boolean).join(" "),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,followUps});
   // The daily brief already names today's reminders; do not say it twice.
   const reminders=brief.daily&&remindersToday(state.reminders,now).length?"":reminderGreeting(state.reminders,now);
-  $("athena-greeting-detail").textContent=[plan.detail,reminders].filter(Boolean).join(" ");
+  const detail=$("athena-greeting-detail"),said=plan=>[plan.detail,reminders].filter(Boolean).join(" ");
+  // While she wakes the line has the room of the one that comes after it, so
+  // nothing under it moves when she is awake. That lasts until a chat is open.
+  if(facts.modelState==="starting"&&!current()?.messages.length){
+    const next=inLanguage(said(greetingPlan({...facts,modelState:"ready"})));
+    if(detail.dataset.next!==next){detail.dataset.next=next;detail.style.minHeight="";detail.textContent=next;detail.style.minHeight=`${detail.offsetHeight}px`;}
+  }else if(current()?.messages.length&&detail.dataset.next!==undefined){delete detail.dataset.next;detail.style.minHeight="";}
+  detail.textContent=said(plan);
   renderBrief(brief,review);
   $("lessons-due").textContent=review?`${review} to review`:"";
 }
@@ -4939,7 +4947,7 @@ async function sendMessage(options={}){
   if(recipeWanted)forModel=askForRecipe(forModel,ownTongue(toCook?content:question));
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0)+(reshape?roomFor(reshape.answer.content,reshape.how):0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),question),photo);
+  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),question),question),photo);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
   // Nothing to think over when she says her own answer another way.
   const reasoning=reshape?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
@@ -4963,7 +4971,8 @@ async function sendMessage(options={}){
   t.messages.push(userMessage);
   t.draft="";
   startProgress(t,mode);
-  state.progress.draft="";
+  // BOXES-1: tick boxes that were asked for are there, also while she writes.
+  state.progress.draft="";const boxes=state.progress.boxes=!task&&!about&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
   let reading=null;
@@ -5082,7 +5091,7 @@ async function sendMessage(options={}){
     }
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
-    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task&&!about?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(leaned.length?{recalled:leaned}:{}),...(from.length?{web:from}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     const reply=reading?.message?Object.assign(reading.message,written):written;

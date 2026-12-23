@@ -210,7 +210,8 @@
 /* The conversation. */
 .oly-talk{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;animation:oly-in var(--a-calm)}
 @keyframes oly-in{from{opacity:0;translate:0 12px}}
-.oly-talk .workspace-body{container:none;display:block;flex:1;min-height:0;overflow:auto;background:none}
+/* The scroll bar has its place from the start, on both sides, so no line moves aside when it comes. */
+.oly-talk .workspace-body{container:none;display:block;flex:1;min-height:0;overflow:auto;scrollbar-gutter:stable both-edges;background:none}
 /* Words fade out above the Ask bar instead of being cut in half there. */
 @media (min-width:821px){.oly-talk .workspace-body{mask-image:linear-gradient(#000 calc(100% - var(--a-gap-5)),transparent)}}
 .oly-talk .conversation{width:min(calc(var(--a-u)*46),100%);margin:0 auto;padding:var(--a-gap-5) var(--a-gap-4) var(--a-gap-4)}

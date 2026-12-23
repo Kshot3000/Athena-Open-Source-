@@ -44,6 +44,7 @@ test("Try again offers only what makes sense for this answer", () => {
 
 test("her model works on her own answer, and its small talk stays away", () => {
   const sent = workedOn([{ role: "user", content: "why" }], "Because.", "shorter"); assert.deepEqual(sent.map(m => m.role), ["user", "assistant", "user"]); assert.match(sent[2].content, /shorter.*Keep the language/);
+  assert.match(workedOn([], "Die Preise steigen, und das Geld ist weniger wert.", "detail").at(-1).content, /Write it in Deutsch/); assert.match(workedOn([], "The sky is blue and that is all.", "simpler").at(-1).content, /Write it in English/);
   assert.equal(onlyTheAnswer("Here is a shorter version:\n\nAir scatters blue light.\n\nLet me know if you want more!", "Long."), "Air scatters blue light.");
   assert.equal(onlyTheAnswer("**Rome** is old.\n\n## Why\n\nIt was built early.", "Rome is old."), "**Rome** is old.\n\n## Why\n\nIt was built early.", "bold words and headings are hers"); assert.equal(onlyTheAnswer("Sure:\n\n", "x"), "Sure:");
 });
