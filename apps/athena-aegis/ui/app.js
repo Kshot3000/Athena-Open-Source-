@@ -98,7 +98,7 @@ import { plainView } from "./everyday-asks.mjs";
 import { askedBefore, parseQuickRequest } from "./quick-answers.mjs";
 import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
-import { parseGraphRequest } from "./graph-source.mjs";
+import { parseGraphRequest } from "./graph-things.mjs";
 import { createGraphs } from "./graph-view.mjs";
 import { parseChessAsk } from "./chess-review.mjs";
 import { createChess } from "./chess-view.mjs";
@@ -3561,7 +3561,7 @@ const graphs=createGraphs($("graphs"),{
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  draft:draftFromView,
+  draft:draftFromView,save:saveMadeFile,
 });
 $("nav-graphs").addEventListener("click",()=>{closeMenu();graphs.open();});
 function handleGraphRequest(request,content,t,options={}){

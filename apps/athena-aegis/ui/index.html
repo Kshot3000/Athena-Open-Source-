@@ -135,7 +135,7 @@
           <button type="button" id="nav-studio" class="ability" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Studio</b></strong><span class="ability-line">Slides, documents, sheets and pictures</span></span></button>
           <button type="button" id="nav-draw" class="ability" aria-haspopup="dialog" aria-controls="whiteboard"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-draw.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Whiteboard</b></strong><span class="ability-line">Draw and plan together</span></span></button>
           <button type="button" id="nav-workshop" class="ability" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workshop</b></strong><span class="ability-line">Describe an app and she builds it</span></span></button>
-          <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">See any formula as a curve</span></span></button>
+          <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
         </div>
       </section>
@@ -912,20 +912,22 @@
 <dialog id="graphs" class="pulse graphs" aria-labelledby="graph-title">
   <canvas data-graph="flat" aria-hidden="true"></canvas>
   <canvas data-graph="solid" aria-hidden="true"></canvas>
+  <canvas data-graph="deep" aria-hidden="true"></canvas>
   <div class="graph-labels" data-graph="labels" aria-hidden="true"></div>
   <div class="graph-labels" aria-hidden="true"><div class="graph-reading" data-graph="reading" hidden></div></div>
   <header class="pulse-bar">
     <h2 id="graph-title" tabindex="-1" autofocus>Graphs</h2>
     <form class="pulse-form" data-graph="form">
-      <label class="sr-only" for="graph-find">Formula</label>
-      <input id="graph-find" data-graph="find" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="sin(x) and cos(x), or z = x^2 - y^2">
+      <label class="sr-only" for="graph-find">Formula or numbers</label>
+      <input id="graph-find" data-graph="find" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="A formula, such as sin(x), or numbers: 12, 15, 18">
       <button type="submit">Draw</button>
     </form>
     <button type="button" class="pulse-close" data-graph="close" aria-label="Close graphs">×</button>
   </header>
-  <section class="pulse-panel pulse-side" aria-label="Examples">
-    <div class="pulse-head"><p data-graph="status" role="status" aria-live="polite"></p></div>
-    <div class="sky-scroll" data-graph="list"></div>
+  <section class="pulse-panel pulse-side" aria-label="Things to see">
+    <p class="sr-only" data-graph="status" role="status" aria-live="polite"></p>
+    <div class="graph-tabs" data-graph="tabs" role="group" aria-label="Kinds"></div>
+    <div class="sky-scroll" data-graph="list" tabindex="0"></div>
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-graph="detail" aria-label="About this graph"></section>
   <div class="pulse-panel pulse-caption" data-graph="caption" hidden>
@@ -933,8 +935,8 @@
     <p data-graph="line"></p>
   </div>
   <footer class="pulse-foot">
-    <div class="pulse-tools" role="group" aria-label="How much is shown"><button type="button" data-graph="wider">Wider</button><button type="button" data-graph="closer">Closer</button><button type="button" data-graph="reset">Reset</button></div>
-    <div class="pulse-tools"><button type="button" data-graph="browse" aria-pressed="false">Examples</button><button type="button" data-graph="tour">Talk me through it</button></div>
+    <div class="pulse-tools" role="group" aria-label="How much is shown"><button type="button" data-graph="wider">Wider</button><button type="button" data-graph="closer">Closer</button><button type="button" data-graph="reset">Reset</button><button type="button" data-graph="fly" hidden>Fly in</button></div>
+    <div class="pulse-tools"><button type="button" data-graph="browse" aria-pressed="false">Examples</button><button type="button" data-graph="tour">Talk me through it</button><button type="button" data-graph="save">Save picture</button></div>
   </footer>
 </dialog>
 

@@ -146,6 +146,10 @@ graph | graph a bell curve
 graph | plot z = x^2 - y^2
 graph | show me what a sine wave looks like
 graph | can you graph 2x + 3 for me
+graph | fly into the Mandelbrot set
+graph | show me a Klein bottle
+graph | show me the butterfly effect
+graph | make a bar chart of rent 900, food 450, car 300
 graph/physics/chat | what's the path of a ball thrown in the air
 
 # Chess
