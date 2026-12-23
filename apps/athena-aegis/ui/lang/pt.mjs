@@ -3468,4 +3468,9 @@ export default {
   "She is still answering. Press Stop first.": "Ela ainda está respondendo. Aperte Parar primeiro.",
   "I don't know where you are, because I never look at your location. Tell me your town, and I can show it on the globe or give you its weather.": "Não sei onde você está, porque nunca vejo a sua localização. Diga a sua cidade, e posso mostrá-la no globo ou dizer o tempo lá.",
   "I have one look, and it is a dark one. If the words are hard to read, say “turn on high contrast” or “make the text bigger”.": "Tenho só uma aparência, e ela é escura. Se as palavras estiverem difíceis de ler, diga “turn on high contrast” ou “make the text bigger”.",
+  "She opens it. Nothing is bought without your yes.": "Ela só abre. Nada é comprado sem o seu sim.",
+  "Turned down the optional cookies": "Recusou os cookies opcionais",
+  "Went into the shop": "Entrou na loja",
+  "The web search service refused this search, because it wants to see a person.": "O serviço de busca recusou esta busca, porque quer ver uma pessoa.",
+  "The web search refused, so she asked Wikipedia": "A busca na web recusou, então ela perguntou à Wikipédia",
 };

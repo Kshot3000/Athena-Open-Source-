@@ -132,6 +132,7 @@ import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-sou
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
+import { createSearchGate } from "./search-service.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
 import { createSitesView } from "./sites-view.mjs";
 import { WORKSHOP_STORAGE_KEY, decodeWorkshop, encodeWorkshop, kindOfBlock, parseWorkshopRequest } from "./workshop.mjs";
@@ -2671,6 +2672,9 @@ function handlePulseRequest(topic,content,t,options={}){
 // report itself is put together from what she really read (ui/jobs.mjs).
 let jobThinking=null;
 const storedJobs=loadJobs();
+// SEARCH-REFUSED-1: one gate, so a refused search is not asked again elsewhere.
+const searchGate=createSearchGate();
+const webFetch=args=>searchGate.fetch(args.url,()=>agentInvoke("tool_web_fetch",args));
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
   waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
@@ -2681,7 +2685,7 @@ const jobHost={
     return turn;
   },
   cancelAsk:()=>{if(jobThinking)void cancelQwen().catch(()=>{});},
-  fetchText:async url=>(await agentInvoke("tool_web_fetch",{url})).text,
+  fetchText:async url=>(await webFetch({url})).text,
   readPage:readWebPage,hits:searchHits,
   permission:()=>state.toolPermissions["web-fetch"],permissions:()=>state.toolPermissions,
   // Bytes of reading she has room for beside the question and her prompt.
@@ -3207,7 +3211,7 @@ function handleGraphRequest(request,content,t,options={}){
 }
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
-const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
+const agentRun=(command,args)=>command==="tool_web_fetch"?webFetch(args):command!=="show_view"?agentInvoke(command,args)
   :platform==="android"&&["real_place","in_your_room"].includes(args.view)?Promise.reject(new Error(TOO_HEAVY_WORDS))
   :openView(args,{sky,solar,places,anatomy,water,physics,room,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
