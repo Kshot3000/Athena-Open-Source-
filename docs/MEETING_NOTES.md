@@ -1,6 +1,6 @@
 # Meeting notes
 
-Say or type "take notes of this meeting", or open **Meeting notes** and press **Start taking notes**.
+Say or type "take notes of this meeting", or open **Meeting notes** and press **Start taking notes**. The first page says what will happen in four steps, under the button. The gold button is always the thing to do next: Start taking notes, then Finish, then Write notes, then Save as Word. The question field's Ask is plain.
 
 ## What happens
 

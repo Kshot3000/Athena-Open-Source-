@@ -32,7 +32,7 @@ dialog.pulse:not(.jobs[data-picked=true],.mail) .pulse-form button[type=submit],
 /* Something is open: what is gold belongs to it. GOLD-1: one gold button for each state of a screen, its main action.
    A lesson's next step, a piece's Save, a calendar entry's Add it and Right now's Brief me were written as gold in
    their own files and showed plain, because the rule for every button above outweighs a rule of two classes. */
-dialog.pulse:is(.jobs[data-picked=true],.lessons:not([data-page=welcome]),.studio:not([data-kind=none]),.calendar[data-panel],.now) .pulse-form button[type=submit] {background:var(--a-card);border-color:var(--a-line);color:var(--a-ink);font-weight:500}
+dialog.pulse:is(.jobs[data-picked=true],.lessons:not([data-page=welcome]),.studio:not([data-kind=none]),.calendar[data-panel],.now,.meeting) .pulse-form button[type=submit] {background:var(--a-card);border-color:var(--a-line);color:var(--a-ink);font-weight:500}
 dialog:is(.pulse,.world) :is(.pulse-form,.w-ask) :is(input,select) {min-height:var(--a-tap);background:var(--a-panel);border:1px solid var(--a-line)!important;border-radius:var(--a-round-s)!important;box-shadow:none;color:var(--a-ink);font-size:var(--a-type)}
 dialog:is(.pulse,.world) :is(input,select,textarea):focus-visible {outline:2px solid var(--a-light);outline-offset:1px;box-shadow:none}
 

@@ -1,5 +1,4 @@
 /** PRIVACY-1: the Privacy page. */
-import { inLanguage, language } from "./language.mjs";
 import { KEPT, admitOnline, countKept, describeVisit } from "./privacy.mjs";
 
 const PAGE = 40;
@@ -24,6 +23,8 @@ export function createPrivacy(root, host) {
   }
   const danger = (id, text, label, act) => { const node = button(sure === id ? "Delete for good?" : text, sure === id ? `Delete for good: ${label}` : `${text}: ${label}`, async () => { if (confirmed(id)) await act(); }, "privacy-delete"); node.dataset.sure = id; return node; };
 
+  const figure = (node, count, words) => { node.firstElementChild.textContent = count.toLocaleString(); node.lastElementChild.textContent = words; };
+
   function drawSwitch() {
     root.dataset.offline = String(online.offline);
     ui.offline.setAttribute("aria-checked", String(online.offline)); ui.offline.disabled = !known;
@@ -31,10 +32,10 @@ export function createPrivacy(root, host) {
       ? `Nothing goes to the internet until you switch this off.${host.shared() ? " Your own devices still share notes and lists over your Wi-Fi." : ""}` : "She may use the internet for lookups, downloads and updates.";
   }
   function drawKept() {
-    const empty = [];
+    const empty = []; let kinds = 0;
     ui.kept.replaceChildren(...KEPT.flatMap(kind => {
-      const count = countKept(kind, host.storage());
-      if (!count && kind.id !== "chats") { empty.push(language === "en" ? kind.label.toLowerCase() : inLanguage(kind.label)); return []; }
+      const count = countKept(kind, host.storage()); if (count) kinds++;
+      if (!count && kind.id !== "chats") { empty.push(kind.label); return []; }
       const row = make("li"), words = make("div");
       words.append(make("strong", "", kind.label), make("small", "", kind.id === "chats" && !host.keepsChats() ? "Not kept. They go when Athena closes."
         : !count ? "Nothing kept" : kind.id === "visits" ? "Kept for her greeting" : ["notes", "lists"].includes(kind.id) && host.shared() ? `${count} ${count === 1 ? kind.one : kind.many}, also on your connected device. Deleting here deletes there.` : `${count} ${count === 1 ? kind.one : kind.many}`));
@@ -48,7 +49,10 @@ export function createPrivacy(root, host) {
       }
       row.append(words, acts); return [row];
     }));
-    ui.empty.hidden = !empty.length; ui.empty.textContent = `${inLanguage("Nothing kept")}: ${empty.join(", ")}.`;
+    // PRIVACY-GLANCE-1: the answer first, as a figure. What is empty is one quiet line that opens, not a wall of names.
+    figure(ui.keptSum, kinds, kinds === 1 ? "kind of thing kept" : "kinds of things kept");
+    ui.empty.hidden = !empty.length; ui.emptySum.textContent = empty.length === 1 ? "Nothing kept in one other place" : `Nothing kept in ${empty.length} other places`;
+    ui.emptyList.replaceChildren(...empty.map(label => make("li", "", label)));
     ui.everything.replaceChildren(danger("everything", "Delete everything she remembers", "all of the above and the list of what went online", async () => {
       const problem = await host.forgetEverything(); if (problem) say(problem, "error"); draw();
     }), make("small", "", "Your settings stay, and so do your links to other tools and your home. Take those away under Connections and Home."));
@@ -64,6 +68,8 @@ export function createPrivacy(root, host) {
       more.append(head, make("code", "", line.address)); row.append(more); lines.push(row);
     }
     ui.online.replaceChildren(...lines);
+    const sites = new Set(online.visits.map(visit => describeVisit(visit).site)).size; ui.onlineSum.hidden = !sites;
+    figure(ui.onlineSum, sites, sites === 1 ? `site contacted in the last ${online.keepDays} days` : `sites contacted in the last ${online.keepDays} days`);
     ui.none.hidden = online.visits.length > 0;
     ui.none.textContent = known ? `Nothing went online in the last ${online.keepDays} days.` : "The installed Athena app lists every request here.";
     ui.more.hidden = online.visits.length <= shown;
