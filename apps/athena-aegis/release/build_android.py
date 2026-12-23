@@ -370,7 +370,19 @@ def stage_theme(src):
     (src / "res/values/athena_night.xml").write_text(
         '<resources>\n    <color name="athena_night">#070e1c</color>\n</resources>\n')
 
-def stage(runtime, runtime_fast=None, variant="standard"):
+# ANDROID-RELEASE-1: a test copy has an app id of its own, so it never sits in
+# the place of the public app, which only the owner's key may update.
+TEST_ID = '\nandroid.defaultConfig.applicationIdSuffix = ".qa"\n'
+
+
+def set_test_copy(config, on):
+    config = config.replace(TEST_ID, "\n").rstrip("\n") + "\n"
+    if "applicationIdSuffix" in config:
+        raise ValueError("The generated Android project sets an app id suffix of its own; remove it by hand")
+    return config + (TEST_ID if on else "")
+
+
+def stage(runtime, runtime_fast=None, variant="standard", test_copy=False):
     if variant not in VARIANTS:
         raise ValueError(f"Unknown phone variant: {variant}")
     check_runner(runtime)
@@ -469,6 +481,7 @@ def stage(runtime, runtime_fast=None, variant="standard"):
     # ask at runtime (ACCESS_LOCAL_NETWORK), which would stop sharing memory
     # with the PC without a word. Until Athena asks, target Android 16.
     config = re.sub(r"targetSdk = 3[7-9]\b", "targetSdk = 36", config)
+    config = set_test_copy(config, test_copy)
     if config != build.read_text():
         build.write_text(config)
     if variant == "standard":
@@ -599,10 +612,15 @@ def pack(args):
             subprocess.run([str(exe),*map(str,argv)],check=True)
         run("zipalign","-P","16","-f","4",unsigned,aligned)
         unsigned.unlink()
-        run("apksigner","sign","--ks",args.keystore,"--ks-key-alias",args.alias,
-            "--ks-pass","env:ATHENA_STORE_PASSWORD","--key-pass","env:ATHENA_KEY_PASSWORD","--out",signed,aligned)
-        aligned.unlink()
-        run("apksigner","verify","--verbose",signed)
+        # Signed later by the owner, on their own PC: every check below still
+        # runs, and release/prepare_android.py compares the signed file with this one.
+        if args.keystore is None:
+            aligned.replace(signed)
+        else:
+            run("apksigner","sign","--ks",args.keystore,"--ks-key-alias",args.alias,
+                "--ks-pass","env:ATHENA_STORE_PASSWORD","--key-pass","env:ATHENA_KEY_PASSWORD","--out",signed,aligned)
+            aligned.unlink()
+            run("apksigner","verify","--verbose",signed)
         run("zipalign","-c","-P","16","4",signed)
         digest=hashlib.sha256()
         with ZipFile(signed) as final:
@@ -657,11 +675,17 @@ def main(argv=None):
     stage_p=sub.add_parser("stage")
     stage_p.add_argument("--runtime",type=Path,required=True)
     stage_p.add_argument("--runtime-fast",type=Path,required=False,default=None)
+    stage_p.add_argument("--test-copy",action="store_true",help="An app id of its own (.qa), beside the public app")
     stage_p.add_argument("--variant",choices=sorted(VARIANTS),default="standard")
     for action in ("build", "pack"):
         command=sub.add_parser(action)
-        for name in ("runtime","keystore","build-tools","out"):
+        for name in ("runtime","build-tools","out"):
             command.add_argument("--"+name,type=Path,required=True)
+        command.add_argument("--keystore",type=Path,help="Required unless --sign-later")
+        command.add_argument("--sign-later",action="store_true",
+                             help="Leave the package unsigned for the owner's key (release/prepare_android.py kit)")
+        if action=="build":
+            command.add_argument("--test-copy",action="store_true",help="An app id of its own (.qa), beside the public app")
         command.add_argument("--small",action="store_true",
                              help="Carry no model, voice, hearing or memory files; the app downloads them on first open")
         command.add_argument("--model",type=Path,
@@ -676,12 +700,16 @@ def main(argv=None):
                              help="Directory holding the pinned recall by meaning files (src-tauri/meaning/model.json); optional")
         command.add_argument("--runtime-fast",type=Path,required=False,default=None)
         command.add_argument("--variant",choices=sorted(VARIANTS),default="standard")
-        command.add_argument("--alias",required=True)
+        command.add_argument("--alias",help="The key inside the keystore")
         command.add_argument("--notice",type=Path,action="append",required=True)
     args=parser.parse_args(argv)
     if args.action=="stage":
-        stage(args.runtime, args.runtime_fast, args.variant)
+        stage(args.runtime, args.runtime_fast, args.variant, args.test_copy)
     else:
+        if args.sign_later == bool(args.keystore and args.alias):
+            parser.error("give --keystore and --alias, or --sign-later")
+        if args.sign_later:
+            args.keystore = None
         if not args.small and not (args.model and args.voice):
             parser.error("the full package needs --model and --voice; the small one takes --small")
         if args.action=="build":
@@ -695,7 +723,7 @@ def main(argv=None):
             cli = APP/"node_modules/.bin"/("tauri.cmd" if os.name=="nt" else "tauri")
             if not PROJECT.exists():
                 subprocess.run([str(cli),"android","init","--ci"],cwd=APP,check=True)
-            stage(args.runtime, args.runtime_fast, args.variant)
+            stage(args.runtime, args.runtime_fast, args.variant, args.test_copy)
             subprocess.run([str(cli),"android","build","--ci","--apk","--target","aarch64","--features","neural-voice"],cwd=APP,check=True)
             files = sorted((PROJECT/"app/build/outputs/apk").glob("**/release/*.apk"))
             if len(files)!=1:

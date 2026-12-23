@@ -30,6 +30,9 @@ const progress = $("update-progress");
 const details = $("update-details");
 const auto = $("update-auto");
 const notes = $("update-notes");
+// ANDROID-RELEASE-1: a phone is told about a new version, and its browser
+// fetches it when the owner presses the button. Nothing downloads by itself.
+const onPhone=()=>capabilities?.platform==="android";
 let heldVersion=null, capabilities=null, available=null, busy=false, autoChecking=false, capabilityPending=false, capabilityRequest=0;
 function show(message){status.textContent=message;}
 function capabilityMessage(){
@@ -42,7 +45,9 @@ function capabilityMessage(){
 function refresh(){
   check.disabled=busy || autoChecking || capabilityPending || !capabilities?.enabled;
   install.disabled=busy || autoChecking || capabilityPending || !capabilities?.enabled || !(available?.available || heldVersion);
-  install.textContent=heldVersion?"Restart and update now":"Install the update";
+  install.textContent=onPhone()?"Get the new version":heldVersion?"Restart and update now":"Install the update";
+  const automatic=capabilities===null||capabilities.automatic_install||!onPhone();
+  if(auto?.parentElement)auto.parentElement.hidden=!automatic;
   if(auto){auto.checked=autoUpdateOn();auto.disabled=!capabilities?.enabled;}
   progress.hidden=!busy;
   check.setAttribute("aria-busy",String(busy || autoChecking || capabilityPending));
@@ -105,6 +110,13 @@ check.addEventListener("click",async()=>{
 });
 install.addEventListener("click",async()=>{
   if(busy || autoChecking || capabilityPending || !(available?.available || heldVersion) || !capabilities?.enabled)return;
+  if(onPhone()){
+    busy=true;refresh();
+    try{await installSignedUpdate();show("Your browser is fetching the new version. Open the file when it is done and choose Update. What she keeps for you and her downloads stay.");}
+    catch(error){show("The download could not be opened: "+String(error));}
+    finally{busy=false;refresh();}
+    return;
+  }
   const approved=globalThis.confirm(
     "Update Athena to "+(heldVersion??available.version)+" now?\n\n"
     +"She closes, updates and opens again. Her brain, voice and hearing stay on this PC. "
@@ -136,7 +148,7 @@ renderBadge();
 async function holdUpdate(){
   // Quiet: the badge says when it is ready, and a failure waits for the
   // next check. A manual install in progress owns the download.
-  if(!autoUpdateOn() || busy || heldVersion)return;
+  if(!autoUpdateOn() || busy || heldVersion || onPhone())return;
   try{
     const version=await downloadSignedUpdate();
     if(!autoUpdateOn()){await discardSignedUpdate();return;}
