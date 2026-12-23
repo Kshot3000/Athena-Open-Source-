@@ -216,7 +216,7 @@ export function otherHours(text, times) {
 
 // ---- the whole sentence ----
 const TIMES_A_WEEK = new RegExp(`,? ?\\b(?:(twice|thrice)|(\\d|two|three|four|five|six) ?(?:times|x)) (?:a|per|each|every) week\\b`, "i");
-const NEW_FORMS = new RegExp([`\\b(?:every|each) (?:other|second|2nd|third|3rd|fourth|4th|first|1st|last|two|2|bi)\\b`, `\\b(?:every|each) (?:${COUNT} )?(?:weeks?|months?|years?|days(?! a))\\b`, `\\b(?:every|each) ${MONTH}\\b`, `\\b(?:every|each) \\d{1,2}(?:st|nd|rd|th)\\b`].join("|"), "i");
+const NEW_FORMS = new RegExp([`\\b(?:every|each) (?:other|second|2nd|third|3rd|fourth|4th|first|1st|last|two|2|bi)\\b`, `\\b(?:every|each) (?:${COUNT} )?(?:weeks?|months?|years?|days(?! a (?:week|month|year)\\b))\\b`, `\\b(?:every|each) ${MONTH}\\b`, `\\b(?:every|each) \\d{1,2}(?:st|nd|rd|th)\\b`].join("|"), "i");
 const ON_DAYS = new RegExp(`,? ?\\b(?:on|each|every) (${DAY_LIST})${PART}(?=$|,| )`, "i"), ON_NTH = new RegExp(`,? ?\\b(?:on )?the (first|1st|second|2nd|third|3rd|fourth|4th|last) (${FULL})(?=$|,| )`, "i"), ON_LAST = /,? ?\b(?:on |at )?the (?:last(?: day)?|end)(?: of (?:it|the month))?(?=$|,| at | to )/i, ON_DATES = new RegExp(`,? ?\\b(?:on (?:the )?|the )(${DATES})(?=$|,| (?:at|to|about|for|that|in the)\\b)`, "i");
 const NTHS = { first: 1, "1st": 1, second: 2, "2nd": 2, third: 3, "3rd": 3, fourth: 4, "4th": 4, last: -1 };
 const YEAR_DAY = new RegExp(`,? ?\\b(?:on |for )?((?:the )?(?:${MONTH}\\.? \\d{1,2}(?:st|nd|rd|th)?|\\d{1,2}(?:st|nd|rd|th)? (?:of )?${MONTH})\\b|${FIXED_DAY}(?=$|,| (?:at|to)\\b))`, "i");

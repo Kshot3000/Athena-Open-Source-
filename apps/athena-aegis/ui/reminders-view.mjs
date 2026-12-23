@@ -1,10 +1,11 @@
 // REMINDERS-1: her reminders in one window. A line and a time make a new one,
 // below it stand the next ones and what repeats. The rules (what is allowed,
 // how many, how far ahead) stay in athena-reminders.mjs and routines.mjs.
-import { LOCALE, inLanguage } from "./language.mjs";
+import { LOCALE } from "./language.mjs";
 import { parseReminderCommand } from "./athena-reminders.mjs";
 import { TIME } from "./reminder-times.mjs";
-import { nextTimes, parseRoutineCommand, whenWords } from "./routines.mjs";
+import { nextTimes, parseRoutineCommand } from "./routines.mjs";
+import { whenHere } from "./routine-words.mjs";
 import { dayKey, tidyRule } from "./routine-rules.mjs";
 
 const MINUTE = 60_000, pad = n => String(n).padStart(2, "0");
@@ -80,7 +81,7 @@ export function createReminders(root, host) {
     if (!read) { if (cut) offer(); return; }
     const { day, time } = fieldsOf(read.due); cut = { line, text: read.text, command: read.command };
     own.hidden = !read.command; ui.day.value = day; ui.time.value = time; ui.repeat.value = read.repeat;
-    if (read.command) { const when = whenWords(read.command); say(`${when[0].toUpperCase()}${when.slice(1)}`); } else say("");
+    if (read.command) { const when = whenHere(read.command); say(`${when[0].toUpperCase()}${when.slice(1)}`); } else say("");
   });
   // Another day or time by hand: from here on the form counts.
   for (const field of [ui.day, ui.time]) field.addEventListener("change", () => { if (ui.repeat.value === "own") { ui.repeat.value = ""; own.hidden = true; say(""); } });
@@ -108,7 +109,7 @@ export function createReminders(root, host) {
     const now = host.now(), next = host.reminders(), repeats = host.routines();
     ui.next.replaceChildren(...next.map(one => row(whenOf(new Date(one.due), now), one.text, `Cancel reminder: ${one.text}`, () => host.cancel(one))));
     ui.none.hidden = next.length > 0;
-    ui.repeats.replaceChildren(...repeats.map(one => row(inLanguage(one.when), one.what, `Cancel routine: ${one.what}`, () => host.stop(one.id))));
+    ui.repeats.replaceChildren(...repeats.map(one => row(one.when, one.what, `Cancel routine: ${one.what}`, () => host.stop(one.id))));
     ui.never.hidden = repeats.length > 0;
   }
   return Object.freeze({ draw, open() { say(""); offer(); draw(); if (!root.open) root.showModal(); ui.what.focus(); } });

@@ -102,6 +102,8 @@ import { sceneOf } from "./answer-scene.mjs";
 import { createTones } from "./tones.mjs";
 import { createBell, parseStopwatchAsk, planWatch, splitPaused, withPaused } from "./clocks.mjs";
 import { createClocks } from "./clocks-view.mjs";
+import { remindOffer, takesOffer } from "./remind-offer.mjs";
+import { whenHere } from "./routine-words.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
 import { plainView } from "./everyday-asks.mjs";
@@ -834,6 +836,17 @@ function tickIn(m,n,done){
   persistConversations();
   return true;
 }
+/** An order for a reminder that did not come from the Ask bar: one that repeats, or one for a single time. */
+function carryOut(order,said,thread,options){
+  const routine=parseRoutineCommand(order);
+  if(routine)handleRoutineCommand(routine,said,thread,options);
+  else handleReminderCommand(parseReminderCommand(order,new Date()),said,thread,options);
+}
+/** The reminder that fits what the owner just told her, while her own answer to it is the last one. */
+function offerUnder(thread,m=thread?.messages.at(-1)){
+  const asked=thread?.messages.at(-2);
+  return m&&m===thread.messages.at(-1)&&m.role==="assistant"&&m.mode==="athena"&&!m.source&&asked?.role==="user"&&!asked.photo&&!asked.about?remindOffer(asked.content):null;
+}
 /** What a plain message shows, in one line, or "" when it has parts that can change by themselves. */
 function messageKey(thread,m){
   if(m===thread.messages.at(-1)||m===thread.messages[editableUserIndex(thread.messages)]||state.editing?.message===m)return "";
@@ -1249,12 +1262,16 @@ function messageActions(thread,m){
       const options={keepDraft:el.prompt.value};
       if(step.move)handleMoveRequest(step.move,step.said,thread,options);
       else if(step.once)handleRoutineCommand({action:"once",id:step.once},step.said,thread,options);
-      else{
-        const order=parseRoutineCommand(step.order);
-        if(order)handleRoutineCommand(order,step.said,thread,options);
-        else handleReminderCommand(parseReminderCommand(step.order,new Date()),step.said,thread,options);
-      }
+      else carryOut(step.order,step.said,thread,options);
     });
+    bar.prepend(go);
+  }
+  // REMIND-OFFER-1: "I need to water the plants every Sunday". Her model answered, and one press sets the reminder.
+  const offer=offerUnder(thread,m);
+  if(offer){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent="Remind me";go.disabled=state.busy||!!state.pendingSend;
+    go.addEventListener("click",()=>carryOut(offer,"Remind me",thread,{keepDraft:el.prompt.value}));
     bar.prepend(go);
   }
   // OWN-HOWTO-1: "Show me" lights up the place her answer speaks of.
@@ -2614,7 +2631,7 @@ const share=createMemoryShare({
 // REMINDERS-1: the window that shows them and makes one from a line and a time.
 const reminders=createReminders($("reminders"),{
   now:()=>new Date(),reminders:()=>state.reminders,
-  routines:()=>state.routines.map(routine=>({id:routine.id,when:whenWords(routine),what:whatWords(routine)})),
+  routines:()=>state.routines.map(routine=>({id:routine.id,when:whenHere(routine),what:whatWords(routine)})),
   add(command){
     const now=new Date(),reach=reminderReach();
     const plan=command.action==="set"?planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach})
@@ -5140,6 +5157,7 @@ async function sendMessage(options={}){
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
   // TIMER-ASK-1: "10 minutes", right after she asked how long.
+  const offered=about||task||state.editing||options.replaceTail||options.restoreOnFailure||!takesOffer(said)?null:offerUnder(current());if(offered)said=offered;
   const openAsk=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:reminderLately()?.open,filled=openAsk&&completeOpen(openAsk,said);
   if(filled==="drop"){const rt=current();if(rt)sayReminder(answerReminder(content,`All right, no ${openAsk.kind!=="repeat"?openAsk.kind:openAsk.look?"routine":"reminder"}.`,null,rt,options));return;}
   if(filled)said=filled;

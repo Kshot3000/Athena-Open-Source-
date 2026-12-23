@@ -71,14 +71,25 @@ async function form(label, options, more = {}) {
   await page.locator("#routine-list").scrollIntoViewIfNeeded(); assert.match(await page.textContent("#routine-list"), /every year on March 3 at 10:00 am/); await shot(`${label}-list`);
   assert.deepEqual(await tooWide(page), []); assert.deepEqual(errors, []); await page.close(); console.log(`${label}: the window takes the same`);
 }
+/** REMIND-OFFER-1: told in passing, it goes to her model, and one press or "yes, remind me" makes a reminder of it. */
+async function offer() {
+  const { page, errors, shot, say, lastReply, steps, press, told, held, repeats } = await room(PC), tells = async words => { const before = asked.length; await say(words); await page.waitForFunction(() => /Understood\./.test([...document.querySelectorAll("#messages .message-content")].at(-1)?.textContent ?? "") && !document.querySelector("#messages .message:last-child .message-action-next:disabled")); assert.equal(asked.length, before + 1, "her model answers it"); assert.equal(await lastReply(), "Understood."); };
+  await tells("I need to water the plants every Sunday"); await page.waitForFunction(() => document.querySelector("#messages .message:last-child .message-action-next")); assert.deepEqual(await steps(), ["Remind me"]); await shot("offer");
+  await press("Remind me", /^Every Sunday at 9:00 am I will remind you: water the plants\./); assert.equal((await repeats()).length, 1);
+  await tells("My car payment is due Friday"); await told("yes, remind me", /Friday.* at 9:00 am: my car payment\./); assert.deepEqual(await held(), ["my car payment"]);
+  await tells("I have to work every Saturday"); await page.waitForTimeout(400); assert.deepEqual(await steps(), []);
+  assert.deepEqual(errors, []); await page.close(); console.log("offer: one press, or yes");
+}
 async function german() {
   const { page, errors, steps, say } = await room(PC, { storage: { "athena.language.v1": "de" } });
   await say("remind me twice a week to work out"); await page.waitForFunction(() => document.querySelectorAll("#messages .message:last-child .message-action-next").length === 2);
   assert.deepEqual(await steps(), ["Montag und Donnerstag", "Dienstag und Freitag"]); await page.locator("#messages .message:last-child .message-action-next").first().click(); await page.waitForFunction(() => JSON.parse(localStorage.getItem("athena.routines.v1") ?? "{}").routines?.length === 1);
   await page.evaluate(() => document.querySelector("#nav-reminders").click()); assert.deepEqual((await page.$$eval("[data-remind=repeat] option", all => all.map(o => o.textContent))).slice(4), ["Alle 2 Wochen", "Jeden Monat", "Jedes Jahr", "Wie geschrieben"]);
+  assert.match(await page.textContent("[data-remind=repeats] li small"), /^Jede Woche: Montag und Donnerstag, 9:00$/);
   assert.deepEqual(errors, []); await page.close(); console.log("German: buttons and choices");
 }
-const only = (process.env.ONLY ?? "chat,desktop,phone,german").split(",");
+const only = (process.env.ONLY ?? "chat,offer,desktop,phone,german").split(",");
 if (only.includes("chat")) await chat();
+if (only.includes("offer")) await offer();
 await Promise.all([only.includes("desktop") && form("desktop", PC), only.includes("phone") && form("phone", PHONE), only.includes("german") && german()]);
 await app.close(); console.log("Repeating reminders: every check passed.");
