@@ -159,7 +159,8 @@ import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, paceAt, parseSettingAsk } from "./settings-asks.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
-import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor } from "./answer-keep.mjs";
+import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
+import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -518,6 +519,9 @@ function scrollToLatest(){
 const toChat=()=>olympus.open("chat");
 const CHATS_SHOWN=60;
 function renderThreads(){
+  // The list is drawn anew with every message; a name being typed stays.
+  if(naming&&state.threads.includes(naming.thread)&&el.threads.contains(naming.field))return;
+  state.threads=inOrder(state.threads);
   // A chat that began with "hi" takes the name of what it turned out to be about.
   const open=current();
   if(open&&open.title!=="New conversation"&&!state.busy)open.title=chatName(open.title,open.messages);
@@ -542,8 +546,9 @@ function renderThreads(){
       if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
       toChat();selectConversation(t);
     });
-    const row=document.createElement("div");row.className="thread-row";row.hidden=button.hidden;row.append(button);
-    if(!childHere)row.append(deleteButton(t,()=>el.threads));
+    const row=document.createElement("div");row.className="thread-row";row.dataset.chat=t.id;row.hidden=button.hidden;row.append(button);
+    if(t.pinned){const pin=sign(document,"pin");pin.classList.add("thread-pin");row.dataset.pinned="true";row.append(pin);}
+    row.append(chatMore(t,row));
     el.threads.append(row);
   }
   if(state.threads.length>shown){
@@ -564,6 +569,55 @@ function deleteButton(t,list){
   button.setAttribute("aria-label",`Delete chat: ${t.title}`);
   button.addEventListener("click",()=>{if(deleteConversation(t))list().querySelector(".thread-undo")?.focus();});
   return button;
+}
+// CHAT-ROW-1: the "…" of a chat, also by the right mouse button, F2 and Delete.
+let naming=null;
+const chatWays=createWays($("chat-ways"));
+function chatMore(t,row){
+  const more=document.createElement("button");
+  more.type="button";more.className="thread-more-ways";more.append(sign(document,"more"));more.title="Rename, print and more";
+  more.setAttribute("aria-label",`More for chat: ${t.title}`);more.setAttribute("aria-haspopup","menu");more.setAttribute("aria-expanded","false");
+  const show=()=>chatWays.show(more,waysForChat({pinned:t.pinned,pc:platform!=="android",child:childHere}),way=>useChat(way,t));
+  more.addEventListener("click",show);
+  row.addEventListener("contextmenu",event=>{if(!event.target.closest("input")){event.preventDefault();show();}});
+  row.addEventListener("keydown",event=>{
+    if(event.target.closest("input"))return;
+    if(event.key==="F2"){event.preventDefault();nameChat(t);}
+    else if(event.key==="Delete"&&!childHere){event.preventDefault();useChat("bin",t);}
+  });
+  return more;
+}
+const rowOf=t=>[...el.threads.children].find(row=>row.dataset.chat===t.id)??null;
+function useChat(way,t){
+  if(way==="edit")return nameChat(t);
+  if(way==="bin"){if(deleteConversation(t))el.threads.querySelector(".thread-undo")?.focus();return;}
+  if(way==="pin"||way==="unpin"){
+    if(way==="pin")t.pinned=true;else delete t.pinned;
+    chatsChanged();persistConversations();rowOf(t)?.querySelector(".thread").focus({preventScroll:true});rowOf(t)?.scrollIntoView({block:"nearest"});return;
+  }
+  const said=t.messages.filter(m=>m.content),title=t.title==="New conversation"?chatName(t.title,t.messages):t.title;
+  if(!said.length){info("There is nothing in this chat yet.");return;}
+  if(way==="print"){requestAnimationFrame(()=>printSheet(title,chatNode(document,said,answer=>renderMarkdown(document,answer),inLanguage("Sources"))));return;}
+  if(!studio.take(chatDocument(said,title,inLanguage("Sources")),title))infoBriefly("She is making something in the Studio. Let her finish, or press Stop there.");
+}
+/** The name in the list becomes a field: Enter keeps it, Esc leaves it as it was. */
+function nameChat(t){
+  const row=rowOf(t);if(!row||row.hidden)return false;
+  const field=document.createElement("input"),before=t.title==="New conversation"?chatName(t.title,t.messages):t.title;
+  field.className="thread-name";field.maxLength=80;field.value=before;field.setAttribute("aria-label","Name of this chat");
+  naming={thread:t,field};
+  const done=keep=>{
+    if(naming?.field!==field)return;
+    naming=null;const name=givenTitle(field.value),back=document.activeElement===field;
+    if(keep&&name&&name!==before){t.title=name;persistConversations();}
+    chatsChanged();if(back)rowOf(t)?.querySelector(".thread").focus({preventScroll:true});
+  };
+  field.addEventListener("keydown",event=>{
+    if(event.key==="Enter"&&!event.isComposing){event.preventDefault();done(true);}
+    else if(event.key==="Escape"){event.preventDefault();event.stopPropagation();done(false);}
+  });
+  field.addEventListener("blur",()=>done(true));
+  row.replaceChildren(field);row.scrollIntoView({block:"nearest"});field.focus({preventScroll:true});field.select();return true;
 }
 function droppedRow(tag){
   const row=document.createElement(tag),undo=document.createElement("button");
@@ -3317,6 +3371,14 @@ function handleAppRequest(request,content,t,options={}){
     infoBriefly(`This chat is now called “${t.title}”.`);return true;
   }
   if(request.do==="chats"){done();openSearch(request.about);return true;}
+  if(["pin","unpin","chatWord","chatPrint"].includes(request.do)){
+    if(!t.messages.length)return false;
+    if(request.do==="chatPrint"&&platform==="android"){answerLocally(t,content,"Printing works on the PC. Here you can copy the text and print it from another app.","access",options);return true;}
+    done();useChat({chatWord:"word",chatPrint:"print"}[request.do]??request.do,t);
+    if(request.do==="pin")infoBriefly("This chat stays at the top of your list.");
+    if(request.do==="unpin")infoBriefly("This chat is back among the others.");
+    return true;
+  }
   if(request.do==="devices"){
     const on=share.devices(),names=on.map(d=>d.name).join(" and "),here=who.active.id===OWNER;
     answerLocally(t,content,!here?"Only the first profile on this device can connect to other devices. Your notes and lists stay here."
@@ -5303,6 +5365,8 @@ document.addEventListener("keydown",event=>{
   if(event.key==="Escape"){
     // Escape leaves a view that stands beside the tabs.
     if(document.querySelector("dialog[open]"))return;
+    // A small list closes by itself, also when the keyboard is somewhere else.
+    if(document.querySelector(".answer-ways:popover-open"))return;
     // An open edit is cancelled by Esc outside the composer (the
     // composer's own handler covers the composer and stops
     // propagation). A handler that already claimed this Esc keeps
@@ -5459,6 +5523,8 @@ const settingsHost={
 };
 async function handleSettingAsk(request,content,t,options={}){
   if(request.set==="volume")return handleThisPc({do:"volume",by:16*request.to},content,t,options);
+  // The name is typed where it stands, when the list is there to type in.
+  if(request.set==="rename"&&!talking()&&t.messages.length&&el.threads.checkVisibility()&&!mobileLayout.matches){el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();if(nameChat(t))return true;}
   const reply=await answerSetting(request,settingsHost);
   // Her voice says yes to being switched on with a line of its own.
   if(reply)answerLocally(t,content,reply,"access",{...options,silent:request.set==="aloud"});

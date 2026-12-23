@@ -338,7 +338,7 @@ export function loadWorks(storage) {
   try { kept = JSON.parse(storage?.getItem(KEY) ?? "[]"); } catch { return []; }
   return (Array.isArray(kept) ? kept : []).slice(0, LIMITS.works).flatMap(w => {
     if (!w || !Object.hasOwn(KINDS, w.kind) || !Array.isArray(w.pieces)) return [];
-    const pieces = w.pieces.slice(0, 80).map(p => keptPiece(w.kind, p)).filter(Boolean);
+    const pieces = w.pieces.slice(0, 120).map(p => keptPiece(w.kind, p)).filter(Boolean);
     return pieces.length ? [{ id: text(w.id, 40) || String(w.at), kind: w.kind, brief: text(w.brief, LIMITS.brief), title: text(w.title, LIMITS.heading), subtitle: text(w.subtitle, 140), theme: text(w.theme, 20), source: text(w.source, 120), at: Number(w.at) || 0, pieces }] : [];
   });
 }

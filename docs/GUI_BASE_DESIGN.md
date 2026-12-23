@@ -333,3 +333,12 @@ the program ended it can still look as if it were loading; the question is kept 
   would be sent below it.
 
 Proof: `tests/calm-browser.mjs`.
+
+## The list of chats (CHAT-ROW-1)
+
+The chat used last stands first, after those the owner keeps at the top
+(`inOrder` in `ui/chat-paper.mjs`; `pinned` is stored with the chat). Each row
+has one "…", drawn when it is pointed at and always on a phone: rename, keep at
+the top, save as Word, print, delete. The right mouse button, F2 and Delete do
+the same. A whole chat on paper has each question as a heading over its answer.
+A name being typed stays in its field while she answers.
