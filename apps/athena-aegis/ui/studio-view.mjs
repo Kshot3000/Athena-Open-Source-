@@ -3,7 +3,7 @@
  * writes it one piece at a time in front of the owner, who can edit any
  * words, have a piece rewritten, present it and save a real file.
  */
-import { KINDS, LAYOUTS, LIMITS, fileName, loadWorks, newPiece, parseStudioRequest, piecePrompt, pieceText, planPrompt, readPlan, readSection, readSheet, readSlide, saveWorks, sheetCells, sheetPrompt, workMarkdown } from "./studio-source.mjs";
+import { KINDS, LAYOUTS, LIMITS, fileName, givenSheet, loadWorks, newPiece, onlyGiven, parseStudioRequest, piecePrompt, pieceText, planPrompt, readPlan, readSection, readSheet, readSlide, saveWorks, sheetCells, sheetPrompt, workMarkdown } from "./studio-source.mjs";
 import { SHAPES, PICTURE_LIMITS, PICTURE_REFUSED, picturePrompt, pictureRefused, pictureTitle, pngUrl, progressWords, readDescription, shapeIn, slideWish, tookWords } from "./picture-source.mjs";
 import { FONTS, PAGE, THEMES, canHoldPicture, pieceSlide, setWords, titleSlide } from "./studio-layout.mjs";
 import { makeFile, ready } from "./studio-files.mjs";
@@ -290,9 +290,12 @@ export function createStudio(root, host) {
       delete piece.from; Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
     } else if (work.kind === "sheet") {
       const before = had ? pieceText(piece) : ""; piece.state = "writing"; render();
+      const given = had || change || sources.get(work.id) ? null : givenSheet(work.brief);
+      if (given) { work.title = given.title; Object.assign(piece, { state: "done", sheet: { rows: given.rows, formulas: given.formulas } }); return; }
       for (let go = 0; go < 2; go++) {
         const reply = await ask(sheetPrompt({ brief: work.brief, change, before, source: material(work.brief) }), mine); if (reply === null) return;
-        const sheet = readSheet(reply); if (!sheet) continue;
+        const read = readSheet(reply); if (!read) continue;
+        const sheet = onlyGiven(read, `${work.brief} ${change} ${before} ${material(work.brief)}`);
         if (!had && sheet.title) work.title = sheet.title;
         Object.assign(piece, { state: "done", sheet: { rows: sheet.rows, formulas: sheet.formulas } }); return;
       }
