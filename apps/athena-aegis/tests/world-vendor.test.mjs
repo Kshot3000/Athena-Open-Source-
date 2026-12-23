@@ -48,3 +48,11 @@ test("the star sky has its six sides in both sizes, and the globe draws them ins
   // The glow is for a PC only.
   assert.match(globe, /if \(!isLight\(\)\) \{ const glow = scene\.postProcessStages\.bloom;/);
 });
+
+// WORLD-NAME-1: at the edge of the Earth the ground cut the name of a space station in half.
+test("a station's name is drawn whole, and only while the station is on this side of the Earth", () => {
+  const globe = readFileSync(join(root, "../world-globe.mjs"), "utf8");
+  assert.match(globe, /text: omm\.OBJECT_NAME\.startsWith\("ISS"\) \? "ISS" : "Tiangong",[^\n]*disableDepthTestDistance: Infinity \}\);/);
+  assert.match(globe, /if \(sat\.label && sat\.point\.show\) sat\.label\.show = horizon\.isPointVisible\(sat\.label\.position\);/, "when the camera moves");
+  assert.match(globe, /sat\.label\.show = !looked \|\| horizon\.isPointVisible\(p\);/, "when the station moves");
+});
