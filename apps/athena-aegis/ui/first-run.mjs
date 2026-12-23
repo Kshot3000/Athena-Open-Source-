@@ -4,7 +4,7 @@
 // what suits it, and works through the downloads with the PACKS-1 calls. What
 // it advises comes from file sizes against memory. Nothing here is measured
 // on the owner's device, and the words say so.
-import { BIG_MODEL_ID, BRAINS, LITE_MODEL_ID, PRODUCT_MODEL_ID, bestBrain } from "./model-catalog.mjs";
+import { BIG_MODEL_ID, BRAINS, LITE_MODEL_ID, PHONE_MODEL_ID, PRODUCT_MODEL_ID, bestBrain } from "./model-catalog.mjs";
 import { createEta, packReady, percent, progressText, sizeText } from "./packs.mjs";
 
 const GB = 1e9, GIB = 1024 ** 3;
@@ -25,15 +25,15 @@ export const memoryText = bytes => `${Math.ceil(bytes / GIB - 0.1)} GB`;
 
 /** The one brain a phone app carries is fixed when the app is built. */
 function advisePhone(pc, packs) {
-  // The standard app runs both brains, the Lite app only the small one. The
+  // The standard app runs three brains, the Lite app only the small one. The
   // native side picks the one to start with (phone_variant.rs brain_of).
-  const both = packs.filter(p => p.kind === "model").length > 1, small = packs.some(p => p.id === LITE_MODEL_ID && p.starter);
-  const memory = pc?.memory ?? 0, roomy = memory >= 7 * GIB;
+  const several = packs.filter(p => p.kind === "model").length > 1, everyday = packs.some(p => p.id === PHONE_MODEL_ID && p.starter), small = packs.some(p => p.id === LITE_MODEL_ID && p.starter);
+  const memory = pc?.memory ?? 0, roomy = memory >= (everyday ? 5 : 7) * GIB;
   const facts = [
     ["Memory (RAM)", memory ? memoryText(memory) : "Could not check"],
     ["Free space", pc && pc.free !== null ? sizeText(pc.free) : "Could not check"],
   ];
-  const words = both && small ? "She starts with her small brain here. It needs little memory, but gets more facts wrong. You can get the bigger one in Settings under Models."
+  const words = several && small ? "She starts with her small brain here. It needs little memory, but gets more facts wrong. You can get the bigger one in Settings under Models."
     : !small && memory && !roomy ? "This phone has little memory. Her brain may be slow here, or may not start. The small one, in Settings under Models, needs less, but gets more facts wrong."
     : small ? `This is the Lite app for slower phones. Its small brain gets more facts wrong.${roomy ? " This phone should have enough memory for the standard app, which answers better." : ""}`
     : "She thinks on this phone, so longer answers take a while.";

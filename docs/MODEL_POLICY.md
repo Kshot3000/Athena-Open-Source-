@@ -195,11 +195,24 @@ to download, and one button each to download, use, switch off or delete.
   Qwen3.8 27B, Qwen4 35B-A3B. Below, under "Other models she can use", stand
   three more: **Qwen3.5 9B**, **Gemma 4 12B** and **gpt-oss 20B**. All are pinned
   in `src-tauri/packs.json` and come from their public pages.
-- **On a phone** the standard app may hold both Qwen3.5 4B and Qwen3.5 0.8B and
-  switches between them; the choice is the file `phone-brain` in the app's private
-  folder. A new phone with less than 7 GB of memory starts with the 0.8B. The Lite
-  app still runs only the 0.8B. This compiles for Android and has unit tests. It
-  has not run on a phone.
+- **On a phone** (PHONE-2B-1, Kyle, 2026-12-23: the 4B is "way to slow", then
+  "Qwen3.5 2B" on a card) the standard app starts with **Qwen3.5 2B** and also
+  offers the 0.8B and the 4B. The 2B and 4B run on Hexagon; where Hexagon does not
+  start, the 2B goes on on the CPU runner and the 4B says why it did not. A phone
+  that has only a 4B from an earlier version is asked to download the 2B, unless the
+  owner picks the 4B under Models. The pick is the file `phone-brain` in the app's
+  private folder. A phone with less than 5 GB of memory starts with the 0.8B. The
+  Lite app still runs only the 0.8B.
+- **A small brain (2B, 0.8B)** gets its own short prompt with seven examples
+  (`SMALL_BRAIN_PROMPT` in `lib.rs`) and steadier sampling. A phone hears about her
+  tools only when a message may need one: with them the instructions are 2,113
+  tokens, without them 431 with the long prompt. What changes (who holds an office,
+  prices, opening hours) is searched by the app itself (`fresh` in `ui/look-up.mjs`).
+  Tried on the real files on a 4-core PC processor, 34 questions, read by hand: the
+  0.8B called chocolate a treat for a dog and gave Michelangelo for the Mona Lisa,
+  the 2B got both right and wrote about half as fast (12 against 29 tokens a
+  second). MiniCPM5 2B and LFM3 1.7B were no better in the same questions. No speed
+  on a phone is known yet.
 - **"Best for this PC"** and the sentence under each brain come from file sizes
   and what `pc_check` reads (`fitOf` and `bestBrain` in `ui/model-catalog.mjs`),
   not from speed tests: Glimmer from 22 GB of video memory, Qwen4 from 11 GB
