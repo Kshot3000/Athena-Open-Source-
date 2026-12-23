@@ -2,7 +2,7 @@
 
 **Status:** version 0.1.0, an early test build for Windows, is public since
 2026-12-23 ([release](https://github.com/Kshot3000/Athena-Open-Source-/releases/tag/v0.1.0)).
-No Android app has been published.
+No Android app has been published; how to is under "One Android release".
 
 ## The one-click installer (INSTALL-1)
 
@@ -63,6 +63,39 @@ does a whole automatic update on a real PC with a stand-in and a throwaway key;
 it passed on that PC on 2026-12-23 (Windows 11).
 Not proven: a PC without a graphics card, Windows 10, and a first install on a
 PC that never had Athena or a compiler.
+
+### One Android release, step by step (ANDROID-RELEASE-1)
+
+1. Raise the number in the three files, as above. A phone never goes back to
+   a lower one. Windows and Android share the number, and either may skip one.
+2. Stage **without** `--test-copy` (that gives test builds the id `com.kshot.athenaaegissystems.qa`,
+   an app of its own beside the public one), build, and pack with `--small --sign-later`.
+3. `python release/prepare_android.py kit ...` makes the folder the owner signs in on their Windows PC.
+   It holds a small Windows Java made by
+   `jlink --module-path <Windows JDK 21>/jmods --add-modules java.base,java.logging,jdk.crypto.ec,jdk.crypto.mscapi`
+   and Google's `apksigner.jar`.
+4. *The owner:* `1 - Make the Android key` once, then `2 - Sign Athena for Android` for every version.
+   The key is `Athena Android key\athena-android.p12` in their user folder. Without it and its password
+   no phone can ever update Athena again. It is not the key of the Windows updates.
+5. `python release/prepare_android.py release ...` refuses a file that is not the built one, a test or
+   debug build, personal folder names or mail addresses, and any key but that of the first release
+   (`release/athena-android.signer`, written then; commit it).
+6. *The owner's go:* publish the folder as release `v<version>`, "Release label" on "None".
+
+**Every release needs both `latest.json` and `android.json`.** Copies out there read them from the newest
+release, whichever system it is for. An Android-only release carries `latest.json` of the last Windows
+version unchanged; a Windows release carries the last `android.json`.
+
+A phone looks once a day, shows the new version under Updates, and hands the download to its browser. The
+app has no permission to install apps. Android itself takes a new version only with the same key.
+
+Google is starting [developer verification](https://developer.android.com/blog/posts/android-developer-verification-2027)
+worldwide from January 2027. Where it applies, an app whose id and key are not registered by a verified
+developer installs **and updates** only after the person has switched on "Allow apps from unverified
+developers", with a day's wait. Registering is the owner's decision: an account under their legal name.
+
+**Proof so far.** Both steps ran in Wine with a throwaway key, a wrong password included, and the
+result passed step 5. Not proven: the public app on a phone, and an update from one public version to the next.
 
 ## Standard PC distribution
 

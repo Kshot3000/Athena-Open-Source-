@@ -19,6 +19,8 @@ After installing dependencies, the normal release commands are (standard is the 
 
 `stage` and `pack` take the same `--variant` when run separately (the workflow threads one dispatch input through both). Standard staging also needs `JAVA_HOME` (a JDK with `include/jni.h`) and the NDK (`NDK_HOME`, else the newest under `ANDROID_HOME/ndk`), and fetches the pinned b13171 Snapdragon tarball into `ATHENA_HEXAGON_CACHE` on a cache miss.
 
+The public phone app is the small package signed by the owner: [UPDATES.md](../UPDATES.md), "One Android release". Test builds are staged with `--test-copy`.
+
 For an internal build, follow the workflow from Android initialization through packing. For a customer build, supply the approved publisher keystore, both passwords via environment, the correct alias, and reviewed redistribution notices. Keep the keystore outside the project. The packer verifies the Android signature, alignment, the variant word, the Hexagon digest list's presence (standard only), the reassembled model, and the Kokoro voice files plus engine libraries in the finished APK.
 
 Device acceptance requires installing the actual signed package on a supported ARM64 phone, enabling airplane mode before first launch, starting Qwen, and receiving a substantive answer from each persona. Verify cancellation, foreground/background transitions, interrupted extraction, low storage, upgrade in place and uninstall. Record device, free storage, peak memory, cold start, median first-answer time, battery and thermal behavior. The existing phone-tier VM evaluation cannot establish handset performance.
