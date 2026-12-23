@@ -21,6 +21,8 @@ These sentences are in English for now. The screen is in every language of the m
 
 Press a star to cross something off, press the words to change them, and press × to take it off. **Undo** takes the last change back, in the chat too. The shopping list is in the order of the shop: fruit and vegetables first, then bread, and so on. On the right, the same stars hang as a constellation that turns gold as things get done.
 
+A list with nothing on it shows a picture and a few things many people need (milk, eggs, bread; call the dentist), each added with one press, in your language. They stay under the list until it holds four things. Faint stars show where the constellation will grow.
+
 ## In your own order
 
 Drag a thing up or down, or onto the name of another list. On a phone, take it by the six dots. With the keyboard, go to the dots and press the up and down keys, or hold Alt and press them anywhere in the row. Esc puts back what you are dragging, and **Undo** puts back what you moved.

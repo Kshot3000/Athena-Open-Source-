@@ -73,6 +73,14 @@ dialog.pulse.lists button.lists-grip {flex:none;width:calc(34*var(--a-px));heigh
 /* A finger would cover it. */
 .drag-ghost[data-touch] {left:auto;right:calc(100% + 26*var(--a-px));top:calc(-46*var(--a-px))}
 .lists-none {margin:calc(8*var(--a-px)) calc(12*var(--a-px)) calc(14*var(--a-px)) 0;font-size:var(--a-type);line-height:1.55;color:var(--a-ink-2)}
+/* LISTS-FIRST-1: a new list. A picture while it is empty, and things to add with one press until it has a few. */
+.lists-art {display:block;height:min(24vh,calc(210*var(--a-px)));width:auto;max-width:80%;margin:calc(14*var(--a-px)) auto calc(10*var(--a-px));object-fit:contain}
+.lists-art:not([hidden])~.lists-none {text-align:center;margin-right:calc(12*var(--a-px));text-wrap:balance}
+.lists-ideas {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));margin:calc(4*var(--a-px)) calc(12*var(--a-px)) calc(14*var(--a-px)) 0}
+.lists-art:not([hidden])~.lists-ideas {justify-content:center}
+dialog.pulse.lists button.lists-idea {min-height:calc(38*var(--a-px));padding:0 calc(14*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font-size:var(--a-type-small);font-weight:400}
+dialog.pulse.lists button.lists-idea::before {content:"+";margin-right:calc(6*var(--a-px));color:var(--a-light);font-weight:600}
+dialog.pulse.lists button.lists-idea:hover {background:var(--a-raised);color:var(--a-ink)}
 .lists-finished {margin-top:calc(12*var(--a-px));border-top:1px solid var(--a-line);padding-top:calc(4*var(--a-px))}
 .lists-finished summary {min-height:var(--a-tap);display:flex;align-items:center;gap:calc(10*var(--a-px));padding-left:calc(6*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2);cursor:pointer;border-radius:var(--a-round-s);list-style:none}
 .lists-finished summary::-webkit-details-marker {display:none}
@@ -88,7 +96,7 @@ dialog.pulse.lists button.lists-grip {flex:none;width:calc(34*var(--a-px));heigh
 dialog.pulse.lists .lists-status button {border-width:0;border-radius:var(--a-pill);background:none;color:var(--a-light);font-weight:600}
 
 /* The same stars as one constellation */
-.lists-sky {position:relative;grid-column:3;justify-self:center;width:min(100%,calc(320*var(--a-px)));height:100%;max-height:calc(640*var(--a-px));overflow:visible;pointer-events:none}
+.lists-sky {position:relative;grid-column:3;grid-row:2;justify-self:center;width:min(100%,calc(320*var(--a-px)));height:100%;max-height:calc(640*var(--a-px));overflow:visible;pointer-events:none}
 .lists-sky line {stroke:#9cc8ff66;stroke-width:1;stroke-dasharray:1.5 6;stroke-linecap:round}
 .lists-sky line[data-lit] {stroke:#f7dda4b8;stroke-width:1.4;stroke-dasharray:none}
 .lists-sky g {transition:transform .8s cubic-bezier(.2,.8,.2,1)}
@@ -97,10 +105,12 @@ dialog.pulse.lists .lists-status button {border-width:0;border-radius:var(--a-pi
 .lists-sky g[data-lit] path {fill:#f7cf7a;opacity:1}
 .lists-sky g[data-lit] circle {fill:#fff;opacity:1}
 .lists-sky g[data-lit] {filter:drop-shadow(0 0 5px #f0c86bb0)}
+.lists-sky[data-soon] {opacity:.38}
+.lists-hint {grid-column:3;grid-row:2;align-self:start;justify-self:center;max-width:calc(300*var(--a-px));margin:calc(10*var(--a-px)) 0 0;text-align:center;font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3);text-wrap:balance}
 .lists-sky[data-whole] line {stroke:#fff1c9;stroke-width:1.8}
 
 @media (min-width:1041px) {dialog.pulse.lists .pulse-bar {top:0}}
-@media (max-width:1100px) {.lists[open] {grid-template-columns:calc(220*var(--a-px)) minmax(0,1fr)}.lists-sky {display:none}.lists-status {left:calc(var(--view-gap) + 244*var(--a-px))}}
+@media (max-width:1100px) {.lists[open] {grid-template-columns:calc(220*var(--a-px)) minmax(0,1fr)}.lists-sky,.lists-hint {display:none}.lists-status {left:calc(var(--view-gap) + 244*var(--a-px))}}
 @media (max-width:760px) {
  .lists[open] {grid-template:auto auto minmax(0,1fr)/minmax(0,1fr);gap:calc(10*var(--a-px));padding-inline:calc(12*var(--a-px))}
  .lists-side {display:flex;align-items:center;gap:2px;max-height:none;overflow:auto hidden;padding:calc(4*var(--a-px));scrollbar-width:none}

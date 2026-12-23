@@ -136,7 +136,7 @@ export function createCookView(root, host) {
     drawTimers();
   }
   function drawNone() {
-    ui.write.hidden = !!writing; ui.wait.hidden = !writing; ui.wait.textContent = writing ? "She is writing the recipe." : "";
+    ui.write.hidden = ui.ideas.hidden = ui.how.hidden = !!writing; ui.wait.hidden = !writing; ui.wait.textContent = writing ? "She is writing the recipe." : "";
     const before = writing ? [] : host.recent(); ui.recent.replaceChildren(...before.map(each => { const row = make("li"); row.append(own(button(each.title, () => open(each), "cook-before"))); return row; })); ui.before.hidden = !before.length;
   }
   function sync() {
@@ -196,6 +196,8 @@ export function createCookView(root, host) {
   ui.talk.addEventListener("click", () => { const wrong = host.talk(); if (wrong) say(wrong, "error"); sync(); });
   ui.form.addEventListener("submit", event => { event.preventDefault(); const words = ui.question.value.trim(); if (!words) return; ui.question.value = ""; const order = cookWords(words); if (!order || DO[order.do](order) === false) void ask(words); });
   ui.write.addEventListener("submit", event => { event.preventDefault(); const dish = ui.dish.value; ui.dish.value = ""; void write(dish); });
+  // A dish to begin with: one press, and she writes it.
+  ui.ideas.addEventListener("click", event => { const dish = event.target.closest(".start-idea")?.querySelector("strong").textContent; if (dish) void write(dish); });
   ui.when.addEventListener("click", () => void ask(`When do I add the ${recipe.unsaid.join(" and the ")}?`));
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("keydown", event => { if (!recipe || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || /^(?:INPUT|TEXTAREA|BUTTON)$/.test(event.target.tagName)) return; if (["Enter", " ", "ArrowRight", "PageDown"].includes(event.key)) { event.preventDefault(); go(at + 1); } else if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); go(at - 1); } });

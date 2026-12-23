@@ -9,12 +9,13 @@
 .room [data-room=her] {position:absolute;pointer-events:none;max-width:none}
 .room [hidden],.room[data-stage=ask] :is([data-room=video],[data-room=glow],[data-room=her],.pulse-foot,.room-words) {display:none}
 .room:not([data-stage=ask]) .room-ask {display:none}
-.room-ask {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(440*var(--a-px)),calc(var(--view-w) - calc(32*var(--a-px))));padding:calc(26*var(--a-px));display:grid;gap:calc(14*var(--a-px));text-align:center;justify-items:center}
-.room-ask h3 {margin:0;font:500 calc(24*var(--a-px))/1.25 "Cinzel",Georgia,serif;color:#fff}
-.room-ask p {margin:0;font-size:var(--a-type);line-height:1.55;color:#d4e3ec}
-.room-ask [data-room=words]:empty {display:none}
-.room-ask [data-room=words] {color:#ffe2a8}
-.room .room-go {background:var(--a-gold);color:#101a26;border-color:#f3e3c0;min-width:calc(200*var(--a-px))}
+/* Before the camera is on: a first page like the other tools have (start-page.css) */
+.room-ask.start {position:absolute;inset:calc(64*var(--a-px)) 0 0;min-height:0;overflow:hidden auto;justify-content:safe center}
+/* The floor in the picture runs out to the sides instead of ending in a line. */
+.room-ask .start-art {-webkit-mask:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent);mask:linear-gradient(90deg,transparent,#000 24%,#000 76%,transparent)}
+.room .room-wrong:empty {display:none}
+.room .room-wrong {margin:calc(14*var(--a-px)) 0 0;font-size:var(--a-type);color:var(--a-gold)}
+.room .room-go {background:var(--a-gold);color:#101a26;border-color:#f3e3c0;min-width:calc(220*var(--a-px));min-height:calc(48*var(--a-px));font-size:var(--a-type-lead)}
 .room .room-go:disabled {opacity:.6}
 .room-words {position:absolute;left:50%;bottom:calc(calc(92*var(--a-px)) + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(calc(560*var(--a-px)),calc(var(--view-w) - calc(32*var(--a-px))));display:grid;gap:calc(8*var(--a-px));justify-items:center;pointer-events:none}
 .room-words p {margin:0;padding:calc(8*var(--a-px)) calc(16*var(--a-px));border-radius:calc(14*var(--a-px));background:#04101cc9;text-align:center;text-wrap:balance;font-size:var(--a-type);line-height:1.45;color:#f2f8fb}

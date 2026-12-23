@@ -14,12 +14,12 @@
 .streets-status {position:absolute;left:50%;top:calc(78*var(--a-px));transform:translateX(-50%);z-index:2;margin:0;max-width:min(calc(560*var(--a-px)),86vw);padding:calc(8*var(--a-px)) calc(18*var(--a-px));border-radius:calc(14*var(--a-px));background:#071321d6;font-size:var(--a-type-small);line-height:1.5;text-align:center;color:#dce8f0;font-variant-numeric:tabular-nums}
 .streets-status:empty {display:none}
 .streets-status[data-tone=error] {color:#ffd7a0}
-.streets-get {position:absolute;inset:calc(112*var(--a-px)) 0 0;overflow-y:auto;display:grid;align-content:center;justify-items:center;gap:calc(18*var(--a-px));padding:calc(12*var(--a-px)) calc(18*var(--a-px)) 12vh;text-align:center}
+/* No map yet: a first page like the other tools have (start-page.css), with the sizes and the download under the field */
+/* What she says stands in a line over the page (.streets-status), so the page begins under it. */
+.streets-get.start {position:absolute;inset:calc(64*var(--a-px)) 0 0;min-height:0;overflow:hidden auto;justify-content:safe center;padding:calc(56*var(--a-px)) calc(18*var(--a-px)) calc(28*var(--a-px))}
 .streets:not([data-stage=get]) .streets-get {display:none}
-.streets-get h3 {margin:0;font:500 clamp(calc(24*var(--a-px)),3.4vw,calc(40*var(--a-px)))/1.2 "Cinzel",Georgia,serif;color:#f6e8c8;text-wrap:balance}
-.streets-get p {margin:0;max-width:54ch;font-size:var(--a-type);line-height:1.6;color:#cfe0ea;text-wrap:pretty}
-.streets-get .streets-note {font-size:var(--a-type-small);color:#a9c0cf}
-.streets-get .pulse-form {order:0;flex:none;width:min(calc(480*var(--a-px)),100%);margin:0}
+.streets-get .streets-note {max-width:calc(760*var(--a-px));margin:calc(18*var(--a-px)) 0 0;font-size:var(--a-type-small);line-height:1.5;color:var(--a-ink-3);text-wrap:balance}
+.streets-get :is(.streets-sizes,progress,.streets-gold) {margin-top:calc(18*var(--a-px))}
 .streets-get progress {width:min(calc(420*var(--a-px)),80vw);height:calc(8*var(--a-px));accent-color:#e9cd8d}
 .streets-sizes {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--a-px))}
 .streets .streets-sizes button {min-width:calc(140*var(--a-px));padding:calc(10*var(--a-px)) calc(16*var(--a-px));border-radius:calc(14*var(--a-px))}
@@ -91,7 +91,7 @@
 .map-pin[data-on]::before {background:linear-gradient(135deg,#f6e3b4,#c5a66b);border-color:#fff3d6}.map-pin[data-on] span {color:#101a26}
 .streets [data-map=browse] {display:none}
 @media (max-width:860px) {
- .streets .pulse-bar {display:grid;grid-template-columns:1fr auto auto auto;gap:calc(10*var(--a-px))}
+ .streets .pulse-bar {display:grid;grid-template-columns:auto 1fr auto auto;gap:calc(10*var(--a-px))}
  .streets .pulse-bar .pulse-form {grid-column:1/-1;grid-row:2;width:100%;max-width:none}
  .streets .pulse-bar>button:not(.pulse-close) {padding:calc(8*var(--a-px)) calc(12*var(--a-px));font-size:var(--a-type-small)}
  .streets:not([data-stage=get]) [data-map=browse] {display:block}
@@ -99,7 +99,7 @@
  .streets .pulse-side {display:none;left:calc(14*var(--a-px));right:calc(14*var(--a-px));top:calc(132*var(--a-px));width:auto;max-height:calc(100dvh - calc(160*var(--a-px)));z-index:3}
  .streets[data-browse] .pulse-side {display:flex}
  .streets[data-stage=map]::before {height:calc(190*var(--a-px))}
- .streets[data-stage=get] .pulse-close {grid-column:4}
+ /* The way back is first in the bar since VIEW-FRAME-1; a rule from before sent it to the far right, and the title a row down. */
  .streets-status {top:calc(132*var(--a-px));width:max-content}.streets[data-stage=get] .streets-status {top:calc(78*var(--a-px))}
  .streets:has(.streets-card:not([hidden])) .streets-moves {bottom:calc(230*var(--a-px))}
  .streets-card {bottom:max(calc(34*var(--a-px)),env(safe-area-inset-bottom))}

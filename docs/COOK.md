@@ -39,7 +39,13 @@ A timer of a minute or more is also a [reminder](REMINDERS.md), so it still ring
 
 Nothing new is kept: the recipe is the one in your chat, and the step you are at is forgotten when Athena closes. A child's profile does not have the kitchen, because it leads to a hot stove.
 
+## The first page
+
+With no recipe open, Cook with me shows a picture, one sentence about what it does, the field for a dish, three dishes to press (she writes the one on the button, in your language) and the four things that will happen. Recipes from your chats stand under them.
+
 ## Checking it
+
+- `NODE_PATH=$(npm root -g) node tests/first-pages-browser.mjs` (the first pages of Cook with me, In your room, Maps, Lists, Keep track and Home, on a PC and a phone)
 
 - `node --test tests/cook.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/cook-browser.mjs` (from a question to the last step, with timers and voice, on a laptop, a large screen and a phone)

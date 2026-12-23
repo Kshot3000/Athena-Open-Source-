@@ -72,7 +72,7 @@ export function createTrackView(root, host) {
     ui.entries.replaceChildren(...[...byDay].map(([day, own]) => {
       const block = make("section", "track-day"), head = make("h4", "", dayLabel(day)), list = make("ul"), sum = own.length > 1 ? sumOf(own) : ""; if (sum) head.append(make("span", "", sum)); list.append(...own.map(entry)); block.append(head, list); return block;
     }));
-    ui.none.hidden = all.length > 0; ui.none.textContent = all.length ? "" : "Nothing here yet. Write the first one above, or just tell her:"; if (!all.length) ui.none.append(own(make("q", "", HINTS[kind])));
+    ui.art.hidden = all.length > 0; ui.none.hidden = all.length > 0; ui.none.textContent = all.length ? "" : "Nothing here yet. Write the first one above, or just tell her:"; if (!all.length) ui.none.append(own(make("q", "", HINTS[kind])));
   }
 
   // ── The last days ───────────────────────────────────────────
