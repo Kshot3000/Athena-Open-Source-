@@ -17,6 +17,8 @@ export function createStudio(root, host) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-studio]")].map(node => [node.dataset.studio, node]));
   const sources = new Map();
   let works = loadWorks(host.storage()), work = null, at = 0, job = 0, busy = false, status = "", showing = false, talk = 0, talking = false, saving = false, large = false;
+  /** Prices the model made up were taken out of the sheet. */
+  let leftBlank = false;
 
   const keep = () => { if (!saveWorks(works, host.storage())) say("This device would not keep your work. Save it as a file before closing.", "error"); };
   function say(text, kind = "") { status = text; ui.status.textContent = text; ui.status.dataset.tone = kind; }
@@ -289,7 +291,7 @@ export function createStudio(root, host) {
       const made = await paint({ words: piece.from ? piece.change : piece.words, shape: piece.shape, ...(piece.from ? { from: piece.from } : {}) }, mine); if (!made) return;
       delete piece.from; Object.assign(piece, { state: "done", id: made.id, seconds: made.seconds }); return;
     } else if (work.kind === "sheet") {
-      const before = had ? pieceText(piece) : ""; piece.state = "writing"; render();
+      const before = had ? pieceText(piece) : ""; piece.state = "writing"; leftBlank = false; render();
       const given = had || change || sources.get(work.id) ? null : givenSheet(work.brief);
       if (given) { work.title = given.title; Object.assign(piece, { state: "done", sheet: { rows: given.rows, formulas: given.formulas } }); return; }
       for (let go = 0; go < 2; go++) {
@@ -297,7 +299,8 @@ export function createStudio(root, host) {
         const read = readSheet(reply); if (!read) continue;
         const sheet = onlyGiven(read, `${work.brief} ${change} ${before} ${material(work.brief)}`);
         if (!had && sheet.title) work.title = sheet.title;
-        Object.assign(piece, { state: "done", sheet: { rows: sheet.rows, formulas: sheet.formulas } }); return;
+        Object.assign(piece, { state: "done", sheet: { rows: sheet.rows, formulas: sheet.formulas } });
+        leftBlank = JSON.stringify(sheet.rows) !== JSON.stringify(read.rows); return;
       }
     } else {
       const prompt = piecePrompt(work, i, { change: had ? change : "", source: material(`${piece.heading} ${piece.covers}`) });
@@ -358,7 +361,7 @@ export function createStudio(root, host) {
         keep(); render();
       }
       const failed = work.pieces.filter(p => p.state === "failed").length;
-      say(failed ? `${failed} of ${work.pieces.length} could not be written. Press Keep writing to try again.` : work.kind === "picture" ? "Done." : work.kind === "sheet" ? "Done. Click any cell to change it." : "Done. Click any words to change them.", failed ? "error" : "");
+      say(failed ? `${failed} of ${work.pieces.length} could not be written. Press Keep writing to try again.` : work.kind === "picture" ? "Done." : work.kind === "sheet" ? leftBlank ? "Done. I left the prices for you to fill in. Click any cell to change it." : "Done. Click any cell to change it." : "Done. Click any words to change them.", failed ? "error" : "");
       if (work.kind === "slides") at = 0;
     });
     return started.pieces.every(p => p.state === "done");

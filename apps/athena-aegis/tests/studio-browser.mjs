@@ -60,7 +60,12 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   for (const [name, words] of [["document", "write a guide to electric bikes for city commuters"], ["sheet", "make a spreadsheet to track materials for building a deck"]]) {
     await say(words); await page.waitForSelector("#studio[open]"); await done(page); await shot(`${label}-${name}`);
     assert.deepEqual(await tooWide(page, "#studio, .studio-paper"), [], `${label} ${name} width`);
-    if (name === "sheet" && !llm) { const cell = page.locator(".studio-sheet tbody tr").nth(2).locator("td").nth(1); await cell.fill("2"); await cell.press("Enter"); assert.match(await page.locator(".studio-sheet tfoot").textContent(), /583/); }
+    if (name === "sheet" && !llm) {
+      // Prices nobody named are left for the owner, who types them in.
+      assert.match(await page.textContent("[data-studio=status]"), /I left the prices for you/);
+      for (const [row, column, value] of [[0, 2, "12.50"], [1, 2, "9"], [2, 2, "28"], [2, 1, "2"]]) { const cell = page.locator(".studio-sheet tbody tr").nth(row).locator("td").nth(column); assert.equal((await cell.textContent()).trim(), ""); await cell.fill(value); await cell.press("Enter"); }
+      assert.match(await page.locator(".studio-sheet tfoot").textContent(), /583/);
+    }
     await page.click("[data-studio=tools] .studio-gold"); await page.waitForFunction(() => /^Saved/.test(document.querySelector("[data-studio=status]").textContent));
     await page.click("[data-studio=close]");
   }
