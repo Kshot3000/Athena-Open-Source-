@@ -1,8 +1,9 @@
 // COOK-1: reading a recipe, what each step needs, and what is said with floury hands.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { kitchenPrompt, whenDone } from "../ui/cook-view.mjs";
-import { RECIPE_WAY, amountOf, askForRecipe, asksForRecipe, clock, cookWords, dishOf, dishSaid, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, timerName, timesIn } from "../ui/cook.mjs";
+import { RECIPE_AGAIN, RECIPE_WAY, amountOf, askForChange, askForRecipe, asksForRecipe, changesRecipe, clock, cookWords, dishOf, dishSaid, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, timerName, timesIn } from "../ui/cook.mjs";
 
 // As her real 4B writes it.
 const COOKIES = `Sugar Cookie
@@ -143,4 +144,20 @@ test("what the list asks for and no step uses is said", () => {
   assert.deepEqual(recipe("Whisk the flour and baking powder in a bowl."), ["granulated sugar"]); assert.deepEqual(recipe("Whisk the flour in a bowl."), ["granulated sugar", "baking powder"]);
   // Said by another name, or together: nothing to say.
   for (const step of ["Whisk the flour, sugar and baking powder.", "Whisk the dry ingredients.", "Whisk everything but the milk.", "Whisk the flour and the rest of the dry things."]) assert.equal(recipe(step), undefined, step);
+});
+
+test("a change to the recipe she just wrote asks for the whole recipe again", () => {
+  // RECIPE-CHANGE-1, found on a real PC: "add blueberries" got a sentence, and the kitchen opened the recipe without them.
+  for (const said of ["add blueberries", "Add blueberries to it.", "can you add blueberries?", "could you add some chocolate chips please", "ok, add a banana", "make it vegan", "can you make it gluten-free?", "make it without eggs", "make the pancakes with blueberries", "use honey instead of sugar", "use oat milk instead", "leave out the nuts", "skip the onions", "replace the butter with oil", "swap the milk for almond milk", "with blueberries", "without eggs please", "make it spicier", "then make it with blueberries", "I'd like you to add blueberries", "write it again with less sugar", "make that dairy free"]) assert.ok(changesRecipe(said), said);
+  // Her lists, her reminders and plain questions are something else.
+  for (const said of ["add milk to my shopping list", "add it to my notes", "add a timer for 10 minutes", "skip that", "remove it", "add that", "how long does it take", "can I use honey instead of sugar?", "what can I use instead of eggs", "what about blueberries?", "why add the salt last?", "is it vegan?", "thanks", "no thanks", "with pleasure", "without a doubt", "cook it with me", "then cook it with me", "make it bigger", "make me a sandwich", "tell me a joke", "save it as a word file", "remove the reminder for tomorrow", "", "add " + "very ".repeat(40) + "ripe bananas"]) assert.ok(!changesRecipe(said), said);
+  assert.equal(askForChange("add blueberries"), `add blueberries\n\n${RECIPE_AGAIN}`); assert.ok(askForChange("mit Blaubeeren", "Deutsch").endsWith(" Write all of it in Deutsch."));
+  // "Then" was missing, so her model answered "then cook it with me" and no kitchen opened.
+  for (const said of ["then cook it with me", "Then cook it with me.", "ok then cook it with me", "great, then let's cook it", "well, cook that with me", "thank you, now cook it with me", "and then cook this with me"]) assert.deepEqual(parseCookRequest(said), { do: "cook" }, said);
+  assert.deepEqual(parseCookRequest("then make it with me"), { do: "cook", loose: true }); assert.deepEqual(parseCookRequest("then bake cookies with me"), { do: "cook", dish: "cookies" });
+  for (const said of ["then make it with blueberries", "then what", "and then?"]) assert.equal(parseCookRequest(said), null, said);
+  // In the app only after a recipe, and it switches off what a recipe switches off.
+  const appJs = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
+  assert.match(appJs, /const recipeChanged=!recipeWanted&&[^;]{0,120}changesRecipe\(question\)&&!!recipeAmong\(baseMessages,\{only:true\}\);/);
+  assert.match(appJs, /views=offers\.views&&!toList&&!toWord&&!recipeAsked/);
 });

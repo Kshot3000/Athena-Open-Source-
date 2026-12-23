@@ -208,6 +208,7 @@ list | add milk to my shopping list
 cook | cook pancakes with me
 cook | can you walk me through making lasagna
 cook | cook this with me
+cook | then cook it with me
 cook | lets cook chicken soup together
 chat | what should i cook tonight
 chat | how do i cook rice
