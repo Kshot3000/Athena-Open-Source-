@@ -63,6 +63,7 @@ import { warmUp } from "./warm-up.mjs";
 import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
 import { createAskPart, inQuotes } from "./ask-part.mjs";
 import { createOwnWindow } from "./own-window.mjs";
+import { createAnswerReady } from "./answer-ready.mjs";
 import { answerPlace, keepEarlier, onlyTheAnswer, parseTurnBack, roomFor, turnTo, waysAgain, workedOn } from "./answer-takes.mjs";
 import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from "./quick-ask.mjs";
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
@@ -6087,6 +6088,8 @@ createOwnWindow($("own-ways"),{
     else{const m=messageAt(place.node);if(m)void(m.role==="user"?copyText(m.content):copyFrom(m));}
   },
 });
+// ANSWER-READY-1: an answer that is ready while the owner is in another window makes her taskbar button glow.
+createAnswerReady(el.messages,{away:()=>!document.hasFocus(),call:()=>{if(nativeAvailable())void nativeInvoke("window_attention").catch(()=>{});}});
 const quickView=createQuickView($("anywhere"),quickAsk),anywhere=onPc()&&!childHere;
 $("nav-anywhere").hidden=!anywhere;
 $("nav-anywhere").addEventListener("click",()=>{closeMenu();quickView.open();});

@@ -5620,4 +5620,6 @@ export default {
   "Copy answer": "Copier la réponse",
   "Copy message": "Copier le message",
   "What you can do here": "Ce que vous pouvez faire ici",
+  "Ctrl N": "Ctrl N",
+  "Ctrl K": "Ctrl K",
 };
