@@ -63,6 +63,7 @@
 <link rel="stylesheet" href="./dialogs.css">
 <link rel="stylesheet" href="./olympus.css">
 <link rel="stylesheet" href="./access.css">
+<link rel="stylesheet" href="./print.css" media="print">
 </head>
 <body class="mode-athena">
 <a href="#prompt" class="skip-link">Skip to Ask Athena</a>
@@ -1053,6 +1054,8 @@
 
 <dialog id="body-view" class="pulse body" aria-labelledby="body-title">
   <canvas data-body="canvas" aria-hidden="true"></canvas>
+  <div class="body-lens" data-body="lens" aria-hidden="true" hidden></div>
+  <div class="body-tip" data-body="tip" aria-hidden="true" hidden></div>
   <header class="pulse-bar">
     <h2 id="body-title" tabindex="-1" autofocus>Human body</h2>
     <form class="pulse-form" data-body="form" role="search"><input data-body="find" list="body-names" maxlength="60" autocomplete="off" aria-label="Find part of the body" placeholder="Find a part, such as heart or tibia"><datalist id="body-names" data-body="names"></datalist><button type="submit">Find</button></form>
@@ -1069,7 +1072,7 @@
   </div>
   <footer class="pulse-foot">
     <div class="pulse-tools body-looks" data-body="looks" role="group" aria-label="What to show"></div>
-    <div class="pulse-tools"><label class="body-apart">Pull apart <input type="range" min="0" max="100" value="0" data-body="apart"></label><button type="button" data-body="browse" aria-pressed="false">Browse</button><button type="button" data-body="tour">Talk me through it</button></div>
+    <div class="pulse-tools"><button type="button" data-body="inside" aria-pressed="false">Look inside</button><label class="body-apart">Pull apart <input type="range" min="0" max="100" value="0" data-body="apart"></label><button type="button" data-body="browse" aria-pressed="false">Browse</button></div>
   </footer>
 </dialog>
 

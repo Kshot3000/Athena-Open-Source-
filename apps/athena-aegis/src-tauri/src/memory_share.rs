@@ -240,7 +240,7 @@ fn read_address(typed: &str, port: u16) -> Result<SocketAddr, String> {
 
 /// The address this device uses on its own network. Connecting a UDP
 /// socket only picks a route; nothing is sent.
-fn own_address() -> Option<Ipv4Addr> {
+pub(crate) fn own_address() -> Option<Ipv4Addr> {
     let socket = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
     if socket.connect((Ipv4Addr::new(192, 168, 255, 254), 9)).is_ok() {
         if let Ok(SocketAddr::V4(local)) = socket.local_addr() {

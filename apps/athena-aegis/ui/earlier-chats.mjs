@@ -17,6 +17,7 @@
 
 import { looksSecret } from "./athena-memory.mjs";
 import { deviceStorage } from "./device-storage.mjs";
+import { stems } from "./list-words.mjs";
 
 export const EARLIER_LIMITS = Object.freeze({
   /** Higher than for notes: nobody asked her to keep these. */
@@ -105,6 +106,17 @@ export function pickEarlier(statements, score, { threadId, notes = [] } = {}) {
     used += price;
   }
   return picked;
+}
+
+/**
+ * Those her answer really leans on. They stand under it as "From your earlier
+ * chats", and a birthday party stood there under an answer about an umbrella.
+ * Something of the statement has to come back in the answer that was not in
+ * the question already.
+ */
+export function usedEarlier(recalled, answer, question) {
+  const said = new Set(stems(answer)), asked = new Set(stems(question));
+  return recalled.filter(s => { const own = stems(s.text), fresh = own.filter(word => !asked.has(word)); return fresh.length ? fresh.some(word => said.has(word) && word.length > 2) : own.some(word => said.has(word)); });
 }
 
 /** What one statement costs in her prompt ("\n- 3 December 2026: text"). */

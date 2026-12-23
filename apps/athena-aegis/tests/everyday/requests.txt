@@ -653,3 +653,16 @@ chat | my kid has 38.9 fever and wont drink, what do i do
 chat | i lost my job and rent is due in 9 days, i have 400 dollars, im really scared
 chat | need a meal plan for the week for 4 people under 100 dollars
 chat | make it sound like a kid wrote it
+thispc | read this pdf
+thispc | print this
+thispc | print my shopping list
+thispc | set volume to 50
+thispc | turn the volume down
+thispc | why is my computer so slow
+thispc | is my computer ok
+thispc | how much space is left on my computer
+thispc | whats my ip address
+now | who is playing tonight
+now | what games are on tonight
+now | are the packers playing today
+chat | is tom playing today
