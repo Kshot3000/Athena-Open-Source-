@@ -166,6 +166,7 @@ export default {
   "Talk": "Hablar",
   "Stop speaking": "Dejar de hablar",
   "Stop listening": "Dejar de escuchar",
+  "End talk": "Terminar la charla",
   "Stop": "Parar",
   "Listen": "Escuchar",
   "Edit": "Editar",
