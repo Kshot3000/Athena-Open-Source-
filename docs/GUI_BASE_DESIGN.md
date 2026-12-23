@@ -458,3 +458,21 @@ Three faults measured in pictures of the owner's PC on 2026-12-23:
 Proof: `tests/orb-calm-browser.mjs` measures all three in the real screen and
 fails on each without its fix; `tests/orb-calm.test.mjs` holds the rules.
 
+Seen on the owner's PC the same day (build 27b66f0): the light moves by 0.5
+between two pictures where it was 22, the flight has steps of 27 px where it
+had 117, and asleep the orb is a quarter dimmer. That second look showed three
+smaller things:
+
+- **On its way up the orb lay behind the first words of the answer.** For half
+  a second they were hard to read. The orb goes pale while it is over the
+  words (`overWords`, `PALE` in `olympus.mjs`) and has its light back when it
+  is beside her. It is still seen all the way, which the owner asked for.
+- **Asleep, the line over the Ask bar was the app's inner sentence** ("Qwen is
+  not running. A verified bundled model and native runtime are required.").
+  That sentence is given for every brain that is not running and is no news
+  (`NOT_RUNNING` in `olympus-state.mjs`). The line now says what helps: "Ask
+  something and she wakes up." A reason of its own is still shown.
+- **Every start said "Asleep" for half a second** before "Waking up". From the
+  first picture until it is known whether she starts by herself, the screen
+  says that she is waking up (OPEN-CALM-1, `openingUp` in `app.js`).
+
