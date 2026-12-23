@@ -14,7 +14,7 @@ import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups
 import { ORB, createOrb } from "./light-orb.mjs";
 import { createNight } from "./night.mjs";
 import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
-import { STATUE, createStatue, gestureOf, headPose, statuePose } from "./statue.mjs";
+import { STATUE, createStatue, gestureOf, groundOf, headPose, statuePose } from "./statue.mjs";
 import { toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createTalkWords } from "./talk-words.mjs";
@@ -24,6 +24,10 @@ import { createScrollCues } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
 
+// How much of her is shown: her gown fades between these two heights of her
+// painting, she is at most this share of her column high and this many times
+// its width, and the plate of light under her is this far above the bottom.
+const FRAME = Object.freeze({ fade: [.5, .68], high: .66, wide: 2.45, ground: 6 });
 const GATHER = 2600;          // milliseconds for her stars to come together and form her
 const ALONE = 120000;         // milliseconds without a move before everything is drawn half as often
 const ALONE_PHONE = 15000;    // the same on a phone, whose battery it is
@@ -283,13 +287,22 @@ export function createOlympus(root, host) {
     if (before !== next) { arrange(); if (next === "chat") host.talkOpened?.(); }
   }
 
-  /** Where she stands in her column: her height and the line under her feet. */
-  const standing = u => { const width = her.clientWidth, height = her.clientHeight; return { width, height, tall: Math.min(height * .58, width * 1.5), foot: height - u * 5.6 }; };
+  /**
+   * Where she stands in her column. She is shown from her crown down to where
+   * her gown fades into the plate of light she is projected from, as large as
+   * her column lets her be: `tall` is the height of her whole painting, `waist`
+   * where its middle is, on the screen.
+   */
+  const standing = u => {
+    const width = her.clientWidth, height = her.clientHeight, tall = Math.min(height * FRAME.high, width * FRAME.wide);
+    return { width, height, tall, waist: height - u * FRAME.ground - tall * (Math.min(STATUE.feet, groundOf(FRAME.fade)) - .5) };
+  };
   /** The free sky above her head, when there is enough of it for the orb. */
   function aboveHer(u) {
-    const { width, tall, foot } = standing(u), free = foot - tall * .97, across = Math.min(width * .74, free * .62, u * 24);
+    const { width, tall, waist } = standing(u), free = waist - tall * .485, across = Math.min(width * .74, free * .62, u * 24);
     if (simple || root.clientWidth <= 820 || across < u * 6) return false;
-    Object.assign(goal, { x: her.offsetLeft - middle.offsetLeft + width / 2, y: her.offsetTop - middle.offsetTop + free * .47, across });
+    // In the middle of that sky, and in a tall window no further from her than it is in a usual one.
+    Object.assign(goal, { x: her.offsetLeft - middle.offsetLeft + width / 2, y: her.offsetTop - middle.offsetTop + Math.max(free * .47, free - across * 1.45), across });
     return true;
   }
   function seated(where) {
@@ -729,18 +742,18 @@ export function createOlympus(root, host) {
   marble.hidden = true;
   painting.hidden = true;
   function drawAthena() {
-    const { width, height, tall, foot } = standing(parseFloat(getComputedStyle(root).fontSize) || 16);
+    const { width, height, tall, waist } = standing(parseFloat(getComputedStyle(root).fontSize) || 16);
     if (simple || !width || !height) return;
     if (!statue || statue.lost) {
-      // Her painting takes her place where the device cannot draw her stars.
-      painting.style.cssText = `width:${tall * STATUE.aspect}px;left:${width / 2}px;top:${foot - tall * .485}px`;
+      // Her painting takes her place where the device cannot draw her stars, and fades where she does.
+      painting.style.cssText = `width:${tall * STATUE.aspect}px;left:${width / 2}px;top:${waist}px;--from:${FRAME.fade[0] * 100}%;--to:${FRAME.fade[1] * 100}%`;
       return;
     }
     const now = performance.now();
     statue.hear(sound * .3, Math.max(0, now - statueAt) / 1000);
     statueAt = now;
     marble.style.cssText = `width:${width}px;height:${height}px`;
-    statue.draw({ width, height, tall, middle: { x: width / 2, y: foot - tall * .485 }, star: { x: width / 2, y: foot - tall * .72 }, fade: [1.2, 1.3], seconds, look, energy: aura,
+    statue.draw({ width, height, tall, middle: { x: width / 2, y: waist }, star: { x: width / 2, y: waist - tall * .235 }, fade: FRAME.fade, seconds, look, energy: aura,
       form: running() ? form : 1, face, arms, tone, state: acting(), voice: mood.state === "speaking" ? sound : 0, sharpness: Math.max(.7, detail.sharpness), glowing: detail.sharpness > .7, fine: 1.5,
       pose: statuePose({ seconds, turn: -.10 + glance.x * .06, lift: 0 }), light: { x: -.7 + .2 * Math.sin(seconds * .21), y: .5 } });
   }

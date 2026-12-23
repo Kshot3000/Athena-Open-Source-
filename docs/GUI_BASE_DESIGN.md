@@ -476,3 +476,35 @@ smaller things:
   first picture until it is known whether she starts by herself, the screen
   says that she is waking up (OPEN-CALM-1, `openingUp` in `app.js`).
 
+## Athena in lines of light (HOLO-LINES-1)
+
+Owner, 2026-12-23: "Maybe with fable you can design the athena hologram better
+give it a try". She stands small on the right now (356 px tall in a window of
+1396 x 889), and there the earlier look failed: a pale see-through figure over
+the bright temple, 37,000 star points that read as snow, a face that was a
+blur. The owner chose the new look from pictures of the real app beside the
+old one.
+
+- **A body of deep clear blue with lines of light.** Where her painting is
+  brighter than its own blur is a line (`crest`): the folds of her gown, the
+  threads, her fingers. Where the blurred painting ends is her outline
+  (`brink`). Her face is still her own painting in one blue light.
+- **The gold stays gold.** Crown, owl, belt and bracelets never go dull
+  (`metal`), because they are what makes her Athena at a glance.
+- **She is projected.** A plate of light lies under her (`plate`, fitted to
+  her column by `reach`), fine lines three screen dots apart travel through her
+  (`dots`), and the night is deeper right behind her (`veil`), so the temple
+  does not shine through her. The veil ends before the sides of her place.
+  This light is drawn with light graphics too: without the plate she would end
+  in nothing.
+- **Fewer and finer stars.** About half as many, the loose ones and those in
+  her hair thinned out, and one in twenty is a real spark.
+- **Closer.** `FRAME` in `olympus.mjs` shows her from the crown to where her
+  gown fades into the plate, so her face is large enough to be a face. The
+  painting that stands in for her when the graphics chip is away fades at the
+  same place (a mask on `.oly-portrait img`). `groundOf(fade)` in `statue.mjs`
+  says where the plate lies; the orb's place above her in a chat is measured
+  from the same numbers (`standing`).
+
+The orb is not changed. Tests: `tests/holo-lines.test.mjs`. Not yet seen on a
+real PC.
