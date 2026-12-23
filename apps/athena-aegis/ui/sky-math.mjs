@@ -51,13 +51,14 @@ export const clock = (date, place) => new Intl.DateTimeFormat("en-US", { timeZon
 const dayKey = (date, place) => new Intl.DateTimeFormat("en-CA", { timeZone: place.zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 export const dateLabel = (date, place) => new Intl.DateTimeFormat("en-US", { timeZone: place.zone, month: "long", day: "numeric" }).format(date);
 /** "8:40 PM", "8:40 PM tomorrow", "December 28, 8:40 PM", and with the
- * year once a bare date could be taken for this year's. */
-export function whenLabel(date, place, now) {
+ * year once a bare date could be taken for this year's. In a sentence, with
+ * `said`: "at 8:40 PM", "on December 28 at 8:40 PM". */
+export function whenLabel(date, place, now, said = false) {
   const time = clock(date, place), key = dayKey(date, place);
-  if (key === dayKey(now, place)) return time;
-  if (key === dayKey(new Date(now.getTime() + DAY), place)) return `${time} tomorrow`;
-  const year = Math.abs(date - now) > 300 * DAY ? ` ${key.slice(0, 4)}` : "";
-  return `${dateLabel(date, place)}${year}, ${time}`;
+  if (key === dayKey(now, place)) return said ? `at ${time}` : time;
+  if (key === dayKey(new Date(now.getTime() + DAY), place)) return `${said ? "at " : ""}${time} tomorrow`;
+  const day = `${dateLabel(date, place)}${Math.abs(date - now) > 300 * DAY ? `, ${key.slice(0, 4)}` : ""}`;
+  return said ? `on ${day} at ${time}` : `${day}, ${time}`;
 }
 
 // ---- Targets ------------------------------------------------------------
@@ -166,7 +167,7 @@ export function closeUp(sky, name) {
   return seen;
 }
 /** One plain sentence on what the telescope shows at this moment. */
-export function lookWords(sky, name) {
+export function lookWords(sky, name, level = 1) {
   const lit = Math.round(sky.bodies[name].lit * 100), near = closeUp(sky, name);
   if (name === "Moon") {
     const { shadow } = near, off = shadow.on ? Math.hypot(...shadow.offset) : Infinity;
@@ -174,6 +175,7 @@ export function lookWords(sky, name) {
     return "The dark plains are old lava. Craters stand out best along the edge of the light.";
   }
   if (name === "Sun") return Math.hypot(...near.cover.offset) < 1 + near.cover.radius ? "The Moon is passing in front of the Sun. This is the view through a dark filter." : "This is the view through a dark filter, the only safe way to look.";
+  if (name === "Jupiter" && level > 1) return "Its light and dark bands are clouds, drawn out by winds that blow all the way around it.";
   if (name === "Jupiter") { const seen = near.moons.filter(moon => !moon.hidden).map(moon => moon.name); return `The dots beside it are its moons, where they really are at this moment: ${seen.join(", ")}.`; }
   if (name === "Saturn") { const tilt = Math.round(Math.abs(Math.asin(dot(near.pole, near.dir)) / RAD)); return tilt < 2 ? "We see its rings almost exactly from the side, as a thin line." : `Its rings are tilted ${tilt} degrees toward us. They open and close over 29 years.`; }
   if (name === "Venus" || name === "Mercury") return `It has phases like the Moon. ${lit}% of it is lit now.`;
@@ -311,8 +313,8 @@ const article = text => `a ${text}`;
 /** One spoken sentence or two about a target, all of it computed. */
 export function tell(target, sky, now) {
   const { at, rise, set } = facts(target, sky, now), here = whereText(at), { place } = sky;
-  const until = set ? ` It sets at ${whenLabel(set, place, now)}.` : target.vector ? " It never sets here." : " It stays up for the next day.";
-  if (at.alt < 0) return `${named(target)} is below the horizon${rise ? `. It rises at ${whenLabel(rise, place, now)}.` : target.vector ? ", and never rises from here." : ", and does not rise in the next day."}`;
+  const until = set ? ` It sets ${whenLabel(set, place, now, true)}.` : target.vector ? " It never sets here." : " It stays up for the next day.";
+  if (at.alt < 0) return `${named(target)} is below the horizon${rise ? `. It rises ${whenLabel(rise, place, now, true)}.` : target.vector ? ", and never rises from here." : ", and does not rise in the next day."}`;
   if (target.kind === "moon") return `The Moon is ${here}, ${article(phaseName(sky.moonPhase))}, ${Math.round(at.lit * 100)} percent lit.${until}`;
   if (target.kind === "planet") return at.mag < 5.5 ? `That steady light ${here} is ${target.name}. Its light left ${lightTime(at.au)}.${until}` : `${target.name} is ${here}, but you need binoculars or a telescope to see it.${until}`;
   if (target.kind === "sun") return `The Sun is ${here}. Never look straight at it.${until}`;
@@ -325,11 +327,11 @@ const named = target => target.kind === "moon" || target.kind === "sun" ? `The $
 /** Her tour. Every stop names a target the scene can turn to. */
 export function tourStops(sky, why, now) {
   const { place } = sky, rows = upNow(sky), solar = rows.filter(t => t.id.startsWith("body:")), figures = rows.filter(t => t.kind === "constellation" && LORE[t.code]);
-  const time = whenLabel(sky.date, place, now), from = `from ${place.name}`;
+  const time = whenLabel(sky.date, place, now, true), from = `from ${place.name}`;
   const opening = why === "now" ? `This is the sky ${from} right now.`
-    : why === "tonight" ? `It is still light, so this is the sky ${from} at ${time}, once it is dark.`
-    : why === "bright" ? `The Sun does not go far enough down for real darkness ${from} at the moment. This is the sky at ${time}.`
-    : `This is the sky ${from} at ${time}.`;
+    : why === "tonight" ? `It is still light, so this is the sky ${from} ${time}, once it is dark.`
+    : why === "bright" ? `The Sun does not go far enough down for real darkness ${from} at the moment. This is the sky ${time}.`
+    : `This is the sky ${from} ${time}.`;
   const stops = [{ target: null, text: `${opening}${sky.sunAlt > -0.5 ? " The Sun is up, so the stars are hidden." : solar.length ? "" : " No Moon or bright planets are up."}` }];
   for (const target of solar.filter(t => t.kind === "moon" || t.kind === "planet" && sky.bodies[t.name].mag < 2.5).slice(0, 4)) stops.push({ target: target.id, text: tell(target, sky, now), look: target.kind === "sun" ? "" : lookWords(sky, target.name) });
   for (const target of figures.slice(0, 3)) stops.push({ target: target.id, text: tell(target, sky, now) });
@@ -345,7 +347,7 @@ export function skySummary(sky, why, now) {
   const lines = solar.map(t => `- ${t.name}: ${whereText(sky.at(t))}`);
   const figures = rows.filter(t => t.kind === "constellation").slice(0, 5).map(t => t.name);
   const next = comingUp(now, place).slice(0, 3).map(event => `- ${event.title}: ${whenLabel(event.date, place, now)}`);
-  return [`The sky from ${place.name} at ${whenLabel(sky.date, place, now)}${why === "tonight" ? ", once it is dark" : ""}, worked out on this device.`,
+  return [`The sky from ${place.name} ${whenLabel(sky.date, place, now, true)}${why === "tonight" ? ", once it is dark" : ""}, worked out on this device.`,
     lines.length ? lines.join("\n") : "No Moon or bright planets are up.",
     figures.length ? `Well placed constellations: ${figures.join(", ")}.` : "", `Coming up:\n${next.join("\n")}`,
     "It cannot see clouds."].filter(Boolean).join("\n\n");
@@ -368,6 +370,9 @@ export function parseSkyRequest(content) {
     new RegExp(`^what (?:stars|planets|constellations) (?:is|are) (?:${sky})${when}$`).test(text) || /^what does the (?:night )?sky look like(?: right now| tonight)?$/.test(text)) return { target: null };
   const then = /^(?:show me|open|what did|what does|what will) (?:the )?(?:night )?(?:sky|stars)(?: look like)? (?:on|from) (.+)$/.exec(text), day = then && dayFrom(then[1]);
   if (day) return { target: null, day };
+  // Somewhere else, tonight or on a named day: "the night sky over Tokyo". The plain sky in a city is a question about its weather.
+  const there = /^(?:show me|open|(?:what|how) (?:did|does|do|will)) (?:the )?(night )?(sky|stars)(?: look)?(?: like)? (?:over|above|in|from|for|at) (.+?)(?: (tonight|now|right now|(?:on )?(?:the )?(?:night of )?((?:[a-z]+ )?\d.*|[a-z]+ \d.*)))?$/.exec(text);
+  if (there && (there[1] || there[2] === "stars" || there[4])) { const place = findPlace(there[3]), named = there[5] ? dayFrom(there[5]) : null; if (place && (named || !there[5])) return { target: null, place, ...(named ? { day: named } : {}) }; }
   const scope = /^(?:show me|look at|let me see|point (?:the|your|a) telescope at) (?:the )?(.+?)(?: (?:through|with|in) (?:a|the|your) telescope)?$/.exec(text);
   if (scope && /\btelescope\b/.test(text)) { const seen = TARGETS.find(t => t.id.startsWith("body:") && t.names.includes(scope[1])); if (seen) return { target: seen.id, near: true }; }
   if (/^when(?:'s| is|s) the next (?:full moon|(?:lunar |solar )?eclipse|meteor shower)$/.test(text)) return { target: null, coming: /full/.test(text) ? "moon" : /meteor/.test(text) ? "meteors" : /lunar/.test(text) ? "lunar" : /solar/.test(text) ? "solar" : "eclipse" };
