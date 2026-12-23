@@ -97,6 +97,8 @@ export function parseHowTo(text) {
   if (ELSEWHERE.test(said)) return null;
   if (SOUND.test(flat) && !/\b(?:video call|movie|theater|song|game|toy|baby|heart)\b/.test(flat)) return { answer: SOUND_STEPS, page: "sound" };
   if (!ASKS.test(said) && !BARE.test(flat)) return null;
+  // AirPods go with the phone first: new-presents.mjs has both, and this PC as well.
+  if (/\bairpods?\b/.test(flat) && /\b(?:pair|connect|set ?up|sync|hook up)\b/.test(flat) && !/\b(?:pc|computer|laptop|windows|desktop)\b/.test(flat)) return null;
   const found = THINGS.find(([words]) => words.test(flat)); if (!found || !found[3] && PROGRAM.test(flat)) return null;
   return { answer: found[1], page: found[2] ?? null };
 }

@@ -18,6 +18,10 @@ try {
     await page.keyboard.press("Escape"); assert.equal(await active(), "Add something"); assert.deepEqual(await rows(page), []);
     // With words in the Ask bar there is something to clear.
     await page.fill("#prompt", "a few words"); await summary.click(); assert.equal((await rows(page)).at(-1), "Clear draft"); await page.locator("#clear-prompt").click(); assert.equal(await page.inputValue("#prompt"), ""); assert.deepEqual(await rows(page), [], "it closes after a choice");
+    // Found on the test PC: with several lines typed, the list stands over the Ask bar and covers none of them.
+    await page.fill("#prompt", "one\ntwo\nthree\nfour"); await summary.click();
+    const [list, bar] = [await page.locator(".oly-more-list").boundingBox(), await page.locator("#composer").boundingBox()]; assert.ok(list.y + list.height <= bar.y, `${name}: the list ends above the Ask bar (${Math.round(list.y + list.height)} > ${Math.round(bar.y)})`); assert.ok(list.y >= 0, `${name}: and begins inside the window`);
+    if (name === "pc") await shot("pc-lines"); await page.keyboard.press("Escape"); await page.fill("#prompt", "");
     assert.deepEqual(errors, []); await context.close();
   }
   console.log("The + menu says what each thing is for, in four window sizes and with the keyboard.");

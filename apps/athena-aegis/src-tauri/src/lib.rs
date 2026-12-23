@@ -3072,6 +3072,8 @@ pub fn run() {
             #[cfg(target_os = "windows")]
             dictate::dictate_hello,
             #[cfg(target_os = "windows")]
+            dictate::dictate_drawn,
+            #[cfg(target_os = "windows")]
             dictate::dictate_type,
             #[cfg(target_os = "windows")]
             dictate::dictate_back,

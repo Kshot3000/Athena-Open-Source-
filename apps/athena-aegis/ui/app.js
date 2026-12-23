@@ -25,6 +25,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
+import { SAYINGS, dayWords } from "./find-things.mjs";
 import { orbsOf } from "./light-trails.mjs";
 import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
@@ -63,7 +64,7 @@ import { createAskPart, inQuotes } from "./ask-part.mjs";
 import { answerPlace, keepEarlier, onlyTheAnswer, parseTurnBack, roomFor, turnTo, waysAgain, workedOn } from "./answer-takes.mjs";
 import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from "./quick-ask.mjs";
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
-import { createStay, createStayView, parseStayRequest } from "./stay.mjs";
+import { createStay, createStayView, parseStayRequest, stayAnswer } from "./stay.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { sourceNames } from "./source-names.mjs";
@@ -139,7 +140,7 @@ import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest, refusal } from "./lists.mjs";
 import { askForRecipe, asksForRecipe, dishOf, parseCookRequest, recipeAmong } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
-import { ONLINE, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
+import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
 import { answerTrack, createTrack, parseTrackRequest } from "./track.mjs";
 import { createTrackView } from "./track-view.mjs";
@@ -160,6 +161,8 @@ import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, paceAt, parseSettingAsk } from "./settings-asks.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
+import { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
+import { groupOf } from "./groups.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
 import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
@@ -517,6 +520,12 @@ function scrollToLatest(){
   scrolledIn=state.selectedId;
   updateLatestControl();
 }
+/** What rang stands under the last answer, and that one may be long: it comes into sight by itself. */
+function showRung(){
+  scrollToLatest();
+  const last=[...el.messages.querySelectorAll(".message")].at(-1),under=last?last.getBoundingClientRect().bottom+24-el.workspace.getBoundingClientRect().bottom:0;
+  if(under>0){el.workspace.scrollTop+=under;updateLatestControl();}
+}
 
 // The owner asked for a chat, so a full-screen view steps aside for it.
 const toChat=()=>olympus.open("chat");
@@ -667,16 +676,27 @@ function openSearchResult({thread,messageIndex}){
     updateLatestControl();
     return;
   }
-  const message=messageIndex===null?null:el.messages.children[messageIndex];
+  toMessage(messageIndex);
+}
+/** Goes to one message of the open chat, and lets it glow once. */
+function toMessage(index){
+  const message=index===null?null:el.messages.children[index];
   if(message){
     message.tabIndex=-1;
     message.focus({preventScroll:true});
     message.scrollIntoView({block:"center",inline:"nearest"});
+    glowOnce(message);
   }else{
     el.workspace.scrollTop=0;
     $("conversation").focus({preventScroll:true});
   }
   updateLatestControl();
+}
+let glowing=0;
+function glowOnce(node){
+  // One thing glows at a time.
+  clearTimeout(glowing);for(const lit of document.querySelectorAll("[data-found]"))delete lit.dataset.found;
+  node.dataset.found="";glowing=setTimeout(()=>{delete node.dataset.found;},2400);
 }
 function renderSearch(){
   const query=el.searchQuery.value.trim();
@@ -1156,6 +1176,14 @@ function messageActions(thread,m){
     // Only this one, when several came due together.
     snooze.addEventListener("click",()=>handleMoveRequest({action:"snooze",it:true,when:{by:SNOOZE_MS}},"Snooze for 10 minutes",thread,{keepDraft:el.prompt.value},{kind:"told",told:[rang.mine],together:rang.told}));
     bar.prepend(snooze);
+  }
+  // OWN-HOWTO-1: "Show me" lights up the place her answer speaks of.
+  const place=thread.messages.at(-1)===m&&shownFor.get(m);
+  if(place&&placeOf(place)){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent="Show me";
+    go.addEventListener("click",()=>showPlace(place));
+    bar.prepend(go);
   }
   const page=thread.messages.at(-1)===m&&!childHere&&settingsFor.get(m);
   if(page){
@@ -2854,6 +2882,15 @@ function handleWorldRequest(request,content,t,draft=""){
 /** News nobody just asked for is written, not said, while others are talking. */
 const mustBeQuiet=()=>meeting.listening||translator.listening||dictation.listening;
 const openedAt=new Date(),toldEarly=new Set();
+// A timer of less than a minute that rang after the kitchen was closed. The bell
+// alone doesn't say what is ready, so it stands in the chat like a reminder.
+const rung=[];
+function tellRung(){
+  const t=current();if(state.busy||!rung.length||!t)return;
+  const [first]=tellReminders(t,rung.splice(0),new Date());persistConversations();
+  if(state.voice.autoSpeak&&first&&!mustBeQuiet())startSpeechStream(first);
+  renderAll();showRung();
+}
 function deliverDueReminders(){
   // A kitchen timer rings in the kitchen, not in the chat.
   kitchen?.due();
@@ -2862,6 +2899,7 @@ function deliverDueReminders(){
     for(const reminder of takeDue(state.reminders,new Date()).due)if(!toldEarly.has(reminder.id)){toldEarly.add(reminder.id);tones.play("answer");info(`Reminder: ${reminder.text}.`);}
     return;
   }
+  tellRung();
   if(!state.reminders.length)return;
   const now=new Date();
   const {due,waiting}=takeDue(state.reminders,now);
@@ -2871,7 +2909,7 @@ function deliverDueReminders(){
   state.reminders=waiting;
   persistReminders();persistConversations();
   if(state.voice.autoSpeak&&first&&!mustBeQuiet()) startSpeechStream(first);
-  renderAll();scrollToLatest();
+  renderAll();showRung();
 }
 // ROUTINE-1: "every weekday at 7:30 tell me the weather, my calendar and the
 // news". Kept and read by the app itself; docs/ROUTINES.md.
@@ -2952,7 +2990,7 @@ const routineRunner=createRoutineRunner({
     const [message]=tellReminders(current(),[{content:text,text:toldText(text)}],new Date());
     persistConversations();
     if(state.voice.autoSpeak&&!mustBeQuiet())startSpeechStream(message);
-    renderAll();scrollToLatest();
+    renderAll();showRung();
   },
   begin(asked){
     state.agentCancelled=false;
@@ -3490,6 +3528,52 @@ const settingsFor=new WeakMap();
 const openSettings=page=>openSettingsPage(page).then(()=>"",error=>String(error?.message??error));
 async function handleSettingsPage(page,content,t,options={}){
   answerLocally(t,content,childHere?"Ask a grown-up to open Windows Settings.":await openSettings(page)||(page==="home"?"Windows Settings is open.":`Windows Settings is open at *${SETTINGS_PAGES[page]}*.`),"pc",options);
+}
+// OWN-HOWTO-1: how her own app is used, with the real steps (own-howto.mjs).
+const shownFor=new WeakMap();
+/** What "Show me" would light up now, or null when it is not on this screen. */
+function placeOf(show){
+  if(show.page)return $("oly-explore")?.closest(".oly-pages")??null;
+  const id=show.card??show.menu;
+  if(id){const node=$(id);return node&&!node.hidden&&!node.disabled?node:null;}
+  const seen=[...document.querySelectorAll(show.light)].filter(node=>node.checkVisibility()&&!node.closest("[hidden]"));
+  return (show.last?seen.at(-1):seen[0])??null;
+}
+function showPlace(show){
+  const node=placeOf(show);
+  if(!node)return;
+  if(show.page){olympus.open(show.page);return;}
+  if(show.menu){
+    // After this press is over, or the list would close again at once.
+    setTimeout(()=>{$("oly-more").open=true;node.focus({preventScroll:true});glowOnce(node);});
+    return;
+  }
+  if(show.card){
+    const group=groupOf(`app:${show.card}`);
+    if(group)olympus.open(group,node.closest(".oly-part")?.id.slice("settings-".length)??"all");
+    node.scrollIntoView({block:"center"});
+  }else node.scrollIntoView({block:"nearest"});
+  node.focus({preventScroll:true});glowOnce(node.closest(".ability-box")??node);
+}
+function handleOwnHowTo(how,content,t,options={}){
+  let answer=how.answer,show=how.show;
+  if(childHere&&show?.card&&!CHILD_SCREENS.includes(show.card)){answerLocally(t,content,CHILD_ANSWER,"access",options);return;}
+  if(how.id==="not-talking")answer=!voiceAvailable()?voiceSilenceReason({status:state.neuralVoice,persona:"athena"})
+    :state.voice.autoSpeak?"My voice is on. Check that the sound of this PC is on and loud enough, and that it plays through the right speakers."
+    :"I read an answer aloud when you press **Listen** under it. Say “read your answers aloud” and I read every one.";
+  // What is not on this device is not promised.
+  if(show?.needs&&$(show.needs).hidden){
+    answer=how.id==="photo"?photoBlind(state.model):state.hearing.reason||"I can't hear on this device yet.";show=null;
+  }
+  answerLocally(t,content,answer,"access",options);
+  if(show){shownFor.set(t.messages.at(-1),show);renderMessages();}
+}
+/** "Start voice mode", "stop listening": done, as the Talk button does it. */
+function handleTalkAsk({on},content,t,options={}){
+  const done=()=>{el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();};
+  if(on&&($("voice-in").hidden||!state.hearing.available)){answerLocally(t,content,state.hearing.reason||"I can't hear on this device yet.","access",options);return;}
+  if(on===talking()){done();infoBriefly(on?"I am listening.":state.wake&&state.wakeReady?"I only listen for my name now. “Stop listening for your name” ends that too.":"The microphone is off.");return;}
+  done();toggleVoiceIn();
 }
 function handleHowTo(how,content,t,options={}){
   answerLocally(t,content,how.answer,"pc",options);
@@ -4231,7 +4315,7 @@ kitchen=createCookView($("cook"),{
   },
   reminded:id=>state.reminders.some(each=>each.id===id),
   forget(id){state.reminders=state.reminders.filter(each=>each.id!==id);void persistReminders();},
-  bell:()=>{if(!mustBeQuiet())tones.play("bell",{asked:true});},tick:()=>tones.play("keep"),rang:info,
+  bell:()=>{if(!mustBeQuiet())tones.play("bell",{asked:true});},tick:()=>tones.play("keep"),rang(text,done){info(done);rung.push({text,content:done});tellRung();},
   awake(on){
     if(on)void navigator.wakeLock?.request("screen").then(got=>{if(kitchen.isOpen)kitchenLight=got;else void got.release();},()=>{});
     else{void kitchenLight?.release();kitchenLight=null;}
@@ -4293,7 +4377,7 @@ function herFirst(request,t){
   const read=paper&&at>=paper.since?{question:t.messages[at-1]?.content,answer,food:request.food}:null,shop=request.list===SHOPPING;
   if(read&&shop&&readBefore(read).length)return null;
   if(read)request={...request,had:fromPaper(answer,{shop,food:request.food}).items};
-  const ask=request.from?paper?`List every ${!shop?"thing on it":request.food?"food and drink on it":"product on it that can be bought"}: only the names, and how many where it says so. No prices, totals or shop names.`:"":photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
+  const ask=request.from?paper?shop?PAPER_WAY:"List every thing on it: only the names, and how many where it says so. No prices, totals or shop names.":"":photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
   if(!ask)return null;
   const name=request.list?lists.nameOf(request.list):request.name||nameFor(ask)||"List";
   return {...request,which:"asked",ask,heading:request.list===SHOPPING?"Shopping list":name,...(request.list?{}:{name})};
@@ -4803,6 +4887,12 @@ async function sendMessage(options={}){
   if(appRequest){const at=current();if(at&&handleAppRequest(appRequest,content,at,options))return;}
   const thisPc=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseThisPc(said,{playing:!!music.player.playing}):null;
   if(thisPc){const at=current();if(at&&await handleThisPc(thisPc,content,at,options))return;}
+  // OWN-HOWTO-1: a question about her own screen gets the real steps, not a guess.
+  const ownOk=!task&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
+  const talkAsk=ownOk?parseTalkAsk(said):null;
+  if(talkAsk){const at=current();if(at){handleTalkAsk(talkAsk,content,at,options);return;}}
+  const ownHow=ownOk?parseOwnHowTo(said):null;
+  if(ownHow){const at=current();if(at){handleOwnHowTo(ownHow,content,at,options);return;}}
   const inWindows=!task&&onPc()&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
   const settingsRequest=inWindows?parseSettingsPage(said)??(opensThat(said)?settingsFor.get(current()?.messages.at(-1)):null):null;
   if(settingsRequest){const at=current();if(at){await handleSettingsPage(settingsRequest,content,at,options);return;}}
@@ -5394,7 +5484,10 @@ async function sayPace(){
   await player().speakChunk([{text:inLanguage("This is how fast I speak now."),index:0}],0).catch(()=>{});
 }
 let paceAsked=0;
+// What the owner had chosen before asking her to think more or less; a choice by hand ends it.
+let thoughtBefore=null;
 $("reasoning-select").addEventListener("change",event=>{
+  thoughtBefore=null;
   state.reasoning=saveReasoningSettings({level:event.target.value});
   renderReasoning();renderStatus();
   info(state.reasoning.level==="default"
@@ -5562,12 +5655,18 @@ const settingsHost={
   choose(set,to){
     if(set==="sounds"){if(tones.on!==to)$("drawer-sounds").click();}
     else if(set==="graphics")setGraphics(to);
-    else if(set==="think"){const pick=$("reasoning-select");pick.value=to;pick.dispatchEvent(new Event("change"));}
+    else if(set==="think"){
+      // "Think normally" leads back to what the owner had chosen before asking for more or less.
+      const pick=$("reasoning-select"),back=to==="default"&&thoughtBefore!==null?thoughtBefore:to;
+      const before=to==="default"?null:thoughtBefore??pick.value;
+      pick.value=back;pick.dispatchEvent(new Event("change"));thoughtBefore=before;
+    }
     else if(set==="quick"){if(platform==="android")return "Quick replies are part of Athena on the PC.";tick("quick-replies",to);}
     else if(!nativeAvailable())return "This browser preview shows no notices. Open the installed Athena app.";
     else tick("reminder-notices",to);
     return "";
   },
+  thinking:()=>({level:state.reasoning.level,name:REASONING_LABELS[state.reasoning.level]??"Automatic"}),
   graphics:()=>graphics,
   voiceProblem:()=>voiceAvailable()?"":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}),
   aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
@@ -5636,6 +5735,17 @@ const showManual=manualDialog({
     renderShared();
   }
 });
+// FIND-1: the rows of Settings, as Find lists them. The page may already be in the owner's language.
+const settingCards=()=>[...[...$("settings-all").querySelectorAll(".ability[id]")].filter(card=>!card.hidden&&!card.disabled).map(card=>({id:card.id,name:card.querySelector("b").textContent,
+  description:card.querySelector(".ability-line").textContent,icon:card.querySelector(".oly-glyph").style.getPropertyValue("--icon")})),
+  ...(childHere?[]:[["quick-replies","Quick replies","Greetings and simple facts are answered at once"],["reasoning-select","Thinking","How long she thinks before she answers"]]).map(([id,name,description])=>({id,name,description,icon:'url("./assets/olympus/app-reasoning.svg")'}))];
+/** A page or window of its own opens. A switch or a choice is only shown: finding it must not change it. */
+function openSetting(id){
+  const node=$(id);
+  if(id.startsWith("nav-")&&!node.hasAttribute("aria-pressed")){node.click();return;}
+  olympus.open("settings",node.closest(".oly-part")?.id.slice("settings-".length)??"all");
+  node.scrollIntoView({block:"center"});node.focus({preventScroll:true});glowOnce(node.closest(".ability,.reasoning-row")??node);
+}
 function openAppTarget(id){
   const target=$(id);
   if(id==="reasoning-select"){
@@ -5739,7 +5849,11 @@ const olympus=createOlympus($("olympus"),{
   sources:()=>({
     folders:state.shared,threads:state.threads,permissions:state.toolPermissions,helpers:teamOf(jobRunner.working),
     tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
-    apps:[...addons.installed.map(addon=>({name:addon.name,description:addon.about,target:addonButton(addon.id)})),...READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden)],
+    apps:[...addons.installed.map(addon=>({name:addon.name,description:addon.about,target:addonButton(addon.id)})),...READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden&&!$(tool.target).closest("#page-settings"))],
+    settings:settingCards(),
+    // They are asked in English, the language the app itself understands them in.
+    sayings:childHere||language!=="en"?[]:SAYINGS.filter(({only})=>!only||onPc()),
+    day:thread=>dayWords(thread.messages.at(-1)?.ts,new Date(),LOCALE),
     notes:state.memory,
     reminders:state.reminders.map(({text,due})=>({text,when:dueLabel(new Date(due),new Date())})),
     routines:state.routines.map(routine=>({text:whatWords(routine),when:whenWords(routine)})),
@@ -5749,7 +5863,15 @@ const olympus=createOlympus($("olympus"),{
   blocked:ref=>answering()?"Stop the current answer before opening this."
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
+  toMessage,openSetting,inLanguage,
   ask:askNow,
+  // Words to ask with go to the Ask bar, where the owner can still change them.
+  write:words=>{if(el.prompt.value.trim())return "Send or clear your message first.";el.prompt.value=words;scheduleDraftSave();renderComposer();el.prompt.focus({preventScroll:true});return "";},
+  askFound(words){
+    if(answering())return "Stop the current answer first.";
+    if(!el.prompt.value.trim()){askNow(words);return "";}
+    const keepDraft=el.prompt.value;el.prompt.value=words;void sendMessage({keepDraft});return "";
+  },
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
   openApp:app=>openAppTarget(app.target),openJob:id=>jobsView.open(id),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
@@ -5857,7 +5979,7 @@ if(onPc()){
 async function handleStayRequest(request,content,t,options={}){
   const say=reply=>answerLocally(t,content,reply,"access",options);
   if(!stayView||childHere)return say(childHere?CHILD_ANSWER:"That works on a Windows PC.");
-  if(request.do==="open"){say(stay.on?"Yes. When you close my window I stay by the clock. You can change that in the window I just opened.":"Not yet. When you close my window, I close too. You can change that in the window I just opened.");return stayView.open();}
+  if(request.do==="open"){say(stayAnswer(request,stay));return stayView.open();}
   const started=["on","blocked"].includes(stay.login);
   try{
     if(request.do==="stay")await stay.turn(true);else if(request.do==="leave")await stay.turn(false);else await stay.startWith(request.do==="login");
@@ -6051,7 +6173,7 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,

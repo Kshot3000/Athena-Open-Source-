@@ -1,0 +1,135 @@
+/**
+ * FIND-1: one search for everything. It reads names, lines and the other words
+ * people use for a thing (groups.mjs), and every chat from its first word to
+ * its last. The best match stands first, so Enter opens it. Pure logic, no DOM.
+ */
+import { WORDS, wordsOf } from "./groups.mjs";
+
+/**
+ * Things she does when she is asked, with no screen of their own: a name, words
+ * to ask with, and other words people look for. Every one of them is answered
+ * by the app itself (tests/find-things.test.mjs asks them all).
+ */
+export const SAYINGS = Object.freeze([
+  ["Timer", "Set a timer for 10 minutes", "countdown clock egg alarm stopwatch"],
+  ["Calculator", "What is 15% of 240?", "math maths sum sums percent percentage add multiply divide calculate"],
+  ["Split a bill", "Split $86.40 with tip between 4", "tip restaurant share check dinner calculator"],
+  ["Convert units", "How many cups in a liter?", "measure inches feet cm meters pounds kilos ounces celsius fahrenheit miles km conversion"],
+  ["Currency", "What's 200 dollars in euros?", "money exchange rate euro dollar pound convert"],
+  ["Days until", "How many days until July 4?", "date countdown weeks birthday age christmas"],
+  ["Time in another city", "What time is it in Tokyo?", "zone world clock"],
+  ["Coin, dice and draws", "Flip a coin", "random number pick choose raffle names roll"],
+  ["First aid", "What do I do for a burn?", "emergency cut choking cpr bleeding bite sting poison hurt injury fire"],
+  ["Safe for a pet", "Is it OK to give my dog grapes?", "cat dog animal eat poison"],
+  ["How long food keeps", "How long is leftover chicken good for?", "fridge freezer leftovers expired spoiled storage"],
+  ["Cooking times", "How long does a 12 lb turkey take?", "oven bake roast thaw temperature meat ham chicken"],
+  ["Stains", "How do I get wine out of a shirt?", "laundry wash clean carpet"],
+  ["Spelling", "Spell necessary", "word letters dictionary"],
+  ["Something to remember", "Remember that Max is allergic to nuts", "note memo fact save keep"],
+  ["What you talked about", "What did we talk about yesterday?", "earlier history past chats"],
+  ["Read an answer aloud", "Read that to me", "voice listen speak loud hear"],
+  ["Print this chat", "Print this chat", "paper printer pdf printing"],
+  ["This chat as a Word file", "Save this chat as a Word file", "export document docx download save"],
+  ["Screenshot", "How do I take a screenshot?", "snip capture screen picture windows", "windows"],
+  ["Wi-Fi password", "What is my Wi-Fi password?", "wifi internet network router windows", "windows"],
+  ["Remove a program", "How do I uninstall a program?", "delete app software windows", "windows"],
+  ["Free up space", "How do I free up space?", "disk drive full clean storage windows", "windows"],
+].map(([name, ask, words, only = ""]) => Object.freeze({ name, ask, words, only })));
+
+/** Other words for the settings that have no card of their own. */
+const MORE = Object.freeze({ "reasoning-select": "think longer reasoning slow deep", "quick-replies": "fast answers speed greeting", "drawer-sounds": "loud mute clicks beep", "voice-pace": "talk talking speak speech quicker", "nav-voice": "loud louder aloud read", "nav-access": "bigger text large zoom shortcuts keyboard" });
+
+// Every letter keeps its place, so a match in the folded text is one in the real text.
+const fold = text => String(text ?? "").normalize("NFC").replace(/[\u00C0-\u024F]/g, letter => letter.normalize("NFD")[0]).toLowerCase();
+const plain = text => ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+// "how do i make my text bigger" is about "text bigger".
+const ASIDE = new Set("make get change set turn put use where what's what are does it this be open show find go have more need see switch some any off out up".split(" "));
+const telling = words => { const left = words.filter(word => !ASIDE.has(word)); return left.length ? left : words; };
+const termsOf = query => telling(wordsOf(fold(query))).map(term => term.replace(/'s$/, "").replace(/'/g, " ").trim()).filter(Boolean);
+/** "photos" also finds a photo. */
+const forms = term => term.length > 3 && /[^s]s$/.test(term) ? [term, term.slice(0, -1)] : [term];
+
+function fits(term, { name, more, line }) {
+  for (const [at, word] of forms(term).entries()) {
+    const worth = name.startsWith(` ${word} `) ? 12 : name.includes(` ${word} `) ? 10 : name.startsWith(` ${word}`) ? 9 : name.includes(` ${word}`) ? 8
+      : more.includes(` ${word} `) ? 6 : more.includes(` ${word}`) ? 5 : line.includes(` ${word}`) ? 4 : word.length > 2 && name.includes(word) ? 3 : 0;
+    if (worth) return worth - at + (worth < 7 && line.includes(` ${word}`) && more.includes(` ${word}`) ? .5 : 0);
+  }
+  return 0;
+}
+
+/** One letter too many, too few, wrong, or two the wrong way round. */
+export function oneSlip(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return a === b;
+  let at = 0;
+  while (at < a.length && a[at] === b[at]) at++;
+  const rest = (x, y) => a.slice(at + x) === b.slice(at + y);
+  return rest(1, 1) || rest(1, 0) || rest(0, 1) || (a[at] === b[at + 1] && a[at + 1] === b[at] && rest(2, 2));
+}
+const nearly = (term, { name, more, line }) => term.length >= 4 && `${name}${more}${line}`.split(" ").some(word => word.length >= 4 && word[0] === term[0] && oneSlip(term, word)) ? 1 : 0;
+
+const read = new WeakMap();
+function wordsIn(message) {
+  const kept = read.get(message);
+  if (kept?.from === message.content) return kept;
+  const flat = String(message.content ?? "").normalize("NFC").replace(/[*_`#>|]+/g, "").replace(/\s+/g, " ").trim(), made = { from: message.content, flat, text: fold(flat) };
+  read.set(message, made);
+  return made;
+}
+const LETTER = /[\p{L}\p{N}]/u;
+/** Where a word that begins with `term` stands in `text`, or -1. */
+function startOf(text, term) {
+  for (let at = text.indexOf(term); at >= 0; at = text.indexOf(term, at + 1)) if (!at || !LETTER.test(text[at - 1])) return at;
+  return -1;
+}
+/** The last message that says all of it: { at, before, hit, after }, or null. */
+function saidIn({ messages }, terms) {
+  for (let at = messages.length - 1; at >= 0; at--) {
+    const { flat, text } = wordsIn(messages[at]);
+    if (!terms.every(term => startOf(text, term) >= 0)) continue;
+    const start = startOf(text, terms[0]);
+    let end = start + terms[0].length;
+    while (end < flat.length && LETTER.test(flat[end])) end++;
+    const from = start > 30 ? flat.lastIndexOf(" ", start - 24) + 1 : 0;
+    return { at, before: (from ? "…" : "") + flat.slice(from, start), hit: flat.slice(start, end), after: flat.slice(end, end + 90) };
+  }
+  return null;
+}
+
+const ORDER = ["helper", "file", "photo", "session", "app", "setting", "say", "memory", "tool"];
+export const CHATS_FIRST = 5, MOST_FOUND = 120;
+const wordsFor = ({ ref }) => ref.say?.words ?? `${WORDS[ref.app?.target ?? ref.setting?.id] ?? ""} ${MORE[ref.setting?.id] ?? ""}`;
+
+/**
+ * What fits the search, the best first: [{ entity, said }]. `said` is the place
+ * in a chat where the words stand. `inLanguage` gives a name in the owner's
+ * language, so both names find it.
+ */
+export function findThings(entities, query = "", { inLanguage = text => text } = {}) {
+  const terms = termsOf(query), rank = new Map(ORDER.map((type, at) => [type, at]));
+  if (!terms.length) return entities.map(entity => ({ entity, said: null })).toSorted((a, b) => rank.get(a.entity.type) - rank.get(b.entity.type));
+  const look = judge => entities.flatMap((entity, place) => {
+    const chat = entity.ref.kind === "session" ? entity.ref.thread : null;
+    const both = text => { const own = inLanguage(text); return own === text ? text : `${text} ${own}`; };
+    const card = { name: plain(chat ? chat.title : both(entity.name)), more: plain(wordsFor(entity)), line: chat ? " " : plain(both(entity.detail)) };
+    const marks = terms.map(term => judge(term, card)), left = terms.filter((term, at) => !marks[at]);
+    if (!left.length) return [{ entity, said: null, worth: marks.reduce((sum, mark) => sum + mark, 0) / marks.length - (entity.type === "tool" ? 7 : 0), place }];
+    const said = chat && judge === fits ? saidIn(chat, left) : null;
+    return said ? [{ entity, said, worth: left.length < terms.length ? 5 : 3.5, place }] : [];
+  });
+  const found = look(fits), all = found.length ? found : look((term, card) => fits(term, card) || nearly(term, card));
+  return all.sort((a, b) => b.worth - a.worth || rank.get(a.entity.type) - rank.get(b.entity.type) || a.place - b.place).slice(0, MOST_FOUND).map(({ entity, said }) => ({ entity, said }));
+}
+
+/** Whole sentences and questions are for her, so they stand before what was found. */
+export const isQuestion = query => /[?？]\s*$/.test(query) || query.trim().split(/\s+/).length > 3;
+
+/** "today", "yesterday", "Monday", "Dec 3": when a chat was last used, in the owner's language. */
+export function dayWords(when, now = new Date(), locale = "en-US") {
+  const at = new Date(when);
+  if (Number.isNaN(+at)) return "";
+  const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5);
+  const words = days >= 0 && days < 2 ? new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-days, "day")
+    : at.toLocaleDateString(locale, days > 1 && days < 7 ? { weekday: "long" } : { month: "short", day: "numeric", ...(at.getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
+  return words.charAt(0).toLocaleUpperCase(locale) + words.slice(1);
+}

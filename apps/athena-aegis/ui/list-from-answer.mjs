@@ -52,7 +52,7 @@ export function linesOf(answer, which = "all", name = "") {
   return once.slice(0, LIMIT.lines);
 }
 
-const UNIT = "(?:g|kg|mg|ml|cl|dl|l|oz|lbs?|pounds?|ounces?|grams?|kilos?|lit(?:er|re)s?|pints?|quarts?|gallons?|cups?|tbsps?|tsps?|(?:table|tea)spoons?|cans?|tins?|packs?|packets?|packages?|bottles?|cartons?|bags?|box(?:es)?|jars?|loa(?:f|ves)|slices?|cloves?|heads?|bunch(?:es)?|dozen|pinch|sticks?|pieces?|fillets?|stalks?)";
+const UNIT = "(?:g|kg|mg|ml|cl|dl|l|oz|lbs?|pounds?|ounces?|grams?|kilos?|lit(?:er|re)s?|pints?|quarts?|gallons?|cups?|tbsps?|tsps?|(?:table|tea)spoons?|cans?|tins?|packs?|packets?|packages?|bottles?|cartons?|bags?|box(?:es)?|jars?|loa(?:f|ves)|slices?|blocks?|tubs?|cloves?|heads?|bunch(?:es)?|dozen|pinch|sticks?|pieces?|fillets?|stalks?)";
 const MUCH = `(?:about |~)?(?:[\\d\\u00bc-\\u00be\\u2150-\\u215e][\\d.,/\\u00bc-\\u00be\\u2150-\\u215e]*(?: ?(?:or|to|[-\\u2013]) ?\\d+)?|an?|one|two|three|four|half an?)(?: (?:small|medium|large|big))?(?: ?${UNIT}\\b\\.?)?(?: \\([^)]*\\))?`;
 const AFTER = new RegExp(`^([\\p{L}][^:,;]{1,60}?)(?::| [-\\u2013]|,) (${MUCH})$`, "iu");
 // "Onion, finely diced" and "basil, for garnish": what the cook does with it, not what is bought.
@@ -91,6 +91,17 @@ const RULE = /^[\s|:=_*-]*$/, cell = line => /^\s*\|.*\|\s*$/.test(line) ? line.
 // "Large Eggs 12CT" and "Milk 1GL": the till puts the size behind.
 const SIZE = new RegExp(`\\s+\\d[\\d.,]*\\s?(?:${UNIT}|gls?|gal|ct|pks?|ea|pcs?)$`, "i"), knownGood = text => isGrocery(noAmount(text.replace(PRICE, "").replace(SIZE, "")));
 const ONE = new RegExp(`^1 (?!${UNIT}\\b)(?=\\p{L})`, "iu");
+// "1 unit orange juice", "Butter, 1 unit", "Eggs, 2 items": her word for one of them.
+const EACH = "(?:units?|items?|each|ea|pcs?|pieces?|count|ct)", counted = text => text.replace(new RegExp(`^(\\d+) ${EACH}\\.?(?: of)? (?=\\p{L})`, "iu"), "$1 ").replace(new RegExp(`^(\\p{L}.*?),? \\(?(\\d+) ${EACH}\\.?\\)?$`, "iu"), "$2 $1").replace(/^(\p{L}.*?) \((\d+)\)$/u, "$2 $1");
+// "Orange Juice" is how a till writes it. Names of places and kinds keep their capital.
+const NAMED = /^(?:Greek|French|Italian|Swiss|Mexican|Thai|English|German|Irish|Danish|Dijon|Caesar|Worcestershire|Brussels|Roma|Gala|Fuji|Idaho|Yukon|Granny|Smith|Honeycrisp)$/;
+// "BUTTER UNSLTD", "GRND COFFEE": a till has room for twenty letters.
+const SHORT = { unsltd: "unsalted", sltd: "salted", grnd: "ground", brst: "breast", brsts: "breasts", bnls: "boneless", sknls: "skinless", chkn: "chicken", chkin: "chicken", grk: "Greek", ygrt: "yogurt", yog: "yogurt", whl: "whole", org: "organic", chs: "cheese", ched: "cheddar", chdr: "cheddar", mozz: "mozzarella", parm: "parmesan", pnut: "peanut", bttr: "butter", btr: "butter", mlk: "milk", tom: "tomato", toms: "tomatoes", strwbry: "strawberry", strwbrs: "strawberries", bluebrs: "blueberries", frz: "frozen", frzn: "frozen", slcd: "sliced", shrd: "shredded", shrdd: "shredded", grn: "green", prk: "pork", bcn: "bacon", saus: "sausage", jce: "juice", jc: "juice", sce: "sauce", lrg: "large", lg: "large", sml: "small", swt: "sweet", brd: "bread", crm: "cream", veg: "vegetable", broc: "broccoli", twl: "towels", twls: "towels", ppr: "paper", deterg: "detergent" };
+const inFull = text => text.replace(/(?<![\p{L}\d])\p{L}{2,8}(?![\p{L}\d])/gu, word => { const long = Object.hasOwn(SHORT, word.toLowerCase()) ? SHORT[word.toLowerCase()] : ""; return !long ? word : /^\p{Lu}{2}/u.test(word) ? long.toUpperCase() : /^\p{Ll}/u.test(word) ? long.toLowerCase().replace("greek", "Greek") : long[0].toUpperCase() + long.slice(1); });
+const plainCase = text => {
+  if (/\p{Lu}{4}/u.test(text) && !/\p{Ll}{2}/u.test(text.replace(/^\d\S* \p{Ll}+/u, ""))) return text.toLowerCase().replace(/greek/, "Greek");
+  return isFood(noAmount(text)) && !/(?<!\d)\p{Lu}{2}/u.test(text) && (/^\d/.test(text) || /\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}/u.test(text)) ? text.replace(/\p{Lu}\p{Ll}+/gu, word => NAMED.test(word) ? word : word.toLowerCase()) : text;
+};
 /** Lines without a bullet, and "It lists milk, brown bread and eggs." */
 function unmarked(answer) {
   const lines = String(answer ?? "").split(/\r?\n/).filter(line => !RULE.test(line)), short = lines.map(cell).filter(line => line.trim() && !/[.!?:]\s*$|^\s*#/.test(line)).map(bareLine).filter(line => line.length <= 60 && line.split(" ").length <= 9 && !BUY.test(line)).filter((line, at, all) => all.indexOf(line) === at);
@@ -102,14 +113,19 @@ function unmarked(answer) {
   }
   return best;
 }
+/** She read it out first and wrote it once more under the heading she was asked for: only that counts. */
+function unmarkedUnder(answer, name) {
+  const lines = String(answer ?? "").split(/\r?\n/), from = name ? lines.findLastIndex(line => bareLine(line).replace(/:$/, "").toLowerCase() === name.toLowerCase()) : -1, under = from < 0 ? [] : unmarked(lines.slice(from + 1).join("\n"));
+  return under.length > 1 ? under : unmarked(answer);
+}
 /**
  * What her answer about a receipt, a photo or a page holds: the things, without
  * prices, sums and the name of the shop. With `food`, `left` is what isn't food.
  */
 export function fromPaper(answer, { shop = true, food = false, name = "" } = {}) {
-  const marked = linesOf(answer, "asked", name), found = marked.length ? marked : unmarked(answer); if (!shop) return { items: found, left: [] };
-  const goods = found.filter(line => !TILL.test(line)).map(line => flat(line.replace(PRICE, " ")).replace(/^(\d+) ?[x\u00d7] ?(?=\p{L})|^(\d+) ?[@] ?/iu, (_, many) => many > 1 ? `${many} ` : "").replace(/^(.*\p{L}.*?),? ?\(?[x\u00d7] ?(\d+)\)?$/iu, (_, what, many) => many > 1 ? `${many} ${what}` : what).replace(/[\s,:;(|\u2013-]+$/, "").replace(/ ?[:\u2013-] ?1$/, "").replace(ONE, "")).filter(line => /\p{L}{2}/u.test(line));
-  const items = toBuy(goods), other = food ? items.filter(text => isFood(noAmount(text)) === false) : [];
+  const marked = linesOf(answer, "asked", name), found = marked.length ? marked : unmarkedUnder(answer, name); if (!shop) return { items: found, left: [] };
+  const goods = found.filter(line => !TILL.test(line)).map(line => flat(line.replace(/\u2014/g, "\u2013").replace(PRICE, " ")).replace(/^(\d+) ?[x\u00d7] ?(?=\p{L})|^(\d+) ?[@] ?/iu, (_, many) => many > 1 ? `${many} ` : "").replace(/^(.*\p{L}.*?),? ?\(?[x\u00d7] ?(\d+)\)?$/iu, (_, what, many) => many > 1 ? `${many} ${what}` : what).replace(/[\s,:;(|\u2013\u2014-]+$/, "").replace(/ ?[:\u2013-] ?1$/, "")).map(line => inFull(counted(line).replace(ONE, ""))).filter(line => /\p{L}{2}/u.test(line));
+  const items = toBuy(goods).map(plainCase), other = food ? items.filter(text => isFood(noAmount(text)) === false) : [];
   return { items: items.filter(text => !other.includes(text)), left: other };
 }
 // "What can I cook with it" and "how much was it" have other things in their answers.
@@ -120,6 +136,13 @@ export function readBefore({ question = "", answer = "", food = false }) {
   const { items } = fromPaper(answer, { food }), known = items.filter(knownGood).length;
   return items.length > 1 && (food ? items.every(text => isFood(noAmount(text))) : known * 2 >= items.length) ? items : [];
 }
+
+/**
+ * How she reads a receipt for a list, with the prices and with what isn't food:
+ * asked for the food alone she left the butter out and nobody knew. What
+ * belongs on the list is sorted out by `fromPaper`, which can say what it left.
+ */
+export const PAPER_WAY = "List every product on it, with how many where it says so and with its price, one after the other from the first line to the last. Skip none.";
 
 /** What a recipe in this answer needs, or [] when it isn't one. */
 export function recipeNeeds(answer) {

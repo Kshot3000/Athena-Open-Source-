@@ -59,6 +59,15 @@ test("she does what she says, and says when she could not", async () => {
   assert.match(await answerSetting({ set: "aloud", to: false }, h), /don't read/); assert.deepEqual(h.done, [["aloud", false]]);
   h = host({ wake: async () => "No microphone." }); assert.equal(await answerSetting({ set: "wake", to: true }, h), "No microphone.");
   h = host({ pace: () => PACES[0] }); assert.match(await answerSetting({ set: "pace", to: -1 }, h), /as slow as/);
+  // Found on the test PC: the last step says that it is the last, "keep my chats" knows they are kept, and "think normally" goes back to the owner's own choice.
+  h = host({ pace: () => PACES[1] }); assert.equal(await answerSetting({ set: "pace", to: -1 }, h), "I speak slower now. This is as slow as my voice stays clear."); assert.deepEqual(h.done, [["setPace", PACES[0]]]);
+  h = host({ pace: () => PACES[3] }); assert.match(await answerSetting({ set: "pace", to: 1 }, h), /as fast as/);
+  h = host({ pace: () => PACES[2] }); assert.match(await answerSetting({ set: "pace", to: -1 }, h), /again for even slower/);
+  h = host(); assert.equal(await answerSetting({ set: "keep", to: true }, h), "I keep your chats on this device already."); assert.deepEqual(h.done, []);
+  h = host({ keepsChats: () => false }); assert.match(await answerSetting({ set: "keep", to: true }, h), /from now on/); assert.deepEqual(h.done, [["keepChats"]]);
+  h = host({ thinking: () => ({ level: "low", name: "Low" }) }); assert.equal(await answerSetting({ set: "think", to: "default" }, h), "My thinking is back on Low, where you had it.");
+  h = host({ thinking: () => ({ level: "default", name: "Automatic" }) }); assert.match(await answerSetting({ set: "think", to: "default" }, h), /decide for myself/);
+  h = host({ thinking: () => ({ level: "high", name: "High" }) }); assert.match(await answerSetting({ set: "think", to: "high" }, h), /think longer/);
 });
 test("she never erases kept chats on her own", async () => {
   let h = host(); assert.match(await answerSetting({ set: "keep", to: false }, h), /also deletes the chats/); assert.deepEqual(h.done, [["showKeep"]]);

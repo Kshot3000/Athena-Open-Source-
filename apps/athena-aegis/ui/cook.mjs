@@ -82,7 +82,8 @@ export function readRecipe(text, ask = "", instead = null) {
   if (written.length < 2 || things.length < 2 || !foreign && (written.filter(each => COOKING.test(`${each.name} ${each.text}`)).length * 2 < written.length || things.filter(each => isGrocery(noAmount(each))).length * 3 < things.length)) return null;
   const used = new Set(), steps = written.flatMap(each => pieces(closed(each.text || each.name)).map((words, at) => ({ name: each.text && !same(each.name, words) && !at ? each.name : "", text: words }))).slice(0, LIMIT.steps)
     .map(each => ({ ...each, uses: usedIn(each.text, things, used, foreign), times: timesIn(each.text) }));
-  return { title: title && title.length <= LIMIT.title ? title : dishOf(ask) || "Your recipe", serves: instead ? instead.serves : people, needs: things, steps, ...(instead ? { from: people } : {}) };
+  const unsaid = foreign ? [] : unsaidIn(steps.map(each => each.text).join(" "), things);
+  return { title: title && title.length <= LIMIT.title ? title : dishOf(ask) || "Your recipe", serves: instead ? instead.serves : people, needs: things, steps, ...(unsaid.length ? { unsaid } : {}), ...(instead ? { from: people } : {}) };
 }
 // "Preheat oven: Preheat the oven to 375°F" says it twice.
 const same = (name, words) => { const said = stems(words); return !name || stems(name).every(word => said.slice(0, 9).includes(word)); };
@@ -125,6 +126,20 @@ function usedIn(text, needs, used, foreign = false) {
     const from = said.findIndex((each, i) => each === word && !taken.has(i)); if (from >= 0) { taken.add(from); hits.add(at); break; }
   }
   return [...hits].sort((a, b) => a - b).filter(at => HAS_AMOUNT.test(needs[at]) && !used.has(at) && used.add(at)).map(at => needs[at]).filter(need => !text.toLowerCase().includes(need.toLowerCase().split(",")[0]));
+}
+// "Mix the dry ingredients", "add the vegetables", "season it": things without their own names.
+const TOGETHER = /\b(?:ingredients?|everything|the (?:rest|others)|remaining|toppings?|garnish\w*|season\w*|spices?|herbs?|marinade|dressing|sauce|filling|glaze|frosting|icing|syrup|vegetables?|veggies|greens|meat|fish|seafood|pasta|noodles|cheeses?|beans|fruits?|berries|nuts|bread|buns?|rolls?|tortillas?|broth|stock|alcohol|wine|dough|crust)\b/gi;
+const NOT_NEEDED = /\b(?:optional|to taste|for (?:serving|garnish\w*|dusting|greasing|frying|the pan|brushing|topping|decorat\w*)|to serve|as needed|if (?:you like|desired))\b/i;
+/**
+ * What the list asks for and no step uses: her small model forgets the sugar now
+ * and then. Said only when it is sure, so a step that puts things together under
+ * another name ("the vegetables") ends the search.
+ */
+function unsaidIn(text, needs) {
+  const said = new Set(stems(text)), known = new Set(needs.flatMap(need => stems(need)));
+  if ((text.match(TOGETHER) ?? []).some(word => !stems(word).every(each => known.has(each)))) return [];
+  const missing = needs.filter(need => HAS_AMOUNT.test(need) && !NOT_NEEDED.test(need) && isGrocery(noAmount(need)) && !wordsOf(need).filter(word => word !== "bak").some(word => said.has(word)));
+  return missing.length > 3 ? [] : missing.map(need => noAmount(need.replace(/\s*\([^)]*\)|,.*$/g, "")).trim()).filter(Boolean);
 }
 /** How much of it, in the words of the recipe: "butter" is "2 tbsp unsalted butter, melted". */
 export function amountOf(what, needs) {

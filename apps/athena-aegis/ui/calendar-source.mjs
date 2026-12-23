@@ -183,9 +183,12 @@ const MOVE = new RegExp(String.raw`^(?:move|reschedule|change|push)\s+(?:my\s+|t
 // "Movie night" is a name, not a movie at night. It was kept as "Movie", and
 // "cancel movie night" then found nothing.
 const NIGHTS = /\b(movie|game|date|family|pizza|taco|trivia|girls'?|guys'?|boys'?|ladies'?|poker|bingo|quiz|opening|school|parents'?|karaoke|craft|book|wine|comedy|bowling|board game|video game|teacher'?s?|curriculum|open mic|christmas|wedding) (night|morning)\b/gi;
-const glue = text => text.replace(NIGHTS, "$1_$2");
+// "530 pm" is a clock too.
+const glue = text => text.replace(NIGHTS, "$1_$2").replace(/(?<![\d:$.])(1[0-2]|[1-9])([0-5]\d) ?([ap])\.?m\b/gi, "$1:$2 $3m");
 function clean(title) {
-  const said = flat(title).replaceAll("_", " ").replace(new RegExp(String.raw`^(?:an?|my|the)\s+`, "i"), "").replace(new RegExp(String.raw`^${THING}\s+(?:for|called|named|titled|about|to)\s+(?=\S)`, "i"), "").replace(/^["“](.*)["”]$/, "$1").replace(/[.!?,;]+$/, "").trim();
+  const said = flat(title).replaceAll("_", " ").replace(new RegExp(String.raw`^(?:an?|my|the)\s+`, "i"), "").replace(new RegExp(String.raw`^${THING}\s+(?:for|called|named|titled|about|to)\s+(?=\S)`, "i"), "").replace(/^["“](.*)["”]$/, "$1").replace(/[.!?,;]+$/, "").trim()
+    // "Moms 70th is saturday at 5" was saved as "Moms 70th is".
+    .replace(/\s+(?:is|are|will be|starts?|begins?)$/i, "").replace(/^(mom|dad|grandma|grandpa|mum|nana|papa)s(?= \S)/i, "$1's");
   return said ? cap(said).slice(0, LIMITS.title) : "";
 }
 /** "lunch with Sam at Joe's Diner tomorrow at noon" → title and place. */
@@ -253,7 +256,7 @@ const FIX = /^(?:(?:no|nope|oh|sorry|wait|oops|actually|i mean|i meant)[,.]?\s+)
 const FIX_TO = /^(?:(?:it'?s|its|it is|that'?s|thats|make (?:it|that)|move (?:it|that) to|change (?:it|that) to|put (?:it|that) on|it should be|should be|it was supposed to be)\s+)?(?:actually\s+)?(?:(?:on|at|for)\s+)?(.{2,60}?)(?:\s+(?:instead|not \w+))*$/i;
 // "N every saturday after that", "make it weekly", "only till june": right after she put it there.
 const AGAIN = /^(?:(?:and|n|then|also|ok|please|have (?:it|that)|let (?:it|that)|make (?:it|that)|set (?:it|that)(?: to)?|do (?:it|that)|put (?:it|that)(?: on)?|repeat(?:s|ing)?(?: (?:it|that))?|same(?: (?:thing|time))?|it(?:'s| is)?|its|that(?:'s| is)?|happens?)[, ]+)*/i, AFTER = /\b(?:after (?:that|this)|from (?:then|now|there) on|as well|too|also|please|repeat(?:ing|s)?|again|onwards?|forever|same time)\b/gi;
-const BARE_HOUR = /^(?:(?:make|move|change|push|switch|put) (?:it|that)(?: (?:back|up))?(?: to| at)? |(?:to|at) )?(?:at )?(1[0-2]|[1-9])(?::([0-5]\d))?(?: instead)?$/i;
+const BARE_HOUR = /^(?:(?:make|move|change|push|switch|put) (?:it|that)(?: (?:back|up))?(?: to| at)? |(?:to|at) )?(?:at )?(1[0-2]|[1-9])(?::?([0-5]\d))?(?: instead)?$/i;
 const FIX_OUT = /^(?:cancel|delete|remove|scrap|undo|drop)(?: (?:it|that|that one|this))?$|^(?:never ?mind|nvm)$/i;
 /**
  * @param {object[]} coming what is on her calendar
@@ -278,7 +281,7 @@ export function parseCalendarFollow(content, now = new Date(), coming = [], just
   // "Move the dentist to 3": only when something of that name is on it.
   const shift = MOVE.exec(ask);
   if (shift && !/\b(?:reminder|timer|alarm|list|chat|file|folder|window|meeting notes|it|that|this)s?\b/i.test(shift[1])) {
-    const what = clean(shift[1]), clocked = shift[2].replace(/^(\d{1,2})(?::(\d{2}))?$/, (all, h, m) => `at ${h}${m ? `:${m}` : ""}`), when = readWhen(clocked, now);
+    const what = clean(shift[1]), clocked = shift[2].replace(/^(\d{1,2}?)(?::?([0-5]\d))?$/, (all, h, m) => `at ${h}${m ? `:${m}` : ""}`), when = readWhen(clocked, now);
     if (what && when && !leftover(clocked, now) && findEvents(coming, what, now, null).length) return { do: "move", what, when: newTime(when, clocked, now) };
   }
   const m = DROP_CALLED.exec(ask); if (!m || /\b(?:reminder|timer|alarm|list|chat|note|file|folder|it|that|this|everything|all)s?\b/i.test(m[1])) return null;

@@ -27,11 +27,21 @@ const LEAVE = any(`(?:don't|do not|never|stop) (?:stay(?:ing)?|run(?:ning)?|keep
 const WITH = any(`${LOGIN} ${AT_LOGIN}`, "(?:turn on|switch on|enable) (?:auto(?:matic)?(?:ally)? ?-?start|start(?:ing)? with windows|start on login)");
 const NOT_WITH = any(`(?:don't|do not|never) ${LOGIN} ${AT_LOGIN}`, `stop (?:starting|opening|launching|running|loading|coming on|booting)(?: up)?${HER}(?: up)?(?: (?:by yourself|automatically|on your own))? ${AT_LOGIN}`, "(?:turn off|switch off|disable) (?:auto(?:matic)?(?:ally)? ?-?start|start(?:ing)? with windows|start on login)");
 const OPEN = any(`(?:do|are|can|will|could) you (?:still )?(?:${RUN}|run|running|work|start|open|launch|there)(?: up)?(?: (?:by yourself|automatically))? (?:${BACK}|${CLOSED}|${AT_LOGIN})`, `(?:what happens|what do you do|are you still (?:there|on|running|listening)) ${CLOSED}`, `(?:how do i|how can i) (?:keep you (?:running|open|ready|on)|make you (?:start|open|run|launch|stay)).{0,60}`, `(?:why do|why did) you (?:start|open|launch|run) ${AT_LOGIN}`);
+const ASKS_LOGIN = new RegExp(`\\b${AT_LOGIN}$`);
 /** "Stay ready when I close you", "start with Windows", "don't run in the background". */
 export function parseStayRequest(content) {
   const text = tidy(content); if (!text || text.length > 110) return null;
   if (/^\s*(?:open |show me )?always ready[.?!]?\s*$/i.test(content)) return { do: "open" };
-  return NOT_WITH.test(text) ? { do: "nologin" } : LEAVE.test(text) ? { do: "leave" } : STAY.test(text) ? { do: "stay" } : WITH.test(text) ? { do: "login" } : OPEN.test(text) ? { do: "open" } : null;
+  return NOT_WITH.test(text) ? { do: "nologin" } : LEAVE.test(text) ? { do: "leave" } : STAY.test(text) ? { do: "stay" } : WITH.test(text) ? { do: "login" } : OPEN.test(text) ? { do: "open", ...(ASKS_LOGIN.test(text) ? { about: "login" } : {}) } : null;
+}
+/** "Do you start with Windows?" and "do you stay when I close you?" are two questions. */
+export function stayAnswer({ about }, { on, login }) {
+  const there = "You can change that in the window I just opened.";
+  if (about !== "login") return `${on ? "Yes. When you close my window I stay by the clock." : "Not yet. When you close my window, I close too."} ${there}`;
+  if (login === "on") return `Yes. I start with Windows, quietly, by the clock at the bottom right. ${there}`;
+  if (login === "blocked") return "Not at the moment. Windows has me switched off in its own list of startup apps. Say “start with Windows” and I open that list for you.";
+  if (!login) return "No. This version of me can't start with Windows.";
+  return "No, I only start when you open me. Say “start with Windows” if you want that, or turn it on in the window I just opened.";
 }
 
 /** "your key, dictation and your routines" */

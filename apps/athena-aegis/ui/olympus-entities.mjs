@@ -21,14 +21,19 @@ export const OLYMPUS_TYPES = Object.freeze({
     empty: "No files yet. Choose files and they appear here. They stay on this device." }),
   session: Object.freeze({ plural: "Chats", label: "Chat", color: "#b398ff",
     empty: "No conversations yet. Ask Athena something and the chat appears here." }),
-  tool: Object.freeze({ plural: "Tools", label: "Tool", color: "#67e6ae",
-    empty: "No tools can run in this preview. They appear in the installed app." }),
   app: Object.freeze({ plural: "Apps", label: "App", color: "#e9b36b",
     empty: "No app screens are available." }),
+  setting: Object.freeze({ plural: "Settings", label: "Setting", color: "#a9bfe0",
+    empty: "No settings are available." }),
+  // Things she does when she is asked, with no screen of their own (find-things.mjs).
+  say: Object.freeze({ plural: "Just ask her", label: "Just ask", color: "#f3d48a",
+    empty: "Nothing to say here." }),
   memory: Object.freeze({ plural: "Memory", label: "Memory", color: "#f18fb7",
     empty: "Nothing remembered yet. Start a message with “remember that” to keep a note." }),
   photo: Object.freeze({ plural: "Photos", label: "Photo", color: "#8ab6ff",
     empty: "No photos yet. Choose photos and they appear here. They stay on this device." }),
+  tool: Object.freeze({ plural: "Tools", label: "Tool", color: "#67e6ae",
+    empty: "No tools can run in this preview. They appear in the installed app." }),
   // AGENT-TEAM-1: here only while a long job is running (job-team.mjs).
   helper: Object.freeze({ plural: "Helpers", label: "Helper", color: "#f2f7ff",
     empty: "No helpers are out. Ask Athena to research something and her team appears here while it works." }),
@@ -88,6 +93,9 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
  * @param {object[]} [s.threads]     conversations ({id, title, messages})
  * @param {object[]} [s.tools]       tools this build can run ({name, description, runner})
  * @param {object[]} [s.apps]        app screens ({name, description, target})
+ * @param {object[]} [s.settings]    the rows of Settings ({id, name, description, icon})
+ * @param {object[]} [s.sayings]     things to ask her ({name, ask, words})
+ * @param {function} [s.day]         when a conversation was last used, in words
  * @param {object[]} [s.notes]       remembered notes ({text})
  * @param {object[]} [s.reminders]   reminders ({text, when})
  * @param {object[]} [s.routines]    what she does by herself ({text, when})
@@ -97,7 +105,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
  *   withheld counts picks Aegis refused (never named); disabled counts picks
  *   hidden because the owner turned file reading off.
  */
-export function olympusEntities({ files = [], folders = [], threads = [], tools = [], apps = [],
+export function olympusEntities({ files = [], folders = [], threads = [], tools = [], apps = [], settings = [], sayings = [], day,
   notes = [], reminders = [], routines = [], helpers = [], permissions } = {}) {
   const entities = [], seen = new Set();
   let withheld = 0, disabled = 0;
@@ -129,11 +137,15 @@ export function olympusEntities({ files = [], folders = [], threads = [], tools 
   }
   for (const thread of threads)
     if (thread.messages.length)
-      add("session", thread.id, thread.title, plural(thread.messages.length, "message"), Object.freeze({ kind: "session", thread }));
+      add("session", thread.id, thread.title, day?.(thread) || plural(thread.messages.length, "message"), Object.freeze({ kind: "session", thread }));
   for (const tool of tools)
     add("tool", tool.runner, tool.name, tool.description, Object.freeze({ kind: "tool", tool }));
   for (const app of apps)
     add("app", app.target, app.name, app.description, Object.freeze({ kind: "app", app }));
+  for (const setting of settings)
+    add("setting", setting.id, setting.name, setting.description, Object.freeze({ kind: "setting", setting }));
+  for (const say of sayings)
+    add("say", say.name, say.name, `“${say.ask}”`, Object.freeze({ kind: "say", say }));
   // Notes and reminders have no stored id; their text is unique in the store.
   for (const note of notes) add("memory", `note/${note.text}`, note.text, "Remembered note", Object.freeze({ kind: "memory" }));
   for (const item of reminders)
@@ -141,15 +153,6 @@ export function olympusEntities({ files = [], folders = [], threads = [], tools 
   for (const item of routines)
     add("memory", `routine/${item.when}/${item.text}`, item.text, `Routine · ${item.when}`, Object.freeze({ kind: "memory" }));
   return Object.freeze({ entities: Object.freeze(entities), withheld, disabled });
-}
-
-export function filterOlympus(entities, { type = "all", query = "" } = {}) {
-  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  return entities.filter(entity => {
-    if (type !== "all" && entity.type !== type) return false;
-    const text = `${entity.name} ${entity.detail} ${OLYMPUS_TYPES[entity.type].label}`.toLowerCase();
-    return terms.every(term => text.includes(term));
-  });
 }
 
 /** Every type with its real count, zeros included, in contract order. */
@@ -184,7 +187,7 @@ export function gateOlympusOpen(entity, { entities, permissions, toolIdFor }) {
     case "file": case "photo": toolId = "file-read"; args = { path: ref.path }; break;
     case "folder": toolId = "file-read"; args = { path: ref.folder.name }; break;
     case "tool": toolId = toolIdFor(ref.tool.runner); break;
-    case "session": case "app": case "memory": case "helper": return verdictOf("allow");
+    case "session": case "app": case "memory": case "helper": case "setting": case "say": return verdictOf("allow");
     default: return verdictOf("deny", "Athena does not know how to open this item.");
   }
   const { decision, reasons } = gateToolCall(toolId, args, permissions);
