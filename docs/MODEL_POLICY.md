@@ -213,7 +213,14 @@ to download, and one button each to download, use, switch off or delete.
   its files in `packs.json`, its line in `PC_MODELS` (`pc_models.rs`) and in
   `BRAINS` (`ui/model-catalog.mjs`), and its sentence in the five `ui/lang` files.
 
-@@TRIED@@
+**Tried, 2026-12-23:** the pinned files of the three new ones on a 4-core CPU
+without a graphics card (llama.cpp b13636), with Athena's own instructions and
+tools and a few of the everyday requests her model has to answer. Qwen3.5 9B
+went to the right place in 12 of 12, Gemma 4 12B in 9 of 10, gpt-oss 20B in 4 of
+5; both misses were a web search for something they could have said themselves.
+Qwen3.5 9B and Gemma read the total and the dearest item off a receipt photo
+correctly; gpt-oss sees no photos. That shows that they work with her, not how
+good they are. None has been seen on a real PC or a graphics card yet.
 
 ## PC model choice (APP-PC-MODELS-1, Kyle 2026-12-08; its list of three is replaced by the section above)
 
