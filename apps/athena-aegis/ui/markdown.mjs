@@ -429,7 +429,8 @@ export function renderMarkdown(doc, source, options = {}) {
   return renderBlocks(doc, parseMarkdown(source, { rich: true }), options);
 }
 
-function renderBlocks(doc, blocks, options) {
+/** The same for blocks of parseMarkdown: one element each. */
+export function renderBlocks(doc, blocks, options = {}) {
   const fragment = doc.createDocumentFragment();
   for (const block of blocks) {
     let node;
