@@ -127,8 +127,8 @@ import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
-import { SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, parseListRequest } from "./lists.mjs";
-import { askFirst, askForList, linesOf, recipeNeeds } from "./list-from-answer.mjs";
+import { SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest } from "./lists.mjs";
+import { ONLINE, askFirst, askForList, linesOf, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
@@ -3941,12 +3941,12 @@ const listsView=createListsView($("lists"),{book:()=>lists,screen:screenInput,to
 $("nav-lists").addEventListener("click",()=>{closeMenu();listsView.open();});
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
-const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory"].includes(m.source));
+const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc"].includes(m.source));
 /** LISTS-3: what her model has to write before the app can put it on a list, or null. */
 function herFirst(request,t){
   if(request.do!=="take")return null;
   // A photo that was just added is what "these" means.
-  const photo=t.photo&&!t.photo.message,answer=t.messages[answerAt(t)]?.content??"",ask=photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
+  const photo=t.photo&&!t.photo.message,answer=t.messages[answerAt(t)]?.content??"",ask=request.from?t.photo||t.document?`List every ${request.list===SHOPPING?"product on it that can be bought":"thing on it"}: only the names, and how many where it says so. No prices, totals or shop names.`:"":photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
   if(!ask)return null;
   const name=request.list?lists.nameOf(request.list):request.name||nameFor(ask)||"List";
   return {...request,which:"asked",ask,heading:request.list===SHOPPING?"Shopping list":name,...(request.list?{}:{name})};
@@ -3958,13 +3958,13 @@ function listFromAnswer(request,reply){
 }
 function handleListRequest(request,content,t,options={}){
   const now=new Date(),at=answerAt(t);
-  const got=answerList(request,lists,{screen:screenInput,answer:t.messages[at]?.content,question:t.messages[at-1]?.content,
+  const got=answerList(request,lists,{screen:screenInput,answer:t.messages[at]?.content,question:t.messages[at-1]?.content,photos:!!state.model.vision,
     remind(set){const plan=planReminder(state.reminders,set,{findings:screenInput(set.text),now,whenClosed:""});if(!plan.ok)return plan.reply;state.reminders=plan.reminders;void persistReminders();return `I will remind you ${dueLabel(set.due,now)}.`;},
     also(){const due=remindersToday(state.reminders,now).slice(0,5).map(r=>`${r.text}, ${dueLabel(r.due,now)}`);return [due.length&&`I will also remind you: ${due.join("; ")}.`,childHere?"":agendaToday(now)].filter(Boolean).join(" ");}});
   if(!got)return false;
   if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
   state.aegisBlock=0;
-  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{})};
+  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{}),...(got.asking?{asking:got.asking}:{})};
   t.messages.push({role:"user",content,mode:"athena",ts:now},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -4305,7 +4305,7 @@ async function sendMessage(options={}){
   const spoken=task||state.editing||options.replaceTail||options.restoreOnFailure?null:justSpoken();
   const routineCommand=!task&&(repeatThat(said,spoken)??parseRoutineCommand(said));
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
-  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListRequest(said,lists,listLately(),new Date()):null;
+  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answerWhich(said,current()?.messages.at(-1)?.asking,lists)??parseListRequest(said,lists,listLately(),new Date()):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
@@ -4535,7 +4535,7 @@ async function sendMessage(options={}){
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
     state.agentCancelled=false;state.turnError="";
-    const {webTools,...offers}=toolOffers();
+    const {webTools:web,...offers}=toolOffers(),webTools=web&&(!toList||ONLINE.test(toList.ask));
     // "A packing list for Rome" is no reason to open Rome over it.
     const views=offers.views&&!toList&&!toWord,openTools=offers.openTools&&!toList&&!toWord;
     // Retain the phone intent optimization when web fetching is disabled.

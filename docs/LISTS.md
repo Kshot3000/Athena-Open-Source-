@@ -6,6 +6,7 @@ A shopping list, a to-do list and any list of your own. Say it in the chat, by v
 - "And bread", right after an answer about a list
 - "Plan dinners for the week and put what I need on my shopping list", "Give me a recipe for lasagna and add the ingredients to my shopping list", "What do I need to buy for all that? Put it on my list"
 - "Add the ingredients to my shopping list", "Save that as a list", after an answer that holds one. Under a recipe, **Put on shopping list** does the same
+- "Add the stuff from the receipt to my shopping list", with a photo or a PDF of it beside the Ask bar
 - "No cod", "Make that 2 chickens", "Change milk to oat milk", right after an answer about a list
 - "Remove milk from my shopping list", "Move the tent to my camping list"
 - "What's on my shopping list?", "Do we need milk?", "What do I have to do today?"
@@ -30,11 +31,13 @@ The app reads these sentences itself (`ui/lists.mjs`), so they work at once, als
 - What is said in passing ("I called the plumber") crosses something off only when a list says exactly that. Otherwise it stays a conversation.
 - "We're out of eggs" adds eggs. "We're out of time" does not: the last word has to be something a shop sells (`ui/list-aisles.mjs`).
 - "Eggs" and "2 large eggs" become one line that says how many. "200 g butter" and "50 g butter" stay two lines.
-- When two things fit, she asks which one.
+- When two things fit, she asks which one. "The brown one", "the first one", "both" and "never mind" answer that. "Milk" means the "4 cups milk", not the oat milk.
 - "Milk eggs and bread" and "2 cups flour 3 eggs" are said without a pause and are still three things and two things. "Banana bread" is one: only plain staples and amounts are taken apart.
 - A small model can write the same few lines of a list again and again. The app stops reading then, keeps the list once, and leaves out a form that nobody filled in (`stop_going_round` in `src-tauri/src/stream_gate.rs`).
 - "Plan dinners for the week and put what I need on my shopping list" is two things. Her model is asked only to plan the dinners and to end with what they need. The app then takes that part out of the answer (`ui/list-from-answer.mjs`), puts it on the list and says what it did. When the answer holds no list, or was cut off, it says that nothing was added.
 - From an answer to the shopping list, "Eggs: 2 large" becomes "2 large eggs", "Dairy: milk, butter" becomes two things, and water stays off.
+- While she works out what the dinners need, she is not offered the internet: a 4B then searched the web for its own dinner plan. "Look up a recipe online and ..." still searches.
+- "4 cups salt, 4 cups garlic, 4 cups eggs": an amount that a small model copied in front of everything is left out, and the things stay.
 - Her model sees a list only when a question is about it, such as "what can I cook with my shopping list?". It can't change one.
 
 ## Where it is kept

@@ -59,14 +59,28 @@ const AFTER = new RegExp(`^([\\p{L}][^:,;]{1,60}?)(?::| [-\\u2013]|,) (${MUCH})$
 const KITCHEN = /, (?:(?:very|finely|roughly|coarsely|freshly|thinly|lightly) )*(?:minced|diced|chopped|sliced|grated|shredded|peeled|crushed|cubed|melted|softened|beaten|whisked|drained|rinsed|divided|halved|quartered|trimmed|cooked|crumbled|torn|juiced|zested|toasted|pitted|cut|at room|for|to|plus more|or more)\b.*$/i;
 const small = text => /^\p{Lu}\p{Ll}/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
 
+// "4 cups salt, 4 cups pepper, 4 cups eggs": a small model that has lost count writes its last amount
+// in front of everything. "2 cans" or "1 tsp" of four things can be right, "4 cups" of eggs or "1 lb" of garlic among them can't.
+const HOW_MUCH = new RegExp(`^(${MUCH}) (?=\\p{L})`, "iu"), MEASURE = new RegExp(`\\d ?${UNIT}\\b`, "i"), ONE_SPOON = /^(?:1|an?|one)\b(?! ?(?:g|kg|l|lbs?|pounds?|oz|ounces?|cups?|pints?|quarts?|gallons?|lit(?:er|re)s?|kilos?|grams?)\b)/i;
+const NEVER_SO_MUCH = /\b(?:salt|pepper|garlic|eggs?|cumin|paprika|oregano|basil|thyme|rosemary|parsley|cilantro|cinnamon|nutmeg|ginger|vanilla|baking (?:powder|soda)|yeast|bread|buns?|tortillas?|lemons?|limes?|bay lea(?:f|ves)|seasoning|spices?|oil|vinegar|(?:soy|hot|fish|worcestershire) sauce|mustard|ketchup|honey)\b/i;
+function withoutCopies(items) {
+  const much = items.map(text => { const hit = HOW_MUCH.exec(text)?.[1].toLowerCase() ?? ""; return MEASURE.test(hit) ? hit : ""; }), copied = new Set();
+  for (const each of new Set(much.filter(Boolean))) {
+    let run = 0, most = 0, all = 0; for (const other of much) { run = other === each ? run + 1 : 0; most = Math.max(most, run); all += other === each; }
+    if (!ONE_SPOON.test(each) && (most >= 4 || all >= 5) && items.some((text, at) => much[at] === each && NEVER_SO_MUCH.test(text))) copied.add(each);
+  }
+  return copied.size ? items.map((text, at) => copied.has(much[at]) ? capitalized(text.slice(much[at].length + 1)) : text) : items;
+}
+const capitalized = text => text.replace(/^of /i, "").replace(/^\p{Ll}/u, letter => letter.toUpperCase());
+
 /** Lines of an answer as things to buy: "Eggs: 2 large" is "2 large eggs", and "Dairy: milk, butter" is two things. */
 export function toBuy(lines) {
-  return lines.flatMap(line => {
+  return withoutCopies(lines.flatMap(line => {
     const text = flat(line.replace(/,? (?:to taste|as needed)\b/gi, "").replace(KITCHEN, "").replace(/:$/, "")), much = AFTER.exec(text); if (much) return [`${much[2]} ${small(much[1])}`];
     const kind = /^([\p{L}][\p{L} &'/-]{1,30}): (.+)$/u.exec(text), rest = kind?.[2] ?? text, parts = splitItems(rest, true);
     if (kind && parts.some(part => isGrocery(noAmount(part)))) return parts;
     return !kind && /,/.test(rest) && parts.length > 1 && parts.every(part => isGrocery(noAmount(part))) ? parts : [text];
-  }).filter(text => /\p{L}/u.test(text) && !/^(?:(?:hot|cold|warm|boiling|tap|ice|pasta|salted) )*water$/i.test(noAmount(text))).slice(0, LIMIT.lines);
+  }).filter(text => /\p{L}/u.test(text) && !/^(?:(?:hot|cold|warm|boiling|tap|ice|pasta|salted) )*water$/i.test(noAmount(text))).slice(0, LIMIT.lines));
 }
 /** What a recipe in this answer needs, or [] when it isn't one. */
 export function recipeNeeds(answer) {
@@ -78,6 +92,10 @@ const DINNER = /^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:breakfast|lunc
 const dinners = lines => lines.length > 1 && (lines.filter(line => DINNER.test(line)).length * 2 >= lines.length || lines.filter(line => isGrocery(noAmount(line)) || stems(line).length < 3).length * 3 < lines.length);
 export const THAT = /^(?:(?:all|both|each|any)(?: (?:of|these|those|that))*|(?:all )?(?:of )?(?:that|this|it|these|those|them)|(?:(?:these|those|the|all) )+(?:recipes?|meals?|dinners?|dish(?:es)?|ideas?|week|plan|menu))$/i;
 
+const FOR_THAT = new RegExp(`^(?:so |and )*what(?: all| else)? (?:do|will|would|should|must) (?:i|we) (?:still |also )?(?:need|have|buy|get)(?: to)?(?: buy| get| pick up| have)?(?: for| from the store for| at the store for| to (?:make|cook|do))? ${THAT.source.slice(1)}`, "i");
+/** Only a question that says so needs the internet: what a dinner takes, she knows. */
+export const ONLINE = /\b(?:online|internet|web ?(?:site|page)?s?|google|search|look(?:ing)? (?:(?:it|that|them|this) )?up|https?|www|[a-z0-9-]+\.(?:com|org|net|co))\b/i;
+
 /**
  * What to ask her model first, or "" when her last answer has it already.
  * @param {object} ask "take" from parseListRequest: `ask` is a question said in
@@ -85,7 +103,8 @@ export const THAT = /^(?:(?:all|both|each|any)(?: (?:of|these|those|that))*|(?:a
  */
 export function askFirst(ask, { answer = "", shopping = false, todo = false } = {}) {
   if (ask?.do !== "take") return "";
-  if (ask.ask) return ask.ask;
+  // "What do I need for all that?" may be answered already, further up in the same answer.
+  if (ask.ask) return shopping && !ONLINE.test(ask.ask) && recipeNeeds(answer).length && FOR_THAT.test(ask.ask) ? "" : ask.ask;
   const named = ask.about && !THAT.test(ask.about) ? ask.about : "", has = ask.which !== "all" && (shopping ? recipeNeeds(answer) : linesOf(answer, "asked")).length > 1;
   const need = what => `What do I need${shopping ? " to buy" : todo ? " to do" : ""}${what}?`;
   if (named) { const words = stems(answer); return has && stems(named).every(word => words.includes(word)) ? "" : need(` for ${named}`); }
