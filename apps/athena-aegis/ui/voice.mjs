@@ -14,7 +14,11 @@
 // Aegis is never auto-spoken.
 
 export const VOICE_SETTINGS_KEY = "athena.voice.settings.v1";
-export const MAX_SPEECH_CHARS = 1500;
+// About eleven minutes of reading. It was 1,500, and on the test PC
+// a 300-word answer broke off after "which dramatical …" with a
+// third of it unsaid (READ-TO-THE-END-1).
+export const MAX_SPEECH_CHARS = 12000;
+const REST_ON_SCREEN = "The rest is on the screen.";
 
 function defaultStorage() {
   return deviceStorage() ?? undefined;
@@ -78,6 +82,7 @@ function clampRate(rate) {
 // stays literal, tildes and all.
 import { deviceStorage } from "./device-storage.mjs";
 import { parseMarkdown } from "./markdown.mjs";
+import { inLanguage } from "./language.mjs";
 
 // parseInline is flat, so a span's text can still carry nested
 // markup the screen shows nested or literal: a strikethrough
@@ -99,6 +104,10 @@ function spokenRun(text) {
     .replace(/~~(?=\S)([\s\S]+?)(?<=\S)~~/g, "struck through: $1")
     .replace(/`+([^`]*)`+/g, "$1")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    // A bare web address is said by its site alone: "en.wikipedia.org",
+    // not every letter of the path after it (6.6 s of spelling on the test PC).
+    .replace(/<((?:https?:\/\/|www\.)[^\s<>]+)>/g, "$1")
+    .replace(/\b(?:https?:\/\/(?:www\.)?|www\.)([^\s\/?#)]+)[^\s)]*?([.,;:!?]?)(?=\s|\)|$)/g, "$1$2")
     // "3 * 5 = 15" is a sum, not emphasis: its star is said as "times".
     .replace(/(\d)[ \t]*\*[ \t]*(?=\d)/g, "$1 × ")
     .replace(/\*(?=\S)([^*]+?)(?<=\S)\*/g, "$1")
@@ -157,13 +166,21 @@ export function speechText(text) {
     .replace(/\s+/g, " ")
     .trim();
   if (cleaned.length <= MAX_SPEECH_CHARS) return { text: cleaned, truncated: false };
-  // The cap counts UTF-16 units, so it can land between the halves
-  // of a surrogate pair; drop that half character rather than hand
-  // Kokoro's native side a lone surrogate its JSON parser rejects.
-  let capped = cleaned.slice(0, MAX_SPEECH_CHARS);
+  // Longer than she reads aloud: she stops where a sentence ends and
+  // says where the rest is. Never in the middle of a word.
+  const window = cleaned.slice(0, MAX_SPEECH_CHARS);
+  const ends = [...window.matchAll(/[.!?…]["')\]]*(?=\s)/g)].at(-1);
+  const end = ends ? ends.index + ends[0].length : 0;
+  if (end > MAX_SPEECH_CHARS / 2) return { text: `${window.slice(0, end)} ${inLanguage(REST_ON_SCREEN)}`, truncated: true };
+  // No sentence to end on: the last whole word. The cap counts
+  // UTF-16 units, so it can land between the halves of a surrogate
+  // pair; drop that half character rather than hand Kokoro's native
+  // side a lone surrogate its JSON parser rejects.
+  const space = window.lastIndexOf(" ");
+  let capped = space > MAX_SPEECH_CHARS / 2 ? window.slice(0, space) : window;
   const last = capped.charCodeAt(capped.length - 1);
   if (last >= 0xD800 && last <= 0xDBFF) capped = capped.slice(0, -1);
-  return { text: capped.trimEnd() + " …", truncated: true };
+  return { text: `${capped.trimEnd()} … ${inLanguage(REST_ON_SCREEN)}`, truncated: true };
 }
 
 // Recorded cast-voice clips (APP-VOICE-2): the fixed signature
