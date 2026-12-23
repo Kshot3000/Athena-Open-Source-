@@ -104,6 +104,23 @@ the chat with its sources.
   and relative strength, not true speed, and the layer says so. With motion
   off the streams stand still. Storms NASA tracks carry their names, and
   their paths when it gives more than one position.
+- **The world turns by itself** (WORLD-LIVE-1). While nothing is chosen, said
+  or replayed, the globe turns slowly and up to three stories surface beside
+  it (one on a phone), each joined to its place by a line: news, storms,
+  earthquakes, games and weather. One changes at a time, and a story does not
+  come back for four minutes. With motion off nothing turns or changes.
+- **Weather.** The latest report from the airport of 71 cities, read from
+  NOAA's Aviation Weather Center (public domain, no key). A report older than
+  three hours is dropped. Temperatures follow the device's region.
+- **League games.** NFL, NBA, MLB, NHL, WNBA, MLS, Premier League, La Liga and
+  Champions League, from the ESPN scoreboards Right now already reads. Each
+  game is placed at the city of its stadium (GeoNames, CC BY 4.0); a game
+  whose city is not known is listed without a place. "Show me the NFL games"
+  flies there. ESPN's scoreboard is public but undocumented, so it can
+  change. While a game is on, scores refresh every 90 seconds.
+- **Few marks from far away.** From space each kind shows only what matters
+  most; closer in, one mark per patch of land; over a country, everything.
+  The Layers and Events panels stay closed until they are opened.
 - **"Any earthquakes near Tokyo today?"** counts the USGS list within 500 km,
   or inside a country's borders.
 - **The owner steers the briefing** with Back, Pause and Next.
@@ -118,7 +135,9 @@ the chat with its sources.
   and hands back the screened facts for her answer. It runs without asking
   only when the owner has allowed World's sources and every word is the
   owner's own or a plain globe word. Anything else is shown for approval.
-- **Not built:** ships, cameras, submarine cables and radiation.
+- **Not built:** ships, cameras, road traffic, submarine cables and radiation.
+  No free, keyless source covers ships, public cameras or road traffic
+  worldwide, and World does not simulate what it cannot measure.
 
 Third-party code and licences are in `THIRD_PARTY_NOTICES.md`.
 

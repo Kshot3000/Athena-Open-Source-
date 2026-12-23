@@ -440,7 +440,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       for (const storm of storms) {
         const now = storm.track.at(-1);
         if (storm.track.length > 1) lines.add({ positions: C.Cartesian3.fromDegreesArrayHeights(storm.track.flatMap(p => [p.lon, p.lat, 12_000])), width: 6, material: C.Material.fromType("PolylineGlow", { color: color("#ffb86b", 0.9), glowPower: 0.22, taperPower: 1 }) });
-        labels.add({ id: storm.id, position: at(now.lat, now.lon, 12_000), text: storm.title, font: "600 13px 'DM Sans', sans-serif", fillColor: color("#ffd9a8"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(14, -10), translucencyByDistance: new C.NearFarScalar(1.5e7, 1, 3e7, 0) });
+        labels.add({ id: storm.id, position: at(now.lat, now.lon, 12_000), text: storm.title, font: "600 13px 'DM Sans', sans-serif", fillColor: color("#ffd9a8"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(14, -10), translucencyByDistance: new C.NearFarScalar(9e6, 1, 1.6e7, 0) });
       }
       marks.set("tracks", [lines, labels]);
     }
