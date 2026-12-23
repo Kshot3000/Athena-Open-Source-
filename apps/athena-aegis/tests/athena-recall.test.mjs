@@ -170,7 +170,7 @@ test("stemming: -eed keeps its e, so agreed and agreeing land on the same term",
 
 // NOTES-STEADY-1: her small model reads everything again when the notes in a request change.
 test("with more notes than fit, the ones that went last time go again until another is needed", () => {
-  const notes = keep(["My name is Kyle.", "My sister's flight lands in Denver at 6 pm Friday.", "The dentist is on Elm Street.", ...filler(14)]);
+  const notes = keep(["My name is Sam.", "My sister's flight lands in Denver at 6 pm Friday.", "The dentist is on Elm Street.", ...filler(14)]);
   // A closeness that differs with every question and never reaches "close": only the order of the left-over slots.
   const drift = question => text => { let h = 7; for (const ch of question + text) h = (h * 31 + ch.charCodeAt(0)) % 997; return h / 9970; };
   const ask = (query, keep) => mem.memoryPromptNotes(notes, { query, context: ["we spoke about filler and nothing in particular"], meaning: drift(query), keep });
@@ -187,24 +187,24 @@ test("with more notes than fit, the ones that went last time go again until anot
   assert.ok(before >= 4, "without it the left-over slots went to other notes with nearly every question");
   // A note the question asks about still comes, and then stays.
   const flight = ask("when does my sister land in Denver", sent);
-  assert.ok(flight.some(t => /Denver/.test(t)) && flight.includes("My name is Kyle."));
+  assert.ok(flight.some(t => /Denver/.test(t)) && flight.includes("My name is Sam."));
   assert.equal(flight.filter(t => sent.includes(t)).length, mem.MEMORY_LIMITS.promptNotes - 1, "one note made room, the others stayed");
   assert.deepEqual(ask("and how do I get to the airport early", flight), flight);
-  assert.deepEqual(ask("who is my dentist", flight).filter(t => /Denver|Elm Street|Kyle/.test(t)).length, 3);
+  assert.deepEqual(ask("who is my dentist", flight).filter(t => /Denver|Elm Street|Sam/.test(t)).length, 3);
 });
 
 test("notes that all fit are all sent whatever went before, and a deleted note never goes again", () => {
-  const notes = keep(["My name is Kyle.", "I prefer short answers.", "The dentist is on Elm Street."]);
-  assert.deepEqual(mem.memoryPromptNotes(notes, { query: "hello", keep: ["My name is Kyle."] }), notes.map(n => n.text));
-  assert.deepEqual(mem.memoryPromptNotes(notes.slice(0, 2), { query: "hello", keep: notes.map(n => n.text) }), ["My name is Kyle.", "I prefer short answers."]);
+  const notes = keep(["My name is Sam.", "I prefer short answers.", "The dentist is on Elm Street."]);
+  assert.deepEqual(mem.memoryPromptNotes(notes, { query: "hello", keep: ["My name is Sam."] }), notes.map(n => n.text));
+  assert.deepEqual(mem.memoryPromptNotes(notes.slice(0, 2), { query: "hello", keep: notes.map(n => n.text) }), ["My name is Sam.", "I prefer short answers."]);
   // What went before never outranks what the budget allows.
-  const long = keep(["My name is Kyle.", ...Array.from({ length: 9 }, (_, i) => `Long note ${i}: ` + "word ".repeat(34))]);
+  const long = keep(["My name is Sam.", ...Array.from({ length: 9 }, (_, i) => `Long note ${i}: ` + "word ".repeat(34))]);
   const kept = mem.memoryPromptNotes(long, { keep: long.map(n => n.text) });
   assert.ok(enc.encode(kept.map(t => "\n- " + t).join("")).length <= mem.MEMORY_LIMITS.promptBytes);
 });
 
 test("a note that is almost close enough still takes the place of one that went last time", () => {
-  const notes = keep(["My name is Kyle.", "The boiler was serviced in August.", ...filler(12)]);
+  const notes = keep(["My name is Sam.", "The boiler was serviced in August.", ...filler(12)]);
   const sent = mem.memoryPromptNotes(notes);
   assert.ok(!sent.some(t => /boiler/.test(t)), "an old note, not among the newest");
   const close = by => text => /boiler/.test(text) ? by : 0.05;
