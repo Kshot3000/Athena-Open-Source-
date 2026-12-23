@@ -51,12 +51,14 @@ export function linesOf(answer, which = "all", name = "") {
 const UNIT = "(?:g|kg|mg|ml|cl|dl|l|oz|lbs?|pounds?|ounces?|grams?|kilos?|lit(?:er|re)s?|pints?|quarts?|gallons?|cups?|tbsps?|tsps?|(?:table|tea)spoons?|cans?|tins?|packs?|packets?|packages?|bottles?|cartons?|bags?|box(?:es)?|jars?|loa(?:f|ves)|slices?|cloves?|heads?|bunch(?:es)?|dozen|pinch|sticks?|pieces?|fillets?|stalks?)";
 const MUCH = `(?:about |~)?(?:[\\d\\u00bc-\\u00be\\u2150-\\u215e][\\d.,/\\u00bc-\\u00be\\u2150-\\u215e]*(?: ?(?:or|to|[-\\u2013]) ?\\d+)?|an?|one|two|three|four|half an?)(?: (?:small|medium|large|big))?(?: ?${UNIT}\\b\\.?)?(?: \\([^)]*\\))?`;
 const AFTER = new RegExp(`^([\\p{L}][^:,;]{1,60}?)(?::| [-\\u2013]|,) (${MUCH})$`, "iu");
+// "Onion, finely diced" and "basil, for garnish": what the cook does with it, not what is bought.
+const KITCHEN = /, (?:(?:very|finely|roughly|coarsely|freshly|thinly|lightly) )*(?:minced|diced|chopped|sliced|grated|shredded|peeled|crushed|cubed|melted|softened|beaten|whisked|drained|rinsed|divided|halved|quartered|trimmed|cooked|crumbled|torn|juiced|zested|toasted|pitted|cut|at room|for|to|plus more|or more)\b.*$/i;
 const small = text => /^\p{Lu}\p{Ll}/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
 
 /** Lines of an answer as things to buy: "Eggs: 2 large" is "2 large eggs", and "Dairy: milk, butter" is two things. */
 export function toBuy(lines) {
   return lines.flatMap(line => {
-    const text = flat(line.replace(/,? (?:to taste|as needed)\b/gi, "").replace(/:$/, "")), much = AFTER.exec(text); if (much) return [`${much[2]} ${small(much[1])}`];
+    const text = flat(line.replace(/,? (?:to taste|as needed)\b/gi, "").replace(KITCHEN, "").replace(/:$/, "")), much = AFTER.exec(text); if (much) return [`${much[2]} ${small(much[1])}`];
     const kind = /^([\p{L}][\p{L} &'/-]{1,30}): (.+)$/u.exec(text), rest = kind?.[2] ?? text, parts = splitItems(rest, true);
     if (kind && parts.some(part => isGrocery(noAmount(part)))) return parts;
     return !kind && /,/.test(rest) && parts.length > 1 && parts.every(part => isGrocery(noAmount(part))) ? parts : [text];

@@ -65,8 +65,8 @@ test("the things are taken from the right part of an answer", () => {
   const nested = "Shopping list:\n- Produce\n  - Onions\n  - Garlic\n- Dairy:\n  - Milk"; assert.deepEqual(linesOf(nested, "asked"), ["Onions", "Garlic", "Milk"]);
   assert.deepEqual(linesOf("Rome is warm in May.\n\n**Packing for Rome**\n- Passport\n- Socks\n\n**Good to know**\n- Shops close early.", "asked", "Packing for Rome"), ["Passport", "Socks"]);
   assert.deepEqual(linesOf("1. Up\n2. Coco", "asked"), ["Up", "Coco"]);
-  assert.deepEqual(toBuy(["Eggs: 2 large", "Pasta, 1 lb", "Dairy: milk, butter and cheese", "Olive oil, salt, pepper", "1 onion, finely chopped", "Salt to taste", "2 cups water", "Mac and cheese", "Avocado, 1"]),
-    ["2 large eggs", "1 lb pasta", "milk", "butter", "cheese", "Olive oil", "salt", "pepper", "1 onion, finely chopped", "Salt", "Mac and cheese", "1 avocado"]);
+  assert.deepEqual(toBuy(["Eggs: 2 large", "Pasta, 1 lb", "Dairy: milk, butter and cheese", "Olive oil, salt, pepper", "1 onion, finely chopped", "4 cloves garlic, minced", "Fresh basil, for garnish", "Chicken thighs, boneless", "Salt to taste", "2 cups water", "Mac and cheese", "Avocado, 1"]),
+    ["2 large eggs", "1 lb pasta", "milk", "butter", "cheese", "Olive oil", "salt", "pepper", "1 onion", "4 cloves garlic", "Fresh basil", "Chicken thighs, boneless", "Salt", "Mac and cheese", "1 avocado"]);
 });
 
 test("only a recipe or a shopping list gets the button", () => {
