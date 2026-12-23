@@ -1,0 +1,29 @@
+/* TOUR-1: "Show me around". One soft light on the real thing, and her words
+   beside it. The layer lets every press through; only her words take one. */
+.tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none;color:var(--a-ink);font:400 var(--a-type)/1.5 var(--a-face)}
+.tour-light{position:absolute;left:50%;top:40%;width:0;height:0;border-radius:var(--a-round-m);box-shadow:0 0 0 1px #f1cc7480,0 0 28px 2px #f1cc7433,0 0 0 200vmax #030814a6;transition:left .6s var(--tour-glide),top .6s var(--tour-glide),width .6s var(--tour-glide),height .6s var(--tour-glide),border-radius .6s;--tour-glide:cubic-bezier(.3,.7,.2,1)}
+.tour-light[data-shape=round]{border-radius:50%;box-shadow:0 0 60px 20px #03081400,0 0 0 200vmax #0308149e}
+.tour-light[data-shape=view]{border-radius:0;box-shadow:0 0 0 200vmax #0308148c}
+.tour-light[data-shape=page]{border-radius:0;box-shadow:inset 0 0 54px #0308148c,0 0 0 200vmax #0308148c}
+.tour-mark{position:absolute;border:2px solid var(--a-gold);border-radius:var(--a-round-s);background:#f1cc741f;box-shadow:0 0 24px #f1cc7455;animation:tour-in .5s .35s both}
+.tour-card{position:absolute;left:50%;top:50%;width:min(calc(var(--a-u)*27),calc(100% - 32px));padding:var(--a-gap-4) var(--a-gap-5) var(--a-gap-4);border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);background:linear-gradient(180deg,#132a52f5,#0b1933f7);box-shadow:0 24px 70px #000a,0 0 0 1px #0006;pointer-events:auto;transition:left .6s cubic-bezier(.3,.7,.2,1),top .6s cubic-bezier(.3,.7,.2,1)}
+.tour-card h2{margin:0 calc(var(--a-u)*2) var(--a-gap-2) 0;font:500 calc(var(--a-u)*1.45)/1.25 var(--a-face-title);letter-spacing:.02em;color:var(--a-gold)}
+.tour-card p{margin:0;font-size:var(--a-type-lead);color:var(--a-ink);text-wrap:pretty}
+.tour-close{position:absolute;right:var(--a-gap-2);top:var(--a-gap-2);width:var(--a-tap);height:var(--a-tap);border:0;border-radius:50%;background:none;color:var(--a-ink-2);font-size:22px;cursor:pointer}
+.tour-close:hover{background:var(--a-raised);color:var(--a-ink)}
+.tour-asks{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-4)}
+.tour-asks .oly-button{text-align:left}
+.tour-foot{display:flex;flex-wrap:wrap;justify-content:end;align-items:center;gap:var(--a-gap-2);margin-top:var(--a-gap-4)}
+.tour-dots{display:flex;gap:7px;margin-right:auto}
+.tour-dots i{width:7px;height:7px;border-radius:50%;background:var(--a-line-strong);transition:background .4s}
+.tour-dots i[data-on=true]{background:var(--a-gold)}
+.tour-foot .oly-button{white-space:nowrap}
+.tour-foot .tour-skip{border-color:transparent;color:var(--a-ink-2);font-weight:400}
+.tour[data-on] .tour-card{animation:tour-in .5s both}
+@keyframes tour-in{from{opacity:0}}
+@media(max-width:820px){.tour-card{padding:var(--a-gap-4)}.tour-foot .oly-button{padding:0 var(--a-gap-3)}}
+@media(prefers-reduced-motion:reduce){.tour-light,.tour-card,.tour-dots i{transition:none}.tour[data-on] .tour-card{animation:none}}
+:root:not([data-motion=running],[data-motion=resting]) .tour *{transition:none;animation:none!important}
+/* Her words are on the card already. */
+:root[data-touring] .access-caption{visibility:hidden}
+@media(forced-colors:active){.tour-light{outline:3px solid Highlight}}

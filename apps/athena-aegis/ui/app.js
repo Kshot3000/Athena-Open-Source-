@@ -28,7 +28,7 @@ import { createOlympus } from "./olympus.mjs";
 import { orbsOf } from "./light-trails.mjs";
 import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
-import { frameViews } from "./view-frame.mjs";
+import { BESIDE, frameViews } from "./view-frame.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
@@ -163,6 +163,7 @@ import { createHomeView } from "./home-view.mjs";
 import { parseHomeRequest } from "./home.mjs";
 import { parseScreenName } from "./screen-names.mjs";
 import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
+import { createTour, parseTourRequest } from "./tour.mjs";
 import { BUILTIN_SKILLS, parseSkillRequest, readCustomSkills, skillForModel } from "./skill-library.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
@@ -4223,6 +4224,8 @@ async function sendMessage(options={}){
   const draft=el.prompt.value;
   let content=draft.trim();
   if(!content||state.pendingSend)return;
+  // "Next" and "stop", said while she shows someone around, are for the tour.
+  if(tour?.hear(content)){el.prompt.value="";syncComposerDraft();renderComposer();return;}
   if(state.busy){if(fromComposer&&!state.editing&&!Object.keys(options).length)waitTurn(content,draft);return;}
   // "Stop" typed while she reads aloud is for her voice.
   if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)){stopSpeech();el.prompt.value="";syncComposerDraft();renderComposer();infoBriefly("Okay.");return;}
@@ -4242,6 +4245,7 @@ async function sendMessage(options={}){
     const target=openByName(said,READY_TOOLS),ct=current(),button=target&&$(target);
     if(ct&&button&&!button.disabled){answerLocally(ct,content,"That is open.","access",options);button.click();return;}
   }
+  if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseTourRequest(said)){const ct=current();if(ct){answerLocally(ct,content,"Of course. Here is the way around.",undefined,options);closeMenu();tour.start();return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(said,state.tasks);
@@ -5027,7 +5031,15 @@ function olympusSignals(){return{
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
 paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
+// A suggestion is sent as if the owner had typed it. A draft is never overwritten.
+function askNow(words){
+  if(answering()||el.prompt.value.trim()){info("Send or clear your message first.");el.prompt.focus();return;}
+  el.prompt.value=words;renderComposer();sendComposerMessage();
+}
+// TOUR-1: the way around, see tour.mjs.
+let tour=null;
 const olympus=createOlympus($("olympus"),{
+  fresh:()=>state.lastSeenAt===null&&!tour?.taken&&!state.threads.some(t=>t.messages.length),
   tone:name=>tones.play(name),
   talkOpened:()=>scrollToLatest(),
   platform,closeMenu,
@@ -5071,8 +5083,7 @@ const olympus=createOlympus($("olympus"),{
   blocked:ref=>answering()?"Stop the current answer before opening this."
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
-  // A suggestion is sent as if he had typed it. A draft is never overwritten.
-  ask:words=>{if(answering()||el.prompt.value.trim()){info("Send or clear your message first.");el.prompt.focus();return;}el.prompt.value=words;renderComposer();sendComposerMessage();},
+  ask:askNow,
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
   openApp:app=>openAppTarget(app.target),openJob:id=>jobsView.open(id),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
@@ -5081,6 +5092,14 @@ const olympus=createOlympus($("olympus"),{
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
+tour=createTour($("tour"),{
+  show:place=>place==="home"?olympus.home():place==="solar"?solar.open():olympus.open(place),
+  roomy:()=>matchMedia(BESIDE).matches,child:childHere,
+  aloud:()=>state.voice.autoSpeak,speak:texts=>speakInView(texts.map(inLanguage).join(". ")),
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  look:(x,y)=>olympus.lookAt(x,y),ask:askNow,done:()=>{olympus.suggest();el.prompt.focus();},
+});
+$("tour-start").addEventListener("click",()=>tour.start());
 syncAddonButtons();
 syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();};
 // On Windows she can shrink to a small launcher that stays on the desktop.
@@ -5249,7 +5268,7 @@ if(packApi.available){
     const place=platform==="android"?"phone":"PC";
     firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,moved:()=>renderStatus(),changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
       awake:()=>state.model.state==="ready",failed:()=>state.model.state==="error"&&!state.startingModel?state.model.description:"",wake:()=>void startModel(),
-      draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
+      draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();},tour:()=>tour.start()});
     $("first-run-open").textContent=`Check this ${place} and set up Athena`;
     $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
   }else $("first-run-open").hidden=true;
@@ -5269,6 +5288,6 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
-  parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,said=>parseScreenName(said,READY_TOOLS),
+  parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,leftOpen
 ]),3000);

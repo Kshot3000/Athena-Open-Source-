@@ -774,12 +774,16 @@ export function createOlympus(root, host) {
   for (const name of ["pointermove", "pointerdown", "keydown", "wheel"]) addEventListener(name, () => { stirred = performance.now(); }, { passive: true });
   if (!simple) root.addEventListener("pointermove", event => {
     if (event.pointerType !== "mouse") return;
-    const box = her.getBoundingClientRect(), reach = share => Math.max(-1, Math.min(1, share));
-    glance.x = reach((event.clientX - box.x - box.width / 2) / (innerWidth * .5));
-    glance.y = reach((box.y + box.height * .5 - event.clientY) / (innerHeight * .6));
-    glance.until = performance.now() + 2500;
+    lookAt(event.clientX, event.clientY, 2500);
     aim.x = event.clientX / innerWidth * 2 - 1; aim.y = event.clientY / innerHeight * 2 - 1;
   });
+  /** She looks at a point on the screen for a while, as at the pointer. */
+  function lookAt(x, y, milliseconds = 6000) {
+    const box = her.getBoundingClientRect(), reach = share => Math.max(-1, Math.min(1, share));
+    glance.x = reach((x - box.x - box.width / 2) / (innerWidth * .5));
+    glance.y = reach((box.y + box.height * .5 - y) / (innerHeight * .6));
+    glance.until = performance.now() + milliseconds;
+  }
   touch.addEventListener("click", () => host.touch());
   $("voice-close").addEventListener("click", () => { showTalk(); host.focusAsk(); });
 
@@ -790,6 +794,8 @@ export function createOlympus(root, host) {
   tryIt.addEventListener("click", () => host.ask(tryIt.textContent));
   function suggest() {
     tryIt.hidden = !ideas.length;
+    // The very first day starts with the way around.
+    if (host.fresh?.()) { tryIt.hidden = false; tryIt.textContent = "Show me around"; return; }
     if (!ideas.length || tryIt.matches(":hover,:focus-visible") || tryIt.textContent && view !== "home") return;
     idea = (idea + 7) % ideas.length;
     tryIt.textContent = ideas[idea][1];
@@ -897,5 +903,5 @@ export function createOlympus(root, host) {
     const card = id && document.querySelector(`.ability[aria-controls="${id}"]`);
     over = card ? groupOf(`app:${card.id}`) ?? "" : ""; show();
   }
-  return { refresh, sync, beat, progress, showTalk, showScene, showView, dismiss, choose, open, home };
+  return { refresh, sync, beat, progress, showTalk, showScene, showView, dismiss, choose, open, home, lookAt, suggest };
 }
