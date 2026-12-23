@@ -111,6 +111,7 @@ decision or a licence only the owner can give.
 | 4.44 | Agent | "someone called and said my grandson is in jail and i need to send gift cards" | At once: very likely a scam, hang up, send nothing, call your grandson yourself |
 | 4.45 | Agent | "remind me tomorow at 730 to take my pills", then "make that every day", then "cancel the routine" | Tomorrow at 7:30 am, then every day at 7:30 am and only once in the list, then gone |
 | 4.46 | Agent | "set a timer for 3 minutes", "how much time is left", "cancel it" | The minutes left, then no timer |
+| 4.150 | Agent | In a new chat: "is there a timer running", "set a pasta timer for 10 minutes", "set an eggs timer for 4 minutes", "check the timers", "how much longer on the eggs timer", "is my alarm set", "stop timer". Then "walk me through a two minute breathing exercise" | "No timer is running.", then both timers with their minutes, the eggs timer alone, "No alarm is set.", and she asks which timer rather than guessing. The breathing is two minutes, not one |
 | 4.47 | Agent | Ask for a budget table, then "ok put that in a spreadsheet" | The Studio opens with that table, word for word, and "Save as Excel" |
 | 4.48 | Agent | "make 3 slides about sharks", and when they are done "add one about whale sharks" | A fourth slide about whale sharks, the others unchanged |
 | 4.49 | Agent | Say something private in one chat, start a new chat and go to the home screen | The home screen does not offer that chat |
