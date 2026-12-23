@@ -23,20 +23,39 @@ const BLEED = "1. Press a clean cloth on it, firmly, with your whole hand. Don't
 const SHOCK = "1. Don't touch them while they touch the current. Switch off the breaker or pull the plug.\n2. If you can't, push the wire away with something dry that is not metal, such as wood or plastic.\n3. If they don't breathe, push hard and fast in the middle of the chest.\n\nFor a fallen power line stay at least 20 feet (6 m) away.";
 const BURN = "1. Hold it under cool running water for 20 minutes. No ice, no butter, no cream.\n2. Take off rings and clothes near it, but nothing that sticks to the skin.\n3. Lay cling film or a clean cloth loosely over it.";
 
+// EMERGENCIES-1, read 2026-12-23. Asthma and allergy: nhs.uk. Overdose: cdc.gov
+// (naloxone). A finger: Mayo Clinic and medlineplus.gov. Stroke: cdc.gov and
+// strokefoundation.org.au.
+const ASTHMA = "1. Sit them up straight, not lying down. Keep them calm and slow their breathing.\n2. One puff of the reliever inhaler (mostly blue) every 30 to 60 seconds, up to 10 puffs, with a spacer if there is one.\n3. Still bad after 10 minutes, and no help yet: up to 10 puffs more.\n4. No inhaler, or lips that turn blue? Say that on the phone right away.";
+const ALLERGY = "1. Is there an adrenaline pen, such as an EpiPen? Use it now, in the outer thigh, through clothes if need be. Don't wait to see if it passes.\n2. Lay them down with the legs raised. If breathing is hard, let them sit up. Don't let them stand or walk.\n3. If a stinger is still in, scrape it out.\n4. No better after 5 minutes: a second pen, if you have one.\n\nThey have to be seen by a doctor even if they feel well again.";
+const OVERDOSE = "1. Naloxone (Narcan) if you have it or someone near has: one spray into one nostril. It does no harm if it was something else.\n2. Shake them and call their name. No breathing, or only gasps: push hard and fast in the middle of the chest.\n3. If they breathe, lay them on their side so that they don't choke.\n4. No change after 2 to 3 minutes: a second dose.\n5. Stay until help comes, and say what they took. It can wear off, and they can stop breathing again.";
+const SEVERED = "1. Press a clean cloth on the wound, firmly, and hold the hand up. Don't let go to look.\n2. Have someone find the part. Rinse it gently with water, no scrubbing.\n3. Wrap it in a damp clean cloth, put that in a sealed bag, and lay the bag on ice water. Never straight on ice, and not in water.\n4. Bring it along. It can often be put back within hours.\n5. Nothing to eat or drink, there may be an operation.";
+const STROKE = "1. Look at the clock: when were they last well? The hospital will ask, because treatment depends on it.\n2. Don't drive them yourself. The ambulance starts to help on the way.\n3. Nothing to eat or drink, and no aspirin.\n4. Lay them on their side with the head a little raised, and loosen tight clothes.\n\nCall also if it has passed again.";
+const DROWNING = "1. Shout for help, and throw something that floats or reach with a pole or a towel. Only go in if you can do it safely.\n2. Out of the water, not breathing: lay them on their back and start CPR, with 2 breaths first if you have learned it.\n3. Then 30 pushes, hard and fast in the middle of the chest, and 2 breaths. Go on until they breathe or help takes over.\n4. Breathing: on their side, and keep them warm.\n\nThey have to be seen by a doctor even if they seem well.";
+const WHEEZES = /\basthma attack\b/, SWOLLEN = /\b(?:swell(?:ing|ed)?|swollen|puff(?:ed|ing|y)|closing|tight(?:ening)?|anaphyla\w*|allergic reaction)\b/, OD = /\b(?:od(?:d|ed|ing|ding)?|overdos\w*)\b/;
+const LOST_PART = /\b(?:finger|thumb|toe|hand|arm|leg|fingertip)s?\b.{0,16}\boff\b|\b(?:cut|chopped|sawed|sliced) off\b.{0,24}\b(?:finger|thumb|toe|hand|fingertip)\b/;
+const STROKES = /\bstroke\b(?! (?:order|play|my|the))|\bdroop\w*\b|\bone side of (?:his|her|my|their)\b|\b(?:slurr\w+|talking funny)\b/;
+
 const DYING = /\b(?:(?:isnt|is not|not|stopped|wont|cant|quit) breath(?:e|ing)|no pulse|turning blue|turned blue|went limp|collapsed|drown\w*|heart stopped)\b/;
 const CHOKES = /\b(?:chok(?:e|es|ing|ed)|heimlich|something (?:is )?stuck in (?:his|her|their|my|the) throat)\b(?! (?:me|up|hold|him|her)\b|.{0,12}\b(?:words?|lines|exam|golf|speech|interview)\b)/;
 const FITS = /\b(?:seizures?|convuls\w+|epileptic fit|having a fit)\b/, FAINTED = /\b(?:faint(?:ed|s|ing)?|passed out|blacked out)\b/;
 const BLEEDS = /\b(?:(?:wont|cant|doesnt|will not) (?:\w+ )?stop (?:the )?bleed\w*|bleeding (?:a lot|badly|heavily|so much|everywhere)|(?:stop|stopping) (?:the |heavy |severe )?bleeding|(?:deep|bad) (?:cut|wound|gash)|cut (?:\w+ ){0,3}(?:to the bone|really (?:deep|bad)))\b/;
 const SHOCKED = /\b(?:(?:got|was|been|getting) (?:electrocuted|shocked|zapped)|electrocuted|electric(?:al)? shock|(?:down(?:ed)?|fallen) power ?lines?|touched a live wire)\b/;
-const BURNED = /\b(?:burn(?:ed|t|s)?|scald(?:ed|s)?)\b/, SKIN = /\b(?:burn(?:ed|t)? (?:my|his|her|their|our) (?:\w+ )?(?:hand|hands|arm|finger|fingers|leg|foot|face|mouth|skin|wrist|palm|thumb|knee|chest)|(?:hot (?:water|oil|coffee|tea|soup|grease|pan|stove)) (?:\w+ ){0,3}(?:on|all over) (?:my|his|her|myself|himself|herself)|(?:treat|do for|help|heal) (?:a |an |my |the )?(?:\w+ )?burn|scalded|first aid for (?:a )?(?:\w+ )?burns?)\b/;
+const BURNED = /\b(?:burn(?:ed|t|s)?|scald(?:ed|s)?)\b/, SKIN = /\b(?:burn(?:ed|t)? (?:my|his|her|their|our) (?:\w+ )?(?:hand|hands|arm|finger|fingers|leg|foot|face|mouth|skin|wrist|palm|thumb|knee|chest)|(?:hot (?:water|oil|coffee|tea|soup|grease|pan|stove)) (?:\w+ ){0,3}(?:on|all over) (?:my|his|her|myself|himself|herself)|(?:treat|do for|help|heal) (?:a |an |my |the )?(?:\w+ )?burn|scalded|touched (?:a |the )?hot (?:pan|stove|oven|pot|iron|grill|burner|plate|rack)|first aid for (?:a )?(?:\w+ )?burns?)\b/;
 
 /** The steps that go with "call for help", or "". */
 export function firstAidSteps(text) {
   const said = plain(text), baby = BABY.test(said);
+  if (/\bdrown\w*\b/.test(said)) return DROWNING;
+  if (WHEEZES.test(said)) return ASTHMA;
+  if (LOST_PART.test(said)) return SEVERED;
   if (CHOKES.test(said)) return baby ? CHOKING_BABY : CHOKING;
   if (FITS.test(said)) return SEIZURE;
   if (SHOCKED.test(said)) return SHOCK;
   if (BLEEDS.test(said)) return BLEED;
+  if (SWOLLEN.test(said) && !/\b(?:ankle|foot|feet|leg|knee|finger|battery)\b/.test(said)) return ALLERGY;
+  if (OD.test(said)) return OVERDOSE;
+  if (STROKES.test(said)) return STROKE;
   if (DYING.test(said)) return `If they don't wake up and don't breathe normally (gasping is not breathing):\n${baby ? CPR_BABY : CPR}`;
   return FAINTED.test(said) ? FAINT : "";
 }

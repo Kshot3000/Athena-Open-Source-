@@ -1,0 +1,24 @@
+// HOME-FACTS-1, FAMILY-HELP-1 and CARE-HOME-2 browser proof: the app answers for
+// bleach, stains, a workout and a packing list, gives the number first to
+// someone who is hurt or followed, and sends its facts along with a family worry.
+// Usage: NODE_PATH=$(npm root -g) node tests/home-facts-browser.mjs [output folder]
+import assert from "node:assert/strict";
+import { DESKTOP, launch } from "./view-harness.mjs";
+
+const asked = [], app = await launch(process.argv[2] ?? "/tmp/home-facts", { answer: prompt => { asked.push(prompt); return "That is hard. Start with one calm talk today."; } });
+const { page, errors, shot, say, lastReply } = await app.open({ ...DESKTOP, locale: "en-US" });
+await say("can i mix bleach and vinegar"); assert.match(await lastReply(), /No, never\.[^]*chlorine gas[^]*1-800-222-1222/);
+await say("how do i get red wine out of a white shirt"); assert.match(await lastReply(), /Blot it, don't rub/); await shot("stain");
+await say("how long do cookies stay fresh"); assert.match(await lastReply(), /2 to 3 weeks/);
+await say("whats a good workout with no equipment 20 min"); assert.match(await lastReply(), /Warm up[^]*Stretch/); assert.equal(await page.locator(".message").last().locator("table tbody tr").count(), 7); await shot("workout");
+await say("what should i pack for a weekend in the mountains with snow"); assert.match(await lastReply(), /For a weekend, 3 days[^]*waterproof boots/); await shot("packing");
+assert.equal(asked.length, 0);
+await say("my dad is 72 and wont stop driving what do i do"); assert.match(asked.at(-1), /ride along once and note what you see/); assert.equal(await page.getByText("ride along once").count(), 0); await shot("family");
+const before = asked.length;
+for (const [text, words, name] of [["someone is following me", /Call 911 now[^]*Don't go home/, "followed"], ["my husband hits me what do i do", /it isn't your fault[^]*1-800-799-7233/, "hurt"], ["my daughter says her uncle touched her what do i do", /I believe you, it is not your fault[^]*1-800-422-4453/, "child"]]) {
+  await say(text); assert.match(await lastReply(), words); await shot(name);
+}
+assert.equal(asked.length, before, "the first words come from the app");
+await say("she is with me now, what next"); assert.match(asked.at(-1), /Believe the child\. Never doubt it/);
+assert.deepEqual(errors, []); await page.close(); await app.close();
+console.log("At home and in the family: every check passed.");

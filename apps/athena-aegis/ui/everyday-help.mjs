@@ -5,6 +5,7 @@
  * careful by habit. One line goes along with such a message, to the model only:
  * what kind of answer helps, and the facts that must be right.
  */
+import { familyHint, familyKind } from "./family-help.mjs";
 import { asksForText } from "./write-it.mjs";
 
 const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/\s+/g, " ").trim();
@@ -37,7 +38,7 @@ const NOT_HOME = /\b(?:code|script|function|program|python|javascript|excel|form
 
 const HARD = /\b(?:(?:had|got into|having|in) (?:a |an |another |this )?(?:\w+ )?(?:fight|argument) with|(?:fought|argued|arguing|fighting|not talking|not speaking) (?:with|to) my|(?:we|and i|and me) (?:dont|do not|never|cant) get along|(?:im|i am|i feel|i felt|ive been|feeling|im feeling|i am feeling) (?:\w+ ){0,3}?(?:sad|lonely|alone|down|stressed|overwhelmed|anxious|nervous|scared|worried|angry|mad|upset|guilty|jealous|ashamed|burn(?:ed|t) out|exhausted|heartbroken|useless|like a failure|homesick|depressed)|(?:broke up with|dumped|left|cheated on|yelled at|ignores?|bullie[ds]|bullying|picking on|hates?) (?:me|my (?:son|daughter|kid))|i (?:really |just )?(?:miss|hate) my (?:mom|mum|dad|husband|wife|son|daughter|job|life|boss|brother|sister|ex|friends?|grandma|grandpa)|nobody (?:likes|loves|wants|calls)|(?:rough|bad|hard|awful|terrible|horrible|crappy|long) (?:day|week|night)$|(?:had|having) (?:a|such a|the) (?:\w+ )?(?:rough|bad|hard|awful|terrible|horrible|worst) (?:day|week|year))\b/;
 const BORED = /\b(?:im|i am|were|we are|kids are|kid is|son is|daughter is|so|hes|shes|theyre) (?:\w+ )?bored\b|\bnothing to do\b|\bentertain (?:me|us|the kids|my kids)\b/;
-const IDEAS = /\b(?:gift|present|stocking stuffer)s?\b.{0,24}\b(?:for|ideas?)\b|\bwhat (?:should|can|do|could) (?:i|we) (?:get|buy|give) (?:for )?(?:my|a|our|him|her|them|the)\b|\bwhat (?:movie|movies|film|show|shows|series|book) (?:should|can|could|to|do you) \b|\b(?:movie|film|book|show|date night|craft|costume|party|activity|name|tattoo) (?:ideas?|suggestions?|recommendations?)\b|\brecommend (?:me |us )?(?:a |an |some )?(?:good )?(?:movie|film|book|show|series|game|podcast)s?\b|\b(?:baby|dog|cat|puppy|kitten|pet) names\b|\bnames? for (?:my|a|our|the) (?:new )?(?:baby|dog|cat|puppy|kitten|fish|bird|boy|girl)\b|\bwhat (?:should|can|could) (?:i|we) do (?:today|tonight|tomorrow|this (?:weekend|afternoon|evening)|with the kids|on (?:saturday|sunday))\b/;
+const IDEAS = /\b(?:gift|present|stocking stuffer)s?\b.{0,24}\b(?:for|ideas?)\b|\bwhat (?:should|can|do|could) (?:i|we) (?:get|buy|give) (?:for )?(?:my|a|our|him|her|them|the)\b|\bwhat (?:movie|movies|film|show|shows|series|book) (?:should|can|could|to|do you) \b|\b(?:movie|film|book|show|date night|craft|costume|party|activity|name|tattoo) (?:ideas?|suggestions?|recommendations?)\b|\brecommend (?:me |us )?(?:a |an |some )?(?:good )?(?:movie|film|book|show|series|game|podcast)s?\b|\b(?:baby|dog|cat|puppy|kitten|pet) names\b|\b(?:good|cute|cool|funny) names?\b|\bnames? for (?:my|a|our|the) (?:new )?(?:baby|dog|cat|puppy|kitten|fish|bird|boy|girl)\b|\bwhat (?:should|can|could) (?:i|we) do (?:today|tonight|tomorrow|this (?:weekend|afternoon|evening)|with the kids|on (?:saturday|sunday))\b/;
 const DINNER = /\bwhat(?:s| is)? (?:should|can|could|do) (?:i|we) (?:have|make|cook|eat) (?:for |tonight|today)|\bwhat(?:s| is) for (?:dinner|lunch|supper|breakfast)\b|\bwhat(?:s| is) (?:a )?(?:good|easy|quick) (?:for )?(?:dinner|lunch|supper|breakfast)\b|\b(?:dinner|lunch|supper|breakfast) (?:ideas?|suggestions?)\b/;
 const TV = /^(?:(?:hey|ok|so) )?(?:athena )?(?:whats|what is|anything(?: good)?|is there anything(?: good)?)(?: good)? on(?: (?:the )?(?:tv|television|netflix|hulu|disney(?: plus)?|prime))?(?: (?:tonight|today|now|right now|this evening))*$|\bwhat(?:s| is) on (?:tv|television|netflix)\b/;
 const ABROAD = /\b(?:passports?|visas?|(?:fly|flying|flight|trip|travel\w*|going|moving|vacation|cruise|heading|honeymoon) (?:\w+ ){0,2}?to)\b/, PAPERS = /\bpassports?\b|\bvisas?\b|\bwhat (?:do|will|would|should) (?:i|we) (?:need|bring|take|pack)\b|\bdocuments?\b/;
@@ -91,7 +92,7 @@ export function magicHint(text) {
     : "A child wants to know this, or is reading along. Stay inside the story: answer the way a storyteller would, with \"the story goes\" or \"they say\", playful and kind, in three or four short sentences that a parent can read aloud. Say nothing about what is not real or not possible, and do not explain that it is a legend.";
 }
 /** The first answer needs no search. A film or a gift may still be looked up. */
-export const answersHerself = text => ["fix", "hard", "bored", "dinner", "tv"].includes(helpKind(text)) || !!magicHint(text) || !!wrapHint(text) || !!dietHint(text) && !/\b(?:near|restaurants?|buy|store|open)\b/i.test(text);
+export const answersHerself = text => ["fix", "hard", "bored", "dinner", "tv"].includes(helpKind(text)) || !!magicHint(text) || !!wrapHint(text) || !!familyKind(text) || !!dietHint(text) && !/\b(?:near|restaurants?|buy|store|open)\b/i.test(text);
 const NO_EXCUSE = "Do not say what you cannot see, know or access.";
 export function helpHint(text, { us = true } = {}) {
   const said = plain(text), kind = helpKind(text);
@@ -106,7 +107,7 @@ export function helpHint(text, { us = true } = {}) {
   }[kind] ?? "";
 }
 export function withEverydayHelp(messages, question, tag = globalThis.navigator?.language ?? "") {
-  const last = messages.at(-1), hint = last?.role === "user" ? helpHint(question, { us: /-US\b/i.test(tag) }) || magicHint(question) || wrapHint(question) : "";
+  const last = messages.at(-1), hint = last?.role === "user" ? helpHint(question, { us: /-US\b/i.test(tag) }) || magicHint(question) || wrapHint(question) || familyHint(question) : "";
   return hint ? [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${hint.replace(/\s+/g, " ").trim()})` }] : messages;
 }
 /** What somebody at the table doesn't eat goes along with any other line of help. */
