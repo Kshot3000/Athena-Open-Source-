@@ -83,7 +83,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     if (SCENES.includes(name)) {
       await scene(page, name, words); await shot(`${label}-scene-${name}`);
       if (name === "weather") { await page.keyboard.press("Escape"); assert.equal(await page.isVisible("#oly-scene"), false); await scene(page, name, words); }
-      if (name === "coin") { await page.click("#oly-scene >> text=Conversation"); assert.deepEqual([await page.isVisible("#oly-scene"), await page.isVisible("#oly-talk")], [false, true]); assert.match(await lastReply(page), /Source: CoinGecko/); await scene(page, name, words); }
+      if (name === "coin") { await page.click("#oly-scene >> text=Back to the chat"); assert.deepEqual([await page.isVisible("#oly-scene"), await page.isVisible("#oly-talk")], [false, true]); assert.match(await lastReply(page), /Source: CoinGecko/); await scene(page, name, words); }
       await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]");
     } else await ask(page, words);
     await settled(page); await page.waitForTimeout(250);
@@ -91,6 +91,14 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
     if (!live) assert.match(said, { tomorrow: /^Tomorrow in Denver, Colorado: cloudy, high 39°.*Wear a warm coat/, weather: /^It's 28° in Denver, Colorado/, team: /^The Lakers beat the Suns/, coin: /^Bitcoin \(BTC\) is \$100,000/, stock: /^AAPL Test Co/, war: /^War\. From Test Paper/, scores: /^NBA\. Live now/ }[name]);
     const wide = await page.evaluate(() => [...document.querySelectorAll("#now, .now-grid, .now-card")].filter(node => node.scrollWidth > node.clientWidth + 1).map(node => node.className));
     assert.deepEqual(wide, [], `${label} ${name} fits its width`);
+    // NOW-GAMES-1: the next game stands large, the last one under it, and nobody is said to have lost a game they won.
+    if (name === "team") {
+      assert.equal(await page.locator(".now-match .now-badge").count(), 2);
+      if (!live) { assert.match(await page.textContent(".now-match"), /Next game.*(?:Tomorrow|Today)/s); assert.doesNotMatch(await page.textContent(".now-day"), /Lost/); }
+      assert.ok(await page.evaluate(() => [...document.querySelectorAll("#now .now-badge")].every(node => node.scrollWidth <= node.clientWidth + 1)), "letters fit their badge");
+    }
+    // The wide forecast and the large lead story are really drawn on a PC.
+    if (label === "desktop" && ["weather", "war"].includes(name)) assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("#now :is(.now-weather, .now-card[data-big] .now-stories)")).display), "grid", `${name} uses the width`);
     await shot(`${label}-${name}`);
     if (name === "weather") { await page.click("[data-now=close]"); assert.match(await lastReply(page), /Source: Open-Meteo/); assert.equal(await page.isVisible("#oly-scene"), true, "the picture is still there"); await page.click("#oly-scene >> text=More"); await page.waitForSelector("#now[open]"); }
     if (name === "stock") { await page.focus(".now-hero .now-chart"); await page.keyboard.press("ArrowLeft"); assert.equal(await page.isVisible("#now .now-tip"), true); }
