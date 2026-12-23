@@ -100,7 +100,7 @@ test("tables render as a scrollable, labelled region with header cells", () => {
   assert.equal(find(tds[1], "del").length, 1);
 });
 
-test("task boxes render disabled: an answer is never edited by a click", () => {
+test("task boxes render disabled where nobody keeps the tick", () => {
   const frag = renderMarkdown(fakeDoc(), "- [x] done\n- [ ] open");
   const [list] = frag.children;
   assert.equal(list.className, "md-tasks");

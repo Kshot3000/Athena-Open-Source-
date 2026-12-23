@@ -56,4 +56,4 @@ In a child's profile there is no key. Meeting notes and the translator have the 
 - `node --test tests/dictate.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/dictate-browser.mjs` (a voice through the page's own audio, with a stand-in for Windows)
 - `cargo test --lib dictate`; on Windows it also types into a real text box
-- [PC_TEST.md](PC_TEST.md) 4.73 on a real PC
+- [PC_TEST.md](PC_TEST.md) 4.78 on a real PC

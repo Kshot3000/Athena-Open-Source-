@@ -320,7 +320,7 @@ test("app wiring: memory commands bypass Qwen, replies are labelled, storage lab
     "memory works before the model has loaded");
   assert.match(appJs, /Memory · on this device/);
   assert.match(appJs, /loadMemory\(deviceStorage\(\),screenInput\)/);
-  assert.match(appJs, /\{said:content,tools:offer,webTools,views,openTools,continuity\}/);
+  assert.match(appJs, /\{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity\}/);
   assert.match(html, /id="about-chat-storage"/);
   assert.match(html, /id="memory-dialog"/);
   assert.match(html, /id="athena-greeting"/);

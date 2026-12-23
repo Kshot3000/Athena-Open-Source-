@@ -523,7 +523,7 @@ export async function scheduleReminderNotices(notices) {
   return noticeOutcome(await nativeCall("schedule_reminder_notices", { notices }));
 }
 
-export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false, said = "" } = {}) {
+export async function chatWithQwenStream(mode, messages, reasoning = "default", onEvent = () => {}, { tools = false, webTools = false, views = false, openTools = false, continuity = null, quick = false, long = false, edit = false, said = "" } = {}) {
   const request = validateRequest(mode, messages, reasoning, continuity, long ? MAX_LONG_BYTES : undefined);
   screenRequest(request);
   // LANG-1: `said` is what the owner wrote. Prompts the app makes leave it out.
@@ -536,6 +536,8 @@ export async function chatWithQwenStream(mode, messages, reasoning = "default", 
   // QUICK-REPLY-1: the native side re-checks the shape of a quick ask.
   if (quick) request.quick = true;
   if (long) request.long = true;
+  // SELECT-1: a selected text goes to an editor, not to Athena.
+  if (edit) request.edit = true;
   if (!streamingAvailable()) return readableReply(await nativeCall("qwen_chat", { request }));
   const channel = new globalThis.__TAURI__.core.Channel();
   channel.onmessage = message => {
