@@ -170,6 +170,14 @@ Shipped in `apps/athena-aegis/ui/vendor/hands/`, unmodified.
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 
+## Gaia Data Release 3 (Milky Way)
+
+- Source: European Space Agency, mission Gaia, processed by DPAC —
+  https://www.cosmos.esa.int/gaia-users/license (free to use with this credit)
+- The number of stars in each direction, drawn into
+  `apps/athena-aegis/ui/vendor/sky/milky-way.webp` by
+  `apps/athena-aegis/scripts/build-milky-way.py`. The colours are Athena's own.
+
 ## d3-celestial (star data)
 
 - Project: d3-celestial 0.7.35 — https://github.com/ofrohn/d3-celestial
