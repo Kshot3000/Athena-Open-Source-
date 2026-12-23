@@ -6,7 +6,11 @@
 // Athena herself. So a view that stays closed is let go, and drawn again the
 // next time it opens.
 
+import { isLight } from "./light.mjs";
+
 export const KEEP = 20000;          // milliseconds closed before it is let go
+/** A phone needs the memory for her next answer, so there it goes at once. */
+export const restAfter = () => isLight() ? 400 : KEEP;
 const resting = new WeakMap();      // canvas → its way back
 
 /** Free everything the canvas holds on the graphics chip. */
@@ -33,10 +37,12 @@ export async function takeBack(canvas) {
 
 /** Once `root` has been closed for a while, `free` puts its drawing away and
  *  says whether there was one. */
-export function restWhenClosed(root, canvas, free, { keep = KEEP } = {}) {
+export function restWhenClosed(root, canvas, free, { keep } = {}) {
   let timer = 0;
   root.addEventListener("close", () => {
     clearTimeout(timer);
-    timer = setTimeout(() => { if (!root.open && free()) letGo(canvas); }, keep);
+    // Closed while it was still loading, there is nothing to free yet: look again.
+    const rest = tries => { timer = setTimeout(() => { if (root.open) return; if (free()) letGo(canvas); else if (tries) rest(tries - 1); }, keep ?? restAfter()); };
+    rest(8);
   });
 }

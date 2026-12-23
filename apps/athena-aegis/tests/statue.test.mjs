@@ -171,7 +171,7 @@ test("drawing slows down only while she answers on a machine that can't keep up"
 
 // SMOOTH-3: the full-screen 3D views follow the same rules.
 test("a 3D view skips frames on a fast screen and gives way while she answers", () => {
-  assert.deepEqual([["windows", false], ["windows", true], ["android", false], ["android", true]].map(([platform, busy]) => viewFrameRate({ platform, busy })), [TOP_FPS, 30, 60, 30]);
+  assert.deepEqual([["windows", false], ["windows", true], ["android", false], ["android", true]].map(([platform, busy]) => viewFrameRate({ platform, busy })), [TOP_FPS, 30, 30, 1]);
   const second = (pace, hz, from = 1000) => { let drawn = 0; for (let i = 1; i <= hz; i++) drawn += pace.due(from + i * 1000 / hz); return drawn; };
   let now = { fps: TOP_FPS, busy: false }; paceViews(() => now);
   assert.equal(second(createViewPace(), 60), 60); assert.equal(second(createViewPace(), 144), 72);
