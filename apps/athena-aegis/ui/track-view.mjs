@@ -121,7 +121,9 @@ export function createTrackView(root, host) {
     event.preventDefault(); const input = kind === "journal" ? ui.page : ui.quick, said = input.value.trim(); if (!said) return;
     const rows = readQuick(kind, said, now()); if (!rows) { say(`She can't read that. Write it like “${TYPE[kind]}”.`, { tone: "error" }); return; } if (refused(rows)) return;
     const added = book().add(rows); if (!added.length) { say("Her log is full. Take out what you no longer need first.", { tone: "error" }); return; }
-    input.value = ""; ui.care.textContent = urgent(added[0], now()).replaceAll("**", ""); ui.care.hidden = !ui.care.textContent; say("Written down.", { undo: true }); kept();
+    // What named another measure went there, and the page follows it.
+    const moved = added[0].kind !== kind; if (moved) { kind = added[0].kind; shown = page(); writing = null; render(); }
+    input.value = ""; ui.care.textContent = urgent(added[0], now()).replaceAll("**", ""); ui.care.hidden = !ui.care.textContent; say(moved ? `Written down under ${NAMES[kind]}.` : "Written down.", { undo: true }); kept();
   });
   ui.page.addEventListener("keydown", event => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); ui.form.requestSubmit(); } });
   for (const each of spans) each.addEventListener("click", () => { days = Number(each.dataset.days); drawLook(); });

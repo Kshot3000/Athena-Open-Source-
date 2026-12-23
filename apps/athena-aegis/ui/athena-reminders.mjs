@@ -31,6 +31,7 @@ export const REMINDER_LIMITS = Object.freeze({
   maxOpen: 12,
   maxTextChars: 160,
   minLeadMs: LEAD_MS.min,
+  shortLeadMs: LEAD_MS.short,
   maxLeadMs: LEAD_MS.max,
 });
 export const REMINDER_STORAGE_KEY = "athena.reminders.v1";
@@ -189,7 +190,7 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
   if (command.reason === "which_day") return refuse("which_day", "Which day is that? Name it, for example “remind me on Tuesday at 10 to call the bank” or “on 28 December at 5pm”.");
   if (command.reason === "no_time" || command.reason === "bad_time" || !command.due) {
     if (command.reason === "past") return refuse("past", "That time has already passed. Give me a later one.");
-    if (command.reason === "too_soon") return refuse("too_soon", "My shortest timer is one minute.");
+    if (command.reason === "too_soon") return refuse("too_soon", "My shortest timer is five seconds.");
     if (command.reason === "too_far") return refuse("too_far", "I hold reminders for up to a year ahead.");
     return refuse(command.reason === "no_time" ? "no_time" : "bad_time", `I could not read a time in that. ${TIME_HELP}`);
   }
@@ -200,7 +201,8 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
   const reminder = Object.freeze({ id: newId(now), text, due: due.toISOString(), set: now.toISOString() });
   const next = [...reminders, reminder].sort((a, b) => Date.parse(a.due) - Date.parse(b.due));
   return { ok: true, reminders: next, reason: "set", reminder,
-    reply: `I will remind you ${dueLabel(due, now)}: ${text}. ${whenClosed}` };
+    // Under a minute the clock says nothing ("today at 1:05 pm"), and Athena is open for certain.
+    reply: due - now < LEAD_MS.min ? `I will remind you in ${seconds(due - now)}: ${text}.` : `I will remind you ${dueLabel(due, now)}: ${text}. ${whenClosed}` };
 }
 
 /** Is this one a timer, or an alarm? Every one of them is a reminder. */
@@ -236,8 +238,10 @@ export function planCancelAll(reminders, kind = "") {
     reply: gone.length ? (gone.length === 1 ? `Cancelled the only ${name}.` : `Cancelled all ${gone.length} ${name}s.`) : `There are no ${name}s to cancel.` };
 }
 
+const seconds = ms => { const n = Math.max(1, Math.ceil(ms / 1000)); return `${n} second${n === 1 ? "" : "s"}`; };
 /** ", 12 minutes left", for a timer. */
 export function timeLeft(r, now) {
+  if (Date.parse(r.due) - now < LEAD_MS.min) return `, ${seconds(Date.parse(r.due) - now)} left`;
   const left = Math.max(1, Math.ceil((Date.parse(r.due) - now) / 60_000)), hours = Math.floor(left / 60), minutes = left % 60;
   const say = (n, unit) => (n ? `${n} ${unit}${n === 1 ? "" : "s"}` : "");
   return `, ${[say(hours, "hour"), say(minutes, "minute")].filter(Boolean).join(" ")} left`;

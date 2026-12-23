@@ -101,6 +101,11 @@ if (only.includes("desktop")) {
   await say("start when my computer starts"); await until(page, async () => /I start with Windows from now on/.test(await lastReply()), "she starts with Windows"); assert.ok(os.kept.on && os.kept.login === "on");
   await say("do you start with windows?"); await page.waitForSelector("#stay[open]"); await page.waitForTimeout(400); assert.equal(await page.textContent("#stay-state"), "On"); assert.deepEqual(await tooWide(page, "#stay, #stay *"), []); await shot("3-settings");
   await page.click("#stay [data-stay=on]"); await until(page, () => !os.kept.on, "one switch turns both off"); assert.deepEqual(await page.$$eval("#stay [role=switch]", all => all.map(one => one.getAttribute("aria-checked"))), ["false", "false"]);
+  // STAY-PAIR-1: "Start with Windows" needs the switch above it, says so, and gives it back when it goes off again.
+  const switches = () => page.$$eval("#stay [role=switch]", all => all.map(one => one.getAttribute("aria-checked"))), told = () => page.textContent("#stay [data-stay=status]");
+  assert.match(await told(), /no longer starts with Windows either/, "and says that the second one went with it");
+  await page.click("#stay [data-stay=login]"); await until(page, async () => /“Stay ready” is on too/.test(await told()), "she says why both are on"); assert.deepEqual(await switches(), ["true", "true"]); assert.deepEqual(await tooWide(page, "#stay, #stay *"), []); await shot("3b-both-on");
+  await page.click("#stay [data-stay=login]"); await until(page, async () => /off again, as it was before/.test(await told()), "and gives it back"); assert.deepEqual(await switches(), ["false", "false"]); assert.ok(!os.kept.on && os.kept.login === "off");
   // Windows' own list has her off.
   os.blocked = true; await page.click("#stay [data-stay=login]"); await page.waitForSelector("#stay [data-stay=startup]"); await shot("4-blocked"); await page.click("#stay [data-stay=startup]"); await until(page, () => os.seen.page === "startup", "that list opens");
   await page.click("#stay [data-stay=close]"); assert.deepEqual(errors, []); console.log("desktop: asked once, by the clock, rested, woke, ran a routine, came back");
