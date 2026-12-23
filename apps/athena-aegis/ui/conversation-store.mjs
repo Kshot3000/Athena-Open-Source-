@@ -1,5 +1,6 @@
 import { chatName, wholeCharacters } from "./chat-title.mjs";
 import { deviceStorage } from "./device-storage.mjs";
+import { SOURCE_LIMITS, cleanSource } from "./web-sources.mjs";
 
 // ATHENA-ALIVE-1: versioned conversation persistence — pure logic plus
 // a thin storage adapter. Until now every chat vanished when the window
@@ -64,6 +65,8 @@ function cleanMessage(m) {
   if (typeof m.skill === "string" && m.skill.trim()) out.skill = m.skill.slice(0, 80);
   // Which list it was about, so "and eggs" still works tomorrow.
   if (m.source === "list" && typeof m.list === "string" && /^[\w-]{1,40}$/.test(m.list)) out.list = m.list;
+  // The pages on the web an answer came from.
+  if (m.role === "assistant" && Array.isArray(m.web)) { const web = m.web.map(cleanSource).filter(Boolean).slice(0, SOURCE_LIMITS.most); if (web.length) out.web = web; }
   if (m.source === "connection" && typeof m.connection === "string") out.connection = m.connection.slice(0, 40);
   return out;
 }
@@ -95,7 +98,7 @@ function cleanThread(t) {
 // were the last time. A chat is written out again only when something that is
 // kept of it has changed.
 const written = new WeakMap();
-const KEPT = ["role", "content", "mode", "ts", "source", "skill", "list", "connection"];
+const KEPT = ["role", "content", "mode", "ts", "source", "skill", "list", "connection", "web"];
 const same = (before, t) => before.id === t.id && before.title === t.title && before.draft === t.draft && before.told.length === t.messages.length
   && before.told.every((told, i) => KEPT.every((field, k) => told[k] === t.messages[i]?.[field]));
 /** { id, json, size } of one chat as it is stored, or null when nothing of it is kept. */

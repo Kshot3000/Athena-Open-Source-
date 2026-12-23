@@ -625,20 +625,29 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 /* APP-AGENT-1: Athena's working steps and shared folders. Gold marks
    structure, water cyan marks work in progress; the Aegis red stays
    reserved for a denial. */
-.agent-steps{margin:0 0 10px;border:1px solid #eec96f2e;border-radius:10px;background:#08142399;padding:8px 12px;font-size:13px}
-.agent-steps summary{cursor:pointer;color:#c9b27a;font-size:12px;letter-spacing:.03em}
-.agent-steps summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.agent-steps ol{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
-.agent-step{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding-left:14px;position:relative}
-.agent-step::before{content:"";position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:#eec96f}
-.agent-step[data-state=running]::before,.agent-step[data-state=ask]::before{background:#91e7fc;box-shadow:0 0 0 3px #91e7fc26}
+.agent-steps{margin:0 0 var(--a-gap-2);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);padding:var(--a-gap-2) var(--a-gap-3);font-size:var(--a-type-small)}
+.agent-steps summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--a-gap-2);width:fit-content;max-width:100%;cursor:pointer;color:var(--a-ink-3)}
+.agent-steps summary::before{content:"▸"}
+.agent-steps[open] summary::before{content:"▾"}
+.agent-steps summary:focus-visible{outline:2px solid var(--a-light);outline-offset:2px;border-radius:var(--a-round-s)}
+.agent-steps summary small{font-size:inherit}
+/* What she did, by name. The dots between belong to nobody's text. */
+.agent-step-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.agent-step-name~.agent-step-name::before{content:"·";margin-right:var(--a-gap-2)}
+.agent-step-not{color:var(--a-ink-2)}
+.agent-step-not[data-state=denied]{color:var(--a-bad)}
+.agent-steps ol{list-style:none;margin:0;padding:0;display:grid;gap:var(--a-gap-2)}
+.agent-steps summary+ol{margin-top:var(--a-gap-2)}
+.agent-step{display:grid;grid-template-columns:1fr auto;gap:2px var(--a-gap-3);align-items:center;padding-left:var(--a-gap-3);position:relative}
+.agent-step::before{content:"";position:absolute;left:0;top:.55em;width:6px;height:6px;border-radius:50%;background:var(--a-gold)}
+.agent-step[data-state=running]::before,.agent-step[data-state=ask]::before{background:var(--a-light);box-shadow:0 0 0 3px #91e7fc26}
 .agent-step[data-state=denied]::before{background:#b91c1c}
 .agent-step[data-state=failed]::before,.agent-step[data-state=refused]::before,.agent-step[data-state=declined]::before{background:#6b7c8f}
-.agent-step-label{color:#e3e8f0;overflow-wrap:anywhere}
-.agent-step-state{color:var(--muted);font-size:12px;white-space:nowrap}
-.agent-step[data-state=ask] .agent-step-state{color:#91e7fc}
-.agent-step[data-state=denied] .agent-step-state{color:#f19b9b}
-.agent-step-note{grid-column:1/-1;color:#9fb6c9;font-size:12px;overflow-wrap:anywhere}
+.agent-step-label{color:var(--a-ink);overflow-wrap:anywhere}
+.agent-step-state{color:var(--a-ink-3);font-size:inherit;white-space:nowrap}
+.agent-step[data-state=ask] .agent-step-state{color:var(--a-light)}
+.agent-step[data-state=denied] .agent-step-state{color:var(--a-bad)}
+.agent-step-note{grid-column:1/-1;color:var(--a-ink-3);font-size:inherit;overflow-wrap:anywhere}
 .agent-step-ask{grid-column:1/-1;display:flex;gap:6px;margin-top:4px}
 .agent-allow{border-color:#eec96f99;color:#f8f2e7}
 .agent-step-preview{grid-column:1/-1;max-height:220px;overflow:auto;margin:4px 0 0;padding:8px 10px;border:1px solid #eec96f2e;border-radius:8px;background:#050d18;color:#d1dce7;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -754,11 +763,17 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .memory-proposal[data-state="kept"] .memory-proposal-result{color:#cfe8ef}
 @media (max-width:600px){.memory-proposal .message-action{flex:1}}
 /* ATHENA-MEANING-1: what she looked back at for this answer. */
-.recalled{margin-top:10px;padding-top:8px;border-top:1px solid #eec96f33;display:grid;gap:4px;font-size:12px;color:#b7c8d7}
-.recalled>span{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#eec96f}
-.recalled button{display:block;width:100%;min-height:44px;padding:6px 10px;text-align:left;font:inherit;line-height:1.45;color:#e6eef5;background:#eec96f0d;border:1px solid #eec96f33;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
-.recalled button small{color:#9fb4c9}
-.recalled button:hover,.recalled button:focus-visible{background:#eec96f1a;border-color:#eec96f}
+.recalled{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
+.recalled button{display:block;width:100%;min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.45;color:var(--a-ink-2);background:var(--a-card);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer;overflow-wrap:anywhere}
+.recalled button small{font-size:inherit;color:var(--a-ink-3)}
+/* WEB-SOURCES-1: the pages an answer came from. A name that is too long ends in dots; the site is always whole. */
+.web-sources{display:grid;gap:var(--a-gap-2);margin-top:var(--a-gap-3)}
+.web-sources-row{display:flex;flex-wrap:wrap;gap:var(--a-gap-2)}
+.web-source{display:grid;align-content:center;max-width:min(100%,calc(var(--a-u)*19));min-height:var(--a-tap);padding:var(--a-gap-2) var(--a-gap-3);text-align:left;font:inherit;font-size:var(--a-type-small);line-height:1.4;color:var(--a-ink-3);background:var(--a-card);border:1px solid var(--a-line);border-radius:var(--a-round-m);cursor:pointer}
+.web-source strong{color:var(--a-ink);font-weight:600;overflow-wrap:anywhere}
+.web-source span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(.recalled,.web-sources)>span{font-size:var(--a-type-small);color:var(--a-ink-3)}
+:is(.recalled button,.web-source):is(:hover,:focus-visible){background:var(--a-raised);border-color:var(--a-line-strong)}
 
 /* ATHENA-ALIVE-2: her stage reacts to the ONE real presence state
    (hero[data-presence], stamped from ui/athena-presence.mjs). Halo
@@ -898,15 +913,15 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .photo-thumb{flex:none;width:40px;height:40px;border-radius:9px;object-fit:cover}
 .message-photo{display:block;max-width:min(320px,100%);max-height:260px;margin:0 0 8px;border-radius:14px;border:1px solid #eec96f40}
 .doc-sources{margin:12px 0 4px}
-.doc-source{border:1px solid #eec96f33;border-radius:14px;background:#071322e6}
+.doc-source{border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);font-size:var(--a-type-small)}
 .doc-source summary{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:center;min-height:44px;padding:8px 16px;cursor:pointer}
-.doc-source summary::before{content:"▸";color:#eec96f}
+.doc-source summary::before{content:"▸";color:var(--a-ink-3)}
 .doc-source[open] summary::before{content:"▾"}
-.doc-source summary strong{color:#f3e3b8;font-weight:600;overflow-wrap:anywhere}
-.doc-source summary span{color:var(--muted);font-size:12px}
+.doc-source summary strong{color:var(--a-ink);font-weight:600;overflow-wrap:anywhere}
+.doc-source summary span{color:var(--a-ink-3)}
 .doc-source blockquote{margin:0 16px;padding:10px 0;border:0;border-top:1px solid #ffffff14}
-.doc-passages{max-height:300px;overflow:auto;overscroll-behavior:contain;border-radius:0 0 14px 14px}
-.doc-source cite{color:#91e7fc;font-size:12px;font-style:normal}
-.doc-source blockquote p{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere;font-size:13px;line-height:1.5}
-.doc-note{margin:6px 4px 0;color:var(--muted);font-size:12px}
+.doc-passages{max-height:300px;overflow:auto;overscroll-behavior:contain;border-radius:0 0 var(--a-round-m) var(--a-round-m)}
+.doc-source cite{color:var(--a-light);font-style:normal}
+.doc-source blockquote p{margin:2px 0 0;white-space:pre-line;overflow-wrap:anywhere;line-height:1.5}
+.doc-note{margin:6px 4px 0;color:var(--a-ink-3);font-size:var(--a-type-small)}
 .doc-check{color:#ffd6a0}
