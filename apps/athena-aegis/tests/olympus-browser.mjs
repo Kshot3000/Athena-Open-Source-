@@ -110,6 +110,20 @@ async function constellation(label, options, phone) {
   await page.fill("#oly-explore", "");
   assert.equal(await page.$$eval(".oly-pages img", all => all.filter(img => img.complete && !img.naturalWidth).length), 0, "no picture is missing");
   await shot("explore");
+  // Settings: one list, switches that switch, and two pages with a way back.
+  await openPage(page, "settings");
+  const on = id => page.getAttribute(`#${id}`, "aria-pressed");
+  await page.click("#drawer-sounds"); assert.equal(await on("drawer-sounds"), "false"); await page.click("#drawer-sounds"); assert.equal(await on("drawer-sounds"), "true");
+  await page.click("#drawer-motion"); assert.deepEqual([await on("drawer-motion"), await page.evaluate(() => document.documentElement.dataset.motion)], ["false", "paused"]);
+  await page.click("#drawer-motion"); assert.equal(await on("drawer-motion"), "true");
+  await shot("settings");
+  await page.click("#nav-permissions");
+  assert.deepEqual([await page.evaluate(() => document.activeElement.id), await page.isVisible("#settings-all"), await page.isVisible("#model-settings")], ["permissions-title", false, false]);
+  await page.check('input[name="tool-perm-weather"][value="deny"]', { force: true });
+  assert.equal(await page.locator(".oly-choice input:checked").count(), await page.locator(".tool-row").count(), "each tool has one answer");
+  await shot("permissions");
+  await page.click("#settings-permissions .oly-back"); assert.equal(await page.evaluate(() => document.activeElement.id), "nav-permissions");
+  await page.click("#nav-model"); assert.ok(await page.isVisible("#model-settings")); await page.click("#settings-models .oly-back"); assert.equal(await page.isVisible("#settings-models"), false);
   await openPage(page, "chat");
   await shot("fresh-install");
   const find = async () => { if (phone) await page.click("#mobile-menu"); await page.click("#oly-find"); };
