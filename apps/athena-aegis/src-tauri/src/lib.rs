@@ -948,6 +948,12 @@ const ANSWER_RESERVE_TOKENS: i64 = 256;
 /// level gets room to think on top of the answer's own cap.
 fn is_glimmer(model: &str) -> bool { model.to_ascii_lowercase().contains("glimmer") }
 
+/// RELIABLE-4: told to search first, the 4B looks up what it would get wrong,
+/// but Glimmer also looks up what it knows. It answers settled things itself.
+const SEARCH_FIRST: &str = "For any topic where public evidence would help, search first with web_fetch using";
+const SEARCH_WHEN_NEEDED: &str = "Answer settled knowledge yourself, without a search: how to do something, what a word means, who invented something, everyday health and food. \
+    Search when the answer changes, when they ask you to look something up, or when you are not sure, with web_fetch using";
+
 fn glimmer_effort(controls: &ReasoningControls) -> (&'static str, i64) {
     match controls.effort {
         Some("medium") => ("medium", 1_024),
@@ -1280,6 +1286,9 @@ fn chat_request_body_for(
         let (effort, room) = glimmer_effort(reasoning);
         body["chat_template_kwargs"] = json!({"reasoning_effort": effort});
         body["max_tokens"] = json!(max_tokens + room);
+        if let Some(prompt) = body["messages"][0]["content"].as_str().filter(|prompt| prompt.contains(SEARCH_FIRST)) {
+            body["messages"][0]["content"] = json!(prompt.replace(SEARCH_FIRST, SEARCH_WHEN_NEEDED));
+        }
         return body;
     }
     // APP-REASONING-1: an explicit user level wins on both serving
@@ -3522,6 +3531,16 @@ mod tests {
         body["tool_choice"] = json!("auto");
         body["parallel_tool_calls"] = json!(false);
         std::fs::write(std::env::var("ATHENA_EVERYDAY_OUT").unwrap(), body.to_string()).unwrap();
+    }
+
+    #[test]
+    fn only_glimmer_answers_settled_things_without_a_search() {
+        let request: ChatRequest = serde_json::from_value(json!({"mode": "athena", "messages": [{"role": "user", "content": "hi"}], "tools": true, "web_tools": true})).unwrap();
+        let (messages, controls, _) = prepare_chat(&request, &[], &[], LOCAL_CONTEXT_TOKENS).unwrap();
+        let prompt = |model| chat_request_body(model, "athena", &messages, &controls)["messages"][0]["content"].as_str().unwrap().to_owned();
+        let (small, big) = (prompt("qwen-local"), prompt("glimmer-local"));
+        assert!(small.contains(SEARCH_FIRST) && !small.contains(SEARCH_WHEN_NEEDED));
+        assert!(big.contains(SEARCH_WHEN_NEEDED) && !big.contains(SEARCH_FIRST));
     }
 
     #[test]
