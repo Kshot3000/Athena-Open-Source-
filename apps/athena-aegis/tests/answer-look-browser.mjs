@@ -2,7 +2,7 @@
 // answer, under the app's own security policy, on a PC and on a phone.
 // Usage: NODE_PATH=$(npm root -g) node tests/answer-look-browser.mjs [output folder]
 import assert from "node:assert/strict";
-import { DESKTOP, PHONE, launch, tooWide } from "./view-harness.mjs";
+import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
 
 const wide = Array.from({ length: 24 }, (_, k) => `x_{${k + 1}}`).join(" + ");
 const answer = `The energy is $Q = mc\\Delta T$ and water is $\\ce{H2O}$. It costs $5 and $10.
@@ -33,7 +33,12 @@ plain <b>words</b>
 | 40 cm | $148$ min |
 
 See [Solar cooker](https://en.wikipedia.org/wiki/Solar_cooker).`;
-const app = await launch(process.argv[2] ?? "/tmp/answer-look", { answer: words => /plain/.test(words) ? "Only words here." : answer });
+const opened = []; let offline = false;
+const app = await launch(process.argv[2] ?? "/tmp/answer-look", { native: (command, args) => {
+  if (command !== "page_open") throw new Error("Not in this stand-in");
+  if (offline) throw new Error("Athena is set to stay offline. Turn that off in Privacy to use the internet.");
+  opened.push(args.address); return null;
+}, answer: words => /plain/.test(words) ? "Only words here." : answer });
 await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, options]) => {
   const { page, errors, shot, say, context } = await app.open(options);
   const asked = []; page.on("request", r => asked.push(new URL(r.url()).pathname));
@@ -56,6 +61,18 @@ await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, op
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#messages .message, .workspace-body")].filter(n => n.scrollWidth > n.clientWidth + 1).map(n => n.className)), []);
   assert.ok(await last.locator(".md-formula").nth(1).evaluate(n => n.scrollWidth >= n.clientWidth && getComputedStyle(n).overflowX === "auto"));
   await page.locator("#messages .message-athena").last().evaluate(n => n.scrollIntoView({ block: "start" })); await page.waitForTimeout(200); await shot(label);
+  // LINK-OPEN-1: a link asks first, shows the whole address, and opens nothing by itself.
+  const link = last.locator(".md-link"), ask = page.locator("#open-page"); assert.equal(await link.getAttribute("role"), "link");
+  await link.focus(); await page.keyboard.press("Enter"); await ask.waitFor(); await page.keyboard.press("Enter"); await page.waitForTimeout(100); assert.equal(await ask.isVisible(), true, "the same key does not answer the question it asked");
+  assert.equal(await ask.locator("[data-page=address]").textContent(), "https://en.wikipedia.org/wiki/Solar_cooker"); assert.equal(await ask.locator("[data-page=site]").textContent(), "en.wikipedia.org");
+  await page.waitForTimeout(400); await shot(`${label}-link`);
+  await ask.locator("[data-page=cancel]").click(); assert.equal(await ask.isVisible(), false); assert.deepEqual(opened, []);
+  await link.click();
+  if (label === "phone") { assert.equal(await ask.locator("[data-page=open]").isVisible(), false); assert.match(await ask.locator("[data-page=status]").textContent(), /copy the address/); await page.keyboard.press("Escape"); }
+  else {
+    await page.waitForTimeout(600); offline = true; await ask.locator("[data-page=open]").click(); await page.waitForFunction(() => /stay offline/.test(document.querySelector("#open-page [data-page=status]").textContent)); assert.equal(await ask.isVisible(), true);
+    offline = false; await ask.locator("[data-page=open]").click(); await ask.waitFor({ state: "hidden" }); assert.deepEqual(opened.splice(0), ["https://en.wikipedia.org/wiki/Solar_cooker"]);
+  }
   // A second look is copied from the first: a chat opened again shows the same.
   const before = await last.locator(".katex").count(); await say("Just plain words please"); await page.waitForTimeout(700);
   assert.equal(await page.locator("#messages .message-athena .message-content").nth(1).locator(".katex").count(), before);

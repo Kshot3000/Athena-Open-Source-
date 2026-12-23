@@ -151,11 +151,11 @@ export function createPulse(root, host) {
     ui.whole.hidden = !story;
     if (!story) return;
     const lead = story.items[0], actions = make("div", "pulse-actions");
-    const copy = make("button", "", "Copy link"), ask = make("button", "", "Ask Athena about this");
-    copy.type = ask.type = "button";
-    copy.addEventListener("click", () => host.copy(lead.url, copy));
+    const page = make("button", "", "Open the page"), ask = make("button", "", "Ask Athena about this");
+    page.type = ask.type = "button";
+    page.addEventListener("click", () => host.page(lead.url));
     ask.addEventListener("click", () => { close(); host.draft(`About "${lead.title}" (${pulseSource(lead.source).label}, ${lead.live ? "live market" : dateText(lead.date)}): `); });
-    actions.append(ask, copy);
+    actions.append(ask, page);
     const posts = make("ul", "pulse-posts");
     for (const item of story.items) {
       const row = make("li"); row.style.setProperty("--source", pulseSource(item.source).color);

@@ -220,8 +220,8 @@ export function createNow(root, host) {
       const out = make("ol", "now-stories");
       data.items.slice(0, card.limit ?? 20).forEach(story => {
         const row = make("li"), pick = button("", () => { const open = pick.getAttribute("aria-expanded") !== "true"; for (const other of root.querySelectorAll(".now-story[aria-expanded=true]")) { other.setAttribute("aria-expanded", "false"); other.nextElementSibling.hidden = true; } pick.setAttribute("aria-expanded", String(open)); actions.hidden = !open; }, "now-story");
-        const actions = make("div", "now-actions"), copy = button("Copy link", () => host.copy(story.url, copy)); actions.hidden = true; pick.setAttribute("aria-expanded", "false");
-        actions.append(button("Ask Athena about this", () => { close(); host.draft(`About "${story.title}" (${story.outlet}): `); }), copy);
+        const actions = make("div", "now-actions"), page = button("Open the page", () => host.page(story.url)); actions.hidden = true; pick.setAttribute("aria-expanded", "false");
+        actions.append(button("Ask Athena about this", () => { close(); host.draft(`About "${story.title}" (${story.outlet}): `); }), page);
         pick.append(make("strong", "", story.title), make("small", "", `${story.outlet} · ${ago(story.time)}`)); row.append(pick, actions); out.append(row);
       });
       if (card.deeper && card.big) out.append(Object.assign(make("li"), { className: "now-deeper" })), out.lastChild.append(button(`Search the last 30 days on ${card.deeper}`, () => { close(); host.deeper(card.deeper); }));

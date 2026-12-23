@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools, PLANNED_TOOLS, plannedToolNote, matchesToolSearch } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, setTextSize } from "./model-bridge.js";
+import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -68,6 +68,7 @@ import { phoneToolIntent } from "./phone-speed.mjs";
 import { declinedReply, loadTasks, parseTaskCommand, planForgetTask, planTaskRun, planTeach, saveTasks, stepStopped, stoppedReply, taskListReply, taskReply, taskWindow, unknownTaskReply } from "./taught-tasks.mjs";
 import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPulse } from "./pulse-view.mjs";
+import { createPageOpener } from "./open-page.mjs";
 import { GO_ON, withCutEnd } from "./go-on.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
@@ -273,6 +274,7 @@ function saveEarlier(){
 // ATHENA-WORLD-1: the World globe. She opens it herself when asked what is
 // going on in the world, and speaks only through her own Kokoro voice.
 const world = createWorld($("world"), {
+  page: url => openPage(url),
   invoke: (name, args) => nativeAvailable()
     ? globalThis.__TAURI__.core.invoke(name, args)
     : Promise.reject(new Error("Live sources need the installed app.")),
@@ -659,7 +661,7 @@ function renderMessages(){
     // createElement/textContent only (ui/markdown.mjs); user text stays
     // literal. Nothing is ever interpreted as HTML.
     if(m.role==="user") text.textContent=m.content;
-    else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText,onRun:runBlock}));}
+    else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText,onRun:runBlock,onLink:openPage}));}
     right.append(heading);
     if(m.photo){
       const image=document.createElement("img");image.src=m.photo.url;image.className="message-photo";image.alt="Your photo: "+m.photo.name;
@@ -879,6 +881,8 @@ function renderShared(){
   stop.addEventListener("click",async()=>{try{state.shared=await unshareFolders();state.writeShared=[];state.pcFolders=[];info("Athena no longer has any shared folders.");}catch(error){info(String(error));}renderShared();});
   box.append(stop);
 }
+// LINK-OPEN-1: every address in the app opens through this one window.
+const openPage=createPageOpener({dialog:$("open-page"),copy:copyText,canOpen:()=>onPc(),open:openWebPage});
 async function copyText(text,button){
   try{
     await navigator.clipboard.writeText(text);
@@ -2567,7 +2571,7 @@ const pulse=createPulse($("pulse"),{
     }
   },
   stopAsking:()=>{if(pulseAsking)void cancelQwen().catch(()=>{});},
-  copy:copyText,
+  page:url=>openPage(url),
   draft:draftFromView,
 });
 let pulseAsking=false;
@@ -2630,7 +2634,7 @@ const jobsView=createJobsView($("jobs"),{
   modelReady:()=>state.model.state==="ready",
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   when:date=>new Intl.DateTimeFormat(undefined,{weekday:"short",hour:"numeric",minute:"2-digit"}).format(date),
-  copy:copyText,
+  copy:copyText,page:url=>openPage(url),
   attach:doc=>{const t=current();if(!t)return;t.document=doc;renderComposer();info("Ask anything about this report.");el.prompt.focus();},
   saveFile:async(name,text)=>{
     if(!state.writeShared.length)return{ok:false,text:"First choose “Share a folder for writing” in the + menu beside the Ask bar. Copy works without one."};
@@ -2864,7 +2868,7 @@ const rightNow=createNow($("now"),{
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  copy:copyText,draft:draftFromView,
+  page:url=>openPage(url),draft:draftFromView,
   deeper:topic=>pulse.open(topic),
 });
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});

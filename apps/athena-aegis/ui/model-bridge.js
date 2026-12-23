@@ -628,6 +628,8 @@ export const connectionCall = (command, args = {}) => ["list", "add", "remove", 
   ? nativeCall(`connection_${command}`, args) : Promise.reject(new Error("Unknown connection command."));
 export const siteCall = (command, args = {}) => ["open", "look", "act", "show", "close"].includes(command)
   ? nativeCall(`site_${command}`, args) : Promise.reject(new Error("Not a website step"));
+/** LINK-OPEN-1: show a web page in the owner's own browser (src-tauri/src/pc_open.rs). */
+export const openWebPage = address => nativeCall("page_open", { address });
 /** ACCESS-1: the webview's own zoom, in percent. */
 export const setTextSize = percent => nativeCall("set_text_size", { percent });
 /** PRIVACY-1: the native list of what went online, and the off switch. */

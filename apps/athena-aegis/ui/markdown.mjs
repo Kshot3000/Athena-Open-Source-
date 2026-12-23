@@ -397,27 +397,33 @@ function formulaNode(doc, piece) {
   return node;
 }
 
-function appendInline(doc, parent, pieces) {
+function appendInline(doc, parent, pieces, options) {
   for (const piece of pieces) {
     if (piece.type === "text") { parent.append(doc.createTextNode(piece.text)); continue; }
     if (piece.type === "math") { parent.append(formulaNode(doc, piece)); continue; }
     if (piece.type === "link") {
-      // The words of the link and the site it names. It opens nothing.
+      // The words of the link and the site it names. It opens nothing by
+      // itself: `options.onLink(url)` asks the owner first (open-page.mjs).
       const node = doc.createElement("span"), site = piece.url.replace(/^https?:\/\/(?:www\.)?/i, "").split(/[/?#]/)[0];
       node.className = "md-link"; node.title = piece.url;
-      appendInline(doc, node, piece.inside);
+      if (options.onLink) {
+        node.setAttribute("role", "link"); node.tabIndex = 0;
+        node.addEventListener("click", () => options.onLink(piece.url));
+        node.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); options.onLink(piece.url); } });
+      }
+      appendInline(doc, node, piece.inside, options);
       if (plainWords(piece.inside) !== piece.url) { const small = doc.createElement("small"); small.textContent = site; node.append(doc.createTextNode(" "), small); }
       parent.append(node); continue;
     }
     const node = doc.createElement(piece.type);
-    if (piece.type === "code") node.textContent = piece.text; else appendInline(doc, node, piece.inside);
+    if (piece.type === "code") node.textContent = piece.text; else appendInline(doc, node, piece.inside, options);
     parent.append(node);
   }
 }
 
 /**
  * Build the answer's DOM. `options.onCopy(text)` adds a Copy button to
- * each code block.
+ * each code block, `options.onLink(url)` makes links something to press.
  */
 export function renderMarkdown(doc, source, options = {}) {
   return renderBlocks(doc, parseMarkdown(source, { rich: true }), options);
@@ -428,10 +434,10 @@ function renderBlocks(doc, blocks, options) {
   for (const block of blocks) {
     let node;
     switch (block.type) {
-      case "para": node = doc.createElement("p"); appendInline(doc, node, block.inline); break;
-      case "heading": node = doc.createElement("h" + Math.min(6, block.level + 2)); node.className = "md-heading"; appendInline(doc, node, block.inline); break;
+      case "para": node = doc.createElement("p"); appendInline(doc, node, block.inline, options); break;
+      case "heading": node = doc.createElement("h" + Math.min(6, block.level + 2)); node.className = "md-heading"; appendInline(doc, node, block.inline, options); break;
       case "rule": node = doc.createElement("hr"); break;
-      case "quote": node = doc.createElement("blockquote"); appendInline(doc, node, block.inline); break;
+      case "quote": node = doc.createElement("blockquote"); appendInline(doc, node, block.inline, options); break;
       case "list": {
         node = doc.createElement(block.ordered ? "ol" : "ul");
         if (block.ordered && block.start !== 1) node.start = block.start;
@@ -447,7 +453,7 @@ function renderBlocks(doc, blocks, options) {
             box.setAttribute("aria-label", task ? "Done" : "Not done");
             li.append(box, doc.createTextNode(" "));
           }
-          appendInline(doc, li, item);
+          appendInline(doc, li, item, options);
           if (block.under?.[k].length) li.append(renderBlocks(doc, block.under[k], options));
           node.append(li);
         });
@@ -469,7 +475,7 @@ function renderBlocks(doc, blocks, options) {
           const c = doc.createElement(tag);
           if (block.aligns[col]) c.style.textAlign = block.aligns[col];
           if (tag === "th") c.scope = "col";
-          appendInline(doc, c, spans);
+          appendInline(doc, c, spans, options);
           return c;
         };
         const thead = doc.createElement("thead"); const hr = doc.createElement("tr");
