@@ -35,7 +35,7 @@ export function createLabels(host, { spot, centre, told, color, label, around, p
     el.append(make("i", ""), make("small", label(e), "w-label-kind"), make("strong", e.title), make("small", e.when ?? `${e.source} · ${told(e)}`));
     el.addEventListener("click", () => pick(e.id));
     host.append(el);
-    return { id: e.id, side, e, el, since: performance.now() };
+    return { id: e.id, side, e, el, size, since: performance.now() };
   }
   const drop = item => { item.el.dataset.out = "true"; item.el.disabled = true; setTimeout(() => item.el.remove(), 500); };
   return {
@@ -53,13 +53,14 @@ export function createLabels(host, { spot, centre, told, color, label, around, p
       for (const item of shown) if (!picked.some(p => p.id === item.id)) drop(item);
       shown = picked.map(({ id, side }) => {
         const item = shown.find(s => s.id === id) ?? add(stories.get(id), side);
-        item.e = stories.get(id); seen.set(id, now);
+        // A one-line headline makes a shorter label; the room was kept for two.
+        item.e = stories.get(id); item.size = { ...size, height: item.el.offsetHeight }; seen.set(id, now);
         return item;
       });
     },
     /** Move each label with its place. */
     follow() {
-      for (const { e, el, side } of shown) {
+      for (const { e, el, side, size } of shown) {
         const p = spot(e);
         if (!p) continue;
         const { left, top } = labelBox(p, side, size, area);

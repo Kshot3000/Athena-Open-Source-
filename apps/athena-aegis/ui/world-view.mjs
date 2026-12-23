@@ -27,6 +27,8 @@ const ARTICLE = { Georgia: "Georgia (country)", Ireland: "Republic of Ireland", 
 const LIVE_ONLY = new Set(["aircraft", "military", "gps", "aurora", "sports", "weather"]);
 const ORBITS = new Set(["stations", "starlink"]);
 const WINDS = new Set(["wind", "jet"]);
+// What happens in the world: told as stories, and thinned out from far away.
+const STORY = new Set(["news", "quakes", "disasters", "events", "sports", "weather"]);
 
 export function createWorld(dialog, deps) {
   const $ = name => dialog.querySelector(`[data-w=${name}]`);
@@ -75,7 +77,7 @@ export function createWorld(dialog, deps) {
       looked = time;
       const seen = crowd(globe.centre().height);
       if (seen !== tier) { tier = seen; for (const l of LAYERS) if (layers.get(l.id).on) paint(l.id); }
-      labels.choose(wandering() ? stories(LAYERS.flatMap(l => (layers.get(l.id).on ? layers.get(l.id).items : []))) : [], motion());
+      labels.choose(wandering() ? stories(LAYERS.flatMap(l => (layers.get(l.id).on ? thin(l.id, layers.get(l.id).items, tier) : []))) : [], motion());
     }
     labels.follow();
     if (riding && time - riding.told > 1000) { riding.told = time; renderRide(); }
@@ -197,7 +199,8 @@ export function createWorld(dialog, deps) {
     else if (id === "imagery") globe.setImagery(layer.on ? tile : null, text => { if (layer.on && layer.note !== text) { layer.note = text; renderLayers(); } });
     else if (id === "aurora") globe.setAurora(hide ? null : layer.raw);
     else if (id === "gps") globe.setGps(showing(id));
-    else globe.setEntities(id, thin(id, showing(id), tier, chosen?.id));
+    // While a game is on the card, the other kinds step back to their few.
+    else globe.setEntities(id, thin(id, showing(id), chosen?.layer === "sports" && id !== "sports" ? 2 : tier, chosen?.id));
     if (id === "events") globe.setTracks(showing(id).filter(e => /storm/i.test(e.kind) && e.track.length));
   }
 
@@ -244,7 +247,10 @@ export function createWorld(dialog, deps) {
       if (s && ORBITS.has(layer)) e = { id, layer, title: s.name, lat: s.lat, lon: s.lon, time: null, weight: 0.5, source: "CelesTrak", url: "",
         facts: [`${Math.round(s.alt / 1000).toLocaleString("en-US")} km up`, `Position computed from orbit data ${ago(s.epoch)}`] };
     }
+    const before = chosen?.layer;
     chosen = e || null;
+    if (chosen && STORY.has(chosen.layer)) paint(chosen.layer);
+    if ((before === "sports") !== (chosen?.layer === "sports")) for (const id of STORY) if (id !== "sports" && layers.get(id).on) paint(id);
     globe?.showOrbit(chosen && ORBITS.has(chosen.layer) ? chosen.id : null);
     for (const row of $("list").children) row.setAttribute("aria-pressed", String(row.dataset.id === chosen?.id));
     $("card").hidden = !chosen; dialog.dataset.card = String(!!chosen);

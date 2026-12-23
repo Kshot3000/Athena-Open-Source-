@@ -146,7 +146,7 @@ function patches(items, size) {
   for (const e of [...items].sort(newest)) { const key = `${Math.floor(e.lat / size)}:${Math.floor(e.lon * Math.cos(e.lat * Math.PI / 180) / size)}`; if (!best.has(key)) best.set(key, e); }
   return [...best.values()];
 }
-const PATCH = { events: 4, quakes: 3, disasters: 3 };
+const PATCH = { events: 6, quakes: 4, disasters: 4 };
 /** From space, only what matters most of each kind; closer in, more; over a
  *  country, everything. `keep` is the one the owner picked. */
 export function thin(id, items, level, keep = null) {
