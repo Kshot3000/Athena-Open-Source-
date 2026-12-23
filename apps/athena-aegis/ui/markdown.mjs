@@ -423,10 +423,34 @@ function appendInline(doc, parent, pieces, options) {
 
 /**
  * Build the answer's DOM. `options.onCopy(text)` adds a Copy button to
- * each code block, `options.onLink(url)` makes links something to press.
+ * each code block, `options.onLink(url)` makes links something to press,
+ * `options.onTick(n, done)` makes the boxes of a checklist something to tick:
+ * it is told which box of the answer, and says whether the tick was kept.
  */
 export function renderMarkdown(doc, source, options = {}) {
-  return renderBlocks(doc, parseMarkdown(source, { rich: true }), options);
+  return renderBlocks(doc, parseMarkdown(source, { rich: true }), { ...options, boxes: { count: 0 } });
+}
+
+const boxesIn = blocks => blocks.flatMap(block => block.type !== "list" ? [] : block.items.flatMap((item, k) => [
+  ...(typeof block.tasks?.[k] === "boolean" ? [{ done: block.tasks[k], text: plainWords(item).trim() }] : []), ...boxesIn(block.under?.[k] ?? [])]));
+/** The boxes of the checklists in an answer, in the order they are drawn: { done, text } each. */
+export const boxesOf = source => boxesIn(parseMarkdown(source, { rich: true }));
+const BOX = /^([ \t]*(?:[-*+•]|\d{1,9}[.)])[ \t]+\[)[ xX](\](?:\s|$))/;
+/**
+ * TICK-1: the same answer with its nth box ticked or open, or null. Only a mark
+ * between two brackets changes, and only when it reads as exactly that change.
+ */
+export function tickTask(source, n, done) {
+  const lines = String(source ?? "").split("\n"), want = boxesOf(source).map(box => box.done);
+  if (n in want) want[n] = done; else return null;
+  // The nth line with a box is nearly always the one. Not when one stands in a code block.
+  const boxes = lines.flatMap((line, at) => BOX.test(line) ? [at] : []);
+  for (const at of [boxes[n], ...boxes.slice(n + 1)]) {
+    if (at === undefined) break;
+    const next = lines.map((line, i) => i === at ? line.replace(BOX, `$1${done ? "x" : " "}$2`) : line).join("\n"), got = boxesOf(next);
+    if (got.length === want.length && got.every((box, i) => box.done === want[i])) return next;
+  }
+  return null;
 }
 
 /** The same for blocks of parseMarkdown: one element each. */
@@ -446,13 +470,15 @@ export function renderBlocks(doc, blocks, options = {}) {
           const li = doc.createElement("li");
           const task = block.tasks?.[k];
           if (task === true || task === false) {
-            // A shown state, not a control: the box cannot be ticked,
-            // so Athena's answer is never edited by a stray click.
             li.className = "md-task";
-            const box = doc.createElement("input");
-            box.type = "checkbox"; box.disabled = true; box.checked = task;
-            box.setAttribute("aria-label", task ? "Done" : "Not done");
-            li.append(box, doc.createTextNode(" "));
+            const box = doc.createElement("input"), n = options.boxes ? options.boxes.count++ : -1;
+            box.type = "checkbox"; box.checked = task;
+            // Where nobody keeps the tick it is a shown state, not a control.
+            if (options.onTick && n >= 0) {
+              box.setAttribute("aria-label", plainWords(item)); box.setAttribute("translate", "no");
+              box.addEventListener("change", () => { if (options.onTick(n, box.checked) === false) box.checked = !box.checked; });
+            } else { box.disabled = true; box.setAttribute("aria-label", task ? "Done" : "Not done"); }
+            li.append(box);
           }
           appendInline(doc, li, item, options);
           if (block.under?.[k].length) li.append(renderBlocks(doc, block.under[k], options));

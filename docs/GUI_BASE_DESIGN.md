@@ -311,6 +311,11 @@ the program ended it can still look as if it were loading; the question is kept 
 
 ### Small things that keep it calm
 
+- **Checklists** (TICK-1). A box in her answer can be ticked. The tick changes that one mark in
+  what is kept of the answer (`tickTask` in `ui/markdown.mjs`), so it is still there after a
+  restart, in a copy and on paper, and she reads it when she is asked what is left. **Save or
+  send** offers **My lists** for an answer with a list in it: what is still open goes on a list
+  with the name of the answer, food under "Ingredients" on the shopping list, with an undo.
 - **A chat's name** (`ui/chat-title.mjs`, CHAT-TITLE-1) is made by rules from what the
   owner asked, at once and without the model: "can you please help me plan a trip to
   denver" becomes "Trip to Denver". A name the owner or the app gave stays. A chat that

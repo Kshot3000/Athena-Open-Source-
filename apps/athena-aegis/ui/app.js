@@ -55,7 +55,7 @@ import { createReminders } from "./reminders-view.mjs";
 import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
-import { renderMarkdown } from "./markdown.mjs";
+import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { forPicked, newText } from "./selected.mjs";
@@ -131,7 +131,7 @@ import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
-import { SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest } from "./lists.mjs";
+import { LIST_REFUSED, SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest, refusal } from "./lists.mjs";
 import { ONLINE, askFirst, askForList, linesOf, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
@@ -151,7 +151,7 @@ import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
-import { copyAnswer, createWays, letterFrom, sign, waysFor } from "./answer-keep.mjs";
+import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor } from "./answer-keep.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -660,10 +660,24 @@ function messageText(m){
   // literal. Nothing is ever interpreted as HTML.
   // A text she changed is the owner's own: it is shown as it will stand there.
   if(m.role==="user"||m.plain) text.textContent=m.content;
-  else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText,onRun:runBlock,onLink:openPage}));}
+  else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText,onRun:runBlock,onLink:openPage,onTick:(n,done)=>tickIn(m,n,done)}));}
   // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
   if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
   return text;
+}
+// TICK-1: a box ticked in her answer is ticked in what is kept of it, so it is
+// still ticked tomorrow, on paper and when she is asked what is left.
+function tickIn(m,n,done){
+  const thread=state.threads.find(t=>t.messages.includes(m)),content=thread&&tickTask(m.content,n,done);
+  if(!content)return false;
+  m.content=content;
+  // The box already shows it, so what stands on screen stays.
+  const text=written.get(m)?.text,node=standing.get(m)?.node,key=node&&messageKey(thread,m);
+  if(text)written.set(m,{content,text});
+  if(key)standing.set(m,{key,node});
+  if(done)tones.play("keep");
+  persistConversations();
+  return true;
 }
 /** What a plain message shows, in one line, or "" when it has parts that can change by themselves. */
 function messageKey(thread,m){
@@ -1082,8 +1096,17 @@ function useAnswer(way,thread,m){
   const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=answerName(thread.messages,at);
   if(way==="print"){printAnswer(thread,at,title);return;}
   if(way==="mail"){void mail.letter(letterFrom(m.content,title));return;}
+  if(way==="list"){listOfAnswer(m.content,title);return;}
   const made=way==="sheet"?sheetFrom(m.content,title):documentFrom(m.content,title);
   if(!made||!studio.take(made,ask))infoBriefly("She is making something in the Studio. Let her finish, or press Stop there.");
+}
+// TICK-1: the lines of an answer as a list with stars to cross off.
+function listOfAnswer(answer,title){
+  const {name,list,things}=listPlan(answer,title,lists.find),why=refusal([name,...things],screenInput);
+  if(why){info(LIST_REFUSED[why]);return;}
+  const put=list?lists.add(list,things):lists.start(name,things);
+  if(!put.list){info("That is as many lists as she can keep. Delete one first.");return;}
+  listsView.open(put.list,put.full?"This list is full.":put.added.length?"Put on this list from her answer.":"Those were already on it.");
 }
 // Listen, Copy and Save or send for every answer; Try again for the newest one,
 // which asks Qwen again with the same message (the old answer is replaced).
@@ -1096,12 +1119,13 @@ function messageActions(thread,m){
   copy.setAttribute("aria-label","Copy this answer");
   copy.addEventListener("click",()=>copyFrom(m,copy));
   bar.append(copy);
-  const ways=m.cut?[]:waysFor(m.content,{pc:platform!=="android",child:childHere,app:!!m.source});
-  if(ways.length){
+  // Asked again at the press: a box may have been ticked since.
+  const ways=()=>m.cut?[]:waysFor(m.content,{pc:platform!=="android",child:childHere,app:!!m.source});
+  if(ways().length){
     const keep=document.createElement("button");
     keep.type="button";keep.className="message-action message-keep";keep.append(sign(document,"save"),"Save or send");
     keep.setAttribute("aria-haspopup","menu");keep.setAttribute("aria-expanded","false");
-    keep.addEventListener("click",()=>answerWays.show(keep,ways,way=>useAnswer(way,thread,m)));
+    keep.addEventListener("click",()=>answerWays.show(keep,ways(),way=>useAnswer(way,thread,m)));
     bar.append(keep);
   }
   const rang=m.source==="reminder"?reminderAbout.get(m):null;
