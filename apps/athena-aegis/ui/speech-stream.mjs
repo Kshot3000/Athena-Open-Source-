@@ -108,13 +108,13 @@ export function speechListenLabel({ speaking = false, streamState = "idle", isSt
   if (!SPEECH_STREAM_STATES.includes(streamState))
     throw new TypeError(`speech-stream label: unknown state ${String(streamState)}`);
   if (speaking)
-    return Object.freeze({ label: "Stop", glyph: "■", ariaLabel: "Stop speaking", interrupted: false });
+    return Object.freeze({ label: "Stop", sign: "stop", ariaLabel: "Stop speaking", interrupted: false });
   if (streamState === "interrupted" && isStreamMessage)
     return Object.freeze({
-      label: "Replay", glyph: "↻", interrupted: true,
+      label: "Replay", sign: "again", interrupted: true,
       ariaLabel: "Replay this message from the start — playback was interrupted",
     });
-  return Object.freeze({ label: "Listen", glyph: "▶", ariaLabel: "Listen to this message", interrupted: false });
+  return Object.freeze({ label: "Listen", sign: "listen", ariaLabel: "Listen to this message", interrupted: false });
 }
 
 export function speechStreamPresenceActivity(state) {

@@ -147,6 +147,7 @@ import { beforeDue } from "./before-due.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
+import { copyAnswer, createWays, letterFrom, sign, waysFor } from "./answer-keep.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
@@ -1053,23 +1054,49 @@ function listenButton(m){
   const speaking=state.speaking===m;
   const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
   // The sign is drawn beside the word, so the word itself can be translated.
-  listen.textContent=listenLabel.label;listen.dataset.glyph=listenLabel.glyph;
+  listen.append(sign(document,listenLabel.sign),listenLabel.label);
   listen.setAttribute("aria-label",listenLabel.ariaLabel);
   if(listenLabel.interrupted)listen.dataset.speechInterrupted="true";
   listen.addEventListener("click",()=>toggleSpeak(m));
   return listen;
 }
-// Listen and Copy for every answer; Regenerate for the newest one, which
-// asks Qwen again with the same message (the old answer is replaced).
+// Copy says so on its own button, and takes its sign back after it.
+async function copyFrom(m,button){
+  try{
+    await copyAnswer(m.content);
+    if(!button){infoBriefly("Copied to the clipboard.");return;}
+    button.replaceChildren(sign(document,"done"),"Copied");setTimeout(()=>button.replaceChildren(sign(document,"copy"),"Copy"),1400);
+  }catch{info("This device did not allow copying to the clipboard.");}
+}
+// ANSWER-KEEP-1: the answer as a document, a sheet, a page or a letter.
+const answerWays=createWays($("answer-ways"));
+function useAnswer(way,thread,m){
+  const at=thread.messages.indexOf(m);if(at<0)return;
+  const ask=thread.messages.slice(0,at).findLast(x=>x.role==="user")?.content??"",title=titleFrom(ask)||conversationTitle(ask).replace(/…$/,"");
+  if(way==="print"){printAnswer(thread,at,title);return;}
+  if(way==="mail"){void mail.letter(letterFrom(m.content,title));return;}
+  const made=way==="sheet"?sheetFrom(m.content,title):documentFrom(m.content,title);
+  if(!made||!studio.take(made,ask))infoBriefly("She is making something in the Studio. Let her finish, or press Stop there.");
+}
+// Listen, Copy and Save or send for every answer; Try again for the newest one,
+// which asks Qwen again with the same message (the old answer is replaced).
 function messageActions(thread,m){
   const bar=document.createElement("div");bar.className="message-actions";
   if(state.speaking===m)bar.dataset.speaking="true";
   bar.append(listenButton(m));
   const copy=document.createElement("button");
-  copy.type="button";copy.className="message-action";copy.textContent="Copy";
+  copy.type="button";copy.className="message-action";copy.append(sign(document,"copy"),"Copy");
   copy.setAttribute("aria-label","Copy this answer");
-  copy.addEventListener("click",()=>copyText(m.content,copy));
+  copy.addEventListener("click",()=>copyFrom(m,copy));
   bar.append(copy);
+  const ways=m.cut?[]:waysFor(m.content,{pc:platform!=="android",child:childHere,app:!!m.source});
+  if(ways.length){
+    const keep=document.createElement("button");
+    keep.type="button";keep.className="message-action message-keep";keep.append(sign(document,"save"),"Save or send");
+    keep.setAttribute("aria-haspopup","menu");keep.setAttribute("aria-expanded","false");
+    keep.addEventListener("click",()=>answerWays.show(keep,ways,way=>useAnswer(way,thread,m)));
+    bar.append(keep);
+  }
   const rang=m.source==="reminder"?reminderAbout.get(m):null;
   if(rang?.mine?.text&&rang.told.includes(rang.mine)&&Date.now()-m.ts<TOLD_FOR_MS){
     const snooze=document.createElement("button");
@@ -1089,7 +1116,7 @@ function messageActions(thread,m){
   // asking again would repeat the command, not produce a new answer.
   if(!m.source&&thread.messages.at(-1)===m&&thread.messages.at(-2)?.role==="user"){
     const again=document.createElement("button");
-    again.type="button";again.className="message-action";again.textContent="Regenerate";
+    again.type="button";again.className="message-action";again.append(sign(document,"again"),"Try again");
     again.setAttribute("aria-label","Ask again for a new answer to the same message");
     again.disabled=state.busy||state.model.state!=="ready";
     again.addEventListener("click",()=>regenerate(thread));
@@ -1098,7 +1125,7 @@ function messageActions(thread,m){
   // QUICK-REPLY-1: say which model gave a quick reply.
   if(m.quick){
     const tag=document.createElement("span");tag.className="reply-stats reply-quick";
-    tag.textContent="Quick reply · "+m.quick;tag.title="Answered at once, without thinking first. Regenerate asks her full brain.";
+    tag.textContent="Quick reply · "+m.quick;tag.title="Answered at once, without thinking first. Try again asks her full brain.";
     bar.append(tag);
   }
   // PERF-STATS-1: speed and context use, from the runtime's timings.
@@ -1175,7 +1202,7 @@ function userMessageActions(thread,m){
     button.textContent=EDIT_LABELS.cancel;button.setAttribute("aria-label",EDIT_LABELS.cancelAria);
     button.addEventListener("click",()=>cancelEdit(true));
   }else{
-    button.textContent=EDIT_LABELS.edit;button.setAttribute("aria-label",EDIT_LABELS.editAria);
+    button.append(sign(document,"edit"),EDIT_LABELS.edit);button.setAttribute("aria-label",EDIT_LABELS.editAria);
     button.disabled=state.busy;
     button.addEventListener("click",()=>startEdit(thread));
   }
@@ -1251,7 +1278,7 @@ function regenerate(thread){
   if(state.busy||state.model.state!=="ready"||current()!==thread)return;
   const last=thread.messages.at(-1),ask=thread.messages.at(-2);
   if(last?.role==="user"||ask?.role!=="user")return;
-  // The button already hides Regenerate for app-answered replies;
+  // The button already hides Try again for app-answered replies;
   // the function refuses them too, so no caller can redo a store
   // record (memory/reminder) as if it were a model answer. Every
   // refusal runs before an open edit is ended, so a refused
@@ -3238,8 +3265,14 @@ function handleAppRequest(request,content,t,options={}){
   if(request.do==="window"){answerLocally(t,content,"The buttons at the top right of my window do that. I can't press them myself.","access",options);return true;}
   if(!last)return false;
   done();
-  if(request.do==="copy")void copyText(last.content);else{stopSpeech();startSpeechStream(last);}
+  if(request.do==="copy")void copyFrom(last);else{stopSpeech();startSpeechStream(last);}
   return true;
+}
+/** The answer at `at` as a printed page: as it stands on the screen, with its formulas, but without "Here is your letter:". */
+function printAnswer(t,at,title){
+  const m=t.messages[at],own=onlyTheText(m.content),drawn=own.trim()===m.content.trim()&&standing.get(m)?.node.querySelector(".message-content"),node=drawn?drawn.cloneNode(true):document.createElement("div");
+  if(!drawn)node.append(renderMarkdown(document,own));
+  requestAnimationFrame(()=>printSheet(title,node));
 }
 // THIS-PC-1: what the owner asks of the computer itself. False when it is
 // about something else here, so the words go on to her.
@@ -3260,14 +3293,11 @@ async function handleThisPc(request,content,t,options={}){
     if(request.list&&!list||!request.list&&at<0)return request.list?false:say("There is nothing here to print yet. Ask me for something first, then say “print that”.");
     if(platform==="android")return say("Printing works on the PC. Here you can copy the text and print it from another app.");
     if(list&&!things.length)return say("That list is empty, so there is nothing to print.");
-    const title=list?lists.nameOf(list):titleFrom(t.messages.slice(0,at).findLast(m=>m.role==="user")?.content);
-    // As it stands on the screen, with its formulas, but without "Here is your letter:".
-    const words=!list&&t.messages[at].content,own=!list&&onlyTheText(words),drawn=!list&&own.trim()===words.trim()&&standing.get(t.messages[at])?.node.querySelector(".message-content"),node=list?listNode(things):drawn?drawn.cloneNode(true):document.createElement("div");
-    if(!list&&!drawn)node.append(renderMarkdown(document,own));
     say("Windows' print window is open. Choose the printer there and press Print.");
     quickAsk.front();
     // The page is drawn before the print window takes its picture of it.
-    requestAnimationFrame(()=>printSheet(title,node));
+    if(list)requestAnimationFrame(()=>printSheet(lists.nameOf(list),listNode(things)));
+    else printAnswer(t,at,titleFrom(t.messages.slice(0,at).findLast(m=>m.role==="user")?.content));
     return true;
   }
   if(!onPc())return false;
@@ -3750,7 +3780,7 @@ const studio=createStudio($("studio"),{
   source:brief=>briefMaterial(brief,Math.min(6000,documentBudget(historyTokenBudget(state.model.context_tokens),brief))),
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  copy:copyText,save:saveMadeFile,pictures,
+  copy:copyAnswer,save:saveMadeFile,pictures,
 });
 $("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
 /** False when nothing she wrote is there to be saved. */
@@ -3829,7 +3859,7 @@ const meeting=createMeeting($("meeting"),$("meeting-badge"),{
   warm:()=>tongues.warm().catch(()=>{}),transcribe:hearWords,
   quiet(){stopTalking();stopMic();ear.close();},speaking:speakingAloud,changed:()=>queueMicrotask(syncEar),
   motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
-  screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),info,copy:copyText,save:saveMadeFile,
+  screen:words=>screenInput(words).length>0,wait:ms=>new Promise(done=>setTimeout(done,ms)),info,copy:copyAnswer,save:saveMadeFile,
 });
 $("nav-meeting").addEventListener("click",()=>{closeMenu();meeting.open();});
 function handleMeetingRequest(request,content,t,options={}){
@@ -4716,7 +4746,7 @@ async function sendMessage(options={}){
       t.draft=options.failureDraft??options.keepDraft??"";
       el.prompt.value=t.draft;
     }else if(options.restoreOnFailure){
-      // A failed Regenerate keeps the answer the owner already had.
+      // A failed Try again keeps the answer the owner already had.
       t.messages.push(...options.restoreOnFailure);
       t.draft=options.failureDraft??options.keepDraft??"";
       el.prompt.value=t.draft;
@@ -4969,7 +4999,7 @@ document.addEventListener("keydown",event=>{
 });
 // PHONE-BACK-1: Android's back gesture, asked by MainActivity.kt.
 if(platform==="android")globalThis.athenaBack=()=>goBack(document,{
-  menu(){if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
+  menu(){if(answerWays.close())return true;if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
   home(){
     if($("oly-more").open){$("oly-more").open=false;return true;}
     if($("olympus").dataset.view==="home"&&$("oly-panel").hidden)return false;
