@@ -25,10 +25,12 @@ function scriptedNative() {
   const next = text => {
     if (text.includes("What was found on each website")) return "**Panhouse is cheaper by 50 cents.** Its 10-inch pan is $27.50 plus $6.00 shipping, $33.50 in all. Ironworks charges $34.00 with free shipping and arrives two days sooner.";
     const ordering = text.includes("Order one");
+    // The shop's list of results, read as one.
+    if (/^You searched /m.test(text)) return ordering ? "The 10-inch cast iron pan fits." : "open 10-inch cast iron pan";
     if (/Address: \S+\/pan-10/.test(text)) {
       if (!ordering) return text.includes("$27.50") ? "done The 10-inch pan is $27.50 plus $6.00 shipping, in 4 days." : "done The 10-inch pan is $34.00 with free shipping, in 2 days.";
       if (!/field: Your name/.test(text)) return "more";
-      if (/field: Your name \(required\)/.test(text) && !text.includes("the name")) return /told you to use: .*Kim/.test(text) ? `type ${pick(text, /Your name/)} Kim Lee` : "ask What name should the order be under?";
+      if (/field: Your name \(required\)/.test(text) && !text.includes("Kim Lee, the name")) return /told you to use: .*Kim/.test(text) ? `type ${pick(text, /Your name/)} Kim Lee` : "ask What name should the order be under?";
       if (!text.includes("the owner did a step")) return `type ${pick(text, /Card number/)} 4111`;
       return `press ${pick(text, /button: Place order/)}`;
     }
@@ -107,12 +109,14 @@ async function run(label, options) {
   assert.equal(shopWindow.page.url(), "about:blank"); await shot("plan");
   await press("Start"); await said("Panhouse is cheaper by 50 cents");
   await shot("compared");
-  assert.equal(posted.length, 0); assert.match(await page.textContent("#sites .jobs-body"), /Pressed “Search”/);
+  assert.equal(posted.length, 0); assert.match(await page.textContent("#sites .jobs-body"), /Searched the site for “cast iron pan”/);
 
   // 2. An order: she asks for the name, hands over the card field, and waits for the yes.
   await page.evaluate(() => document.querySelector('#sites [data-sites="back"]').click());
   await page.fill("#sites-topic", "Order one 10-inch cast iron pan on panhouse.example"); await page.press("#sites-topic", "Enter");
   await press("Start");
+  await page.waitForFunction(() => /Which one do you want\?/.test(document.querySelector(".sites-card")?.textContent ?? "")); await shot("which"); await page.fill(".sites-reply input", "the first one"); await press("Tell her");
+  await page.waitForFunction(() => /What name should the order/.test(document.querySelector(".sites-card")?.textContent ?? ""), null, { timeout: 9000 }).catch(async error => { throw new Error(`${error.message}\n${await page.textContent("#sites .jobs-body")}\n${await page.evaluate(() => rig.prompts.at(-1))}`); });
   await page.waitForSelector(".sites-reply input").catch(async error => { throw new Error(`${error.message}\n${await page.textContent("#sites .jobs-body")}\n${await page.evaluate(() => rig.prompts.at(-1))}`); }); await page.fill(".sites-reply input", "Kim Lee, the name"); await shot("question"); await press("Tell her");
   await page.waitForSelector('.sites-card[data-kind="hand"]'); assert.equal(await shopWindow.page.inputValue("#card"), "");
   await shot("yours");

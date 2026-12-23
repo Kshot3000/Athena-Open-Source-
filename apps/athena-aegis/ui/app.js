@@ -55,6 +55,7 @@ import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, 
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
+import { warmUp } from "./warm-up.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
@@ -85,7 +86,7 @@ import { createTones } from "./tones.mjs";
 import { parseMoleculeRequest } from "./molecule-source.mjs";
 import { createMolecules } from "./molecule-view.mjs";
 import { plainView } from "./everyday-asks.mjs";
-import { parseQuickRequest } from "./quick-answers.mjs";
+import { askedBefore, parseQuickRequest } from "./quick-answers.mjs";
 import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
 import { parseGraphRequest } from "./graph-source.mjs";
@@ -134,6 +135,7 @@ import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-sou
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
+import { createSearchGate } from "./search-service.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
 import { createSitesView } from "./sites-view.mjs";
 import { WORKSHOP_STORAGE_KEY, decodeWorkshop, encodeWorkshop, kindOfBlock, parseWorkshopRequest } from "./workshop.mjs";
@@ -598,166 +600,200 @@ function openSearch(query=""){
   el.searchQuery.focus();
 }
 
-function renderMessages(){
-  const scrollTop=el.workspace.scrollTop;
-  el.messages.replaceChildren();
-  const thread=current();if(!thread)return;
-  for(const m of thread.messages){
-    const node=document.createElement("article");
-    node.className="message message-" + (m.role==="user"?"user":m.mode);
-    if(state.editing?.message===m)node.classList.add("message-editing");
-    const avatar=document.createElement("span");
-    avatar.className="message-avatar";avatar.setAttribute("aria-hidden","true");
-    avatar.textContent=m.role==="user"?"U":portraits[m.mode]?.glyph||"Α";
-    const right=document.createElement("div");right.className="message-body";
-    const heading=document.createElement("div");heading.className="message-heading";
-    const name=document.createElement("strong");
-    name.textContent=m.role==="user"?"You":m.mode==="aegis"?"Aegis":"Athena";
-    const time=document.createElement("small");
-    time.textContent=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"}).format(m.ts);
-    heading.append(name,time);
-    // ATHENA-ALIVE-1: memory replies come from the app's memory store,
-    // not from Qwen, and say so.
-    if(m.source==="memory"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Memory · on this device";heading.append(tag);
-    }
-    // ATHENA-PROACTIVE-1: reminder replies and deliveries come from the
-    // app's reminder store at a time the owner set, not from Qwen.
-    if(m.source==="reminder"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Reminder · on this device";heading.append(tag);
-    }
-    if(m.source==="routine"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Your routine · on this device";heading.append(tag);
-    }
-    if(m.source==="exact"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Worked out · on this device";heading.append(tag);
-    }
-    if(m.source==="task"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Task you taught her";heading.append(tag);
-    }
-    if(m.source==="world"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="World · public sources";heading.append(tag);
-    }
-    if(m.source==="now"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Right now · public sources";heading.append(tag);
-    }
-    if(m.source==="studio"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Studio · on this device";heading.append(tag);
-    }
-    if(m.source==="mail"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Your email";heading.append(tag);
-    }
-    if(m.source==="calendar"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Calendar";heading.append(tag);
-    }
-    if(m.source==="list"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Lists · on this device";heading.append(tag);
-    }
-    if(m.source==="translate"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Translator · on this device";heading.append(tag);
-    }
-    if(m.source==="meeting"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Meeting notes · on this device";heading.append(tag);
-    }
-    if(m.source==="lesson"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Lessons · on this device";heading.append(tag);
-    }
-    if(m.source==="pc"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="On this PC";heading.append(tag);
-    }
-    if(m.source==="job"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Long job · on this device";heading.append(tag);
-    }
-    if(m.source==="connection"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent=m.connection?`Connection · ${m.connection}`:"Connections";heading.append(tag);
-    }
-    if(m.source==="home"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Your home";heading.append(tag);
-    }
-    if(m.source==="addon"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Add-ons · on this device";heading.append(tag);
-    }
-    if(m.source==="workshop"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Workshop · on this device";heading.append(tag);
-    }
-    if(m.source==="site"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Website · with your yes";heading.append(tag);
-    }
-    if(m.source==="last30"){
-      const tag=document.createElement("span");tag.className="message-source";
-      tag.textContent="Last 30 days · public sources";heading.append(tag);
-    }
-    if(m.role!=="user"){
-      // Only rendered (post-Aegis-gate) text is ever offered to the
-      // speech engine; withheld drafts never become messages.
-      const listen=document.createElement("button");
-      listen.type="button";listen.className="message-listen";
-      const speaking=state.speaking===m;
-      const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
-      listen.textContent=listenLabel.label;
-      listen.setAttribute("aria-label",listenLabel.ariaLabel);
-      if(listenLabel.interrupted)listen.dataset.speechInterrupted="true";
-      listen.addEventListener("click",()=>toggleSpeak(m));
-      heading.append(listen);
-    }
-    const text=document.createElement("div");text.className="message-content";
-    // LANG-1: ready-made answers may be translated; what a model or a person wrote never is.
-    if(m.source&&m.role!=="user")text.dataset.local="true";
-    // APP-CHAT-MD-1: answers are formatted from Markdown with
-    // createElement/textContent only (ui/markdown.mjs); user text stays
-    // literal. Nothing is ever interpreted as HTML.
-    if(m.role==="user") text.textContent=m.content;
-    else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText,onRun:runBlock,onLink:openPage}));}
-    right.append(heading);
-    if(m.photo){
-      const image=document.createElement("img");image.src=m.photo.url;image.className="message-photo";image.alt="Your photo: "+m.photo.name;
-      right.append(image);
-    }
-    if(m.steps?.length) right.append(renderSteps(m.steps,true));
-    right.append(text);
-    // JARVIS-WATCH-CHAT-1: the lines she read, on the recording's timeline.
-    if(m.recordings?.length){
-      const cards=m.recordings.map(recording=>({recording,...recordingCard(document,recording,m.content,m.recordings)}));
-      linkTimes(document,text,cards);right.append(...cards.map(c=>c.card));
-    }
-    // PC-WORK-1: the files she found, each with an Open button.
-    if(m.found?.length)right.append(foundCard(document,m.found,openFound));
-    if(m.job&&jobRunner.jobs.some(job=>job.id===m.job)){
-      const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent="Open the report";
-      read.addEventListener("click",()=>jobsView.open(m.job));right.append(read);
-    }
-    // DOCS-READ-1: the passages she was given, under the answer.
-    for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
-    if(m.recalled?.length)right.append(recalledRow(m.recalled));
-    if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow(m));
-    if(m.role!=="user") right.append(messageActions(thread,m));
-    else{
-      if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
-      const edit=userMessageActions(thread,m);if(edit)right.append(edit);
-    }
-    node.append(avatar,right);el.messages.append(node);
+// SMOOTH-CHAT-1: a message that stays the same stays on screen. Rebuilding
+// every one for each new question stopped the page for longer the longer the
+// chat was. What is written is kept as well: its formulas and coloured code are
+// drawn once, and the result of code run in it does not disappear.
+const timeOfDay=new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit"});
+const standing=new WeakMap(),written=new WeakMap();   // message → its article; message → its text
+function messageText(m){
+  const kept=written.get(m);
+  if(kept?.content===m.content)return kept.text;
+  const text=document.createElement("div");text.className="message-content";
+  // LANG-1: ready-made answers may be translated; what a model or a person wrote never is.
+  if(m.source&&m.role!=="user")text.dataset.local="true";
+  // APP-CHAT-MD-1: answers are formatted from Markdown with
+  // createElement/textContent only (ui/markdown.mjs); user text stays
+  // literal. Nothing is ever interpreted as HTML.
+  if(m.role==="user") text.textContent=m.content;
+  else{text.classList.add("md");text.append(renderMarkdown(document,m.content,{onCopy:copyText,onRun:runBlock,onLink:openPage}));}
+  // Not kept: a text whose times get linked afterwards, and one that is translated on screen.
+  if(!m.source&&!m.recordings?.length)written.set(m,{content:m.content,text});
+  return text;
+}
+/** What a plain message shows, in one line, or "" when it has parts that can change by themselves. */
+function messageKey(thread,m){
+  if(m===thread.messages.at(-1)||m===thread.messages[editableUserIndex(thread.messages)]||state.editing?.message===m)return "";
+  if(m.photo||m.steps?.length||m.recordings?.length||m.found?.length||m.job||m.documents?.length||m.recalled?.length||m.memoryProposal||m.source)return "";
+  return JSON.stringify([m.content,m.ts,m.mode,m.quick,m.stats,state.speaking===m||state.speechMessage===m?state.speechStream+(state.speaking===m):""]);
+}
+function messageNode(thread,m){
+  const key=messageKey(thread,m),kept=key&&standing.get(m);
+  if(kept?.key===key)return kept.node;
+  const node=document.createElement("article");
+  node.className="message message-" + (m.role==="user"?"user":m.mode);
+  if(state.editing?.message===m)node.classList.add("message-editing");
+  const avatar=document.createElement("span");
+  avatar.className="message-avatar";avatar.setAttribute("aria-hidden","true");
+  avatar.textContent=m.role==="user"?"U":portraits[m.mode]?.glyph||"Α";
+  const right=document.createElement("div");right.className="message-body";
+  const heading=document.createElement("div");heading.className="message-heading";
+  const name=document.createElement("strong");
+  name.textContent=m.role==="user"?"You":m.mode==="aegis"?"Aegis":"Athena";
+  const time=document.createElement("small");
+  time.textContent=timeOfDay.format(m.ts);
+  heading.append(name,time);
+  // ATHENA-ALIVE-1: memory replies come from the app's memory store,
+  // not from Qwen, and say so.
+  if(m.source==="memory"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Memory · on this device";heading.append(tag);
   }
+  // ATHENA-PROACTIVE-1: reminder replies and deliveries come from the
+  // app's reminder store at a time the owner set, not from Qwen.
+  if(m.source==="reminder"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Reminder · on this device";heading.append(tag);
+  }
+  if(m.source==="routine"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Your routine · on this device";heading.append(tag);
+  }
+  if(m.source==="exact"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Worked out · on this device";heading.append(tag);
+  }
+  if(m.source==="chance"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Picked by chance · on this device";heading.append(tag);
+  }
+  if(m.source==="task"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Task you taught her";heading.append(tag);
+  }
+  if(m.source==="world"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="World · public sources";heading.append(tag);
+  }
+  if(m.source==="now"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Right now · public sources";heading.append(tag);
+  }
+  if(m.source==="studio"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Studio · on this device";heading.append(tag);
+  }
+  if(m.source==="mail"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Your email";heading.append(tag);
+  }
+  if(m.source==="calendar"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Calendar";heading.append(tag);
+  }
+  if(m.source==="list"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Lists · on this device";heading.append(tag);
+  }
+  if(m.source==="translate"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Translator · on this device";heading.append(tag);
+  }
+  if(m.source==="meeting"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Meeting notes · on this device";heading.append(tag);
+  }
+  if(m.source==="lesson"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Lessons · on this device";heading.append(tag);
+  }
+  if(m.source==="pc"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="On this PC";heading.append(tag);
+  }
+  if(m.source==="job"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Long job · on this device";heading.append(tag);
+  }
+  if(m.source==="connection"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent=m.connection?`Connection · ${m.connection}`:"Connections";heading.append(tag);
+  }
+  if(m.source==="home"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Your home";heading.append(tag);
+  }
+  if(m.source==="addon"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Add-ons · on this device";heading.append(tag);
+  }
+  if(m.source==="workshop"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Workshop · on this device";heading.append(tag);
+  }
+  if(m.source==="site"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Website · with your yes";heading.append(tag);
+  }
+  if(m.source==="last30"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Last 30 days · public sources";heading.append(tag);
+  }
+  if(m.role!=="user"){
+    // Only rendered (post-Aegis-gate) text is ever offered to the
+    // speech engine; withheld drafts never become messages.
+    const listen=document.createElement("button");
+    listen.type="button";listen.className="message-listen";
+    const speaking=state.speaking===m;
+    const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
+    listen.textContent=listenLabel.label;
+    listen.setAttribute("aria-label",listenLabel.ariaLabel);
+    if(listenLabel.interrupted)listen.dataset.speechInterrupted="true";
+    listen.addEventListener("click",()=>toggleSpeak(m));
+    heading.append(listen);
+  }
+  const text=messageText(m);
+  right.append(heading);
+  if(m.photo){
+    const image=document.createElement("img");image.src=m.photo.url;image.className="message-photo";image.alt="Your photo: "+m.photo.name;
+    right.append(image);
+  }
+  if(m.steps?.length) right.append(renderSteps(m.steps,true));
+  right.append(text);
+  // JARVIS-WATCH-CHAT-1: the lines she read, on the recording's timeline.
+  if(m.recordings?.length){
+    const cards=m.recordings.map(recording=>({recording,...recordingCard(document,recording,m.content,m.recordings)}));
+    linkTimes(document,text,cards);right.append(...cards.map(c=>c.card));
+  }
+  // PC-WORK-1: the files she found, each with an Open button.
+  if(m.found?.length)right.append(foundCard(document,m.found,openFound));
+  if(m.job&&jobRunner.jobs.some(job=>job.id===m.job)){
+    const read=document.createElement("button");read.type="button";read.className="message-action";read.textContent="Open the report";
+    read.addEventListener("click",()=>jobsView.open(m.job));right.append(read);
+  }
+  // DOCS-READ-1: the passages she was given, under the answer.
+  for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
+  if(m.recalled?.length)right.append(recalledRow(m.recalled));
+  if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow(m));
+  if(m.role!=="user") right.append(messageActions(thread,m));
+  else{
+    if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
+    const edit=userMessageActions(thread,m);if(edit)right.append(edit);
+  }
+  node.append(avatar,right);
+  if(key)standing.set(m,{key,node});else standing.delete(m);
+  return node;
+}
+/** Put these on screen in this order and touch only what is new or gone. */
+function showMessages(nodes){
+  const stay=new Set(nodes);
+  for(const old of [...el.messages.children])if(!stay.has(old))old.remove();
+  nodes.forEach((node,at)=>{if(el.messages.children[at]!==node)el.messages.insertBefore(node,el.messages.children[at]??null);});
+}
+function renderMessages(){
+  const scrollTop=el.workspace.scrollTop,thread=current();
+  if(!thread){el.messages.replaceChildren();return;}
+  showMessages(thread.messages.map(m=>messageNode(thread,m)));
   // APP-CHAT-UX-1 + APP-STREAM-1: while a reply is generating, the
   // conversation shows a live placeholder — staged status + elapsed
   // clock — and, once the native Aegis stream gate releases text,
@@ -2320,8 +2356,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 }
 // RELIABLE-1: the time, dates, sums and conversions have one right answer,
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
-// What was asked last, when it was a joke or a fact, also after "another one".
-const jokedAt=t=>t?.messages.filter(m=>m.role==="user").slice(-6).map(m=>m.content).reverse().find((words,i,all)=>all.slice(0,i).every(more=>/^\W*(?:(?:tell me|give me|and) )?(?:another|one more|more)\b/i.test(more)))??"";
+// What was asked last, also after "another one" or "roll again".
+const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 function handleQuickRequest({answer,source="exact"},content,t,options={}){
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})};
   state.aegisBlock=0;
@@ -2724,6 +2760,9 @@ function handlePulseRequest(topic,content,t,options={}){
 // report itself is put together from what she really read (ui/jobs.mjs).
 let jobThinking=null;
 const storedJobs=loadJobs();
+// SEARCH-REFUSED-1: one gate, so a refused search is not asked again elsewhere.
+const searchGate=createSearchGate();
+const webFetch=args=>searchGate.fetch(args.url,()=>agentInvoke("tool_web_fetch",args));
 const jobHost={
   idle:()=>state.model.state==="ready"&&!state.busy&&!state.pendingSend&&!state.recapping&&!jobThinking,
   waiting:()=>state.model.state!=="ready"?"Waiting for her model to load":"Waiting while she talks with you",
@@ -2734,7 +2773,7 @@ const jobHost={
     return turn;
   },
   cancelAsk:()=>{if(jobThinking)void cancelQwen().catch(()=>{});},
-  fetchText:async url=>(await agentInvoke("tool_web_fetch",{url})).text,
+  fetchText:async url=>(await webFetch({url})).text,
   readPage:readWebPage,hits:searchHits,
   permission:()=>state.toolPermissions["web-fetch"],permissions:()=>state.toolPermissions,
   // Bytes of reading she has room for beside the question and her prompt.
@@ -2802,7 +2841,7 @@ let storedSites=[];try{storedSites=decodeSites(deviceStorage()?.getItem(SITE_STO
 const siteRunner=createSiteRunner({
   idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,room:jobHost.room,now:jobHost.now,id:identity,
   permission:()=>state.toolPermissions["web-fetch"],
-  open:url=>siteCall("open",{url}),look:()=>siteCall("look"),act:act=>siteCall("act",{act}),close:()=>{void siteCall("close",{forget:false}).catch(()=>{});},
+  language:()=>navigator.language,open:url=>siteCall("open",{url}),look:()=>siteCall("look"),act:act=>siteCall("act",{act}),close:()=>{void siteCall("close",{forget:false}).catch(()=>{});},
   search:words=>jobRunner.find(words),
   save:tasks=>{try{deviceStorage()?.setItem(SITE_STORAGE_KEY,encodeSites(tasks));}catch{info("This device would not save the website task. It lasts until the app closes.");}},
   changed:()=>{sitesView.render();olympus.sync();},
@@ -3260,7 +3299,7 @@ function handleGraphRequest(request,content,t,options={}){
 }
 // SHOW-VIEW-1: a view the model chose. It runs here because the views do;
 // every other tool goes to the native side.
-const agentRun=(command,args)=>command!=="show_view"?agentInvoke(command,args)
+const agentRun=(command,args)=>command==="tool_web_fetch"?webFetch(args):command!=="show_view"?agentInvoke(command,args)
   :platform==="android"&&["real_place","in_your_room"].includes(args.view)?Promise.reject(new Error(TOO_HEAVY_WORDS))
   :openView(args,{sky,solar,places,anatomy,water,physics,room,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
@@ -4086,7 +4125,7 @@ async function sendMessage(options={}){
   // What the home's own things are called decides, so nothing else is caught.
   const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(said):null;
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
-  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),jokedAt(current())):null;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current())):null;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.
   const asked=plainView(said);
@@ -5073,3 +5112,15 @@ if(packApi.available){
   });
   void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
 }
+// SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
+// question of the day doesn't stop the orb. They only read.
+setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
+  asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
+  parseReminderCommand,screenInput,parseCalendarRequest,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parsePrivacyRequest,parseAppRequest,parseQuickRequest,plainView,parsePlayRequest,
+  parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
+  parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
+  parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
+  parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,said=>parseScreenName(said,READY_TOOLS),
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest
+]),3000);

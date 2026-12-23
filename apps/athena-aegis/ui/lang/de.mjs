@@ -845,6 +845,7 @@ export default {
   "Memory · on this device": "Gedächtnis · auf diesem Gerät",
   "Reminder · on this device": "Erinnerung · auf diesem Gerät",
   "Worked out · on this device": "Berechnet · auf diesem Gerät",
+  "Picked by chance · on this device": "Zufällig gewählt · auf diesem Gerät",
   "Load her brain first. Your message and its answer are unchanged.": "Lade zuerst ihr Gehirn. Deine Nachricht und die Antwort sind unverändert.",
   "She answers through the model server this app was started with.": "Sie antwortet über den Modellserver, mit dem diese App gestartet wurde.",
   "Stopping…": "Wird gestoppt…",
@@ -3489,4 +3490,9 @@ export default {
   "She is still answering. Press Stop first.": "Sie antwortet noch. Drück zuerst Stopp.",
   "I don't know where you are, because I never look at your location. Tell me your town, and I can show it on the globe or give you its weather.": "Ich weiß nicht, wo du bist, denn ich sehe nie nach deinem Standort. Sag mir deinen Ort, dann zeige ich ihn auf dem Globus oder nenne dir das Wetter dort.",
   "I have one look, and it is a dark one. If the words are hard to read, say “turn on high contrast” or “make the text bigger”.": "Ich habe nur ein Aussehen, und das ist dunkel. Wenn die Wörter schwer zu lesen sind, sag „turn on high contrast“ oder „make the text bigger“.",
+  "She opens it. Nothing is bought without your yes.": "Sie öffnet es nur. Ohne dein Ja wird nichts gekauft.",
+  "Turned down the optional cookies": "Die freiwilligen Cookies abgelehnt",
+  "Went into the shop": "In den Shop gegangen",
+  "The web search service refused this search, because it wants to see a person.": "Der Suchdienst hat diese Suche abgelehnt, weil er einen Menschen sehen will.",
+  "The web search refused, so she asked Wikipedia": "Die Websuche hat abgelehnt, deshalb hat sie Wikipedia gefragt",
 };

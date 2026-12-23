@@ -392,7 +392,7 @@ async function coreStates(label, options, phone, orb = false) {
 
   // Talk: she hears one sentence, answers aloud, then listens again.
   assert.equal(await page.textContent("#voice-in"), "Talk");
-  await page.evaluate(() => rig.replies.push({ content: "Two things: water the garden and call the dentist." }));
+  await page.evaluate(() => { rig.replies.push({ content: "Two things: water the garden and call the dentist." }); rig.before = [...document.querySelectorAll("#messages .message-content")]; });
   await page.click("#voice-in");
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "listening", null, { timeout: 8000 });
   await page.waitForTimeout(200);
@@ -402,6 +402,7 @@ async function coreStates(label, options, phone, orb = false) {
   console.log(`${label}: heard ${seconds.toFixed(1)} s as "${words}"`);
   assert.equal(await page.evaluate(() => [...document.querySelectorAll("#messages .message-user .message-content")].at(-1).textContent.trim()), words);
   assert.equal(await page.evaluate(() => rig.openMics()), 0, "the microphone is closed while she thinks");
+  assert.ok(await page.evaluate(() => rig.before.length > 1 && rig.before.every(text => text.isConnected)), "a new question leaves what is written standing");
   // The test microphone repeats its sound. From here it is only noise.
   await page.evaluate(() => { rig.words = ""; });
   await page.evaluate(() => rig.release("reply"));

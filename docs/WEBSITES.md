@@ -12,6 +12,11 @@ the card is up, nothing is pressed. After a no she does not ask again for the
 same thing. Moving to a site you did not name also asks. Searching, following
 links on the site, filling in fields and picking dates do not.
 
+**In a shop.** For something to buy or price she turns down optional cookies,
+goes to your country's shop when the site asks, and uses the site's own search
+first. She reads the list once and answers. When you asked her to buy, she
+names what fits and asks which one you want before she opens it.
+
 **What stays yours.** Passwords, card details, one-time codes, file uploads and
 "are you a person" checks. She hands you the window and waits.
 
@@ -41,4 +46,5 @@ Code: `src-tauri/src/site_window.rs` and `site_page.js` (window, page script),
 `ui/site-rules.mjs` (what may happen), `ui/site-runner.mjs` (the steps),
 `ui/sites-view.mjs`. Proof: `tests/site-use.test.mjs`, and
 `node tests/site-use-browser.mjs <folder>` with test shops and scripted replies.
-The page script also ran once in a real Linux web view window. Not yet proven: the real model, real shops, WebView2 on Windows.
+The page script also ran once in a real Linux web view window. The real 4B model answered from saved copies of real IKEA and Target pages. Not
+yet proven with this version: live shops in the installed Windows app.
