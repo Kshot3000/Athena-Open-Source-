@@ -685,6 +685,17 @@ on a French keyboard as well. A tab shows its key only while it is pointed at,
 or the menu would be full of numbers. A new tab gets the next number, in
 `index.html`, in the list of keys under Accessibility and in all languages.
 
+## The orb lights the stars (FIRST-LIGHT-1)
+
+When she opens, the orb comes up first and then lights the stars, the upper pair
+first: a light with a tail of sparks runs out to each big star, it flares, and
+its thread draws itself to its two small ones (`ui/first-light.mjs` sets
+`data-dawn` on `.olympus`, `ui/olympus.css` draws it). It takes two and a half
+seconds, once for each start, and never waits longer than 0.7 seconds for the
+orb. Every star can be pressed from the first moment; leaving the home screen
+ends it. With less motion and on a phone it is not shown. Coming home later, the
+stars follow each other softly from the top down.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a

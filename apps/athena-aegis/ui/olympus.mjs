@@ -12,6 +12,7 @@ import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, gateOlympusOpen, olympusCounts, olympu
 import { CHATS_FIRST, findThings, isQuestion } from "./find-things.mjs";
 import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
+import { createFirstLight } from "./first-light.mjs";
 import { createNight } from "./night.mjs";
 import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
 import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
@@ -123,13 +124,14 @@ export function createOlympus(root, host) {
   createScrollCues({ document, pages, below: $("below"), still: () => reduced.matches || document.documentElement.dataset.motion !== "running" });
 
   // ── The orb ─────────────────────────────────────────────────
+  const dawn = createFirstLight(root);
   const makeCore = () => createOrb(core_.querySelector("canvas"));
   let core = makeCore();
   meetCard(core?.card);
   const settle = (made, back = false) => {
     // Back from a drop, its picture stays until the orb can be drawn again: Windows can take a second over that.
     core_.dataset.still = String(back || !made || made.lost);
-    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; draw(); });
+    void made?.ready.then(() => { core_.dataset.still = String(made.lost); core_.dataset.lit = "true"; dawn.lit(); draw(); });
   };
   settle(core);
   if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore(), true); });
@@ -195,15 +197,19 @@ export function createOlympus(root, host) {
     tabs.set(tab.dataset.group, tab);
     tab.addEventListener("click", () => { host.closeMenu(); open(tab.dataset.group); });
   }
+  // Which pair of stars comes first when the orb lights them: the upper one.
+  const rank = index => String(index % (ORB_GROUPS.length / 2));
   if (!simple) for (const { id, name } of ORB_GROUPS) {
-    const orb = action("", () => open(id), "oly-orb"), star = make("span", "oly-star");
+    const orb = action("", () => open(id), "oly-orb"), star = make("span", "oly-star"), turn = rank(orbs.size);
     orb.dataset.group = id;
+    orb.style.setProperty("--rank", turn);
     star.setAttribute("aria-hidden", "true");
     orb.append(star, make("span", "oly-name", name));
     orbs.set(id, orb);
     $("nodes").append(orb);
     const wire = document.createElementNS("http://www.w3.org/2000/svg", "line");
     wire.dataset.group = id;
+    wire.style.setProperty("--rank", turn);
     wires.set(id, wire);
     $("links").append(wire);
   }
@@ -221,6 +227,7 @@ export function createOlympus(root, host) {
     const button = document.getElementById(target), star = make("span", "oly-star"), line = document.createElementNS("http://www.w3.org/2000/svg", "line");
     const node = action("", () => button.click(), "oly-orb oly-minor");
     star.setAttribute("aria-hidden", "true");
+    for (const part of [node, line]) part.style.setProperty("--rank", rank(from));
     node.append(star, make("span", "oly-name", button.querySelector("b").textContent));
     $("nodes").append(node);
     $("links").append(line);
@@ -365,6 +372,7 @@ export function createOlympus(root, host) {
         const at = reach => [home.x + (x - home.x) / far * reach, home.y + (y - home.y) / far * reach].map(value => value.toFixed(1));
         const [x1, y1] = at(from), [x2, y2] = at(to);
         for (const [name, value] of Object.entries({ x1, y1, x2, y2 })) wire.setAttribute(name, value);
+        wire.style.setProperty("--long", (to - from).toFixed(1) + "px");
       });
       if (view === "home") minor.forEach(({ from, button, node, line }, i) => {
         const at = home.small[i], a = home.ring[from], shown = Boolean(at) && !button.hidden && !button.disabled;
@@ -376,6 +384,7 @@ export function createOlympus(root, host) {
         const far = Math.hypot(at.x - a.x, at.y - a.y), away = [(at.x - a.x) / far, (at.y - a.y) / far];
         const start = away[1] > .2 ? u * 4 : u * 2.6, end = far - (away[1] < -.2 ? u * 3.4 : u * 1.7);
         for (const [name, value] of Object.entries({ x1: a.x + away[0] * start, y1: a.y + away[1] * start, x2: a.x + away[0] * end, y2: a.y + away[1] * end })) line.setAttribute(name, value.toFixed(1));
+        line.style.setProperty("--long", (end - start).toFixed(1) + "px");
       });
       // Her words stay between the two lower stars, also in a narrow window that has no small stars: there a long line ran under their rays.
       stage.style.setProperty("--under", home.ring.length > 2 ? Math.max(u * 17, 2 * (home.x - home.ring[2].x - u * 4)) + "px" : "100%");
@@ -904,6 +913,7 @@ export function createOlympus(root, host) {
     renderTalk();
     const on = running(), does = host.touchLabel();
     root.dataset.live = String(on);
+    if (on && !simple) dawn.seen(view === "home" && stage.dataset.ring === "true");
     touch.setAttribute("aria-label", does || "Write to Athena");
     if (touch.dataset.does !== does) touch.dataset.does = does;
     renderTalking(does);
