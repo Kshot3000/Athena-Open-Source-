@@ -63,20 +63,20 @@ const block = level => Float32Array.from({ length: 512 }, (_, i) => Math.sin(i) 
 test("what was said can be handed on before the pause, and only when something was said", () => {
   const push = utteranceCollector();
   for (let i = 0; i < 20; i++) push(block(0));
-  assert.equal(push.finish(), null);
+  assert.equal(push.rest(), null);
   for (let i = 0; i < 20; i++) push(block(.3));
-  assert.ok(push.finish().length >= 20 * 512 * 2);
+  assert.ok(push.rest().length >= 20 * 512 * 2);
 });
 
-test("an ear that is told to finish closes the microphone and hands the words on once", async () => {
+test("an ear that is told to send closes the microphone and hands the words on once", async () => {
   const heard = []; let node, stopped = 0;
   const track = { stop() { stopped++; }, addEventListener() {} };
   const ear = createEar({ speech() {}, utterance: audio => heard.push(audio.length), timeout() {}, failed: assert.fail }, {
     request: async () => ({ getTracks: () => [track], getAudioTracks: () => [track] }),
     makeContext: () => ({ sampleRate: HEAR_RATE, async resume() {}, async close() {}, destination: {}, createScriptProcessor: () => node = { connect() {} }, createMediaStreamSource: () => ({ connect() {} }) }),
   });
-  assert.equal(ear.finish(), false, "closed");
-  await ear.open("turn"); assert.equal(ear.finish(), false, "nothing said yet"); assert.equal(ear.active, true);
+  assert.equal(ear.send(), false, "closed");
+  await ear.open("turn"); assert.equal(ear.send(), false, "nothing said yet"); assert.equal(ear.active, true);
   for (let i = 0; i < 12; i++) node.onaudioprocess({ inputBuffer: { getChannelData: () => Float32Array.from({ length: 2048 }, (_, n) => Math.sin(n) * .3) } });
-  assert.equal(ear.finish(), true); assert.equal(heard.length, 1); assert.equal(ear.active, false); assert.equal(stopped, 1); assert.equal(ear.finish(), false);
+  assert.equal(ear.send(), true); assert.equal(heard.length, 1); assert.equal(ear.active, false); assert.equal(stopped, 1); assert.equal(ear.send(), false);
 });

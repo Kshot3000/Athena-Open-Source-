@@ -10,7 +10,7 @@ import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, openByName, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -48,7 +48,7 @@ import { splitAsks } from "./two-asks.mjs";
 import { parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
 import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
-import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
+import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
@@ -59,6 +59,7 @@ import { renderMarkdown } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
 import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from "./quick-ask.mjs";
+import { createDictation, parseDictateRequest } from "./dictate.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
@@ -142,8 +143,9 @@ import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from 
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
-import { answersHerself, withEverydayHelp } from "./everyday-help.mjs";
-import { beforeDue } from "./before-due.mjs";
+import { firstAidSteps } from "./first-aid.mjs";
+import { answersHerself, withEverydayHelp, withDiet } from "./everyday-help.mjs";
+import { beforeBooked, beforeDue, beforeEvent } from "./before-due.mjs";
 import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
@@ -289,7 +291,7 @@ function syncMeaning(delay=1200){
   if(!meaning.available)return;
   clearTimeout(meaningTimer);
   meaningTimer=setTimeout(()=>{
-    state.statements=state.earlier.on?earlierStatements(state.threads,screenInput,{aside:state.earlier.aside}):[];
+    state.statements=state.earlier.on?earlierStatements(state.threads.filter(t=>!isPrivate(t)),screenInput,{aside:state.earlier.aside}):[];
     void meaning.learn([...state.memory,...state.statements].map(n=>n.text));
   },delay);
 }
@@ -452,7 +454,7 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
-let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}};
+let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}},dictation={listening:false};
 const info = message => {
   $("composer-hint").textContent = message; syncOlympus();
   // True only while that window is open, and nothing says when it closed.
@@ -1568,6 +1570,7 @@ function toggleVoiceIn(){
   if(!talking()){
     if(meeting.listening){info("She is taking notes with the microphone. Pause or finish the notes first.");return;}
     if(translator.listening){info("The translator is using the microphone. Stop it first.");return;}
+    if(dictation.listening){info("She is writing down what you say. Finish that first.");return;}
     const choice=voiceInEngineChoice(VOICE_IN_MEASUREMENTS);
     if(!choice.engine||!state.hearing.available){
       info((choice.engine?state.hearing.reason:choice.reason)+" Mic motion reacts to sound without transcribing it.");
@@ -1725,7 +1728,7 @@ function stopTalking(){
 // How the microphone should be open right now, or null for closed.
 function earMode(){
   // Her recorded lines are short and can hold her own name.
-  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening||translator.listening)return null;
+  if(clipPlaying||state.voiceIn==="transcribing"||mic.active||meeting.listening||translator.listening||dictation.listening)return null;
   const byName=state.wake&&state.wakeReady&&!(document.hidden&&platform==="android")?"name":null;
   if(!talking())return byName;
   if(speakingAloud())return "over";
@@ -2219,7 +2222,7 @@ async function loadRegistry(){
 }
 // ATHENA-ALIVE-1: her greeting, the Memory panel, and persistence.
 function renderGreeting(){
-  const kept=state.threads.find(t=>t.messages.length&&t!==current());
+  const kept=state.threads.find(t=>t.messages.length&&t!==current()&&!isPrivate(t));
   const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
   const plan=greetingPlan({now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
     memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
@@ -2503,6 +2506,7 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 // RELIABLE-1: the time, dates, sums and conversions have one right answer,
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
 // What was asked last, also after "another one" or "roll again".
+const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>m.content);
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 // MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
 const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>m.content));
@@ -2709,7 +2713,7 @@ function handleWorldRequest(request,content,t,draft=""){
 // while it was closed is delivered on the next launch and says so. A
 // reply in progress is never interrupted; the next check picks it up.
 /** News nobody just asked for is written, not said, while others are talking. */
-const mustBeQuiet=()=>meeting.listening||translator.listening;
+const mustBeQuiet=()=>meeting.listening||translator.listening||dictation.listening;
 const openedAt=new Date(),toldEarly=new Set();
 function deliverDueReminders(){
   if(state.busy){
@@ -3232,7 +3236,9 @@ function pcContext(){
   return {folders:state.pcFolders.map(f=>f.name),found:last?.found??[],tidied:last?.source==="pc"&&last.tidied===true};
 }
 function handleCare(kind,content,t,options={}){
-  const message={role:"assistant",content:careAnswer(kind,{child:childHere}).map(inLanguage).join(" "),mode:"athena",ts:new Date(),source:"care",care:kind};
+  // What to do with your hands until help comes stands below it.
+  const steps=kind==="urgent"?firstAidSteps(content):"";
+  const message={role:"assistant",content:careAnswer(kind,{child:childHere}).map(inLanguage).join(" ")+(steps&&"\n\n"+steps),mode:"athena",ts:new Date(),source:"care",care:kind};
   state.aegisBlock=0;stopSpeech();
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -3582,6 +3588,7 @@ const forgetBusy=()=>state.busy||state.pendingSend||state.recapping?"Wait until 
 const restartBusy=()=>forgetBusy()
   ||(meeting.listening?"She is taking meeting notes. Finish them first.":"")
   ||(translator.listening?"The translator is listening. Stop it first.":"")
+  ||(dictation.listening?"She is writing down what you say. Finish that first.":"")
   ||(studio.busy?"She is making something in the Studio. Let her finish, or press Stop there.":"")
   ||(workshop.current?"She is building something in the Workshop. Let her finish, or press Stop there.":"")
   ||(siteRunner.current?"She is using a website for you. Let her finish, or press Stop there.":"")
@@ -3824,7 +3831,7 @@ function handleDocumentRequest(content,t,options){
   return true;
 }
 /** One line about what helps here, for the model only. Trouble comes before the everyday. */
-function withHelp(messages,question){const first=withFirstHelp(messages,question);return first===messages?withEverydayHelp(messages,question):first;}
+function withHelp(messages,question){const first=withFirstHelp(messages,question);return withDiet(first===messages?withEverydayHelp(messages,question):first,question);}
 /** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
 function handleServings(asked,content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
@@ -3835,7 +3842,9 @@ function handleServings(asked,content,t,options){
 }
 /** The table she just wrote, as it stands. Anything else she turns into one herself. */
 function handleSheetRequest(content,t,options){
-  const last=t.messages.findLast(m=>m.role==="assistant"&&m.content.length>20),ask=t.messages.slice(0,t.messages.indexOf(last)).findLast(m=>m.role==="user")?.content,made=last&&sheetFrom(last.content,titleFrom(ask));
+  const last=t.messages.findLast(m=>m.role==="assistant"&&m.content.length>20),ask=t.messages.slice(0,t.messages.indexOf(last)).findLast(m=>m.role==="user")?.content,made=last&&sheetFrom(last.content,titleFrom(ask)||(ask?givenTitle(conversationTitle(ask.replace(/[,.]? (?:as|in|into) an? (?:\w+ )?(?:table|chart|grid|spreadsheet|sheet|list)\b/i,""))):""));
+  // It is one already, in the Studio.
+  if(!made&&last?.source==="studio"&&studio.work?.kind==="sheet"&&!studio.busy){answerLocally(t,content,inStudio(studio.work,true),"studio",options);return true;}
   if(made){answerLocally(t,content,inStudio(made,studio.take(made,ask)),"studio",options);return true;}
   return !!last&&state.model.state==="ready"&&!state.readingDocument&&!state.recapping&&handleStudioRequest({kind:"sheet",brief:`Make a spreadsheet from this. ${content}`,count:0},content,t,options);
 }
@@ -3873,7 +3882,7 @@ function handleStudioRequest(request,content,t,options={}){
 // stays open between sentences; Talk and her name wait until it is closed.
 const meeting=createMeeting($("meeting"),$("meeting-badge"),{
   storage:deviceStorage,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
-  cannotHear:()=>translator.listening?"Stop the translator first. It is using the microphone.":!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first."
+  cannotHear:()=>translator.listening?"Stop the translator first. It is using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first."
     :!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   // Echo removal would also take out people heard over the loudspeakers.
   openEar(on){
@@ -3971,7 +3980,7 @@ const translatePlayer=createNeuralPlayer({invoke:(_,{text})=>nativeInvoke("athen
 const translator=createTranslator($("translate"),{
   storage:deviceStorage,phone:platform==="android"||mobileLayout.matches,ask:askAside,stopAsking:stopAside,modelReady:()=>state.model.state==="ready",
   languages:()=>nativeInvoke("athena_languages"),hear:bytes=>nativeInvoke("athena_hear_in",bytes),warm:async on=>nativeAvailable()&&nativeInvoke("athena_languages_warm",{on}).catch(()=>{}),
-  cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
+  cannotListen:()=>meeting.live?"Finish the meeting notes first. They are using the microphone.":dictation.listening?"She is writing down what you say. Finish that first.":!navigator.mediaDevices?.getUserMedia?"Microphone access is unavailable in this build.":"",
   openEar(on){const translateEar=createEar(on,{button:"Start listening"});void translateEar.open("name");return translateEar;},
   quiet(){stopTalking();stopMic();ear.close();if(state.speechStream==="speaking")stopSpeech();},changed:()=>queueMicrotask(syncEar),
   async speak(parts,lang){
@@ -4402,7 +4411,7 @@ async function sendMessage(options={}){
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
-  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
+  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeEvent(said,new Date())??beforeBooked(said,calendarLately(),new Date())??beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
   if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
   const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(asksTimeLeft(said,state.reminders)?{action:"list"}:null));
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
@@ -4438,6 +4447,8 @@ async function sendMessage(options={}){
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
   const anywhereRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAnywhereRequest(said):null;
   if(anywhereRequest){const at=current();if(at)await handleAnywhereRequest(anywhereRequest,content,at,options);return;}
+  const dictateRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseDictateRequest(said):null;
+  if(dictateRequest){const at=current();if(at)await handleDictateRequest(dictateRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(said):null;
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   const skillRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSkillRequest(said,allSkills()):null;
@@ -4456,7 +4467,7 @@ async function sendMessage(options={}){
   // What the home's own things are called decides, so nothing else is caught.
   const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(said):null;
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
-  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current())):null;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current())):null;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.
   const asked=plainView(said);
@@ -5243,7 +5254,7 @@ const olympus=createOlympus($("olympus"),{
   touchLabel:()=>!$("read-aloud").hidden?"Tap the orb to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")!=="true"?"Tap the orb to talk"
     :state.voiceIn==="hearing"?"Tap the orb to send it now":"Tap the orb to end the talk",
   touch:()=>{
-    if(state.voiceIn==="hearing"&&ear.finish())return;
+    if(state.voiceIn==="hearing"&&ear.send())return;
     for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}
     el.prompt.focus();
   },
@@ -5292,8 +5303,10 @@ syncAddonButtons();
 syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();};
 // ANYWHERE-1: one key opens a small bar over whatever program is in front, and
 // what is typed there is asked here. Off in a child's profile.
+// Her two small windows stay loaded, so they are told how the owner wants to read.
+const barLook=()=>({text:access.settings.text,contrast:document.documentElement.dataset.contrast==="more"});
 quickAsk=createQuickAsk({
-  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,
+  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,look:barLook,
   state:()=>({busy:state.busy,pending:!!state.pendingSend,draft:state.progress?.draft??"",approval:state.approval?.step.label??"",hint:$("composer-hint").textContent,
     ear:talking()&&!state.busy?state.voiceIn:"",canTalk:!$("voice-in").hidden,still:motionHeld}),
   current,fresh:()=>{newConversation(false);return current();},select:selectConversation,has:chat=>state.threads.includes(chat),
@@ -5314,6 +5327,28 @@ async function handleAnywhereRequest(request,content,t,options={}){
     :quickAsk.key?`Press **${keyWords(quickAsk.key)}** in any program. A small bar opens over it: type or talk, and read the answer right there. Esc puts it away. It works while I am open, minimized too.`
     :"Other programs already use the keys I tried. Choose another one in the window I just opened.","access",options);
   if(request.do==="open")quickView.open();
+}
+// DICTATE-1: speak into any program, and she types it there.
+dictation=createDictation({
+  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,look:barLook,
+  ear:on=>createEar(on,{button:()=>keyWords(dictation.key)}),warm:()=>tongues.warm().catch(()=>{}),hear:hearWords,tongue:words=>language==="en"?"en":languageOf(words),
+  busy:()=>meeting.listening?"She is taking meeting notes. Finish them first.":translator.listening?"The translator is listening. Stop it first."
+    :!state.hearing?.available?state.hearing?.reason||"Speech recognition is not installed. Get her hearing under Downloads first.":"",
+  begin(){stopTalking();stopSpeech();stopMic();if(ear.active){ear.close();handsFree.start(null);}syncEar();},end(){syncEar();},
+  focus(){if(!document.activeElement?.matches("input,textarea,[contenteditable=true]"))el.prompt.focus({preventScroll:true});},
+});
+const dictateView=createQuickView($("dictate"),dictation,{works:key=>`${key} writes what you say now.`,drawn(ui){ui.last.hidden=ui.copy.hidden=!dictation.last;ui.words.textContent=dictation.last;}});
+$("dictate").querySelector("[data-quick=copy]").addEventListener("click",()=>void copyText(dictation.last));
+$("nav-dictate").hidden=!anywhere;
+$("nav-dictate").addEventListener("click",()=>{closeMenu();dictateView.open();});
+if(anywhere)void dictation.start();
+async function handleDictateRequest(request,content,t,options={}){
+  if(!anywhere){answerLocally(t,content,childHere?CHILD_ANSWER:"That works on a Windows PC. Here, press Talk and speak to me.","access",options);return;}
+  if(request.do!=="open")await dictation.turn(request.do==="on");
+  answerLocally(t,content,!dictation.on?"Done. The dictation key does nothing now. Say “turn on dictation” to have it back."
+    :dictation.key?`Click where you want to write, hold **${keyWords(dictation.key)}**, speak, and let go. I type your words there. For something longer, press the keys once, talk, and press them again.`
+    :"Other programs already use the keys I tried. Choose another one in the window I just opened.","access",options);
+  if(request.do==="open")dictateView.open();
 }
 // On Windows she can shrink to a small launcher that stays on the desktop.
 // Clicking it brings this window back and puts the launcher away.
@@ -5497,7 +5532,7 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parseDictateRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,

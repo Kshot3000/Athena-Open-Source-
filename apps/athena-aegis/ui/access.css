@@ -39,4 +39,8 @@
 .quick-keys {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin:var(--a-gap-4) 0 var(--a-gap-2)!important}
 .quick-keys kbd {display:grid;place-items:center;min-width:calc(var(--a-u)*3);min-height:calc(var(--a-u)*2.6);padding:0 .8em;border:1px solid var(--a-line-strong);border-bottom-width:3px;border-radius:var(--a-round-s);background:var(--a-raised);color:var(--a-ink);font:600 var(--a-type-lead)/1 var(--a-face)}
 .anywhere [data-quick=status]:empty {display:none}
+.anywhere .quick-keys + [data-quick=status] + label {display:block;margin-top:var(--a-gap-4)}
+.anywhere textarea {width:100%;min-height:calc(var(--a-u)*6);margin:var(--a-gap-2) 0 0;padding:var(--a-gap-3);border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:#0006;color:var(--a-ink);font:400 var(--a-type)/1.5 var(--a-face);resize:vertical}
+.anywhere textarea::placeholder {color:var(--a-ink-3)}
+.anywhere .quick-last {margin:var(--a-gap-2) 0 0!important;color:var(--a-ink-2);overflow-wrap:anywhere;user-select:text}
 .quick-row {display:flex;flex-wrap:wrap;gap:var(--a-gap-2);margin:var(--a-gap-4) 0!important}

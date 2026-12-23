@@ -257,9 +257,9 @@ export function freeReply(events, span, now) {
 export function nextReply(events, now) { const next = events.filter(e => e.start > now).sort((a, b) => a.start - b.start)[0]; return next ? `Next: ${plain(eventWords(next, now))}.` : "Nothing is coming up in the next months."; }
 /** Coming events whose name holds the words asked for. */
 export function findEvents(events, what, now, day = null) {
-  const words = flat(what).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w && !["with", "the", "my", "a", "at", "for", "and", "appointment", "meeting", "event"].includes(w));
+  const words = flat(what).toLowerCase().replace(/'s\b/g, "").split(/[^\p{L}\p{N}]+/u).filter(w => w && !["with", "the", "my", "a", "at", "for", "and", "appointment", "meeting", "event"].includes(w));
   if (!words.length && !day) return [];
-  return events.filter(e => e.end > now && (!day || sameDay(e.start, day)) && words.every(w => e.title.toLowerCase().includes(w))).sort((a, b) => a.start - b.start);
+  return events.filter(e => e.end > now && (!day || sameDay(e.start, day)) && words.every(w => e.title.toLowerCase().includes(w) || w.length > 3 && w.endsWith("s") && e.title.toLowerCase().includes(w.slice(0, -1)))).sort((a, b) => a.start - b.start);
 }
 
 // ── Her own calendar ────────────────────────────────────────────

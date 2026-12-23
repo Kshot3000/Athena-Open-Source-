@@ -31,8 +31,10 @@ function mended(word) {
 // "Remind me tomorrow at 730": three or four digits after "at" are a clock where
 // a time is wanted, and 350 in a recipe is not.
 const TIMED = /\b(?:remind|reminder|wake me|alarm|calendar|appointment|schedule|meeting|(?:move|change|push|make) (?:it|that))\b/i, OVEN = /\b(?:oven|bak(?:e|ing)|roast\w*|preheat|degrees)\b/i;
+// "Remind me at 1130 to turn off the oven" is a clock, for all its oven.
+const AWAKE = /^(?:(?:hey|ok|please|athena|can you|could you)[, ]+)*(?:remind me (?:\w+ ){0,2}at \d{3,4} (?:to|that|about)\b|remind me to (?:turn|switch|shut) (?:off )?the oven (?:off )?at \d{3,4}$|(?:set an? alarm|wake me))/i;
 const CLOCK = /\b(at|by|to|around|for) (1[0-2]|[1-9])([0-5]\d)(?= ?(?:[ap]\.?m\b|$|[.!?,]|(?:to|on|for|in|about|that|tomorrow|tonight|today|and|instead|please|every|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b))/gi;
-const clocks = text => (TIMED.test(text) && !OVEN.test(text) ? text.replace(CLOCK, (all, word, hour, minute, at, whole) => (/^(?:by|to|for)$/i.test(word) && !(/^for$/i.test(word) && /\balarm for $/i.test(whole.slice(0, at + 4))) && !/^ ?[ap]\.?m\b/i.test(whole.slice(at + all.length)) && !/^(?:move|change|push|make)\b/i.test(whole) ? all : `${word} ${hour}:${minute}`)) : text);
+const clocks = text => (TIMED.test(text) && (!OVEN.test(text) || AWAKE.test(text)) ? text.replace(CLOCK, (all, word, hour, minute, at, whole) => (/^(?:by|to|for)$/i.test(word) && !(/^for$/i.test(word) && /\balarm for $/i.test(whole.slice(0, at + 4))) && !/^ ?[ap]\.?m\b/i.test(whole.slice(at + all.length)) && !/^(?:move|change|push|make)\b/i.test(whole) ? all : `${word} ${hour}:${minute}`)) : text);
 
 /** The words as they were meant. Long texts, code, addresses and quotes stay as they are. */
 export function asTyped(text) {
