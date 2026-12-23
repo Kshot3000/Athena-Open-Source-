@@ -101,7 +101,7 @@ async function run(label, options) {
   assert.equal(await page.locator(".message-photo").count(), 1);
   // LISTS-5: what is on the receipt goes on the shopping list.
   sent = await ask("add the stuff from the receipt to my shopping list", "**Shopping list**\n- 2L milk\n- Brown bread\n- 12 eggs", 3);
-  assert.match(sent.messages.at(-1).content, /^List every product on it that can be bought/); assert.ok(sent.messages.some(m => m.image));
+  assert.match(sent.messages.at(-1).content, /^List every product on it, /); assert.ok(sent.messages.some(m => m.image));
   assert.match(await page.locator("#messages .message").last().textContent(), /I put 2L milk, Brown bread and 12 eggs on your shopping list/);
   await shot("receipt-to-list");
   // Removing it brings her tools back.
