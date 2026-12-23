@@ -171,6 +171,7 @@ export function jobStatus(job) {
   if (job.state === "plan") return "The plan is waiting for your OK";
   if (job.state === "paused" || job.state === "stopped") return `${job.state === "paused" ? "Paused" : "Stopped"} at ${done} of ${job.parts.length}.${job.reason ? ` ${job.reason}` : ""}`;
   if (job.state === "done") {
+    if (cameBackEmpty(job)) return "Nothing could be answered";
     const read = job.sources.filter(source => source.opened).length;
     return `${plural(job.parts.length, "question")}, ${read ? `${plural(read, "page")} read` : "no web pages read"}`;
   }
@@ -179,7 +180,10 @@ export function jobStatus(job) {
 }
 
 /** What she says in the conversation when a report is finished. */
+/** Finished, with nothing to show for it. */
+export const cameBackEmpty = job => job.state === "done" && job.parts.every(part => part.state === "failed");
 export function finishedReply(job) {
+  if (cameBackEmpty(job)) return `I could not find out about ${job.topic}. ${job.parts[0]?.note.replace(/^Not answered\. /, "") || "None of the questions could be answered."} In Long jobs you can have me try again, or let me answer from what I already know.`;
   const failed = job.parts.filter(part => part.state === "failed").length;
   const short = job.summary.replace(/\s*\[[\d,\s]+\]/g, "");
   return `Your report on ${job.topic} is ready. ${short || "I could not write a short answer, but the findings are there."}${failed ? ` I could not answer ${failed} of the ${job.parts.length} questions, and the report says which.` : ""} The whole report is in Long jobs, with its sources.`;
