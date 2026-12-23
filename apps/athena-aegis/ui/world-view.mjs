@@ -77,7 +77,7 @@ export function createWorld(dialog, deps) {
       looked = time;
       const seen = crowd(globe.centre().height);
       if (seen !== tier) { tier = seen; for (const l of LAYERS) if (layers.get(l.id).on) paint(l.id); }
-      labels.choose(wandering() ? stories(LAYERS.flatMap(l => (layers.get(l.id).on ? thin(l.id, layers.get(l.id).items, tier) : []))) : [], motion());
+      labels.choose(wandering() ? stories(LAYERS.flatMap(l => (layers.get(l.id).on ? layers.get(l.id).items : []))) : [], motion());
     }
     labels.follow();
     if (riding && time - riding.told > 1000) { riding.told = time; renderRide(); }

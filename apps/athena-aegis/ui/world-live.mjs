@@ -27,7 +27,8 @@ const SKY = [
   [/\+(?:SH|BL)?SN|\+SNRA/, "Heavy snow", 0.88], [/(?:SS|DS)/, "Dust storm", 0.85], [/\+(?:SH)?RA/, "Heavy rain", 0.75], [/BLSN/, "Blowing snow", 0.75], [/-(?:SH)?SN/, "Light snow", 0.55], [/SN|SG|PL|GS/, "Snow", 0.65],
   [/SHRA/, "Showers", 0.5], [/-RA/, "Light rain", 0.45], [/RA/, "Rain", 0.55], [/DZ/, "Drizzle", 0.4], [/FU/, "Smoke", 0.6], [/DU|SA/, "Blowing dust", 0.55], [/FZFG/, "Freezing fog", 0.55], [/(?:^| )[A-Z]{0,2}FG/, "Fog", 0.45], [/HZ/, "Haze", 0.35], [/BR/, "Mist", 0.3],
 ];
-const COVER = [[/OVC|VV/, "Overcast"], [/BKN/, "Mostly cloudy"], [/SCT/, "Partly cloudy"], [/FEW/, "Mostly clear"], [/CLR|SKC|CAVOK|NCD|NSC/, "Clear"]];
+// CAVOK and NSC promise no low cloud, not an empty sky.
+const COVER = [[/OVC|VV/, "Overcast"], [/BKN/, "Mostly cloudy"], [/SCT/, "Partly cloudy"], [/FEW|CAVOK|NSC/, "Mostly clear"], [/CLR|SKC|NCD/, "Clear"]];
 export function skyWords(wx, clouds) {
   const now = clean(wx, 60).split(" ").filter(part => !part.startsWith("VC")).join(" "), hit = now && SKY.find(([pattern]) => pattern.test(now));
   if (hit) return { label: hit[1], weight: hit[2] };
@@ -131,13 +132,15 @@ export const topGame = (items, now = Date.now()) => items.filter(e => e.layer ==
 /** How much a view from this height can hold: 2 the whole Earth, 1 a continent, 0 a country. */
 export const crowd = height => (height > 9_000_000 ? 2 : height > 2_200_000 ? 1 : 0);
 const newest = (a, b) => b.weight - a.weight || (b.time ?? 0) - (a.time ?? 0);
+// Spread over the Earth, so some of them are in view whichever way it is turned.
+const BIG = new Set("Tokyo,London,New York,São Paulo,Cairo,Sydney,Delhi,Los Angeles,Lagos,Singapore,Mexico City,Moscow,Nairobi,Beijing".split(","));
 const FEW = {
   news: items => { const seen = new Set(); return [...items].sort(newest).filter(e => !seen.has(e.country) && seen.add(e.country)).slice(0, 18); },
   quakes: items => items.filter(e => e.mag >= 4.5).sort(newest).slice(0, 18),
   disasters: items => items.filter(e => e.alert !== "Green").sort(newest).slice(0, 12),
   events: items => [...items].sort(newest).slice(0, 16),
   sports: items => [...items].sort(order).slice(0, 16),
-  weather: items => items.filter(e => e.weight >= 0.45).sort(newest).slice(0, 14),
+  weather: items => items.filter(e => e.weight >= 0.45 || BIG.has(e.city)).sort(newest).slice(0, 18),
 };
 /** The most important mark in each patch of a few degrees, so a fire season
  *  does not bury a whole continent. */

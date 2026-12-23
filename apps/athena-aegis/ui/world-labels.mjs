@@ -3,12 +3,13 @@
 // show is decided in world-live.mjs; this file only draws and moves them.
 import { labelBox, pickLabels } from "./world-live.mjs";
 
-// How long a label stays, and how long before the same story may come back.
-const LIFE = 11_000, AGAIN = 240_000;
+// How long a label stays, how long until the next one changes, and how long
+// before the same story may come back. One label changes at a time.
+const LIFE = 11_000, STEP = 3_600, AGAIN = 240_000;
 const RAD = Math.PI / 180;
 
 export function createLabels(host, { spot, centre, told, color, label, around, pick }) {
-  let shown = [], size = null, area = null;
+  let shown = [], size = null, area = null, changed = -STEP;
   const seen = new Map(), narrow = () => host.clientWidth < 700;
   /** On screen and not about to turn behind the edge of the Earth. */
   function place(e, c) {
@@ -47,12 +48,14 @@ export function createLabels(host, { spot, centre, told, color, label, around, p
       if (c) {
         measure();
         // A label the pointer or keyboard is on stays while it is being read.
-        const stay = shown.filter(item => !moving || now - item.since < LIFE || item.el.matches(":hover,:focus"));
-        picked = pickLabels(list, { spot: e => place(e, c), area, size, max: narrow() ? 1 : 3, shown: stay, seen, middle: host.clientWidth / 2, narrow: narrow() });
+        const turn = now - changed >= STEP, over = turn && moving && shown.find(item => now - item.since >= LIFE && !item.el.matches(":hover,:focus"));
+        const stay = shown.filter(item => item !== over), most = narrow() ? 1 : 3;
+        picked = pickLabels(list, { spot: e => place(e, c), area, size, max: Math.min(most, stay.length + (turn ? 1 : 0)), shown: stay, seen, middle: host.clientWidth / 2, narrow: narrow() });
       }
       for (const item of shown) if (!picked.some(p => p.id === item.id)) drop(item);
       shown = picked.map(({ id, side }) => {
-        const item = shown.find(s => s.id === id) ?? add(stories.get(id), side);
+        let item = shown.find(s => s.id === id);
+        if (!item) { item = add(stories.get(id), side); changed = now; }
         // A one-line headline makes a shorter label; the room was kept for two.
         item.e = stories.get(id); item.size = { ...size, height: item.el.offsetHeight }; seen.set(id, now);
         return item;

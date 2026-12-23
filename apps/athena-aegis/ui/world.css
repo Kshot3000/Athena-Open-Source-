@@ -72,6 +72,9 @@
 .w-label[data-side=right] i{left:calc(-46*var(--a-px));top:calc(50% + calc(34*var(--a-px)));transform:rotate(-36.5deg)}
 .w-label[data-side=left] i{left:calc(100% + calc(46*var(--a-px)));top:calc(50% + calc(34*var(--a-px)));transform:rotate(-143.5deg)}
 .w-label[data-side=above] i{left:var(--x);top:100%;width:calc(34*var(--a-px));transform:rotate(90deg);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 40%,transparent),var(--c))}
+/* A dot where the line meets its place. */
+.w-label i::after{content:"";position:absolute;left:calc(-3*var(--a-px));top:50%;width:calc(6*var(--a-px));height:calc(6*var(--a-px));margin-top:calc(-3*var(--a-px));border-radius:50%;background:var(--c)}
+.w-label[data-side=above] i::after{left:auto;right:calc(-3*var(--a-px))}
 @keyframes w-label-in{from{opacity:0}}
 html[data-motion=paused] .w-label{animation:none}
 @media(prefers-reduced-motion:reduce){.world .w-label{animation:none;transition:none}}
