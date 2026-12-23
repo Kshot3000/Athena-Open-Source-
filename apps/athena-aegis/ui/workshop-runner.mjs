@@ -91,7 +91,7 @@ export function createWorkshop(host, projects = []) {
       const code = change
         ? await edited(project, project.code, pieces => changePrompt({ kind: project.kind, code: project.code, change, files: heads(project), whole: pieces }))
         : project.draft ?? await whole(project, makePrompt({ kind: project.kind, ask: project.ask, files: heads(project) }));
-      say(project, project.draft ? "Trying it in the sandbox." : change ? "Made the change. Trying it out." : `Wrote ${code.split("\n").length} lines. Trying it out.`);
+      say(project, project.draft ? "Trying it out." : change ? "Made the change. Trying it out." : `Wrote ${code.split("\n").length} lines. Trying it out.`);
       const best = await settle(project, code);
       if (project.code && project.code !== best.code) project.versions = [project.code, ...project.versions].slice(0, WORKSHOP_LIMITS.versions);
       project.code = best.code; project.draft = null;

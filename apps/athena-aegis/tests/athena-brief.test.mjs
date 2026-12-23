@@ -106,17 +106,16 @@ test("the daily brief comes once per local day; follow-ups stay until answered o
   const followUps = [{ key: "k", threadId: "a", title: "T", question: "Shall I go on?", ts: hoursAgo(1) }];
   const first = briefPlan({ now: NOW, lastBriefDay: null, followUps });
   assert.equal(first.daily, true);
-  assert.deepEqual(first.lines, ["I asked you something and did not hear back."]);
+  assert.deepEqual([first.lines, first.heading], [[], ""], "one button says it, not a sentence");
+  assert.equal(first.followUps, followUps);
   const later = briefPlan({ now: NOW, lastBriefDay: "2026-12-08", followUps });
   assert.equal(later.daily, false);
-  assert.equal(later.heading, "Still open");
+  assert.equal(later.followUps, followUps);
   const quiet = briefPlan({ now: NOW, lastBriefDay: "2026-12-08" });
   assert.deepEqual(quiet.lines, []);
   assert.equal(quiet.heading, "");
   const empty = briefPlan({ now: NOW, lastBriefDay: "2026-12-07" });
   assert.deepEqual(empty.lines, ["Nothing is waiting on you today."]);
-  const two = briefPlan({ now: NOW, lastBriefDay: "2026-12-08", followUps: [followUps[0], { ...followUps[0], key: "j" }] });
-  assert.deepEqual(two.lines, ["I asked you 2 things and did not hear back."]);
 });
 
 test("many reminders are counted, not all listed", () => {
@@ -156,11 +155,12 @@ test("storage: brief day and dismissed follow-ups round-trip and stay bounded", 
 test("app wiring: brief renders under her greeting, records the day, and is checked in CI", () => {
   assert.match(html, /id="athena-brief"[^>]*hidden/);
   assert.match(html, /id="athena-follow-ups"/);
+  // The orb shares its height with what stands under it: one line for one open question, no list.
+  assert.match(appJs, /open=brief\.followUps\[0\]/);
   assert.match(appJs, /from "\.\/athena-brief\.mjs"/);
   assert.match(appJs, /saveBriefDay\(dayKey\(new Date\(\)\)\)/);
   assert.match(appJs, /excludeId:state\.selectedId/);
-  assert.match(appJs, /textContent="Pick it up"/);
-  assert.match(css, /\.athena-follow-ups/);
+  assert.match(appJs, /textContent=`Pick up “\$\{open\.title\}”`/);
   assert.doesNotMatch(css.slice(css.indexOf("ATHENA-PROACTIVE-2")), /#b91c1c|purple/i);
   // APP-CHECK-AUTO-1 (PR #125): the hand-kept node --check lists are gone;
   // check-ui.mjs discovers every ui/*.mjs, so this module is syntax-checked

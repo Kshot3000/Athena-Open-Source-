@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { untrueDone, whatIsTrue, withoutSaveLine } from "../ui/true-done.mjs";
+import { untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "../ui/true-done.mjs";
 
 const CLAIMED = {
   reminder: ["Cancelled. I will not remind you tomorrow at 10:30 am: call the insurance.", "I will remind you tomorrow at 10:30 am: call the insurance.", "I've set a timer for 10 minutes.", "Your reminder has been moved to 6 pm.",
@@ -49,4 +49,11 @@ test("a quoted line inside a story is not a save line, however many sentences fo
 });
 test("a save line that leads with the quote is still taken out", () => {
   assert.equal(withoutSaveLine('"remember that the shop closes at 6" saves the fact. The shop is on Main Street.', "when does the shop close"), "The shop is on Main Street.");
+});
+
+test("a line about reminders nobody asked for goes, and the letter stays", () => {
+  const letter = "Dear Ms. Smith,\n\nMy son is sick with the flu until Friday.";
+  assert.equal(withoutAside(`I have not set any reminder for you.\nHere is the letter:\n\n${letter}`, "write a letter to my sons teacher"), `Here is the letter:\n\n${letter}`);
+  const asked = "I have not set any reminder for you. Say “remind me to” and what and when."; assert.equal(withoutAside(asked, "did you set a reminder"), asked);
+  const plain = "I have a dream. It is about owls that sing in the night over the hills."; assert.equal(withoutAside(plain, "tell me a story"), plain);
 });

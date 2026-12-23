@@ -76,7 +76,8 @@
     <section id="oly-stage" class="oly-stage" aria-label="Athena">
       <svg id="oly-links" class="oly-links" aria-hidden="true"></svg>
       <nav id="oly-nodes" class="oly-nodes" aria-label="What she can do"></nav>
-      <div class="oly-under"><div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p><ul id="athena-follow-ups" class="athena-follow-ups"></ul></div></div>
+      <div class="oly-under"><div id="athena-greeting" class="athena-greeting" aria-live="off"><p id="athena-greeting-line"></p><p id="athena-greeting-detail"></p><div id="athena-brief" class="athena-brief" hidden><p id="athena-brief-heading" class="athena-brief-heading"></p><p id="athena-brief-lines"></p></div></div>
+        <div id="athena-follow-ups" class="oly-next" hidden></div>
         <button id="oly-try" type="button" class="oly-try" hidden></button></div>
       <div id="oly-voice" class="oly-voice"><p id="oly-voice-does"></p><p id="oly-voice-words"></p><button id="oly-voice-close" type="button" class="oly-button">Show the conversation</button></div>
     </section>
@@ -1287,7 +1288,7 @@
   <div class="dialog-head"><p class="eyebrow">Athena</p><button type="button" id="dialog-close" aria-label="Close information">×</button></div>
   <h2 id="about-title">Your own AI,<br><em>on your own computer.</em></h2>
   <p>Athena answers from this computer, with a model that runs on it. Aegis is her guardian. He steps in only when something looks unsafe, such as a blocked message or an action you denied, and says so in the conversation.</p>
-  <div class="about-details"><div><span>Model</span><strong id="about-model">Checking device</strong></div><div><span>Where she thinks</span><strong>On this device</strong></div><div><span>Chats</span><strong id="about-chat-storage">Memory only · cleared on exit</strong></div><div><span>Version</span><strong>Development preview</strong></div></div>
+  <div class="about-details"><div><span>Model</span><strong id="about-model">Checking device</strong></div><div><span>Where she thinks</span><strong>On this device</strong></div><div><span>Chats</span><strong id="about-chat-storage">They go when Athena closes</strong></div><div><span>Version</span><strong>Development preview</strong></div></div>
   <p class="about-warning" id="about-runtime">Her model is not running yet. System readiness shows what is missing.</p>
   <button type="button" id="about-done" class="dialog-done">Continue</button>
 </dialog>
@@ -1312,7 +1313,7 @@
   <ul id="diagnostics-details" class="diagnostics-list" aria-label="Readiness checks"></ul>
   <div class="diagnostics-actions">
     <button type="button" id="diagnostics-run">Run checks again</button>
-    <button type="button" id="diagnostics-filter" aria-pressed="false" disabled>Show blockers only</button>
+    <button type="button" id="diagnostics-filter" aria-pressed="false" disabled>Show only what is wrong</button>
   </div>
 </dialog>
 <dialog id="document-dialog" class="about-dialog document-dialog text-dialog" aria-labelledby="document-title">
@@ -1360,13 +1361,13 @@
 </dialog>
 <dialog id="license-dialog" class="about-dialog document-dialog" aria-labelledby="license-title">
   <div class="dialog-head"><h2 id="license-title">License</h2><button type="button" id="license-close" aria-label="Close license">×</button></div>
-  <p>Athena is free and open source — no token is required. This optional signed-token utility verifies a token offline on this device against the issuer's public key and stores it only here; verification never phones home.</p>
-  <label for="license-token">License token</label>
-  <textarea id="license-token" rows="4" autocomplete="off" spellcheck="false" placeholder="Paste your token…"></textarea>
+  <p>Athena is free and open source, so you don't need a license to use her. If someone gave you one, paste it here. It is checked on this device and stays here.</p>
+  <label for="license-token">Your license</label>
+  <textarea id="license-token" rows="4" autocomplete="off" spellcheck="false" placeholder="Paste it here"></textarea>
   <p id="license-status" role="status"></p>
   <div class="skill-actions">
-    <button type="button" id="license-remove" hidden>Remove token</button>
-    <button type="button" class="dialog-done" id="license-activate">Verify &amp; save</button>
+    <button type="button" id="license-remove" hidden>Remove license</button>
+    <button type="button" class="dialog-done" id="license-activate">Check and save</button>
   </div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog hands-confirm" id="hands-confirm" aria-labelledby="hands-title">
