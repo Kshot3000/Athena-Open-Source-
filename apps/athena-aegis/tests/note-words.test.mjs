@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { NOTHING_TO_KEEP, noteFromChat, parseMemoryCommand, planForgetLast, planRemember } from "../ui/athena-memory.mjs";
+import { planTold } from "../ui/told.mjs";
 import { routeOf } from "./everyday/route.mjs";
 
 const keeps = said => { const hit = parseMemoryCommand(said); return hit?.action === "remember" ? hit.note : hit; };
@@ -112,8 +113,8 @@ test("the app keeps, names and removes the note", () => {
   const section = app.slice(app.indexOf("function rejectLocalCommand("), app.indexOf("function deliverDueReminders("));
   const make = () => {
     const state = { memory: [], voice: { autoSpeak: false }, threads: [], statements: [] }, el = { prompt: { value: "" } }, said = [];
-    const api = new Function("deps", `const {${["state", "el", "planRemember", "planForgetLast", "noteFromChat", "NOTHING_TO_KEEP", "screenInput", "isLocalCommandText", "stopSpeech", "renderAll", "info", "persistMemory", "persistConversations", "conversationTitle", "talking", "scrollToLatest", "recallReply", "share"].join(",")}}=deps;let refusedLine="";${section}return {handleMemoryCommand,justKept}`)({
-      state, el, planRemember, planForgetLast, noteFromChat, NOTHING_TO_KEEP, screenInput: () => [], isLocalCommandText: text => Boolean(parseMemoryCommand(text)), stopSpeech() {}, renderAll() {}, info: line => said.push(line),
+    const api = new Function("deps", `const {${["state", "el", "planTold", "planForgetLast", "noteFromChat", "NOTHING_TO_KEEP", "screenInput", "isLocalCommandText", "stopSpeech", "renderAll", "info", "persistMemory", "persistConversations", "conversationTitle", "talking", "scrollToLatest", "recallReply", "share"].join(",")}}=deps;let refusedLine="";${section}return {handleMemoryCommand,justKept}`)({
+      state, el, planTold, planForgetLast, noteFromChat, NOTHING_TO_KEEP, screenInput: () => [], isLocalCommandText: text => Boolean(parseMemoryCommand(text)), stopSpeech() {}, renderAll() {}, info: line => said.push(line),
       persistMemory() {}, persistConversations() {}, conversationTitle: text => text, talking: () => false, scrollToLatest() {}, recallReply: notes => `I hold ${notes.length}`, share: { connected: () => false } });
     const thread = { messages: [], title: "New conversation" };
     const tell = text => { el.prompt.value = text; api.handleMemoryCommand(parseMemoryCommand(text), text, thread, { failureDraft: text }); return thread.messages.at(-1)?.content; };

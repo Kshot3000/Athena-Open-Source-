@@ -30,6 +30,34 @@ Her model has no tool for notes, so the app itself reads these, in English:
 
 Proof: `tests/note-words.test.mjs`, `tests/note-words-browser.mjs`.
 
+## Asking for what you told her (TOLD-ME-1)
+
+"Where did I park?" and "how long until mom's birthday?" have one right
+answer, and her small model sees notes without the day they were said. So the
+app reads these itself (`ui/told.mjs`), in English:
+
+- **Where:** "where did I park", "where's my car", "where did I put my keys",
+  "have you seen my passport". The newest place wins and the day comes with it:
+  "On level 3. You told me that today at 9:05 AM." Car keys and spare keys are
+  two things, so "my keys" names both.
+- **Birthdays and anniversaries:** "when is mom's birthday", "how long until
+  our anniversary", and "how old is Mia" when you told her the year. A
+  birthday on the calendar counts too.
+- **Your name:** "what's my name".
+
+It reads her notes, this chat, earlier chats when that switch is on, and never
+a chat put aside by "forget". When nothing was told she says so and how to tell
+her. She stays out, and leaves the question to her model, when it is about
+something else ("where is my package"), when two people fit, or when something
+newer says a thing was moved or lost.
+
+After "I parked on level 3" or "mom's birthday is May 3" she offers to keep it,
+as with other facts. Nothing is kept without your press or your "remember". A
+new place for the same thing takes the place of the old note, and she names the
+note that went.
+
+Proof: `tests/told.test.mjs`, `tests/told-browser.mjs`.
+
 ## How it works
 
 A small sentence model, all-MiniLM-L6-v2 (Apache-2.0), runs inside the app

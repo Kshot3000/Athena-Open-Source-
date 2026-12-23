@@ -98,10 +98,10 @@ test("a proposed note passes planRemember unchanged", () => {
   assert.equal(plan.notes[0].text, p.note);
 });
 
-test("app.js stores a proposal only through planRemember on Remember, and never persists proposals", () => {
+test("app.js stores a proposal only through planTold (planRemember's own checks) on Remember, and never persists proposals", () => {
   assert.match(appJs, /import \{ proposeMemory, PROPOSAL_LABELS \} from "\.\/memory-proposals\.mjs"/);
   const row = appJs.slice(appJs.indexOf("function memoryProposalRow"), appJs.indexOf("function regenerate"));
-  assert.match(row, /planRemember\(state\.memory,p\.note,\{findings:screenInput\(p\.note\)\}\)/);
+  assert.match(row, /planTold\(state\.memory,p\.note,\{findings:screenInput\(p\.note\)\}\)/);
   assert.match(row, /declinedProposals\.add/);
   assert.match(appJs, /proposeMemory\(content,state\.memory,\{findings:screenInput\(content\)/);
   const store = readFileSync(new URL("../ui/conversation-store.mjs", import.meta.url), "utf8");
