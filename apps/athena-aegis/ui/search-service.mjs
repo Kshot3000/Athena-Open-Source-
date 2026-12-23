@@ -17,6 +17,8 @@ export function createSearchGate(now = () => Date.now()) {
   let until = -Infinity;
   return Object.freeze({
     get resting() { return now() < until; },
+    /** When the service may be asked again, in milliseconds, or 0. */
+    get until() { return now() < until ? until : 0; },
     async fetch(address, ask) {
       if (!SEARCH.test(address)) return ask();
       if (now() < until) throw new Error(REFUSED);
@@ -28,6 +30,8 @@ export function createSearchGate(now = () => Date.now()) {
 }
 
 export const webSearchUrl = search => `https://html.duckduckgo.com/html/?q=${encodeURIComponent(search)}`;
+/** The same search on the page a person uses, for the owner to open. */
+export const ownSearchUrl = search => `https://duckduckgo.com/?q=${encodeURIComponent(search)}`;
 export const wikipediaSearchUrl = search => `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=4&srsearch=${encodeURIComponent(search)}`;
 const SMALL = new Set("the and for with from what which how does are is of in on to a an best good top review reviews comparison compared price prices cost test tests problems new near under over".split(" "));
 const stems = text => new Set((String(text).toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(word => !SMALL.has(word) && !/^\d+$/.test(word)).map(word => word.replace(/(?:e?s)$/, "")));

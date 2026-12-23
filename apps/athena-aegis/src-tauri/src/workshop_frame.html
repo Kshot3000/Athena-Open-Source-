@@ -69,6 +69,14 @@ messages; the app treats every one as untrusted.
     else { event.preventDefault(); document.getElementById(decodeURIComponent(link.hash.slice(1)))?.scrollIntoView(); }
   });
   addEventListener("submit", event => event.preventDefault());
+  // The page has the keyboard. Escape that it does not use itself goes to the app around it.
+  addEventListener("keydown", event => { if (event.key === "Escape" && !event.defaultPrevented) tell({ is: "leave" }); });
+  // How tall the page would like to be, so the app can show all of it.
+  addEventListener("message", event => {
+    if (event.source !== parent || event.data?.do !== "measure") return;
+    const root = document.documentElement, body = document.body;
+    if (body) tell({ is: "size", wants: Math.max(root.scrollHeight, body.scrollHeight), has: innerHeight });
+  });
 
   // An add-on (docs/ADDONS.md) gets the helpers its owner agreed to.
   const helps = __HELPS__, waits = new Map(); let wishes = 0;
@@ -168,7 +176,7 @@ const __main = async () => {
 (() => {
   const app = window.parent, base = new URL("/python/", location.href).href, text = id => document.getElementById(id).textContent.trim() + "\n";
   const tell = (message, move = []) => app.postMessage(message, "*", move);
-  const FROM_APP = new Set(["error", "data", "file", "loaded", "poked", "wish"]);
+  const FROM_APP = new Set(["error", "data", "file", "loaded", "poked", "wish", "leave", "size"]);
   let inner = null, worker = null, timer = 0, run = 0;
   function stop() { run++; clearTimeout(timer); worker?.terminate(); worker = null; inner?.remove(); inner = null; }
   /** Put her page in a frame of its own, with the helper script first. */
@@ -197,7 +205,7 @@ const __main = async () => {
   addEventListener("message", event => {
     const said = event.data;
     if (event.source === app) {
-      if (said?.do === "show") show(said); else if (said?.do === "script") script(said); else if (said?.do === "stop") stop(); else if (said?.do === "poke") inner?.contentWindow.postMessage({ do: "poke" }, "*"); else if (said?.do === "answer" && Number(inner?.dataset.run) === said.run) inner.contentWindow.postMessage({ do: "answer", id: said.id, ok: said.ok === true, value: String(said.value) }, "*");
+      if (said?.do === "show") show(said); else if (said?.do === "script") script(said); else if (said?.do === "stop") stop(); else if (said?.do === "poke" || said?.do === "measure") inner?.contentWindow.postMessage({ do: said.do }, "*"); else if (said?.do === "answer" && Number(inner?.dataset.run) === said.run) inner.contentWindow.postMessage({ do: "answer", id: said.id, ok: said.ok === true, value: String(said.value) }, "*");
     } else if (inner && event.source === inner.contentWindow && FROM_APP.has(said?.is)) tell({ ...said, run: Number(inner.dataset.run) }, said.is === "file" && said.bytes instanceof ArrayBuffer ? [said.bytes] : []);
   });
   tell({ is: "ready" });

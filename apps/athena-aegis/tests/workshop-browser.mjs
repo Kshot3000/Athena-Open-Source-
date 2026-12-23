@@ -141,7 +141,8 @@ async function view(label, options) {
     await press("Phone"); await page.waitForFunction(() => document.querySelector(".shop-stage").getBoundingClientRect().width < 620); await shot("app-phone");
     await press("Make it bigger"); assert.equal(await page.locator("#workshop .pulse-bar").isVisible(), false); await press("Full width"); await page.waitForTimeout(500); await shot("app-big");
     assert.ok(await page.evaluate(() => document.querySelector(".shop-stage").getBoundingClientRect().height > innerHeight * .85)); assert.equal(await app().locator("#each").textContent(), "$37.09", "the app went on running");
-    await page.keyboard.press("Escape"); assert.equal(await page.locator("#workshop .pulse-bar").isVisible(), true);
+    // The app holds the keyboard here, as after pressing one of its buttons.
+    await app().getByText("15%").click(); await page.keyboard.press("Escape"); await page.waitForFunction(() => document.querySelector("#workshop").dataset.big === "false"); assert.equal(await page.locator("#workshop .pulse-bar").isVisible(), true); assert.equal(await page.evaluate(() => document.querySelector("#workshop").open), true);
     await press("Show the code"); await page.waitForFunction(() => document.querySelector(".shop-code .hl-name")); await page.locator(".shop-code").scrollIntoViewIfNeeded(); await shot("code"); await press("Hide the code");
   }
   // 2. What the app keeps is there when it is opened again.

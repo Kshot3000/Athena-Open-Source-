@@ -2,8 +2,8 @@
  * WORKSHOP-1: the "Workshop" view. The code appears as she writes it, then
  * the working app takes its place. Layout is jobs.css and workshop.css.
  */
-import { KINDS, WORKSHOP_LIMITS, draftOf, fileNameOf } from "./workshop.mjs";
-import { createPreview, createSandbox } from "./workshop-sandbox.mjs";
+import { KINDS, WORKSHOP_LIMITS, changedLines, draftOf, fileNameOf } from "./workshop.mjs";
+import { createPreview, createSandbox, keepInSight } from "./workshop-sandbox.mjs";
 import { paintCode } from "./answer-type.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 import { inLanguage } from "./language.mjs";
@@ -27,12 +27,12 @@ export function createWorkshopView(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["form", "topic", "kind", "status", "list", "body", "close", "new"].map(name => [name, $(name)]));
-  let selected = null, drawn = "", box = null, playing = "", showCode = false, sharing = false, wanted = "", bench = null, size = "full";
+  let selected = null, drawn = "", box = null, fit = null, playing = "", showCode = false, sharing = false, wanted = "", bench = null, size = "full";
   const bar = root.querySelector(".pulse-bar"), narrow = root.ownerDocument.defaultView.matchMedia("(max-width:760px)");
   const shop = () => host.shop(), picked = () => shop().find(selected);
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
   const save = async (name, bytes) => { try { const saved = await host.save(name, bytes); if (saved) say(`Saved ${saved}.`); } catch (error) { say(String(error?.message ?? error), "error"); } };
-  const endPlay = () => { box?.close(); box = null; playing = ""; };
+  const endPlay = () => { fit?.close(); box?.close(); box = fit = null; playing = ""; };
 
   function renderList() {
     ui.list.replaceChildren(...shop().projects.map(project => {
@@ -82,6 +82,11 @@ export function createWorkshopView(root, host) {
       if (now - painted > 350 || !text.startsWith(shown)) { code.textContent = text; paintCode(code, text, LANGUAGE[kind]); painted = performance.now(); } else code.append(text.slice(shown.length));
       const lines = text.split("\n").length; if (numbers.dataset.last !== String(lines)) { numbers.dataset.last = String(lines); numbers.textContent = Array.from({ length: lines }, (_, i) => i + 1).join("\n"); }
       shown = text; if (low) pre.scrollTop = pre.scrollHeight;
+    },
+    /** A change to it: what goes and what comes, marked at the edge. */
+    change(rows) {
+      shown = "\0"; numbers.dataset.last = ""; numbers.textContent = rows.map(({ sign }) => ({ "-": "−", "+": "+" })[sign] ?? " ").join("\n");
+      code.replaceChildren(...rows.map(({ sign, line }) => make("span", sign === "-" ? "shop-out" : sign ? "shop-in" : "", `${line}\n`))); pre.scrollTop = pre.scrollHeight;
     } };
   }
 
@@ -96,15 +101,18 @@ export function createWorkshopView(root, host) {
     sheet.append(name, lead, track, grid, actions, log);
     const preview = app ? createPreview(stage, { address: host.address, seen: () => { pane.hidden = false; grid.dataset.shape = "true"; } }) : null;
     // A change starts from the page as it is.
+    if (project.code) code.write(project.code);
     if (app && project.code) preview.show(draftOf(project.code));
     const own = { id: project.id, root: sheet, close: () => preview?.close(), type() {
       if (project.state === "testing" && !app) { output.firstChild.textContent = project.output; output.scrollTop = output.scrollHeight; return; }
       if (!project.live) return;
-      code.write(project.live); preview?.show(draftOf(project.live));
+      const rows = project.code ? changedLines(project.live) : null;
+      // The first words can come between two redraws of the screen.
+      code.root.hidden = false; if (rows) code.change(rows); else { code.write(project.live); preview?.show(draftOf(project.live)); }
     }, update() {
       name.textContent = project.name; lead.textContent = project.reason || STATE[project.state]; sheet.dataset.state = project.state;
       [...track.children].forEach((step, at) => { step.dataset.at = at < TRACK[project.state] ? "past" : at === TRACK[project.state] ? "now" : "next"; });
-      const running = project.state === "testing" && !app; code.root.hidden = !project.live && !running; if (running !== output.isConnected) { if (running) code.root.after(output); else output.remove(); }
+      const running = project.state === "testing" && !app; code.root.hidden = !project.live && !project.code && !running; if (running !== output.isConnected) { if (running) code.root.after(output); else output.remove(); }
       log.replaceChildren(...project.log.slice(-6).map(line => make("li", "", line)));
       own.type();
     } };
@@ -165,11 +173,14 @@ export function createWorkshopView(root, host) {
     if (!again && box && key === playing) return;
     endPlay(); playing = key;
     box = createSandbox(stage, { address: host.address, on: event => {
+      fit?.hear(event);
+      // Escape inside the app: out of the big view, or out of the app and back to the page.
+      if (event.is === "leave") { if (root.dataset.big === "true") { fill(false); ui.body.querySelector(".shop-big")?.focus(); } else ui.body.focus({ preventScroll: true }); return; }
       if (event.is === "data") shop().keep(project.id, event.data);
       else if (event.is === "file") { const offer = button(`Save ${event.file.name}`, () => { offer.remove(); void save(event.file.name, event.file.bytes); }, "shop-offer"); ui.body.querySelector(".shop-offer")?.remove(); stage.after(offer); }
       else if (event.is === "error" && project.state === "ready") { project.state = "unsure"; project.reason = event.text; for (const note of [ui.body.querySelector(".jobs-lead")]) note.textContent = `Something went wrong while it ran: ${event.text}`; say("Use “Try to fix it” below if it stopped working."); offerFix(project); }
     } });
-    box.show(project.code, project.data);
+    fit = keepInSight(box, stage); box.show(project.code, project.data);
   }
   function offerFix(project) { const actions = ui.body.querySelector(".pulse-actions"); if (actions && !actions.querySelector(".shop-fix")) actions.prepend(button("Try to fix it", () => shop().retry(project.id), "shop-fix")); renderList(); }
   function empty() {
