@@ -1,0 +1,7 @@
+{
+  "identifier": "dictate",
+  "description": "The small line that shows Athena is listening while she types into another program: it hears what to show, and nothing else",
+  "windows": ["dictate"],
+  "platforms": ["windows"],
+  "permissions": ["core:event:allow-listen"]
+}

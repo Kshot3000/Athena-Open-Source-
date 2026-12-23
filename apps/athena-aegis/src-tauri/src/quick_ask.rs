@@ -10,9 +10,9 @@
 
 /// A key as Windows wants it: what is held down, and the key itself.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Key { held: u32, code: u32 }
+pub struct Key { pub held: u32, pub code: u32 }
 
-const ALT: u32 = 1;
+pub const ALT: u32 = 1;
 const CTRL: u32 = 2;
 const SHIFT: u32 = 4;
 
@@ -51,7 +51,7 @@ pub use windows::*;
 
 #[cfg(target_os = "windows")]
 mod windows {
-    use super::{read_key, Key, NOTES};
+    use super::{read_key, Key, ALT, NOTES};
     use serde::Deserialize;
     use serde_json::{json, Value};
     use std::{
@@ -64,8 +64,8 @@ mod windows {
         Foundation::{HWND, RECT},
         System::Threading::GetCurrentThreadId,
         UI::{
-            Input::KeyboardAndMouse::{RegisterHotKey, UnregisterHotKey, MOD_NOREPEAT},
-            WindowsAndMessaging::{GetForegroundWindow, GetMessageW, GetWindowRect, IsWindow, PeekMessageW, PostThreadMessageW, SetForegroundWindow, MSG, PM_NOREMOVE, WM_HOTKEY, WM_QUIT, WM_USER},
+            Input::KeyboardAndMouse::{RegisterHotKey, SendInput, UnregisterHotKey, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP, MOD_NOREPEAT},
+            WindowsAndMessaging::{GetForegroundWindow, GetMessageW, GetWindowRect, IsWindow, PeekMessageW, PostThreadMessageW, SetForegroundWindow, MSG, PM_NOREMOVE, WM_APP, WM_HOTKEY, WM_QUIT, WM_USER},
         },
     };
 
@@ -83,7 +83,10 @@ mod windows {
 
     /// The thread that holds the key. Windows gives a key to a thread, and takes
     /// it back when that thread ends.
-    pub(super) struct Listener { thread: u32, name: String, ends: Option<JoinHandle<()>> }
+    pub struct Listener { thread: u32, name: String, ends: Option<JoinHandle<()>> }
+    /// What was pressed: her key, or Esc while something of hers is going on.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Press { Key(Key), Esc }
     impl Drop for Listener {
         fn drop(&mut self) {
             // SAFETY: a message with no data, to a thread that has a message queue.
@@ -92,8 +95,9 @@ mod windows {
         }
     }
     impl Listener {
-        /// Holds the first of these keys that no other program has.
-        pub(super) fn start(keys: Vec<(String, Key)>, pressed: impl Fn() + Send + 'static) -> Option<Self> {
+        /// Holds the first of these keys that no other program has. When `pressed`
+        /// says true, Esc is hers too, until `without_esc`.
+        pub fn start(keys: Vec<(String, Key)>, pressed: impl Fn(Press) -> bool + Send + 'static) -> Option<Self> {
             let (tell, told) = mpsc::channel();
             let ends = std::thread::Builder::new().name("quick-ask-key".into()).spawn(move || {
                 // SAFETY: `message` outlives every call; the key belongs to this thread.
@@ -101,29 +105,54 @@ mod windows {
                     let mut message: MSG = std::mem::zeroed();
                     PeekMessageW(&mut message, null_mut(), WM_USER, WM_USER, PM_NOREMOVE); // makes the queue
                     let got = keys.into_iter().find(|(_, key)| RegisterHotKey(null_mut(), 1, key.held | MOD_NOREPEAT, key.code) != 0);
-                    let held = got.is_some();
+                    let key = got.as_ref().map(|(_, key)| *key);
                     let _ = tell.send(got.map(|(name, _)| (GetCurrentThreadId(), name)));
-                    if !held { return; }
-                    while GetMessageW(&mut message, null_mut(), 0, 0) > 0 { if message.message == WM_HOTKEY { pressed(); } }
+                    let Some(key) = key else { return };
+                    while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
+                        match (message.message, message.wParam) {
+                            (WM_HOTKEY, 2) => { pressed(Press::Esc); }
+                            (WM_HOTKEY, _) => {
+                                if key.held & ALT != 0 { between(); }
+                                if pressed(Press::Key(key)) { RegisterHotKey(null_mut(), 2, MOD_NOREPEAT, 0x1B); }
+                            }
+                            (WM_APP, _) => { UnregisterHotKey(null_mut(), 2); }
+                            _ => {}
+                        }
+                    }
                     UnregisterHotKey(null_mut(), 1);
+                    UnregisterHotKey(null_mut(), 2);
                 }
             }).ok()?;
             let (thread, name) = told.recv().ok()??;
             Some(Self { thread, name, ends: Some(ends) })
         }
-        #[cfg(test)]
-        pub(super) fn name(&self) -> &str { &self.name }
+        pub fn name(&self) -> &str { &self.name }
+        /// Esc belongs to the program in front again.
+        pub fn without_esc(&self) {
+            // SAFETY: a message with no data, to a thread that has a message queue.
+            unsafe { PostThreadMessageW(self.thread, WM_APP, 0, 0); }
+        }
         #[cfg(test)]
         pub(super) fn thread(&self) -> u32 { self.thread }
     }
 
-    fn only(window: &WebviewWindow, label: &str) -> Result<(), String> {
+    /// Alt pressed and let go, with nothing between that the program in front has
+    /// seen, lights up its menu bar. This key does nothing anywhere.
+    fn between() { press_keys(&[(0xE8, 0, 0), (0xE8, 0, KEYEVENTF_KEYUP)]); }
+    /// Presses keys: (the key, or 0 with a letter; the letter; how). Says how many Windows took.
+    pub fn press_keys(keys: &[(u16, u16, KEYBD_EVENT_FLAGS)]) -> usize {
+        let inputs: Vec<INPUT> = keys.iter().map(|&(key, letter, how)| INPUT { r#type: INPUT_KEYBOARD, Anonymous: INPUT_0 { ki: KEYBDINPUT { wVk: key, wScan: letter, dwFlags: how, time: 0, dwExtraInfo: 0 } } }).collect();
+        // SAFETY: `inputs` lives through the call, and its length and size are its own.
+        unsafe { SendInput(inputs.len() as u32, inputs.as_ptr(), std::mem::size_of::<INPUT>() as i32) as usize }
+    }
+
+    pub fn only(window: &WebviewWindow, label: &str) -> Result<(), String> {
         if window.label() == label { Ok(()) } else { Err("This works only in its own window.".into()) }
     }
-    fn say(error: impl ToString) -> String { error.to_string() }
-    fn handle(window: &WebviewWindow) -> HWND { window.hwnd().map_or(null_mut(), |handle| handle.0.cast()) }
+    pub fn say(error: impl ToString) -> String { error.to_string() }
+    pub fn handle(window: &WebviewWindow) -> HWND { window.hwnd().map_or(null_mut(), |handle| handle.0.cast()) }
     /// SAFETY of both: they take and give a window's number and touch no memory of ours.
-    fn in_front() -> HWND { unsafe { GetForegroundWindow() } }
+    pub fn in_front() -> HWND { unsafe { GetForegroundWindow() } }
     fn bring(window: HWND) { unsafe { if IsWindow(window) != 0 { SetForegroundWindow(window); } } }
 
     fn tell_main(app: &AppHandle, note: Value) { let _ = app.emit_to("main", "quick-ask", note); }
@@ -150,7 +179,7 @@ mod windows {
     }
 
     /// The screen the owner is looking at: the one with the window in front.
-    fn screen(app: &AppHandle, front: HWND) -> Option<Monitor> {
+    pub fn screen(app: &AppHandle, front: HWND) -> Option<Monitor> {
         let mut edges = RECT { left: 0, top: 0, right: 0, bottom: 0 };
         // SAFETY: `edges` is ours and lives through the call.
         let found = !front.is_null() && unsafe { GetWindowRect(front, &mut edges) } != 0;
@@ -219,19 +248,22 @@ mod windows {
         if let Some(bar) = app.get_webview_window(LABEL) { let _ = bar.destroy(); }
     }
 
+    pub fn read_keys(names: Vec<String>) -> Result<Vec<(String, Key)>, String> {
+        names.into_iter().take(6).map(|name| { let key = read_key(&name).ok_or("That key can't be used. Hold Ctrl or Alt, and Shift if you like, and press one more key.")?; Ok((name, key)) }).collect()
+    }
+
     /// Listen for the first of these keys that is free, and for none when the
     /// list is empty. Says which one it became, or "" for none. `ready` builds
     /// the bar at once, so that the first press does not wait for it.
     #[tauri::command]
     pub async fn quick_ask_keys(app: AppHandle, window: WebviewWindow, keys: Vec<String>, ready: bool) -> Result<String, String> {
         only(&window, "main")?;
-        let keys = keys.into_iter().take(6).map(|name| { let key = read_key(&name).ok_or("That key can't be used. Hold Ctrl or Alt, and Shift if you like, and press one more key.")?; Ok((name, key)) })
-            .collect::<Result<Vec<_>, String>>()?;
+        let keys = read_keys(keys)?;
         let of = app.clone();
         let name = tauri::async_runtime::spawn_blocking(move || {
             let mut slot = LISTENER.lock().map_err(|_| "The key could not be changed.")?;
             *slot = None; // gives the old key back first
-            if !keys.is_empty() { *slot = Listener::start(keys, move || pressed(&of)); }
+            if !keys.is_empty() { *slot = Listener::start(keys, move |_| { pressed(&of); false }); }
             Ok::<_, String>(slot.as_ref().map(|held| held.name.clone()).unwrap_or_default())
         }).await.map_err(say)??;
         if ready && !name.is_empty() { let _ = bar(&app); }
@@ -336,16 +368,20 @@ mod tests {
         use std::{sync::mpsc, time::Duration};
         use windows_sys::Win32::UI::WindowsAndMessaging::{PostThreadMessageW, WM_HOTKEY};
         let keys = |names: &[&str]| names.iter().map(|name| ((*name).to_string(), read_key(name).unwrap())).collect::<Vec<_>>();
-        let first = Listener::start(keys(&["Ctrl+Alt+F13", "Ctrl+Alt+F14"]), || {}).unwrap();
+        let first = Listener::start(keys(&["Ctrl+Alt+F13", "Ctrl+Alt+F14"]), |_| false).unwrap();
         assert_eq!(first.name(), "Ctrl+Alt+F13");
         let (press, pressed) = mpsc::channel();
-        let second = Listener::start(keys(&["Ctrl+Alt+F13", "Ctrl+Alt+F14"]), move || { let _ = press.send(()); }).unwrap();
+        let second = Listener::start(keys(&["Ctrl+Alt+F13", "Ctrl+Alt+F14"]), move |what| { let _ = press.send(what); true }).unwrap();
         assert_eq!(second.name(), "Ctrl+Alt+F14");
-        assert!(Listener::start(keys(&["Ctrl+Alt+F13", "Ctrl+Alt+F14"]), || {}).is_none());
+        assert!(Listener::start(keys(&["Ctrl+Alt+F13", "Ctrl+Alt+F14"]), |_| false).is_none());
         // SAFETY: a message with no data, as Windows sends it for the key.
         unsafe { PostThreadMessageW(second.thread(), WM_HOTKEY, 1, 0); }
-        pressed.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert_eq!(pressed.recv_timeout(Duration::from_secs(5)).unwrap(), Press::Key(read_key("Ctrl+Alt+F14").unwrap()));
+        // Esc is hers while something goes on, and then it isn't.
+        unsafe { PostThreadMessageW(second.thread(), WM_HOTKEY, 2, 0); }
+        assert_eq!(pressed.recv_timeout(Duration::from_secs(5)).unwrap(), Press::Esc);
+        second.without_esc();
         drop(first);
-        assert_eq!(Listener::start(keys(&["Ctrl+Alt+F13"]), || {}).unwrap().name(), "Ctrl+Alt+F13");
+        assert_eq!(Listener::start(keys(&["Ctrl+Alt+F13"]), |_| false).unwrap().name(), "Ctrl+Alt+F13");
     }
 }
