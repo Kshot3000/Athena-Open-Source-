@@ -101,6 +101,8 @@ def main() -> int:
     port = server.server_address[1]
     threading.Thread(target=server.serve_forever, daemon=True).start()
     version = lambda: powershell(f"(Get-Item '{program}').VersionInfo.ProductVersion")
+    # The installer replaces the program first and the engine files after it.
+    settled = lambda: powershell(f"@(Get-Process | Where-Object Path -like '*{NAME}*').Count") == "0"
 
     def offer(signature: str) -> None:
         (feed / "latest.json").write_text(json.dumps({"version": NEW, "notes": "A test.", "platforms": {"windows-x86_64": {
@@ -142,15 +144,18 @@ def main() -> int:
         offer(new.with_name(new.name + ".sig").read_text())
         open_and_close()
         assert wait(lambda: version() == NEW, 120), f"still {version()!r} after closing"
+        assert wait(settled, 120), "the installer is still running"
         print(f"2. {NEW} came down quietly and went in when the window was closed")
         assert keep.read_text() == "keep"
         print("3. the files in the app's own folder are still there")
         return 0
     finally:
         server.shutdown()
+        wait(settled, 120)
         if (installed / "uninstall.exe").exists():
             subprocess.run([str(installed / "uninstall.exe"), "/S"])
-            wait(lambda: not program.exists(), 60)
+            if not wait(lambda: not installed.exists(), 60):
+                print(f"NOT CLEAN: {installed} is still there")
         for folder in own:
             shutil.rmtree(folder, ignore_errors=True)
         shutil.rmtree(work, ignore_errors=True)

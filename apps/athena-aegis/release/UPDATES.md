@@ -58,7 +58,8 @@ Updates rely on the key alone.
 in Wine, checks every engine file, updates over a damaged copy and uninstalls;
 the owner's downloads stay. The real MSVC build with her voice has been built,
 installed and used on one Windows 11 PC. `python tests/update_on_windows.py`
-does a whole automatic update on a real PC with a stand-in and a throwaway key.
+does a whole automatic update on a real PC with a stand-in and a throwaway key;
+it passed on that PC on 2026-12-23 (Windows 11).
 Not proven: a PC without a graphics card, Windows 10, and a first install on a
 PC that never had Athena or a compiler.
 
