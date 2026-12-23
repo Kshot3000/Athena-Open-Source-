@@ -12,9 +12,11 @@ const parsers = await Promise.all(order.map(async name =>
   [name.replace(/^parse|Request$|Command$/g, "").toLowerCase(), (await import(new URL("../../ui/" + home(name), import.meta.url)))[name]]));
 
 const { availableTools } = await import("../../ui/tool-library.mjs"), screens = availableTools(true, "windows");
+const { splitAsks } = await import("../../ui/two-asks.mjs");
 const { plainView } = await import("../../ui/everyday-asks.mjs");
 /** The app's own route, such as "world" or "reminder", or null for the model. */
-export function routeOf(ask, now = new Date()) {
+export function routeOf(said, now = new Date()) {
+  const ask = splitAsks(said, now)?.[0] ?? said;
   const plain = plainView(ask);
   for (const [name, parse] of parsers) {
     const hit = name === "screenname" ? parse(ask, screens) : name === "task" ? parse(ask, []) : name === "home" ? parse(ask, [], false) : ["reminder", "calendar", "memory", "quick"].includes(name) ? parse(ask, now) : ["job", "pc"].includes(name) ? parse(ask) : name === "meeting" ? parse(ask, { live: true }) : parse(plainly.has(name) ? plain : ask);
