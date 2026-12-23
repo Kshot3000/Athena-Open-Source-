@@ -137,6 +137,18 @@ try {
   assert.equal(await page.evaluate(() => document.querySelector("#olympus").dataset.view), view, "Escape that stops her voice leaves the chat open");
   assert.match(await page.evaluate(() => [...document.querySelectorAll("#messages .message-content")].at(-1).textContent), /Moon pulls on the water/, "Her answer stays on the screen");
   await shot("after-escape");
+  // REPLAY-LINE-2: the line that names Replay goes with its chat. Stopped inside a chat, then at once
+  // a new chat or the main screen: no Replay is there to press, and the line is gone.
+  const replayLine = () => page.getByText("Press Replay to hear it from the start.").count();
+  for (const [leave, why] of [["#new-chat", "a new chat"], ["#oly-home", "the main screen"]]) {
+    await fresh(); await midAnswer(`tell me about the tides, for ${why}`, TIDES);
+    await page.locator("#prompt").focus(); await page.keyboard.press("Escape"); await page.waitForTimeout(200);
+    assert.equal(await replayLine(), 1, "Stopped inside a chat, the line names Replay");
+    await page.click(leave); await page.waitForTimeout(200);
+    assert.notEqual(await page.evaluate(() => document.querySelector("#olympus").dataset.view), "chat");
+    assert.equal(await replayLine(), 0, `The line that names Replay is gone on ${why}`);
+    assert.equal(await page.evaluate(() => document.querySelector("#composer-hint").textContent), "");
+  }
 
   // 8. A new speed in the middle of an answer: her next passage has it, and every passage is still heard once.
   await fresh(); await type("tell me how birds find their way a last time", BIRDS); await speaking(true); await sounding();

@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { STATUE, groundOf } from "../ui/statue.mjs";
+import { BELT, STATUE, groundOf } from "../ui/statue.mjs";
 
 const read = file => readFileSync(new URL(`../ui/${file}`, import.meta.url), "utf8");
 const statue = read("statue.mjs"), screen = read("olympus.mjs");
@@ -25,10 +25,10 @@ test("her body is a deep clear blue with lines of light, and the gold stays gold
 });
 
 test("she is projected from a plate of light, in front of a deeper night", () => {
-  assert.match(statue, /float plate=exp\(-pow\(\(d-\.318\)\*58\.,2\.\)\)\*\.62/);
+  assert.match(statue, /float plate=exp\(-sq\(\(d-\.318\)\*58\.\)\)\*\.62/);
   assert.match(statue, /reach: Math\.min\(\.318, width \/ tall \* \.44\)/, "the plate fits her place");
   // The dark behind her ends before the sides of her place, or a dark band stands beside her.
-  assert.match(statue, /veil=min\(pow\(max\(0\.,1\.-side\*side\),1\.5\),exp\(-pow\(here\.x\/\.43,2\.\)\)\)/);
+  assert.match(statue, /veil=min\(pow\(max\(0\.,1\.-side\*side\),1\.5\),exp\(-sq\(here\.x\/\.43\)\)\)/);
   assert.match(statue, /paint=vec4\(light,max\(max\(light\.r,max\(light\.g,light\.b\)\)\*\.6,veil\)\);/);
   // That light is drawn on every PC: without the plate she would end in nothing.
   assert.doesNotMatch(statue, /if \(glowing\) \{\s+gl\.disable\(gl\.DEPTH_TEST\);\s+gl\.useProgram\(air\.program\)/);
@@ -57,4 +57,24 @@ test("she is shown whole, as the owner chose: from her crown to her feet on the 
   // Her painting, which stands in for her, fades at the same place.
   assert.match(screen, /--from:\$\{FRAME\.fade\[0\] \* 100\}%;--to:\$\{FRAME\.fade\[1\] \* 100\}%/);
   assert.match(read("olympus.css"), /\.oly-portrait img\{[^}]*mask-image:linear-gradient\(#000 var\(--from,100%\),transparent var\(--to,100%\)\)/);
+});
+
+test("her belt is gold at the size a PC shows her (seen pale silver on the owner's PC)", () => {
+  // In the painting the belt is a pale gold on a pale ground. At 356 dots of height the two
+  // blend, the measure for gold (more red than blue) fails, and the belt came out silver.
+  // So within the belt everything warmer than her gown is gold.
+  assert.match(statue, /vec2 girdle=uv-\$\{at2\(BELT\.middle\)\};girdle\.y-=\$\{BELT\.bow\.toFixed\(1\)\}\*girdle\.x\*girdle\.x;girdle\/=\$\{at2\(BELT\.reach\)\};/);
+  assert.match(statue, /metal=max\(metal,\(1\.-smoothstep\(\.8,1\.,abs\(girdle\.x\)\)\)\*\(1\.-smoothstep\(\.75,1\.,abs\(girdle\.y\)\)\)\*smoothstep\(-\.20,0\.,art\.r-art\.b\)\);/);
+  // Measured on her painting: the belt's middle and its two ends, which hang a little lower.
+  const within = (x, y) => Math.abs((x - BELT.middle[0]) / BELT.reach[0]) < .8 && Math.abs((y - BELT.middle[1] - BELT.bow * (x - BELT.middle[0]) ** 2) / BELT.reach[1]) < .75;
+  for (const [x, y] of [[.515, .349], [.45, .357], [.58, .355]]) assert.ok(within(x, y), `${x}, ${y} is on her belt`);
+  // Her gown above and below it, and her arms beside it, stay blue whatever their colour in the painting.
+  for (const [x, y] of [[.515, .325], [.515, .375], [.41, .355], [.62, .355]]) assert.ok(!within(x, y), `${x}, ${y} is not on her belt`);
+});
+
+test("no square in her shaders is a pow() of a number that can be below zero", () => {
+  // pow(x, 2.) is not defined for x below zero: some graphics chips answer with nothing, and a ring or her light is gone on one side.
+  assert.doesNotMatch(statue, /pow\((?!max\(|abs\(|\.5\+\.5\*|wave|fract\(|fall|1\.-n\.z)[^;\n]{0,40}?,(?:2|4)\.\)/);
+  assert.match(statue, /float sq\(float x\)\{return x\*x;\}/);
+  assert.doesNotMatch(read("light-orb.mjs"), /pow\(\(r-R-\.05\)\*60\.,2\.\)/);
 });

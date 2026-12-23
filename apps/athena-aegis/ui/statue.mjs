@@ -99,6 +99,8 @@ export function createEcho() {
 const FACE = Object.freeze({ middle: [.505, .110], reach: [.050, .046], eyes: [[.4799, .0992], [.5264, .0992]], mouth: [.5049, .1318], neck: .158 });
 // Where her neck is drawn: left, top, right and foot, on the painting. And how near the hair behind it is.
 const NECK = [.436, .118, .576, .1875], NAPE = 62 / 255;
+// Her belt in the painting: its middle, how far it reaches to the sides and up and down, and how much its ends hang.
+export const BELT = Object.freeze({ middle: [.5135, .3495], reach: [.088, .0135], bow: 1.2 });
 const at2 = pair => `vec2(${pair.map(value => value.toFixed(5)).join(",")})`;
 // Her head turns on her neck in one piece. The crown and hair go with it; the
 // owl does not. Her neck is a steady column of its own, drawn behind her jaw:
@@ -159,6 +161,8 @@ const vec3 GOLD=vec3(1.,.8,.46),MARBLE=vec3(.863,.91,.941);
 const vec2 CORNER=vec2(.3515625,0.),SPAN=vec2(.3125,.2083333);
 ${SKULL}${CLOTH}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+// A square, written out: pow() of a number below zero is not defined, and some graphics chips answer with nothing.
+float sq(float x){return x*x;}
 void main(){
  // Her neck goes on behind her jaw, and her hair behind her neck, each in the
  // reflection of what shows beside it.
@@ -174,7 +178,7 @@ void main(){
  vec2 p=(uv-CORNER)/SPAN*1280.,q=p;
  float x=p.x-626.,u=x/66.,arch=pow(max(0.,1.-u*u),.7),seam=806.+3.5*u*u-1.5*cos(u*6.)*step(abs(u),1.);
  float open_=layer==1.?0.:voice*.62,gap=open_*34.*arch,below=p.y-seam,deep_=(below+gap*.16)/max(gap,1.);
- float jaw=open_*34.*mix(exp(-pow(x/150.,4.)),arch,exp(-max(0.,below-gap)/26.));
+ float jaw=open_*34.*mix(exp(-sq(sq(x/150.))),arch,exp(-max(0.,below-gap)/26.));
  float inside=step(.6,gap)*smoothstep(0.,2.5,min(below+gap*.16,gap*.84-below));
  if(below>0.)q.y-=min(below,jaw*.84*(1.-smoothstep(905.,985.,p.y)));else q.y+=gap*.16*exp(below/14.);
  vec2 near=vec2(x/95.,below/52.);q.x+=clamp(x,-60.,60.)*exp(-dot(near,near))*open_*.16;
@@ -203,6 +207,10 @@ void main(){
  if(abs(side)>.02&&abs(side)<.98&&uv.y>.38&&lifted>.12)discard;
  n=normalize(turn*n);
  float metal=smoothstep(.10,.34,art.r-art.b)*(1.-smoothstep(1.4,.9,length((uv-${at2(FACE.mouth)})/vec2(.017,.011))));
+ // Her belt is pale gold on a pale ground: too pale for that measure, and at the
+ // size a PC shows her it came out silver. Within the belt all that is warmer than her gown is gold.
+ vec2 girdle=uv-${at2(BELT.middle)};girdle.y-=${BELT.bow.toFixed(1)}*girdle.x*girdle.x;girdle/=${at2(BELT.reach)};
+ metal=max(metal,(1.-smoothstep(.8,1.,abs(girdle.x)))*(1.-smoothstep(.75,1.,abs(girdle.y)))*smoothstep(-.20,0.,art.r-art.b));
  // The painting already holds soft light. Shade around it, never over it.
  vec3 color=art.rgb*(.26+.18*(n.y*.5+.5)+.70*max(dot(n,key),0.));
  vec3 half_=normalize(key+vec3(0.,0.,1.));
@@ -392,6 +400,8 @@ precision highp float;in vec2 uv;out vec4 paint;
 uniform vec4 place;uniform vec3 tint;uniform float time,energy,fault,wake,low,reach;
 float hash(float n){return fract(sin(n)*43758.5453);}
 float noise(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(hash(i),hash(i+1.),f);}
+// A square, written out: pow() of a number below zero is not defined, and some graphics chips answer with nothing.
+float sq(float x){return x*x;}
 void main(){
  vec2 here=(uv*2.-1.-place.xy)/place.zw,crown=here-vec2(.003,.41);
  float r=length(crown),a=atan(crown.x,crown.y)/6.2832*40.+20.;
@@ -399,16 +409,16 @@ void main(){
  float rays=noise(a+time*.35)*noise(a*2.3-time*.5)*1.9;
  float halo=exp(-r*9.)*.34+exp(-r*5.2)*(.16+.55*rays*rays)*(.34+.9*energy);halo*=smoothstep(.035,.11,r);
  // reach is how far the plate under her goes to each side; the light from it keeps that measure.
- float span=reach/.318,up=here.y-low,wide=(.13+.16*max(0.,.55-up))*span,beam=exp(-pow(here.x/wide,2.)*1.6)*smoothstep(-.02,.10,up)*exp(-max(up,0.)*2.4);
+ float span=reach/.318,up=here.y-low,wide=(.13+.16*max(0.,.55-up))*span,beam=exp(-sq(here.x/wide)*1.6)*smoothstep(-.02,.10,up)*exp(-max(up,0.)*2.4);
  beam*=.10+.16*noise(here.x/span*46.+time*.25)*noise(here.x/span*17.-time*.18+4.);
  vec2 floor_=vec2(here.x,(here.y-low-.02)*4.6)/span;float d=length(floor_);
- float rings=0.;for(int i=0;i<3;i++){float out_=fract(time*.11+float(i)/3.);rings+=exp(-pow((d-.05-out_*.36)*95.,2.))*(1.-out_)*smoothstep(0.,.12,out_);}
+ float rings=0.;for(int i=0;i<3;i++){float out_=fract(time*.11+float(i)/3.);rings+=exp(-sq((d-.05-out_*.36)*95.))*(1.-out_)*smoothstep(0.,.12,out_);}
  float edge=smoothstep(1.,.72,abs(uv.x*2.-1.))*smoothstep(1.,.9,uv.y);
  // The night is deeper right behind her: she is light on dark, and nothing of the temple shows through her.
  // It ends softly before the sides of her place, so that no dark band stands beside her.
- float side=uv.x*2.-1.,veil=min(pow(max(0.,1.-side*side),1.5),exp(-pow(here.x/.43,2.)))*exp(-pow((here.y-.02)/.66,2.))*.74*wake*smoothstep(1.,.9,uv.y);
+ float side=uv.x*2.-1.,veil=min(pow(max(0.,1.-side*side),1.5),exp(-sq(here.x/.43)))*exp(-sq((here.y-.02)/.66))*.74*wake*smoothstep(1.,.9,uv.y);
  // The plate she is projected from: one thin bright ring on the ground, a fainter one inside it, a pool of light.
- float plate=exp(-pow((d-.318)*58.,2.))*.62+exp(-pow((d-.236)*84.,2.))*.16+exp(-d*d*9.)*.20;
+ float plate=exp(-sq((d-.318)*58.))*.62+exp(-sq((d-.236)*84.))*.16+exp(-d*d*9.)*.20;
  vec3 light=(mix(tint,vec3(1.,.86,.6),.18)*halo+tint*beam+tint*rings*(.30+.5*energy)+mix(tint,vec3(.82,.97,1.),.4)*plate*(.75+.5*energy))*wake*edge*(1.-.75*fault);
  light=min(light,vec3(1.));paint=vec4(light,max(max(light.r,max(light.g,light.b))*.6,veil));
 }`;

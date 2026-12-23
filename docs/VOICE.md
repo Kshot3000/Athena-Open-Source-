@@ -456,7 +456,9 @@ that starts, ends or is cut is written down with its time and its words.
 
 The line that follows names the Replay button only where there is one: under
 an answer in a chat. Stopped on the home screen, or while a view speaks, it
-says "She stopped speaking." and no more.
+says "She stopped speaking." and no more. The line belongs to its chat
+(REPLAY-LINE-2): a new chat, another chat or the main screen takes it away at
+once. On a PC it had stayed on the home screen for its eight seconds.
 
 A passage that was still being made when she was stopped is never heard: its
 sound is thrown away when it arrives. New chat while she is still writing an
