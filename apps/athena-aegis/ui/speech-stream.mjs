@@ -263,7 +263,11 @@ export function createGrowingPlan() {
       if (!plan.open) return 0;
       // An open code block would be read out as words.
       const closed = draft.split("```").length % 2 ? draft : draft.slice(0, draft.lastIndexOf("```"));
-      const sentences = sentencesOf(closed).slice(0, -1);
+      // A row of a table is whole only when its line is. The one still being written
+      // has empty places, and they would be read out as "blank" (TABLE-ALOUD-1).
+      const lines = closed.split("\n");
+      if (lines.at(-1).includes("|")) lines.pop();
+      const sentences = sentencesOf(lines.join("\n")).slice(0, -1);
       if (!goesOn(sentences)) return 0;
       const cap = chunks.length ? MAX_CHUNK_CHARS : FIRST_CHUNK_CHARS;
       let text = "", taken = 0, full = false;
@@ -321,6 +325,6 @@ export function speechBargeIn({ spokenChunks = 0, totalChunks = 0 } = {}) {
     discardQueue: true,
     unspokenChunks: totalChunks - spokenChunks,
     resume: "never-silent",
-    reason: "She stopped speaking. Press Listen to hear it from the start.",
+    reason: "She stopped speaking. Press Replay to hear it from the start.",
   });
 }

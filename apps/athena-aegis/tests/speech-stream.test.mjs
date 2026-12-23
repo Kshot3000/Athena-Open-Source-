@@ -5,6 +5,7 @@ import {
   FIRST_CHUNK_CHARS, MAX_CHUNK_CHARS, SPEECH_STREAM_BUDGETS, createGrowingPlan, nextSpeechChunk, speechBargeIn,
   speechChunkPlan, speechListenLabel, speechStreamPresenceActivity, speechStreamTransition,
 } from "../ui/speech-stream.mjs";
+import { speechText } from "../ui/voice.mjs";
 
 const PASSED = { gatePassed: true };
 
@@ -301,4 +302,23 @@ test("an answer that begins otherwise than planned is refused, and nothing is ad
 test("an answer longer than she reads aloud ends where it always did", () => {
   const long = "This sentence is one of very many in a long answer. ".repeat(60), { growing } = written(long, { step: 30 });
   assert.equal(growing.finish(long), true); assert.equal(spoken(growing.plan), spoken(speechChunkPlan({ text: long, gatePassed: true })));
+});
+
+// TABLE-ALOUD-1: a table arrives a few letters at a time. The row being written has
+// empty places; read early they were "blank", and then she began the answer again.
+test("a table that is still being written is never read with empty places", () => {
+  const tables = [
+    "Here are the two side by side, as you asked.\n\n| Feature | Small car | Van |\n| :--- | :--- | :--- |\n| **Seats** | Four | Seven |\n| **Parking** | Easy in town | Needs a wide space |\n\nPick the van only if you need the seats.",
+    "The week looks like this, and it is a light one.\n\nDay | Work | Minutes\n--|--|--\nMonday | Walk | 30\nFriday | Swim | 45\n\nRest on the other days.",
+    "These are the prices that I found for you today.\n\n| Item | Price |\n|---|---|\n| Milk | 2 dollars |\n| Eggs | 3 dollars |",
+  ];
+  for (const table of tables) for (const step of [1, 3, 8]) {
+    const growing = createGrowingPlan();
+    for (let at = step; at < table.length; at += step) growing.feed(table.slice(0, at), 0);
+    const early = growing.plan.chunks.map(chunk => chunk.text).join(" ");
+    assert.doesNotMatch(early, /blank/, `read early, ${step} letters at a time: ${early}`);
+    assert.ok(early.length > 30, "she does begin before the table is finished");
+    assert.equal(growing.finish(table), true, `the finished answer goes on from what she read early: ${early}`);
+    assert.equal(growing.plan.chunks.map(chunk => chunk.text).join(" "), speechText(table).text, "every word once");
+  }
 });

@@ -5475,7 +5475,8 @@ $("nav-voice").addEventListener("click",()=>{
   }else{stopSpeech();renderMessages();}
 });
 // PACE-1: how fast she speaks. The next words she says are at the new speed.
-function setPace(rate){state.voice=saveVoiceSettings({...state.voice,rate});renderVoice();}
+// PACE-2: also in the middle of an answer, from her next sentence on.
+function setPace(rate){state.voice=saveVoiceSettings({...state.voice,rate});renderVoice();if(state.speechStream==="speaking")neuralPlayer?.remake();}
 $("voice-pace").addEventListener("click",()=>{
   setPace(PACES[(paceAt(state.voice.rate)+1)%PACES.length]);
   void sayPace();
@@ -5551,6 +5552,8 @@ document.addEventListener("keydown",event=>{
     if(state.pendingSend){event.preventDefault();cancelQueuedAsk();renderComposer();return;}
     // Esc stops an answer while it is being written.
     if(state.busy&&!el.cancel.hidden&&!el.cancel.disabled){event.preventDefault();el.cancel.click();}
+    // Esc stops her voice, as "Stop speaking" does. That press does nothing else.
+    else if(!$("read-aloud").hidden){event.preventDefault();$("read-aloud").click();return;}
     if(body.classList.contains("menu-open"))closeMenu(true);
     else olympus.dismiss();
   }

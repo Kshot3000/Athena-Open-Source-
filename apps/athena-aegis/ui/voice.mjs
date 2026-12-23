@@ -134,9 +134,19 @@ function spokenBlock(block) {
       return [words ? asSentence(prefix + words) : (prefix && task !== null && task !== undefined ? prefix.replace(/: $/, ".") : ""), ...under].filter(Boolean).join(" ");
     }).filter(Boolean).join(" ");
     case "table": {
+      // TABLE-ALOUD-1: a listener has no columns. From three columns on, each value
+      // is said with the name of its column ("Price: 4 dollars"), and the names are
+      // not read out as a row of their own first. With two columns a row is "name: value".
       const cellText = spans => spokenInline(spans).trim() || "blank";
-      const parts = [asSentence(block.head.map(cellText).join(", "))];
-      for (const row of block.rows) parts.push(asSentence(row.map(cellText).join(", ")));
+      const head = block.head.map(cellText), named = head.length > 2;
+      const label = at => head[at] && head[at] !== "blank" ? `${head[at].replace(/[.!?:;,]+$/, "")}: ` : "";
+      const parts = named ? [] : [asSentence(head.join(", "))];
+      for (const row of block.rows) {
+        const cells = row.map(cellText);
+        if (named) parts.push(cells.map((cell, at) => asSentence(at ? label(at) + cell : cell)).join(" "));
+        else if (cells.length === 2) parts.push(asSentence(`${cells[0].replace(/[.!?:;,]+$/, "")}: ${cells[1]}`));
+        else parts.push(asSentence(cells.join(", ")));
+      }
       if (block.omitted) parts.push(`${block.omitted} more ${block.omitted === 1 ? "row" : "rows"} not shown.`);
       if (block.droppedCells) parts.push(`${block.droppedCells} extra ${block.droppedCells === 1 ? "cell" : "cells"} not shown.`);
       return parts.join(" ");
