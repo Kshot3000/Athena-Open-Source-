@@ -41,7 +41,7 @@ for (const [label, options] of [["desktop", { viewport: { width: 1440, height: 8
       if (command === "online_visits") return report();
       if (command === "online_clear") { visits = []; return report(); }
       if (command === "stay_offline") { offline = args.offline; return report(); }
-      if (command === "site_close") return null;
+      if (command === "site_close" || command === "music_forget") return null;
       if (command === "forget_native") { visits = []; return null; }
       throw new Error("Not in this stand-in");
     } } };
