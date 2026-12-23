@@ -282,6 +282,15 @@ one is pointed at or reached with the keyboard.
   Studio, the print window and the letter each ask in their own place.
 - An answer of a few words, and the app's own "I set your timer", have no such button.
 
+### When her brain stops
+
+The program that holds her model can end by itself, for example after the computer slept.
+She starts it again without being asked (`ui/self-wake.mjs`, WAKE-SELF-1), says so in one
+line, and a question that lost its answer goes out once more. Nothing is asked again when a
+tool already did something for it, or when the owner changed the words. After two times in ten
+minutes she stops trying, and the reason stands on the screen with **Wake her up**. A question
+asked while she sleeps wakes her too.
+
 ### Small things that keep it calm
 
 - **A chat's name** (`ui/chat-title.mjs`, CHAT-TITLE-1) is made by rules from what the

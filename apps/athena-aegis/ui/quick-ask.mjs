@@ -50,7 +50,7 @@ export function snapshotOf({ messages = [], waiting = null, note = "", busy = fa
  * @param {object} host `state()` what she is doing, `current()` the chat in sight,
  * `fresh()` starts one, `select(chat)`, `has(chat)`, `send(words)`, `stop()`, `talk()`,
  * `quiet()` ends talk and voice, `view()` names what lies over the chat (a list), `page(url)`,
- * `typed()` and `clear()` its Ask bar, `focus()`, `show(chat)`, `invoke`, `listen`, `storage()`, `now()`
+ * `look()` the owner's text size in percent and contrast, `typed()` and `clear()` its Ask bar, `focus()`, `show(chat)`, `invoke`, `listen`, `storage()`, `now()`
  */
 export function createQuickAsk(host) {
   const now = () => host.now?.() ?? Date.now();
@@ -96,7 +96,7 @@ export function createQuickAsk(host) {
   function snapshot() {
     const s = host.state(), mine = chat && host.current() === chat;
     if (spoke && chat) { const at = chat.messages.findLastIndex(m => m.role === "user"); if (at > from) from = at; }
-    return snapshotOf({ messages: chat?.messages.slice(from) ?? [], waiting, note: note || (spoke && !s.ear ? s.hint : ""), refused, busy: mine && s.busy, pending: mine && s.pending, draft: mine ? s.draft : "", approval: mine ? s.approval : "", ear: mine ? s.ear : "", canTalk: s.canTalk, still: s.still });
+    return { ...snapshotOf({ messages: chat?.messages.slice(from) ?? [], waiting, note: note || (spoke && !s.ear ? s.hint : ""), refused, busy: mine && s.busy, pending: mine && s.pending, draft: mine ? s.draft : "", approval: mine ? s.approval : "", ear: mine ? s.ear : "", canTalk: s.canTalk, still: s.still }), ...(host.look ? { look: host.look() } : {}) };
   }
   /** What comes next is in the main window, such as Windows' print window. */
   function front() { if (open) { open = false; void host.invoke("quick_ask_open"); } }
@@ -158,16 +158,17 @@ export function createQuickAsk(host) {
   };
 }
 
-/** The small window with the key in it. */
-export function createQuickView(root, quick) {
+/** The small window with the key in it. `works` says what the key does. */
+export function createQuickView(root, quick, { works = key => `${key} opens the bar now.`, drawn = () => {} } = {}) {
   const ui = Object.fromEntries([...root.querySelectorAll("[data-quick]")].map(node => [node.dataset.quick, node]));
   let asking = false;
   function draw(status = "") {
     ui.switch.setAttribute("aria-checked", String(quick.on));
     ui.keys.replaceChildren(...(asking ? [] : quick.key.split("+").filter(Boolean)).map(part => { const key = document.createElement("kbd"); key.textContent = part === "Space" ? "Space bar" : part; return key; }));
-    ui.keys.hidden = !quick.on; ui.change.hidden = !quick.on; ui.try.hidden = !quick.on || asking;
+    ui.keys.hidden = !quick.on; ui.change.hidden = !quick.on; if (ui.try) ui.try.hidden = !quick.on || asking;
     ui.change.textContent = asking ? "Keep the old key" : "Change the key";
     ui.status.textContent = status || (asking ? "Now press the keys you want, for example Ctrl, Alt and K together." : quick.on && !quick.key ? "Other programs already use the keys I tried. Choose another one." : "");
+    drawn(ui);
   }
   async function stop(status) { asking = false; await quick.again(); draw(status); }
   ui.switch.addEventListener("click", async () => { asking = false; const kept = await quick.turn(!quick.on); draw(kept ? "" : "This device would not save it. It lasts until Athena closes."); });
@@ -180,11 +181,11 @@ export function createQuickView(root, quick) {
     event.preventDefault(); event.stopPropagation();
     if (key === null) return draw("That key can't be used. Hold Ctrl or Alt, and Shift if you like, and press one more key.");
     asking = false;
-    try { draw(await quick.change(key) ? `Done. ${keyWords(key)} opens the bar now.` : `Another program already uses ${keyWords(key)}. Try another one.`); }
+    try { draw(await quick.change(key) ? `Done. ${works(keyWords(key))}` : `Another program already uses ${keyWords(key)}. Try another one.`); }
     catch (error) { await stop(String(error?.message ?? error)); }
   }, true);
   root.addEventListener("close", () => { if (asking) void stop(); });
   ui.close.addEventListener("click", () => root.close());
-  ui.try.addEventListener("click", () => { root.close(); void quick.try(); });
+  ui.try?.addEventListener("click", () => { root.close(); void quick.try(); });
   return { open(status = "") { draw(status); if (!root.open) root.showModal(); }, draw };
 }

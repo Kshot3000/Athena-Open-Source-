@@ -165,7 +165,7 @@ fn plain(path: &str) -> String {
 }
 
 #[cfg(windows)]
-fn launch(what: &str) -> Result<(), String> {
+pub(crate) fn launch(what: &str) -> Result<(), String> {
     use std::ffi::c_void;
     #[link(name = "shell32")]
     extern "system" {
@@ -192,7 +192,7 @@ fn launch(what: &str) -> Result<(), String> {
     else { Err("Windows could not open that.".into()) }
 }
 #[cfg(not(windows))]
-fn launch(_what: &str) -> Result<(), String> {
+pub(crate) fn launch(_what: &str) -> Result<(), String> {
     Err("Opening files and apps works in the Windows app only.".into())
 }
 

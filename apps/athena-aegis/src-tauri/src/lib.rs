@@ -91,6 +91,8 @@ mod memory_share;
 mod obelisk_window;
 #[cfg(any(target_os = "windows", test))]
 mod quick_ask;
+#[cfg(any(target_os = "windows", test))]
+mod dictate;
 #[cfg(target_os = "windows")]
 mod local_server;
 
@@ -2669,6 +2671,8 @@ fn leave_person(app: &AppHandle, state: &AppState, other_brain: bool) {
     site_window::put_away(app);
     #[cfg(target_os = "windows")]
     quick_ask::put_away(app);
+    #[cfg(target_os = "windows")]
+    dictate::put_away(app);
     if other_brain { let _ = stop_engine(state); }
     else if let Ok(slot) = state.cancel.lock() { if let Some(token) = &*slot { token.cancel(); } }
 }
@@ -2878,7 +2882,7 @@ pub fn run() {
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             speech_in::languages::athena_languages, speech_in::languages::athena_languages_warm, speech_in::languages::athena_hear_in,
             made_file::save_made_file,
-            backup::backup_save, backup::backup_open, screen_look::look_at_screen, this_pc::pc_state, this_pc::pc_volume,
+            backup::backup_save, backup::backup_open, screen_look::look_at_screen, this_pc::pc_state, this_pc::pc_volume, this_pc::pc_settings,
             music_folder::music_folder, music_folder::music_read, music_folder::music_forget,
             pictures::make_picture, pictures::stop_picture, pictures::read_picture, pictures::remove_picture,
             wake_word::athena_wake_start, wake_word::athena_wake_hear,
@@ -2939,6 +2943,18 @@ pub fn run() {
             quick_ask::quick_ask_hide,
             #[cfg(target_os = "windows")]
             quick_ask::quick_ask_open,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_keys,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_line,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_done,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_hello,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_type,
+            #[cfg(target_os = "windows")]
+            dictate::dictate_back,
             updates::app_update_capability,
             #[cfg(all(target_os = "windows", feature = "signed-updates"))]
             updates::signed::check_app_update,

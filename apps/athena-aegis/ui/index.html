@@ -109,6 +109,7 @@
           <button type="button" id="nav-photos" class="ability" aria-haspopup="dialog" aria-controls="photo-dialog"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-photos.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Photos</b></strong><span class="ability-line">Look at and edit your photos</span></span></button>
           <button type="button" id="nav-pc" class="ability" aria-haspopup="dialog" aria-controls="pc-dialog" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-pc.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Your PC</b></strong><span class="ability-line">Find files, tidy folders and open apps</span></span></button>
           <button type="button" id="nav-anywhere" class="ability" aria-haspopup="dialog" aria-controls="anywhere" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-anywhere.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Ask from anywhere</b></strong><span class="ability-line">One key opens her over any program</span></span></button>
+          <button type="button" id="nav-dictate" class="ability" aria-haspopup="dialog" aria-controls="dictate" hidden><span class="oly-glyph" style="--icon:url(./assets/olympus/app-dictate.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Dictate anywhere</b></strong><span class="ability-line">Speak into any program, and she types it</span></span></button>
         </div>
       </section>
       <section class="oly-page" id="page-world" aria-labelledby="page-world-title" hidden>
@@ -1576,6 +1577,19 @@
   <p class="quick-row"><button type="button" data-quick="try" class="primary">Try it now</button><button type="button" data-quick="change">Change the key</button></p>
   <div class="access-row"><div><strong id="anywhere-switch-label">Listen for the key</strong><span id="anywhere-switch-hint">It works while Athena is open, minimized too. She sees this key and no other.</span></div>
     <button type="button" role="switch" aria-checked="false" aria-labelledby="anywhere-switch-label" aria-describedby="anywhere-switch-hint" data-quick="switch"><i></i></button></div>
+</dialog>
+<dialog id="dictate" class="about-dialog access-dialog anywhere" aria-labelledby="dictate-title" closedby="any">
+  <div class="dialog-head"><h2 id="dictate-title" tabindex="-1" autofocus>Dictate anywhere</h2><button type="button" data-quick="close" aria-label="Close dictate anywhere">×</button></div>
+  <p>Click where you want to write, in any program. Hold these keys, speak, and let go: she types your words there. For something longer, press them once, talk, and press them again.</p>
+  <p data-quick="keys" class="quick-keys"></p>
+  <p data-quick="status" role="status"></p>
+  <label for="dictate-here">Try it here</label>
+  <textarea id="dictate-here" rows="3" translate="no" autocomplete="off"></textarea>
+  <p>Say “new line”, “new paragraph”, “comma” or “question mark” when you want one, and “scratch that” to take back what you just said.</p>
+  <div data-quick="last" hidden><strong>What you said last</strong><p class="quick-last" translate="no" data-quick="words"></p></div>
+  <p class="quick-row"><button type="button" data-quick="change">Change the key</button><button type="button" data-quick="copy" hidden>Copy what you said last</button></p>
+  <div class="access-row"><div><strong id="dictate-switch-label">Listen for the dictation key</strong><span id="dictate-switch-hint">To dictate, the microphone is on only while a line at the bottom of the screen says so. Your voice stays on this PC and isn't kept.</span></div>
+    <button type="button" role="switch" aria-checked="false" aria-labelledby="dictate-switch-label" aria-describedby="dictate-switch-hint" data-quick="switch"><i></i></button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog pc-dialog" id="pc-dialog" aria-labelledby="pc-title">
   <header><h2 id="pc-title">Your PC</h2><button type="button" id="pc-close" aria-label="Close Your PC">×</button></header>

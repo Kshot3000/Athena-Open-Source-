@@ -12,7 +12,7 @@ function harness(){
   const document={hidden:true,addEventListener:(_,fn)=>resume=fn};
   const noop=()=>{};
   const env={state,document,quickAsk:{waits:false,sync:noop},el:{prompt:{value:'hello'}},current:()=>thread,
-    syncMotion:noop,prepareModel:noop,renderStatus:noop,renderModels:noop,renderComposer:noop,info:noop,
+    syncMotion:noop,prepareModel:noop,nativeAvailable:()=>true,createSelfWake:()=>({may:()=>false}),renderStatus:noop,renderModels:noop,renderComposer:noop,info:noop,
     sendComposerMessage:()=>sent++,getQwenStatus:async()=>({state:'ready'}),
     clearTimeout:noop,setTimeout:fn=>timer=fn,STARTING_POLL_MS:750,IDLE_POLL_MS:12000};
   const start=src.indexOf('document.addEventListener("visibilitychange",()=>{\n  syncMotion();');
@@ -65,7 +65,7 @@ test('shortcuts honor device availability',()=>{
 test('Ask opens tool shortcuts offline while preserving chat and busy guards',()=>{
   const state={model:{state:'offline'}};
   const el={send:{},cancel:{},prompt:{},clear:{},find:{}};
-  const env={state,el,modelLoading:()=>false,$:()=>({}),
+  const env={state,el,modelLoading:()=>false,canWake:()=>false,$:()=>({}),
     parseRoutineCommand:()=>null,listOrMove:()=>null,parseReminderCommand:()=>null,parseMemoryCommand:()=>null,parseTaskCommand:()=>null,parseWorldRequest:()=>null,parseNowRequest:()=>null,parseQuickRequest:()=>null,plainView:text=>text,asTyped:text=>text,parseAppRequest:()=>null,parsePageRequest:()=>null,info:()=>{},syncOlympus:()=>{},current:()=>null};
   runInNewContext(src.slice(src.indexOf('function queuedDraftMatches'),src.indexOf('function renderComposer'))+
     src.slice(src.indexOf('function renderComposer'),src.indexOf('function renderPersona'))+

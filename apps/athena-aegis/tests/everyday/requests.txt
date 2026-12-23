@@ -510,7 +510,9 @@ privacy | what did you send online today
 access | make the text bigger
 anywhere | how do I ask you from another program
 anywhere | turn off the hotkey
-chat | what's the shortcut for screenshot
+dictate | how do I dictate in Word
+dictate | can you type what i say in my email
+howto | what's the shortcut for screenshot
 chat/web/site | order me a pizza online
 page | open Spotify
 pc | clean up my downloads folder
@@ -727,10 +729,56 @@ quick | if its 3pm here what time is it in london
 quick | if i save 100 a month how much in 10 years
 chat | the toilet is overflowing
 chat | my wifi isnt working what do i do
-chat | smoke alarm keeps beeping
 chat | im bored
 chat | i had a fight with my husband
 chat | whats a good gift for my mom shes 70 and likes gardening
 chat | what should we have for dinner
 chat | make a birthday card for my dad
 chat | my dog ate chocolate
+howto | whats my wifi password
+howto | how do i take a screenshot
+howto | how do i make the text bigger
+howto | how do i copy and paste
+howto | how do i get rid of this popup
+howto | no sound on my computer
+howto | excel is frozen how do i close it
+howto | how do i uninstall a program
+howto | i deleted a file by accident
+howto | how do i copy photos to a usb stick
+howto | how do i connect my airpods
+howto | my computer has a virus what do i do
+howto | i forgot my computer password
+settingspage | open wifi settings
+settingspage | open the bluetooth settings please
+chat | how do i take a screenshot on my iphone
+chat | how do i clean my computer screen
+chat | how do i find a good dentist
+quick | how do i do cpr
+quick | what do i do if someone is choking
+quick | i burned my hand on the stove
+quick | my smoke detector chirps every minute
+quick | smoke alarm keeps beeping
+quick | a tornado is coming what do i do
+quick | im stuck in the snow in my car
+quick | furnace stopped its 20 degrees outside
+quick | i got shocked by an outlet
+chat | how do i burn fat
+chat | where can i take a cpr class
+quick | driving 300 miles tmrw to my sister, when should we leave to be there by 2
+quick | how long does it take to drive 300 miles
+quick | flight got cancelled what are my rights
+quick | can i bring a pie on the plane
+quick | how much wine for 10 adults
+quick | how big a turkey for 10 people
+quick | how many potatoes for mash for 9
+quick | my turkey is still frozen
+quick | how much sugar is 200g in cups
+quick | lost my wallet what do i do first
+quick | is it safe to leave the tree lights on overnight
+quick | tree is dropping needles everywhere
+play | play some christmas music
+chat | toilet keeps running
+chat | how do reindeer fly my daughter wants to know
+chat | is santa real
+chat | 5 vegetarian dinners for the week
+chat | can i bring my dog on the plane
