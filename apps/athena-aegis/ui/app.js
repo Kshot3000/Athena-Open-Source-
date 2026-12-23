@@ -2708,6 +2708,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
 // What was asked last, also after "another one" or "roll again".
 const askedEarlier=t=>(t?.messages??[]).filter(m=>m.role==="user").slice(-4).map(m=>m.content);
+// ALLERGY-NET-1: an allergy named earlier in this chat, or kept in one of her notes, goes along with a question about food.
+const allergyKnown=t=>[...(t?.messages??[]).filter(m=>m.role==="user"&&typeof m.content==="string").slice(-12).map(m=>({text:m.content,from:"chat"})),...(state.memory??[]).map(n=>({text:String(n?.text??""),from:"note"}))].filter(k=>/allerg/i.test(k.text));
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
 // MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
 const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>m.content));
@@ -4981,7 +4983,7 @@ async function sendMessage(options={}){
   // What the home's own things are called decides, so nothing else is caught.
   const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(said):null;
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
-  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current())):null;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),askedLast(current()),askedEarlier(current()),allergyKnown(current())):null;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.
   const asked=plainView(said);
