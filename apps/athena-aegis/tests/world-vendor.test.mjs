@@ -32,3 +32,19 @@ test("each package ships its licence, and adapted code ships its notices", () =>
   assert.match(notices, /Copyright \(c\) 2026 Strategic OSINT Dashboard contributors/);
   assert.equal(notices.match(/Permission is hereby granted/g).length, 2);
 });
+
+// WORLD-SKY-1: the sky behind the Earth is Athena's own, made from the star list and the Gaia picture in the repo.
+test("the star sky has its six sides in both sizes, and the globe draws them instead of Cesium's", () => {
+  const sizeOf = name => { const bytes = readFileSync(join(root, "earth", name)); assert.equal(bytes.toString("latin1", 12, 16), "VP8 ", name); return (bytes.readUInt16LE(26) & 0x3fff); };
+  for (const side of ["px", "mx", "py", "my", "pz", "mz"]) {
+    assert.equal(sizeOf(`stars-${side}.webp`), 2048, side);
+    assert.equal(sizeOf(`stars-small-${side}.webp`), 1024, side);
+  }
+  const globe = readFileSync(join(root, "../world-globe.mjs"), "utf8");
+  assert.match(globe, /skyBox: new C\.SkyBox\(\{ sources: \{ positiveX: stars\("px"\), negativeX: stars\("mx"\), positiveY: stars\("py"\), negativeY: stars\("my"\), positiveZ: stars\("pz"\), negativeZ: stars\("mz"\) \} \}\)/);
+  assert.match(globe, /stars-\$\{isLight\(\) \? "small-" : ""\}/, "a phone takes the small sides");
+  assert.ok(!Object.keys(manifest.files).some(name => name.includes("SkyBox")), "Cesium's own sky pictures are left out");
+  assert.match(readFileSync(join(root, "earth/LICENSE"), "utf8"), /build-world-sky\.py/);
+  // The glow is for a PC only.
+  assert.match(globe, /if \(!isLight\(\)\) \{ const glow = scene\.postProcessStages\.bloom;/);
+});

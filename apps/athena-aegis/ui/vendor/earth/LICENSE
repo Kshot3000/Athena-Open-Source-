@@ -12,6 +12,14 @@ tone.webp
          Marble's: land above, then sea, nearness of sea, and at the bottom
          Blue Marble's own land colours
 
+stars-*.webp
+         the night sky behind the Earth, as six sides of a cube (2,048 pixels
+         for a PC, stars-small-* with 1,024 for a phone): the 5,044 stars the
+         eye can see, each where it stands and in its own colour, over the
+         Milky Way. Made by scripts/build-world-sky.py from ../sky/sky-data.mjs
+         (d3-celestial, BSD 3-Clause) and ../sky/milky-way.webp (ESA Gaia,
+         Data Release 3). Their notices are in ../sky/LICENSE.
+
 NASA's pictures are free to use with NASA named as the source:
 https://www.nasa.gov/nasa-brand-center/images-and-media/
 Both came through EOX::Maps (https://maps.eox.at, layers "bluemarble" and

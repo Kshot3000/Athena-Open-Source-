@@ -98,6 +98,14 @@ the chat with its sources.
 - **A real Earth.** NASA's Blue Marble by day and its Black Marble, with the
   lights of the cities, by night, split where the sun stands at the moment
   shown. Its pictures are bundled and work offline.
+- **A real sky behind it** (WORLD-SKY-1). The 5,044 stars the eye can see,
+  each where it stands and in its own colour, over the Milky Way as ESA's Gaia
+  counted it. `scripts/build-world-sky.py` draws the six sides of the sky from
+  the star list and the Gaia picture the Night sky view already carries, so
+  nothing is downloaded and Cesium's own sky pictures are no longer shipped.
+  On a PC what is bright (city lights, the marks, the lit edge of the air)
+  shines softly into the dark, and from far away the air is a soft blue edge.
+  A phone gets smaller sky pictures and no glow.
 - **Live clouds.** Once an hour the native side fetches NOAA's infrared
   mosaic of the weather satellites (open data, no key). Cold is not always
   cloud, so each place is compared with its own clear view for that month and
