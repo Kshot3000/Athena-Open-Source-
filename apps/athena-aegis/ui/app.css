@@ -564,8 +564,20 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 /* APP-CHAT-MD-2: tables in gold hairlines, scrolling sideways on a
    phone; finished tasks and struck text dim instead of vanishing. */
 .message-content.md del{color:#9fb0c2;text-decoration-color:#eec96f99}
-.message-content.md .md-tasks{list-style:none;padding-left:.2em}
-.message-content.md .md-task input{accent-color:#eec96f;margin:0 .35em 0 0;vertical-align:-.1em}
+.message-content.md .md-tasks{list-style:none}
+/* TICK-1: a box of her checklist is there to be pressed. It hangs beside the
+   words, so a line of two rows stays straight, and it can be hit easily. */
+.message-content.md .md-task{position:relative;padding-left:1.9em}
+.message-content.md .md-tasks{padding-left:0}
+.message-content.md .md-task>input{appearance:none;position:absolute;left:.1em;top:.26em;box-sizing:border-box;width:1.2em;height:1.2em;margin:0;border:1.5px solid #91c9f0b3;border-radius:.36em;background:#07142b;color:#0a1833;print-color-adjust:exact;transition:background .16s,border-color .16s}
+.message-content.md .md-task>input:enabled{cursor:pointer}
+.message-content.md .md-task>input:enabled::before{content:"";position:absolute;inset:-.5em}
+.message-content.md .md-task>input:enabled:hover{border-color:#eec96f}
+.message-content.md .md-task>input:focus-visible{outline:2px solid #d9f3ff;outline-offset:3px}
+.message-content.md .md-task>input:checked{border-color:#eec96f;background:#eec96f}
+.message-content.md .md-task>input:checked::after{content:"";position:absolute;left:.36em;top:.1em;width:.26em;height:.56em;border:solid currentColor;border-width:0 .14em .14em 0;transform:rotate(42deg)}
+.message-content.md .md-task:has(>input:checked){color:#9fb0c2}
+.message-content.md .md-task:has(>input:checked) :is(ul,ol){color:var(--a-ink)}
 .md-table{max-width:100%;overflow-x:auto;border:1px solid #eec96f33;border-radius:10px;background:#07111fcc}
 .md-table:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .md-table table{border-collapse:collapse;min-width:100%;font-size:13.5px;line-height:1.45}
