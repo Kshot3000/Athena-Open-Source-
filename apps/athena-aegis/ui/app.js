@@ -3620,7 +3620,7 @@ function handleStudioRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   const work=studio.work;
   void made?.then(done=>{
-    message.content=done?picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as a ${STUDIO_KINDS[work.kind].file} file.`
+    message.content=done?picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.`
       :picture?`Your picture is not painted. ${studio.status}`
       :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
