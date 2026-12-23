@@ -22,7 +22,7 @@ export const SNOOZE_MS = 10 * MINUTE;
 const LATER_MS = 60 * MINUTE;
 
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
-const LEAD = /^(?:(?:hey|hi|ok|okay|oh|um+|uh+|erm?|so|well|yeah|yes)[, ]+)*(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) you|i(?:'d| would) like (?:you )?to|i (?:want|need) (?:you )?to|let's) )?(?:please )?(?:just )?/i;
+const LEAD = /^(?:(?:hey|hi|ok|okay|oh|h+m+|um+|uh+|erm?|so|well|yeah|yes|on second thoughts?)[, ]+)*(?:athena[,:]? +)?(?:(?:(?:can|could|would|will) you|i(?:'d| would) like (?:you )?to|i (?:want|need) (?:you )?to|let's) )?(?:please )?(?:just )?/i;
 const FIXES = /^(?:(?:no|nope|sorry|wait|oops|actually|i mean|i meant|make that|rather)[,.]? +)+/i;
 const TAIL = /(?:,? (?:please|for me|thanks|thank you|then))+$/i;
 const KIND = "(reminder|timer|alarm)";
@@ -94,6 +94,8 @@ const NOT_NOW = /^(?:(?:remind me |ask me |tell me )?(?:again )?(later|in a (?:b
 // "Nvm cancel it", "never mind, don't remind me".
 const NVM = /^(?:nvm|nm|never ?mind|forget it|scratch that)[,.!]* (?=\S)/i;
 const DROP_IT = /^(?:don't|do not|no need to) (?:remind|wake|tell) me(?: (?:about|of) (?:it|that|this))?(?: any ?more| after all| then)?$|^(?:i )?(?:don't|do not|no longer) need (?:it|that|that one|the (?:reminder|timer|alarm)|a (?:reminder|timer|alarm))(?: any ?more| after all)?$|^(?:nvm|scratch (?:it|that)|cancel|cancel (?:it|that) then)$|^(?:cancel|delete|remove|scrap|drop|stop|forget)(?: about)? (?:it|that|this|that one|this one|the (?:last|new) one)$|^never ?mind(?:,? (?:it|that|about (?:it|that)|(?:that|the) (?:reminder|timer|alarm)))?$/i;
+// "Cancel the insurance one", "the insurance thing can go": only for a name that one of hers has.
+const DROP_ONE = /^(?:cancel|delete|remove|scrap|drop|forget)(?: about)? (?:the|my|that) (.{2,60}?) (?:one|thing)$|^(?:the|my|that) (.{2,60}?) (?:one|thing|reminder) (?:can go|is (?:off|cancell?ed|done)|isn't happening)(?: now| after all)?$/i;
 const TAKE_BACK = /^(?:undo(?: it| that)?|take (?:it|that) back|(?:put|move|change) (?:it|that) back(?: (?:again|to (?:how|where|what) it was))?|never ?mind)$/i;
 const NTH = /^(?:the )?(first|second|third|fourth|last|next)(?: one)?$/i, ORDER = ["first", "second", "third", "fourth"];
 
@@ -111,7 +113,7 @@ const inOrder = text => text.replace(/^(\w+) (back|forward|off|up|out) ((?:my|th
 export function parseMoveRequest(content, now = new Date(), lately = null, open = []) {
   const raw = flat(content);
   if (!raw || raw.length > 240) return null;
-  const led = raw.replace(/[.?!\s]+$/, "").replace(LEAD, "").replace(TAIL, ""), fixes = FIXES.test(led) || / instead$/i.test(led), text = inOrder(led.replace(lately ? NVM : /(?!)/, "").replace(FIXES, "").replace(LEAD, "").replace(/,? instead$/i, ""));
+  const led = raw.replace(/[.?!\s]+$/, "").replace(LEAD, "").replace(TAIL, ""), fixes = FIXES.test(led) || / instead$/i.test(led), text = inOrder(led.replace(lately || DROP_ONE.test(led.replace(NVM, "")) ? NVM : /(?!)/, "").replace(FIXES, "").replace(LEAD, "").replace(/,? instead$/i, ""));
   if (!text) return null;
   const told = lately?.kind === "told", held = lately && !told;
 
@@ -155,6 +157,8 @@ export function parseMoveRequest(content, now = new Date(), lately = null, open 
 
   if (held && lately.kind === "moved" && TAKE_BACK.test(text)) return { action: "back" };
   if (held && ["set", "moved"].includes(lately.kind) && (DROP_IT.test(text) || lately.kind === "set" && TAKE_BACK.test(text))) return { action: "drop", it: true };
+  m = DROP_ONE.exec(text);
+  if (m) { const query = (m[1] ?? m[2]).trim(); if (!NTH.test(query) && matching(open, query, now).length) return { action: "drop", kind: "reminder", query }; }
   m = /\b(?:more|another|extra|longer)\b/i.test(text) && SPAN_MORE.exec(text);
   if (held && m) return { action: "move", it: true, when: { by: spanMs(m[1]) } };
   // "No, 6pm", "tomorrow instead", "an hour later".

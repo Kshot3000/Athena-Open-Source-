@@ -21,7 +21,7 @@ await say("nvm cancel it"); assert.match(await lastReply(), /cancel/i); assert.e
 
 await say("remind me tomorrow at 9 to call the insurance");
 answer = "Cancelled. I will not remind you tomorrow at 9:00 am: call the insurance.";
-await say("hm on second thought the insurance thing can go"); assert.equal(asked.length, 1);
+await say("i spoke to them already so that call is not needed any longer"); assert.equal(asked.length, 1);
 assert.match(await lastReply(), /nothing has changed\. Your reminder is still set for tomorrow at 9:00 am: call the insurance\./);
 assert.equal((await page.locator("body").innerText()).match(/^Cancelled\. I will not/gm).length, 1, "only the real one is there, the untrue answer is gone");
 await shot("still-set");
