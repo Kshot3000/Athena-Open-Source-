@@ -95,7 +95,7 @@ pub fn before(text: &str, at: usize) -> &str {
 /// sentence that begins like one of these is left out, unless the owner asked
 /// about that very thing. Each row: how the sentence begins, what has to
 /// follow in it (or nothing), and the words of a question that make it an answer.
-const ASIDES: [(&str, &str, &str); 17] = [
+const ASIDES: [(&str, &str, &str); 21] = [
     (r"^i (?:cannot|can't|can not|am unable to|am not able to) (?:verify|check|see|access|read|open) (?:\w+ ){0,5}?(?:in|on|from) your (?:own |specific |particular )?(?:devices?|documents?|files?|notes?|folders?|recipe cards?|kitchen|pantry|inventory)\b", "",
      r"\b(?:my|our|the) (?:\w+ )?(?:devices?|documents?|files?|notes?|folders?|pc|computer|recipes?)\b|\b(?:sav(?:e|ed|ing)|remember\w*|stored?)\b"),
     (r"^you (?:should|can|could|may want to) check your own (?:notes|files|documents)\b", "",
@@ -132,6 +132,15 @@ const ASIDES: [(&str, &str, &str); 17] = [
     // "I cannot confirm this number from any document you've shared, so treat any specific figure as unverified."
     (r"^i (?:cannot|can't|can not|am unable to) (?:confirm|verify|check) (?:this|that|the|these|those|any) (?:\w+ ){0,4}?(?:from|in|against|with) (?:any |the |your )?(?:documents?|files?) (?:you|that you|supplied|provided|shared)", "",
      r"\b(?:documents?|files?|attach\w*|pdf|upload\w*|shared?)\b"),
+    // Round 5 on the test PC, in answers about dinner: "I have not seen a document about specific ingredients or allergies in your files."
+    (r"^i (?:have not|haven't|did not|didn't) (?:seen?|found|find|read|received?|been given) (?:a|any|the) (?:documents?|files?|notes?|records?) (?:about|on|for|regarding|with|that)\b", "",
+     r"\b(?:documents?|files?|notes?|records?|attach\w*|pdf|upload\w*|shared?|sav(?:e|ed|ing)|did you (?:see|read|get|find))\b"),
+    // "If you need a specific source for these ingredients, I cannot access external data."
+    (r"^if you (?:need|want|require) (?:a |an |any )?(?:specific |particular |exact )?(?:sources?|citations?|references?) (?:for|on|about) [^.,;]{0,80}, i (?:cannot|can't|can not|do not|don't|am unable to|am not able to) (?:access|have access|reach|open|read|consult|use|provide|verify|cite|give)\b", "",
+     r"\b(?:sources?|cit(?:e|es|ed|ing|ations?)|references?|verif\w+|proof|prove|evidence|where did you|how do you know|look\w* up|search\w*|web|internet|online)\b"),
+    // "I am ready to assist you further." "I am ready to proceed with the next step if you have a preference." Nothing was asked that they answer.
+    (r"^i am ready to (?:(?:assist|help) you further|proceed with the next step)\b", "", r"\b(?:ready|next step|are you there)\b"),
+    (r"^what is your (?:current|present) focus\b", r"^[?.! ]*$", r"\b(?:focus\w*|goals?|priorit\w+|coach\w*)\b"),
     (r"^(?:this|the) (?:answer|information) (?:is|was|comes) (?:from general knowledge|not verified|unverified)\b", r"^[^,;:]*[.!]?$",
      r"\b(?:sources?|cit(?:e|es|ed|ing|ations?)|verif\w+|sure|true|certain|proof|prove|evidence|how do you know|where did you)\b"),
 ];
@@ -291,6 +300,11 @@ mod tests {
             ("I know Max is allergic to eggs, and I have no record of his allergy in our shared files.", "dinner ideas for tonight"),
             ("Cite: [Source] lines 45-52 for xanthan gum substitution ratios.", "what can i bake"),
             ("I cannot confirm this number from any document you've shared, so treat any specific figure as unverified.", "what is inflation right now"),
+            ("I have not seen a document about specific ingredients or allergies in your files.", "dinner ideas for tonight"),
+            ("If you need a specific source for these ingredients, I cannot access external data.", "dinner ideas for tonight"),
+            ("I am ready to assist you further.", "dinner ideas for tonight"),
+            ("What is your current focus?", "dinner ideas for tonight"),
+            ("I am ready to proceed with the next step if you have a preference.", "dinner ideas for tonight"),
         ] {
             assert!(aside(said, question, true), "{said}");
             for mut text in [format!("{good}\n\n{said}"), format!("{said} {good}"), format!("{said}\n\n{good}"), format!("{good} {said}")] {
@@ -329,6 +343,10 @@ mod tests {
             ("I don't have access to your fridge inventory, so tell me what is in it.", "what do i have in my pantry"),
             ("I have no record of that in my memory.", "do you remember my wifi password"),
             ("I cannot confirm that number from the document you shared.", "is the total in the pdf i attached right"),
+            ("I have not found a document about the lease in your folder.", "is there anything about my lease in my files"),
+            ("If you need a source for that figure, I cannot open the web until you allow a search.", "what is your source for that"),
+            ("I am ready to proceed with the next step.", "ok ready for the next step"),
+            ("What is your current focus?", "help me set goals for next year"),
         ] { assert!(!aside(said, &question.to_lowercase(), true), "{said}"); }
         for said in [
             "I will not name names, but someone ate the last cookie.",
@@ -352,6 +370,13 @@ mod tests {
             "Would you like me to check the recipe for nuts too?",
             "This answer is from general knowledge, so ask your doctor about the dose.",
             "I cannot verify whether the store is open today.",
+            "I have not seen a film about lighthouses that I liked more.",
+            "I have not found a record of a faster crossing.",
+            "If you need a source for the quote, I can look it up.",
+            "If you want a reference for the essay, I don't have one better than Darwin's own book.",
+            "I am ready to help you move the couch in spirit only.",
+            "I am ready to proceed when you are.",
+            "What is your current focus at work, the report or the launch?",
         ] {
             assert!(!aside(said, "what can i bake", true), "{said}");
             let mut text = format!("First this. {said} Then that.");
