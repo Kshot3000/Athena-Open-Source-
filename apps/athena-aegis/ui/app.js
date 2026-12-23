@@ -1451,7 +1451,7 @@ function renderStatus(){
   renderGreeting();
   const m=state.model,ready=m.state==="ready",starting=state.startingModel||m.state==="starting",preview=m.state==="preview";
   const server=m.runtime_source==="local_server";
-  el.aboutModel.textContent=m.model+" · "+m.platform.toUpperCase();
+  el.aboutModel.textContent=m.model;
   el.composerModel.textContent=m.model+" · "+(ready?"on-device ready":"on-device not ready")
     +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
   $("about-runtime").textContent=server
@@ -2223,7 +2223,7 @@ function renderMemory(){
   $("memory-keep-hint").textContent=state.keepConversations
     ?"On: conversations are kept on this device. Turning this off erases them."
     :"Off: conversations are cleared when the app closes.";
-  $("about-chat-storage").textContent=state.keepConversations?"Kept on this device":"Memory only · cleared on exit";
+  $("about-chat-storage").textContent=state.keepConversations?"Saved on this device":"They go when Athena closes";
   $("earlier-chats").checked=state.earlier.on&&meaning.available;
   $("earlier-chats").disabled=!meaning.available;
   $("earlier-chats-hint").textContent=!meaning.available
