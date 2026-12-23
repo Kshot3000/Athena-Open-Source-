@@ -47,3 +47,14 @@ def signature(text: str, version: str) -> str:
     if f"version:{version}" not in lines[2].split():
         raise ValueError("Tauri signature must bind the exact application version")
     return line
+
+
+def same_key(public: str, signed: str) -> bool:
+    """Was this signature made with this key? Both carry the key's 8-byte number
+    after two letters. It catches a mix-up; Tauri checks the signature itself."""
+    def number(text: str) -> bytes:
+        return base64.b64decode(_open(text)[1].splitlines()[1])[2:10]
+    try:
+        return number(public) == number(signed)
+    except (IndexError, binascii.Error, ValueError):
+        return False

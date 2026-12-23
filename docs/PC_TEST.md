@@ -19,7 +19,7 @@ decision or a licence only the owner can give.
 | 0.1 | Owner | Accept Microsoft's Build Tools licence on the PC, if it has no compiler yet | `cl` and `cargo` run |
 | 0.2 | Agent | Close Hermes, LM Studio and games | Graphics memory is free: two programs holding a 16 GB model will not fit |
 | 0.3 | Agent | Clean clone of `main`, then the native tests: `cargo test --lib --features neural-voice` | All pass. This is the first full build with the voice on Windows |
-| 0.4 | Agent | `python release/build_easy_installer.py` | One installer, about 105 MB |
+| 0.4 | Agent | `python release/build_easy_installer.py` | One installer, about 120 MB |
 
 ## 1. Install and first five minutes
 
@@ -35,6 +35,7 @@ decision or a licence only the owner can give.
 | 1.7 | Agent | Close and open again | She is ready without a set-up window. Note the seconds |
 | 1.8 | Agent | End Athena from Task Manager while her brain is loaded | `llama-server.exe` ends with her and graphics memory is free again |
 | 1.9 | Agent | Install a newer build over it | Downloads, chats and settings are still there |
+| 1.9b | Agent | `python tests/update_on_windows.py` in `apps/athena-aegis`. A stand-in window opens twice for about a minute | Three lines: a wrongly signed update stays out, the right one goes in on closing, the files stay. Athena herself is not touched |
 | 1.10 | Agent | Uninstall, on a copy or at the very end | The app is gone. Read what it says about the large files |
 
 ## 2. Speed and looks

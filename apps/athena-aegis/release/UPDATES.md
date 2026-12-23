@@ -1,48 +1,67 @@
 # Athena Aegis Systems — long-lived signed releases
 
-**Status:** update-capable application code is under development. No approved model
-bundle, Windows updater feed, signed installer, or Android APK has been published.
+**Status:** nothing has been published yet. The first release is an early test
+build of the small Windows installer below.
 
 ## The one-click installer (INSTALL-1)
 
-About 85 MB: the app and the llama.cpp engine. It installs for the current
+About 120 MB: the app and the llama.cpp engine. It installs for the current
 user, so there is no administrator prompt. Her brain, voice and hearing come
 afterwards through the app's own checked downloads
 ([docs/DOWNLOADS.md](../../../docs/DOWNLOADS.md)), so an update is the same
 small file.
 
-On a Windows PC with the Rust MSVC toolchain, Node and Python 3.11+, in
-`apps/athena-aegis` after `npm install`:
+It needs a Windows PC with the Rust MSVC toolchain, Node and Python 3.11+.
+Everything runs in `apps/athena-aegis` after `npm install`.
 
-```powershell
-python release/build_easy_installer.py                                  # does not update itself
-python release/build_easy_installer.py --public-key C:\secure\athena-update.key.pub
-```
+### One release, step by step (FRIENDS-1)
 
-It writes `release/staged/easy/Athena-<version>-windows-x64-setup.exe` with its
-SHA-256, and publishes nothing.
+1. *Once, the owner:* make the update key, free.
+   `release/update_key.ps1 -Step make` asks for a password and puts both halves
+   in `Athena update key` in the owner's user folder, outside the repository.
+   Keep a copy and the password: without them installed copies can never be
+   updated again. The key must exist before the first installer people get,
+   because a copy built without it cannot start updating itself later.
+   Done on 2026-12-23: the public half is `release/athena-update.key.pub`, and
+   every release must be built with it. Copies out there trust no other key.
+2. For every version after the first, raise the number in `package.json`,
+   `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`.
+3. Build with the public half. The private key is not needed for that:
+   ```powershell
+   python release/build_easy_installer.py --public-key release/athena-update.key.pub --sign-later
+   ```
+   It writes `release/staged/easy/Athena-<version>-windows-x64-setup.exe` with
+   its SHA-256. The build refuses a program that still names the PC's user
+   folder: Rust writes the paths of its libraries into every program.
+4. Install that file and try it.
+5. *The owner:* `release/update_key.ps1 -Step sign` shows the version and its
+   SHA-256, asks for the password and signs it.
+6. Put the files together:
+   ```powershell
+   python release/prepare_release.py --installer <that file> --public-key release/athena-update.key.pub --source <commit> --output <folder>
+   ```
+   It checks the signature against the key and writes `latest.json` and the
+   page people see, from [docs/EARLY_TEST.md](../../../docs/EARLY_TEST.md).
+7. *The owner's go:* publish the folder as release `v<version>`. **Never tick
+   "pre-release".** The app reads `releases/latest/download/latest.json`, and
+   GitHub leaves pre-releases out of "latest", so copies out there would find
+   nothing. Say "early test build" in the title instead. Whichever release is
+   latest must carry `latest.json`, an Android-only one included.
 
-**What only the owner can do**
+A publisher certificate is the owner's decision and separate from the key.
+Without one, SmartScreen warns on the first install, and Windows 11 PCs with
+Smart App Control block the installer
+([Microsoft](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003)).
+Updates rely on the key alone.
 
-1. *Update key, free.* `npx tauri signer generate -w <folder outside the
-   repository>/athena-update.key`. The `.pub` file goes into the build. The
-   other one signs every update: keep a backup, because without it installed
-   copies can never be updated again. Set `TAURI_SIGNING_PRIVATE_KEY` for the
-   build. Do this before the first public installer, since a copy built without
-   the key cannot start updating itself later.
-2. *Publisher certificate, usually paid.* Without one Windows SmartScreen warns
-   on the first install. Updates still work: they rely on the key above.
-3. *Publishing.* Make the feed with `make_update_manifest.py` and attach the
-   installer and `latest.json` to the GitHub release. The app reads
-   `releases/latest/download/latest.json`, so **whichever release GitHub marks
-   as latest must carry that file**, an Android-only one included.
-
-**Proof so far.** Cross-built on Linux for the GNU target without the speech
-engine, signed with a throwaway key. `tests/easy_installer_smoke.sh` installs
-it in Wine, checks every engine file, updates over a damaged copy, and
-uninstalls; the owner's downloads stay. Not proven: the real MSVC build with
-her voice, the app's window and engine from this installer, and a real update
-on Windows.
+**Proof so far.** `tests/easy_installer_smoke.sh` installs a cross-built package
+in Wine, checks every engine file, updates over a damaged copy and uninstalls;
+the owner's downloads stay. The real MSVC build with her voice has been built,
+installed and used on one Windows 11 PC. `python tests/update_on_windows.py`
+does a whole automatic update on a real PC with a stand-in and a throwaway key;
+it passed on that PC on 2026-12-23 (Windows 11).
+Not proven: a PC without a graphics card, Windows 10, and a first install on a
+PC that never had Athena or a compiler.
 
 ## Standard PC distribution
 
@@ -172,7 +191,6 @@ Tauri updater signing key.
 
 ### Critical restrictions
 
-- No release carries a feed yet; no live download is claimed here.
 - A huge bundled model can make full-installer updates costly. Initial release
   prioritizes correctness and verified model packaging. Later model packs may
   use separate signed content-addressed manifests and resumable downloads,
