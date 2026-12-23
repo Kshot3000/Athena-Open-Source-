@@ -26,6 +26,7 @@ decision or a licence only the owner can give.
 | # | Who | Do | Should happen |
 | --- | --- | --- | --- |
 | 1.1 | Agent | Run the installer as an ordinary user | No administrator question. An "unknown publisher" warning is expected: it is unsigned |
+| 1.1b | Agent | See whether the PC has a user variable `LLM_SERVER_API_KEY` (other programs set it), and leave it as it is | The set-up window still opens by itself on the first start |
 | 1.2 | Person | Look at the first window | The Constellation draws, no white flash, no empty box |
 | 1.3 | Agent | Read what the set-up window says about the PC | It names the actual graphics card, and memory and free space are right. On a card with 24 GB it offers Glimmer |
 | 1.4 | Agent | Press the one button | All of it works inside the Windows app window. Brain, voice, hearing, memory and eyes arrive, 4 GB. Pause it, unplug the network, close the app: it carries on where it was |
