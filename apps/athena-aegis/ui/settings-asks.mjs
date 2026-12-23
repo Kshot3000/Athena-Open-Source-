@@ -60,14 +60,32 @@ const SAID = [
 const NAMED = whole("(?:use|switch(?: back)? to|change(?: back)? to|go(?: back)? to|swap to|run|load|try|think with) (.{2,40}?)(?: instead)?"), GONE = whole("(?:delete|remove|uninstall) (.{2,40}?)(?: from (?:my|this) (?:pc|computer))?");
 /** Brains that only run on their makers' own computers, and one by the same maker that runs here. */
 const FAR = { "chatgpt": ["ChatGPT", "gpt-oss-20b"], "gpt": ["GPT", "gpt-oss-20b"], "gemini": ["Gemini", "gemma-4-12b"], "claude": ["Claude"], "copilot": ["Copilot"] };
-const UNLISTED = /^(?:llama|mistral|mixtral|ministral|deepseek|grok|kimi|nemotron|phi(?=[- ]?\d))(?:[- ]?[\d.]+)?(?: ?\d+b)?$/i;
-function brainAsk(text) {
-  const gone = GONE.exec(text)?.[1], name = (gone ?? NAMED.exec(text)?.[1])?.replace(/^(?:the |an? )/i, ""), id = brainNamed(name);
+const UNLISTED = /^(?:llama|mistral|mixtral|ministral|deepseek|grok|kimi|nemotron|smollm|olmo|(?:phi|gemma|qwen|granite|falcon|glm)(?=[- ]?\d)|(?:gemma|qwen)(?= (?:coder|math))|gpt[- ]?oss(?=[- ]?120))(?:[- ]?(?:v?[\d.]+|r\d|small|large|medium|nemo|mini|coder|math|instruct))*(?:[- ]?\d+b)?$/i;
+/** HUB-MODELS-1: a search of Hugging Face, by its name or for one of her "brains" of a kind. "Find me a model train" is about something else. */
+const SITE = "(?:the )?hugging ?face(?: hub| website)?", KIND = "(?:(?:ai|language|local|open(?:[- ]source)?) )*(?:models?|brains?|llms?)", TOPIC = "coding|programming|maths?|writing|story|storytelling|roleplay|medical|translation|reasoning|creative writing";
+const HUB = [
+  `(?:search|browse|look (?:on|in|through)|check|open|go to|look at) ${SITE}(?: (?:for|to find) (?:an? |the |some )?(.{2,60}?))?`,
+  `(?:find|get|download|install|show|search(?: for)?|look for|look up|add)(?: me)? (?:an? |the |some )?(.{2,60}?) (?:on|from|in) ${SITE}`,
+  `(?:find|get|download|search for|look for|i (?:need|want))(?: me)? (?:an? |some )?((?:${TOPIC}) )(?:models?|brains?|llms?)`,
+  `(?:find|search for|look for)(?: me)? (?:an? |some |more |other |another )+(?:ai|language|local) (?:models?|brains?|llms?)(?: for (.{2,40}?))?`,
+].map(whole);
+/** "A coding model" is found as "coder": the names on those pages are what is searched. */
+const wanted = words => (words ?? "").trim().replace(new RegExp(`^${KIND} (?:for|about|called|named) `, "i"), "").replace(new RegExp(` ?\\b${KIND}$`, "i"), "").replace(/^(?:coding|programming|code)$/i, "coder").replace(/^maths$/i, "math").replace(/^(?:writing|creative writing|storytelling)$/i, "story");
+const GET = whole("(?:download|install|get|add) (?:me )?(.{2,40}?)");
+const bones = name => name.toLowerCase().replace(/[^a-z0-9]+/g, "");
+/** "ministral", "ministral 3" or "Ministral-3 8B" is the beginning of "Ministral 3 8B Instruct 2512", and "mini" is not. */
+const begins = (name, start) => name.split(/[^\p{L}\p{N}]+/u).some((_, at, words) => bones(words.slice(0, at + 1).join("")) === start);
+function brainAsk(text, added) {
+  for (const form of HUB) { const found = form.exec(text); if (found) return { set: "models", to: "hub", name: wanted(found[1]) }; }
+  const gone = GONE.exec(text)?.[1], get = GET.exec(text)?.[1], name = (gone ?? get ?? NAMED.exec(text)?.[1])?.replace(/^(?:the |an? )/i, ""), id = brainNamed(name);
   if (!name) return null;
-  if (id) return { set: "models", to: gone ? "delete" : id, name: id };
+  // One the owner added, by its name or the beginning of it.
+  const start = bones(name.replace(/ (?:ai |language )?(?:brain|model)$/i, "")), mine = id ? null : start.length > 3 && added.find(brain => begins(brain.name, start));
+  if (mine) return { set: "models", to: gone ? "delete" : mine.id, name: mine.name };
+  if (id) return get ? null : { set: "models", to: gone ? "delete" : id, name: id };
   if (gone) return null;
   const bare = name.replace(/ (?:ai |language )?(?:brain|model)$/i, ""), far = FAR[bare.toLowerCase().replace(/^chat gpt/, "chatgpt").replace(/^gpt-?[\d.]+o?$/, "gpt")];
-  return far ? { set: "models", to: "far", name: far[0], kin: far[1] ?? "" } : UNLISTED.test(bare) ? { set: "models", to: "unlisted", name: bare[0].toUpperCase() + bare.slice(1) } : null;
+  return far && !get ? { set: "models", to: "far", name: far[0], kin: far[1] ?? "" } : UNLISTED.test(bare) ? { set: "models", to: "unlisted", name: bare[0].toUpperCase() + bare.slice(1) } : null;
 }
 
 const TONGUE = whole("(?:change|switch|set) (?:the |your |my )?(?:app(?:'s)? |menu |display )?(?:language|menus?)(?: of (?:the app|athena|this app))?(?: (?:to|into) (\\p{L}+))?|(?:other|different|more) languages|(?:put|show) (?:the )?(?:menus?|app|everything) in (\\p{L}+)");
@@ -75,13 +93,16 @@ const CODES = { english: "en", spanish: "es", español: "es", espanol: "es", fre
 /** Settings a child's own profile may change by asking. */
 export const FOR_A_CHILD = new Set(["sounds", "contrast", "captions", "aloud", "pace", "volume", "voice", "graphics", "slow", "who", "brain", "rename"]);
 
-/** Which setting the owner means, and what it should be: { set, to }, or null. */
-export function parseSettingAsk(content) {
+/**
+ * Which setting the owner means, and what it should be: { set, to }, or null.
+ * `added`: the brains they added from Hugging Face, { id, name }.
+ */
+export function parseSettingAsk(content, added = []) {
   const text = tidy(content);
   if (text.length < 5 || text.length > 100) return null;
   for (const [set, on, off] of SWITCHES) { if (off.test(text)) return { set, to: false }; if (on.test(text)) return { set, to: true }; }
   for (const { set, to, form } of SAID) if (form.test(text)) return { set, to };
-  const brain = brainAsk(text);
+  const brain = brainAsk(text, added);
   if (brain) return brain;
   const tongue = TONGUE.exec(text);
   if (tongue) { const name = (tongue[1] ?? tongue[2] ?? "").toLowerCase(); return { set: "language", to: CODES[name] ?? "", name }; }
@@ -154,9 +175,11 @@ export async function answerSetting({ set, to, name = "", kin = "" }, host) {
     case "version": host.updates(); return "The Updates page is open. It shows which version you have, and “Check for updates” looks for a newer one.";
     case "rename": return "Tell me the name too, like this: call this chat Garden.";
     case "models": {
-      if (to === "delete") return host.toModels(`You can delete ${BRAINS[name].name} under Models in Settings.`);
+      if (to === "delete") return host.toModels(`You can delete ${BRAINS[name]?.name ?? name} under Models in Settings.`);
       if (to === "far") return host.toModels(kin && !host.phone ? `${name} runs only on its maker's computers, so I can't think with it. ${BRAINS[kin].name} is by the same maker and runs on this device.` : `${name} runs only on its maker's computers, so I can't think with it. The ones that run on this device are under Models in Settings.`);
-      if (to === "unlisted") return host.toModels(host.phone ? `${name} does not run in this phone app.` : `${name} is not on my list. If you have it as a GGUF file, choose that file under Models in Settings.`);
+      if (to === "unlisted") return host.phone ? host.toModels(`${name} does not run in this phone app.`) : host.toModels(`${name} is not on my list. I can look for it on Hugging Face, where people share free models.`, null, name);
+      if (to === "hub") return host.phone ? host.toModels("Looking for more models works on a PC. The brains for this phone are under Models in Settings.")
+        : name ? host.toModels(`I can look for “${name}” on Hugging Face, where people share free models.`, null, name) : host.toModels("I can look on Hugging Face, where people share free models. You type what you want there.", null, "");
       return host.useBrain(to);
     }
     case "language": {

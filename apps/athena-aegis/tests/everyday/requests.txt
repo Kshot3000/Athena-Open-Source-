@@ -468,6 +468,10 @@ setting | switch to gemma
 setting | use ChatGPT instead
 setting | what models can I use
 setting | which model is best for my pc
+setting | switch to Llama 3
+setting | download mistral small
+setting | search hugging face for a story model
+setting | find me a coding model
 setting | delete gpt-oss
 ownhowto | how do i download another ai model
 setting | turn off notifications

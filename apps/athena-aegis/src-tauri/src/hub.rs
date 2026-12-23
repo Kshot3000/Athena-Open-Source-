@@ -189,7 +189,7 @@ pub fn packs() -> Vec<&'static Pack> { books().into_iter().flat_map(|b| std::ite
 // ---- What Hugging Face says ----
 
 /// Words that mark a page for adults only, where its owner did not say so.
-const ADULT: [&str; 6] = ["nsfw", "erotic", "erotica", "porn", "hentai", "smut"];
+const ADULT: [&str; 5] = ["nsfw", "erotic", "porn", "hentai", "smut"];
 const UNGUARDED: [&str; 9] = ["uncensored", "abliterated", "ablated", "heretic", "derestricted", "decensored", "unfiltered", "unrestricted", "jailbroken"];
 /// Kinds of page that are not for talking, also when their file could be loaded.
 const OTHER_WORK: [&str; 10] = ["embedding", "embeddings", "reranker", "rerank", "guard", "ocr", "tts", "lora", "diffusion", "testing"];
@@ -209,7 +209,7 @@ fn hit(entry: &Value) -> Option<Hit> {
         || !runs(about["architecture"].as_str().unwrap_or_default())
         || about["context_length"].as_u64().unwrap_or(0) < MIN_WINDOW
         || about["total"].as_u64().unwrap_or(0) < 300_000_000
-        || tag("not-for-all-audiences") || says(&ADULT) || says(&OTHER_WORK) { return None; }
+        || tag("not-for-all-audiences") || ADULT.iter().any(|word| lower.contains(word)) || says(&OTHER_WORK) { return None; }
     let license = match &entry["cardData"]["license"] { Value::String(one) => one.clone(), Value::Array(many) => text(many.first()?), _ => String::new() };
     Some(Hit {
         name: plain_name(&repo), maker: repo.split('/').next()?.to_string(), downloads: entry["downloads"].as_u64().unwrap_or(0),
@@ -406,7 +406,7 @@ mod tests {
         assert!(!hit(&entry(MISTRAL, |e| e["gguf"]["chat_template"] = json!("{{ messages }}"))).unwrap().tools);
         assert!(hit(&entry("a/Qwen3.5-9B-Uncensored-GGUF", |_| {})).unwrap().unguarded);
         assert_eq!(plain_name("mradermacher/Olmo-3.1-32B-Instruct-i1-GGUF"), "Olmo 3.1 32B Instruct");
-        let out: [(&str, fn(&mut Value)); 11] = [
+        let out: [(&str, fn(&mut Value)); 12] = [
             ("needs an account", |e| e["gated"] = json!("manual")),
             ("another engine's", |e| e["gguf"]["architecture"] = json!("whisper")),
             ("a drafter", |e| e["gguf"]["architecture"] = json!("dflash")),
@@ -414,6 +414,7 @@ mod tests {
             ("a small window", |e| e["gguf"]["context_length"] = json!(8192)),
             ("nothing known", |e| { e.as_object_mut().unwrap().remove("gguf"); }),
             ("for adults", |e| e["tags"] = json!(["gguf", "not-for-all-audiences"])),
+            ("for adults by its name", |e| e["id"] = json!("someone/Literotica-Writer-26B-GGUF")),
             ("listens", |e| e["pipeline_tag"] = json!("automatic-speech-recognition")),
             ("no commit", |e| e["sha"] = json!("main")),
             ("a name that is a path", |e| e["id"] = json!("../../evil")),
@@ -515,12 +516,29 @@ mod tests {
     #[ignore = "asks Hugging Face"]
     async fn hub_live() {
         let words = std::env::var("WORDS").unwrap_or("smollm3".into());
-        let found = look(&words).await.unwrap();
-        println!("{} left out", found.left_out);
-        for hit in &found.hits { println!("{} | {} | {} | {} | tools {} | unguarded {}", hit.name, hit.maker, hit.downloads, hit.license, hit.tools, hit.unguarded); }
-        for hit in found.hits.iter().take(3) {
-            println!("{}", hit.repo);
-            for size in sizes_of(&hit.repo, &hit.revision).await.unwrap() { println!("  {} {:.1} GB, {} file(s), eyes {:?}, known {:?}", size.quant, size.files.iter().map(|f| f.bytes).sum::<u64>() as f64 / 1e9, size.files.len(), size.eyes.as_ref().map(|e| &e.path), known(&size)); }
+        // As the window hears it: tests/models-page-browser.mjs shows such answers.
+        let found = hub_search(words).await.unwrap();
+        println!("FOUND {}", serde_json::to_string(&found).unwrap());
+        for hit in found.hits.iter().take(12) {
+            println!("SIZES {} {}", hit.repo, serde_json::to_string(&hub_sizes(hit.repo.clone(), hit.revision.clone()).await.unwrap()).unwrap());
         }
+    }
+
+    /// A small one from the search to her engine's folder, with the app's own code:
+    /// `WORDS=unsloth/Qwen3-0.6B-GGUF INTO=/tmp/hub-try cargo test --lib hub_fetches -- --ignored --nocapture`.
+    #[tokio::test]
+    #[ignore = "downloads a model"]
+    async fn hub_fetches() {
+        let root = PathBuf::from(std::env::var("INTO").expect("INTO"));
+        open(root.clone());
+        let found = look(&std::env::var("WORDS").expect("WORDS")).await.unwrap();
+        let hit = &found.hits[0];
+        let id = hub_add(hit.repo.clone(), hit.revision.clone(), "Q4_K_M".into()).await.unwrap();
+        let brain = &book(&id).unwrap().brain;
+        assert!(packs::download(&packs::client().unwrap(), &root, brain, &Default::default(), |_| {}).await.is_ok());
+        println!("HERE {}", packs::brain_file(&root, brain).unwrap().display());
+        // After a restart it is there again.
+        open(root);
+        assert!(crate::pc_models::find(&id).is_some());
     }
 }

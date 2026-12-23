@@ -22,17 +22,26 @@ const MEANT = [
   ["who made you", "who", ""], ["Hey Athena, who built you?", "who", ""], ["what model are you using", "brain", ""], ["are you ChatGPT?", "brain", "not"], ["what version are you", "version", ""],
   ["switch to glimmer", "models", "big"], ["use the bigger model", "models", "big"], ["switch to the small brain", "models", "small"], ["rename this chat", "rename", ""],
   ["switch to Qwen4 35B A3B", "models", "qwen4-35b-a3b"], ["use Qwen3.8 27B", "models", "qwen3.8-27b"], ["switch to qwen3.5 4b", "models", "qwen3.5-4b"], ["Athena, switch to Qwen3.5 0.8B please", "models", "qwen3.5-0.8b"], ["use Glimmer1.5 30B", "models", "glimmer-30b"],
-  ["switch to gemma", "models", "gemma-4-12b"], ["think with gpt-oss", "models", "gpt-oss-20b"], ["use my own model", "models", "own-model"], ["delete gemma", "models", "delete"], ["switch to ChatGPT", "models", "far"], ["use claude instead", "models", "far"], ["switch to gemini", "models", "far"], ["use llama 3.3", "models", "unlisted"],
+  ["switch to gemma", "models", "gemma-4-12b"], ["think with gpt-oss", "models", "gpt-oss-20b"], ["use my own model", "models", "own-model"], ["delete gemma", "models", "delete"], ["switch to ChatGPT", "models", "far"], ["use claude instead", "models", "far"], ["switch to gemini", "models", "far"], ["use llama 3.3", "models", "unlisted"], ["download llama 3", "models", "unlisted"], ["use qwen 3 8b", "models", "unlisted"], ["get deepseek r1", "models", "unlisted"],
+  ["search hugging face for mistral", "models", "hub"], ["open huggingface", "models", "hub"], ["can you find me a coding model?", "models", "hub"], ["download mistral small from hugging face", "models", "hub"], ["find me an ai model for cooking", "models", "hub"],
   ["change your brain", "models", ""], ["what models can I use?", "models", ""], ["which ai models do you have", "models", ""], ["show me the models", "models", ""], ["what is the best model for my pc", "models", ""], ["which model fits my computer", "models", ""], ["download another ai model", "models", ""], ["pick a different model", "models", ""],
   ["change the language to Spanish", "language", "es"], ["change the language to Japanese", "language", ""], ["change the language", "language", ""],
 ];
 test("a setting asked for in plain words is understood", () => {
   for (const [text, set, to] of MEANT) { const { set: gotSet, to: gotTo } = parseSettingAsk(text) ?? {}; assert.deepEqual([gotSet, gotTo], [set, to], text); }
 });
+test("a brain the owner added is meant by its name, and a search by its words", () => {
+  const added = [{ id: "hub-999999999999", name: "Ministral 3 8B Instruct 2512" }], ask = text => parseSettingAsk(text, added);
+  assert.deepEqual(ask("switch to ministral 3 8b"), { set: "models", to: "hub-999999999999", name: added[0].name });
+  assert.deepEqual(ask("delete ministral"), { set: "models", to: "delete", name: added[0].name });
+  assert.equal(ask("switch to gemma").to, "gemma-4-12b"); assert.equal(ask("use mini"), null, "no part of a name in the middle of a word for something else");
+  const words = text => ask(text).name;
+  assert.deepEqual(["find me a coding model", "search hugging face for a story model", "look on hugging face for a model for cooking", "browse hugging face", "find some ai models"].map(words), ["coder", "story", "cooking", "", ""]);
+});
 test("a sentence about something else goes on to her", () => {
   for (const text of ["turn off the sound", "what does high contrast mean", "turn off the lights", "how do i change the language on my phone", "keep my plants alive", "read the news to me", "read this out loud", "say that again",
     "what is the best graphics card", "think of a name for my dog", "think about it", "who made the mona lisa", "what model of car should i buy", "which version of windows do i have", "is my pc slow", "the internet is slow", "make dinner faster",
-    "speak spanish", "talk to me", "stop", "voice", "load the dishwasher", "use qwen to write a poem", "use gemma to write a poem", "what is gemma", "who makes claude", "try something else", "use the stairs", "run a mile", "load my photos", "delete my last note", "what models does toyota have", "which car model is best", "download a model of the eiffel tower", "turn on subtitles on netflix", "are you a robot", "switch to german", "stop the music", "what is a language model", "rename this chat to Garden", ""]) assert.equal(parseSettingAsk(text), null, text);
+    "speak spanish", "talk to me", "stop", "voice", "load the dishwasher", "use qwen to write a poem", "use gemma to write a poem", "what is gemma", "who makes claude", "try something else", "use the stairs", "run a mile", "load my photos", "delete my last note", "what models does toyota have", "which car model is best", "download a model of the eiffel tower", "turn on subtitles on netflix", "find me a model train", "find me a car model", "what is hugging face", "download a movie", "get milk", "i want a story", "find me a math tutor", "are you a robot", "switch to german", "stop the music", "what is a language model", "rename this chat to Garden", ""]) assert.equal(parseSettingAsk(text), null, text);
 });
 test("the other settings it does not hold reach their own pages", () => {
   assert.deepEqual(parsePrivacyRequest("stop using the internet"), { action: "offline" }); assert.equal(parsePrivacyRequest("stop using the internet explorer icon"), null);
@@ -83,7 +92,7 @@ test("a child's profile keeps its own switches and leaves the rest to grown-ups"
   assert.doesNotMatch(await answerSetting({ set: "brain", to: "" }, h), /Models/);
 });
 test("every answer is there in all her languages", async () => {
-  const asks = MEANT.map(([text]) => parseSettingAsk(text)).filter(({ set }) => !["volume", "contrast"].includes(set)).concat({ set: "language", to: "", name: "japanese" }, { set: "models", to: "" }, ...["switch to chatgpt", "use claude", "use llama 3", "delete gemma"].map(parseSettingAsk));
+  const asks = MEANT.map(([text]) => parseSettingAsk(text)).filter(({ set }) => !["volume", "contrast"].includes(set)).concat({ set: "language", to: "", name: "japanese" }, { set: "models", to: "" }, ...["switch to chatgpt", "use claude", "use llama 3", "delete gemma"].map(text => parseSettingAsk(text)));
   const hosts = [host(), host({ keepsChats: () => false }), host({ pace: () => PACES[0] }), host({ pace: () => PACES.at(-1) }), host({ graphics: () => "light" }), host({ brain: () => ({ model: "", server: false }) }), host({ brain: () => ({ model: "My own", server: true }) })];
   const says = new Set([...PACE_NAMES, "Speaking speed", "How fast she reads to you", "This is how fast I speak now.", "Voice is in Settings. Press it to switch it on or off.",
     ...read("../ui/app.js").split("const settingsHost={")[1].split("\n};")[0].matchAll(/(?:return |[?:|])"([A-Z][^"]{12,})"/g)].map(each => typeof each === "string" ? each : each[1]));

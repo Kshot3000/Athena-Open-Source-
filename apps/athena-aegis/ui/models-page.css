@@ -31,6 +31,17 @@
 .brain-own>div{flex:1 1 calc(var(--a-u)*18)}
 .olympus .brain-own h3{margin:0}
 .brain-own p{font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
+/* HUB-MODELS-1: looking for another one (hub-models.mjs). */
+.hub{margin-top:var(--a-gap-4);border-top:1px solid var(--a-line)}
+.hub[hidden]{display:none}
+.hub :is(.hub-about,.hub-said,.hub-end p){font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
+.hub .hub-said.brain-trouble{color:var(--a-bad)}
+.hub-form{display:flex;flex-wrap:wrap;gap:var(--a-gap-3);margin:var(--a-gap-4) 0 var(--a-gap-3)}
+.hub-form input{flex:1 1 calc(var(--a-u)*16);min-width:0;min-height:calc(var(--a-u)*2.6);padding:0 var(--a-gap-4);border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:var(--a-panel);color:var(--a-ink);font:inherit;font-size:var(--a-type)}
+.brain-note.hub-warning{color:var(--a-ink)}
+.hub .brain-does select{width:100%}
+.hub .brain-does small{font-size:var(--a-type-small);color:var(--a-ink-3)}
+.hub-end{display:grid;justify-items:start;gap:var(--a-gap-3);padding:var(--a-gap-4) 0;border-top:1px solid var(--a-line)}
 /* The other downloads take the same rows. */
 .oly-pref .pack-row{grid-template-columns:minmax(0,1fr) auto;gap:var(--a-gap-1) var(--a-gap-4);margin-top:0;padding:var(--a-gap-3) 0;border-top:1px solid var(--a-line)}
 #pack-list{margin-top:var(--a-gap-4)}

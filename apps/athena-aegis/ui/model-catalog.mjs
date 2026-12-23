@@ -76,6 +76,9 @@ export function bundledModelIdFor(platform, statusModelName = null) {
 export const OWN_MODEL_ID = "own-model";
 export const OWN_MODEL_NAME = "Your own model";
 
+/** How the id of a brain from Hugging Face begins (hub.rs). */
+const HUB = "hub-";
+
 /** The big brain the PC app recommends for a strong PC. */
 export const BIG_MODEL_ID = "glimmer-30b";
 
@@ -155,14 +158,15 @@ export function bestBrain(pc) {
 }
 
 /**
- * The registry with the owner's own file in it, once they picked one. The
- * shipped list cannot name it; every gate below then treats it like the rest.
+ * The registry with the owner's own file in it, once they picked one, and the
+ * brains they added from Hugging Face (HUB-MODELS-1). The shipped list cannot
+ * name them; every gate below then treats them like the rest.
  */
 export function withOwnModel(registry, pcModels = []) {
   if (!isPlainObject(registry) || !Array.isArray(registry.models)) return registry;
-  const models = registry.models.filter(m => m.id !== OWN_MODEL_ID);
-  if (pcModels.some(m => m.id === OWN_MODEL_ID && m.source === "owner_file"))
-    models.push({ id: OWN_MODEL_ID, name: OWN_MODEL_NAME, tier: "local", status: "compatible", licence: "", size: "", quant: "", scores: null, roles: null });
+  const models = registry.models.filter(m => m.id !== OWN_MODEL_ID && !m.id.startsWith(HUB)), add = (id, name) => models.push({ id, name, tier: "local", status: "compatible", licence: "", size: "", quant: "", scores: null, roles: null });
+  if (pcModels.some(m => m.id === OWN_MODEL_ID && m.source === "owner_file")) add(OWN_MODEL_ID, OWN_MODEL_NAME);
+  for (const m of pcModels) if (m.id.startsWith(HUB)) add(m.id, m.model);
   return { ...registry, models };
 }
 
@@ -179,7 +183,7 @@ export const isChoice = (registry, id, platform) => isPcChoice(id, platform) || 
 
 /** True when the owner may choose this entry on the PC. */
 export function isPcChoice(entryId, platform) {
-  return platform !== "android" && PC_MODEL_IDS.includes(entryId);
+  return platform !== "android" && (PC_MODEL_IDS.includes(entryId) || entryId.startsWith(HUB));
 }
 
 function serves(entry, platform, bundledId) {
@@ -261,6 +265,9 @@ export function activeModelIdFor(registry, statusModelName) {
   }
   if (typeof statusModelName !== "string" || !statusModelName.trim()) return null;
   const key = nameKey(statusModelName);
+  // Two sizes of one added model can differ by their last letter only.
+  const same = registry.models.find(m => m?.id?.startsWith?.(HUB) && nameKey(m.name) === key);
+  if (same) return validateRegistryEntry(same).id;
   for (const raw of registry.models) {
     const entry = validateRegistryEntry(raw);
     if (nameKey(entry.name).startsWith(key)) return entry.id;

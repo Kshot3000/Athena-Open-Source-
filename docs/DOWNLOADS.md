@@ -35,7 +35,11 @@ Her everyday brain, voice, hearing, memory and eyes, 4 GB together, are what a n
 ## Rules
 
 - **The list is compiled in.** `src-tauri/packs.json` holds the address, size
-  and SHA-256 of every file. The screen can only name a pack by its id.
+  and SHA-256 of every file. The screen can only name a pack by its id. The one
+  other way in is a model the owner finds on Hugging Face, on a PC (`hub.rs`): the
+  screen names a page, a commit and a size, and the app reads the file names, sizes
+  and hashes from Hugging Face itself. The hash then proves that the file is the one
+  on that page. It cannot say whether the model is a good one, and the page says so.
 - **Addresses are pinned to a commit** on Hugging Face, never to a branch.
   HTTPS only, and a redirect may only go to Hugging Face's own hosts. The one
   exception is the painter program, from its release on GitHub; its hash is

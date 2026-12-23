@@ -296,7 +296,7 @@ impl Drop for Slot<'_> { fn drop(&mut self) {
 } }
 
 #[derive(Debug, PartialEq)]
-enum Stop {
+pub(crate) enum Stop {
     Paused,
     /// The connection failed; what arrived is kept and can resume.
     Network(String),
@@ -309,7 +309,7 @@ fn allowed_host(host: &str) -> bool {
     ["huggingface.co", "hf.co"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")))
 }
 
-fn client() -> Result<reqwest::Client, String> {
+pub(crate) fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder()
         .https_only(true)
         .user_agent("Athena-Aegis")
@@ -398,7 +398,7 @@ pub(crate) fn check_space(folder: &Path, needed: u64) -> Result<(), String> {
 
 const RETRIES: u32 = 6;
 
-async fn download(client: &reqwest::Client, root: &Path, pack: &'static Pack, cancel: &CancellationToken,
+pub(crate) async fn download(client: &reqwest::Client, root: &Path, pack: &'static Pack, cancel: &CancellationToken,
     mut report: impl FnMut(PackProgress)) -> Result<(), Stop> {
     let folder = root.join(&pack.folder);
     std::fs::create_dir_all(&folder).map_err(|_| Stop::Failed("Athena's data folder could not be made.".into()))?;
