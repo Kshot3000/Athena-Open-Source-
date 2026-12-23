@@ -213,9 +213,9 @@ test("everyday ways to ask for a reminder, alarm or timer", () => {
 test("a timer may be seconds long, and says so", () => {
   const now = new Date(2026, 11, 22, 13, 5, 10), set = (ask, list = []) => planReminder(list, parseReminderCommand(ask, now), { now });
   const timer = set("set a timer for 20 seconds");
-  assert.equal(timer.ok, true); assert.equal(Date.parse(timer.reminder.due) - now, 20_000); assert.equal(timer.reply, "I will remind you in 20 seconds: your timer.");
+  assert.equal(timer.ok, true); assert.equal(Date.parse(timer.reminder.due) - now, 20_000); assert.equal(timer.reply, "Your timer is set: 20 seconds.");
   for (const [ask, ms] of [["timer for 45 seconds", 45_000], ["start a 30 second timer for the eggs", 30_000], ["remind me in 10 seconds to breathe", 10_000], ["set a timer for 1 minute and 30 seconds", 90_000], ["set a timer for 5 seconds", 5_000]]) assert.equal(Date.parse(set(ask).reminder.due) - now, ms, ask);
-  assert.equal(set("set a timer for 2 seconds").reply, "My shortest timer is five seconds."); assert.equal(set("set a timer for 90 seconds").reply.startsWith("I will remind you today at 1:06 pm: your timer."), true);
+  assert.equal(set("set a timer for 2 seconds").reply, "My shortest timer is five seconds."); assert.equal(set("set a timer for 90 seconds").reply.startsWith("Your timer is set: 1 minute and 30 seconds, until 1:06 pm."), true);
   assert.equal(timeLeft(timer.reminder, new Date(now.getTime() + 8_000)), ", 12 seconds left"); assert.equal(timeLeft(timer.reminder, new Date(now.getTime() + 19_500)), ", 1 second left");
   // A time on the clock still needs a minute, and "at 1:05" said at 1:05 is tomorrow's or tonight's.
   assert.notEqual(set("remind me at 1:05 pm to call").reminder?.due, now.toISOString());
@@ -304,8 +304,8 @@ test("timers and alarms can be cancelled and asked about by name, kind or time",
 });
 
 test("the app cancels by kind, and leaves the other repeating reminders alone", () => {
-  assert.match(appJs, /planCancel\(state\.reminders,command\.query,now,command\.kind\)/);
-  assert.match(appJs, /planCancelAll\(state\.reminders,command\.kind\),repeating=state\.routines\.filter\(r=>r\.kind==="say"&&isKind\(r,command\.kind\)\)/);
+  assert.match(appJs, /planCancel\(openReminders\(now\),command\.query,now,command\.kind\)/);
+  assert.match(appJs, /planCancelAll\(openReminders\(now\),command\.kind\),repeating=state\.routines\.filter\(r=>r\.kind==="say"&&isKind\(r,command\.kind\)\)/);
 });
 
 // TIMER-STATUS-1: asked after a timer or an alarm, she answers about that, from
@@ -328,6 +328,6 @@ test("a question about a timer or an alarm is answered about that one", () => {
   assert.deepEqual(parseReminderCommand("what are my reminders", NOON), { action: "list" }, "the whole list is still the whole list");
   for (const [ask, kind] of [["stop timer", "timer"], ["cancel alarm", "alarm"], ["alarm off", "alarm"], ["turn the timer off", "timer"], ["Athena, stop timer.", "timer"]]) assert.deepEqual(parseReminderCommand(ask, NOON), { action: "cancel", query: "", kind }, ask);
   for (const ask of ["is the house alarm set", "is the fire alarm going off", "is my car alarm on", "is the smoke alarm working", "is my alarm clock set", "is there a timer app for windows", "do I have a timer on my phone", "how does a timer work", "how long is the timer in chess", "when does the timer start", "how's the timer function in excel work", "check the oven", "how's the pasta", "timer"]) assert.equal(parseReminderCommand(ask, NOON), null, ask);
-  assert.match(appJs, /asksTimeLeft\(said,state\.reminders\)\?\{action:"list",kind:"timer",query:""\}/, "“how much time is left” is answered about the timer too");
-  assert.match(appJs, /command\.kind\?kindReply\(state\.reminders,command\.kind,command\.query,now\)/);
+  assert.match(appJs, /asksTimeLeft\(said,openReminders\(\)\)\?\{action:"list",kind:"timer",query:""\}/, "“how much time is left” is answered about the timer too");
+  assert.match(appJs, /command\.kind\?kindReply\(open,command\.kind,command\.query,now\)/);
 });

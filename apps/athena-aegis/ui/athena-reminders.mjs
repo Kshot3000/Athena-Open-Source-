@@ -25,6 +25,7 @@ import { deviceStorage } from "./device-storage.mjs";
 
 import { looksSecret } from "./athena-memory.mjs";
 import { asksAfter, makeSure } from "./remind-ask.mjs";
+import { roughly } from "./clocks.mjs";
 import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, isClock, isWhole, parseClock, resolveTime } from "./reminder-times.mjs";
 export { parseClock, resolveTime };
 
@@ -220,7 +221,7 @@ export function parseReminderCommand(text, now) {
   if (after) return { action: "list", about: after };
   if (sure?.ask) return { action: "set", text: sure.said.replace(/^(?:to|about)\s+/i, ""), due: null, reason: "no_time", said: sure.said };
   if (sure) return parseReminderCommand(sure.order ?? `remind me ${sure.said}`, now);
-  if (LIST.test(flat)) { const kind = /\b(timer|alarm)s?\b/i.exec(flat)?.[1].toLowerCase(); return { action: "list", ...(kind ? { kind, query: "" } : {}) }; }
+  if (LIST.test(flat)) { const kind = /\b(timer|alarm)s?\b/i.exec(flat)?.[1].toLowerCase(); return { action: "list", ...(kind ? { kind, query: "" } : {}), ...(kind !== "timer" && /\bmy next\b/i.test(flat) ? { next: true } : {}) }; }
   let m = bare.match(CANCEL_BARE);
   if (m) return { action: "cancel", query: "", kind: (m[1] ?? m[2] ?? m[3] ?? m[4]).toLowerCase() };
   m = flat.match(CANCEL_ALL);
@@ -319,8 +320,9 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
   const reminder = Object.freeze({ id: newId(now), text, due: due.toISOString(), set: now.toISOString() });
   const next = [...reminders, reminder].sort((a, b) => Date.parse(a.due) - Date.parse(b.due));
   return { ok: true, reminders: next, reason: "set", reminder,
+    ...(isKind(reminder, "timer") ? { reply: `${text[0].toUpperCase()}${text.slice(1)} is set: ${roughly(due - now)}${due - now < LEAD_MS.min ? "" : `, until ${dueLabel(due, now).replace(/^today at /, "")}`}.${due - now < LEAD_MS.min ? "" : ` ${whenClosed}`}` } : {
     // Under a minute the clock says nothing ("today at 1:05 pm"), and Athena is open for certain.
-    reply: due - now < LEAD_MS.min ? `I will remind you in ${seconds(due - now)}: ${text}.` : `I will remind you ${dueLabel(due, now)}: ${text}. ${whenClosed}` };
+    reply: due - now < LEAD_MS.min ? `I will remind you in ${seconds(due - now)}: ${text}.` : `I will remind you ${dueLabel(due, now)}: ${text}. ${whenClosed}` }) };
 }
 
 /** Is this one a timer, or an alarm? Every one of them is a reminder. */
@@ -347,7 +349,7 @@ export function planCancel(reminders, query, now, kind = "") {
       reply: `${hits.length} ${kind || "reminder"}s match. Be more specific, or cancel one in the Memory panel.` };
   }
   return { ok: true, reminders: reminders.filter(r => r !== hits[0]), reason: "cancelled", removed: hits[0],
-    reply: `Cancelled. I will not remind you ${dueLabel(new Date(hits[0].due), now)}: ${hits[0].text}.` };
+    reply: isKind(hits[0], "timer") ? `Cancelled: ${hits[0].text}.` : `Cancelled. I will not remind you ${dueLabel(new Date(hits[0].due), now)}: ${hits[0].text}.` };
 }
 
 export function planCancelAll(reminders, kind = "") {
@@ -369,20 +371,20 @@ export function timeLeft(r, now) {
 export function kindReply(reminders, kind, query, now) {
   const held = reminders.filter(r => isKind(r, kind) && Date.parse(r.due) > now), named = query ? held.filter(r => r.text.toLowerCase().includes(query.replace(/(?<=\w{3})s$/, ""))) : held;
   const timer = kind === "timer", none = timer ? "No timer is running." : "No alarm is set.";
-  const name = r => (/\b(?:timer|alarm)$/i.test(r.text) ? r.text : "your wake-up alarm"), line = r => (timer ? `${name(r)}${timeLeft(r, now)}` : `${dueLabel(new Date(r.due), now)}: ${name(r)}`);
-  const all = list => `${list.length} ${kind}s are ${timer ? "running" : "set"}:\n${list.map(r => `- ${line(r)}`).join("\n")}`;
+  const name = r => (/\b(?:timer|alarm)$/i.test(r.text) ? r.text : "your wake-up alarm"), line = r => (timer ? `${name(r)}${timeLeft(r, now)}${r.paused ? " (paused)" : ""}` : `${dueLabel(new Date(r.due), now)}: ${name(r)}`);
+  const all = list => `${list.length} ${kind}s are ${timer && !list.some(r => r.paused) ? "running" : "set"}:\n${list.map(r => `- ${line(r)}`).join("\n")}`;
   if (!named.length) return { ids: held.map(r => r.id), reply: !held.length ? none : `I hold no ${query} ${kind}. ${held.length === 1 ? `${one(held[0])}` : all(held)}` };
   return { ids: named.map(r => r.id), reply: named.length === 1 ? one(named[0]) : all(named) };
   function one(r) {
     const said = name(r), label = said[0].toUpperCase() + said.slice(1);
-    return timer ? `${label} has ${timeLeft(r, now).slice(2)}.` : `${label} is set for ${dueLabel(new Date(r.due), now)}.`;
+    return r.paused ? `${label} is paused, with ${roughly(r.paused.left)} left.` : timer ? `${label} has ${timeLeft(r, now).slice(2)}.` : `${label} is set for ${dueLabel(new Date(r.due), now)}.`;
   }
 }
 
 export function listReply(reminders, now) {
   if (!reminders.length) return `I hold no reminders. ${TIME_HELP}`;
   return [`I hold ${reminders.length} ${reminders.length === 1 ? "reminder" : "reminders"}, kept on this device:`,
-    ...reminders.map(r => `- ${dueLabel(new Date(r.due), now)}: ${r.text}${isKind(r, "timer") ? timeLeft(r, now) : ""}`)].join("\n");
+    ...reminders.map(r => `- ${r.paused ? "paused" : dueLabel(new Date(r.due), now)}: ${r.text}${isKind(r, "timer") ? timeLeft(r, now) : ""}`)].join("\n");
 }
 
 /** Split into reminders due now and those still waiting. */
@@ -397,6 +399,8 @@ export function deliveryReply(reminder, now, since = now) {
   const due = new Date(reminder.due);
   const late = now - due > LATE_AFTER_MS;
   const text = reminder.text[0].toUpperCase() + reminder.text.slice(1);
+  // Nobody asked to be reminded of a timer: it is over.
+  if (isKind(reminder, "timer")) return late ? `${text} was done ${dueLabel(due, now)}, while ${due < since ? "Athena was closed" : "I was busy"}.` : `${text} is done.`;
   if (!late) return `You asked me to remind you: ${text}.`;
   return `You asked me to remind you ${dueLabel(due, now)}: ${text}. ${due < since ? "It came due while Athena was closed." : "It came due while I was busy."}`;
 }

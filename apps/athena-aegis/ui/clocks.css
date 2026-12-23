@@ -1,0 +1,17 @@
+/* CLOCKS-1: timers and the stopwatch above the Ask bar. */
+.clocks{display:flex;flex-wrap:wrap;gap:var(--a-gap-2);min-width:0;margin:0 var(--a-gap-2) var(--a-gap-2)}
+.clocks[hidden]{display:none}
+.clock{display:flex;align-items:center;gap:var(--a-gap-2);min-width:0;max-width:100%;padding:0 var(--a-gap-1) 0 var(--a-gap-3);border:1px solid var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);color:var(--a-ink-3);font-size:var(--a-type-small)}
+.clock strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink-2);font-weight:500}
+.clock-time{color:var(--a-ink);font-size:var(--a-type-lead);font-weight:600;font-variant-numeric:tabular-nums}
+.clock-dial{flex:none;width:calc(var(--a-u)*1.35);height:calc(var(--a-u)*1.35);transform:rotate(-90deg);fill:none;stroke:var(--a-line-strong);stroke-width:2.2}
+.clock .clock-arc{stroke:var(--a-light);stroke-dasharray:1;stroke-linecap:round}
+.clock button{display:grid;flex:none;place-items:center;width:calc(var(--a-tap) - 8px);height:var(--a-tap);padding:0;border:0;border-radius:var(--a-round-m);background:none;color:var(--a-ink-3);cursor:pointer}
+.clock button[hidden]{display:none}
+.clock button:hover{color:var(--a-ink)}
+.clock button svg{width:calc(var(--a-u)*1.15);height:calc(var(--a-u)*1.15);fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.clock[data-state=held] .clock-time{color:var(--a-ink-3)}
+.clock[data-state=held] .clock-arc{stroke:var(--a-ink-3)}
+.clock[data-state=done]{border-color:var(--a-gold)}
+.clock[data-state=done] :is(.clock-time,button){color:var(--a-gold)}
+.clock[data-state=done] .clock-dial{stroke:var(--a-gold)}

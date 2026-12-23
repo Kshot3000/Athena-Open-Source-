@@ -55,7 +55,7 @@ A line under the Ask bar that says why something could not be done ("That time h
 - She asks for a missing time or thing in that language, and "a las 5", "in einer Stunde" or "olvídalo" answers her. "Next week at 5" is asked about, never taken as today.
 - Her answer is in the language of the menus, with the day and the time, and a notice names a timer in it. The sentence itself may be in any of the five, whatever the menus are in.
 - Not yet: reminders that repeat ("todos los días"), moving one to another time, snoozing by words, and two asks in one sentence. Those stay with her model, which is held to saying that nothing was set. The words were chosen by an AI and not checked by native speakers.
-- `ui/reminder-tongues.mjs` turns only the time into English, for the one place that reads times (`ui/reminder-times.mjs`); the thing stays as the owner wrote it. Proofs: `tests/reminder-tongues.test.mjs`, `tests/reminder-tongues-browser.mjs`. Not seen on a real PC (PC_TEST 4.201).
+- `ui/reminder-tongues.mjs` turns only the time into English, for the one place that reads times (`ui/reminder-times.mjs`); the thing stays as the owner wrote it. Proofs: `tests/reminder-tongues.test.mjs`, `tests/reminder-tongues-browser.mjs`. Not seen on a real PC (PC_TEST 4.202).
 
 ## Another time
 
@@ -69,6 +69,18 @@ A line under the Ask bar that says why something could not be done ("That time h
 **Snooze:** under a reminder that just rang is *Snooze 10 minutes*. "Snooze", "snooze for an hour", "remind me later" (an hour) and "not now" (10 minutes) work for three hours after it, also when Athena was restarted. Two that rang together are snoozed together by words, and one by one with the button. A timer can't be paused.
 
 The rules are in `ui/reminder-moves.mjs`. Her model has no part in it.
+
+## Timers and the stopwatch
+
+What counts stands above the Ask bar, on the main screen and in every chat: each timer with the time it has left, and the stopwatch. Two signs beside it pause it and stop it. The row is only there while something counts.
+
+- **Pause:** press the sign, or say "pause the pasta timer", "pause it" and "pause all timers". "Resume", "continue the pasta timer" or the same sign lets it go on with what was left. "How much time is left", "start it again", "add 5 minutes" and "cancel the timer" mean a paused one too.
+- **Its time is up:** a bell rings every few seconds until you touch a key or the screen, press *OK*, or say "stop": a minute for a timer, three for an alarm. While her window is out of sight it is 15 seconds, because the system shows its own notice then. The bell also rings with Sounds off, waits while she speaks, and is silent during a meeting, the translator and dictation. Reading aloud starts after its first stroke. Any other reminder gives one soft tone when she doesn't read aloud. "Stop the timer" as it rings is about that one, never about another that still runs.
+- **Stopwatch:** "start a stopwatch", "time me", "how long has it been", "lap", "stop the stopwatch", "resume", "reset the stopwatch". "Open the stopwatch" still opens a program of that name on this PC.
+- **When Athena closes:** a running timer is a reminder and keeps its time. A paused timer and the stopwatch are gone, because neither has a moment at which she could call.
+- A timer started in the [kitchen](COOK.md) rings in the kitchen while that is open.
+
+"When is my next reminder" and "what's my next alarm" name the one that comes first, also when it is one that [repeats](ROUTINES.md).
 
 ## When one comes due
 

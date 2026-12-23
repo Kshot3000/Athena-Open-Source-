@@ -43,7 +43,7 @@ test("a reminder, a timer or an alarm is set at the time that was said, in the o
 test("a sentence about every day, a question or plain talk is not hers to set", () => {
   for (const said of ["recuérdame todos los días a las 8 tomar la pastilla", "recuérdame cada lunes a las 8 sacar la basura", "rappelle-moi tous les jours à 8h de prendre mes cachets", "erinnere mich jeden Tag um 8 an die Tabletten", "erinnere mich montags um 8 an den Müll", "ricordami ogni giorno alle 8 di prendere le pillole", "me lembre todo dia às 8 de tomar o remédio",
     "recuérdame quién escribió Hamlet", "recuérdame el nombre de mi médico", "rappelle-moi pourquoi le ciel est bleu", "rappelle-moi la recette", "erinnere mich, wer Hamlet geschrieben hat", "ricordami la ricetta", "me lembre quem escreveu Hamlet",
-    "qué es un temporizador", "para la música", "mich interessiert das Wetter", "Erinnerungen sind schön", "quanto è alta la torre di Pisa", "la alarma de incendios suena mucho", "me lembro de você",
+    "qué es un temporizador", "pon un cronómetro", "para la música", "mich interessiert das Wetter", "Erinnerungen sind schön", "quanto è alta la torre di Pisa", "la alarma de incendios suena mucho", "me lembro de você",
     "remind me at 5 to call mom", "what is a timer", "alarm systems are expensive", "timer", "", "a".repeat(400)]) assert.equal(reminderInTongue(said, now, "en"), null, said);
 });
 
@@ -104,7 +104,7 @@ test("her answer is in the language, with its day and its time", () => {
     const set = planReminder([], reminderInTongue(SET[code].find(([, , text]) => text === "your alarm")[0], now, code).command, { now });
     assert.doesNotMatch(reminderWords(kindReply(set.reminders, "alarm", "", now).reply, code, line => packs[code](line) ?? line), /alarm is|tomorrow/);
   }
-  assert.equal(dueWords("5 minutes", "de"), "5 Minuten"); assert.equal(dueWords("1 hour 1 minute", "fr"), "1 heure 1 minute"); assert.equal(dueWords("tomorrow", "es"), null); assert.equal(dueWords("5 minutes", "en"), null);
+  assert.equal(dueWords("5 minutes", "de"), "5 Minuten"); assert.equal(dueWords("1 hour 1 minute", "fr"), "1 heure et 1 minute"); assert.equal(dueWords("1 hour and 30 minutes", "es"), "1 hora y 30 minutos"); assert.equal(dueWords("1:05 pm", "es"), "las 13:05"); assert.equal(dueWords("tomorrow", "es"), null); assert.equal(dueWords("5 minutes", "en"), null);
   assert.equal(reminderWords("I will remind you today at 5:00 pm: call Sam.", "en", () => "x"), "I will remind you today at 5:00 pm: call Sam.");
 });
 

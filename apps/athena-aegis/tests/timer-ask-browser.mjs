@@ -9,7 +9,7 @@ const app = await launch(process.argv[2] ?? "/tmp/timer-ask", { answer: prompt =
 const { page, errors, shot, say, lastReply } = await app.open({ ...DESKTOP, locale: "en-US" });
 const reminders = () => page.evaluate(() => JSON.parse(Object.entries(localStorage).find(([key]) => /reminder/i.test(key) && !/seen|told/i.test(key))?.[1] ?? "[]"));
 await say("start a timer for the pasta"); assert.match(await lastReply(), /How long should the pasta timer run\?/);
-await say("10"); assert.match(await lastReply(), /your pasta timer/); assert.match(JSON.stringify(await reminders()), /pasta timer/); await shot("pasta");
+await say("10"); assert.match(await lastReply(), /^Your pasta timer is set: 10 minutes/); assert.match(JSON.stringify(await reminders()), /pasta timer/); await shot("pasta");
 await say("set a timer"); await say("never mind"); assert.match(await lastReply(), /All right, no timer\./);
 // Something else instead of a time is answered as always.
 await say("set a timer"); await say("how long does dry pasta take"); await page.waitForFunction(() => /8 to 12 minutes/.test(document.querySelector("#messages")?.textContent)); assert.equal(asked.length, 1);
