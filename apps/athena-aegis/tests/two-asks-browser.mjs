@@ -20,14 +20,18 @@ await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, op
   await say("why is the sea salty and remind me tomorrow at 5pm to take an umbrella"); await settle();
   assert.match(await store("athena.reminders.v1"), /"text":"take an umbrella"/); assert.equal(await lastReply(), "You asked: why is the sea salty");
   assert.equal(await page.inputValue("#prompt"), ""); await shot(`${label}-both-done`);
-  // No time: nothing is promised, and everything waits in the Ask bar.
+  // No time: the rest is answered, and then she asks when.
   const chats = calls.filter(([command]) => /^qwen_chat/.test(command)).length, before = (await words()).length;
   await say("why is the sky blue and remind me to buy milk"); await settle();
-  assert.equal(await page.inputValue("#prompt"), "why is the sky blue and remind me to buy milk"); assert.equal((await words()).length, before);
-  assert.equal(calls.filter(([command]) => /^qwen_chat/.test(command)).length, chats); assert.match(await page.textContent("body"), /I could not read a time in that/);
+  await page.waitForFunction(() => /When should I remind you to buy milk\?/.test(document.querySelector("#messages")?.textContent));
+  assert.equal(await page.inputValue("#prompt"), ""); assert.deepEqual((await words()).slice(before), ["why is the sky blue", "You asked: why is the sky blue", "remind me to buy milk", "When should I remind you to buy milk?"]);
+  assert.equal(calls.filter(([command]) => /^qwen_chat/.test(command)).length, chats + 1); assert.doesNotMatch(await store("athena.reminders.v1"), /buy milk/);
   await shot(`${label}-asks-when`);
-  await page.focus("#prompt"); await page.keyboard.press("End"); await page.keyboard.type(" tomorrow at 9am"); await page.keyboard.press("Enter"); await settle();
-  assert.match(await store("athena.reminders.v1"), /"text":"buy milk"/); assert.equal(await lastReply(), "You asked: why is the sky blue");
+  await say("tomorrow at 9am"); await settle();
+  assert.match(await store("athena.reminders.v1"), /"text":"buy milk"/); assert.match(await lastReply(), /^I will remind you tomorrow at 9:00 am: buy milk\./);
+  // Two without a time are one with two things.
+  await say("remind me to feed the cat and remind me to lock the door"); await settle();
+  assert.equal(await lastReply(), "When should I remind you to feed the cat and lock the door?");
   assert.deepEqual(errors, []); console.log(`${label}: both done, and a missing time is asked for`);
 }));
 await app.close(); console.log("Two asks: every check passed.");

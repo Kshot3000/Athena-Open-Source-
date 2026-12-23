@@ -4927,6 +4927,15 @@ async function sendInParts(parts,{keepDraft}={}){
   for(const [index,part] of parts.entries()){
     const t=current(),count=t?.messages.length;
     if(!t)return;
+    const left=parts.slice(index).join(" and "),ask=index?parseReminderCommand(part,new Date()):null;
+    // REMIND-ASK-1: she asks for the time once her answer is said, not into the middle of it.
+    if(ask?.action==="set"&&!ask.due){
+      const wait=()=>current()===t&&(state.speaking||state.busy);
+      while(wait())await new Promise(done=>setTimeout(done,200));
+      if(current()!==t){t.draft||=left;return;}
+      if(reminderLately()?.open){el.prompt.value=keepDraft??left;t.draft=el.prompt.value;renderComposer();return;}
+      keepDraft??=el.prompt.value;
+    }
     el.prompt.value=part;
     if(index===parts.length-1){await sendMessage(keepDraft===undefined?{}:{keepDraft});return;}
     await sendMessage();

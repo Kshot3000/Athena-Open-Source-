@@ -23,7 +23,8 @@ export const toYou = text => flat(text).replace(/[\p{L}']+/gu, word => YOURS[wor
  */
 export function openReminder(command) {
   if (command?.action !== "set") return null;
-  const body = flat(command.said);
+  // "Remind me to feed the cat and remind me to lock up" is one with two things.
+  const body = flat(command.said).replace(/ and (?:please |also |then )?remind me (?:to |about )?/gi, " and ");
   if (command.reason === "no_text") return { kind: "reminder", when: body };
   // "At 9 today", said at noon: the thing is known, and only the hour is asked again.
   if (command.reason === "past" && !/^today$/i.test(flat(command.phrase))) {
