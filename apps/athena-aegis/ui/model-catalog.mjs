@@ -221,7 +221,7 @@ export function catalogView(registry, { platform = "windows", activeModelId = nu
     } else if (isPcChoice(entry.id, platform)) {
       select = action(true, entry.id === PRODUCT_MODEL_ID
         ? "bundled with this app"
-        : "PC edition, loads from a download or your own GGUF file");
+        : "For a PC, from a download or a model file of your own");
     } else if (!serves(entry, platform, bundledId)) {
       select = action(false, platform === "android"
           && [PRODUCT_MODEL_ID, LITE_MODEL_ID].includes(entry.id)

@@ -205,7 +205,7 @@ test("the bundled registry snapshot renders through the real catalog rules", () 
   // APP-PC-MODELS-1 (Kyle 2026-12-08): on PC the owner may choose Qwen4
   // 35B-A3B, Qwen3.8 27B and Glimmer (own GGUF or download); scores stay null and unclaimed.
   assert.equal(rows[0].actions.select.allowed, true);
-  assert.match(rows[0].actions.select.reason, /own GGUF/);
+  assert.match(rows[0].actions.select.reason, /model file of your own/);
   assert.equal(rows[0].scores, null);
   assert.equal(rows[1].isDefault, false);
   assert.equal(rows[1].isActive, false);

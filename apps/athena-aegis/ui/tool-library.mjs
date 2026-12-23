@@ -71,12 +71,12 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-privacy"
   },
   {
-    "name": "Sessions",
-    "description": "Resume a conversation or search messages",
+    "name": "Chats",
+    "description": "Go back to a chat or search them",
     "target": "find-conversations"
   },
   {
-    "name": "New session",
+    "name": "New chat",
     "description": "Start a chat and keep your current draft",
     "target": "new-chat"
   },
@@ -303,7 +303,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Models",
-    "description": "Check the active model and local runtime",
+    "description": "The brain she thinks with",
     "target": "nav-model"
   },
   {
@@ -313,12 +313,12 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "System readiness",
-    "description": "Check local runtime and setup",
+    "description": "See if everything works",
     "target": "nav-diagnostics"
   },
   {
     "name": "Updates",
-    "description": "Review available signed releases",
+    "description": "Check for a newer version",
     "target": "nav-updates"
   }
 ].map(Object.freeze));
