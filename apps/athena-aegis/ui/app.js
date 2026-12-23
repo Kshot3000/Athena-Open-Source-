@@ -2749,7 +2749,7 @@ let storedSites=[];try{storedSites=decodeSites(deviceStorage()?.getItem(SITE_STO
 const siteRunner=createSiteRunner({
   idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,room:jobHost.room,now:jobHost.now,id:identity,
   permission:()=>state.toolPermissions["web-fetch"],
-  open:url=>siteCall("open",{url}),look:()=>siteCall("look"),act:act=>siteCall("act",{act}),close:()=>{void siteCall("close",{forget:false}).catch(()=>{});},
+  language:()=>navigator.language,open:url=>siteCall("open",{url}),look:()=>siteCall("look"),act:act=>siteCall("act",{act}),close:()=>{void siteCall("close",{forget:false}).catch(()=>{});},
   search:words=>jobRunner.find(words),
   save:tasks=>{try{deviceStorage()?.setItem(SITE_STORAGE_KEY,encodeSites(tasks));}catch{info("This device would not save the website task. It lasts until the app closes.");}},
   changed:()=>{sitesView.render();olympus.sync();},
