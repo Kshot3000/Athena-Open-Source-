@@ -99,6 +99,8 @@ function spokenRun(text) {
     .replace(/~~(?=\S)([\s\S]+?)(?<=\S)~~/g, "struck through: $1")
     .replace(/`+([^`]*)`+/g, "$1")
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    // "3 * 5 = 15" is a sum, not emphasis: its star is said as "times".
+    .replace(/(\d)[ \t]*\*[ \t]*(?=\d)/g, "$1 × ")
     .replace(/\*(?=\S)([^*]+?)(?<=\S)\*/g, "$1")
     .replace(/(?<!\w)_(?=\S)([^_]+?)(?<=\S)_(?!\w)/g, "$1")
     .replace(/\*/g, "")

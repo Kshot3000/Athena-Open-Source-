@@ -33,14 +33,25 @@ const MEASURES: &[(&str, &str)] = &[("km", "kilometres"), ("m", "metres"), ("cm"
     ("mph", "miles per hour"), ("kph", "kilometres per hour"), ("ml", "millilitres"), ("hr", "hours"), ("hrs", "hours"), ("min", "minutes"),
     ("mins", "minutes"), ("sec", "seconds"), ("secs", "seconds"), ("ms", "milliseconds"), ("kb", "kilobytes"), ("mb", "megabytes"),
     ("gb", "gigabytes"), ("tb", "terabytes"), ("hz", "hertz"), ("khz", "kilohertz"), ("mhz", "megahertz"), ("ghz", "gigahertz"),
-    ("mbps", "megabits per second"), ("gbps", "gigabits per second"), ("kw", "kilowatts"), ("kwh", "kilowatt hours")];
+    ("mbps", "megabits per second"), ("gbps", "gigabits per second"), ("kw", "kilowatts"), ("kwh", "kilowatt hours"),
+    ("gal", "gallons"), ("qt", "quarts"), ("yd", "yards"), ("yds", "yards"), ("cal", "calories"), ("kcal", "kilocalories"), ("yr", "years"), ("yrs", "years"),
+    ("wk", "weeks"), ("wks", "weeks"), ("mcg", "micrograms"), ("µg", "micrograms"), ("μg", "micrograms"), ("mmhg", "millimetres of mercury"),
+    ("bpm", "beats per minute"), ("px", "pixels"), ("mah", "milliamp hours"), ("h", "hours")];
+
+/// What a short form right after a number stands for: "km" is "kilometres".
+/// "5 M" and "5 G" are not metres and grams; "5 MB" and "5 GHz" are what they say.
+pub(crate) fn measure(written: &str) -> Option<&'static str> {
+    let small = written.to_lowercase();
+    let meant = written.chars().any(char::is_lowercase) || small.ends_with('b') || small.ends_with("hz");
+    MEASURES.iter().find(|(short, _)| meant && *short == small).map(|(_, full)| *full)
+}
 
 const ONES: [&str; 20] = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
     "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS: [&str; 10] = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
 
 /// "one" to "first", "twenty two" to "twenty second".
-fn ordinal(spoken: &str) -> String {
+pub(crate) fn ordinal(spoken: &str) -> String {
     let (head, last) = spoken.rsplit_once(' ').map_or(("", spoken), |(head, last)| (head, last));
     let last = match last {
         "one" => "first".into(), "two" => "second".into(), "three" => "third".into(), "five" => "fifth".into(),
@@ -51,7 +62,12 @@ fn ordinal(spoken: &str) -> String {
     format!("{head} {last}").trim().to_string()
 }
 
-fn number_words(n: u64) -> String {
+pub(crate) fn number_words(n: u64) -> String {
+    // "eight billion two hundred million": a big name, then what is left over.
+    let big = |size: u64, name: &str| {
+        let (head, rest) = (format!("{} {name}", number_words(n / size)), n % size);
+        if rest == 0 { head } else { format!("{head} {}", number_words(rest)) }
+    };
     match n {
         0..=19 => ONES[n as usize].to_string(),
         20..=99 => {
@@ -68,13 +84,16 @@ fn number_words(n: u64) -> String {
             let head = format!("{} thousand", number_words(n / 1000));
             if rest == 0 { head } else if rest < 100 { format!("{head} and {}", number_words(rest)) } else { format!("{head} {}", number_words(rest)) }
         }
-        1_000_000..=999_999_999 => {
-            let rest = n % 1_000_000;
-            let head = format!("{} million", number_words(n / 1_000_000));
-            if rest == 0 { head } else { format!("{head} {}", number_words(rest)) }
-        }
-        _ => n.to_string().chars().map(|c| ONES[c.to_digit(10).unwrap_or(0) as usize]).collect::<Vec<_>>().join(" "),
+        1_000_000..=999_999_999 => big(1_000_000, "million"),
+        1_000_000_000..=999_999_999_999 => big(1_000_000_000, "billion"),
+        1_000_000_000_000..=999_999_999_999_999 => big(1_000_000_000_000, "trillion"),
+        _ => digit_words(&n.to_string()),
     }
+}
+
+/// "5551234567" as "five five five one two …": a number that is a name.
+fn digit_words(digits: &str) -> String {
+    digits.chars().filter_map(|c| c.to_digit(10)).map(|d| ONES[d as usize]).collect::<Vec<_>>().join(" ")
 }
 
 const LETTERS: [&str; 26] = ["ˈA", "bˈi", "sˈi", "dˈi", "ˈi", "ˈɛf", "ʤˈi", "ˈAʧ", "ˈI", "ʤˈA", "kˈA", "ˈɛl", "ˈɛm",
@@ -172,20 +191,31 @@ impl Lexicon {
             if !out.is_empty() && !out.ends_with(' ') { out.push(' '); }
             out.push_str(p);
         };
-        let chars: Vec<char> = text.nfc().map(|c| if matches!(c, '’' | 'ʼ' | '‘') { '\'' } else { c }).collect();
-        let at = |i: usize| chars.get(i).copied().unwrap_or(' ');
         // "WE MADE IT": with every word in capitals, capitals mean nothing.
         let loud = !text.chars().any(char::is_lowercase) && text.split_whitespace().filter(|w| w.chars().any(char::is_alphabetic)).count() > 2;
+        // "$47.80", "in 1809", "3:05 PM" and "½" as a person says them.
+        let text = crate::speech_plain::plain(text);
+        let chars: Vec<char> = text.nfc().map(|c| if matches!(c, '’' | 'ʼ' | '‘') { '\'' } else { c }).collect();
+        let at = |i: usize| chars.get(i).copied().unwrap_or(' ');
         let mut i = 0;
         // The end of the last number, for "5 km" and "3rd".
         let mut number_end = None;
+        // Inside brackets that hold an aside: "the level (your buying power) drops".
+        let mut aside = false;
         while i < chars.len() {
             let c = chars[i];
             if c.is_ascii_digit() {
                 let start = i;
-                while i < chars.len() && (chars[i].is_ascii_digit() || (chars[i] == ',' && i + 1 < chars.len() && chars[i + 1].is_ascii_digit())) { i += 1; }
+                // "1,204" is one number; "1,2,3" and "in 2024,300 came" are not.
+                let mut grouped = false;
+                while i < chars.len() {
+                    let thousands = chars[i] == ',' && (grouped || i - start <= 3) && (1..=3).all(|k| at(i + k).is_ascii_digit()) && !at(i + 4).is_ascii_digit();
+                    if thousands { grouped = true; } else if !chars[i].is_ascii_digit() { break; }
+                    i += 1;
+                }
                 let digits: String = chars[start..i].iter().filter(|c| c.is_ascii_digit()).collect();
-                let mut spoken = number_words(digits.parse().unwrap_or(0));
+                // Ten figures in a row are a telephone or an order number, not an amount.
+                let mut spoken = match digits.parse::<u64>() { Ok(n) if grouped || digits.len() < 10 => number_words(n), _ => digit_words(&digits) };
                 if i + 1 < chars.len() && chars[i] == '.' && chars[i + 1].is_ascii_digit() {
                     i += 1;
                     let s = i;
@@ -222,10 +252,11 @@ impl Lexicon {
                     continue;
                 }
                 let small = w.to_lowercase();
-                let after_number = number_end.is_some_and(|end| end == start || end + 1 == start && matches!(chars[end], ' ' | '\u{a0}' | '\u{202f}'));
-                let measure = MEASURES.iter().find(|(short, _)| after_number && *short == small && (w.chars().any(char::is_lowercase) || small.ends_with('b') || small.ends_with("hz")));
-                if let Some((_, full)) = measure {
-                    let one = out.ends_with(&self.word("one"));
+                // "5 km", "5km" and "an 8-oz glass".
+                let after_number = number_end.is_some_and(|end| end == start || end + 1 == start && matches!(chars[end], ' ' | '-' | '\u{a0}' | '\u{202f}'));
+                if let Some(full) = measure(&w).filter(|_| after_number) {
+                    // One of them, or a describing pair: "1 km", "a 5-km run".
+                    let one = out.ends_with(&self.word("one")) || chars[start - 1] == '-';
                     for part in full.split(' ') {
                         let part = match part { "feet" if one => "foot", "hertz" => part, _ if one => part.strip_suffix('s').unwrap_or(part), _ => part };
                         push_word(&mut out, &self.word(part));
@@ -239,7 +270,7 @@ impl Lexicon {
                     // "a dog", not "ay dog"; the letter in "vitamin A" stays.
                     push_word(&mut out, "ɐ");
                 } else {
-                    push_word(&mut out, &self.word(if loud { &small } else { &w }));
+                    push_word(&mut out, &self.word(if loud && !matches!(w.as_str(), "AM" | "PM") { &small } else { &w }));
                 }
             } else {
                 let inside = i > 0 && chars[i - 1].is_alphanumeric();
@@ -253,6 +284,17 @@ impl Lexicon {
                     }
                     '.' | '!' | '?' | ',' | ';' | ':' => { while out.ends_with(' ') { out.pop(); } out.push(if c == '!' { '.' } else { c }); out.push(' '); }
                     '—' | '–' => { while out.ends_with(' ') { out.pop(); } out.push_str(", "); }
+                    // An aside is set off by two short pauses; "item(s)" and "f(x)" are not asides.
+                    '(' if !inside && !out.is_empty() && !out.trim_end().ends_with(['.', '?', ',', ';', ':']) && at(i + 1).is_alphanumeric() => {
+                        while out.ends_with(' ') { out.pop(); }
+                        out.push_str(", ");
+                        aside = true;
+                    }
+                    ')' if aside => {
+                        aside = false;
+                        let next = chars[i + 1..].iter().find(|c| !c.is_whitespace());
+                        if next.is_some_and(|c| c.is_alphanumeric()) { while out.ends_with(' ') { out.pop(); } out.push_str(", "); }
+                    }
                     '-' | '/' | '_' => out.push(' '),
                     '%' => push_word(&mut out, &self.word("percent")),
                     '&' => push_word(&mut out, &self.word("and")),
@@ -447,6 +489,28 @@ mod tests {
         assert_eq!(l.phonemize("wikipedia.com"), "wˌɪkɪpˈiːdɪə dˈɒt kˈɒm");
         assert_eq!(l.phonemize("a dog. A dog, vitamin A plan"), "ɐ dˈɒɡ. ɐ dˈɒɡ, vˈɪtəmɪn A plˈan");
     }
+    /// SAY-IT-RIGHT-1: what speech_plain.rs writes out reaches her voice.
+    #[test]
+    fn figures_and_signs_are_said_as_a_person_says_them() {
+        let l = shipped();
+        for (written, said) in [("The tip on $47.80 is $7.17.", "The tip on forty seven dollars and eighty cents is seven dollars and seventeen cents."),
+            ("born in 1809", "born in eighteen oh nine"), ("at 3:05 PM", "at three oh five PM"), ("at 7:00", "at seven o'clock"),
+            ("½ teaspoon of salt", "half a teaspoon of salt"), ("for 2-3 minutes", "for two to three minutes"), ("about -63°F", "about minus sixty three degrees fahrenheit"),
+            ("World War II", "World War two"), ("call 911", "call nine one one"), ("2 + 2 = 4", "two plus two equals four"),
+            ("8,200,000,000 people", "eight billion two hundred million people"), ("steps 1,2,3", "steps one, two, three"),
+            ("order 5551234567", "order five five five one two three four five six seven"),
+            ("an 8-oz glass and a 5-km run", "an eight ounce glass and a five kilometre run"), ("8 oz and 5 km", "eight ounces and five kilometres"),
+            ("the level (your buying power) drops", "the level, your buying power, drops"), ("see item(s) and f(x)", "see item s and f x"),
+            ("2 cups (480 ml) water", "two cups, four hundred and eighty millilitres, water"), ("That is all (for now).", "That is all, for now.")] {
+            assert_eq!(l.phonemize(written), l.phonemize(said), "{written}");
+        }
+        assert_eq!(l.phonemize("MEET AT 9 AM TODAY OK"), l.phonemize("meet at nine AM today ok"), "in capitals, AM is still two letters");
+        // Odd writing is still said, and nothing stops her.
+        for odd in ["$", "$.", "1,", ",1", "1,2,", "3:", ":30", "5-", "-", "½½", "1/0", "0/0", "²", "(", ")", "((1)", "8-", "-oz", "12345678901234567890123", "1.2.3.", "'", "5'", "…"] {
+            let _ = l.phonemize(odd);
+        }
+        assert_eq!(number_words(999_999_999_999_999), "nine hundred and ninety nine trillion nine hundred and ninety nine billion nine hundred and ninety nine million nine hundred and ninety nine thousand nine hundred and ninety nine");
+    }
     #[test]
     fn every_sound_is_one_her_voice_knows() {
         let l = shipped();
@@ -467,7 +531,7 @@ mod tests {
         let l = crate::speech_out::lexicon(std::path::Path::new(&dir)).unwrap();
         println!("loaded in {:?}", started.elapsed());
         if let Some(text) = std::env::var_os("ATHENA_SAY") {
-            for line in text.to_string_lossy().lines() { println!("{line}\n    {}", l.phonemize(line)); }
+            for line in text.to_string_lossy().lines() { println!("{line}\n    {}\n    {}", crate::speech_plain::plain(line), l.phonemize(line)); }
         }
         for name in ["Olivia", "Gaza", "Zelensky", "Huawei", "Kyiv", "Tokyo", "Zarya", "Brayden", "Kwabenaki"] { assert!(!is_spelled(&l, name), "{name}"); }
         for short in ["FBI", "AI", "US", "CEO", "HTML", "GPU"] { assert!(is_spelled(&l, short), "{short}"); }
