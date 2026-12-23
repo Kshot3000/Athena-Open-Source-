@@ -55,8 +55,8 @@
 .pulse .pulse-close {border-radius:50%}
 
 /* Her portrait, lit like the rest of her. */
-:is(.studio-welcome,.meeting-welcome,.music-welcome) img {box-shadow:0 0 0 1px #ffe9b8,0 0 0 6px #62e5ff1f,0 0 0 7px #7fe9ff66,0 0 70px #62e5ff8c}
-:is(.studio-welcome,.meeting-welcome) :is(h3,p) {text-shadow:0 0 14px #030a14,0 1px 4px #030a14}
+:is(.meeting-welcome,.music-welcome) img {box-shadow:0 0 0 1px #ffe9b8,0 0 0 6px #62e5ff1f,0 0 0 7px #7fe9ff66,0 0 70px #62e5ff8c}
+.meeting-welcome :is(h3,p) {text-shadow:0 0 14px #030a14,0 1px 4px #030a14}
 
 /* The World view's own panes. */
 :is(.w-panel,.w-card,.w-athena) {background:var(--pane-edge),radial-gradient(ellipse 90% 40% at 0 0,#3fc4ee26,transparent),linear-gradient(160deg,#0f2f48c4,#061424de);border-color:#7fe9ff40;border-radius:18px;box-shadow:inset 0 0 26px #62e5ff12,0 0 34px #2aa9d624,0 20px 50px #0007}

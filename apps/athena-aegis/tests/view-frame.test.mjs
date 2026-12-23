@@ -95,6 +95,6 @@ test("the views that are a picture can have the whole page, and Escape gives the
   // Each of them is a view with a panel, and asks for the width with the frame's own question.
   for (const id of PICTURES) { const own = html.match(new RegExp(`<dialog id="${id}"[\\s\\S]*?</dialog>`))?.[0]; assert.ok(own, id); assert.match(own, /class="pulse-panel (?:pulse-side|pulse-info|physics-toys)"/, id); }
   for (const name of ["graph", "molecule", "body", "places", "chess", "solar", "sky", "pulse"]) assert.match(read(`${name}-view.mjs`), /beside\(root, /, name);
-  assert.match(css, /@media \(min-width:761px\) \{\n dialog\.pulse\[data-full\]>:is\(\.pulse-side,\.physics-toys,\.physics-worlds\),dialog\.pulse\[data-full\]:not\(\[data-quiz\]\)>\.pulse-info>:not\(h3,\.chess-words\) \{display:none\}/, "never on a window where the button is not there to bring them back");
+  assert.match(css, /@media \(min-width:761px\) \{\n dialog\.pulse\[data-full\]>:is\(\.pulse-side,\.physics-toys,\.physics-worlds\),dialog\.pulse\[data-full\]:not\(\[data-quiz\]\)>\.pulse-info>:not\(h3,\.chess-words,\.graph-key\) \{display:none\}/, "never on a window where the button is not there to bring them back");
   for (const pack of ["de", "es", "fr", "it", "pt"]) for (const text of ["Full view", "Show only the picture", "Show the panels again"]) assert.ok(read(`lang/${pack}.mjs`).includes(`"${text}": "`), `${pack}: ${text}`);
 });

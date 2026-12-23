@@ -75,6 +75,13 @@
 .pulse-actions {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px));margin-top:calc(16*var(--a-px))}
 .pulse .pulse-cite {min-height:calc(24*var(--a-px));min-width:calc(24*var(--a-px));padding:0 calc(6*var(--a-px));margin:0 2px;border-radius:calc(7*var(--a-px));font-size:var(--a-type-small);vertical-align:baseline;color:var(--energy)}
 .pulse-foot {position:absolute;inset:auto calc(18*var(--a-px)) max(calc(14*var(--a-px)),env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr auto;gap:calc(10*var(--a-px)) calc(14*var(--a-px));align-items:end;z-index:1}
+/* Before the first search: topics to press, under the empty month. */
+.pulse:not([data-state=empty]) .pulse-start {display:none}
+.pulse[data-state=empty] .pulse-days {display:none}
+.pulse[data-state=empty] .pulse-head {border-bottom:0}.pulse[data-state=empty] .pulse-list:empty {display:none}
+.pulse-start {grid-column:1/-1}
+dialog.pulse .pulse-start h3 {margin:0 0 calc(10*var(--a-px));font:500 var(--a-type-small)/1.3 var(--a-face);color:var(--a-ink-2)}
+.pulse-start .start-ideas {grid-template-columns:repeat(6,minmax(0,1fr));width:100%;margin:0;gap:calc(10*var(--a-px))}
 .pulse-days {display:flex;align-items:flex-end;gap:3px;height:calc(62*var(--a-px))}
 .pulse .pulse-day {flex:1;min-width:0;min-height:0;height:100%;padding:0;border:0;border-radius:4px;background:none;position:relative}
 .pulse-day::before {content:"";position:absolute;inset:auto 0 0;height:calc(5px + var(--n)*calc(51*var(--a-px)));border-radius:4px;background:linear-gradient(180deg,#62e5ff,#62e5ff38);opacity:calc(.3 + var(--n)*.7)}
@@ -98,6 +105,7 @@
 .pulse-caption img {width:calc(64*var(--a-px));height:calc(64*var(--a-px));border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 1px var(--olympian),0 0 calc(calc(10*var(--a-px)) + var(--athena-voice,0)*calc(34*var(--a-px))) #62e5ff}
 .pulse-caption p {margin:0;font-size:var(--a-type);line-height:1.45;color:#fff;overflow-wrap:anywhere}
 @media (min-width:761px) {#pulse .pulse-caption {left:var(--free-left,18px);right:var(--free-right,18px);width:auto;min-width:0;max-width:calc(620*var(--a-px));margin-inline:auto;transform:none}}
+@media (max-width:1500px) {.pulse-start .start-ideas {grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:1040px) {
  .pulse-info {width:calc(290*var(--a-px))}.pulse-side {width:calc(280*var(--a-px))}
  .pulse-caption {width:calc(var(--view-w) - calc(80*var(--a-px)));min-width:0;bottom:calc(104*var(--a-px))}
@@ -117,6 +125,8 @@
  .pulse-days {position:absolute;bottom:calc(46dvh - max(calc(10*var(--a-px)),env(safe-area-inset-bottom)) + calc(10*var(--a-px)));left:0;right:0;height:calc(34*var(--a-px))}
  .pulse-day::before {height:calc(3px + var(--n)*calc(28*var(--a-px)))}
  .pulse-tools button {flex:1}
+ .pulse-start {padding:0 calc(18*var(--a-px)) calc(14*var(--a-px));overflow:auto;min-height:0}.pulse-start .start-ideas {grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(8*var(--a-px))}
+ dialog.pulse .pulse-start button.start-idea {padding:calc(11*var(--a-px)) calc(12*var(--a-px));align-items:center}dialog.pulse .pulse-start small {display:none}
  .pulse-caption {bottom:calc(46dvh + calc(58*var(--a-px)));width:calc(var(--view-w) - calc(24*var(--a-px)));border-radius:calc(22*var(--a-px));padding:calc(8*var(--a-px)) calc(14*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px));gap:calc(10*var(--a-px))}
  .pulse-caption img {width:calc(48*var(--a-px));height:calc(48*var(--a-px))}
  .pulse-caption p {font-size:var(--a-type-small)}

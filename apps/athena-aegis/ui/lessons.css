@@ -66,21 +66,20 @@
 .lessons-wait i {flex:none;width:calc(12*var(--a-px));height:calc(12*var(--a-px));border-radius:50%;background:var(--energy);box-shadow:0 0 calc(12*var(--a-px)) var(--energy);animation:pulse-wait 1.1s ease-in-out infinite;animation-play-state:var(--motion-play)}
 .lessons-problem {margin-top:calc(20*var(--a-px));color:#ffd7a0;line-height:1.5}
 .lessons-done {text-align:center;padding-top:calc(36*var(--a-px))}.lessons-done p {margin:calc(14*var(--a-px)) 0 0;font-size:var(--a-type-lead);line-height:1.5}.lessons-done .pulse-actions {justify-content:center;margin-top:calc(24*var(--a-px))}
-.lessons-welcome {grid-column:2;grid-row:3/-1;display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;text-align:center;gap:calc(12*var(--a-px));padding-bottom:calc(60*var(--a-px))}
-.lessons-welcome svg {width:min(calc(460*var(--a-px)),80%);overflow:visible}
-.lessons-welcome h3 {margin:0;font:500 calc(32*var(--a-px))/1.2 "Cinzel",Georgia,serif;color:#f3e3c0}
-.lessons-welcome p {margin:0;max-width:46ch;line-height:1.55;color:#c3d5e0}
-.lessons-welcome .pulse-actions {justify-content:center;max-width:calc(680*var(--a-px))}.lessons-welcome button {font-weight:400}
+/* The first page is start-page.css. Before the first lesson it has the whole width. */
+.lessons-start {grid-column:2;grid-row:3/-1;min-height:0;overflow:auto;justify-content:safe center}
+.lessons[data-any=false] .pulse-side {display:none}
+.lessons[data-any=false] .lessons-start {grid-column:1/-1}
 @media (prefers-reduced-motion:reduce) {.lessons-star[data-state=writing] i,.lessons-wait i {animation:none}}
 @media (max-width:760px) {
  .lessons:is([open],.leaving) {grid-template-columns:minmax(0,1fr);padding-inline:calc(12*var(--a-px))}
  .lessons .pulse-bar {margin-bottom:calc(10*var(--a-px))}
  .lessons [data-lessons=browse] {display:block;padding:calc(8*var(--a-px)) calc(12*var(--a-px))}
- .lessons-status,.lessons-top,.lessons-body,.lessons-welcome {grid-column:1}
+ .lessons-status,.lessons-top,.lessons-body,.lessons-start {grid-column:1}
  .lessons .pulse-side {display:none}
  .lessons[data-browse] .pulse-side {display:flex;position:absolute;inset:calc(124*var(--a-px)) calc(12*var(--a-px)) calc(12*var(--a-px));margin:0;max-height:none;z-index:4;background:#0a1c2ef8}
  .lessons-sky {height:calc(104*var(--a-px))}.lessons-star span {display:none}
  .lessons-page {padding-inline:4px}.lessons-words {font-size:var(--a-type)}
  .lessons-question {padding:calc(18*var(--a-px)) calc(16*var(--a-px))}
- .lessons-welcome {padding-bottom:calc(20*var(--a-px))}.lessons-welcome h3 {font-size:calc(25*var(--a-px))}
+ .lessons[data-any=false] [data-lessons=browse] {display:none}
 }
