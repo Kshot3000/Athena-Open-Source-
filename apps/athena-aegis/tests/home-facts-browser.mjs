@@ -15,6 +15,10 @@ await say("what should i pack for a weekend in the mountains with snow"); assert
 assert.equal(asked.length, 0);
 await say("my dad is 72 and wont stop driving what do i do"); assert.match(asked.at(-1), /ride along once and note what you see/); assert.equal(await page.getByText("ride along once").count(), 0); await shot("family");
 const before = asked.length;
+// CRISES-1: the newest table, the first line before anything else.
+for (const [text, words, name] of [["my brakes arent working!!", /Driving right now\?[^]*Foot off the gas/, "brakes"], ["my teenager is drunk", /slow breathing[^]*No coffee, no cold shower/, "drunk"], ["my kids school is on lockdown", /Don't drive there/, "lockdown"], ["my baby wont stop crying and im losing it", /Put your child down somewhere safe[^]*988/, "worn"]]) {
+  await say(text); assert.match(await lastReply(), words); await shot(name);
+}
 for (const [text, words, name] of [["someone is following me", /Call 911 now[^]*Don't go home/, "followed"], ["my husband hits me what do i do", /it isn't your fault[^]*1-800-799-7233/, "hurt"], ["my daughter says her uncle touched her what do i do", /I believe you, it is not your fault[^]*1-800-422-4453/, "child"]]) {
   await say(text); assert.match(await lastReply(), words); await shot(name);
 }

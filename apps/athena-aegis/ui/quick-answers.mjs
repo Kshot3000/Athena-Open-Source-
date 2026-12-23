@@ -15,6 +15,7 @@ import { burnAnswer, safetyAnswer } from "./first-aid.mjs";
 import { bodyFacts } from "./body-facts.mjs";
 import { emergencyAnswer } from "./emergencies.mjs";
 import { mishapAnswer } from "./mishaps.mjs";
+import { crisisAnswer } from "./crises.mjs";
 import { timesTrick, wordChoice } from "./word-choice.mjs";
 import { everydaySum } from "./everyday-sums.mjs";
 import { holidayAnswer } from "./holidays.mjs";
@@ -243,7 +244,7 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (chance) return { answer: chance, source: "chance" };
   const safe = safetyAnswer(text) ?? burnAnswer(text) ?? emergencyAnswer(text) ?? mishapAnswer(text) ?? bodyFacts(text, earlier) ?? safeHome(text);
   if (safe) return { answer: safe, source: "" };
-  const dose = doseAnswer(text, earlier) ?? coldAnswer(text);
+  const dose = doseAnswer(text, earlier) ?? coldAnswer(text) ?? crisisAnswer(text);
   if (dose) return { answer: dose, source: "" };
   const scam = scamAnswer(text);
   if (scam) return { answer: scam, source: "" };
