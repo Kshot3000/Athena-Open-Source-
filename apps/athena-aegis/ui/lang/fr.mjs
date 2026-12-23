@@ -5222,6 +5222,7 @@ export default {
   "Her brain stopped": "Son cerveau s’est arrêté",
   "Her brain is loading on this device.": "Son cerveau se charge sur cet appareil.",
   "Her brain isn't loaded.": "Son cerveau n’est pas chargé.",
+  "Ask something and she wakes up.": "Demandez quelque chose et elle se réveille.",
   "Her brain stopped by itself. She is waking up again.": "Son cerveau s’est arrêté tout seul. Elle se réveille.",
   "Her brain stopped by itself. She is waking up again and will answer then.": "Son cerveau s’est arrêté tout seul. Elle se réveille et répondra ensuite.",
   "Her brain stopped with its photo file loaded. She is waking up without it.": "Son cerveau s’est arrêté avec son fichier photo chargé. Elle se réveille sans lui.",
