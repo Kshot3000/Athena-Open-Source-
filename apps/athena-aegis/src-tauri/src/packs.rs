@@ -254,7 +254,7 @@ fn comes_with_app(app: &AppHandle, pack: &Pack) -> bool {
     #[cfg(target_os = "android")]
     {
         let _ = app;
-        if pack.kind == "model" { return [PhoneVariant::Standard, PhoneVariant::Lite].iter().any(|b| is_brain(pack, *b) && crate::android_bundle::packed_with(*b)); }
+        if pack.kind == "model" { return PhoneVariant::Standard.brains().iter().any(|b| is_brain(pack, *b) && crate::android_bundle::packed_with(*b)); }
         pack.files.iter().all(|f| crate::android_bundle::carries(&pack.kind, &f.name))
     }
     #[cfg(not(target_os = "android"))]
@@ -695,12 +695,15 @@ mod tests {
 
     #[test]
     fn each_device_is_offered_only_what_it_uses() {
-        use PhoneVariant::{Lite, Standard};
+        use PhoneVariant::{Lite, Middle, Standard};
         let ids = |brain| packs().iter().filter(|p| offered(p, brain)).map(|p| p.id.as_str()).collect::<Vec<_>>();
-        assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b"));
-        assert_eq!(ids(Some(Standard)), ["qwen3.5-4b", "qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
+        assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b") && !ids(None).contains(&"qwen3.5-2b"));
+        assert_eq!(ids(Some(Standard)), ["qwen3.5-4b", "qwen3.5-2b", "qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
         assert_eq!(ids(Some(Lite)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
-        assert_eq!(find("qwen3.5-0.8b").unwrap().bytes(), Lite.pin().model_bytes);
+        for brain in [Lite, Middle, Standard] {
+            let pack = find(brain.id()).unwrap();
+            assert!(is_brain(pack, brain) && pack.bytes() == brain.pin().model_bytes, "{}", brain.id());
+        }
     }
 
     #[test]

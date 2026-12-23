@@ -61,6 +61,10 @@ test("a phone hears about its own brains, and nothing about graphics cards", () 
   assert.match(ask(11.2, phonePacks("qwen3.5-4b", ...BOTH)).words, /^She thinks on this phone/);
   assert.match(ask(5.5, phonePacks("qwen3.5-0.8b", ...BOTH)).words, /small brain here.*bigger one in Settings under Models/);
   assert.match(ask(5.5, phonePacks("qwen3.5-4b", ...BOTH)).words, /little memory.*small one, in Settings under Models/);
+  const THREE = [...BOTH, "qwen3.5-2b"];
+  assert.match(ask(11.2, phonePacks("qwen3.5-2b", ...THREE)).words, /^She thinks on this phone/);
+  assert.match(ask(5.5, phonePacks("qwen3.5-2b", ...THREE)).words, /^She thinks on this phone/, "the 2B fits a 6 GB phone");
+  assert.deepEqual(setupOrder(phonePacks("qwen3.5-2b", ...THREE)).filter(p => p.kind === "model").map(p => p.id), ["qwen3.5-2b"]);
   assert.deepEqual(setupOrder(phonePacks("qwen3.5-0.8b", ...BOTH)).filter(p => p.kind === "model").map(p => p.id), ["qwen3.5-0.8b"], "one brain to start with, not both");
   const standard = phone(11.2, "qwen3.5-4b");
   assert.deepEqual(standard.facts, [["Memory (RAM)", "12 GB"], ["Free space", "90.0 GB"]]);

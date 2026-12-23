@@ -86,8 +86,8 @@ fn brain_for(chosen: usize, child: bool) -> &'static PcModel {
 }
 
 /// The last check before a message leaves for the running engine: `serving`
-/// is the brain that engine was started with.
-pub fn may_answer(serving: &str, child: bool) -> bool { !child || serving == PC_MODELS[0].id }
+/// is the brain that engine was started with. A phone's everyday brain is the 2B.
+pub fn may_answer(serving: &str, child: bool) -> bool { !child || serving == PC_MODELS[0].id || serving == "qwen3.5-2b" }
 
 pub fn set_active(index: usize) {
     ACTIVE.store(index.min(PC_MODELS.len() - 1), Ordering::SeqCst);

@@ -67,13 +67,27 @@ const QUESTION = /^(?:what|which|who|where|when|how|name|tell me|do you know|is|
 /** "What is the tallest lighthouse in the world?" */
 const asksForRecord = said => said.length <= 160 && QUESTION.test(said) && RECORD.test(said) && OF_THE_WORLD.test(said) && !/\n/.test(said);
 
+// PHONE-2B-1: what changes, or what people say about a thing. A phone's small
+// brain answers these from an old memory, or invents them.
+const FRESH = [
+  /\bwho(?:['’]s| is| are)? (?:the )?(?:current |new |now )?(?:president|vice president|prime minister|king|queen|pope|chancellor|ceo|mayor|governor|head coach|champions?)\b/i,
+  /\b(?:latest|newest|current|most recent) (?:version|release|model|price|news|score|update)\b/i,
+  /\b(?:is|are|has|have) (?:the )?(?:new )?.{2,60}\b(?:out|released|open|closed|on sale) (?:yet|now|today|tonight)\b/i,
+  /^(?:when|what time) (?:does|do|is|are) .{2,60}\b(?:open|close|come out|start)\b/i,
+  /\bwho (?:won|is winning)\b.*\b(?:last|yesterday|this|today|tonight|20[2-9]\d)\b/i,
+  /\bhow much (?:does|do|is|are) .{2,60}\b(?:cost|worth)\b/i,
+  /^(?:find|show|get)(?: me)? (?:some )?reviews? (?:of|for|on)\b/i,
+];
+const changes = said => said.length <= 160 && FRESH.some(form => form.test(said));
+
 /**
  * What to search for, or null when the message asks for no look-up.
  *   { query, kind: "asked" }   the owner said "look up", "search for", "google"
  *   { query, kind: "again" }   "look it up", about the question before (`before`)
- *   { query, kind: "record" }  a record of the world, searched without being asked to
+ *   { query, kind: "record" }  a record of the world, searched without being asked to;
+ *                              with `fresh`, also what changes: who holds an office, prices, hours
  */
-export function lookUpAsk(said, { before = "", code = "en" } = {}) {
+export function lookUpAsk(said, { before = "", code = "en", fresh = false } = {}) {
   const text = String(said ?? "").trim().replace(/\s+/g, " ");
   if (!text || text.length > 300 || /\n/.test(String(said).trim())) return null;
   if (AGAIN.test(text)) {
@@ -93,7 +107,7 @@ export function lookUpAsk(said, { before = "", code = "en" } = {}) {
     const query = searchWords(what);
     return query ? { query, kind: "asked" } : null;
   }
-  if (asksForRecord(text) && !own(text, code)) {
+  if ((asksForRecord(text) || fresh && changes(text)) && !own(text, code) && !HERE.test(text)) {
     const query = searchWords(text);
     return query ? { query, kind: "record" } : null;
   }
