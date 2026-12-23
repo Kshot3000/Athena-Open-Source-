@@ -1,4 +1,5 @@
 import test from "node:test";
+import { inflateRawSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as S from "../ui/studio-source.mjs";
@@ -63,6 +64,26 @@ test("the saved files are real Office files holding the words", async () => {
   }
   assert.match(new TextDecoder().decode(await makeFile(SLIDES, "md")), /^# The Birth of Black Holes\n/);
   assert.equal(S.fileName({ ...SLIDES, title: "Q3: plan / draft?." }), "Q3 plan draft.pptx");
+});
+test("a budget says what is left over, and remarks are no rows", () => {
+  const sheet = S.readSheet("Title: Budget\n| Category | Planned | Actual |\n|---|---|---|\n| Rent | 1200 | 1200 |\n| Income | 4000 | 3900 |\n| Food | 500 | 640.5 |\n| Food Notes | | |\n| Side income | 100 | |\n| Notes | | |");
+  assert.deepEqual(sheet.rows.slice(1).map(row => row[0]), ["Rent", "Income", "Food", "Side income", "Notes"]);
+  const { total } = S.sheetCells({ ...sheet, rows: sheet.rows.slice(0, 5) });
+  assert.deepEqual(total, [{ value: "Left over" }, { formula: "SUM(B3,B5)-SUM(B2,B4)", value: 2400 }, { formula: "SUM(C3,C5)-SUM(C2,C4)", value: 2059.5 }]);
+  // Income alone, or a cost that only sounds like it, is added up as before.
+  assert.equal(S.sheetCells({ rows: [["Source", "Amount"], ["Salary", "10"], ["Other income", "5"]] }).total[1].formula, "SUM(B2:B3)");
+  assert.equal(S.sheetCells({ rows: [["Item", "Cost"], ["Income tax", "10"], ["Paint", "5"]] }).total[1].value, 15);
+});
+test("every part a PowerPoint file lists is in the file", async () => {
+  const bytes = Buffer.from(await makeFile(SLIDES, "pptx")), parts = new Map();
+  // The list at the end of a zip names every part and where it starts.
+  for (let at = bytes.readUInt32LE(bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6])) + 16); bytes.readUInt32LE(at) === 0x02014b50;) {
+    const [name, extra, note] = [28, 30, 32].map(o => bytes.readUInt16LE(at + o)), start = bytes.readUInt32LE(at + 42), data = start + 30 + bytes.readUInt16LE(start + 26) + bytes.readUInt16LE(start + 28);
+    const raw = bytes.subarray(data, data + bytes.readUInt32LE(at + 20)); parts.set(bytes.toString("utf8", at + 46, at + 46 + name), bytes.readUInt16LE(at + 10) ? inflateRawSync(raw) : raw); at += 46 + name + extra + note;
+  }
+  const listed = [...parts.get("[Content_Types].xml").toString().matchAll(/PartName="\/([^"]+)"/g)].map(m => m[1]);
+  assert.ok(listed.includes("ppt/slideMasters/slideMaster1.xml") && listed.includes("ppt/slides/slide3.xml"));
+  assert.deepEqual(listed.filter(name => !parts.has(name)), []);
 });
 test("finished work is kept on the device and checked when it is read back", () => {
   const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };

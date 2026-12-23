@@ -1457,6 +1457,7 @@ export default {
   "Looking that up…": "Estou procurando…",
   "I opened Right now. Press Look it up there and I'll check the live source.": "Abri Agora. Toque em Procurar e vou conferir a fonte ao vivo.",
   "Waiting for you to allow your folders": "Esperando você permitir suas pastas",
+  "Windows is showing a question from Athena about your folders. Answer it there.": "O Windows está mostrando uma pergunta da Athena sobre suas pastas. Responda lá.",
   "Work on this PC": "Trabalhar neste PC",
   "All right, I did not open it.": "Tudo bem, não abri.",
   "All right, I moved nothing.": "Tudo bem, não movi nada.",

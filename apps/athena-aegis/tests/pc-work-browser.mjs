@@ -47,7 +47,7 @@ function app({ allowed }) {
   const commands = {
     qwen_status: () => ({ model: "Qwen3.5-4B", platform: "windows", state: "ready", local_only: true, description: "", context_tokens: 16384 }),
     shared_folders: list, pc_folders: list, writable_folders: () => [],
-    pc_allow: () => { if (rig.allow) rig.folders = ["Desktop", "Documents", "Downloads"]; return list(); },
+    pc_allow: async () => { while (rig.asking) await new Promise(done => setTimeout(done, 50)); if (rig.allow) rig.folders = ["Desktop", "Documents", "Downloads"]; return list(); },
     qwen_chat_stream: ({ request }) => { rig.requests.push(request); return rig.replies.shift(); },
   };
   window.__TAURI__ = { core: { Channel: class {}, invoke: async (name, args) => {
@@ -90,8 +90,12 @@ try {
   const { page, say, settled, last, card, preview, shot } = desk;
 
   // Turning the folder question down means nothing is looked at.
-  await page.evaluate(() => { rig.allow = false; });
+  await page.evaluate(() => { rig.allow = false; rig.asking = true; });
   await say("tidy my downloads");
+  // Windows can put its question behind her window, so she says that it is there.
+  await page.waitForFunction(() => /Windows is showing a question/.test(document.querySelector("#chat-progress-label")?.textContent)); await page.waitForTimeout(700);
+  assert.match(await page.locator("#chat-progress-label").textContent(), /Answer it there/);
+  await page.evaluate(() => { rig.asking = false; });
   await page.waitForFunction(() => /need your OK/.test(document.querySelector("#messages")?.textContent)); await settled();
   assert.equal(await page.evaluate(() => rig.calls.filter(c => c === "pc_plan_tidy").length), 0);
 

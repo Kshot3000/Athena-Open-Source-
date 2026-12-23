@@ -2,10 +2,13 @@
 // answers. Usage: NODE_PATH=$(npm root -g) node tests/reminder-browser.mjs [output folder]
 import assert from "node:assert/strict";
 import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
-let answer = { scheduled: 0, permission: "granted", whenClosed: true }; const sent = [];
+import { encodeReminders } from "../ui/athena-reminders.mjs";
+let answer = { scheduled: 0, permission: "granted", whenClosed: true }; const sent = [], spoken = []; let voice = null;
 const app = await launch(process.argv[2] ?? "/tmp/reminders", { answer: () => "Understood.", native: async (command, args) => {
   if (command === "set_reminder_notices_enabled") { sent.push(args.enabled); return args.enabled; }
   if (command === "schedule_reminder_notices") { sent.push(args.notices); return { ...answer, scheduled: args.notices.length }; }
+  if (voice && command === "athena_voice_status") { await voice; return { available: true, reason: "Scripted voice." }; }
+  if (voice && command === "athena_speak") { spoken.push(args); throw new Error("No sound in this stand-in"); }
   throw new Error("Not in this stand-in");
 } });
 for (const [label, options, before] of [["desktop", DESKTOP, "granted"], ["phone", PHONE, "unknown"]]) {
@@ -19,5 +22,13 @@ for (const [label, options, before] of [["desktop", DESKTOP, "granted"], ["phone
   await say("cancel the reminder to stretch"); await page.waitForTimeout(300); assert.deepEqual(sent.at(-1), []);
   answer = { scheduled: 0, permission: "denied", whenClosed: false }; await say("remind me in 30 minutes to drink water"); await page.waitForTimeout(500);
   assert.match(await lastReply(), /Reminders appear while Athena is open/); assert.deepEqual(errors, []); console.log(`${label}: set, promised, cancelled, refused`);
+}
+// Missed while she was closed, and due before her voice has answered: it waits.
+{
+  let ready; voice = new Promise(done => { ready = done; });
+  const missed = encodeReminders([{ id: "r1", text: "call the bank", due: new Date(Date.now() - 600_000).toISOString(), set: new Date(Date.now() - 1_200_000).toISOString() }]);
+  const { page, errors, lastReply } = await app.open(DESKTOP, { storage: { "athena.reminders.v1": missed, "athena.voice.settings.v1": JSON.stringify({ autoSpeak: true }) } });
+  assert.match(await lastReply(), /call the bank/i); assert.equal(await page.getByText("Her voice stopped").count(), 0); assert.equal(spoken.length, 0);
+  ready(); await page.waitForTimeout(600); assert.ok(spoken.length > 0, "said once her voice is there"); assert.deepEqual(errors, []); console.log("missed: waits for her voice");
 }
 await app.close(); console.log("Reminders: every check passed.");
