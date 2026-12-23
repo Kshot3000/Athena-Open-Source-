@@ -22,6 +22,8 @@ async function page(options) {
     const path = decodeURIComponent(new URL(route.request().url()).pathname);
     try { await route.fulfill({ body: await readFile(join(ui, path === "/" ? "index.html" : path)), contentType: TYPES[extname(path) || ".html"] }); } catch { await route.fulfill({ status: 404, body: "" }); }
   });
+  // Names, focus and colours do not need the moving pictures, and drawing them without a graphics chip takes minutes.
+  await page.addInitScript(() => { for (const kind of [WebGLRenderingContext, WebGL2RenderingContext]) for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) if (kind.prototype[name]) kind.prototype[name] = () => {}; });
   await page.goto("http://localhost/"); await page.waitForTimeout(800); await page.evaluate(axe);
   return page;
 }
@@ -42,6 +44,7 @@ let audit = async function (name, options, prepare) {
     if (lost.length) problems.push(`${name} ${view || "main"}: out of reach: ${lost.join(", ")}`);
   }
   await at.close();
+  console.log(`${name}: ${views.length} screens looked at`);
 };
 
 async function captions() {
