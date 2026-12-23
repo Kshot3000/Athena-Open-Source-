@@ -4,6 +4,7 @@
  * what is missing, "at 3" or one press answers her, and only then is it set.
  * timer-ask.mjs does the same for a timer and an alarm.
  */
+import { repeatChoices } from "./routine-rules.mjs";
 import { CLOCK_WORDS, PART_HOURS, SPAN, TIME, WEEKDAYS, isDay, isWhole, parseClock, resolveTime, spanMs } from "./reminder-times.mjs";
 
 const flat = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
@@ -98,6 +99,7 @@ export function timeChoices(open, now) {
   const same = label => ({ label, said: label }), hour = now.getHours();
   if (open.kind === "timer") return ["5 minutes", "10 minutes", "20 minutes"].map(same);
   if (open.kind === "alarm") return ["6:00 am", "7:00 am", "8:00 am"].map(said => ({ said }));
+  if (open.kind === "repeat") return repeatChoices(open).map(same);
   if (!open.what) return [];
   if (open.week) return ["Monday", "Wednesday", "Friday"].map(same);
   // "Leave by 4": before that, not at it.
