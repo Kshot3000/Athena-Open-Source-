@@ -1,0 +1,7 @@
+{
+  "identifier": "quick-ask",
+  "description": "The bar to ask Athena from another program: it hears what to show and can be dragged. Everything else goes through its own native commands",
+  "windows": ["quick-ask"],
+  "platforms": ["windows"],
+  "permissions": ["core:event:allow-listen", "core:window:allow-start-dragging"]
+}

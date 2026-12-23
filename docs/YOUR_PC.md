@@ -56,3 +56,5 @@ Heard by the app, never by the model (`ui/this-pc.mjs`, `src-tauri/src/this_pc.r
 - "why is my computer so slow", "how much space is left", "how much battery is left", "what is my IP address": free memory, the drive Windows is on, the time since the last restart, the battery and the address on the home network. They are measured when asked, shown, and sent nowhere. The address websites see is the router's, so she says that she does not know it.
 
 A child's profile gets none of this.
+
+To ask her while you work in another program, see [Ask from anywhere](ANYWHERE.md).

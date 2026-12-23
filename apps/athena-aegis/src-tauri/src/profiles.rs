@@ -54,6 +54,10 @@ static CHILD: AtomicBool = AtomicBool::new(false);
 static LOCKED: AtomicBool = AtomicBool::new(false);
 static PEOPLE: Mutex<Option<Book>> = Mutex::new(None);
 
+/// She waits for someone to say who they are.
+#[cfg(target_os = "windows")]
+pub fn locked() -> bool { LOCKED.load(Ordering::SeqCst) }
+
 /// A child is using Athena right now.
 pub fn child() -> bool { CHILD.load(Ordering::SeqCst) }
 
