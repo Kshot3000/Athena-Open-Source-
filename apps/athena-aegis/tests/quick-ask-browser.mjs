@@ -60,8 +60,8 @@ await shot("3-answer");
 assert.equal(await main.page.inputValue("#prompt"), "", "the bar's chat has an Ask bar of its own");
 
 // The next question goes on in the same chat.
-const before = await chats(); await ask("what is the capital of france"); await phase("done"); await bar.waitForFunction(() => /Paris/.test(document.querySelector("#quick-answer").textContent));
-assert.equal(await text("#quick-answer"), "Paris."); assert.equal(await text("#quick-you"), "what is the capital of france"); assert.equal(await chats(), before + 2);
+const before = await main.page.evaluate(() => document.querySelectorAll("#messages .message").length); await ask("what is the capital of france"); await phase("done"); await bar.waitForFunction(() => /Paris/.test(document.querySelector("#quick-answer").textContent));
+assert.equal(await text("#quick-answer"), "Paris."); assert.equal(await text("#quick-you"), "what is the capital of france"); await chats(before + 2);
 // What the app does by itself works too: no model is needed.
 await ask("add milk to my shopping list"); await bar.waitForFunction(() => /on your shopping list/.test(document.querySelector("#quick-answer").textContent));
 await shot("4-list");
