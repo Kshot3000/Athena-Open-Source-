@@ -373,3 +373,25 @@ gives the changed words only, or one of her own abilities ("add this to my
 shopping list"). Above the words with a mouse, below them on a phone.
 
 Proof: `tests/ask-part-browser.mjs`.
+
+## One search for everything (FIND-1)
+
+- Find reads names, lines, the other words people use (`WORDS` in
+  `ui/groups.mjs`) and every chat from its first word to its last. The rules
+  are in `ui/find-things.mjs`: a name beats a word beside it, a word beats what
+  was said in a chat, and technical tools come last. One slip in a word is
+  forgiven when nothing else fits.
+- The first line is the best match, stands on a lighter ground, and Enter opens
+  it. A chat opens at the place that was found, which glows once.
+- Nothing is a dead end: "Ask Athena" at the end of the list sends what was
+  typed to her. A whole question has that line first. A draft in the Ask bar
+  stays where it is.
+- Settings are found too. A page opens; a switch is only shown, never turned
+  over by a search.
+- "Just ask her" lists what she does without a screen of its own (`SAYINGS`):
+  choosing one puts the words in the Ask bar, to change or to send. A new one
+  needs words that the app itself answers; `tests/find-things.test.mjs` asks
+  them all. They show in English only, the language those answers understand.
+- Without a search there are no numbers, and only the five chats used last.
+  "Choose files" and "Choose photos" stand with Files and Photos.
+- Proof: `node tests/find-browser.mjs <folder>`.

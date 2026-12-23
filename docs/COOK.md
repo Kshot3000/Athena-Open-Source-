@@ -10,7 +10,7 @@ These sentences are in English for now. The screen is in every language of the m
 
 ## In the kitchen
 
-First comes everything to have ready, to tick off. Then one step after the other, with the amounts that step needs and a button for its timer. The stars below are the steps: gold is done, and pressing one goes there. **Enter** and the arrow keys work too. The screen stays on while the kitchen is open, and coming back to it goes on at the same step.
+First comes everything to have ready, to tick off. If a recipe never says when something goes in, that is said here, with a button to ask her when. Then one step after the other, with the amounts that step needs and a button for its timer. The stars below are the steps: gold is done, and pressing one goes there. **Enter** and the arrow keys work too. The screen stays on while the kitchen is open, and coming back to it goes on at the same step.
 
 Press **Talk** and say:
 
@@ -25,7 +25,7 @@ Press **Talk** and say:
 
 ## Timers
 
-A timer of a minute or more is also a [reminder](REMINDERS.md), so it still rings when you leave the kitchen. In the kitchen a bell rings for up to a minute, even with **Sounds** off, but not while she takes notes, translates or writes down what you say. Shorter timers run only while Athena is open.
+A timer of a minute or more is also a [reminder](REMINDERS.md), so it still rings when you leave the kitchen. In the kitchen a bell rings for up to a minute, even with **Sounds** off, but not while she takes notes, translates or writes down what you say. Shorter timers run only while Athena is open. One that rings after you closed the kitchen also stands in the chat with its name.
 
 ## How it understands
 
