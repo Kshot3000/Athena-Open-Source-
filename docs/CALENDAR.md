@@ -10,7 +10,7 @@ The sentences are understood by the app itself (`ui/calendar-source.mjs`), so th
 
 ## Everyday questions
 
-The word "calendar" is not needed (CAL-TALK-1, `ui/calendar-talk.mjs`; PC_TEST 4.191):
+The word "calendar" is not needed (CAL-TALK-1, `ui/calendar-talk.mjs`; PC_TEST 4.194):
 
 - **Free or busy.** "Am I busy tonight?" gets "No, you are free tonight." and "Am I free after 3?" names what is in the way. "When am I free this week?" lists the gaps of each day.
 - **A day, or a part of it.** "What's tomorrow look like?", "What do I have after work?", "Schedule for Friday", "What's my first meeting tomorrow?", "When am I done today?"
@@ -18,11 +18,35 @@ The word "calendar" is not needed (CAL-TALK-1, `ui/calendar-talk.mjs`; PC_TEST 4
 
 Some questions could mean something else: "What's on Friday?", "When is the dentist?". Those are answered from the calendar only when it holds something that fits. Otherwise they go to her model like any other question.
 
+## Putting something on it
+
+Said the way people say it (CAL-TALK-2, `ui/calendar-add.mjs`; PC_TEST 4.195):
+
+- **Asked for.** "Add dentist Friday at 2", "Pencil in lunch with Sam on Thursday", "New event: haircut Friday 10am", "Add gym every Monday at 6".
+- **Told in passing.** "I'm having dinner with Sam at 7", "My flight is on Friday at 6am", "The plumber is coming Thursday at 9", "Mia has soccer practice at 5". This needs a known kind of thing and an hour. A funeral, a treatment or a day in court is never taken for an entry.
+- **Whole days.** "Vacation January 5 to 9", "We're out of town Friday to Monday", "I'm off on Friday".
+- **Time kept free.** "Block off Friday afternoon", "Block an hour tomorrow at 2 for email".
+
+Her answer always says what she wrote down. A meal without an hour gets its usual one, and she says which hour she took: "at 1" changes it. If the day is missing she asks for it, and "Friday at 4" is enough. "Book the dentist for Monday at 9" is only written down, and she says that booking it is still up to the owner.
+
+One press under the answer takes the change back: *Take it off*, *Change it back*, *Put it back*. "Undo" does the same. This is for her own calendar; a linked one still waits for the press on its card.
+
+## Changing it
+
+By name, or "it" right after she spoke of one (CAL-TALK-3, `ui/calendar-change.mjs`; PC_TEST 4.196):
+
+- **Another time.** "Push the dentist back an hour", "Move lunch to Thursday", "The meeting got moved to 4", "Make it 30 minutes", "It goes until 5". "Reschedule the dentist" makes her ask when, with three times to press.
+- **Off.** "Cancel the meeting", "The dentist was cancelled", "Lunch with Mara is off". "Clear my Friday" shows what is there and asks before anything goes. After "cancel the dentist" she says that telling them is still up to the owner.
+- **Its name and place.** "Rename it to Dr. Lee", "It's at Rosa's".
+- **A reminder before it.** "Remind me an hour before the dentist". It moves along when the dentist does.
+
+When the name fits several, she asks which one, with a button for each. A name counts only when something on the calendar is called that: "move the file to Friday" is about a file.
+
 In the week, entries that share an hour stand side by side. Where one is too narrow or too short for its name, the whole name and its time appear beside it under the mouse or the keyboard's focus (CAL-SHARED-1).
 
 ## Her own calendar
 
-It needs no account and stays on this device. Adding to it happens at once and she repeats what she understood. Changing or removing something waits for a press on the card that shows it.
+It needs no account and stays on this device. A change happens at once, she says how it is now, and one press takes it back. Only for one day of something that repeats a card asks first: this one, or all of them.
 
 Things that come back are one entry with a rule: "add soccer practice every tuesday at 5 to my calendar", "every other friday", "the first thursday of every month", "on the 1st of every month", "every weekday until june". A birthday or an anniversary without an hour comes back every year. Right after she put something there, "n every saturday after that" makes it repeat, "only till june" gives it a last day, and "cancel that" takes it off again. "Skip soccer practice next tuesday" and "cancel all soccer practices" open the card, which offers *Only this one* and *All of them*. The form in the calendar has *Repeats* and *Until*. On the 31st means the last day of a shorter month.
 
@@ -53,8 +77,8 @@ A new one that repeats can be added to a linked calendar. Two kinds that are alr
 ## Checking it
 
 - `node --test tests/calendar-repeats.test.mjs` and `NODE_PATH=$(npm root -g) node tests/calendar-repeats-browser.mjs`
-- `node --test tests/calendar-source.test.mjs tests/calendar-talk.test.mjs`
-- `NODE_PATH=$(npm root -g) node tests/calendar-talk-browser.mjs`
+- `node --test tests/calendar-source.test.mjs tests/calendar-talk.test.mjs tests/calendar-add.test.mjs tests/calendar-change.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/calendar-talk-browser.mjs`, `tests/calendar-add-browser.mjs` and `tests/calendar-change-browser.mjs`
 - `node tests/calendar-browser.mjs`
 - `cargo test --lib calendar`, and against a real CalDAV server (Radicale, for one): `ATHENA_LIVE_CALENDAR="http://127.0.0.1:5232/ name password" cargo test --lib live_calendar -- --ignored`
 

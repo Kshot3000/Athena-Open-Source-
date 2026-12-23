@@ -26,8 +26,8 @@ const store = page => page.evaluate(() => { const read = key => JSON.parse(local
   const tell = async (text, words) => { await say(text); await page.waitForFunction(words => new RegExp(words, "i").test([...document.querySelectorAll("#messages .message.athena .message-content, #messages .message .message-content")].at(-1)?.textContent ?? ""), words.source, { timeout: 8000 }).catch(() => {}); assert.match(await lastReply(), words, text); };
   await tell("dentist jan 7 at 230 put it on calender", /on your calendar: Dentist/); await tell("remind me an hour before", /1:30 pm/i); await shot("dentist");
   assert.equal((await store(page)).reminders.length, 1);
-  await tell("move the dentist to 3", /new time/); await shot("card");
-  await page.getByRole("button", { name: "Save the change" }).click(); await page.waitForTimeout(400); await page.getByRole("button", { name: "Back to chat" }).click(); await tell("list my reminders", /at 2:00 pm: dentist[^]*3:00\sPM|dentist \(Thursday, January 7 at 3:00/i); await shot("moved-along");
+  await tell("move the dentist to 3", /Changed\. It is on your calendar: Dentist, on Thursday, January 7[^]*from 3 pm to 4 pm\. The reminder moved along with it\./); await shot("card");
+  await tell("list my reminders", /at 2:00 pm: dentist[^]*3:00\sPM|dentist \(Thursday, January 7 at 3:00/i); await shot("moved-along");
   await tell("remind me in 40 min to check the pie", /check the pie/); await tell("make that 45", /Moved/); const [pie] = (await store(page)).reminders.filter(r => /pie/.test(r.text)); assert.ok(Math.abs(Date.parse(pie.due) - Date.now() - 45 * 60e3) < 60e3, "45 minutes from now");
   await tell("gas is 45 bucks each way n 3 of us split it", /\$30\.00 each/); await tell("whats on my calendar in january", /Dentist/); await shot("january");
   await tell("somebody texted me my package is stuck pay 1.99", /very likely a scam/); await shot("package");

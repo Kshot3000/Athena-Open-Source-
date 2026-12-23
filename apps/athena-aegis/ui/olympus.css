@@ -164,6 +164,8 @@
 /* On its way up in a chat it passes behind the words, never over them. */
 .olympus[data-orb=above] .oly-core{z-index:0}
 .olympus[data-orb=above] .oly-talk{z-index:1}
+/* The same behind a page of cards: it lay over three of them on its way. */
+.olympus[data-orb=above] .oly-pages{position:relative;z-index:1}
 /* On a start the orb and the night come up softly, once they can be drawn. */
 .oly-core canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity .9s ease-out}
 .oly-core[data-lit=true] canvas{opacity:1}
@@ -439,6 +441,12 @@ button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace
 .oly-abilities{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--a-u)*15)),1fr));gap:var(--a-gap-4);margin-top:var(--a-gap-4)}
 @media(min-width:1900px){.oly-abilities{grid-template-columns:repeat(auto-fill,minmax(calc(var(--a-u)*17),1fr))}}
 .oly-away{display:none!important}
+/* PAGE-ARRIVE-1: the cards of a page come one after the other, in the order they are read. In Explore all pages stand
+   under each other and typing sorts them, so there they stay still. */
+.olympus:not([data-group=explore]) .oly-abilities>*{animation:oly-card .44s cubic-bezier(.2,.8,.2,1) .36s backwards}
+.olympus:not([data-group=explore]) .oly-abilities>:first-child{animation-delay:0s}
+.olympus:not([data-group=explore]) .oly-abilities>:nth-child(2){animation-delay:.045s}.olympus:not([data-group=explore]) .oly-abilities>:nth-child(3){animation-delay:.09s}.olympus:not([data-group=explore]) .oly-abilities>:nth-child(4){animation-delay:.135s}.olympus:not([data-group=explore]) .oly-abilities>:nth-child(5){animation-delay:.18s}.olympus:not([data-group=explore]) .oly-abilities>:nth-child(6){animation-delay:.225s}.olympus:not([data-group=explore]) .oly-abilities>:nth-child(7){animation-delay:.27s}.olympus:not([data-group=explore]) .oly-abilities>:nth-child(8){animation-delay:.315s}
+@keyframes oly-card{from{opacity:0;translate:0 calc(var(--a-u)*1.6);scale:.965}}
 .ability-box{display:flex;flex-direction:column;border-radius:var(--a-round-l);background:var(--a-card);border:1px solid var(--a-line);overflow:hidden;transition:border-color var(--a-quick)}
 .ability-box:hover{border-color:var(--a-line-strong)}
 .ability{display:flex;align-items:flex-start;gap:var(--a-gap-3);width:100%;padding:var(--a-gap-4);border:1px solid var(--a-line);border-radius:var(--a-round-l);background:var(--a-card);color:var(--a-ink);font:inherit;text-align:left;cursor:pointer;transition:border-color var(--a-quick),background var(--a-quick)}

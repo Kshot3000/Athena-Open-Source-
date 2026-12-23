@@ -221,7 +221,8 @@ artwork, release manifest and browser safety. They are not a substitute
 for **Cargo compilation on Windows, Android SDK builds, actual inference
 benchmarks, security penetration testing, antivirus checks, accessibility
 QA, full device testing, signed release distribution, or model licensing
-review**. No downloadable package has been released by this work.
+review**. The early test build people can download, and what is known
+about it, is described in [docs/EARLY_TEST.md](../../docs/EARLY_TEST.md).
 
 Muse's voice system remains a separate workstream. The app does not
 pretend to include a native speech engine or lip-synced avatar yet.

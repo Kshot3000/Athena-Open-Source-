@@ -17,6 +17,7 @@
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, parseMemoryCommand } from "./athena-memory.mjs";
 import { parseClock, parseReminderCommand } from "./athena-reminders.mjs";
+import { isEvent } from "./calendar-nouns.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { nextDate } from "./named-days.mjs";
 import { MOMENT_WORDS, digitClocks, plainTime } from "./reminder-times.mjs";
@@ -207,7 +208,7 @@ export function parseRoutineCommand(content, now = new Date()) {
   // "What is the monthly payment on a loan at 6%" asks for a sum.
   if (/^(?:what|how|is|are|do|does|can|which|why|if)\b/i.test(text) && /\d ?(?:%|percent)|\b(?:payments?|pay|cost|loan|mortgage|budget|salary|rent|interest|fee|price|dollars|bill)\b|[$€£]/i.test(text)) return null;
   // An event that repeats belongs to the calendar, not here.
-  if (/\b(?:to|on|in) my calendar$/i.test(text) && /^(?:add|put|schedule)\b/i.test(text)) return null;
+  if (/^(?:add|put|schedule|pencil in)\b/i.test(text) && (/\b(?:to|on|in) my calendar$/i.test(text) || isEvent(text) && !/\b(?:reminder|alarm|timer|briefing|summary)\b/i.test(text))) return null;
   const [rest, end] = splitEnd(momentClocks(digitClocks(text)), now), made = parseNew(oftenADay(rest));
   return made?.action === "add" && !made.reason ? { ...made, ...end } : made;
 }
