@@ -619,3 +619,16 @@ quick | how many hours between 9am and 5:30pm
 quick | how many days since march 3
 quick | how old am I if I was born on March 3 1990
 studio/chat | draw a card for my mom
+# LISTS-3: from an answer to a list, and hurried changes
+list | ok now what do i need to buy for all that, put it on my shopping list
+list | give me a recipe for lasagna and put the ingredients on my shopping list
+list | plan dinners for the week and add everything I need to my shopping list
+list | put the ingredients for pancakes on my shopping list
+list | just add chicken, cod, pasta, potatos and spinach to the list then
+list | remove milk from my shopping list
+list | delete call mom from my to-do list
+list | add rice to list
+list | move milk to my camping list
+list | shopping list
+chat | what ingredients do I need for lasagna
+chat | make me a shopping list for lasagna

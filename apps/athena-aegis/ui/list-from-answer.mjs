@@ -1,0 +1,90 @@
+/**
+ * LISTS-3: the things in one of her answers, for a list of the owner's.
+ *
+ * Her model writes recipes and dinner plans, but it cannot touch a list, and
+ * asked to it only says that it can't, or that it did. So it never hears that
+ * part: "plan dinners for the week and put what I need on my shopping list" is
+ * asked as "plan dinners for the week", with the things to buy at the end. The
+ * app takes them out of the answer and puts them on the list itself.
+ */
+import { isGrocery } from "./list-aisles.mjs";
+import { flat, noAmount, splitItems, stems } from "./list-words.mjs";
+
+const LIMIT = { lines: 60, text: 200 };
+const BUY = /^(?:(?:your|the|my|full|complete|weekly|final) )*(?:shopping|grocery|groceries)(?: list)?\b|\bto buy\b|\byou(?:'ll| will)? need(?: to (?:buy|get))?:?$/i, INGREDIENTS = /\bingredients?\b/i;
+// What comes after the things: how to make it, or the next dinner.
+const OTHER = /^(?:instructions?|method|directions?|steps?|preparation|how to|to (?:make|cook|serve)|tips?|notes?|equipment|serving|variations?|enjoy|(?:mon|tues|wednes|thurs|fri|satur|sun)day|day \d|(?:dinner|meal|menu)(?: plan| ideas)?\b(?! list)|recipes?)\b/i;
+const bareLine = line => flat(line.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/(\*\*|__|`|~~)/g, "").replace(/(^|\s)[*_](\S[^*_]*)[*_](?=\s|$|[,.:;])/g, "$1$2")).replace(/[.;,]$/, "");
+
+/** Every line of an answer that is one of a list, under the heading it stands under. */
+function read(answer) {
+  const found = { bullets: [], numbers: [], ingredients: [], buy: [], named: new Map() }; let under = "", title = "", open = null;
+  for (const line of String(answer ?? "").split(/\r?\n/)) {
+    const bullet = /^(\s*)[-*•+]\s+(?:\[[ xX]\]\s*)?(.+)$/.exec(line), number = /^\s*\d{1,2}[.)]\s+(.+)$/.exec(line), words = bareLine(bullet?.[2] ?? number?.[1] ?? line.replace(/^#+\s*/, ""));
+    if (!bullet && !number) {
+      if (!words || !/^#+\s|^\*\*[^*]+\*\*:?$|:$/.test(line.trim())) continue;
+      if (BUY.test(words)) under = "buy"; else if (INGREDIENTS.test(words)) under = "ingredients"; else if (OTHER.test(words)) under = "";
+      title = words.replace(/:$/, ""); open = null; continue;
+    }
+    if (!words || words.length > LIMIT.text) continue;
+    // "- Produce" with its own lines under it is a heading too.
+    if (bullet && open && bullet[1].length > open.depth && (open.words.endsWith(":") || !isGrocery(noAmount(open.words)))) for (const list of open.on) if (list.at(-1) === open.words) list.pop();
+    const on = [bullet ? found.bullets : found.numbers, ...(bullet && under ? [found[under]] : [])];
+    if (title) { if (!found.named.has(title.toLowerCase())) found.named.set(title.toLowerCase(), []); on.push(found.named.get(title.toLowerCase())); }
+    for (const list of on) list.push(words);
+    open = bullet ? { depth: bullet[1].length, words, on } : null;
+  }
+  return found;
+}
+/**
+ * The lines of an answer that are a list. For "the ingredients" only those
+ * under that heading; the steps of a recipe are not something to buy.
+ * @param {string} name the heading they were asked for under, if any
+ */
+export function linesOf(answer, which = "all", name = "") {
+  const { bullets, numbers, ingredients, buy, named } = read(answer), own = name && named.get(name.toLowerCase());
+  const needed = buy.length ? buy : ingredients.length ? ingredients : null;
+  const lines = own?.length ? own : which === "all" ? (buy.length ? buy : bullets.length ? bullets : numbers) : needed ?? (which === "asked" && !bullets.length ? numbers : bullets);
+  return lines.slice(0, LIMIT.lines);
+}
+
+const UNIT = "(?:g|kg|mg|ml|cl|dl|l|oz|lbs?|pounds?|ounces?|grams?|kilos?|lit(?:er|re)s?|pints?|quarts?|gallons?|cups?|tbsps?|tsps?|(?:table|tea)spoons?|cans?|tins?|packs?|packets?|packages?|bottles?|cartons?|bags?|box(?:es)?|jars?|loa(?:f|ves)|slices?|cloves?|heads?|bunch(?:es)?|dozen|pinch|sticks?|pieces?|fillets?|stalks?)";
+const MUCH = `(?:about |~)?(?:[\\d\\u00bc-\\u00be\\u2150-\\u215e][\\d.,/\\u00bc-\\u00be\\u2150-\\u215e]*(?: ?(?:or|to|[-\\u2013]) ?\\d+)?|an?|one|two|three|four|half an?)(?: (?:small|medium|large|big))?(?: ?${UNIT}\\b\\.?)?(?: \\([^)]*\\))?`;
+const AFTER = new RegExp(`^([\\p{L}][^:,;]{1,60}?)(?::| [-\\u2013]|,) (${MUCH})$`, "iu");
+const small = text => /^\p{Lu}\p{Ll}/u.test(text) ? text[0].toLowerCase() + text.slice(1) : text;
+
+/** Lines of an answer as things to buy: "Eggs: 2 large" is "2 large eggs", and "Dairy: milk, butter" is two things. */
+export function toBuy(lines) {
+  return lines.flatMap(line => {
+    const text = flat(line.replace(/,? (?:to taste|as needed)\b/gi, "").replace(/:$/, "")), much = AFTER.exec(text); if (much) return [`${much[2]} ${small(much[1])}`];
+    const kind = /^([\p{L}][\p{L} &'/-]{1,30}): (.+)$/u.exec(text), rest = kind?.[2] ?? text, parts = splitItems(rest, true);
+    if (kind && parts.some(part => isGrocery(noAmount(part)))) return parts;
+    return !kind && /,/.test(rest) && parts.length > 1 && parts.every(part => isGrocery(noAmount(part))) ? parts : [text];
+  }).filter(text => /\p{L}/u.test(text) && !/^(?:(?:hot|cold|warm|boiling|tap|ice|pasta|salted) )*water$/i.test(noAmount(text))).slice(0, LIMIT.lines);
+}
+/** What a recipe in this answer needs, or [] when it isn't one. */
+export function recipeNeeds(answer) {
+  const { buy, ingredients } = read(answer), needs = toBuy(buy.length ? buy : ingredients); return needs.length > 1 && needs.filter(text => isGrocery(noAmount(text))).length * 2 >= needs.length ? needs : [];
+}
+
+// "Monday: tacos" and "Sheet pan chicken with potatoes and broccoli" are dinners, nothing to look for in a shop.
+const DINNER = /^(?:(?:mon|tues|wednes|thurs|fri|satur|sun)day|(?:breakfast|lunch|dinner|supper|snack|dessert|day|meal|night)(?: \d+)?)\b.*[:\u2013-]/i;
+const dinners = lines => lines.length > 1 && (lines.filter(line => DINNER.test(line)).length * 2 >= lines.length || lines.filter(line => isGrocery(noAmount(line)) || stems(line).length < 3).length * 3 < lines.length);
+export const THAT = /^(?:(?:all|both|each|any)(?: (?:of|these|those|that))*|(?:all )?(?:of )?(?:that|this|it|these|those|them)|(?:(?:these|those|the|all) )+(?:recipes?|meals?|dinners?|dish(?:es)?|ideas?|week|plan|menu))$/i;
+
+/**
+ * What to ask her model first, or "" when her last answer has it already.
+ * @param {object} ask "take" from parseListRequest: `ask` is a question said in
+ * the same breath, `about` what the things are for ("lasagna", "that")
+ */
+export function askFirst(ask, { answer = "", shopping = false, todo = false } = {}) {
+  if (ask?.do !== "take") return "";
+  if (ask.ask) return ask.ask;
+  const named = ask.about && !THAT.test(ask.about) ? ask.about : "", has = ask.which !== "all" && (shopping ? recipeNeeds(answer) : linesOf(answer, "asked")).length > 1;
+  const need = what => `What do I need${shopping ? " to buy" : todo ? " to do" : ""}${what}?`;
+  if (named) { const words = stems(answer); return has && stems(named).every(word => words.includes(word)) ? "" : need(` for ${named}`); }
+  if (ask.which === "all") return shopping && dinners(linesOf(answer)) ? need(" for all of that") : "";
+  return has || !answer ? "" : need(" for all of that");
+}
+/** That question with how to write the answer, for her model only. */
+export const askForList = (question, heading) => `${question}\n\nEnd your answer with everything needed under the heading "${heading}", as bullets: one thing on each line, with its amount first.`;

@@ -21,7 +21,10 @@ for (const [label, options, before] of [["desktop", DESKTOP, "granted"], ["phone
   assert.match(await lastReply(), /stretch\. You will get a notification even if Athena is closed\./); assert.equal(sent.at(-1)[0].text, "stretch"); await shot(`${label}-set`);
   await say("cancel the reminder to stretch"); await page.waitForTimeout(300); assert.deepEqual(sent.at(-1), []);
   answer = { scheduled: 0, permission: "denied", whenClosed: false }; await say("remind me in 30 minutes to drink water"); await page.waitForTimeout(500);
-  assert.match(await lastReply(), /Reminders appear while Athena is open/); assert.deepEqual(errors, []); console.log(`${label}: set, promised, cancelled, refused`);
+  assert.match(await lastReply(), /Reminders appear while Athena is open/);
+  // Said once, and again only when it changes.
+  await say("remind me in 40 minutes to walk"); await page.waitForTimeout(400); assert.match(await lastReply(), /I will remind you .*: walk\.$/);
+  answer = { scheduled: 1, permission: "granted", whenClosed: true }; await say("remind me in 50 minutes to eat"); await page.waitForTimeout(400); assert.match(await lastReply(), /: eat\. You will get a notification even if Athena is closed\./); assert.deepEqual(errors, []); console.log(`${label}: set, promised, cancelled, refused`);
 }
 // Missed while she was closed, and due before her voice has answered: it waits.
 {

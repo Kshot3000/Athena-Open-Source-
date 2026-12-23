@@ -193,6 +193,9 @@
 .olympus :is(.message-action,.message-listen,.md-code-copy){min-height:max(30px,calc(var(--a-u)*1.9));padding:0 .8em;border:0;border-radius:var(--a-pill);background:none;box-shadow:none;color:var(--a-ink-3);font:500 var(--a-type-small)/1.2 var(--a-face)}
 .olympus :is(.message-action,.message-listen,.md-code-copy):not(:disabled):hover{background:#ffffff14;color:#fff}
 .olympus .message-athena .message-actions{margin:var(--a-gap-1) 0 0 -.8em}
+/* What most people do next, such as Snooze, looks like something to press. */
+.olympus .message-action.message-action-next{margin:0 var(--a-gap-1) 0 .8em;border:1px solid var(--a-line-strong);background:var(--a-raised);color:var(--a-ink)}
+.olympus .message-action.message-action-next:not(:disabled):hover{border-color:var(--a-light)}
 /* An answer reads like a good page. */
 .olympus .message-content.md .md-heading{margin:1.3em 0 .4em;color:var(--a-ink);font:600 calc(var(--a-u)*1.22)/1.35 var(--a-face);letter-spacing:0;text-transform:none;font-variant:normal}
 .olympus .message-content.md .md-heading:first-child{margin-top:0}
