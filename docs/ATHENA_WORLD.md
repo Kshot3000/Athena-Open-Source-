@@ -104,8 +104,16 @@ the chat with its sources.
   the star list and the Gaia picture the Night sky view already carries, so
   nothing is downloaded and Cesium's own sky pictures are no longer shipped.
   On a PC what is bright (city lights, the marks, the lit edge of the air)
-  shines softly into the dark, and from far away the air is a soft blue edge.
-  A phone gets smaller sky pictures and no glow.
+  shines softly into the dark. A phone gets smaller sky pictures and no glow.
+- **Air around it** (WORLD-AIR-2). From far away the engine's own air is a
+  hard, nearly white line a few points wide. On a PC a last step over the
+  finished picture adds a soft blue glow around the day side: for each point
+  it works out how near the line of sight passes the ground, pale right at the
+  edge and deeper blue further out, lit by where the sun stands and gone on
+  the night side. Below about 800 km it fades away and the engine's own sky
+  takes over. Coming nearer, the thin clouds go first and the thick ones stay
+  white to the end (WORLD-CLOUDS-2); thinned all alike they lay over the sea
+  as a grey film.
 - **Live clouds.** Once an hour the native side fetches NOAA's infrared
   mosaic of the weather satellites (open data, no key). Cold is not always
   cloud, so each place is compared with its own clear view for that month and

@@ -51,13 +51,16 @@ const SKY = `czm_material czm_getMaterial(czm_materialInput here) {
   vec2 seen = texture(sky, here.st).rg;
   vec3 up = here.normalEC;
   float sun = dot(up, czm_sunDirectionEC), day = smoothstep(-0.12, 0.35, sun);
-  float cloud = seen.r * mix(0.12, 0.97, day);
+  // WORLD-CLOUDS-2: coming nearer, the thin clouds go first and the thick ones stay white to the end.
+  // Thinned all alike they lay over the sea as a grey film.
+  float gone = 1.0 - near, kept = smoothstep(gone * 1.6 - 0.6, gone * 1.6, seen.r);
+  float cloud = seen.r * kept * mix(0.12, 0.97, day);
   float shine = max(dot(reflect(-czm_sunDirectionEC, up), normalize(here.positionToEyeEC)), 0.0);
   float glint = seen.g * (1.0 - cloud) * day * (0.34 * pow(shine, 30.0) + 0.07 * pow(shine, 6.0));
   vec3 dusk = mix(vec3(1.0, 0.72, 0.5), vec3(1.0), smoothstep(0.0, 0.3, sun));
   vec3 white = mix(vec3(0.10, 0.14, 0.24), dusk * (0.55 + 0.45 * clamp(sun * 1.6, 0.0, 1.0)), day);
   m.diffuse = mix(vec3(1.0, 0.95, 0.84), white, cloud / max(cloud + glint, 0.001));
-  m.alpha = (cloud + glint) * near;
+  m.alpha = cloud + glint * near;
   return m;
 }`;
 
@@ -104,6 +107,29 @@ async function toneMaps() {
   return { tone, open: { width: sky.width, height: sky.height, data: Uint8Array.from({ length: sky.width * sky.height }, (_, i) => sky.data[i * 4 + 1]) } };
 }
 
+/** WORLD-AIR-2: the air as a soft blue glow around the day side of the Earth, as a photograph from
+ *  far away shows it. The engine's own air is a line a few points wide from there, and nearly white.
+ *  Worked out for each point of the picture from how near its line of sight passes the ground. */
+const AIR = `uniform sampler2D colorTexture; in vec2 v_textureCoordinates;
+const vec3 RADII = vec3(6378137.0, 6378137.0, 6356752.3);
+const float strength = 1.8, thin = 0.016, wide = 0.07, share = 0.4;
+void main() {
+  vec4 seen = texture(colorTexture, v_textureCoordinates);
+  // The line of sight from the shape of the view alone: near the ground the engine draws in
+  // several depths, and the far end of the last one is no place to measure from.
+  vec2 at = v_textureCoordinates * 2.0 - 1.0;
+  vec3 sight = normalize(vec3(at.x / czm_projection[0][0], at.y / czm_projection[1][1], -1.0));
+  vec3 dir = (czm_inverseView * vec4(sight, 0.0)).xyz / RADII, eye = czm_viewerPositionWC / RADII;
+  vec3 near = eye + max(-dot(eye, dir) / dot(dir, dir), 0.0) * dir;
+  // In Earth radii above the edge: nothing over the ground, the most right at the edge.
+  float above = length(near) - 1.0, up = max(above, 0.0), air = smoothstep(-0.0012, 0.0012, above) * ((1.0 - share) * exp(-up / thin) + share * exp(-up / wide));
+  float day = smoothstep(-0.22, 0.32, dot(near / max(length(near), 0.001), czm_sunDirectionWC));
+  // Near the ground the engine's own sky is the better one.
+  float away = smoothstep(0.12, 0.7, length(eye) - 1.0);
+  // Pale at the ground, deeper blue further out, as thin air is.
+  vec3 blue = mix(vec3(0.42, 0.72, 1.0), vec3(0.10, 0.36, 1.0), smoothstep(0.0, 0.035, above));
+  out_FragColor = vec4(seen.rgb + blue * air * day * away * strength, seen.a);
+}`;
 const GLOW = { glowOnly: false, contrast: 110, brightness: -0.5, delta: 1.2, sigma: 2.4, stepSize: 2.2 };
 export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   globalThis.CESIUM_BASE_URL = ASSETS;
@@ -121,6 +147,8 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     contextOptions: { webgl: { powerPreference: "high-performance" } },
   });
   const { scene, camera, clock } = widget;
+  // Named before anything below asks for a picture: the still clouds are put on at once.
+  const draw = () => scene.requestRender();
   const color = (css, alpha = 1) => C.Color.fromCssColorString(css).withAlpha(alpha);
   const at = (lat, lon, height = 0) => C.Cartesian3.fromDegrees(lon, lat, height);
   clock.shouldAnimate = false;
@@ -131,11 +159,10 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   // A thin haze over the ground, a clear blue edge against space.
   scene.globe.atmosphereLightIntensity = 5;
   scene.skyAtmosphere.atmosphereLightIntensity = 75;
-  // WORLD-AIR-1: from far away the air is a soft blue edge and not a hairline. Close to the ground it stays as it was.
-  scene.preRender.addEventListener(() => { const far = Math.min(1, Math.max(0, (scene.camera.positionCartographic.height - 2e6) / 7e6)); scene.skyAtmosphere.atmosphereRayleighScaleHeight = 10000 + 20000 * far; });
   // WORLD-GLOW-1: what is bright shines a little into the dark beside it: the lit edge of the air, the
   // lights of the cities, the marks. Not on a phone.
   if (!isLight()) { const glow = scene.postProcessStages.bloom; glow.enabled = true; Object.assign(glow.uniforms, GLOW); }
+  if (!isLight()) scene.postProcessStages.add(new C.PostProcessStage({ fragmentShader: AIR }));
   scene.screenSpaceCameraController.minimumZoomDistance = FLOOR;
   scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
   scene.screenSpaceCameraController.enableTilt = false;
@@ -213,7 +240,6 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     return sprites.get(key);
   };
   const drop = key => { const old = marks.get(key); if (old) { for (const part of [old].flat()) scene.primitives.remove(part); marks.delete(key); } };
-  const draw = () => scene.requestRender();
   // A mark is flat and the Earth is round: the ground used to cut a bite out of
   // every glow. They are drawn whole, and only on this side of the horizon.
   const horizon = new C.EllipsoidalOccluder(C.Ellipsoid.WGS84);
