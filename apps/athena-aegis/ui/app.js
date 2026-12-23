@@ -116,7 +116,7 @@ import { parseMapRequest } from "./map-source.mjs";
 import { createMap } from "./map-view.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
 import { createRoom } from "./room-view.mjs";
-import { olympusState } from "./olympus-state.mjs";
+import { olympusState, plainRefusal } from "./olympus-state.mjs";
 import { KINDS as STUDIO_KINDS, parseStudioRequest } from "./studio-source.mjs";
 import { createStudio } from "./studio-view.mjs";
 import { parseMeetingRequest } from "./meeting-source.mjs";
@@ -4537,7 +4537,7 @@ async function sendMessage(options={}){
       state.aegisBlock=Date.now();state.aegisReason=message;
       if(state.voice.autoSpeak) playClip("aegisBlocked");
     }else if(!state.agentCancelled) state.turnError=message;
-    info(message+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
+    info(plainRefusal(message)+(options.replaceTail&&tailReplaced?" Your edited message and its new answer are kept.":options.failureDraft?" Your earlier message and answer are kept; your edit is ready to send again.":options.restoreOnFailure?" Your previous answer is kept.":" Your draft is ready to edit or send again."));
     if(/Qwen did not respond|not started|could not start/i.test(message)){
       state.model={...state.model,state:"error",description:message};
     }
