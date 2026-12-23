@@ -16,7 +16,7 @@ import { findMolecule, moleculeAnswer } from "./molecule-source.mjs";
 import { readFormulas } from "./graph-source.mjs";
 import { THINGS, parseGraphRequest } from "./graph-things.mjs";
 import { findTarget } from "./sky-math.mjs";
-import { findBody } from "./solar-source.mjs";
+import { factsOf, findBody } from "./solar-source.mjs";
 import { parsePlacesRequest } from "./places-source.mjs";
 import { parseBodyRequest } from "./body-source.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
@@ -87,11 +87,12 @@ function graphRequest(said) {
  */
 export function openView({ view, subject = "" }, { sky, solar, places, anatomy, water, physics, room, molecules, graphs, chess, music, pulse, hushMic = () => {}, aloud, permission }) {
   const about = String(subject).replace(/\s+/g, " ").trim(), tour = { tell: true, aloud };
-  const opened = (text, summary) => ({ summary, target: VIEWS[view],
-    text: `${VIEWS[view]} is open on the owner's screen and you are pointing this out there:\n${text}\nNow answer the owner's question in a few sentences. Do not call another tool.` , answer: text });
+  // `facts`: what the view lists beside it. She answers "how cold is Mars" from them, not from memory (SHOW-VIEW-2).
+  const opened = (text, summary, facts = "") => ({ summary, target: VIEWS[view],
+    text: `${VIEWS[view]} is open on the owner's screen and you are pointing this out there:\n${text}${facts ? `\nThe view lists these facts beside it: ${facts}.` : ""}\nNow answer the owner's question in a few sentences. Do not call another tool.` , answer: text });
   switch (view) {
     case "night_sky": return opened(sky.open(skyRequest(about), tour), "Opened Night sky");
-    case "solar_system": return opened(solar.open(solarRequest(about), tour), "Opened Solar system");
+    case "solar_system": { const request = solarRequest(about); return opened(solar.open(request, tour), "Opened Solar system", request.body ? factsOf(request.body, request.day ?? new Date()).map(([name, value]) => `${name} ${value}`).join("; ") : ""); }
     case "real_place": return opened(places.open(parsePlacesRequest(`/places ${about}`) ?? { place: null }, tour), "Opened Real places");
     case "human_body": return opened(anatomy.open(parseBodyRequest(`/body ${about}`) ?? { look: "whole" }, tour), "Opened Human body");
     case "living_water": return opened(water.open(parseWaterRequest(`/${about ? "breathe" : "water"} ${about}`) ?? {}, tour), "Opened Living water");

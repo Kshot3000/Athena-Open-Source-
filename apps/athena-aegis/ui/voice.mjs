@@ -171,8 +171,10 @@ export function speechText(text) {
   // blocks at line level parse as code blocks and land on the same
   // marker through spokenBlock.
   const parked = String(text ?? "").replace(/```mermaid\b[\s\S]*?```/gi, " There is a diagram here. ").replace(/```[\s\S]*?```/g, " code block omitted. ");
+  // TABLE-ALOUD-2: the line that leads into a table ends there. With its colon kept, the name of
+  // the first row was said as the end of that sentence ("…in a three-column table: Size.").
   const cleaned = parseMarkdown(parked)
-    .map(spokenBlock).filter(Boolean).join(" ")
+    .map((block, at, blocks) => blocks[at + 1]?.type === "table" ? spokenBlock(block).replace(/\s*:$/, ".") : spokenBlock(block)).filter(Boolean).join(" ")
     .replace(/\s+/g, " ")
     .trim();
   if (cleaned.length <= MAX_SPEECH_CHARS) return { text: cleaned, truncated: false };

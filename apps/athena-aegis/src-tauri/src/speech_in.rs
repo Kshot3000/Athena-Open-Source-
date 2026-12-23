@@ -442,13 +442,16 @@ mod tests {
         assert_eq!(engine::transcribe(&hearing, &vec![0.0; SAMPLE_RATE * 2]).unwrap(), "", "silence has no words");
     }
     /// For work on how she reads things aloud: each line of ATHENA_SAY is
-    /// spoken by her real voice and written down by her real hearing.
+    /// spoken by her real voice and written down by her real hearing. With
+    /// ATHENA_SAY_OUT set to a folder, each line's sound is kept there as
+    /// 1.wav, 2.wav and so on, to look at or to listen to.
     #[cfg(feature = "neural-voice")]
     #[test]
     fn writes_down_what_she_says_aloud() {
         let (Some(voice), Some(hearing), Some(say)) = (std::env::var_os("ATHENA_VOICE_DIR"), std::env::var_os("ATHENA_HEARING_DIR"), std::env::var_os("ATHENA_SAY")) else { return };
-        for line in say.to_string_lossy().lines().filter(|line| !line.trim().is_empty()) {
+        for (at, line) in say.to_string_lossy().lines().filter(|line| !line.trim().is_empty()).enumerate() {
             let wav = crate::speech_out::synthesize_for_test(Path::new(&voice), line).unwrap();
+            if let Some(out) = std::env::var_os("ATHENA_SAY_OUT") { std::fs::write(Path::new(&out).join(format!("{}.wav", at + 1)), &wav).unwrap(); }
             // Her hearing takes half a minute at most, so a long one is heard in parts.
             let sound = to_16k_for_test(&wav);
             let heard: Vec<String> = sound.chunks(SAMPLE_RATE * 25).map(|part| engine::transcribe(&PathBuf::from(&hearing), part).unwrap()).collect();

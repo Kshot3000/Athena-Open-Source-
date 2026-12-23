@@ -2154,7 +2154,9 @@ function dropEarly(e,gently=false){
 // speaking once playback has stopped.
 function interruptSpeech(event){
   const m=state.speechMessage;
-  const decision=speechBargeIn({spokenChunks:state.speechIndex,totalChunks:state.speechPlan?state.speechPlan.chunks.length:0});
+  const decision=speechBargeIn({spokenChunks:state.speechIndex,totalChunks:state.speechPlan?state.speechPlan.chunks.length:0,
+    // What a view or the home screen said has no answer in the chat to press Replay under.
+    canReplay:event==="barge_in"&&$("olympus").dataset.view==="chat"&&!!current()?.messages.includes(m)});
   neuralPlayer?.stop();
   state.speaking=null;state.speechPlan=null;state.speechIndex=0;
   state.speechStream=speechStreamTransition(state.speechStream,event);
@@ -3044,7 +3046,27 @@ const routineRunner=createRoutineRunner({
 // Speech and drafts for the full-screen views. Resolves "done" when she
 // finished, "stopped" when the owner stopped her, "silent" when Kokoro
 // could not speak it.
+// SHOW-VIEW-2: a view her brain opens while she answers. The view would say its own description
+// ("This is Mars, 147 million km from Earth…") and her answer to the question ("how cold is Mars")
+// was never read. What the view starts to say is held until it is open: when it is only the
+// description that was handed to her brain, the view stays quiet and she reads her own answer.
+// A tour says more than that, and the view speaks it as before.
+let herView=null;
+function openViewForHer(args,hosts){
+  const mine=herView={held:[],answer:null,quiet:false};
+  let opened;
+  try{opened=openView(args,hosts);}catch(error){herView=null;for(const {done} of mine.held)done("silent");throw error;}
+  mine.answer=opened.answer??"";
+  for(const {text,done} of mine.held.splice(0)){
+    if(text===mine.answer){mine.quiet=true;done("silent");}else void speakInView(text).then(done);
+  }
+  return opened;
+}
 const speakInView=text=>{
+  if(herView&&state.busy){
+    if(herView.answer===null)return new Promise(done=>herView.held.push({text,done}));
+    if(text===herView.answer){herView.quiet=true;return Promise.resolve("silent");}
+  }
   if(state.busy&&platform==="android"||!voiceAvailable())return Promise.resolve("silent");
   const m={role:"assistant",content:text,mode:"athena",ts:new Date()};
   if(!startSpeechStream(m))return Promise.resolve("silent");
@@ -3782,7 +3804,7 @@ function handleGraphRequest(request,content,t,options={}){
 // every other tool goes to the native side.
 const agentRun=(command,args)=>command==="tool_web_fetch"?webFetch(args):command!=="show_view"?agentInvoke(command,args)
   :platform==="android"&&["real_place","in_your_room"].includes(args.view)?Promise.reject(new Error(TOO_HEAVY_WORDS))
-  :openView(args,{sky,solar,places,anatomy,water,physics,room,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
+  :openViewForHer(args,{sky,solar,places,anatomy,water,physics,room,molecules,graphs,chess,music,pulse,hushMic:stopMic,permission:()=>state.toolPermissions["web-fetch"],
     aloud:state.voice.autoSpeak&&state.mode==="athena"||talking()&&voiceAvailable()});
 // CHESS-1: "let's play chess" sets the board. A chess engine on this
 // device picks her moves, and the game is kept here to come back to.
@@ -5118,7 +5140,7 @@ async function sendMessage(options={}){
     const exchanges=[],steps=[],recordings=[],calls=[],pages=[];let offline=false;
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
-    let answer,ran=null,shown=null,found=[];
+    let answer,ran=null,shown=null,found=[];herView=null;
     if(task){
       ran=await runTaughtTask(task,id,steps,recordings,documents,pages);
       if(!ran)return;
@@ -5245,8 +5267,10 @@ async function sendMessage(options={}){
     // is the notice left standing, never overwritten by it.
     // Someone who spoke to her is answered out loud.
     // A view she opened does its own talking; on a phone it stays quiet
-    // while she is still writing, so there she reads the answer.
-    if(dinner||shown&&(shown.late||platform!=="android")){/* The view speaks. */}
+    // while she is still writing, so there she reads the answer. A view that
+    // had only its own description to say was kept quiet (SHOW-VIEW-2): she
+    // opened it to answer a question, and her answer is what is read.
+    if(dinner||shown&&(shown.late||!herView?.quiet&&platform!=="android")){/* The view speaks. */}
     // ATHENA-WORLD-4: an answer about what is on the globe is said there.
     // World says its own questions' answers itself.
     else if(world.isOpen&&!worldAsking&&calls.some(call=>call.name==="show_on_globe"&&call.state==="done")){

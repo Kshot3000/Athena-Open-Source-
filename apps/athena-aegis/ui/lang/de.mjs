@@ -2126,6 +2126,7 @@ export default {
   "Free space": "Freier Platz",
   "She reached the length limit for one answer.": "Sie hat die Höchstlänge für eine Antwort erreicht.",
   "She stopped speaking. Press Replay to hear it from the start.": "Sie hat aufgehört zu sprechen. Mit Wiederholen hörst du es von vorn.",
+  "She stopped speaking.": "Sie hat aufgehört zu sprechen.",
   "Could not check": "Nicht prüfbar",
   "None she can use": "Keine, die sie nutzen kann",
   "Looking at this PC…": "Dieser PC wird geprüft…",
