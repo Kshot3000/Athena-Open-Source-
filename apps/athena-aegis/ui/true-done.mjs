@@ -46,6 +46,20 @@ export function untrueDone(answer, calls = [], writing = false) {
 
 /** The one she was told last, which is the one "it" means. */
 export const newestReminder = open => [...open].sort((a, b) => Date.parse(b.set ?? 0) - Date.parse(a.set ?? 0))[0];
+/**
+ * The base prompt tells her model how a note is saved, and it added that to
+ * answers about anything: "Write “remember that the 2026 winner is unknown”
+ * to save this fact." Such a line stays only where the owner asked about
+ * something of their own, or about saving.
+ */
+const OWN = /\b(?:remember|save|note|notes|forget|memory|remind)\b|^(?:what|whats|when|who|whos|where|which|do you know|how (?:old|tall|many))\b.*\b(?:my|our|i|me)\b/i;
+const SAVE_LINE = /["“'‘](?:please )?(?:remember|remind(?: me)?)(?: that)?\b[^\n]{0,200}\b(?:save|saves|store|keep|fact)\b|\b(?:save|store|keep) (?:this|that|it|these|your)\b[^\n]{0,120}["“'‘](?:remember|remind)/i;
+export function withoutSaveLine(answer, question) {
+  if (OWN.test(String(question ?? "").replace(/[’]/g, "'").trim()) || !SAVE_LINE.test(answer)) return answer;
+  const left = String(answer).split("\n").map(line => line.split(/(?<=[.!?]["”']?)\s+(?=[A-Z"“])/).filter(sentence => !SAVE_LINE.test(sentence)).join(" ")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  return left || answer;
+}
+
 const NOTHING = "I have not done that yet, so nothing has changed.";
 /**
  * What she says in place of it.
