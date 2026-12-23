@@ -185,6 +185,7 @@ export default {
   "Copied to the clipboard.": "Copié.",
   "Copy this answer": "Copier cette réponse",
   "Snooze 10 minutes": "Rappeler dans 10 minutes",
+  "Put on shopping list": "Mettre sur la liste de courses",
   "Regenerate": "Régénérer",
   "Ask again for a new answer to the same message": "Demander une autre réponse au même message",
   "Menu": "Menu",

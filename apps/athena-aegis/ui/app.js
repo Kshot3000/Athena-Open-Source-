@@ -126,7 +126,8 @@ import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
-import { answerList, createLists, listGreeting, listsForModel, parseListRequest } from "./lists.mjs";
+import { SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, parseListRequest } from "./lists.mjs";
+import { askFirst, askForList, linesOf, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
@@ -1040,10 +1041,17 @@ function messageActions(thread,m){
   const rang=m.source==="reminder"?reminderAbout.get(m):null;
   if(rang?.mine?.text&&rang.told.includes(rang.mine)&&Date.now()-m.ts<TOLD_FOR_MS){
     const snooze=document.createElement("button");
-    snooze.type="button";snooze.className="message-action";snooze.textContent="Snooze 10 minutes";snooze.disabled=state.busy||!!state.pendingSend;
+    snooze.type="button";snooze.className="message-action message-action-next";snooze.textContent="Snooze 10 minutes";snooze.disabled=state.busy||!!state.pendingSend;
     // Only this one, when several came due together.
     snooze.addEventListener("click",()=>handleMoveRequest({action:"snooze",it:true,when:{by:SNOOZE_MS}},"Snooze for 10 minutes",thread,{keepDraft:el.prompt.value},{kind:"told",told:[rang.mine],together:rang.told}));
-    bar.append(snooze);
+    bar.prepend(snooze);
+  }
+  // A recipe is one press away from the shopping list.
+  if(!m.source&&!m.cut&&thread.messages.at(-1)===m&&recipeNeeds(m.content).length>2){
+    const shop=document.createElement("button");
+    shop.type="button";shop.className="message-action message-action-next";shop.textContent="Put on shopping list";shop.disabled=state.busy||!!state.pendingSend;
+    shop.addEventListener("click",()=>handleListRequest({do:"take",which:"ingredients",list:SHOPPING},"Put that on my shopping list",thread,{keepDraft:el.prompt.value}));
+    bar.prepend(shop);
   }
   // App-answered replies (memory, reminders) are not Qwen's to redo:
   // asking again would repeat the command, not produce a new answer.
@@ -1838,6 +1846,8 @@ function speakNextChunk(){
   if(!chunk){
     state.speechStream=speechStreamTransition(state.speechStream,"queue_end");
     state.speaking=null;state.speechPlan=null;state.speechIndex=0;state.speechMessage=null;
+    const next=afterSpeech;afterSpeech=null;
+    if(next?.of===m&&startSpeechStream(next.say))return;
     renderSpeechStream();renderMessages();
     return;
   }
@@ -1863,7 +1873,8 @@ function speakNextChunk(){
   });
   trackVoiceLevel();
 }
-let voiceAsked=null;
+/** What she says once an answer has been read to its end. */
+let voiceAsked=null,afterSpeech=null;
 function startSpeechStream(m){
   // A reminder that came due while she was closed is ready before her voice
   // is: it waits for that answer instead of failing on it.
@@ -2288,6 +2299,15 @@ function syncReminderNotices(){
     .then(outcome=>{state.noticesScheduled=state.reminderNotices&&outcome?outcome.scheduled:null;state.noticesPermission=state.reminderNotices&&outcome?outcome.permission:null;state.noticesClosed=!!(state.reminderNotices&&outcome?.whenClosed);renderNoticeHint();})
     .catch(()=>{state.noticesScheduled=null;state.noticesPermission=null;state.noticesClosed=false;if(state.reminderNotices)info("Athena could not schedule system notifications. Reminders still appear in the chat.");});
 }
+// How a reminder reaches the owner is said with the first one after she opens,
+// and again only when that changes.
+let reachSaid="";
+const reachOnce=(text,reach)=>{const known=reach===reachSaid;reachSaid=reach;return known?text.replace(reach,"").trim():text;};
+/** The device has answered since: put right what she said about it. */
+function reachChanged(message,reach){
+  const now=reminderReach();if(now===reach)return;
+  reachSaid=now;message.content=message.content.includes(reach)?message.content.replace(reach,now):`${message.content} ${now}`;persistConversations();renderAll();
+}
 const reminderReach=()=>whenLabel({enabled:state.reminderNotices,permission:state.noticesPermission,whenClosed:state.noticesClosed});
 function renderNoticeHint(){
   $("reminder-notices").checked=state.reminderNotices;
@@ -2430,7 +2450,7 @@ function handleReminderCommand(command,content,t,options={}){
   if(command.action==="set"){
     const plan=planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach});
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
-    state.reminders=plan.reminders;reply=plan.reply;about={kind:"set",ids:[plan.reminder.id]};
+    state.reminders=plan.reminders;reply=reachOnce(plan.reply,reach);about={kind:"set",ids:[plan.reminder.id]};
   }else if(command.action==="cancel"){
     const plan=planCancel(state.reminders,command.query,now,command.kind);state.reminders=plan.reminders;reply=plan.reply;
     const say=plan.reason==="not_found"?state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)):[],picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},repeating=picked.routine;
@@ -2451,8 +2471,7 @@ function handleReminderCommand(command,content,t,options={}){
   // The first one may bring up the phone's own question about notices: put
   // right what she said once it is answered.
   void persistReminders().then(()=>{
-    if(command.action!=="set"||reminderReach()===reach)return;
-    message.content=message.content.replace(reach,reminderReach());persistConversations();renderAll();
+    if(command.action==="set")reachChanged(message,reach);
   });
   sayReminder(message);
 }
@@ -2641,12 +2660,12 @@ function dropRoutines(gone){
   void persistRoutines();
 }
 function handleRoutineCommand(command,content,t,options={}){
-  let reply,made=false,start=null;const reach=reminderReach();
+  let reply,made=false,start=null,reaches=false;const reach=reminderReach();
   if(command.action==="add"){
     if(childHere&&command.steps?.some(step=>closedToChild(step.ask))){answerLocally(t,content,CHILD_ANSWER,"profile",options);return;}
     const plan=planRoutine(state.routines,command,{now:new Date(),reach});
     if(!plan.ok&&(plan.reason==="aegis"||plan.reason==="secret"))return rejectLocalCommand(plan,t,options);
-    reply=plan.reply;made=plan.ok;state.routines=plan.routines;
+    reaches=plan.reply.includes(reach);reply=reaches?reachOnce(plan.reply,reach):plan.reply;made=plan.ok;state.routines=plan.routines;
   }else if(command.action==="list")reply=routineListReply(state.routines);
   else if(command.action==="cancel_all"){
     reply=state.routines.length?`Cancelled all your routines (${state.routines.length}).`:"You have no routines to cancel.";dropRoutines([...state.routines]);
@@ -2666,10 +2685,7 @@ function handleRoutineCommand(command,content,t,options={}){
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
-  if(made)void persistRoutines().then(()=>{
-    if(reminderReach()===reach||!message.content.includes(reach))return;
-    message.content=message.content.replace(reach,reminderReach());persistConversations();renderAll();
-  });
+  if(made)void persistRoutines().then(()=>{if(reaches)reachChanged(message,reach);});
   persistConversations();
   if(!start&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
   renderAll();scrollToLatest();
@@ -3830,10 +3846,23 @@ const listsView=createListsView($("lists"),{book:()=>lists,screen:screenInput,to
 $("nav-lists").addEventListener("click",()=>{closeMenu();listsView.open();});
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
-function handleListRequest(request,content,t,options={}){
+const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory"].includes(m.source));
+/** LISTS-3: what her model has to write before the app can put it on a list, or null. */
+function herFirst(request,t){
+  if(request.do!=="take")return null;
   // A photo that was just added is what "these" means.
-  if(request.do==="take"&&t.photo&&!t.photo.message)return false;
-  const now=new Date(),at=t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory"].includes(m.source));
+  const photo=t.photo&&!t.photo.message,answer=t.messages[answerAt(t)]?.content??"",ask=photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
+  if(!ask)return null;
+  const name=request.list?lists.nameOf(request.list):request.name||nameFor(ask)||"List";
+  return {...request,which:"asked",ask,heading:request.list===SHOPPING?"Shopping list":name,...(request.list?{}:{name})};
+}
+/** What her answer held goes on the list, as a message of the app's own. */
+function listFromAnswer(request,reply){
+  const got=reply.cut?{reply:"That answer was cut off, so I put nothing on a list yet. Say “put that on my shopping list” if it is enough."}:answerList(request,lists,{screen:screenInput,answer:reply.content,question:request.ask});
+  return got&&{role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{})};
+}
+function handleListRequest(request,content,t,options={}){
+  const now=new Date(),at=answerAt(t);
   const got=answerList(request,lists,{screen:screenInput,answer:t.messages[at]?.content,question:t.messages[at-1]?.content,
     remind(set){const plan=planReminder(state.reminders,set,{findings:screenInput(set.text),now,whenClosed:""});if(!plan.ok)return plan.reply;state.reminders=plan.reminders;void persistReminders();return `I will remind you ${dueLabel(set.due,now)}.`;},
     also(){const due=remindersToday(state.reminders,now).slice(0,5).map(r=>`${r.text}, ${dueLabel(r.due,now)}`);return [due.length&&`I will also remind you: ${due.join("; ")}.`,childHere?"":agendaToday(now)].filter(Boolean).join(" ");}});
@@ -4164,7 +4193,11 @@ async function sendMessage(options={}){
   const routineCommand=!task&&parseRoutineCommand(said);
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
   const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListRequest(said,lists,listLately(),new Date()):null;
-  if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
+  // LISTS-3: she answers first, and the app takes the list out of it. Nothing
+  // below may read the sentence as something else.
+  const toList=listRequest&&current()?herFirst(listRequest,current()):null;
+  if(toList)said="";
+  else if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   const reminderCommand=!task&&parseReminderCommand(said,new Date());
@@ -4322,7 +4355,7 @@ async function sendMessage(options={}){
     info(PHOTO_BLIND);return;
   }
   // A taught task answers the question it was taught with.
-  const question=task?task.ask:content;
+  const question=task?task.ask:toList?toList.ask:content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
   const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant")?.content});
   // ATHENA-MEANING-1: find what bears on this question, in other words too.
@@ -4341,9 +4374,10 @@ async function sendMessage(options={}){
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
-  const listed=task?"":listsForModel(question,lists,screenInput);
+  const listed=task||toList?"":listsForModel(question,lists,screenInput);
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
   if(way)forModel=way+"\n\n"+(attached||listed?forModel:"The owner's question:\n"+question);
+  if(toList)forModel=askForList(forModel,toList.heading);
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
   plan.messages=withPhoto(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),photo);
@@ -4375,7 +4409,9 @@ async function sendMessage(options={}){
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
     state.agentCancelled=false;state.turnError="";
-    const {webTools,views,openTools}=toolOffers();
+    const {webTools,...offers}=toolOffers();
+    // "A packing list for Rome" is no reason to open Rome over it.
+    const views=offers.views&&!toList,openTools=offers.openTools&&!toList;
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
@@ -4397,7 +4433,7 @@ async function sendMessage(options={}){
     }
     // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
     // once. If it fails or runs long, her full brain answers as usual.
-    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed||way)||documents.length>0});
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed||toList||way)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
       try{answer=await chatWithQwenStream(mode,[{role:"user",content}],"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
@@ -4462,7 +4498,7 @@ async function sendMessage(options={}){
     }
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
-    const untrue=!task&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)):"";
+    const untrue=!task&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
     const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task?withoutSaveLine(answer.content,question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(recalled.length&&!quick?{recalled}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
@@ -4470,6 +4506,7 @@ async function sendMessage(options={}){
     if(untrue==="reminder"&&state.reminders.length){const last=newestReminder(state.reminders);reply.source="reminder";reminderAbout.set(reply,{kind:"set",ids:[last.id]});}
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
+    const put=toList&&listFromAnswer(toList,reply);if(put)t.messages.push(put);
     state.aegisBlock=0;
     if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(ownAsk);
     const saveNotice=persistConversations(true);
@@ -4494,7 +4531,7 @@ async function sendMessage(options={}){
     }else if(!worldAsking&&(state.voice.autoSpeak&&mode==="athena"||talking()&&voiceAvailable())){
       // APP-FACE-2 slice 2: auto-speak streams through the same
       // speech-stream plan as Listen (startSpeechStream above).
-      startSpeechStream(reply);
+      afterSpeech=put?{of:reply,say:put}:null;startSpeechStream(reply);
     }
     recapAfter=t;
     // Its search asks the model too, so it starts once this turn is over.
