@@ -217,7 +217,8 @@ async fn bounded(request: reqwest::RequestBuilder, host: &str, max_bytes: usize)
 
 async fn download(plan: &FeedPlan) -> Result<String, String> {
     let (client, url, host) = client_for(plan.url.clone()).await?;
-    let text = String::from_utf8(body(&client, url, &host, plan.max_bytes).await?).map_err(|_| format!("{host} did not send text."))?;
+    let bytes = crate::tool_runner::unpacked(body(&client, url, &host, plan.max_bytes).await?, plan.max_bytes)?;
+    let text = String::from_utf8(bytes).map_err(|_| format!("{host} did not send text."))?;
     if text.trim().is_empty() { return Err(format!("{host} sent an empty answer.")); }
     Ok(text)
 }

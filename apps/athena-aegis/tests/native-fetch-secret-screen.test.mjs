@@ -37,6 +37,6 @@ test("native web_fetch withholds credential-shaped pages and URLs", () => {
   // tool_get_weather: the withhold lives in web_fetch itself, so no
   // caller can bypass it.
   assert.match(lib, /async fn tool_web_fetch/);
-  assert.match(lib, /tool_runner::web_fetch\(url, &host, addr\)\.await/);
+  assert.match(lib, /tool_runner::web_fetch\(url, &host, &addrs\)\.await/);
   assert.doesNotMatch(lib, /Aegis withheld this page/);
 });

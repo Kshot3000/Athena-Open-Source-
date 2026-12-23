@@ -300,12 +300,30 @@ pub fn plan_fetch(raw: &str) -> Result<(reqwest::Url, String, Vec<SocketAddr>), 
         return Err("Aegis refused this fetch: that host is local or a cloud metadata endpoint.".into());
     }
     went_online::allowed()?;
-    let addrs: Vec<SocketAddr> = (host.as_str(), 443).to_socket_addrs()
+    let mut addrs: Vec<SocketAddr> = (host.as_str(), 443).to_socket_addrs()
         .map_err(|_| "Athena could not resolve that host.".to_string())?.collect();
     if addrs.is_empty() || !addrs.iter().all(|a| is_public_ip(a.ip())) {
         return Err("Aegis refused this fetch: the host resolves to a non-public address.".into());
     }
+    ipv4_first(&mut addrs);
     Ok((url, host, addrs))
+}
+
+/// On the owner's PC an IPv6 site accepts the connection and then cuts it, so
+/// the client never gets to fall back. IPv4 works on nearly every network, and
+/// where it is missing the attempt fails at once and IPv6 is next.
+fn ipv4_first(addrs: &mut [SocketAddr]) { addrs.sort_by_key(SocketAddr::is_ipv6); }
+
+/// Some content networks hand their stored gzip copy to everybody, whether or
+/// not it was asked for (news.un.org sends no `Vary: Accept-Encoding`).
+pub(crate) fn unpacked(body: Vec<u8>, max: usize) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    if !body.starts_with(&[0x1f, 0x8b]) { return Ok(body); }
+    let mut plain = Vec::new();
+    flate2::read::MultiGzDecoder::new(&body[..]).take(max as u64 + 1).read_to_end(&mut plain)
+        .map_err(|_| "The page arrived damaged.".to_string())?;
+    if plain.len() > max { return Err("Aegis refused this fetch: the page is over the size cap.".into()); }
+    Ok(plain)
 }
 
 /// Classify one HTTP status for a page fetch: None means "this is a real
@@ -363,6 +381,7 @@ pub(crate) async fn fetch_text(url: &reqwest::Url, host: &str, addrs: &[SocketAd
             return Err("Aegis refused this fetch: the page is over the size cap.".into());
         }
     }
+    let body = unpacked(body, max)?;
     if body.iter().take(8192).any(|&b| b == 0) {
         return Err("Aegis refused this fetch: the page is not text.".into());
     }
@@ -559,6 +578,23 @@ mod tests {
         std::fs::create_dir_all(dir.join("notes")).unwrap();
         let roots = vec![std::fs::canonicalize(&dir).unwrap()];
         (dir, roots)
+    }
+
+    #[test]
+    fn ipv4_goes_first_and_an_unasked_gzip_is_opened_within_the_cap() {
+        let at = |text: &str| text.parse::<SocketAddr>().unwrap();
+        let mut addrs = [at("[2600:9000::1]:443"), at("[2600:9000::2]:443"), at("192.0.2.1:443"), at("192.0.2.2:443")];
+        ipv4_first(&mut addrs);
+        assert_eq!(addrs, [at("192.0.2.1:443"), at("192.0.2.2:443"), at("[2600:9000::1]:443"), at("[2600:9000::2]:443")]);
+
+        use std::io::Write;
+        let mut zip = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        zip.write_all("<rss>é</rss>".repeat(100).as_bytes()).unwrap();
+        let zip = zip.finish().unwrap();
+        assert_eq!(unpacked(zip.clone(), 1_300).unwrap(), "<rss>é</rss>".repeat(100).into_bytes());
+        assert!(unpacked(zip.clone(), 1_299).is_err(), "a small download may not grow past the cap");
+        assert!(unpacked(zip[..20].to_vec(), 1_300).is_err());
+        assert_eq!(unpacked(b"plain".to_vec(), 3).unwrap(), b"plain");
     }
 
     /// A host whose first address is dead is still reached through the next,
