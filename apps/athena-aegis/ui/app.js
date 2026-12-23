@@ -25,6 +25,7 @@ import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
 import { parseWorldRequest } from "./world-brief.mjs";
 import { createOlympus } from "./olympus.mjs";
+import { SAYINGS, dayWords } from "./find-things.mjs";
 import { orbsOf } from "./light-trails.mjs";
 import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
@@ -667,17 +668,23 @@ function openSearchResult({thread,messageIndex}){
     updateLatestControl();
     return;
   }
-  const message=messageIndex===null?null:el.messages.children[messageIndex];
+  toMessage(messageIndex);
+}
+/** Goes to one message of the open chat, and lets it glow once. */
+function toMessage(index){
+  const message=index===null?null:el.messages.children[index];
   if(message){
     message.tabIndex=-1;
     message.focus({preventScroll:true});
     message.scrollIntoView({block:"center",inline:"nearest"});
+    glowOnce(message);
   }else{
     el.workspace.scrollTop=0;
     $("conversation").focus({preventScroll:true});
   }
   updateLatestControl();
 }
+function glowOnce(node){node.dataset.found="";setTimeout(()=>{delete node.dataset.found;},2400);}
 function renderSearch(){
   const query=el.searchQuery.value.trim();
   const {results,truncated}=query?findConversationMatches(state.threads,query):
@@ -5636,6 +5643,17 @@ const showManual=manualDialog({
     renderShared();
   }
 });
+// FIND-1: the rows of Settings, as Find lists them. The page may already be in the owner's language.
+const settingCards=()=>[...[...$("settings-all").querySelectorAll(".ability[id]")].filter(card=>!card.hidden&&!card.disabled).map(card=>({id:card.id,name:card.querySelector("b").textContent,
+  description:card.querySelector(".ability-line").textContent,icon:card.querySelector(".oly-glyph").style.getPropertyValue("--icon")})),
+  ...(childHere?[]:[["quick-replies","Quick replies","Greetings and simple facts are answered at once"],["reasoning-select","Thinking","How long she thinks before she answers"]]).map(([id,name,description])=>({id,name,description,icon:'url("./assets/olympus/app-reasoning.svg")'}))];
+/** A page or window of its own opens. A switch or a choice is only shown: finding it must not change it. */
+function openSetting(id){
+  const node=$(id);
+  if(id.startsWith("nav-")&&!node.hasAttribute("aria-pressed")){node.click();return;}
+  olympus.open("settings",node.closest(".oly-part")?.id.slice("settings-".length)??"all");
+  node.scrollIntoView({block:"center"});node.focus({preventScroll:true});glowOnce(node.closest(".ability,.reasoning-row")??node);
+}
 function openAppTarget(id){
   const target=$(id);
   if(id==="reasoning-select"){
@@ -5739,7 +5757,11 @@ const olympus=createOlympus($("olympus"),{
   sources:()=>({
     folders:state.shared,threads:state.threads,permissions:state.toolPermissions,helpers:teamOf(jobRunner.working),
     tools:[...taskOrbs(),...READY_TOOLS.filter(tool=>tool.runner)],
-    apps:[...addons.installed.map(addon=>({name:addon.name,description:addon.about,target:addonButton(addon.id)})),...READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden)],
+    apps:[...addons.installed.map(addon=>({name:addon.name,description:addon.about,target:addonButton(addon.id)})),...READY_TOOLS.filter(tool=>tool.target&&!$(tool.target).hidden&&!$(tool.target).closest("#page-settings"))],
+    settings:settingCards(),
+    // They are asked in English, the language the app itself understands them in.
+    sayings:childHere||language!=="en"?[]:SAYINGS.filter(({only})=>!only||onPc()),
+    day:thread=>dayWords(thread.messages.at(-1)?.ts,new Date(),LOCALE),
     notes:state.memory,
     reminders:state.reminders.map(({text,due})=>({text,when:dueLabel(new Date(due),new Date())})),
     routines:state.routines.map(routine=>({text:whatWords(routine),when:whenWords(routine)})),
@@ -5749,7 +5771,15 @@ const olympus=createOlympus($("olympus"),{
   blocked:ref=>answering()?"Stop the current answer before opening this."
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
+  toMessage,openSetting,inLanguage,
   ask:askNow,
+  // Words to ask with go to the Ask bar, where the owner can still change them.
+  write:words=>{if(el.prompt.value.trim())return "Send or clear your message first.";el.prompt.value=words;scheduleDraftSave();renderComposer();el.prompt.focus({preventScroll:true});return "";},
+  askFound(words){
+    if(answering())return "Stop the current answer first.";
+    if(!el.prompt.value.trim()){askNow(words);return "";}
+    const keepDraft=el.prompt.value;el.prompt.value=words;void sendMessage({keepDraft});return "";
+  },
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
   openApp:app=>openAppTarget(app.target),openJob:id=>jobsView.open(id),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},

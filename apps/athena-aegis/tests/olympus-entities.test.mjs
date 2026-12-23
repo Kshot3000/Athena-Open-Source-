@@ -3,8 +3,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { OLYMPUS_CONTRACT, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities,
+import { OLYMPUS_CONTRACT, OLYMPUS_TYPE_IDS, gateOlympusOpen, olympusCounts, olympusEntities,
   olympusLinks, olympusMark } from "../ui/olympus-entities.mjs";
+import { findThings } from "../ui/find-things.mjs";
 import { permissionIdFor } from "../ui/agent-tools.mjs";
 import { availableTools } from "../ui/tool-library.mjs";
 
@@ -72,11 +73,11 @@ test("a tool switched off in settings does not open, and every runner has a perm
   assert.equal(permissionIdFor("constructor"), undefined);
 });
 
-test("search and filters narrow the same list", () => {
+test("a search narrows the same list", () => {
   const { entities } = olympusEntities({ files: [file("plan.md"), file("sea.png", "image/png")], notes: [{ text: "Plan the garden" }] });
-  assert.equal(filterOlympus(entities, { query: "plan" }).length, 2);
-  assert.equal(filterOlympus(entities, { type: "memory", query: "PLAN garden" }).length, 1);
-  assert.equal(filterOlympus(entities, { type: "tool" }).length, 0);
+  assert.equal(findThings(entities, "plan").length, 2);
+  assert.deepEqual(findThings(entities, "PLAN garden").map(({ entity }) => entity.type), ["memory"]);
+  assert.deepEqual(gate(entities[0], entities).decision, "allow");
 });
 
 test("lines join only files that share a folder", () => {
