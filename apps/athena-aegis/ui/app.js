@@ -4442,6 +4442,9 @@ const olympus=createOlympus($("olympus"),{
   // The words she is saying aloud right now, so her face can fit them.
   saying:spokenWords,
   soundLevel:olympusSound,
+  // PHONE-ORB-1: a touch on the orb does the one thing that helps right now.
+  touchLabel:()=>!$("read-aloud").hidden?"Tap to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")==="true"?"Tap when you are done":"Tap to talk",
+  touch:()=>{for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}el.prompt.focus();},
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
