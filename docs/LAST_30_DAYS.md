@@ -32,12 +32,24 @@ the model.
 
 ## What it shows
 
+- **The whole month from outside** (LAST30-STAGE-2). On a PC the month
+  lies among the stars as a tunnel of light, in the part of the screen
+  the lists leave free. The strongest stories are named in two rows above
+  and below it, the strongest first, none over another, each with a line
+  to its orb. Dragging walks around the tunnel. A story, a day or the
+  mouse wheel goes inside; **Whole month** and Escape come back out. A
+  phone and an upright window start inside, as before.
 - **Depth is time.** The gold ring is today; the last ring is 29 days
   ago. Weekly rings carry their date. A ring is brighter the more was
   found that day.
 - **Size is engagement** the source itself reported, on one log scale.
-  **Colour and direction are the source.** A thread joins posts about
-  the same story.
+  **Colour and direction are the source.** Along each source's side of
+  the tunnel runs a stream of light that is as bright on a day as that
+  source was loud on it, counted from the items shown. A thread joins
+  posts about the same story.
+- The stars are drawn, not catalogued; the Milky Way behind them is the
+  Gaia picture the Night sky view uses. Neither says anything about the
+  search.
 - The list beside it holds the same stories and stays in sync. With no
   WebGL the list, days and detail still work.
 - **Talk me through it** flies to the strongest stories. She speaks in

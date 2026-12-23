@@ -4,7 +4,7 @@
  */
 import { createTurns } from "./model-turn.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { KINDS, WORKSHOP_LIMITS, appProblems, applyChanges, changePrompt, continuePrompt, fileNameOf, fixPrompt, joinCut, liveCode, makePrompt, nameOf, readCode, scriptProblems } from "./workshop.mjs";
+import { KINDS, WORKSHOP_LIMITS, appProblems, applyChanges, changePrompt, continuePrompt, fileNameOf, fixPrompt, joinCut, liveCode, makePrompt, nameOf, partsOf, readCode, scriptProblems } from "./workshop.mjs";
 
 const STOPPED = Symbol("stopped");
 const BUSY = ["queued", "writing", "testing", "fixing"];
@@ -84,12 +84,27 @@ export function createWorkshop(host, projects = []) {
     Object.assign(project, { output: best.output, made: best.made, live: "" });
     return best;
   }
+  /**
+   * WORKSHOP-PARTS-1: one thing at a time, each from what the one before left. What changed
+   * nothing is kept in `project.undone`, so she does not say it is done.
+   */
+  async function changedCode(project, change) {
+    const parts = partsOf(change); let code = project.code; project.undone = [];
+    for (const [at, part] of parts.entries()) {
+      if (parts.length > 1) say(project, `Change ${at + 1} of ${parts.length}: ${part}`);
+      const from = code;
+      try { code = await edited(project, from, pieces => changePrompt({ kind: project.kind, code: from, change: part, files: heads(project), whole: pieces })); }
+      catch (error) { if (error === STOPPED || parts.length === 1) throw error; }
+      if (code === from) project.undone.push(part);
+    }
+    if (code === project.code) throw new Error(parts.length > 1 ? "Nothing in it changed. Ask for one change at a time." : "What came back changed nothing. Say it in other words.");
+    return code;
+  }
   async function work({ project, change }) {
     current = project;
     try {
       live(project); move(project, "writing");
-      const code = change
-        ? await edited(project, project.code, pieces => changePrompt({ kind: project.kind, code: project.code, change, files: heads(project), whole: pieces }))
+      const code = change ? await changedCode(project, change)
         : project.draft ?? await whole(project, makePrompt({ kind: project.kind, ask: project.ask, files: heads(project) }));
       say(project, project.draft ? "Trying it out." : change ? "Made the change. Trying it out." : `Wrote ${code.split("\n").length} lines. Trying it out.`);
       const best = await settle(project, code);
@@ -156,7 +171,9 @@ export function workshopReply(project, change = "") {
   if (project.state === "failed") return `I could not make that. ${project.reason}`;
   if (project.state === "ready" && project.reason) return `I could not make that change to ${it}, so it is as it was. ${project.reason}`;
   if (project.state === "unsure") return `${it} is in the Workshop, but it still has a problem I could not fix: ${project.reason.split("\n").at(-1)}`;
-  if (project.kind === "app") return change ? `I changed ${it}. It is open in the Workshop.` : `I made ${it} and tried it out. It is in the Workshop, ready to use.`;
+  // Asked for two things, she says which one she did not do.
+  const undone = change && project.undone?.length ? ` This part changed nothing, so it is not done: ${project.undone.map(part => `“${part}”`).join(" and ")}. Ask for it again on its own.` : "";
+  if (project.kind === "app") return change ? `I changed ${it}.${undone} It is open in the Workshop.` : `I made ${it} and tried it out. It is in the Workshop, ready to use.`;
   const output = project.output.trim(), fence = "`".repeat(Math.max(3, ...[...output.matchAll(/`+/g)].map(([run]) => run.length + 1)));
-  return `${change ? "I changed" : "I wrote"} ${it} and ran it.${output ? ` It printed:\n\n${fence}text\n${output.length > 1500 ? `${output.slice(0, 1500)}\n…` : output}\n${fence}` : ""}${project.made.length ? `\n\nIt made ${project.made.map(file => file.name).join(", ")}. Save ${project.made.length === 1 ? "it" : "them"} from the Workshop.` : ""}`;
+  return `${change ? "I changed" : "I wrote"} ${it} and ran it.${undone}${output ? ` It printed:\n\n${fence}text\n${output.length > 1500 ? `${output.slice(0, 1500)}\n…` : output}\n${fence}` : ""}${project.made.length ? `\n\nIt made ${project.made.map(file => file.name).join(", ")}. Save ${project.made.length === 1 ? "it" : "them"} from the Workshop.` : ""}`;
 }

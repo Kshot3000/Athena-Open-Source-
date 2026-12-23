@@ -51,7 +51,7 @@ export function createMap(root, host) {
     ui.modes.replaceChildren(...MODES.map(([id, name]) => { const got = ways[id], node = button("", () => { mode = id; drawWay(); void line(); }); node.append(make("strong", "", name), make("small", "", got?.steps ? timeText(got.seconds) : got ? "No way" : ends.from && ends.to ? "…" : "")); node.setAttribute("aria-pressed", String(id === mode)); node.disabled = !got?.steps; return node; }));
     const way = ways[mode]; ui.sum.dataset.tone = way?.error ? "error" : "";
     ui.sum.textContent = !ends.from || !ends.to ? "Type a place or an address, or tap the map and choose where to start and where to go." : !way ? "Working out the way…" : way.error ?? `${long(way.meters)} · ${timeText(way.seconds)}`;
-    ui.steps.replaceChildren(...(way?.steps ?? []).map(step => { const item = make("li"), look = button("", () => { const [lon, lat] = way.line[step.at]; root.removeAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", "false"); go(lat, lon, 16.6, 40); }); look.dataset.turn = step.turn.replace(" ", "-"); look.append(make("span", "", stepWords(step)), ...stepAlong(step) ? [make("small", "", stepAlong(step))] : [], make("small", "", long(step.meters))); item.append(look); return item; }));
+    ui.steps.replaceChildren(...(way?.steps ?? []).map((step, at, all) => { const item = make("li"), look = button("", () => { const [lon, lat] = way.line[step.at]; root.removeAttribute("data-browse"); ui.browse.setAttribute("aria-pressed", "false"); go(lat, lon, 16.6, 40); }); look.dataset.turn = step.turn.replace(" ", "-"); look.append(make("span", "", stepWords(step, all[at - 1])), ...stepAlong(step) ? [make("small", "", stepAlong(step))] : [], make("small", "", long(step.meters))); item.append(look); return item; }));
     if (way?.steps) ui.steps.append(make("li", "streets-arrive", `You arrive at ${ends.to.name}.`), make("li", "streets-caution", "Worked out on this device from the saved map. It knows no traffic, no closed roads and no turn bans, so go by the signs."));
     ui.steps.hidden = ui.listen.hidden = !way?.steps; ui.listen.textContent = reading ? "Stop reading" : "Read aloud"; ui.listen.hidden ||= !host.speak;
   }
@@ -154,7 +154,7 @@ export function createMap(root, host) {
   }
   async function listen() {
     const way = ways[mode]; if (reading) { host.hush?.(); return; } if (!way?.steps || !host.speak) return; reading = true; drawWay();
-    const said = [`${long(way.meters)}, ${timeText(way.seconds)}.`, ...way.steps.map(step => `${inLanguage(stepWords(step))}, ${stepAlong(step) ? `${inLanguage(stepAlong(step))}, ` : ""}${long(step.meters)}.`), inLanguage(`You arrive at ${ends.to.name}.`)].join(" ");
+    const said = [`${long(way.meters)}, ${timeText(way.seconds)}.`, ...way.steps.map((step, at, all) => `${inLanguage(stepWords(step, all[at - 1]))}, ${stepAlong(step) ? `${inLanguage(stepAlong(step))}, ` : ""}${long(step.meters)}.`), inLanguage(`You arrive at ${ends.to.name}.`)].join(" ");
     try { await host.speak(said); } finally { reading = false; if (going) drawWay(); }
   }
   /** Every street within ten minutes on foot of the chosen place, lit. */

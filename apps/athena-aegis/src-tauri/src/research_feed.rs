@@ -362,6 +362,26 @@ mod tests {
     use super::*;
     const DAY: i64 = 20_809; // 2026-12-22
 
+    /// Real answers for pictures and checks, where the app's own fetch cannot run.
+    /// First `ATHENA_FEEDS=<folder> ATHENA_FEEDS_TOPIC="..."` writes each source's address
+    /// to `<source>.url`; save each answer beside it as `<source>.body` (curl), run again,
+    /// and `<source>.json` holds what the app would hand to the page.
+    #[test]
+    #[ignore = "needs answers saved from the live sources"]
+    fn saved_feeds() {
+        let Ok(folder) = std::env::var("ATHENA_FEEDS") else { return };
+        let (folder, topic, today) = (std::path::PathBuf::from(folder), check_topic(&std::env::var("ATHENA_FEEDS_TOPIC").unwrap()).unwrap(), today());
+        for source in SOURCES {
+            std::fs::write(folder.join(format!("{source}.url")), feed_url(source, &topic, today).unwrap().as_str()).unwrap();
+            let Ok(body) = std::fs::read_to_string(folder.join(format!("{source}.body"))) else { continue };
+            let Ok(parsed) = parse_feed(source, &body, today) else { println!("{source}: not readable"); continue };
+            let (items, withheld) = admit(parsed, today);
+            println!("{source}: {} items", items.len());
+            let result = FeedResult { source: source.to_owned(), from: iso(today - (WINDOW_DAYS - 1)), to: iso(today), items, withheld };
+            std::fs::write(folder.join(format!("{source}.json")), serde_json::to_string(&result).unwrap()).unwrap();
+        }
+    }
+
     #[test]
     fn dates_round_trip_and_partial_dates_refuse() {
         assert_eq!(iso(DAY), "2026-12-22");

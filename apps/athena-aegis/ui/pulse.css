@@ -13,6 +13,19 @@
  position:absolute;left:0;top:0;width:calc(190*var(--a-px));text-align:center;font-size:var(--a-type-small);line-height:1.35;color:var(--marble);
  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 0 calc(6*var(--a-px)) #020812,0 1px 3px #020812,0 0 calc(14*var(--a-px)) #020812;
 }
+/* LAST30-STAGE-2: a name is a small card with its source's colour, and a line to its orb. */
+#pulse .pulse-labels [hidden] {display:none}
+/* The title and the days stay readable over the tunnel. */
+#pulse .pulse-labels::before,#pulse .pulse-labels::after {content:"";position:absolute;left:0;right:0;pointer-events:none}
+#pulse .pulse-labels::before {top:0;height:calc(120*var(--a-px));background:linear-gradient(#02060dd9,#02060d00)}
+#pulse .pulse-labels::after {bottom:0;height:calc(130*var(--a-px));background:linear-gradient(#02060d00,#02060dcc)}
+#pulse .pulse-labels span {display:block;width:max-content;max-width:calc(196*var(--a-px));overflow:visible;text-align:left;text-shadow:none}
+#pulse .pulse-labels b {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:calc(5*var(--a-px)) calc(10*var(--a-px));font-weight:600;line-height:1.3;color:#eef6fb;
+ background:linear-gradient(180deg,#0d2036f0,#06111ef0);border:1px solid color-mix(in srgb,var(--source) 45%,transparent);border-left:calc(3*var(--a-px)) solid var(--source);border-radius:calc(8*var(--a-px));pointer-events:auto;cursor:pointer}
+#pulse .pulse-labels b:hover {border-color:var(--source)}
+#pulse .pulse-labels i {position:absolute;left:0;top:0;height:1px;transform-origin:0 50%;background:linear-gradient(90deg,color-mix(in srgb,var(--source) 60%,transparent),color-mix(in srgb,var(--source) 22%,transparent));pointer-events:none}
+#pulse .pulse-labels em {position:absolute;left:0;top:0;font-style:normal;font-size:calc(12*var(--a-px));font-weight:600;letter-spacing:.05em;white-space:nowrap;color:#9fdcec;text-shadow:0 0 calc(6*var(--a-px)) #02060d,0 1px 2px #02060d}
+#pulse .pulse-labels em[data-today] {color:#f7dda4}
 .pulse-panel {
  position:absolute;background:var(--a-panel);border:1px solid #62e5ff2e;border-radius:calc(18*var(--a-px));
  backdrop-filter:blur(calc(14*var(--a-px)));-webkit-backdrop-filter:blur(calc(14*var(--a-px)));box-shadow:inset 0 1px 0 #dce8f01f,0 calc(18*var(--a-px)) calc(50*var(--a-px)) #0008;
@@ -71,6 +84,7 @@
 }
 .pulse-caption img {width:calc(64*var(--a-px));height:calc(64*var(--a-px));border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 1px var(--olympian),0 0 calc(calc(10*var(--a-px)) + var(--athena-voice,0)*calc(34*var(--a-px))) #62e5ff}
 .pulse-caption p {margin:0;font-size:var(--a-type);line-height:1.45;color:#fff;overflow-wrap:anywhere}
+@media (min-width:761px) {#pulse .pulse-caption {left:var(--free-left,18px);right:var(--free-right,18px);width:auto;min-width:0;max-width:calc(620*var(--a-px));margin-inline:auto;transform:none}}
 @media (max-width:1040px) {
  .pulse-info {width:calc(290*var(--a-px))}.pulse-side {width:calc(280*var(--a-px))}
  .pulse-caption {width:calc(var(--view-w) - calc(80*var(--a-px)));min-width:0;bottom:calc(104*var(--a-px))}

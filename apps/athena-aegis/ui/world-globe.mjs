@@ -104,11 +104,17 @@ async function toneMaps() {
   return { tone, open: { width: sky.width, height: sky.height, data: Uint8Array.from({ length: sky.width * sky.height }, (_, i) => sky.data[i * 4 + 1]) } };
 }
 
+const GLOW = { glowOnly: false, contrast: 110, brightness: -0.5, delta: 1.2, sigma: 2.4, stepSize: 2.2 };
 export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   globalThis.CESIUM_BASE_URL = ASSETS;
   const C = await import("./vendor/cesium/index.js");
+  // WORLD-SKY-1: behind the Earth, the stars a person can see, each where it really is and in its
+  // own colour, over the Milky Way as Gaia counted it (scripts/build-world-sky.py). The engine's own
+  // sky held a quarter of a million faint stars, which read as grey grain around the globe.
+  const stars = side => new URL(`./vendor/earth/stars-${isLight() ? "small-" : ""}${side}.webp`, import.meta.url).href;
   const widget = new C.CesiumWidget(host, {
     baseLayer: false,
+    skyBox: new C.SkyBox({ sources: { positiveX: stars("px"), negativeX: stars("mx"), positiveY: stars("py"), negativeY: stars("my"), positiveZ: stars("pz"), negativeZ: stars("mz") } }),
     // No hosted Cesium service is used, so its logo does not belong here; the
     // engine and the map are credited in the footer.
     creditContainer: document.createElement("div"), orderIndependentTranslucency: false, requestRenderMode: true, maximumRenderTimeChange: Infinity, showRenderLoopErrors: false,
@@ -125,6 +131,11 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   // A thin haze over the ground, a clear blue edge against space.
   scene.globe.atmosphereLightIntensity = 5;
   scene.skyAtmosphere.atmosphereLightIntensity = 75;
+  // WORLD-AIR-1: from far away the air is a soft blue edge and not a hairline. Close to the ground it stays as it was.
+  scene.preRender.addEventListener(() => { const far = Math.min(1, Math.max(0, (scene.camera.positionCartographic.height - 2e6) / 7e6)); scene.skyAtmosphere.atmosphereRayleighScaleHeight = 10000 + 20000 * far; });
+  // WORLD-GLOW-1: what is bright shines a little into the dark beside it: the lit edge of the air, the
+  // lights of the cities, the marks. Not on a phone.
+  if (!isLight()) { const glow = scene.postProcessStages.bloom; glow.enabled = true; Object.assign(glow.uniforms, GLOW); }
   scene.screenSpaceCameraController.minimumZoomDistance = FLOOR;
   scene.screenSpaceCameraController.maximumZoomDistance = 60_000_000;
   scene.screenSpaceCameraController.enableTilt = false;

@@ -72,6 +72,11 @@ test("a way and what is within reach are read strictly", () => {
 
 test("every turn is said in words, in all five languages", async () => {
   assert.equal(stepWords({ turn: "north", name: "Main Street", on: "street" }), "Head north on Main Street"); assert.equal(stepWords({ turn: "left", name: "", on: "steps" }), "Turn left onto the steps"); assert.equal(stepWords({ turn: "slight right", name: "Oak Avenue", on: "street" }), "Keep right onto Oak Avenue");
+  // Found on a real PC: three lines in a row read "onto the path". On a way with no name, a turn onto the same kind is only a turn.
+  const path = { turn: "left", name: "", on: "path" };
+  assert.equal(stepWords(path, { turn: "north", name: "", on: "path" }), "Turn left"); assert.equal(stepWords({ ...path, turn: "straight" }, path), "Continue straight"); assert.equal(stepWords({ ...path, turn: "slight right" }, path), "Keep right");
+  assert.equal(stepWords(path, { turn: "north", name: "Main Street", on: "street" }), "Turn left onto the path", "coming from a street it says where onto"); assert.equal(stepWords(path, { turn: "left", name: "", on: "steps" }), "Turn left onto the path"); assert.equal(stepWords({ ...path, name: "Lake Trail" }, path), "Turn left onto Lake Trail"); assert.equal(stepWords({ turn: "north", name: "", on: "path" }, null), "Head north on the path");
+  assert.equal(read("../ui/map-view.mjs").split("stepWords(step, all[at - 1])").length, 3, "the list and what is read aloud say the same");
   assert.equal(stepAlong({ name: "", along: "Lake Street" }), "Along Lake Street"); assert.equal(stepAlong({ name: "Main Street", along: "Lake Street" }), ""); assert.equal(stepAlong({ name: "" }), "");
   assert.equal(timeText(20), "1 min"); assert.equal(timeText(1425), "24 min"); assert.equal(timeText(3900), "1 h 5 min"); assert.equal(timeText(7200), "2 h");
   const source = read("../ui/map-source.mjs"), turns = JSON.parse(source.match(/const TURNS = (\[[^\]]+\])/)[1]), ons = JSON.parse(source.match(/, ONS = (\[[^\]]+\])/)[1]);
@@ -79,6 +84,7 @@ test("every turn is said in words, in all five languages", async () => {
   const native = read("../src-tauri/src/map_route.rs"); for (const word of [...turns, ...ons]) assert.match(native, new RegExp(`"${word}"`), word);
   for (const code of ["de", "es", "fr", "it", "pt"]) {
     const say = makeTranslator(Object.values(await import(`../ui/lang/${code}.mjs`))[0]);
+    for (const turn of turns.slice(8)) { const english = stepWords({ turn, name: "", on: "path" }, { turn: "left", name: "", on: "path" }), said = say(english); assert.ok(!/path/.test(english) && said && said !== english, `${code}: ${english}`); assert.doesNotMatch(said, /\b(?:the|onto|Turn|Keep|Continue|straight|left|right|around)\b/, `${code}: ${said}`); }
     for (const turn of turns) for (const on of ons) for (const name of ["", "Xyz 9"]) {
       const english = stepWords({ turn, name, on }), said = say(english); assert.ok(said && said !== english, `${code}: ${english}`);
       assert.doesNotMatch(said.replace("Xyz 9", ""), /\b(?:the|onto|Head|Turn|Keep|Continue|north|south|east|west)\b/, `${code}: ${said}`);

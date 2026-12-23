@@ -94,11 +94,24 @@ export function createPulse(root, host) {
     scenePending ??= takeBack(ui.canvas).then(() => createPulseScene(ui.canvas, {
       labels: ui.labels, phone: host.phone,
       onPick: entry => select(entry ? entry.story.id : null, { byOwner: true }),
-      onDay: paintDay,
-    })).then(made => { scene = made; if (today) scene.setWindow(today); scene.setStories(stories); if (selected) scene.focus(selected, { instant: true }); wake(); return made; })
+      onDay: paintDay, onWhole: paintWhole,
+    })).then(made => { scene = made; panels(); if (today) scene.setWindow(today); scene.setStories(stories); if (selected) scene.focus(selected, { instant: true }); wake(); return made; })
       .catch(() => { root.dataset.scene = "off"; });
   }
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel }); }
+  /** LAST30-STAGE-2: the tunnel lies in the part of the screen the lists leave free. */
+  const side = root.querySelector(".pulse-side"), bar = root.querySelector(".pulse-bar"), foot = root.querySelector(".pulse-foot");
+  function panels() {
+    const wide = !narrow.matches, info = [ui.detail, ui.read].find(node => !node.hidden);
+    const left = wide ? side.offsetLeft + side.offsetWidth : 0, right = wide && info ? root.clientWidth - info.offsetLeft : 0;
+    // Her words stand in the free part too, and the tunnel keeps clear of them.
+    root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
+    const low = ui.caption.hidden ? foot : ui.caption;
+    scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - low.offsetTop } : { left: 0, right: 0, top: 0, bottom: 0 });
+  }
+  new ResizeObserver(panels).observe(root);
+  /** "Whole month" is offered wherever the whole month is not what is seen. */
+  function paintWhole() { ui.whole.hidden = selected === null && (scene?.whole ?? true); }
 
   function renderSources() {
     const shown = shownBySource(stories);
@@ -148,7 +161,7 @@ export function createPulse(root, host) {
     const story = stories.find(s => s.id === selected);
     ui.detail.hidden = !story;
     ui.read.hidden = !!story || !(read || reading);
-    ui.whole.hidden = !story;
+    paintWhole(); panels();
     if (!story) return;
     const lead = story.items[0], actions = make("div", "pulse-actions");
     const page = make("button", "", "Open the page"), ask = make("button", "", "Ask Athena about this");
@@ -182,6 +195,7 @@ export function createPulse(root, host) {
       ui.read.append(body, make("p", "pulse-note", `Written by the model on this device from unverified posts.${read.dropped ? " Sentences the posts do not back up were left out." : ""}`));
     }
     ui.read.hidden = selected !== null || !(read || reading);
+    panels();
   }
   function renderBar() {
     ui.go.disabled = searching;
@@ -191,7 +205,7 @@ export function createPulse(root, host) {
     root.dataset.state = searching ? "searching" : stories.length ? "ready" : "empty";
   }
   const say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
-  const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; };
+  const caption = text => { ui.caption.hidden = !text; ui.line.textContent = text; panels(); };
 
   function select(id, { byOwner = false } = {}) {
     if (byOwner) endTour();
@@ -306,7 +320,7 @@ export function createPulse(root, host) {
   ui.tour.addEventListener("click", () => touring ? endTour() : void startTour({ aloud: true }));
   ui.whole.addEventListener("click", () => select(null, { byOwner: true }));
   ui.close.addEventListener("click", close);
-  root.addEventListener("cancel", event => { if (selected !== null || touring) { event.preventDefault(); select(null, { byOwner: true }); } });
+  root.addEventListener("cancel", event => { if (selected !== null || touring || !(scene?.whole ?? true)) { event.preventDefault(); select(null, { byOwner: true }); } });
   root.addEventListener("close", () => {
     endTour(); host.stopAsking(); scene?.stop(); pendingDone = undefined;
     // The search itself finishes, so the conversation still gets its answer.

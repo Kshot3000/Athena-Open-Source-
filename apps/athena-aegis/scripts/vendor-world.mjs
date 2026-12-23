@@ -40,9 +40,10 @@ for (const folder of FOLDERS) rmSync(join(out, folder), { recursive: true, force
 mkdirSync(join(out, "cesium"), { recursive: true });
 const build = join(from, "cesium", "Build", "Cesium");
 // Left out: widgets, map pins, lens flares, and the 3D-model, point-cloud and
-// KML decoders. The World view uses none of them.
+// KML decoders. The World view uses none of them. Its star sky is Athena's own
+// (scripts/build-world-sky.py), so Cesium's sky pictures are left out too.
 for (const part of ["Workers", "Assets/approximateTerrainHeights.json", "Assets/IAU2006_XYS", "Assets/Images",
-  "Assets/Textures/SkyBox", "Assets/Textures/moonSmall.jpg", "Assets/Textures/waterNormalsSmall.jpg"])
+  "Assets/Textures/moonSmall.jpg", "Assets/Textures/waterNormalsSmall.jpg"])
   cpSync(join(build, part), join(out, "cesium", part), { recursive: true });
 cpSync(join(from, "cesium", "LICENSE.md"), join(out, "cesium", "LICENSE.md"));
 
