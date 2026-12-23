@@ -1020,7 +1020,8 @@ function listenButton(m){
   listen.type="button";listen.className="message-listen";
   const speaking=state.speaking===m;
   const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
-  listen.textContent=listenLabel.label;
+  // The sign is drawn beside the word, so the word itself can be translated.
+  listen.textContent=listenLabel.label;listen.dataset.glyph=listenLabel.glyph;
   listen.setAttribute("aria-label",listenLabel.ariaLabel);
   if(listenLabel.interrupted)listen.dataset.speechInterrupted="true";
   listen.addEventListener("click",()=>toggleSpeak(m));
@@ -2136,7 +2137,7 @@ async function loadRegistry(){
 function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current());
   const plan=greetingPlan({now:new Date(),lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
-    memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?"missing":state.model.state,
+    memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
     ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)});
   $("athena-greeting-line").textContent=plan.line;
   const now=new Date(),review=lessons.due();
@@ -2583,7 +2584,7 @@ async function runTaughtTask(task,id,steps,recordings,documents){
 function startTaughtTask(task){
   if(answering())return"Stop the current answer before running a task.";
   if(state.editing)return"Finish or cancel your edit first.";
-  if(state.model.state!=="ready")return"Load her model first. She needs it to answer from the results.";
+  if(state.model.state!=="ready")return"Wake her up first. She needs her brain to answer from the results.";
   const kept=el.prompt.value,ask=`run ${task.name}`;
   el.prompt.value=ask;
   void sendMessage({keepDraft:kept}).finally(()=>{
@@ -4898,7 +4899,7 @@ function olympusSignals(){return{
   // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
   working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
   worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
-  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready"},loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready",arriving:firstRun?.arriving()},loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
 paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
@@ -4926,6 +4927,7 @@ const olympus=createOlympus($("olympus"),{
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
   retryModel:()=>void(firstRun?.needed()?firstRun.open():startModel()),
+  carryOn:()=>void firstRun?.carryOn(),
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
   // The open conversation, for its panel: which one, how long, and whether
   // an answer is being written.
@@ -5116,7 +5118,7 @@ if(packApi.available){
   // FIRST-RUN-1: the window that takes a new PC or phone to a first answer. Setting up is for grown-ups.
   if(!childHere){
     const place=platform==="android"?"phone":"PC";
-    firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
+    firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,moved:()=>renderStatus(),changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
       awake:()=>state.model.state==="ready",failed:()=>state.model.state==="error"&&!state.startingModel?state.model.description:"",wake:()=>void startModel(),
       draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
     $("first-run-open").textContent=`Check this ${place} and set up Athena`;

@@ -31,8 +31,8 @@ export const CORE_LOOKS = Object.freeze({
 export const CORE_STATES = Object.freeze(Object.keys(CORE_LOOKS));
 
 const PRESENCE = Object.freeze({ speaking: "speaking", listening: "listening", thinking: "thinking" });
-const result = (state, label, detail = "", actions = []) =>
-  Object.freeze({ state, label, detail, actions: Object.freeze(actions) });
+const result = (state, label, detail = "", actions = [], more = {}) =>
+  Object.freeze({ state, label, detail, actions: Object.freeze(actions), ...more });
 const words = value => typeof value === "string" ? value.replace(/^(?:Error: )+/, "").trim() : "";
 
 /**
@@ -44,7 +44,8 @@ const words = value => typeof value === "string" ? value.replace(/^(?:Error: )+/
  * @param {boolean} [s.waking]    the microphone is open for her name
  * @param {boolean} [s.writing]   words of her answer are arriving
  * @param {string}  [s.step]      the tool step running now
- * @param {object}  [s.model]     { state, description }
+ * @param {object}  [s.model]     { state, description, missing, arriving }: `arriving` says how
+ *   much of her brain is here ({ running, share, line } from first-run.mjs)
  * @param {boolean} [s.loading]   the model is being loaded
  * @param {string}  [s.team]      what the helpers on a long job are doing now
  * @param {string}  [s.turnError]  why the last request failed
@@ -65,6 +66,8 @@ export function olympusState(s = {}) {
   const model = s.model ?? {}, description = words(model.description);
   if (s.loading || model.state === "starting") return result("standby", "Waking up", "Her model is loading on this device.");
   // The failed request is the newest news, unless the model itself is down.
+  if (model.missing && model.arriving?.running) return result("standby", "On her way", words(model.arriving.line), ["see-downloads"], { light: model.arriving.share });
+  if (model.missing && model.arriving?.share) return result("error", "Her download is paused", words(model.arriving.line) || `${Math.round(model.arriving.share * 100)}% of her brain is here. It carries on from there.`, ["carry-on"], { light: model.arriving.share });
   if (model.missing) return result("error", "Not set up yet", "Her brain is not on this PC yet. It is downloaded once.", ["set-up"]);
   if (model.state === "error") return result("error", "Her model stopped", description || "The app gave no reason.", ["retry-model", "diagnostics"]);
   if (words(s.turnError)) return result("error", "That didn't finish", words(s.turnError), ["edit-again", "dismiss-error"]);
@@ -78,6 +81,9 @@ export function olympusState(s = {}) {
     return result("standby", "Asleep", (model.state === "not_installed" && description) || "Her model isn't loaded.", ["retry-model"]);
   return result("standby", "Standing by", description);
 }
+
+/** How a mood looks. Her light comes with her brain: `light` is the share that is here. */
+export const lookOf = ({ state, light }) => light === undefined ? CORE_LOOKS[state] : blendLook(CORE_LOOKS.error, CORE_LOOKS.standby, light);
 
 /** Move the drawn look toward its target; `share` is 0 to 1. */
 export function blendLook(from, to, share) {

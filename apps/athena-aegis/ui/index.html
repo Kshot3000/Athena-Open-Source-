@@ -862,7 +862,7 @@
     <div class="sky-bar"><div class="sky-track"></div><input type="range" min="0" step="1" value="0" data-music="seek" aria-label="Place in the song"></div>
     <div class="pulse-tools">
       <button type="button" data-music="back" hidden>Previous</button>
-      <button type="button" class="music-gold" data-music="play">Play</button>
+      <button type="button" class="music-gold" data-music="play">Play music</button>
       <button type="button" data-music="next" hidden>Next</button>
       <label class="music-volume">Volume <input type="range" min="0" max="100" value="80" data-music="volume"></label>
       <button type="button" data-music="more">Choose songs</button>
@@ -1355,7 +1355,7 @@
     <li><img src="./assets/hands/zoom.svg" alt="" width="72" height="72"><strong>Zoom</strong> Pinch with both hands, then spread them apart.</li>
   </ul>
   <p>Your camera picture is read on this device and dropped at once. It is never saved or sent. Hands can move and open things, but they can never approve anything.</p>
-  <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" data-hands="start" autofocus>Turn on camera</button></div>
+  <div class="hands-actions"><button type="button" data-hands="cancel">Not now</button><button type="button" class="primary" data-hands="start" autofocus>Turn on camera</button></div>
 </dialog>
 <dialog id="mail" class="pulse mail" aria-labelledby="mail-title" data-linked="false">
   <header class="pulse-bar">
@@ -1515,10 +1515,12 @@
   <p data-first="intro"></p>
   <div data-first="asks" hidden></div>
   <div data-first="pc"><dl data-first="facts"></dl><p data-first="advice" role="status"></p></div>
-  <div data-first="packs"></div>
+  <p data-first="note" hidden></p>
+  <details data-first="files"><summary>What is downloaded</summary><div data-first="packs"></div></details>
+  <div data-first="extras"></div>
   <div data-first="progress" hidden><p data-first="line"></p><progress data-first="bar" aria-label="This download"></progress></div>
   <p data-first="trouble" role="alert" hidden></p>
-  <div class="first-actions"><button type="button" data-first="go">Download and wake her</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
+  <div class="first-actions"><button type="button" class="primary" data-first="go">Download and wake her</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
 </dialog>
 <dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
   <header><h2 id="photo-title">Photos</h2><button type="button" id="photo-close" aria-label="Close photos">×</button></header>

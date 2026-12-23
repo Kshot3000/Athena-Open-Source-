@@ -47,7 +47,7 @@ export function createMusic(root, host) {
   function render() {
     const song = player.song; root.toggleAttribute("data-song", !!song); ui.welcome.hidden = !!song;
     ui.name.textContent = song ? player.loading ? `Opening ${song.name}…` : song.name : "";
-    ui.play.textContent = player.playing ? "Pause" : "Play"; ui.play.disabled = !player.length; ui.seek.disabled = !player.length;
+    ui.play.textContent = player.playing ? "Pause" : "Play music"; ui.play.disabled = !player.length; ui.seek.disabled = !player.length;
     ui.back.hidden = ui.next.hidden = player.songs.length < 2;
     for (const node of ui.scenes.querySelectorAll("[data-scene]")) node.setAttribute("aria-pressed", String(node.dataset.scene === scene.id));
     ui.auto.setAttribute("aria-pressed", String(auto)); renderTime();

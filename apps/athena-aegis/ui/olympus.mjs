@@ -12,7 +12,7 @@ import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympu
 import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { createNight } from "./night.mjs";
-import { CORE_LOOKS, blendLook, olympusState } from "./olympus-state.mjs";
+import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, gestureOf, headPose, statuePose } from "./statue.mjs";
 import { toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
@@ -433,6 +433,8 @@ export function createOlympus(root, host) {
     "dismiss-aegis": ["Dismiss", () => { ownRefusal = ""; host.dismissRefusal(); sync(); host.focusAsk(); }],
     "retry-model": ["Wake her up", () => host.retryModel()],
     "set-up": ["Set up Athena", () => host.retryModel()],
+    "see-downloads": ["Show downloads", () => host.retryModel()],
+    "carry-on": ["Carry on", () => host.carryOn()],
     diagnostics: ["See what is wrong", host.openDiagnostics],
     "edit-again": ["Edit and ask again", () => { host.dismissError(); host.focusAsk(); }],
     "dismiss-error": ["Dismiss", () => host.dismissError()],
@@ -453,7 +455,7 @@ export function createOlympus(root, host) {
     if (next === moodKey) return;
     moodKey = next;
     root.dataset.state = mood.state;
-    const guarded = mood.state === "aegis", failed = mood.state === "error";
+    const guarded = mood.state === "aegis", arrives = mood.light !== undefined, failed = mood.state === "error" || arrives;
     $("presence").textContent = guarded ? "Aegis is on guard" : mood.label;
     const buttons = request
       ? [action("Allow once", () => host.decide(request.request, true)), action("Don't allow", () => host.decide(request.request, false))]
@@ -468,7 +470,15 @@ export function createOlympus(root, host) {
     const preview = request?.preview ? [make("pre", "", request.preview.body)] : [];
     if (preview.length) preview[0].tabIndex = 0;
     if (guarded) $("aegis-preview").replaceChildren(...preview);
-    tools.replaceChildren(...buttons);
+    // Each percent is a new text, but the button someone is on stays.
+    const same = JSON.stringify([mood.actions, !!request]);
+    if (request || tools.dataset.same !== same) tools.replaceChildren(...buttons);
+    tools.dataset.same = same;
+    // A bar for the eye. A screen reader hears that it began, not every percent.
+    if (!failed) return;
+    box.classList.toggle("arrives", arrives);
+    box.style.setProperty("--share", mood.light ?? 0);
+    if (arrives && mood.state === "standby") box.setAttribute("aria-live", "off"); else box.removeAttribute("aria-live");
   }
 
   /** Light the tabs, orbs and links of the groups she is using. */
@@ -686,7 +696,7 @@ export function createOlympus(root, host) {
     const share = 1 - Math.exp(-elapsed / 330), eyes = 1 - Math.exp(-elapsed / 90);   // her eyes arrive first
     for (const way of ["yaw", "pitch", "roll"]) face[way] += (next[way] - face[way]) * share;
     for (const axis of ["x", "y"]) face.gaze[axis] += (next.gaze[axis] - face.gaze[axis]) * eyes;
-    face.lids = mood.state === "error" ? 0 : next.lids;
+    face.lids = mood.state === "error" || mood.light !== undefined ? 0 : next.lids;
     const words = host.saying?.() ?? "";
     if (words !== said) { said = words; feels = toneOf(words); }
     tone += (feels - tone) * share;
@@ -713,7 +723,7 @@ export function createOlympus(root, host) {
     if (!(busy && pace.strained)) detail.frame(now - last, fps);
     const passed = Math.min(160, now - last), elapsed = pace.strained ? passed : Math.min(50, passed);
     last = now;
-    look = blendLook(look, CORE_LOOKS[mood.state], 1 - Math.exp(-elapsed / SETTLE));
+    look = blendLook(look, lookOf(mood), 1 - Math.exp(-elapsed / SETTLE));
     // A sound is met quickly and let go slowly, like a real meter.
     const heard = look.voice ? host.soundLevel() : 0;
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
@@ -750,7 +760,7 @@ export function createOlympus(root, host) {
     if (on && !frame) { last = performance.now(); frame = requestAnimationFrame(step); }
     if (!on && frame) { cancelAnimationFrame(frame); frame = 0; }
     // Held still, the orb changes state at once instead of easing.
-    if (!on) { land(); if (before !== mood.state + working) { look = CORE_LOOKS[mood.state]; sound = pulse = 0; aura = look.level * .6; draw(); } }
+    if (!on) { land(); if (before !== mood.state + working) { look = lookOf(mood); sound = pulse = 0; aura = look.level * .6; draw(); } }
   }
 
   /** How far her wait has come, 0 to 1, or null when nothing reports it. */
