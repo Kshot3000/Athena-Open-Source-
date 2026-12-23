@@ -50,6 +50,18 @@ export function beforeDue(text, answer, now = new Date()) {
   return { action: "set", text: what, due, reason: null };
 }
 
+// "Remind me an hour before", right after the flight went on the calendar.
+const BOOKED = new RegExp(`^(?:(?:hey|ok|okay|and|so|also|please|can you|could you) )*(?:remind|tell|wake|warn) me (?:about (?:it|that|this) )?(?:(\\d{1,3}|an?|one|two|three|four|five|six|seven|half an|a couple of|a few) (minutes?|mins?|hours?|hrs?|days?|weeks?) (?:before|ahead|early|earlier)|the (day|night|evening) before)(?:hand)?(?: ${MARK}| the \\w+| my \\w+)?$`, "i");
+/** `event` is what her last answer put on the calendar: { title, start, allDay }. */
+export function beforeBooked(text, event, now = new Date()) {
+  const m = event && BOOKED.exec(String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "")); if (!m) return null;
+  const n = m[1] ? /^half/i.test(m[1]) ? .5 : NUMBER[m[1].toLowerCase()] ?? Number(m[1]) : 1, unit = (m[2] ?? "day")[0].toLowerCase(), start = new Date(event.start), clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(start);
+  if (!n || event.allDay && /[mh]/.test(unit)) return null;
+  const due = /[mh]/.test(unit) ? new Date(+start - n * (unit === "h" ? 3600e3 : 60e3)) : new Date(start.getFullYear(), start.getMonth(), start.getDate() - n * (unit === "w" ? 7 : 1), /night|evening/i.test(m[3] ?? "") ? 19 : 9);
+  const when = `${long(start)}${event.allDay ? "" : ` at ${clock}`}`;
+  return due <= now ? { reply: `${event.title} is ${when}, so that time has gone by already. Tell me another one, such as “remind me in 10 minutes”.` } : { action: "set", text: `${event.title} (${when})`, due, reason: null };
+}
+
 // "Dentist on january 5 at 2pm, remind me the day before": the day and the reminder in one message.
 const EVENT = new RegExp(`^(?:(?:hey|ok|okay|so|athena)[, ]+)*(.{3,120}?)[,.;:!]* (?:(?:and|so|but|please|pls|can you|could you|then)[, ]+)*remind me (?:about (?:it|that) )?(?:the (day|night|evening|morning) (before|of)|${AMOUNT} (?:before|ahead|early))(?:hand)?(?: (?:it|that))?$`, "i");
 const DAY = new RegExp(`\\b(?:on |this |is |for )*((?:(?:${MONTHS.map(m => `${m.slice(0, 3)}(?:${m.slice(3)})?`).join("|")}|sept)\\.? \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?)|\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|(?:next )?(?:mon|tues|wednes|thurs|fri|satur|sun)day|tomorrow)\\b`, "i");

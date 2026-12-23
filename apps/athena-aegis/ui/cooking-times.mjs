@@ -137,11 +137,51 @@ function outage(said) {
   return `${first}\n\n- ${long === null ? `After 4 hours, throw out ${goes}` : long <= 4 ? `After that, throw out ${goes}` : `Throw out ${goes}`}\n- Keep butter, hard cheese, bread, whole fruit and vegetables, ketchup, mustard and jam\n- Freeze again only what still has ice crystals or is at 40°F (4°C) or colder\n\nNever taste food to find out. This is from foodsafety.gov.`;
 }
 
+const STILL = /\b(?:still|half|partly|partially|completely|totally) ?-?frozen\b|\bfrozen (?:solid|inside|in the middle)\b|\bstill (?:hard as a rock|icy|solid|ice)\b|\b(?:didnt|did not|hasnt|has not|isnt|is not|not) (?:\w+ )?(?:thaw(?:ed)?|defrost(?:ed)?)\b|\bforgot to (?:thaw|defrost|take)\b|\b(?:cook|roast|put)\b.*\bfrozen\b/;
+const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+/** Whole days until the meal they name, or null. */
+function daysLeft(said, now) {
+  if (/\b(?:today|tonight|right now|this (?:afternoon|evening)|in (?:a few|\d{1,2}) hours)\b/.test(said)) return 0;
+  if (/\b(?:tomorrow|tmrw|tmr|tomorow)\b/.test(said)) return 1;
+  const day = DAYS.findIndex(name => new RegExp(`\\b${name}\\b`).test(said)); if (day >= 0) return (day - now.getDay() + 7) % 7;
+  if (!/\b(?:christmas|xmas)\b/.test(said)) return null;
+  const left = Math.round((new Date(now.getFullYear(), 11, /\beve\b/.test(said) ? 24 : 25) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5); return left >= 0 && left < 60 ? left : null;
+}
+/** "It's still frozen, Christmas is Friday": what still works, and what is too late. USDA, "Let's talk turkey", read 2026-12-23. */
+function stillFrozen(said, weight, now) {
+  const time = weight && row(TURKEY, weight.n), melt = weight && row(THAW, weight.n), days = daysLeft(said, now); if (weight && !melt) return null;
+  const need = melt && Number(/^(\d+)/.exec(melt[2])[1]), most = melt && Number(/to (\d+)/.exec(melt[2])[1]), name = weight ? `${a(weight.words, false)} turkey` : "a turkey";
+  const cold = !melt ? "" : days === null ? `- **In the refrigerator** it takes ${melt[2]}.\n` : days >= most ? `- **In the refrigerator** it takes ${melt[2]}, so there is time if it goes in now.\n` : days < need ? "" : `- **In the refrigerator** it takes ${melt[2]}. That is close, so finish it in cold water if the middle is still hard.\n`;
+  const late = melt && days !== null && days < need ? ` The refrigerator would take ${melt[2]}, which is too long now.` : "";
+  const water = `- **In cold water** ${name} takes ${melt ? melt[3] : "about 30 minutes for each pound"} from fully frozen, less if it is half thawed. Leave it in its wrapper, cover it with cold water in the sink, change the water every 30 minutes, and cook it right away.${late}`;
+  const oven = `- **Straight into the oven, still frozen**, is safe too. It takes at least half as long again${time ? `: count about ${range(...time[2].map(hours => Math.ceil(hours * 6) / 4))} at ${heat(325)} instead of ${range(...time[2])}` : ""}. Pull out the bag of giblets with tongs once it has loosened, and leave the stuffing out.`;
+  const lead = /\b(?:can|could|may|ok|okay|safe|possible)\b/.test(said) && !/\bstill\b/.test(said) ? "Yes, that works." : "You can still save it.";
+  return `${lead}\n\n${cold}${water}\n${oven}\n\nEither way it is done at ${heat(165)} in the breast and the thigh. Never fry a frozen turkey: ice in hot oil throws up burning fat. Don't thaw it on the counter.`;
+}
+const ROAST = /\b(?:turkey|goose|whole chicken|ham|prime rib|rib roast|leg of lamb|pork (?:loin|butt))\b/;
+/** "What time do i put it in" is about the bird of the messages before. */
+function withBird(said, earlier) {
+  const own = ROAST.test(said), weight = pounds(said); if (own && weight) return said;
+  if (!own && !weight && !/\b(?:it|its|that|this|the bird|the thing|one)\b/.test(said) || /\b(?:mail|wash\w*|laundry|trash|car|garage|pool|bank|envelope|text|call|cake|pie|cookies|bread|potatoes|casserole|rolls|lasagna)\b/.test(said)) return said;
+  for (const words of earlier.slice(-4).map(plain).reverse()) {
+    const bird = ROAST.exec(words)?.[0], was = pounds(words); if (!bird) continue;
+    if (own && !new RegExp(`\\b${ROAST.exec(said)[0]}\\b`).test(words)) return said;
+    if (/\b(?:in|to|from) turkey\b/.test(words)) return said;
+    return `${said}${weight || !was ? "" : ` ${was.words.replace(/pound$/, "pounds")}`}${own ? "" : ` ${/\bbreast\b/.test(words) && bird === "turkey" ? "turkey breast" : /\bspiral\b/.test(words) ? "spiral ham" : bird}`}`;
+  }
+  return said;
+}
+
 /** The whole answer, or null when this is something else. */
-export function cookingTimes(text) {
-  const said = plain(text); if (said.length > 220 || /\n/.test(String(text ?? "").trim())) return null;
-  const power = outage(said); if (power) return power;
+export function cookingTimes(text, earlier = [], now = new Date()) {
+  const alone = plain(text); if (alone.length > 220 || /\n/.test(String(text ?? "").trim())) return null;
+  const power = outage(alone); if (power) return power;
+  const about = STILL.test(alone) || /\b(?:put (?:it|the \w+) in|cook\w*|roast\w*|oven|thaw\w*|defrost\w*|out of the freezer|(?:is|be|get) (?:it )?(?:done|ready)|carve)\b/.test(alone) || /^(?:so |and |ok )?how long (?:does|will|do|would) (?:it|that|this|i)\b.{0,12}$/.test(alone.replace(/\?/g, "")), said = about ? withBird(alone, earlier) : alone;
   if (ELSEWHERE.test(said) || /\b(?:in|to|from|visit\w*) turkey\b|\b(?:istanbul|flights?|fly|visa)\b/.test(said)) return null;
   const weight = pounds(said), eat = eatAt(said), left = eat ? eat.rest : said;
-  return thaw(left, weight) ?? roast(eat ? `${left} ` : said, weight, eat) ?? safe(said);
+  if (/\bturkey\b/.test(said) && STILL.test(said) && !/\b(?:breast|burgers?|ground|sandwich\w*|dinner box|meal)\b/.test(said)) { const saved = stillFrozen(said, weight, now); if (saved) return saved; }
+  const told = thaw(left, weight) ?? roast(eat ? `${left} ` : said, weight, eat), time = eat && weight && /\bturkey\b/.test(said) && !/\bbreast\b/.test(said) && row(TURKEY, weight.n);
+  // "It's still frozen" came just before "what time do i put it in".
+  if (told && time && earlier.slice(-3).some(words => STILL.test(plain(words)) && !/\bpipes?\b/.test(plain(words)))) return `${told}\n\n**If it is still frozen when it goes in**, count at least half as long again and start at ${clock(Math.floor((eat.at - time[2][1] * 90 - 30) / 15) * 15)}.`;
+  return told ?? safe(said);
 }

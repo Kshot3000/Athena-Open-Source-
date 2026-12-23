@@ -1,0 +1,81 @@
+/**
+ * TRIP-SUMS-1: "driving 300 miles, when should we leave to be there by 2" got
+ * three and a half hours of driving and a start at 6. "Gas is 3.29 and the car
+ * does 28 mpg, how much is that" forgot the 300 miles said just before. A
+ * cancelled flight got rights that no American rule gives, and "can I bring a pie
+ * on the plane" asked for a web search. These are worked out or looked up here.
+ *
+ * Sources, read 2026-12-23: transportation.gov on refunds and on the airlines'
+ * own promises, and TSA's "What can I bring?" list.
+ */
+const plain = text => String(text ?? "").toLowerCase().replace(/['’]/g, "").replace(/(\d),(?=\d{3}\b)/g, "$1").replace(/\s+/g, " ").trim().replace(/[?!. ]+$/, "");
+const clock = minutes => { const m = (Math.round(minutes) % 1440 + 1440) % 1440, h = Math.floor(m / 60); return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
+const span = minutes => { const m = Math.round(minutes / 5) * 5, h = Math.floor(m / 60); return [h && `${h} hour${h > 1 ? "s" : ""}`, m % 60 && `${m % 60} minutes`].filter(Boolean).join(" ") || "a few minutes"; };
+const WAY = /\b(\d{1,4}(?:\.\d)?) ?(miles?|mi|km|kms|kilomet(?:er|re)s?)\b(?! (?:an|per|a) (?:hour|gallon)| ?per ?gallon)/, DRIVES = /\b(?:driv\w*|drove|road ?trip|car|truck|van|trip|highway|leave|leaving|set off|head(?:ing)? out|get there|be there|arrive)\b/;
+const way = said => { const m = WAY.exec(said); return m && Number(m[1]) ? { n: Number(m[1]), unit: /^k/.test(m[2]) ? "km" : Number(m[1]) === 1 ? "mile" : "miles" } : null; };
+
+/** "Driving 300 miles, when should we leave to be there by 2". */
+export function driveTime(text) {
+  const said = plain(text), far = way(said); if (!far || said.length > 200 || !DRIVES.test(said) || /\b(?:run|walk|bike|cycl\w*|fly|flight|plane|train|bus|mpg|gallon|gas|fuel|calories|tesla|charge|ev|range|light ?years?)\b/.test(said)) return null;
+  const asks = /\b(?:when (?:should|do|would|must|to|shall)|what time (?:should|do|would|must|to|shall)|how (?:long|many hours)|how much time)\b/.test(said); if (!asks) return null;
+  const metric = far.unit === "km", fast = /\b(?:at|doing|going|averag\w*) (?:about )?(\d{2,3}) ?(?:mph|miles (?:an|per|a) hour|kmh|km\/h|kph)?\b(?=.{0,20}(?:mph|hour|kmh|km\/h|kph|$))/.exec(said), own = fast && /mph|hour|kmh|km\/h|kph/.test(said) ? Number(fast[1]) : 0;
+  // Towns, ramps and traffic take their share: the short way is slower than the long one.
+  const pace = own || (metric ? far.n > 160 ? 97 : far.n > 50 ? 72 : 48 : far.n > 100 ? 60 : far.n > 30 ? 45 : 30), minutes = far.n / pace * 60; if (minutes > 60 * 30) return null;
+  const stops = Math.floor((minutes - 1) / 150) * 15, name = `${far.n.toLocaleString("en-US")} ${far.unit}`;
+  const lead = `${name} ${far.n === 1 ? "is" : "are"} about **${span(minutes)}** of driving${own ? ` at ${own} ${metric ? "km/h" : "mph"}` : `, counting ${pace} ${metric ? "km/h" : "mph"} on average`}${stops ? `, ${span(minutes + stops)} with ${stops > 15 ? `${stops / 15} short stops` : "one short stop"}` : ""}.`;
+  const m = /\b(?:by|at|for|before|around) (\d{1,2})(?::(\d{2}))? ?(am|pm|a\.m|p\.m|oclock|noon)?\b(?! ?(?:mph|miles|km|kmh|hours?|people|kids))/.exec(said.replace(WAY, " ")) ?? (/\bby (?:noon|lunch(?:time)?)\b/.test(said) ? [0, "12", "00", "pm"] : /\bby dinner(?:time)?\b/.test(said) ? [0, "6", "00", "pm"] : null);
+  if (!m || Number(m[1]) < 1 || Number(m[1]) > 12) return /\b(?:when|what time)\b/.test(said) ? null : `${lead} Traffic, snow and mountains add to it.`;
+  const h = Number(m[1]), eat = (h % 12 + (/^p/.test(m[3] ?? "") || !/^a/.test(m[3] ?? "") && (h < 7 || h === 12) ? 12 : 0)) * 60 + Number(m[2] ?? 0), leave = Math.floor((eat - minutes - stops) / 15) * 15;
+  if (leave < 0) return `${lead} To be there by ${clock(eat)} you would leave the evening before, at **${clock(leave)}**.`;
+  return `Leave at **${clock(leave)}** to be there by ${clock(eat)}. ${lead}\n\nHoliday traffic or snow? Go half an hour to an hour earlier, and look at a map app before you start.`;
+}
+
+/** "Gas is 3.29 and the car does 28 mpg, how much is that", with the miles from this message or an earlier one. */
+export function gasCost(text, earlier = []) {
+  const said = plain(text).replace(/\$/g, ""), mpg = /\b(\d{1,3}(?:\.\d)?) ?(?:mpg|miles (?:to the|a|per) gallon)\b/.exec(said); if (!mpg || said.length > 220 || !Number(mpg[1])) return null;
+  const rest = said.replace(mpg[0], " "), m = /\b(?:gas(?:oline)?|fuel|gallon|its|is|at|costs?|price)\b[^.\d]{0,24}(\d(?:\.\d{1,3})?)\b(?! ?(?:miles|people|kids|days|hours|am|pm))|\b(\d\.\d{2,3}) ?(?:a|per|\/) ?gal(?:lon)?\b/.exec(rest), price = m ? Number(m[1] ?? m[2]) : 0;
+  const here = way(rest), far = here ?? earlier.map(words => way(plain(words))).findLast(Boolean); if (!far || !/\b(?:how much|what|cost|total|need|spend|gallons?)\b/.test(said) || far.unit === "km" || price > 9) return null;
+  const back = /\b(?:round ?trip|there and back|both ways|and back)\b/.test([said, ...(here ? [] : earlier.map(plain))].join(" ")), miles = far.n * (back ? 2 : 1), gallons = miles / Number(mpg[1]), money = value => `$${(Math.round(value * 100) / 100).toFixed(2)}`;
+  const lead = `${miles.toLocaleString("en-US")} miles${back ? " there and back" : ""} at ${mpg[1]} mpg takes about ${gallons.toFixed(1)} gallons.`;
+  return price ? `${lead} At ${money(price)} a gallon that is **${money(gallons * price)}**${back ? "" : `, or ${money(gallons * price * 2)} there and back`}.` : lead;
+}
+
+const FLIGHT = /\b(?:flights?|airlines?|plane)\b/, OFF = /\b(?:cancel\w*|delay\w*|bumped|overbooked|missed (?:my|our|the) connection)\b/, RIGHTS = /\b(?:rights?|refunds?|money back|compensat\w*|owe[ds]?|owed|entitled|what (?:do|can|should) (?:i|we)|hotels?|meals?|vouchers?|now what|what now|help)\b/;
+/** What someone is owed when a flight falls out, in plain words. */
+export function flightRights(text) {
+  const said = plain(text); if (said.length > 260 || !FLIGHT.test(said) || !OFF.test(said) || !RIGHTS.test(said) || /\b(?:how (?:do|can|to) (?:i )?cancel|want to cancel|cancel (?:my|our|the|a) (?:flight|ticket)|insurance|write|letter|email|is my flight|is (?:my|the) .{0,20}(?:delayed|cancelled|on time)|remind)\b/.test(said)) return null;
+  const europe = /\b(?:europe\w*|eu|uk|london|paris|germany|frankfurt|munich|berlin|spain|madrid|barcelona|italy|rome|milan|amsterdam|dublin|lisbon|athens|vienna|zurich|ryanair|easyjet|lufthansa|british airways|klm|air france)\b/.test(said), late = /\bdelay/.test(said) && !/\bcancel/.test(said);
+  return `${late ? "First ask the airline, in its app or by phone, for the next flight with a free seat. The line at the desk is the slowest way." : "First get the next seat: use the airline's app or phone line while you stand in the queue. They rebook you without an extra charge."}\n\nWhat you are owed in the US:\n- **Your money back**, if ${late ? "you arrive 3 hours or more late (6 on an international flight)" : "the flight is cancelled"} and you decide not to travel. That holds for every reason, weather too, and for tickets sold as non-refundable. It goes back to your card within 7 business days. A voucher counts only if you choose it.\n- **Meals and a hotel** are no legal right. Most large airlines promise them when it is their own fault, such as a crew or a broken plane, and not for weather. Ask at the desk, and keep the receipts.\n- **Cash for the lost time**: no US rule asks for that.\n\n${europe ? "**From Europe, or to Europe with a European airline**, it is more: meals and a hotel for every reason, and 250 to 600 euros if it was the airline's fault and you heard of it less than 14 days before." : "Flying from Europe is different: there you can also get 250 to 600 euros."}\n\nIf you take the new flight, you keep the ticket and not the refund. Shall I write the message to the airline for you?`;
+}
+
+const LIQUID = "In your carry-on only in a container of 3.4 oz (100 ml) or less, inside your quart bag. More of it goes in the checked bag, well wrapped.";
+const BRING = [
+  [/\b(?:pies?|cakes?|cookies|brownies|cupcakes|bread|rolls|fudge|candy|candies|candy canes|chocolates?|chocolate bars?|gingerbread|fruit ?cake|casseroles?|stuffing|mac and cheese|sandwich\w*|chips|crackers|nuts|snacks|pizza|donuts|muffins|cereal|granola bars?)\b/, "Yes", "Carry-on or checked. An officer may ask to look at it, so keep it easy to take out."],
+  [/\b(?:gravy|cranberry(?: sauce)?|soup|jam|jelly|jellies|preserves|maple syrup|syrup|honey|salsa|dips?|hummus|peanut butter|yogurt|salad dressing|sauce|egg ?nog|cream cheese|brie|whipped cream|pudding|jello|olive oil)\b/, "Only a little", LIQUID],
+  [/\b(?:turkey|ham|meat|steaks?|chicken|seafood|fish|lobster|sausages?|bacon|roast)\b/, "Yes", "Cooked, raw or frozen, as long as no liquid runs out of it. Ice packs must be frozen solid when you go through the check."],
+  [/\b(?:wine|champagne|beer|liquor|vodka|whiskey|bourbon|alcohol|spirits)\b/, "Checked bag", "Bottles go in the checked bag, padded and still sealed. A carry-on holds only bottles of 3.4 oz (100 ml), and a bottle bought after the security check. Nothing above 70% alcohol flies at all."],
+  [/\b(?:wrapped (?:gifts?|presents?)|gifts?|presents?|christmas presents?)\b/, "Yes, but wrap them later", "Presents may come along, but an officer who can't see what is inside has to open them. Gift bags, or wrapping them when you arrive, saves the paper."],
+  [/\bsnow ?globes?\b/, "Checked bag", "Only a small one, about the size of a tennis ball, fits the quart bag for liquids. A larger one goes in the checked bag, padded."],
+  [/\bchristmas crackers|\benglish crackers\b/, "No", "The kind that pops is not allowed in either bag."], [/\b(?:fireworks|sparklers|firecrackers)\b/, "No", "Not in either bag."],
+  [/\bchristmas (?:tree )?lights?|\bstring lights\b/, "Yes", "Carry-on or checked."],
+  [/\b(?:power ?banks?|portable chargers?|battery packs?|spare batter(?:y|ies)|lithium batter(?:y|ies))\b/, "Carry-on only", "Spare lithium batteries and power banks may not go in a checked bag."],
+  [/\b(?:vapes?|e ?-?cig\w*|juul)\b/, "Carry-on only", "Never in the checked bag, and it stays off during the flight."],
+  [/\b(?:knife|knives|pocket ?knife|swiss army knife|box cutter|leatherman|multi ?tool)\b/, "Checked bag only", "Wrap the blade so that nobody gets hurt."],
+  [/\bscissors\b/, "Yes, if small", "Blades shorter than 4 inches (10 cm) from the screw may come in the carry-on. Longer ones go in the checked bag."],
+  [/\b(?:disposable razors?|razors?|shaver)\b/, "Yes", "Disposable and cartridge razors, and electric ones, may go in the carry-on. Loose blades and safety razor blades go in the checked bag."],
+  [/\b(?:nail clippers|knitting needles|corkscrew)\b/, "Yes", "Carry-on or checked. A corkscrew with a little blade goes in the checked bag."],
+  [/\b(?:breast ?milk|baby formula|formula|baby food)\b/, "Yes, more than 3.4 oz too", "Tell the officer at the start of the check. It need not fit in the quart bag."],
+  [/\b(?:insulin|liquid medic\w+|cough syrup|medicine|medication|meds|pills|prescriptions?|inhaler|epi ?pen)\b/, "Yes", "Pills in any amount. Liquid medicine may be more than 3.4 oz; tell the officer about it. Keep it in the carry-on, not in a bag that can get lost."],
+  [/\b(?:guns?|pistol|rifle|firearms?|ammo|ammunition)\b/, "Checked bag only", "Unloaded, in a locked hard case, and declared at the airline's counter. Never bring it to the security check."], [/\b(?:pepper spray|mace)\b/, "Checked bag only", "One container of 4 oz (118 ml) at most, with a safety lock. Some airlines allow none."],
+  [/\b(?:perfume|cologne|shampoo|lotion|toothpaste|sunscreen|hair ?gel|contact solution|liquids?|deodorant|makeup)\b/, "Yes, in small sizes", LIQUID.replace(" More of it", " Everything together fits in one quart bag for each person. More of it")],
+  [/\b(?:lighters?)\b/, "Yes, one", "One ordinary lighter on you or in the carry-on. Not in the checked bag while it has fuel."], [/\bempty (?:water )?bottle|\bwater bottle\b/, "Yes, if it is empty", "Fill it after the security check."], [/\bcandles?\b/, "Yes", "Solid ones in either bag. Gel candles go in the checked bag."],
+  [/\b(?:hair ?dryer|curling iron|laptop|ipad|tablet|cpap)\b/, "Yes", "It may have to come out of the bag for the check. A cordless curling iron with gas or a battery goes in the carry-on only."],
+];
+const PLANE = /\b(?:(?:on|onto|in) (?:a|the|my|our) (?:plane|flight|airplane|aircraft)|through (?:airport )?(?:security|tsa)|(?:in|with) (?:my |a |our |the )?(?:carry ?-?on|hand luggage|checked (?:bag|luggage)|suitcase)|tsa|fly(?:ing)? with|at the airport)\b/;
+/** "Can i bring a pie on the plane". */
+export function planeItem(text) {
+  const said = plain(text); if (said.length > 140 || !PLANE.test(said) || !/\b(?:can|could|may|allowed|ok|okay|bring|take|pack|carry|does tsa|will tsa|legal|need to)\b/.test(said) || /\b(?:charger port|wifi|dog|cat|pet|kids?|baby(?! (?:food|formula))|seat|eat|sleep|movie|watch|how (?:do|long|much|many|early))\b/.test(said)) return null;
+  const hits = BRING.filter(([words]) => words.test(said)).slice(0, 3); if (!hits.length) return null;
+  const answers = hits.map(([words, short, long]) => { const name = words.exec(said)[0]; return hits.length === 1 ? `**${short}.** ${long}` : `- **${name[0].toUpperCase()}${name.slice(1)}**: ${short.toLowerCase()}. ${long}`; });
+  return `${answers.join("\n")}\n\nThat is TSA's rule for flights from US airports. Other countries can be stricter, and the officer at the check decides.`;
+}

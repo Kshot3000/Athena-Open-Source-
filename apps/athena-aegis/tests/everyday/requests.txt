@@ -755,3 +755,21 @@ quick | furnace stopped its 20 degrees outside
 quick | i got shocked by an outlet
 chat | how do i burn fat
 chat | where can i take a cpr class
+quick | driving 300 miles tmrw to my sister, when should we leave to be there by 2
+quick | how long does it take to drive 300 miles
+quick | flight got cancelled what are my rights
+quick | can i bring a pie on the plane
+quick | how much wine for 10 adults
+quick | how big a turkey for 10 people
+quick | how many potatoes for mash for 9
+quick | my turkey is still frozen
+quick | how much sugar is 200g in cups
+quick | lost my wallet what do i do first
+quick | is it safe to leave the tree lights on overnight
+quick | tree is dropping needles everywhere
+play | play some christmas music
+chat | toilet keeps running
+chat | how do reindeer fly my daughter wants to know
+chat | is santa real
+chat | 5 vegetarian dinners for the week
+chat | can i bring my dog on the plane
