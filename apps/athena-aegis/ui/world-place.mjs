@@ -226,9 +226,10 @@ export function placeFacts({ point, country, sea, weather, aircraft, population 
   ];
 }
 /** What Athena says about it. Only facts that arrived are mentioned. */
-export function placeScript({ title, country, sea, weather, about, events = [], news = [], missing = [] }, now = Date.now()) {
-  const lines = [title === "Open water" && sea ? `This is open water, about ${kilometres(sea.km)} kilometres from ${spokenCountry(sea.country)}.` : `This is ${title === (country && bare(country)) ? spokenCountry(country) : title.replace(/^Off/, "off")}.`];
-  if (weather) lines.push(`It's ${localTime(weather.offset, now).replace(/^(\w+)(?: at|,)? /, "$1, ")} there, ${Math.round(weather.celsius)} degrees Celsius or ${fahrenheit(weather.celsius)} Fahrenheit${weather.sky ? `, with ${weather.sky.replace(/^a /, "a ")}${/^(?:clear|mostly clear|partly cloudy|overcast)$/.test(weather.sky) ? " skies" : ""}` : ""}.`.replace("foggy", "fog"));
+export function placeScript({ title, region = "", country, sea, weather, about, events = [], news = [], missing = [] }, now = Date.now()) {
+  const lines = [title === "Open water" && sea ? `This is open water, about ${kilometres(sea.km)} kilometres from ${spokenCountry(sea.country)}.` : `This is ${region || (title === (country && bare(country)) ? spokenCountry(country) : title.replace(/^Off/, "off"))}.`];
+  // The weather in the middle of a sea or a desert says little about all of it.
+  if (weather && !region) lines.push(`It's ${localTime(weather.offset, now).replace(/^(\w+)(?: at|,)? /, "$1, ")} there, ${Math.round(weather.celsius)} degrees Celsius or ${fahrenheit(weather.celsius)} Fahrenheit${weather.sky ? `, with ${weather.sky.replace(/^a /, "a ")}${/^(?:clear|mostly clear|partly cloudy|overcast)$/.test(weather.sky) ? " skies" : ""}` : ""}.`.replace("foggy", "fog"));
   if (about) lines.push(firstSentences(about.summary, 240));
   if (events[0]) {
     const { entity: e, km } = events[0];

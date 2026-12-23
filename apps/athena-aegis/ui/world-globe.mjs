@@ -584,6 +584,11 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       });
     },
     stopFlight() { camera.cancelFlight(); },
+    /** Closer or farther over the same place, for "zoom out". */
+    step(closer, far = false) {
+      const { lat, lon, height } = this.centre(), by = far ? 5 : 2.4;
+      return this.flyTo({ lat, lon, height: closer ? Math.max(scene.screenSpaceCameraController.minimumZoomDistance * 1.5, height / by) : Math.min(FAR, height * by) });
+    },
     /** Turn or approach with the keyboard, slower when close to the ground. */
     nudge(x, y, closer) {
       const height = camera.positionCartographic.height, turn = Math.min(0.12, height / 60_000_000);

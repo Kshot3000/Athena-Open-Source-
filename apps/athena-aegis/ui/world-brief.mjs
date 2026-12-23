@@ -21,8 +21,8 @@ const BRIEF = [
 ];
 const PLACE = new RegExp(`^${LEAD}(?:show me |tell me )?what(?:'?s| is) (?:going on|happening)(?: right now| today)? in (.{2,40})$`, "i");
 const OPEN = new RegExp(`^${LEAD}(?:open|show|show me|pull up|bring up|launch)(?: up)? (?:the |your )?(?:world ?view|world|globe|god'?s eye(?: view)?)$`, "i");
-const FLY = new RegExp(`^${LEAD}(?:fly(?: me)? to|go to|take me to|zoom to|show me) (.{2,40})$`, "i");
-const FIND = new RegExp(`^${LEAD}(?:fly(?: me)? to|go to|take me to|zoom to|where is|tell me about|brief me (?:on|about)|what(?:'?s| is) (?:going on|happening) in) (.{2,60})$`, "i");
+const FLY = new RegExp(`^${LEAD}(?:fly(?: me)? to|go to|take me to|zoom (?:in )?(?:to|on)|show me) (.{2,40})$`, "i");
+const FIND = new RegExp(`^${LEAD}(?:fly(?: me)? to|go to|take me to|zoom (?:in )?(?:to|on)|where is|tell me about|brief me (?:on|about)|what(?:'?s| is) (?:going on|happening) in) (.{2,60})$`, "i");
 const TOGGLE = new RegExp(`^${LEAD}(show|hide|turn on|turn off|add|remove)(?: me)?(?: the)? (.{2,40})$`, "i");
 
 const QUAKES = new RegExp(`^${LEAD}(?:show me |tell me about |(?:are|were|was|is) there |have there been |was there )?(?:any |an |the |big |recent |some )*(?:earth)?quakes? (?:near|around|in|close to|by) (.{2,60}?)(?: (today|right now|now|this week|recently|lately))?$`, "i");
@@ -110,6 +110,9 @@ export function parseWorldCommand(text) {
   if (quake) return { action: "quake", pick: /latest|newest/i.test(quake[1]) ? "latest" : "strongest" };
   if (/^(?:stop|quit|end) (?:following|riding|tracking)(?: .{1,40})?$/i.test(ask)) return { action: "ride", target: null, mode: null };
   const look = /^(?:turn on |switch to |use |show )?(?:the )?(night vision|thermal|infrared|natural|normal)(?: vision| view| mode| look| colou?rs?)?( off)?$/i.exec(ask) ?? /^turn off (?:the )?(?:night vision|thermal)()/i.exec(ask);
+  if (/^(?:zoom (?:all the way out|out all the way|out completely)|(?:show me |see |back to )?the (?:whole|entire|full) (?:world|earth|globe|planet)|(?:all the way|zoom way) out)$/i.test(ask)) return { action: "home" };
+  const step = /^(?:please )?(?:(zoom in|zoom closer|(?:(?:go|get|come|move|fly|bring me|take me) )?(?:in )?(?:closer|nearer|lower))|zoom out|(?:zoom|(?:go|get|move|fly|pull|take me) )?(?:back|out|up|higher|farther|further)(?: (?:away|out|back))?)((?: (?:a (?:bit|little|lot|touch)|much|way|some|more|again|please|now|here|on (?:this|that|it)))*)$/i.exec(ask);
+  if (step && !/^(?:(?:go |get )?back|up|out)\b/i.test(ask)) return { action: "zoom", closer: !!step[1], far: /\b(?:lot|much|way)\b/i.test(step[2]) };
   if (look) return { action: "look", look: look[2] || !look[1] || /nat|norm/i.test(look[1]) ? "natural" : /night/i.test(look[1]) ? "night" : "thermal" };
   const moving = wind(ask) ?? ride(ask) ?? quakes(ask) ?? parseRecent(ask);
   if (moving) return moving;

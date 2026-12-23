@@ -69,7 +69,10 @@ import { declinedReply, loadTasks, parseTaskCommand, planForgetTask, planTaskRun
 import { parsePulseRequest } from "./pulse-rank.mjs";
 import { createPulse } from "./pulse-view.mjs";
 import { createPageOpener } from "./open-page.mjs";
-import { GO_ON, withCutEnd } from "./go-on.mjs";
+import { GO_ON, stoppedAnswer, withCutEnd } from "./go-on.mjs";
+import { asTyped } from "./typing.mjs";
+import { parseAppRequest, parsePageRequest } from "./app-asks.mjs";
+import { careAnswer, careNeeded, withCareHint } from "./care.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
@@ -304,7 +307,8 @@ const world = createWorld($("world"), {
   },
   canAsk: () => state.model.state === "ready" && !state.busy,
   turn: () => syncEar(),
-  ask: async text => {
+  // `text` carries what is on the globe, for the model; the chat shows the question.
+  ask: async (text, shown) => {
     const thread = current(), before = thread?.messages.length ?? 0;
     if (!thread) return null;
     if (state.editing) cancelEdit(false);
@@ -313,7 +317,7 @@ const world = createWorld($("world"), {
     const draft = el.prompt.value;
     el.prompt.value = text;
     worldAsking = true;
-    try { await sendMessage({ keepDraft: draft }); } finally { worldAsking = false; clearInterval(watch); }
+    try { await sendMessage({ keepDraft: draft, shown }); } finally { worldAsking = false; clearInterval(watch); }
     const last = thread.messages.at(-1);
     return thread.messages.length > before && last?.role === "assistant" ? speechText(last.content).text : null;
   },
@@ -528,10 +532,11 @@ function renderSearch(){
     el.searchResults.append(item);
   }
 }
-function openSearch(){
-  if(state.busy||document.querySelector("dialog[open]")) return;
+function openSearch(query=""){
+  // World and the other views stand beside the tabs; only a window on top is in the way.
+  if(state.busy||document.querySelector("dialog:modal")) return;
   closeMenu(true);
-  el.searchQuery.value="";
+  el.searchQuery.value=typeof query==="string"?query:"";
   renderSearch();
   el.searchDialog.showModal();
   el.searchQuery.focus();
@@ -689,7 +694,7 @@ function renderMessages(){
     // DOCS-READ-1: the passages she was given, under the answer.
     for(const source of m.documents??[])right.append(documentCard(document,source,m.content));
     if(m.recalled?.length)right.append(recalledRow(m.recalled));
-    if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow());
+    if(m.cut&&thread.messages.at(-1)===m) right.append(cutRow(m));
     if(m.role!=="user") right.append(messageActions(thread,m));
     else{
       if(m.memoryProposal&&m.memoryProposal.state!=="dismissed") right.append(memoryProposalRow(m));
@@ -898,7 +903,7 @@ async function copyText(text,button){
   }catch{info("This device did not allow copying to the clipboard.");}
 }
 // ANSWER-ROOM-1: the answer stopped at the length limit, not because she was done.
-function cutRow(){
+function cutRow(m){
   const row=document.createElement("p"),more=document.createElement("button");row.className="message-actions";
   more.type="button";more.className="message-action";more.textContent="Go on";
   more.disabled=state.busy||state.model.state!=="ready";
@@ -908,7 +913,7 @@ function cutRow(){
     el.prompt.value=GO_ON;
     void sendMessage({keepDraft});
   });
-  const why=document.createElement("span");why.className="reply-stats";why.textContent="She reached the length limit for one answer.";
+  const why=document.createElement("span");why.className="reply-stats";why.textContent=m.stopped?"You stopped her here.":"She reached the length limit for one answer.";
   row.append(more,why);
   return row;
 }
@@ -1040,7 +1045,7 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const isLocalCommandText=text=>Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||parseListRequest(text,lists)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));
+const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||parseListRequest(text,lists)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));};
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
 // Obelisk and voice transcripts — always go to Qwen as written.
@@ -1206,6 +1211,26 @@ async function attachDocument(file){
   }finally{state.readingDocument=null;renderComposer();}
   if(current()===t)el.prompt.focus();
 }
+// TYPE-AHEAD-1: the box stays open while she answers. What is sent meanwhile
+// waits for its turn, and "stop" is meant for the answer under way.
+let turnWatch=0;
+function waitTurn(content,draft){
+  if(isStop(content)){el.prompt.value="";syncComposerDraft();renderComposer();el.cancel.click();return;}
+  state.pendingSend={thread:current(),draft};renderComposer();
+  info(state.approval?"Answer her question above first. Then your message goes out.":"Your message goes out when she has finished. Press Stop to send it now, or Esc to keep it here.");
+  clearInterval(turnWatch);
+  turnWatch=setInterval(()=>{
+    if(state.busy&&state.pendingSend)return;
+    clearInterval(turnWatch);flushPendingSend();
+  },150);
+}
+// A question that did not get its answer goes back into the box, above
+// whatever was typed there meanwhile.
+function giveBack(t,text){
+  const typed=el.prompt.value;
+  t.draft=typed.trim()&&typed.trim()!==text.trim()?`${text}\n${typed}`:text;
+  if(current()===t)el.prompt.value=t.draft;
+}
 function cancelQueuedAsk(){
   state.pendingSend=false;
   info("Queued message cancelled. Choose Ask when your draft is ready.");
@@ -1216,17 +1241,16 @@ function renderComposer(){
   // Match the Enter path. Local commands need neither a model nor a
   // queue, and an edit always reaches submitPrompt, which explains a
   // refusal instead of leaving a silently dead button.
-  const draft=el.prompt.value.trim();
+  const draft=asTyped(el.prompt.value.trim());
   const canAsk=state.editing||state.model.state==="ready"||modelLoading()||
     (draft && (parseRoutineCommand(draft)||parseReminderCommand(draft,new Date())||parseMemoryCommand(draft)||
       (parseTaskCommand(draft,state.tasks)?.action??"run")!=="run"||
-      (!state.editing&&(matchOwnerTool(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
+      (!state.editing&&(matchOwnerTool(draft)||parseAppRequest(draft)||parsePageRequest(draft)||parseQuickRequest(draft)||parseWorldRequest(plainView(draft))||parseNowRequest(plainView(draft))))));
   el.send.disabled=state.busy||!draft||!canAsk;
   el.send.hidden=state.busy||!!state.pendingSend;
   el.cancel.hidden=!state.busy&&!state.pendingSend;
-  el.cancel.textContent=state.pendingSend?"Cancel":"Stop";
-  el.prompt.disabled=state.busy;
-  el.clear.disabled=state.busy||!el.prompt.value;
+  el.cancel.textContent=state.pendingSend&&!state.busy?"Cancel":"Stop";
+  el.clear.disabled=!el.prompt.value;
   $("document-open").disabled=state.busy;
   renderAttached();
   $("skill-open").disabled=state.busy;
@@ -2231,6 +2255,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 }
 // RELIABLE-1: the time, dates, sums and conversions have one right answer,
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
+// What was asked last, when it was a joke or a fact, also after "another one".
+const jokedAt=t=>t?.messages.filter(m=>m.role==="user").slice(-6).map(m=>m.content).reverse().find((words,i,all)=>all.slice(0,i).every(more=>/^\W*(?:(?:tell me|give me|and) )?(?:another|one more|more)\b/i.test(more)))??"";
 function handleQuickRequest({answer,source="exact"},content,t,options={}){
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})};
   state.aegisBlock=0;
@@ -2861,7 +2887,7 @@ const rightNow=createNow($("now"),{
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  page:url=>openPage(url),draft:draftFromView,
+  page:(url,from)=>openPage(url,from),draft:draftFromView,
   deeper:topic=>pulse.open(topic),
 });
 $("nav-now").addEventListener("click",()=>{closeMenu();rightNow.open();});
@@ -2905,6 +2931,47 @@ const onPc=()=>nativeAvailable()&&platform==="windows";
 function pcContext(){
   const last=current()?.messages.findLast(m=>m.role==="assistant");
   return {folders:state.pcFolders.map(f=>f.name),found:last?.found??[],tidied:last?.source==="pc"&&last.tidied===true};
+}
+function handleCare(kind,content,t,options={}){
+  const message={role:"assistant",content:careAnswer(kind,{child:childHere}).map(inLanguage).join(" "),mode:"athena",ts:new Date(),source:"care",care:kind};
+  state.aegisBlock=0;stopSpeech();
+  t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
+  el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
+  persistConversations();
+  if(state.voice.autoSpeak||talking())startSpeechStream(message);
+  renderAll();scrollToLatest();
+}
+// APP-ASKS-1: what the owner asks of the app itself. False when there is
+// nothing to do it with, so the words go on to her.
+function handleAppRequest(request,content,t,options={}){
+  const last=t.messages.findLast(m=>m.role==="assistant"),done=()=>{el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();};
+  if(request.do==="new"){
+    done();toChat();
+    if(!t.messages.length)infoBriefly("This is a new chat.");
+    else{newConversation();infoBriefly("A new chat. The one before is under Recent chats.");}
+    return true;
+  }
+  if(request.do==="settings"){answerLocally(t,content,"Settings are open.","access",options);olympus.open("settings");return true;}
+  if(request.do==="home"){done();olympus.home();return true;}
+  if(request.do==="chats"){done();openSearch(request.about);return true;}
+  if(request.do==="call"){answerLocally(t,content,"I can't make calls. Your phone can.","access",options);return true;}
+  if(request.do==="text"){answerLocally(t,content,`I can't send texts. Here is one to copy: “${request.words}”`,"access",options);return true;}
+  if(request.do==="window"){answerLocally(t,content,"The buttons at the top right of my window do that. I can't press them myself.","access",options);return true;}
+  if(!last)return false;
+  done();
+  if(request.do==="copy")void copyText(last.content);else{stopSpeech();startSpeechStream(last);}
+  return true;
+}
+const ALSO_APPS=/^(?:spotify|discord|whatsapp|telegram|netflix|outlook|apple music|disney plus)$/i;
+async function handlePageRequest({name,address,known},content,said,t,options={}){
+  if(known&&onPc()&&ALSO_APPS.test(name)){
+    const app=parsePcRequest(said,pcContext());
+    if(app&&await handlePcRequest(app,content,t,options.keepDraft))return;
+  }
+  if(!known||!onPc()){answerLocally(t,content,"Look at the address, then press Open.","access",options);openPage(address);return;}
+  let reply=`${name} is open in your browser.`;
+  try{await openWebPage(address);}catch(error){reply=String(error?.message??error);}
+  answerLocally(t,content,reply,"access",options);
 }
 async function handlePcRequest(request,content,t,keepDraft=""){
   if(screenInput(content).length)return false;
@@ -2964,7 +3031,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
     // that did run is always reported, even if Stop was pressed meanwhile.
     if(!reply){
       if(t.messages.at(-1)===userMessage)t.messages.pop();
-      el.prompt.value=t.draft=content;info("Stopped. Nothing was moved or opened.");
+      giveBack(t,content);info("Stopped. Nothing was moved or opened.");
     }
   }catch(error){show();reply=String(error?.message??error);}
   finally{
@@ -3830,7 +3897,10 @@ async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
   let content=draft.trim();
-  if(!content||state.busy||state.pendingSend)return;
+  if(!content||state.pendingSend)return;
+  if(state.busy){if(fromComposer&&!state.editing&&!Object.keys(options).length)waitTurn(content,draft);return;}
+  // "Stop" typed while she reads aloud is for her voice.
+  if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)){stopSpeech();el.prompt.value="";syncComposerDraft();renderComposer();infoBriefly("Okay.");return;}
   if(photoComing?.thread===current()&&photoComing){
     const photo=photoComing;info("One moment, she is still opening the photo.");
     await photo.done;
@@ -3838,31 +3908,36 @@ async function sendMessage(options={}){
     if(photo.refusal||current()!==photo.thread||el.prompt.value!==draft||state.busy||state.pendingSend)return;
   }
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
+  // TYPED-1: her shortcuts read "wats the weather tmrw" as it was meant.
+  let said=asTyped(content);
+  // CARE-1: before anything else, and without the model or the internet.
+  const care=!state.editing&&!options.replaceTail&&!options.restoreOnFailure?careNeeded(options.shown??content,current()?.messages):"";
+  if(care){const ct=current();if(ct){handleCare(care,options.shown??content,ct,options);return;}}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure){
-    const target=openByName(content,READY_TOOLS),ct=current(),button=target&&$(target);
+    const target=openByName(said,READY_TOOLS),ct=current(),button=target&&$(target);
     if(ct&&button&&!button.disabled){answerLocally(ct,content,"That is open.","access",options);button.click();return;}
   }
-  if(childHere&&closedToChild(content)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
-  if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(content)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
-  const taskCommand=parseTaskCommand(content,state.tasks);
+  if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
+  if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
+  const taskCommand=parseTaskCommand(said,state.tasks);
   // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
   const parts=!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(content,new Date()):null;
   if(parts){await sendInParts(parts,options);return;}
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
   // Before one-time reminders, which would only say that they can't repeat.
-  const routineCommand=!task&&parseRoutineCommand(content);
+  const routineCommand=!task&&parseRoutineCommand(said);
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
-  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListRequest(content,lists,listLately(),new Date()):null;
+  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListRequest(said,lists,listLately(),new Date()):null;
   if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
-  const reminderCommand=!task&&parseReminderCommand(content,new Date());
+  const reminderCommand=!task&&parseReminderCommand(said,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
-  const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(content,new Date()):null;
+  const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(said,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
   // Without a linked account she still writes one here in the chat.
-  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(content):null;
+  const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said):null;
   if(mailRequest&&(mail.account||!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
-  const memoryCommand=!task&&parseMemoryCommand(content);
+  const memoryCommand=!task&&parseMemoryCommand(said);
   if(memoryCommand){
     const mt=current();if(!mt)return;
     let score=null;
@@ -3873,31 +3948,33 @@ async function sendMessage(options={}){
     handleMemoryCommand(memoryCommand,content,mt,options,score);return;
   }
   // Asked again or edited, a question keeps the picture it was asked with.
-  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(content):null;
+  const screenRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenRequest(said):null;
   if(screenRequest){
     if(!await lookAtScreen(screenRequest.window)||state.busy||state.pendingSend)return;
-    content=screenRequest.question;
+    content=screenRequest.question;said=content;
   }
-  const backupRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBackupRequest(content):null;
+  const backupRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseBackupRequest(said):null;
   if(backupRequest){const at=current();if(at)handleBackupRequest(backupRequest,content,at,options);return;}
-  if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parsePackRequest(content,knownPacks)){await packAsk(content,options);return;}
-  const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(content):null;
+  if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parsePackRequest(said,knownPacks)){await packAsk(content,options);return;}
+  const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(said):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
-  const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(content):null;
+  const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(said):null;
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
+  const appRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAppRequest(said):null;
+  if(appRequest){const at=current();if(at&&handleAppRequest(appRequest,content,at,options))return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
   // What the home's own things are called decides, so nothing else is caught.
-  const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(content):null;
+  const homeAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?homeRequest(said):null;
   if(homeAsked){const ht=current();if(ht&&handleHomeRequest(homeAsked,content,ht,options))return;}
-  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(content):null;
+  const quickRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseQuickRequest(said,new Date(),jokedAt(current())):null;
   if(quickRequest){const qt=current();if(qt)handleQuickRequest(quickRequest,content,qt,options);return;}
   // RELIABLE-1: everyday wording, said the way each view expects it.
-  const asked=plainView(content);
+  const asked=plainView(said);
   // "Teach me Ode to Joy" is an instrument, not a course.
   const playRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePlayRequest(asked):null;
   if(playRequest){const ft=current();if(ft){handlePlayRequest(playRequest,content,ft,options);return;}}
-  const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(content):null;
+  const lessonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!state.readingDocument?parseLessonRequest(said):null;
   if(lessonRequest){const et=current();if(et&&handleLessonRequest(lessonRequest,content,et,options))return;}
   // "Take me to Saturn" is a planet; the globe would look for a town.
   const solarRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSolarRequest(asked):null;
@@ -3923,13 +4000,16 @@ async function sendMessage(options={}){
   const worldRequest=!task&&!seeing&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parseWorldRequest(asked);
   if(worldRequest){const wt=current();if(wt)handleWorldRequest(worldRequest,content,wt,options.keepDraft);return;}
   // A report on an attached document is written from it, not from the web.
-  const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(content)?.brief)?parseJobRequest(content):null;
-  if(jobRequest&&!parsePulseRequest(content)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
-  const addonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAddonRequest(content,addons.installed):null;
+  const jobRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&!(current()?.document&&parseStudioRequest(said)?.brief)?parseJobRequest(said):null;
+  if(jobRequest&&!parsePulseRequest(said)){const jt=current();if(jt&&handleJobRequest(jobRequest,content,jt,options))return;}
+  const addonRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAddonRequest(said,addons.installed):null;
   if(addonRequest){const dt=current();if(dt&&handleAddonRequest(addonRequest,content,dt,options))return;}
-  const linkRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?parseConnectionRequest(content,linkRunner.connections):null;
+  const linkRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()?parseConnectionRequest(said,linkRunner.connections):null;
   if(linkRequest&&(linkRequest.action==="open"||state.model.state==="ready")){const lt=current();if(lt&&handleConnectionRequest(linkRequest,content,lt,options))return;}
-  const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(content):null;
+  // A page named by the owner opens in their own browser, or its app does.
+  const pageRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePageRequest(said):null;
+  if(pageRequest){const pt=current();if(pt){await handlePageRequest(pageRequest,content,said,pt,options);return;}}
+  const siteRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure&&nativeAvailable()&&platform!=="android"?parseSiteRequest(said):null;
   if(siteRequest){const st=current();if(st&&handleSiteRequest(siteRequest,content,st,options))return;}
   const pulseTopic=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parsePulseRequest(asked):null;
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
@@ -3949,20 +4029,20 @@ async function sendMessage(options={}){
   if(chessRequest){const ct=current();if(ct){handleChessRequest(chessRequest,content,ct,options);return;}}
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(asked):null;
   if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
-  const workshopRequest=!studioRequest&&!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkshopRequest(content):null;
+  const workshopRequest=!studioRequest&&!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkshopRequest(said):null;
   if(workshopRequest&&(workshopRequest.action==="open"||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const wt=current();if(wt&&handleWorkshopRequest(workshopRequest,content,wt,options))return;}
-  const meetingRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMeetingRequest(content,{any:meeting.any,live:meeting.live}):null;
-  const translateRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseTranslateRequest(content):null;
+  const meetingRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMeetingRequest(said,{any:meeting.any,live:meeting.live}):null;
+  const translateRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseTranslateRequest(said):null;
   if(translateRequest){const lt=current();if(lt){handleTranslateRequest(translateRequest,content,lt,options);return;}}
   if(meetingRequest&&(!meetingRequest.ask||state.model.state==="ready"&&!state.recapping)){const gt=current();if(gt){handleMeetingRequest(meetingRequest,content,gt,options);return;}}
   // What most people ask first, answered at once and only with what is here.
-  const helpAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseHelpRequest(content):null;
+  const helpAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseHelpRequest(said):null;
   if(helpAsked){const ht=current();if(ht){answerLocally(ht,content,helpReply(READY_TOOLS,{child:childHere}),undefined,options);return;}}
   // A screen asked for by its name. Her model can open only some of them.
-  const screenAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenName(content,READY_TOOLS):null;
+  const screenAsked=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseScreenName(said,READY_TOOLS):null;
   if(screenAsked){const st=current(),button=$(screenAsked.target);if(st&&button&&!button.disabled&&!button.hidden){answerLocally(st,content,`${screenAsked.name} is open.`,undefined,options);button.click();return;}}
   // PC-WORK-1: find, tidy, open and undo never wait for the model.
-  const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(content,pcContext());
+  const pcRequest=!task&&!seeing&&onPc()&&!state.editing&&Object.keys(options).every(key=>key==="keepDraft")&&parsePcRequest(said,pcContext());
   if(pcRequest){const xt=current();if(xt&&await handlePcRequest(pcRequest,content,xt,options.keepDraft))return;}
   if(state.readingDocument?.thread===current()){info("She is still reading the document. Ask again in a moment.");return;}
   if(state.model.state!=="ready"){
@@ -4021,7 +4101,7 @@ async function sendMessage(options={}){
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=withPhoto(withDiagramHint(withCutEnd(plan.messages,baseMessages),diagram),photo);
+  plan.messages=withPhoto(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
@@ -4035,7 +4115,7 @@ async function sendMessage(options={}){
   const id=++state.requestSeq;
   state.busy=true;syncHeroMotion();syncMotion();
   let recapAfter=null,tailReplaced=false;
-  const userMessage={role:"user",content,mode,ts:new Date()};
+  const ownAsk=options.shown??content,userMessage={role:"user",content:ownAsk,mode,ts:new Date()};
   if(photo&&!photoSeen){userMessage.photo=photo;photo.message=userMessage;}
   const proposal=proposeMemory(content,state.memory,{findings:screenInput(content),declined:state.declinedProposals,mode});
   if(proposal) userMessage.memoryProposal={...proposal,state:"open"};
@@ -4142,7 +4222,7 @@ async function sendMessage(options={}){
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     state.aegisBlock=0;
-    if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(content);
+    if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(ownAsk);
     const saveNotice=persistConversations(true);
     syncMeaning();
     const followLatest=nearLatest();
@@ -4172,6 +4252,16 @@ async function sendMessage(options={}){
     if(shown?.late)setTimeout(()=>shown.late(reply,()=>{persistConversations();renderAll();}));
   }catch(error){
     if(id!==state.requestSeq)return;
+    // STOP-KEEP-1: stopped, not failed. What she had already written stays,
+    // and "Go on" carries on from there.
+    const written=state.agentCancelled&&!options.replaceTail&&!options.restoreOnFailure&&t.messages.at(-1)===userMessage?stoppedAnswer(state.progress?.draft):"";
+    if(written){
+      t.messages.push({role:"assistant",content:written,mode,ts:new Date(),cut:true,stopped:true,...(state.progress.steps?.length?{steps:state.progress.steps}:{})});
+      if(t.title==="New conversation")t.title=conversationTitle(ownAsk);
+      persistConversations(true);syncMeaning();
+      if(!state.pendingSend)info("");
+      return;
+    }
     if(t.messages.at(-1)===userMessage)t.messages.pop();
     // A failed edit (replaceTail) has nothing to restore: the old pair
     // never left the transcript; only the edited words go back as draft.
@@ -4188,10 +4278,7 @@ async function sendMessage(options={}){
       t.messages.push(...options.restoreOnFailure);
       t.draft=options.failureDraft??options.keepDraft??"";
       el.prompt.value=t.draft;
-    }else{
-      t.draft=draft;
-      el.prompt.value=draft;
-    }
+    }else if(!(state.agentCancelled&&state.pendingSend))giveBack(t,options.shown??draft);
     const message=String(error);
     // Aegis delivers his own verdict, in his own cast voice, when
     // the user has voice on. The words stay laconic by design.
@@ -4256,7 +4343,7 @@ el.form.addEventListener("submit",event=>{event.preventDefault();submitPrompt();
 el.clear.addEventListener("click",()=>{el.prompt.value="";scheduleDraftSave();renderComposer();el.prompt.focus();});
 el.cancel.addEventListener("click",async()=>{
   stopTalking();
-  if(state.pendingSend){cancelQueuedAsk();renderComposer();el.prompt.focus();return;}
+  if(state.pendingSend&&!state.busy){cancelQueuedAsk();renderComposer();el.prompt.focus();return;}
   await cancelAnswer();
 });
 async function cancelAnswer(){
@@ -4269,7 +4356,8 @@ async function cancelAnswer(){
 }
 // Stops the answer under way and waits, up to 10 seconds, until it has ended.
 async function stopAnswering(){
-  if(state.pendingSend)cancelQueuedAsk();else await cancelAnswer();
+  if(state.pendingSend)cancelQueuedAsk();
+  if(state.busy)await cancelAnswer();
   for(let tries=0;state.busy&&tries<100;tries++)await new Promise(done=>setTimeout(done,100));
   if(state.busy)return;
   state.turnError="";
@@ -4370,23 +4458,25 @@ el.jumpLatest.addEventListener("click",()=>{
 });
 window.addEventListener("resize",updateLatestControl);
 document.addEventListener("keydown",event=>{
-  if(event.defaultPrevented||event.isComposing||document.querySelector("dialog[open]")) return;
+  if(event.defaultPrevented||event.isComposing||document.querySelector("dialog:modal")) return;
   if((event.ctrlKey||event.metaKey)&&!event.altKey){
     if(event.key.toLowerCase()==="n"){
-      event.preventDefault();newConversation();
+      event.preventDefault();toChat();newConversation();
     }
     if(event.key.toLowerCase()==="f"&&!state.busy){
       event.preventDefault();openSearch();
     }
   }
   if(event.key==="Escape"){
+    // Escape leaves a view that stands beside the tabs.
+    if(document.querySelector("dialog[open]"))return;
     // An open edit is cancelled by Esc outside the composer (the
     // composer's own handler covers the composer and stops
     // propagation). A handler that already claimed this Esc keeps
     // precedence via the defaultPrevented guard above. One Esc does
     // one thing: the menu is not also closed on this press.
     if(state.editing){event.preventDefault();cancelEdit(true);return;}
-    if(state.pendingSend){event.preventDefault();el.cancel.click();return;}
+    if(state.pendingSend){event.preventDefault();cancelQueuedAsk();renderComposer();return;}
     // Esc stops an answer while it is being written.
     if(state.busy&&!el.cancel.hidden&&!el.cancel.disabled){event.preventDefault();el.cancel.click();}
     if(body.classList.contains("menu-open"))closeMenu(true);
@@ -4432,7 +4522,7 @@ if(childHere){
 let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
-  if(parsePackRequest(content,knownPacks)||BRAIN_ASKED.test(content))return true;
+  if(parsePackRequest(content,knownPacks)||BRAIN_ASKED.test(content)||parsePageRequest(content))return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))

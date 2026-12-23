@@ -103,14 +103,14 @@ Write two to four short paragraphs, under 220 words in all. Use a short bulleted
 }
 export function sheetPrompt({ brief, change = "", before = "", source = "" }) {
   return `Design a spreadsheet for this request: ${quote(brief)}${change ? `\nThe table so far:\n${before}\nChange it this way: ${quote(change)}` : ""}
-Reply with only this, in exactly this layout:
-Title: name of the spreadsheet, under 8 words
-| Column | Column | Column |
-|---|---|---|
-| cell | cell | cell |
-Formula: Column = Column * Column
-Write 2 to 7 columns and 5 to 14 rows. A budget needs planned and actual columns; a list of things to buy needs quantity, unit price and a cost column. Write numbers as plain digits with no currency signs or units; put the unit in the column name. If a figure was not given to you, leave that cell empty for the owner to fill in. Write a Formula line only for a column that is worked out from two other columns with +, -, * or /, and leave that column's cells empty. Every row is one thing with its figures: write no rows for notes or remarks. Do not write a total row: totals are added for you. ${source ? GROUNDED : ""}${from(source)}`;
-}
+Reply with a title line, then one single table, and after it a Formula line only if a column is worked out from two others. This is how a sheet for a party looked:
+Title: Party shopping
+| Item | Quantity | Price each | Cost |
+|---|---|---|---|
+| Paper plates | 40 | 0.25 | |
+| Lemonade | 6 | 2.10 | |
+Formula: Cost = Quantity * Price each
+Now write the one for the request above, with its own columns and rows. It has 2 to 7 columns and 5 to 14 rows, and the first column names what each row is about. Put every figure from the request in its row. Leave a cell empty when its figure was not given, so the owner can fill it in. Write numbers as plain digits, without currency signs. Do not write a total row or remarks, because totals are added for you. Stop after the table and its Formula line. ${source ? GROUNDED : ""}${from(source)}`;}
 
 // ── Reading what came back ────────────────────────────────────
 const lines = text => String(text ?? "").replace(/\r/g, "").split("\n").map(line => line.trim());
@@ -196,7 +196,7 @@ export function readSheet(text) {
   if (!rows) return null;
   const names = rows[0].map(name => name.toLowerCase()), find = name => names.indexOf(plain(name).toLowerCase()), formulas = [];
   for (const line of lines(text)) {
-    const got = /^[*_\s]*(?:formula|fórmula|formule|formel)[*_]*\s*:[*_]*\s*(?:(.+?)\s*=\s*)?(.+?)\s*([-+*/×÷])\s*(.+?)[*_\s]*$/i.exec(line);
+    const got = /^[*_\s]*(?:formula|fórmula|formule|formel)[*_]*\s*:[*_]*\s*(?:(.+?)\s*=\s*)?(?:sum(?: of)? ?)?\(?(.+?)\s*([-+*/×÷])\s*(.+?)\)?[*_\s]*$/i.exec(line);
     if (!got) continue;
     const left = find(got[2]), right = find(got[4]);
     let column = got[1] ? find(got[1]) : -1;
@@ -216,6 +216,42 @@ export function readSheet(text) {
     .filter((row, _, all) => !(/.\bnotes?$/i.test(row[0]) && row.slice(1).every(cell => cellNumber(cell) === null) && all.some(other => other !== row && row[0].toLowerCase().startsWith(other[0].toLowerCase()) && other[0])));
   if (!body.length) return null;
   return { title: clip(labelled(text, "Title"), LIMITS.heading), rows: [rows[0], ...body], formulas };
+}
+// ── Sheets that need no model ─────────────────────────────────
+const MONEY = /\b(?:price|cost|amount|planned|actual|budget|income|expenses?|spent|spending|paid|pay|salary|savings?|rent|fee|revenue)\b/i;
+const HOME_BUDGET = ["Income", "Rent or mortgage", "Groceries", "Eating out", "Electricity, water and gas", "Phone and internet", "Transport", "Insurance", "Health", "Clothes", "Fun", "Savings", "Other"];
+const BARE_BUDGET = /^(?:(?:please|can you|could you|help me|i (?:want|need)|i'd like|make|create|build|start|set up|do|write|put together|plan|with|to|me|us|my|our|an?|the|simple|basic|new|home|house|household|family|personal|monthly|month|budget|budgets|sheet|spreadsheet|table|for|this|next|please)[ ,.!?]*)+$/i;
+const GIVEN = /^(?:(?:my|our|the|and|plus) )*([\p{L}][\p{L}' &/-]{1,40}?)(?: is| are| costs?| comes to|:| =| -| of| for)? *[$€£]? *(\d[\d,]*(?:\.\d+)?) *[$€£]?(?: *(?:dollars?|bucks|euros?|pounds?|usd|eur|gbp))?(?: *(?:a|per|each|every|\/) *(?:month|mo))?$/iu;
+const GIVEN_FIRST = /^(?:(?:and|plus) )*[$€£]? *(\d[\d,]*(?:\.\d+)?) *[$€£]?(?: *(?:dollars?|bucks|euros?|pounds?))?(?: *(?:a|per) *month)? (?:for|on|goes to|to) (?:my |our |the )?([\p{L}][\p{L}' &/-]{1,40})$/iu;
+const EARNS = /^(?:i|we) (?:make|earn|get|bring (?:home|in)|have|take home) *[$€£]? *(\d[\d,]*(?:\.\d+)?)(?: *(?:dollars?|bucks|euros?|pounds?))?(?: *(?:a|per|each|every) *month)?$/i;
+/**
+ * A sheet whose figures the owner gave in one breath, "income 4200, rent
+ * 1500, food 600", or a home budget with nothing given. The small model put
+ * such figures in the wrong cells and made up the ones it was not told.
+ * Null for everything else.
+ */
+export function givenSheet(brief) {
+  const said = String(brief ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim(), budget = /\bbudget\b/i.test(said);
+  const title = /\bmonthly\b/i.test(said) ? "Monthly budget" : /\bfamily\b/i.test(said) ? "Family budget" : "Budget";
+  if (budget && !/\d/.test(said) && BARE_BUDGET.test(said)) return { title, rows: [["Category", "Planned", "Actual"], ...HOME_BUDGET.map(name => [name, "", ""])], formulas: [] };
+  const list = /^[^:\d]{0,120}: *(.+)$/.exec(said)?.[1] ?? /^[^\d]{0,120}?\b(?:with|from|of|using|budget|sheet|spreadsheet)\b,? (?=(?:(?:my|our|the) )?[\p{L}' ]{2,30} [$€£]?\d)(.+)$/iu.exec(said)?.[1] ?? "";
+  const rows = [];
+  for (const part of list.replace(/^(?:with|from|of|using|for) /i, "").replace(/[.!]+$/, "").split(/\s*(?:;|,(?!\d{3}\b)|\band\b(?= [^,;]*\d))\s*/i).filter(Boolean)) {
+    const earns = EARNS.exec(part), named = !earns && GIVEN.exec(part), first = !earns && !named && GIVEN_FIRST.exec(part);
+    if (!earns && !named && !first) return null;
+    const name = earns ? "Income" : (named ? named[1] : first[2]).trim(), amount = (earns ? earns[1] : named ? named[2] : first[1]).replace(/,/g, "");
+    rows.push([name.charAt(0).toUpperCase() + name.slice(1), amount]);
+  }
+  if (rows.length < 3 || rows.length > LIMITS.rows) return null;
+  if (budget) return { title, rows: [["Category", "Planned", "Actual"], ...rows.map(row => [...row, ""])], formulas: [] };
+  const topic = /\b(?:of|for|with) (?:my |our |the )?([\p{L} ]{3,40})[:,]/iu.exec(said)?.[1] ?? "";
+  return { title: topic ? topic.charAt(0).toUpperCase() + topic.slice(1) : "List", rows: [["Item", "Amount"], ...rows], formulas: [] };
+}
+/** Money the owner never named is left for them to fill in. */
+export function onlyGiven(sheet, said) {
+  if (/\b(?:estimate[ds]?|rough(?:ly)?|typical|average|example|sample|guess|made.?up|realistic|dummy)\b/i.test(said)) return sheet;
+  const given = new Set((String(said).match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map(n => Number(n.replace(/,/g, "")))), money = sheet.rows[0].map((name, c) => c > 0 && MONEY.test(name));
+  return { ...sheet, rows: sheet.rows.map((row, r) => row.map((cell, c) => r && money[c] && cellNumber(cell) !== null && !given.has(cellNumber(cell)) ? "" : cell)) };
 }
 const letter = i => String.fromCharCode(65 + i);
 // What comes in is not added to what goes out.

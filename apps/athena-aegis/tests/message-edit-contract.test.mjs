@@ -108,7 +108,7 @@ test("an empty edit is explained, never a silent return", () => {
 
 test("Esc cancels an open edit outside the composer too, not only in it", () => {
   const docHandler = app.match(/document\.addEventListener\("keydown",event=>\{[\s\S]*?\n\}\);/)?.[0] ?? "";
-  assert.match(docHandler, /if\(event\.key==="Escape"\)\{[\s\S]{0,480}if\(state\.editing\)\{event\.preventDefault\(\);cancelEdit\(true\);return;\}/);
+  assert.match(docHandler, /if\(event\.key==="Escape"\)\{[\s\S]{0,620}if\(state\.editing\)\{event\.preventDefault\(\);cancelEdit\(true\);return;\}/);
   // The edit branch comes before the queued-send and busy branches.
   const escAt = docHandler.indexOf('if(event.key==="Escape")');
   assert.ok(docHandler.indexOf("state.editing", escAt) < docHandler.indexOf("state.pendingSend", escAt));
@@ -129,5 +129,5 @@ test("a voice message never strands an open edit or its pre-edit stash", () => {
 
 test("an auto-derived title is retitled from the edited message on success", () => {
   assert.match(submitBody, /const retitle=editRetitlesTitle\(edit,t,conversationTitle\);/);
-  assert.match(sendBody, /if\(t\.title==="New conversation"\|\|options\.retitle\)t\.title=conversationTitle\(content\);/);
+  assert.match(sendBody, /if\(t\.title==="New conversation"\|\|options\.retitle\)t\.title=conversationTitle\(ownAsk\);/);
 });

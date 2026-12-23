@@ -72,7 +72,7 @@ async function run(label, options) {
     await page.evaluate(reply => rig.replies.push(reply), typeof reply === "string" ? { content: reply } : reply);
     await page.fill("#prompt", question);
     await page.press("#prompt", "Enter");
-    await page.waitForFunction(want => document.querySelectorAll("#messages .message:not(.message-pending)").length === want && !document.querySelector("#prompt").disabled, count + added);
+    await page.waitForFunction(want => document.querySelectorAll("#messages .message:not(.message-pending)").length === want && document.querySelector("#cancel-chat").hidden, count + added);
     return page.evaluate(() => rig.sent.at(-1));
   };
   const shot = async name => { await page.waitForTimeout(900); await page.screenshot({ path: join(out, `${label}-${name}.png`) }); };

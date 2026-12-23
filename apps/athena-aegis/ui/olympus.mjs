@@ -764,14 +764,18 @@ export function createOlympus(root, host) {
     $("veil").hidden = !open;
     if (!open) clearSelection();
     for (const button of [find, $("find-top")]) button.setAttribute("aria-expanded", String(open));
-    if (open) { host.closeMenu(); search.select(); }
+    if (open) {
+      // A view beside the tabs would stand in front of it.
+      for (const over of document.querySelectorAll("dialog:is(.pulse,.world)[open]")) over.close();
+      host.closeMenu(); search.select();
+    }
     if (focus) (open ? search : find.offsetParent ? find : $("find-top")).focus({ preventScroll: true });
   }
   for (const button of [find, $("find-top")]) button.addEventListener("click", () => openFind(panel.hidden));
   $("veil").addEventListener("click", () => openFind(false));
   $("panel-close").addEventListener("click", () => openFind(false));
   document.addEventListener("keydown", event => {
-    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "k" || document.querySelector("dialog[open]")) return;
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== "k" || document.querySelector("dialog:modal")) return;
     event.preventDefault();
     openFind(panel.hidden);
   });

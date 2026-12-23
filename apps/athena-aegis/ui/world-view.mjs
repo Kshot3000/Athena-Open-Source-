@@ -14,6 +14,7 @@ import { crowd, GAMES, gamesScript, matchDays, parseGames, parseReports, stories
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
 import { liveClouds } from "./world-clouds.mjs";
 import { isLight } from "./light.mjs";
+import { regionCalled } from "./world-waters.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
 export const CONSENT_KEY = "athena.world.sources.v5";
@@ -414,8 +415,8 @@ export function createWorld(dialog, deps) {
     await ready();
     if (!dialog.open) return;
     stopBriefing(); choose(null);
-    const run = ++placing, whole = !!known.whole, { country, sea } = known.country ? { country: known.country, sea: null } : whereIs(shapes, point);
-    const info = { point: whole ? null : point, country, sea, town: known.town ?? null, population: known.population ?? null,
+    const run = ++placing, whole = !!known.whole, { country, sea } = known.country || known.region ? { country: known.country ?? null, sea: null } : whereIs(shapes, point);
+    const info = { point: whole ? null : point, country, sea, town: known.town ?? null, region: known.region ?? "", population: known.population ?? null,
       weather: null, about: null, nearby: [], aircraft: null, missing: [] };
     const missed = id => { const name = id === "aircraft" ? "adsb.lol" : LOOKUPS[id][0]; if (!info.missing.includes(name)) info.missing.push(name); };
     const show = () => {
@@ -430,7 +431,7 @@ export function createWorld(dialog, deps) {
     };
     dialog.dataset.place = "true"; dialog.dataset.panel = ""; renderTabs();
     show(); globe?.shade(country ? shapes.get(country) : null);
-    void sail({ ...point, height: whole ? heightFor(centres.get(country)) : approach(known.town) });
+    void sail({ ...point, height: whole ? heightFor(centres.get(country)) : known.height ?? approach(known.town) });
     if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can only show what is on the bundled map."); return; }
     if (!consented()) { await consent(() => place(point, known)); return; }
     caption(`Looking up ${info.title === "Open water" ? "this stretch of water" : info.title}…`);
@@ -610,6 +611,7 @@ export function createWorld(dialog, deps) {
     if (plan.action !== "stop" && plan.action !== "layer") stopBriefing();
     if (plan.action === "brief") return startBriefing(plan.country);
     if (plan.action === "stop") { stopBriefing(); if (riding) choose(null); caption(""); return; }
+    if (plan.action === "zoom") { await ready(); caption(""); return globe?.step(plan.closer, plan.far); }
     if (plan.action === "look") { await ready(); return setLook(plan.look); }
     if (plan.action === "ride") return rideTo(plan);
     if (plan.action === "quakes") return tremors(plan);
@@ -637,6 +639,8 @@ export function createWorld(dialog, deps) {
   }
   /** A town, landmark or region by name. */
   async function seek(name) {
+    const region = regionCalled(name);
+    if (region) return place({ lat: region.lat, lon: region.lon }, { town: region.title, height: region.height, region: region.named });
     if (blocked()) { caption("Web access is set to Deny in tool permissions, so I can only find countries."); return; }
     if (!consented()) { await consent(() => seek(name)); return; }
     caption(`Looking for ${name}…`);
@@ -772,7 +776,7 @@ export function createWorld(dialog, deps) {
   async function question(text, items) {
     if (!deps.canAsk()) { caption("I can answer that once my model has finished loading. The briefing and the globe work without it."); return; }
     caption("Thinking…");
-    const reply = await deps.ask(worldQuestion(text, items, now()));
+    const reply = await deps.ask(worldQuestion(text, items, now()), text);
     if (!dialog.open) return;
     if (!reply) { caption("That question did not go through. The reason is in the chat."); return; }
     caption(reply);

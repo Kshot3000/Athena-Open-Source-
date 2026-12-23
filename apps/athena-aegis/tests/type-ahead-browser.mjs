@@ -1,0 +1,116 @@
+// TYPE-AHEAD-1 and STOP-KEEP-1 browser proof: writing while she answers, and
+// what is left after Stop. Usage: node tests/type-ahead-browser.mjs [folder]
+// The native layer and the model's words are scripted.
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { mkdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { extname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+const ui = fileURLToPath(new URL("../ui/", import.meta.url)), out = resolve(process.argv[2] ?? "/tmp/type-ahead");
+mkdirSync(out, { recursive: true });
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
+function scriptedNative() {
+  const rig = window.rig = { asked: [], opened: [], say: null, end: null, fail: null };
+  const commands = {
+    qwen_status: () => ({ model: "Qwen3.5-4B", platform: "windows", state: "ready", local_only: true, description: "" }),
+    qwen_prepare: () => ({ quick: "off" }), shared_folders: () => [], writable_folders: () => [], pc_model_list: () => [],
+    page_open: ({ address }) => { rig.opened.push(address); },
+    cancel_generation: () => { rig.fail?.(new Error("Generation cancelled")); },
+    // She writes when the test says so.
+    qwen_chat_stream: ({ request, onEvent }) => new Promise((done, fail) => {
+      rig.asked.push(request.messages);
+      rig.say = text => onEvent.onmessage({ kind: "delta", text });
+      rig.end = content => done({ model: "Qwen3.5-4B", mode: "athena", content });
+      rig.fail = fail;
+    }),
+  };
+  window.__TAURI__ = { core: { Channel: class { onmessage = () => {}; }, invoke: async (name, args) => {
+    if (!commands[name]) throw new Error(`${name} is not scripted`);
+    return commands[name](args);
+  } } };
+}
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+try {
+  const context = await browser.newContext({ userAgent: "Windows", viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" });
+  await context.route("**/*", async route => {
+    const path = decodeURIComponent(new URL(route.request().url()).pathname);
+    try { await route.fulfill({ body: await readFile(join(ui, path === "/" ? "index.html" : path)), contentType: TYPES[extname(path)] ?? TYPES[".html"] }); }
+    catch { await route.fulfill({ status: 404, body: "" }); }
+  });
+  const page = await context.newPage(), errors = [];
+  page.setDefaultTimeout(8000); page.on("pageerror", error => errors.push(String(error)));
+  await page.addInitScript(scriptedNative);
+  await page.goto("http://localhost/");
+  await page.waitForFunction(() => document.querySelector("#sidebar-model")?.textContent.includes("Ready"));
+  const send = async text => { await page.fill("#prompt", text); await page.press("#prompt", "Enter"); };
+  const asks = () => page.evaluate(() => rig.asked.length), waitAsks = n => page.waitForFunction(want => rig.asked.length === want, n);
+  const chat = () => page.$$eval("#messages .message:not(.message-pending)", list => list.map(m => [m.classList.contains("message-user") ? "you" : "her", m.querySelector(".message-content").textContent.trim()]));
+  const box = () => page.inputValue("#prompt"), hint = () => page.textContent("#composer-hint"), write = text => page.evaluate(words => rig.say(words), text), end = text => page.evaluate(words => rig.end(words), text);
+  const free = () => page.waitForFunction(() => document.querySelector("#cancel-chat").hidden);
+
+  // Written while she answers: the words stay hers, then the next message goes out by itself.
+  await send("Tell me a long story about a dragon"); await waitAsks(1);
+  assert.equal(await page.isEnabled("#prompt"), true, "the box stays open");
+  await write("Once there was a dragon who ");
+  await page.focus("#prompt"); await page.keyboard.type("and what was her name?");
+  await page.keyboard.press("Enter");
+  assert.match(await hint(), /goes out when she has finished/);
+  assert.equal(await page.textContent("#cancel-chat"), "Stop");
+  await page.screenshot({ path: join(out, "waiting.png") });
+  assert.equal(await asks(), 1, "nothing interrupts her");
+  await end("Once there was a dragon who loved tea."); await waitAsks(2);
+  assert.equal(await box(), "");
+  assert.deepEqual((await page.evaluate(() => rig.asked[1])).map(m => m.content).slice(-3), ["Tell me a long story about a dragon", "Once there was a dragon who loved tea.", "and what was her name?"]);
+  await end("Her name was Ember."); await free();
+  assert.deepEqual((await chat()).map(([who]) => who), ["you", "her", "you", "her"]);
+
+  // Escape keeps the words as a draft and lets her finish.
+  await send("Another long one"); await waitAsks(3); await write("Far away ");
+  await page.focus("#prompt"); await page.keyboard.type("hold on"); await page.keyboard.press("Enter"); await page.keyboard.press("Escape");
+  await end("Far away, the end."); await free();
+  assert.equal(await box(), "hold on"); assert.equal(await asks(), 3);
+
+  // "Stop" typed while she writes. What she wrote stays, and Go on carries on.
+  await page.fill("#prompt", ""); await send("Tell me about the sea"); await waitAsks(4);
+  await write("The sea covers most of the Earth. It is sal"); await page.waitForSelector(".message-streaming");
+  await send("stop"); await free();
+  assert.deepEqual((await chat()).at(-1), ["her", "The sea covers most of the Earth. It is"]);
+  assert.equal(await box(), "", "the question is in the chat, not back in the box");
+  assert.match(await page.textContent("#messages .message:last-child"), /Go on.*You stopped her here\./s);
+  await page.screenshot({ path: join(out, "stopped.png") });
+  await send("keep going"); await waitAsks(5);
+  assert.match((await page.evaluate(() => rig.asked[4])).at(-1).content, /broke off in the middle of this:\n.*It is\n/);
+  await end("It is salty."); await free();
+
+  // Stopped before she wrote anything: the question comes back, above what was typed.
+  await send("What is a quark?"); await waitAsks(6);
+  await page.focus("#prompt"); await page.keyboard.type("in one line"); await page.click("#cancel-chat"); await free();
+  assert.equal(await box(), "What is a quark?\nin one line");
+  // Stopped for something better: only the new words go out.
+  await page.fill("#prompt", ""); await send("What is a quakr?"); await waitAsks(7); await send("What is a quark?"); await page.click("#cancel-chat"); await waitAsks(8);
+  assert.equal((await page.evaluate(() => rig.asked[7])).at(-1).content, "What is a quark?");
+  await end("A tiny building block."); await free();
+  assert.ok(!(await chat()).some(([, text]) => text === "What is a quakr?"));
+
+  // Her own buttons, asked for in words.
+  const before = await asks();
+  await send("open youtube"); await page.waitForFunction(() => rig.opened.length === 1);
+  assert.deepEqual(await page.evaluate(() => rig.opened), ["https://www.youtube.com/"]);
+  assert.deepEqual((await chat()).at(-1), ["her", "YouTube is open in your browser."]);
+  await send("open example.org/cats"); await page.waitForSelector("#open-page[open]");
+  assert.equal(await page.textContent("#open-page [data-page=address]"), "https://example.org/cats"); await page.click("#open-page [data-page=cancel]");
+  await send("open settings"); await page.waitForFunction(() => document.querySelector("#olympus").dataset.view !== "home");
+  await send("find the chat about dragons"); await page.waitForSelector("#search-dialog[open]");
+  assert.equal(await page.inputValue("#search-query"), "dragons"); await page.click("#search-close");
+  await send("new chat"); await page.waitForFunction(() => !document.querySelectorAll("#messages .message").length);
+  assert.equal(await page.$$eval("#thread-list button, .thread", list => list.length > 0), true);
+  await send("pls remnd me in 20 min to check the oven");
+  await page.waitForFunction(() => document.querySelector("#messages")?.textContent.includes("check the oven"));
+  assert.deepEqual((await chat())[0], ["you", "pls remnd me in 20 min to check the oven"], "the chat keeps the owner's own words");
+  assert.equal(await asks(), before, "none of it went to the model");
+  assert.deepEqual(errors, []);
+  console.log("type ahead proof passed");
+} finally { await browser.close(); }

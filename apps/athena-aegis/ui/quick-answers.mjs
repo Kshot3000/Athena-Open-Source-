@@ -45,6 +45,12 @@ function nthWeekday(year, month, weekday, nth) {
 const MOVING = Object.freeze({ __proto__: null, "thanksgiving": [11, 4, 4], "mother's day": [5, 0, 2], "mothers day": [5, 0, 2], "father's day": [6, 0, 3], "fathers day": [6, 0, 3], "labor day": [9, 1, 1], "memorial day": [5, 1, 0], "martin luther king day": [1, 1, 3] });
 /** The next time a named day comes round, today included, or null. */
 export function nextDate(name, now) {
+  // "July 4th next year", "Christmas in 2027".
+  const later = /^(.{3,30}?),? (?:(next year)|(?:in |of )?(20\d\d))$/i.exec(name.trim());
+  if (later && (/\d/.test(later[1]) || /^(?:christmas|halloween|thanksgiving|easter|new year|valentine|mother|father|labor|memorial|independence)/i.test(later[1]))) {
+    const year = later[2] ? now.getFullYear() + 1 : Number(later[3]);
+    return year < now.getFullYear() ? null : nextDate(later[1], new Date(year, 0, 1));
+  }
   const said = name.toLowerCase().replace(/^(?:this |next )(?=[a-z']+ (?:day|eve)$|christmas|halloween|thanksgiving)/, ""), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const coming = make => { const date = make(now.getFullYear()); return date && date < today ? make(now.getFullYear() + 1) : date; };
   if (FIXED[said]) return coming(year => new Date(year, FIXED[said][0] - 1, FIXED[said][1]));
@@ -117,7 +123,7 @@ export function calculate(source) {
   const value = sum();
   return at === tokens.length ? value : bad();
 }
-const NUMBER = String.raw`\$?(-?\d[\d,]*(?:\.\d+)?)`, number = text => Number(text.replaceAll(",", ""));
+const NUMBER = String.raw`[$€£]?(-?\d[\d,]*(?:\.\d+)?)`, number = text => Number(text.replaceAll(",", ""));
 const ASKS = /^(?:what(?:'s| is|s)|how much is|calculate|compute|work out|solve) /i;
 
 function sums(ask) {
@@ -128,6 +134,14 @@ function sums(ask) {
     if (/ off /i.test(bare) || share[2]?.toLowerCase() === "discount") return `${share[1]}% off ${cash(whole)} is ${cash(whole - part)}. You save ${cash(part)}.`;
     if (share[2]) return `A ${share[1]}% tip on ${cash(whole)} is ${cash(part)}, so ${cash(whole + part)} in all.`;
     return `${share[1]}% of ${cash(whole)} is ${cash(part)}.`;
+  }
+  const bill = new RegExp(`^(?:split|divide)(?: (?:a|the|my|our|this))?(?: (?:bill|check|total|dinner|tab))?(?: of)? ${NUMBER}(?: (?:dollars?|euros?|pounds?|bucks))?(?: bill| check| total)?,? (?:(?:between|among|by|with|for|into|over)? ?(\\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)(?: of us| people| persons?| friends| ways?| parts?| adults)?)(?:,? (?:with|plus|and|including|incl|adding|add)(?: an?)? (\\d{1,2}(?:\\.\\d)?) ?(?:%|percent)(?: tip)?)?$`, "i").exec(ask);
+  // "Divide 126 by 5" is a sum; a bill has people, or a tip.
+  if (bill && (/^split/i.test(ask) || /\b(?:between|among|us|people|persons?|friends|ways?|tip)\b/i.test(ask))) {
+    const whole = number(bill[1]), people = Number(bill[2]) || ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"].indexOf(bill[2].toLowerCase()), tip = Number(bill[3] ?? 0), all = whole * (1 + tip / 100);
+    // A share is rounded up to the cent, so the bill is never short.
+    const cash = value => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), sign = /[€£]/.exec(ask)?.[0] ?? "$";
+    if (people > 1) return `${tip ? `With a ${bill[3]}% tip it comes to ${sign}${cash(all)}. ` : ""}Each of the ${people} pays ${sign}${cash(Math.ceil(Number((all / people * 100).toFixed(6))) / 100)}.`;
   }
   const root = new RegExp(`^(?:the )?square root of ${NUMBER}$`, "i").exec(bare);
   if (root) return number(root[1]) < 0 ? null : answer(Math.sqrt(number(root[1])), `The square root of ${root[1]}`);
@@ -176,9 +190,11 @@ function units(ask) {
 }
 
 /** { answer } with the exact answer in words, or null when Athena should answer. */
-export function parseQuickRequest(text, now = new Date()) {
+export function parseQuickRequest(text, now = new Date(), before = "") {
   if (/[\n\r]/.test(String(text ?? "").trim()) || String(text ?? "").length > 120) return null;
   const ask = tidy(text);
+  // "Another one", right after a joke or a fun fact.
+  if (before && /^(?:(?:tell me|give me|and) )?(?:another|one more|another one|more)(?: (?:joke|fact|please))*$/i.test(ask)) text = parseJokeRequest(before) || parseFactRequest(before) ? before : text;
   if (parseJokeRequest(text)) return { answer: nextJoke(), source: "" };
   if (parseFactRequest(text)) return { answer: nextFact(), source: "" };
   const word = spelling(text);
