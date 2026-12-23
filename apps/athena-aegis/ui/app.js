@@ -4192,6 +4192,7 @@ const streets=createMap($("map"),{
   native:nativeAvailable,invoke:nativeInvoke,channel:()=>new globalThis.__TAURI__.core.Channel(),language:()=>navigator.language,
   blocked:()=>state.toolPermissions["web-fetch"]==="deny",motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
   ask(name){el.prompt.value=`About ${name}: `;el.prompt.focus();},
+  speak:speakInView,hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
 });
 $("nav-map").addEventListener("click",()=>{closeMenu();void streets.open();});
 async function handleMapRequest(request,content,t,options={}){
@@ -5739,8 +5740,9 @@ const showManual=manualDialog({
   }
 });
 // FIND-1: the rows of Settings, as Find lists them. The page may already be in the owner's language.
-const settingCards=()=>[...[...$("settings-all").querySelectorAll(".ability[id]")].filter(card=>!card.hidden&&!card.disabled).map(card=>({id:card.id,name:card.querySelector("b").textContent,
-  description:card.querySelector(".ability-line").textContent,icon:card.querySelector(".oly-glyph").style.getPropertyValue("--icon")})),
+// A card that an add-on or a taught task put there can lack a line or a sign: it is listed with what it has, and one without a name is left out.
+const settingCards=()=>[...[...$("settings-all").querySelectorAll(".ability[id]")].filter(card=>!card.hidden&&!card.disabled).map(card=>({id:card.id,name:(card.querySelector("b")??card.querySelector("strong"))?.textContent.trim()??"",
+  description:card.querySelector(".ability-line")?.textContent??"",icon:card.querySelector(".oly-glyph")?.style.getPropertyValue("--icon")||'url("./assets/olympus/app-settings.svg")'})).filter(card=>card.name),
   ...(childHere?[]:[["quick-replies","Quick replies","Greetings and simple facts are answered at once"],["reasoning-select","Thinking","How long she thinks before she answers"]]).map(([id,name,description])=>({id,name,description,icon:'url("./assets/olympus/app-reasoning.svg")'}))];
 /** A page or window of its own opens. A switch or a choice is only shown: finding it must not change it. */
 function openSetting(id){

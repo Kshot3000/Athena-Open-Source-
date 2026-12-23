@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { apart, areaId, farText, kindName, mapStyle, parseMapRequest, readAreas, readLights, readPlaces } from "../ui/map-source.mjs";
+import { apart, areaId, farText, kindName, mapStyle, parseMapRequest, readAreas, readLights, readPlaces, readReach, readRoute, stepAlong, stepWords, timeText } from "../ui/map-source.mjs";
+import { makeTranslator } from "../ui/language.mjs";
 import * as kit from "../ui/vendor/streets/basemaps.mjs";
 import { plainView } from "../ui/everyday-asks.mjs";
 
@@ -44,4 +45,58 @@ test("nothing downloads by itself, and only the listed host is asked", () => {
   assert.match(read("../ui/privacy.mjs"), new RegExp(`"${new URL(native.match(/WORLD: &str = "([^"]+)"/)[1]).host}"`)); assert.match(read("../ui/index.html"), /streets-credit">© OpenStreetMap contributors/);
   const app = read("../ui/app.js"), at = app.indexOf("parseMapRequest(asked"); assert.ok(at > 0 && at < app.indexOf("parseWorldRequest(asked)"));
   assert.doesNotMatch(read("../src-tauri/src/profiles.rs").match(/CHILD_MAY[\s\S]*?\];/)[0], /map_/);
+});
+
+// MAP-2: the way from one place to another, house numbers, and what is within reach.
+test("asking for directions gives both ends and how one travels", () => {
+  for (const [text, about, near = "", mode = "", saved = false] of [["directions from Navy Pier to Wrigley Field", "Wrigley Field", "Navy Pier"], ["Athena, can you give me directions from here to the Field Museum please", "Field Museum"],
+    ["walking directions to the Art Institute", "Art Institute", "", "walk"], ["give me the route from 233 S Wacker Dr to 1060 W Addison St by car", "1060 W Addison St", "233 S Wacker Dr", "drive"], ["bike route from the station to the lake", "lake", "station", "bike"],
+    ["directions to the nearest pharmacy", "pharmacy"], ["how do I get from the Loop to Lincoln Park by bike?", "Lincoln Park", "Loop", "bike", true], ["how long to walk from Union Station to Millennium Park", "Millennium Park", "Union Station", "walk", true],
+    ["how long does it take to drive from Heidelberg to Mannheim", "Mannheim", "Heidelberg", "drive", true], ["show me the way from the castle to the old bridge on foot", "old bridge", "castle", "walk", true]])
+    assert.deepEqual(parseMapRequest(plainView(text), saved), { action: "route", about, near, mode }, text);
+  // With no map here, "how long from A to B" is a question for her, and so is all of this.
+  for (const text of ["how long does it take to drive from Boston to New York", "how do I get from the Loop to Lincoln Park"]) assert.equal(parseMapRequest(text, false), null, text);
+  for (const text of ["how far is it from the earth to the moon", "how do i get from beginner to expert", "directions to make pancakes", "what is the best way to learn piano", "how do I get to sleep faster", "walk me through it from start to finish", "how do I get from zero to one"]) assert.equal(parseMapRequest(text, true), null, text);
+});
+
+test("a way and what is within reach are read strictly", () => {
+  const line = [[-87.62, 41.88], [-87.62, 41.87], [-87.61, 41.87]], step = { turn: "south", name: "Main Street", on: "street", meters: 1100, at: 0 };
+  const way = readRoute({ mode: "walk", meters: 1900, seconds: 1425, line: [...line, [400, 1], "x"], steps: [step, { turn: "left", name: "", on: "path", meters: 800, at: 1, along: "Lake Street" }, { turn: "up", name: "x", on: "street", meters: 1, at: 0 }, { turn: "left", name: "x", on: "street", meters: 1, at: 9 }, null] });
+  assert.deepEqual(way, { meters: 1900, seconds: 1425, line, steps: [{ ...step, along: "" }, { turn: "left", name: "", on: "path", meters: 800, at: 1, along: "Lake Street" }] });
+  for (const bad of [null, {}, { meters: 1, seconds: 1, line: [[1, 2]], steps: [] }, { meters: -1, seconds: 1, line, steps: [] }, { meters: 1, seconds: 1, line, steps: "x" }]) assert.equal(readRoute(bad), null);
+  assert.deepEqual(readReach([[[1, 2, 3, 4], [1, 2, 3], [1, 2, 3, 400]], "x", [], [], [], [[9, 9, 9, 9]]]), [[[[1, 2], [3, 4]]], [], [], [], []]); assert.deepEqual(readReach(null), []);
+  // A place with no name of its own is called by its kind.
+  assert.deepEqual(readPlaces([{ name: "", kind: "toilets", lat: 1, lon: 2 }]), [{ name: "Toilet", kind: "toilets", lat: 1, lon: 2, unnamed: true }]);
+  assert.equal(kindName("atm"), "ATM"); assert.equal(kindName("address"), "Address"); assert.equal(kindName("constructor"), "Constructor");
+});
+
+test("every turn is said in words, in all five languages", async () => {
+  assert.equal(stepWords({ turn: "north", name: "Main Street", on: "street" }), "Head north on Main Street"); assert.equal(stepWords({ turn: "left", name: "", on: "steps" }), "Turn left onto the steps"); assert.equal(stepWords({ turn: "slight right", name: "Oak Avenue", on: "street" }), "Keep right onto Oak Avenue");
+  assert.equal(stepAlong({ name: "", along: "Lake Street" }), "Along Lake Street"); assert.equal(stepAlong({ name: "Main Street", along: "Lake Street" }), ""); assert.equal(stepAlong({ name: "" }), "");
+  assert.equal(timeText(20), "1 min"); assert.equal(timeText(1425), "24 min"); assert.equal(timeText(3900), "1 h 5 min"); assert.equal(timeText(7200), "2 h");
+  const source = read("../ui/map-source.mjs"), turns = JSON.parse(source.match(/const TURNS = (\[[^\]]+\])/)[1]), ons = JSON.parse(source.match(/, ONS = (\[[^\]]+\])/)[1]);
+  // The same words the native side uses.
+  const native = read("../src-tauri/src/map_route.rs"); for (const word of [...turns, ...ons]) assert.match(native, new RegExp(`"${word}"`), word);
+  for (const code of ["de", "es", "fr", "it", "pt"]) {
+    const say = makeTranslator(Object.values(await import(`../ui/lang/${code}.mjs`))[0]);
+    for (const turn of turns) for (const on of ons) for (const name of ["", "Xyz 9"]) {
+      const english = stepWords({ turn, name, on }), said = say(english); assert.ok(said && said !== english, `${code}: ${english}`);
+      assert.doesNotMatch(said.replace("Xyz 9", ""), /\b(?:the|onto|Head|Turn|Keep|Continue|north|south|east|west)\b/, `${code}: ${said}`);
+    }
+    for (const text of ["Along Xyz 9", "You arrive at Xyz 9.", "On foot from A to B it is 2 km, about 24 min.", "By bike from A to B it is 2 km, about 8 min.", "By car from A to B it is 2 km, about 4 min.", "There is no street near the start on the maps here.", "I found no way between these two.", "Part of it may lie outside the maps on this device."]) assert.ok(say(text) && say(text) !== text, `${code}: ${text}`);
+  }
+});
+
+test("the screen asks the device for the way, and draws it under the names", () => {
+  const view = read("../ui/map-view.mjs"), shelf = read("../src-tauri/src/maps_shelf.rs"), lib = read("../src-tauri/src/lib.rs");
+  for (const command of ["map_route", "map_reach", "map_here"]) { assert.match(view, new RegExp(`host\\.invoke\\("${command}"`), command); assert.match(shelf, new RegExp(`pub async fn ${command}\\(`), command); assert.match(lib, new RegExp(`maps_shelf::${command}\\b`), command); }
+  // A point goes over as latitude, then longitude.
+  assert.match(view, /"map_route", \{ from: \[from\.lat, from\.lon\], to: \[to\.lat, to\.lon\], mode: id \}/); assert.match(shelf, /type Point = \(f64, f64\);/);
+  const style = mapStyle(kit, "http://localhost/vendor/streets/", []), ids = style.layers.map(l => l.id), first = style.layers.findIndex(l => l.type === "symbol");
+  for (const id of ["reach", "way-glow", "way-edge", "way"]) assert.ok(ids.indexOf(id) >= 0 && ids.indexOf(id) < first, id);
+  assert.ok(ids.indexOf("reach") < ids.indexOf("way-glow") && ids.indexOf("way-edge") < ids.indexOf("way")); assert.equal(style.sources.way.type, "geojson"); assert.equal(style.sources.reach.type, "geojson");
+  // Each thing to look for around here is a word the search on the device knows.
+  const near = read("../src-tauri/src/map_near.rs"); for (const [, word] of view.matchAll(/\["[A-Za-z]+", "([a-z]+)"\]/g)) assert.match(near, new RegExp(`\\("[^"]*\\b${word}\\b[^"]*", &\\[`), word);
+  // Nothing of it goes online: these three read the saved files only.
+  for (const file of ["map_route.rs", "map_roads.rs", "map_near.rs"]) assert.doesNotMatch(read(`../src-tauri/src/${file}`), /reqwest|client\.get|https?:\/\//, file);
 });

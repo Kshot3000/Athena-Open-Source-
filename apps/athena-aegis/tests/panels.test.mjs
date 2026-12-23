@@ -33,3 +33,17 @@ test("nothing in a pane moves unless motion is on", () => {
 test("a ::before or ::after stands outside :is(), where a browser would drop it without a word", async () => {
   for (const name of (await readdir(ui)).filter(name => name.endsWith(".css"))) assert.doesNotMatch(await read(name), /:(?:is|where|not|has)\([^(){}]*::/, name);
 });
+
+test("a screen built on the long-jobs look shows something in a narrow window", async () => {
+  // jobs.css hides the page of such a screen in a narrow window until something is picked from its list.
+  // A screen without a list must say so (data-any) or keep its page, or it opens empty: the smart home did.
+  const page = await readFile(new URL("../ui/index.html", import.meta.url), "utf8"), home = await readFile(new URL("../ui/home.css", import.meta.url), "utf8");
+  const views = { jobs: "jobs-view", workshop: "workshop-view", addons: "addons-view", links: "connections-view", sites: "sites-view" };
+  const screens = [...page.matchAll(/<dialog id="([\w-]+)" class="pulse jobs[^"]*"/g)].map(found => found[1]);
+  assert.ok(screens.length >= 6);
+  for (const id of screens) {
+    if (id === "home") { assert.match(home, /\.jobs\.home-view:not\(\[data-picked=true\]\):not\(\[data-any=false\]\) \.jobs-body/); continue; }
+    assert.ok(views[id], `${id}: say here which script fills it`);
+    assert.match(await readFile(new URL(`../ui/${views[id]}.mjs`, import.meta.url), "utf8"), /root\.dataset\.any = /, id);
+  }
+});
