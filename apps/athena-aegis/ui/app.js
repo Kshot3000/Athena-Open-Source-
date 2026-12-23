@@ -97,7 +97,7 @@ import { plainView } from "./everyday-asks.mjs";
 import { askedBefore, parseQuickRequest } from "./quick-answers.mjs";
 import { parseMusicRequest } from "./music-source.mjs";
 import { createMusic } from "./music-view.mjs";
-import { parseGraphRequest } from "./graph-source.mjs";
+import { parseGraphs } from "./graph-things.mjs";
 import { createGraphs } from "./graph-view.mjs";
 import { parseChessAsk } from "./chess-review.mjs";
 import { createChess } from "./chess-view.mjs";
@@ -3534,7 +3534,7 @@ const graphs=createGraphs($("graphs"),{
   wait:ms=>new Promise(done=>setTimeout(done,ms)),
   speak:speakInView,
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
-  draft:draftFromView,
+  draft:draftFromView,save:saveMadeFile,
 });
 $("nav-graphs").addEventListener("click",()=>{closeMenu();graphs.open();});
 function handleGraphRequest(request,content,t,options={}){
@@ -4652,7 +4652,7 @@ async function sendMessage(options={}){
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}
   const musicRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMusicRequest(asked,{playing:Boolean(music.player.song)})??music.find(asked):null;
   if(musicRequest){const ut=current();if(ut){handleMusicRequest(musicRequest,content,ut,options);return;}}
-  const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphRequest(asked):null;
+  const graphRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseGraphs(asked):null;
   if(graphRequest){const gt=current();if(gt){handleGraphRequest(graphRequest,content,gt,options);return;}}
   const handsRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseHandsRequest(asked):null;
   if(handsRequest){const ct=current();if(ct){if(platform==="android"){answerLocally(ct,content,TOO_HEAVY_WORDS,"access",options);return;}handleHandsRequest(handsRequest,content,ct,options);return;}}
@@ -5697,7 +5697,7 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parseDictateRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
-  parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
+  parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphs,parseHandsRequest,
   parseChessAsk,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen,parseCookRequest,asksForRecipe
 ]),3000);

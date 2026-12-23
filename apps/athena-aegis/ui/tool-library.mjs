@@ -157,7 +157,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Graphs",
-    "description": "Type a formula and see it as a curve or a 3D surface",
+    "description": "Formulas and your own numbers as pictures, famous shapes in 3D, and patterns you can fly into for ever",
     "target": "nav-graphs"
   },
   {

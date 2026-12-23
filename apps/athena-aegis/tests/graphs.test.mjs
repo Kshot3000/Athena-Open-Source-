@@ -44,12 +44,12 @@ test("chat asks open it, and ordinary talk does not", () => {
   assert.match(parseGraphRequest("plot sin(x").problem, /brackets/); assert.match(parseGraphRequest("plot foo(x)+1").problem, /foo/); assert.equal(plainMath("2 × x"), "2 * x");
 });
 test("every example draws and starts in a sensible window", () => {
-  for (const [, items] of EXAMPLES) for (const text of items) { const all = readFormulas(text), view = frameFor(all, startValues(all)); assert.ok(view.x1 > view.x0 && view.y1 > view.y0 && Object.values(view).every(Number.isFinite), text); assert.doesNotMatch(graphAnswer({ formula: text }), /undefined|NaN|Infinity/, text); }
+  for (const [, items] of EXAMPLES) for (const [, text] of items) { const all = readFormulas(text), view = frameFor(all, startValues(all)); assert.ok(view.x1 > view.x0 && view.y1 > view.y0 && Object.values(view).every(Number.isFinite), text); assert.doesNotMatch(graphAnswer({ formula: text }), /undefined|NaN|Infinity/, text); }
   const cubic = frameFor(readFormulas("x^3 - 3x")); assert.ok(cubic.y1 < 12 && cubic.y0 > -12, "its peaks are not squashed flat");
 });
 test("the view is wired in", () => {
   const read = path => readFileSync(new URL(path, import.meta.url), "utf8"), html = read("../ui/index.html"), view = read("../ui/graph-view.mjs");
   for (const name of view.match(/Object\.fromEntries\(\[([^\]]+)\]/)[1].match(/[a-z]+/g)) assert.ok(html.includes(`data-graph="${name}"`), name);
-  assert.ok(html.includes('id="nav-graphs"')); assert.ok(read("../ui/tool-library.mjs").includes('"nav-graphs"')); assert.ok(read("../ui/olympus-entities.mjs").includes('"nav-graphs": "graphs"')); assert.ok(read("../ui/app.js").includes("parseGraphRequest(asked)"));
+  assert.ok(html.includes('id="nav-graphs"')); assert.ok(read("../ui/tool-library.mjs").includes('"nav-graphs"')); assert.ok(read("../ui/olympus-entities.mjs").includes('"nav-graphs": "graphs"')); assert.ok(read("../ui/app.js").includes("parseGraphs(asked)"));
   assert.match(read("../ui/conversation-store.mjs"), /"graph"/);
 });
