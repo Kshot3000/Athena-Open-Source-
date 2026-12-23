@@ -113,6 +113,8 @@ const inOrder = text => text.replace(/^(\w+) (back|forward|off|up|out) ((?:my|th
 export function parseMoveRequest(content, now = new Date(), lately = null, open = []) {
   const raw = flat(content);
   if (!raw || raw.length > 240) return null;
+  // She asked how long a timer should run (timer-ask.mjs): there is no reminder yet.
+  if (lately?.kind === "open") lately = null;
   const led = raw.replace(/[.?!\s]+$/, "").replace(LEAD, "").replace(TAIL, ""), fixes = FIXES.test(led) || / instead$/i.test(led), text = inOrder(led.replace(lately || DROP_ONE.test(led.replace(NVM, "")) ? NVM : /(?!)/, "").replace(FIXES, "").replace(LEAD, "").replace(/,? instead$/i, ""));
   if (!text) return null;
   const told = lately?.kind === "told", held = lately && !told;

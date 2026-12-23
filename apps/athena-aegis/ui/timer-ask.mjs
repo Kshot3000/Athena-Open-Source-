@@ -1,0 +1,40 @@
+/**
+ * TIMER-ASK-1: "start a timer for the pasta" names no time. Her model said
+ * that it runs, and no timer did. She asks how long, and "10 minutes" or a
+ * bare "10" is the answer.
+ */
+import { SPAN } from "./reminder-times.mjs";
+
+const LEAD = "(?:(?:hey|hi|ok|okay|so)[, ]+)*(?:athena[, ]+)?(?:(?:can|could|would|will) you |please |pls |i need |i want |i'd like )?(?:please )?";
+const START = "(?:set|start|create|make|give me|run|put on)(?: me)?(?: up)?";
+const TIMER = new RegExp(`^${LEAD}(?:${START} )?(?:an? |the |my )?(?:([a-z][\\w'-]*(?: [a-z][\\w'-]*)?) )?timer(?: (?:for|on|to) (?:the |my |some |a |an )?([a-z][\\w' -]{1,40}))?(?: please| pls| thanks)?[.!? ]*$`, "i");
+const ALARM = new RegExp(`^${LEAD}(?:${START} (?:an? |the |my )?alarm|wake me(?: up)?)(?: (?:for )?(tomorrow(?: morning)?|in the morning|tonight))?(?: please| pls| thanks)?[.!? ]*$`, "i");
+// "What is a timer", "stop the timer", "the kitchen timer is broken".
+const NOT_A_START = /^(?:what|how|why|where|which|is|are|was|does|do|did|stop|cancel|delete|remove|turn|show|end|pause|check|add|my|the)\b/i, NO_NAME = /^(?:set|start|create|make|give|run|new|quick|short|another|visual|egg timer|countdown)$/i;
+
+/** { kind: "timer" | "alarm", what } for one that names no time, else null. */
+export function leftOpen(text) {
+  const said = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
+  if (!said || said.length > 90 || NOT_A_START.test(said) || /\d/.test(said)) return null;
+  const alarm = ALARM.exec(said);
+  if (alarm) return { kind: "alarm", what: (alarm[1] ?? "").toLowerCase() };
+  const m = TIMER.exec(said);
+  // "Timer for" with only a word before it, as in "bomb timer", needs an order.
+  if (!m || m[1] && !new RegExp(`^${LEAD}${START} `, "i").test(said)) return null;
+  const name = (m[2] ?? (NO_NAME.test(m[1] ?? "") ? "" : m[1]) ?? "").replace(/,? (?:please|pls|thanks)$/i, "").trim();
+  if (/^(?:when|if|after|before|until|till|as|how|whatever|me|us|it|that|this)\b/i.test(name)) return { kind: "timer", what: "" };
+  return { kind: "timer", what: name };
+}
+export const openQuestion = open => open.kind === "alarm" ? `For what time${open.what ? ` ${open.what}` : ""}?` : `How long should ${open.what ? `the ${open.what} timer` : "it"} run?`;
+const DROP = /^(?:(?:ok|oh|ah)[, ]+)?(?:never ?mind|nvm|forget (?:it|about it)|cancel(?: it| that)?|no(?:pe| thanks| thank you)?|skip it|leave it|don't bother)[.! ]*$/i;
+/** The whole order once the time is said, "drop" when they changed their mind, null when it is about something else. */
+export function completeOpen(open, text) {
+  const said = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "").replace(/^(?:(?:um|uh|ok|okay|make it|let's say|for|about|like|maybe|say)[, ]+)+/i, "").replace(/(?:,? (?:please|pls|thanks|should do))+$/i, "");
+  if (DROP.test(said)) return "drop";
+  if (open.kind === "alarm") {
+    const day = open.what && !/tomorrow|morning|tonight|evening|today/i.test(said) ? ` ${open.what}` : "";
+    return /^(?:at )?(?:\d{1,2}(?:[:.]\d{2})?(?: ?[ap]\.?m\.?)?|noon|midnight|(?:half past|quarter (?:past|to)) \w+|(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?: ?(?:am|pm|o'clock|thirty))?)(?: (?:tomorrow(?: morning)?|in the morning|tonight|today))?$/i.test(said) ? `set an alarm for ${said.replace(/^at /i, "")}${day}` : null;
+  }
+  const span = /^\d{1,3}$/.test(said) ? `${said} minutes` : new RegExp(`^${SPAN}$`, "i").test(said) ? said : null;
+  return span && `set a timer for ${span}${open.what ? ` for the ${open.what}` : ""}`;
+}
