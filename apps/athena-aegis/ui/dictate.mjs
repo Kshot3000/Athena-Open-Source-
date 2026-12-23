@@ -32,13 +32,14 @@ export function parseDictateRequest(content) {
   return OPEN.some(ask => ask.test(text)) ? { do: "open" } : null;
 }
 
+const PLAIN = { text: 100, contrast: false };
 const SHOWN_MS = 5000, BACK_MS = 400, WAIT_MS = 120_000, LEVEL_MS = 90;
 
 /**
  * @param {object} host `invoke`, `listen`, `storage()`, `now()`, `ear(on)` makes
  * a microphone (voice-capture.mjs), `warm()` loads the speech model, `hear(audio)`
  * gives words, `tongue(words)` the language they are in, `busy()` says why the microphone can't be had or "", `begin()`
- * quiets her, `end()` after it, `zoom()` the owner's text size, `focus()` puts
+ * quiets her, `end()` after it, `look()` the owner's text size in percent and contrast, `focus()` puts
  * the cursor in the Ask bar when nothing else in her own window has it
  */
 export function createDictation(host) {
@@ -59,7 +60,8 @@ export function createDictation(host) {
   /** One after the other: a late "listening" must not come after "done". */
   function show(state) {
     line = state; clearTimeout(hiding);
-    sending = sending.then(() => host.invoke("dictate_line", { state, zoom: host.zoom?.() ?? 1 })).catch(() => {});
+    const { text: size, contrast } = { ...PLAIN, ...host.look?.() };
+    sending = sending.then(() => host.invoke("dictate_line", { state: { ...state, size, contrast }, zoom: size / 100 })).catch(() => {});
   }
   function hide(after = 0) { clearTimeout(hiding); const mine = turn; hiding = setTimeout(() => { if (mine === turn && !on) { line = null; sending = sending.then(() => host.invoke("dictate_line", { state: null, zoom: 1 })).catch(() => {}); } }, after); }
   const listening = () => ({ phase: "listen", text: held ? "Speak, then let go." : `Speak. Press ${keyWords(key)} when you are done.`, level: 0 });

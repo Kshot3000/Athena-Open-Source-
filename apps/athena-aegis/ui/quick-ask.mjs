@@ -50,7 +50,7 @@ export function snapshotOf({ messages = [], waiting = null, note = "", busy = fa
  * @param {object} host `state()` what she is doing, `current()` the chat in sight,
  * `fresh()` starts one, `select(chat)`, `has(chat)`, `send(words)`, `stop()`, `talk()`,
  * `quiet()` ends talk and voice, `view()` names what lies over the chat (a list), `page(url)`,
- * `typed()` and `clear()` its Ask bar, `focus()`, `show(chat)`, `invoke`, `listen`, `storage()`, `now()`
+ * `look()` the owner's text size in percent and contrast, `typed()` and `clear()` its Ask bar, `focus()`, `show(chat)`, `invoke`, `listen`, `storage()`, `now()`
  */
 export function createQuickAsk(host) {
   const now = () => host.now?.() ?? Date.now();
@@ -96,7 +96,7 @@ export function createQuickAsk(host) {
   function snapshot() {
     const s = host.state(), mine = chat && host.current() === chat;
     if (spoke && chat) { const at = chat.messages.findLastIndex(m => m.role === "user"); if (at > from) from = at; }
-    return snapshotOf({ messages: chat?.messages.slice(from) ?? [], waiting, note: note || (spoke && !s.ear ? s.hint : ""), refused, busy: mine && s.busy, pending: mine && s.pending, draft: mine ? s.draft : "", approval: mine ? s.approval : "", ear: mine ? s.ear : "", canTalk: s.canTalk, still: s.still });
+    return { ...snapshotOf({ messages: chat?.messages.slice(from) ?? [], waiting, note: note || (spoke && !s.ear ? s.hint : ""), refused, busy: mine && s.busy, pending: mine && s.pending, draft: mine ? s.draft : "", approval: mine ? s.approval : "", ear: mine ? s.ear : "", canTalk: s.canTalk, still: s.still }), ...(host.look ? { look: host.look() } : {}) };
   }
   /** What comes next is in the main window, such as Windows' print window. */
   function front() { if (open) { open = false; void host.invoke("quick_ask_open"); } }

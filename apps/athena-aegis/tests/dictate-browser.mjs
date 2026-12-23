@@ -6,9 +6,11 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { launch } from "./view-harness.mjs";
 
-let main, line, word = "", front = true, taken = [], said = [], heard = [], shown = null, done = 0;
+let main, line, word = "", front = true, taken = [], sizes = [], said = [], heard = [], shown = null, done = 0;
 const tell = (page, name, payload = null) => page.evaluate(([name, payload]) => globalThis.heard?.[name]?.({ payload }), [name, payload]);
-const native = async (command, args) => {
+const refused = [], native = async (command, args = {}) => {
+  if ("zoom" in args && !(Number.isFinite(args.zoom) && args.zoom >= 1)) { refused.push([command, args.zoom]); throw new Error("Rust takes a number here and refuses anything else"); }
+  if (command === "set_text_size") return void sizes.push(args.percent);
   if (command === "dictate_keys") return args.keys.find(key => !taken.includes(key)) ?? "";
   if (command === "dictate_line") { shown = args.state; return void await tell(line, "dictate-state", args.state ?? { phase: "start" }); }
   if (command === "dictate_hello") return void await tell(main.page, "dictate", { do: "hello" });
@@ -79,6 +81,10 @@ taken = ["Ctrl+Alt+J"]; const status = want => until(async () => want.test(await
 await main.page.click("#dictate [data-quick=change]"); await main.page.keyboard.press("Control+Alt+J"); await status(/already uses Ctrl \+ Alt \+ J/); await main.page.click("#dictate [data-quick=change]"); await main.page.keyboard.press("Control+Alt+K"); await status(/^Done\. Ctrl \+ Alt \+ K writes what you say now\.$/);
 assert.deepEqual(JSON.parse(await main.page.evaluate(() => localStorage.getItem("athena.dictate.v1"))), { on: true, key: "Ctrl+Alt+K", used: true });
 await main.page.click("#dictate [data-quick=switch]"); await wait(150); assert.deepEqual(main.calls.filter(([command]) => command === "dictate_keys").at(-1)[1].keys, []);
+// A larger text and more contrast reach the line, though it is loaded already.
+await main.page.evaluate(() => { for (const open of document.querySelectorAll("dialog[open]")) open.close(); }); await main.say("make the text bigger"); await main.say("turn on high contrast"); await wait(200);
+sizes = []; await key("start"); await lineSays(/^Speak\./); await until(() => sizes.length === 1 && sizes[0] > 100, "the line's text grows"); assert.equal(await line.evaluate(() => document.documentElement.dataset.contrast), "more"); assert.ok(main.calls.filter(([command]) => command === "dictate_line").at(-1)[1].zoom > 1); await key("drop");
+assert.deepEqual(refused, []);
 assert.deepEqual(main.errors, []);
 
 // Every sentence the line can say fits on it, in every language.

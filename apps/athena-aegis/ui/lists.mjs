@@ -217,7 +217,7 @@ const ANYTHING = /^(?:any|some)(?:thing| ?things?| stuff| items?)(?: (?:else|lef
 const AND_NOW = /^(?:(?:and )?what(?:'s| is)?(?: still)? (?:left|else(?: is)?(?: left)?(?: on (?:there|it|the list|my list))?|on (?:there|it)(?: now)?)|anything (?:else|left)(?: on (?:there|it|the list|my list))?|(?:read|show)(?: me)? (?:it|that)(?: back| again)?(?: to me)?)$/i;
 const COPY = rule("(?:copy|share|send|text)(?: me)? (?:PLACE)(?: (?:to|with) .{2,40})?"), ONLY_NAME = rule("(?:PLACE)");
 const OTHER_ASK = /^(?:what|how|who|whose|when|where|why|which|is|are|am|was|can|could|would|will|do|does|did|should|tell|show|read|play|open|set|remind|give|find|make|write|turn|start|stop|call me|the weather|then|now|if|that|this|it|a (?:note|reminder|joke|meeting|event|comma|picture|photo|line|column|row|slide|page|chart|file))\b/i;
-const LOOSE = /^(?:i|we|i've|we've|i have|we have)(?: just| already| finally| now| also)* (.+)$/i, FINISHED = /^(?:i'm |i am |we're |we are )?(?:all )?(?:done|finished) (?:with )?(.+)$|^(.+?) (?:is|are)(?: all| now| already)* (?:done|finished|bought|sorted|taken care of)$/i, GOT = /^(?:got|bought|picked up|grabbed)(?: the| some)? (.+)$/i;
+const LOOSE = /^(?:i|we|i've|we've|i have|we have)(?: just| already| finally| now| also)* (.+)$/i, FINISHED = /^(?:i'm |i am |we're |we are )?(?:all )?(?:done|finished) (?:with )?(.+)$|^(.+?) (?:is|are)(?: all| now| already)* (?:done|finished|bought|sorted|taken care of)$/i, GOT = /^(?:got|bought|picked up|grabbed)(?: the| some| my| our)? (.+)$/i, ERRAND = /^(?:buy|get|pick up|grab|fetch|order|purchase)(?: the| some| my| our| more| new)? /i;
 
 /** Said the plain way: "to do list" is "to-do list". */
 function plain(content) {
@@ -348,8 +348,8 @@ export function parseListRequest(content, book = createLists(), last = null, now
 
   // Told in passing: only when it is exactly what a list says.
   const said = LOOSE.exec(text)?.[1] ?? text, over = FINISHED.exec(text), bought = GOT.exec(said);
-  const exact = (words, only) => { const names = splitItems(words, true), ids = [words, ...names].map(each => (only ? [only] : lists).flatMap(list => book.open(list)).find(i => sameThing(i.text, each) || i.list === SHOPPING && sameThing(noAmount(i.text), noAmount(each)))?.id); return ids[0] ? [ids[0]] : names.length && ids.slice(1).every(Boolean) ? ids.slice(1) : null; };
-  const ids = over ? exact(over[1] ?? over[2]) : bought ? exact(bought[1], SHOPPING) ?? (said !== text ? exact(said) : null) : said !== text ? exact(said) : null;
+  const exact = (words, only, bare = text => text) => { const names = splitItems(words, true), ids = [words, ...names].map(each => (only ? [only] : lists).flatMap(list => book.open(list)).find(i => sameThing(i.text, each) || sameThing(bare(i.text), each) || i.list === SHOPPING && sameThing(noAmount(i.text), noAmount(each)))?.id); return ids[0] ? [ids[0]] : names.length && ids.slice(1).every(Boolean) ? ids.slice(1) : null; };
+  const ids = over ? exact(over[1] ?? over[2]) : bought ? exact(bought[1], SHOPPING) ?? exact(bought[1], null, text => text.replace(ERRAND, "")) ?? (said !== text ? exact(said) : null) : said !== text ? exact(said) : null;
   if (ids && !/^(?:i|we) (?:need|want|have|must|should|will)\b/i.test(text)) return { do: "done", list: null, ids, lost: [], unsure: [] };
 
   // "Put the kettle on" is not about a list.
