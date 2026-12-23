@@ -7,7 +7,10 @@ orb. It works offline and uses no language model.
 ## Using it
 
 - Tap a planet, or type its name. Drag to look around; pinch or use the wheel to zoom.
-- Let time run: an hour, a day or a month every second. **Now** comes back to this moment.
+- Let time run: an hour, a day or a month every second. Press the same button again
+  to stop there. **Now** comes back to this moment.
+- Press the date to choose any day from 1700 to 2199, or say "show me the planets on
+  July 20, 1969".
 - **True sizes** stands everything side by side at its real size, with the edge of the Sun.
 - **Talk me through it** is a tour of the whole system, or of one planet and its moons.
 - "Show me Saturn" on its own still opens the Night sky, which shows where to look for it.
@@ -18,6 +21,11 @@ orb. It works offline and uses no language model.
   the Sun, worked out for the moment shown by astronomy-engine (MIT) in
   `ui/solar-source.mjs`. Day and night, Saturn's ring shadows and the stars
   behind follow from that.
+- The Milky Way behind it all lies where it really does. It is drawn from the 1.8
+  billion stars ESA's Gaia counted (`scripts/build-milky-way.py`); its colours are ours.
+- Close up, on a PC, the planets use pictures 4,096 wide (`ui/planet-maps.mjs`), and
+  Earth has its city lights and clouds. The clouds are one real picture, from
+  December 22, 2026, whatever day is shown.
 - Distances and light times are worked out for that moment. Other facts are
   fixed text in the same file.
 
@@ -25,7 +33,7 @@ orb. It works offline and uses no language model.
 
 - Distances and sizes on the map are squeezed, because at true scale every
   planet would be too small to see. Close to one planet, the others are drawn smaller still.
-- Earth has no clouds, and Venus is shown as radar sees the ground.
+- Venus is shown as radar sees the ground. The Sun's corona and grain are drawn, not photographed.
 - Parts of Pluto, Io, Europa, Ganymede and Callisto that no spacecraft has
   photographed well were filled in by an image model. The view says so there.
 - At a month a second the planets turn more slowly than they should, to avoid flicker.
