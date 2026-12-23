@@ -137,8 +137,8 @@ const TIDY = re(String.raw`(?:tidy|clean|organi[sz]e|sort|declutter)(?: up| out)
 const GATHER = re(String.raw`(?:put|move|gather|collect) (?:all |every )?(?:(?:of )?(?:my|the) )?(.+?) (?:from|in|on) (?:my |the )?(.+?)(?: folder)? (?:into|in|to) (?:an? |the |my )?(?:new )?(?:folder (?:called |named )?)?["“']?([^"”']+?)["”']?(?: folder)?`);
 const OPEN = re(String.raw`(?:open|launch|start|run)(?: up)? (.+?)`);
 const FIND = re(String.raw`(?:help me )?(?:find|locate|look for|search for|where(?:[’']s| is| are| did i (?:put|save|leave))) (.+?)`);
-const FILE_NOUN = /\b(?:files?|documents?|docs?|papers?|pdfs?|spreadsheets?|excel|word doc\w*|presentations?|powerpoints?|slides|decks?|photos?|pictures?|images?|screenshots?|videos?|recordings?|resume|cv|invoices?|receipts?|contracts?|lease|essay|letter|notes|report|zip)\b/i;
-const MINE = /\b(?:my|did i (?:put|save|leave)|that i|i (?:saved|downloaded|made|wrote|signed|got|took|put|had|was)|on (?:my|this|the) (?:pc|computer|laptop|desktop)|in (?:my )?(?:downloads|documents|pictures))\b/i;
+const FILE_NOUN = /\b(?:files?|documents?|docs?|papers?|pdfs?|spreadsheets?|excel|word doc\w*|presentations?|powerpoints?|slides|decks?|photos?|pictures?|images?|screenshots?|videos?|recordings?|resume|cv|invoices?|receipts?|contracts?|lease|essay|letter|notes|report|zip|tax(?:es| returns?| forms?)|w-?2s?|1099s?|(?:bank )?statements?|warrant(?:y|ies)|manuals?|report cards?|transcripts?|certificates?|diplomas?|(?:insurance )?polic(?:y|ies)|budget)\b/i;
+const MINE = /\b(?:my|did i (?:put|save|leave)|that i|i (?:saved|downloaded|made|wrote|signed|got|took|put|had|was)|on (?:my|this|the) (?:pc|computer|laptop|desktop)|in (?:my )?(?:downloads|documents|pictures))\b|^(?:please )?(?:help me )?(?:find|locate|look for) the (?:pdf|file|document|spreadsheet|photo|picture|screenshot|letter|invoice|receipt|contract)s? (?:from|with|about|i)\b/i;
 const ORDINAL = { first: 1, top: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, last: -1 };
 
 /** "it", "the second one" or "number 3" as an index into the last results. */

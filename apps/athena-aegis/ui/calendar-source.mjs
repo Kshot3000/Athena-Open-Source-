@@ -191,6 +191,29 @@ export function parseCalendarRequest(content, now) {
   if ((m = WHEN_IS.exec(ask)) && new RegExp(THING, "i").test(ask)) return { do: "find", what: clean(m[1]) };
   return null;
 }
+// CALENDAR-3: "delete the dentist" names no calendar, so it counts only when
+// something on hers is called that. "Actually it's Friday" and "cancel it"
+// count only right after she put something there.
+const DROP_CALLED = /^(?:cancel|delete|remove|scrap|drop|take off)\s+(?:my\s+|the\s+|that\s+)?(.{2,60}?)(?:\s+(?:thing|one|entry))?$/i;
+const FIX = /^(?:(?:no|nope|oh|sorry|wait|oops|actually|i mean|i meant)[,.]?\s+)+/i;
+const FIX_TO = /^(?:(?:it'?s|its|it is|that'?s|thats|make (?:it|that)|move (?:it|that) to|change (?:it|that) to|put (?:it|that) on|it should be|should be|it was supposed to be)\s+)?(?:actually\s+)?(?:(?:on|at|for)\s+)?(.{2,60}?)(?:\s+(?:instead|not \w+))*$/i;
+const FIX_OUT = /^(?:cancel|delete|remove|scrap|undo|drop)(?: (?:it|that|that one|this))?$|^(?:never ?mind|nvm)$/i;
+/**
+ * @param {object[]} coming what is on her calendar
+ * @param {object|null} just the event her last answer put or moved there
+ */
+export function parseCalendarFollow(content, now = new Date(), coming = [], just = null) {
+  const ask = flat(content).replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|thanks|thank you)$/i, ""); if (!ask || ask.length > 90) return null;
+  if (just) {
+    const fixes = FIX.test(ask), text = ask.replace(FIX, "");
+    if (FIX_OUT.test(text)) return { do: "drop", event: just };
+    const m = FIX_TO.exec(text), when = m && (fixes || text !== m[1] || / instead$/i.test(text)) ? readWhen(m[1], now) : null;
+    if (when && !leftover(m[1], now)) return { do: "move", event: just, when: { start: when.start, end: when.end, exact: when.exact, dayOnly: when.allDay, timeOnly: !hasDay(m[1], now) } };
+  }
+  const m = DROP_CALLED.exec(ask); if (!m || /\b(?:reminder|timer|alarm|list|chat|note|file|folder|it|that|this|everything|all)s?\b/i.test(m[1])) return null;
+  const when = readWhen(m[1], now), what = clean(when ? when.rest : m[1]); if (!what) return null;
+  return findEvents(coming, what, now, when && hasDay(m[1], now) ? when.day ?? dayStart(when.start) : null).length ? { do: "drop", what, day: when && hasDay(m[1], now) ? dayStart(when.start) : null } : null;
+}
 const hasDay = (text, now) => FINDERS.some(([pattern, use]) => { const m = pattern.exec(` ${text} `); return m && use(m, now); });
 /** Words left once the time and small words are gone: then it was about something else. */
 function leftover(text, now) {

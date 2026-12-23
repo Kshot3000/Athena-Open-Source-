@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { documentFrom, onlyTheText, titleFrom, wantsDocument } from "../ui/answer-document.mjs";
+import { documentFrom, onlyTheText, thenDocument, titleFrom, wantsDocument } from "../ui/answer-document.mjs";
 import { makeFile } from "../ui/studio-files.mjs";
 import { parseStudioRequest, workMarkdown } from "../ui/studio-source.mjs";
 
@@ -32,4 +32,16 @@ test("a part without a heading leaves no empty heading in the file", async () =>
   assert.doesNotMatch(workMarkdown(work), /^##\s*$/m);
   const bytes = await makeFile(work, "docx");
   assert.equal(String.fromCharCode(...bytes.slice(0, 2)), "PK");
+});
+
+test("make it shorter and save it as Word: hers first, then the app's", () => {
+  for (const [text, first] of [["make it shorter and save it as word", "make it shorter"], ["write a letter to my landlord about the heating and put it in a word document", "write a letter to my landlord about the heating"], ["write a poem about cats, then save it as a word file", "write a poem about cats"]]) assert.equal(thenDocument(text), first, text);
+  for (const text of ["turn that into a word document", "save it as word", "write a story about a man who made it and saved it", "make it shorter", ""]) assert.equal(thenDocument(text), "", text);
+});
+test("a line of hers in front of the letter stays out of the file", () => {
+  const letter = "Dear Ms. Smith,\n\nMy son is sick with the flu.\n\nKind regards,\n[your name]";
+  assert.equal(onlyTheText(`I have not set any reminder for you.\nHere is the letter:\n\n${letter}`), letter);
+  assert.equal(onlyTheText(`Here is the letter:\n${letter}`), letter);
+  assert.equal(onlyTheText(letter), letter);
+  const list = "I need these things:\n- milk\n- eggs"; assert.equal(onlyTheText(list), list);
 });

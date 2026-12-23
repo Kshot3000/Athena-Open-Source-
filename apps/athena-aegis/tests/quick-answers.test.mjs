@@ -62,3 +62,8 @@ test("anything unsure goes to Athena", () => {
   for (const ask of ["555-1234", "9/11", "what is 9/11", "24/7", "what is 5", "what is 1/0", "what is love", "when is the next Packers game", "how long until dinner",
     "how many people in France", "how many pounds in a mile", "what time is it in Narnia", "what time is it in Russia", "remind me at 5", "2 + 2\nand more", "", null]) assert.equal(parseQuickRequest(ask, now), null, String(ask));
 });
+test("what she keeps is said plainly", () => {
+  for (const ask of ["do you save what i say", "do you remember everything", "do you keep my chats", "are you storing our conversations"]) assert.match(parseQuickRequest(ask, now)?.answer ?? "", /^Your chats stay on this device and go when Athena closes, unless Keep conversations is on/, ask);
+  assert.match(parseQuickRequest("are you recording this conversation", now).answer, /^I hear you only while listening is switched on/);
+  for (const ask of ["do you remember my birthday", "will you remember this", "can you save this as a file"]) assert.equal(parseQuickRequest(ask, now), null, ask);
+});

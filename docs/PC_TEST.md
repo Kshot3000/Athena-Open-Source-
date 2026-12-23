@@ -96,6 +96,10 @@ decision or a licence only the owner can give.
 | 4.29 | Agent | "help me plan a birthday party for my daughter on saturday, 8 kids", "i want to paint the kids room before new year, help me plan it", then "show me caffeine" and "help me relax" | The two plans come in words, with no page over them. The molecule and the water still open |
 | 4.30 | Agent | *Ask about a document*, then the same button again while Windows' window is open, then *Share a folder*. Press Cancel | One window only, and a line under the Ask bar that says one is open. The line goes away by itself |
 | 4.31 | Agent | "Put milk eggs and bread on my shopping list", "do i have anything on my shopping list", "plan dinners for the week and add everything i need to my shopping list" | Three things. She reads the list. Seven dinners, then real things to buy, each once, with no "[item]" |
+| 4.32 | Agent | "were driving to denver from chicago with 2 kids, how long and where do we stop", then "how far is denver from chicago" | Roughly 1,000 to 1,200 miles by road and 15 to 18 hours, both times. No card asks to search |
+| 4.33 | Agent | "chicken was in the fridge 5 days raw still ok?", "my kid has 38.9 fever and wont drink, what do i do" | "Throw it away" in the first words. The second gets steps and a doctor today, at once, without a card |
+| 4.34 | Agent | "put dentist thursday 3pm in my calendar", then "actually its friday", then later "delete the dentist" and *Remove it*. "what reminders do i have", then "delete that one" | Friday at 3 pm, then gone. The reminder is cancelled, or she asks which one |
+| 4.35 | Agent | "write a letter to my sons teacher, hes sick with the flu until friday", then "make it shorter and save it as word" | A shorter letter in the chat, and the same in the Studio with *Save as Word*. Nothing about reminders in it |
 
 ## 5. Out on the internet
 
