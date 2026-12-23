@@ -30,10 +30,9 @@ await told("remind me before bed to lock the door", /today at 9:00 pm: lock the 
 await told("remind me this weekend to mow the lawn", /Saturday 26 December at 9:00 am: mow the lawn\./);
 await told("remind me to stretch at around 5ish", /today at 5:00 pm: stretch\./);
 await told("alarm 7am", /tomorrow at 7:00 am: your alarm\./);
-// She has only the clock, and says so under the Ask bar; the words stay in the box to be changed.
-{ const before = asked.length; await say("remind me when I get home to feed the cat"); await page.waitForTimeout(500);
-  assert.match(await page.textContent("#composer-hint"), /^I cannot tell when that happens: I only go by the clock\. Tell me when/); assert.equal(await page.inputValue("#prompt"), "remind me when I get home to feed the cat"); assert.equal(asked.length, before); await shot("when");
-  await page.fill("#prompt", ""); }
+// She has only the clock, says so, and asks when.
+await told("remind me when I get home to feed the cat", /^I can't tell when that happens: I only go by the clock\. When should I remind you to feed the cat\?/); await shot("when");
+await told("never mind", /^All right, no reminder\./);
 // What she holds now, in her own list, in the order they come due.
 await told("what are my reminders", /I hold 10 reminders[\s\S]*11:50 am: check the oven[\s\S]*1:00 pm: call mom[\s\S]*3:00 pm: call the bank[\s\S]*4:00 pm: the call[\s\S]*5:00 pm: pick up kids[\s\S]*9:00 pm: lock the door[\s\S]*tomorrow at 7:00 am: your alarm[\s\S]*Friday 25 December at 2:00 pm: dentist[\s\S]*Saturday 26 December at 9:00 am: mow the lawn/);
 await shot("list");

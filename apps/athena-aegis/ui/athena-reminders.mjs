@@ -24,6 +24,7 @@ import { deviceStorage } from "./device-storage.mjs";
 //   data loads as empty and says so.
 
 import { looksSecret } from "./athena-memory.mjs";
+import { asksAfter, makeSure } from "./remind-ask.mjs";
 import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, isClock, isWhole, parseClock, resolveTime } from "./reminder-times.mjs";
 export { parseClock, resolveTime };
 
@@ -114,6 +115,9 @@ function plainAsk(text) {
   const flat = flatten(text).replace(/[’]/g, "'"), ask = flat.replace(/[?.!\s]+$/, "")
     .replace(/^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "");
   if (aboutKind(ask) || CANCEL_BARE.test(ask)) return ask;
+  // "Take a note: remind me to call the bank at 3" is the reminder.
+  const noted = /^(?:(?:take|make|write|leave)(?: me)? a note|note(?: to self)?|memo)\s*(?::|,|-|to)?\s*(?=remind me\b)(.+)$/i.exec(ask);
+  if (noted) return plainAsk(noted[1]);
   if (LISTS.test(ask)) return `list my ${/\b(timer|alarm)s?\b/i.exec(ask)?.[1].toLowerCase() ?? "reminder"}s`;
   let m = /^remind me\s*(?::|\s[-–—])?\s+(.+)$/i.exec(ask);
   // "Remind me how streaming works" and "remind me when the meeting is" ask her to say something again.
@@ -211,6 +215,11 @@ export function parseReminderCommand(text, now) {
   if (REPEATS.test(flat) && REMIND.test(flat)) return { action: "set", text: flat.match(REMIND)[1], due: null, reason: "repeats" };
   const bare = flat.replace(/[.?!\s]+$/, ""), about = aboutKind(bare);
   if (about) return { action: "list", ...about };
+  // REMIND-ASK-1: "did I set a reminder for the bank", and a time that is the thing's own.
+  const after = asksAfter(bare), sure = after ? null : makeSure(bare);
+  if (after) return { action: "list", about: after };
+  if (sure?.ask) return { action: "set", text: sure.said.replace(/^(?:to|about)\s+/i, ""), due: null, reason: "no_time", said: sure.said };
+  if (sure) return parseReminderCommand(sure.order ?? `remind me ${sure.said}`, now);
   if (LIST.test(flat)) { const kind = /\b(timer|alarm)s?\b/i.exec(flat)?.[1].toLowerCase(); return { action: "list", ...(kind ? { kind, query: "" } : {}) }; }
   let m = bare.match(CANCEL_BARE);
   if (m) return { action: "cancel", query: "", kind: (m[1] ?? m[2] ?? m[3] ?? m[4]).toLowerCase() };
@@ -228,9 +237,9 @@ export function parseReminderCommand(text, now) {
   const last = body.match(TIME_LAST);
   if (first) { phrase = first[1]; what = first[2]; }
   else if (last) { what = last[1]; phrase = last[2]; }
-  else if (isWhole(body)) return { action: "set", text: "", due: null, reason: "no_text" };
+  else if (isWhole(body)) return { action: "set", text: "", due: null, reason: "no_text", said: body };
   else {
-    return { action: "set", text: body.replace(/^(?:to|about|that)\s+/i, ""), due: null, reason: OPEN_DAY.test(body) ? "which_day" : UNTIMED.test(body) ? "event" : "no_time" };
+    return { action: "set", text: body.replace(/^(?:to|about|that)\s+/i, ""), due: null, reason: OPEN_DAY.test(body) ? "which_day" : UNTIMED.test(body) ? "event" : "no_time", said: body };
   }
   // "Remind me that the meeting is at 3": the time is part of what she says then.
   if (!first && HAPPENS.test(what)) what = `${what} ${phrase}`;
@@ -238,12 +247,12 @@ export function parseReminderCommand(text, now) {
   const later = first && `to ${what}`.match(TIME_LAST), joined = later && addDayTo(phrase, later[2]);
   if (joined) { phrase = joined; what = later[1]; }
   // "Call Sam next week at 5" names a day this can't read. Today would be wrong.
-  if (OPEN_DAY.test(what) && addDayTo("tomorrow", phrase)) return { action: "set", text: what.trim(), due: null, reason: "which_day" };
+  if (OPEN_DAY.test(what) && addDayTo("tomorrow", phrase)) return { action: "set", text: what.trim(), due: null, reason: "which_day", said: body };
   let resolved = resolveTime(phrase, now);
   // Late in the evening "at 3" is the next afternoon, unless the night is meant.
   const clock = parseClock(/\d{1,2}(?::\d{2})?/.exec(phrase)?.[0] ?? ""), late = now.getHours() >= 20 || now.getHours() < 4;
   if (late && clock && clock.hour >= 1 && clock.hour <= 4 && resolved.due && new Date(resolved.due).getHours() === clock.hour && /^(?:at )?\d{1,2}(?::\d{2})?$/i.test(phrase.trim()) && !NIGHT.test(what)) resolved = { ...resolved, due: new Date(+new Date(resolved.due) + 12 * 3600e3) };
-  return { action: "set", text: what.trim(), due: resolved.due, reason: resolved.reason, phrase };
+  return { action: "set", text: what.trim(), due: resolved.due, reason: resolved.reason, phrase, ...(resolved.due ? {} : { said: body }) };
 }
 
 const two = n => String(n).padStart(2, "0");
@@ -341,7 +350,7 @@ export function planCancel(reminders, query, now, kind = "") {
 
 export function planCancelAll(reminders, kind = "") {
   const gone = reminders.filter(r => isKind(r, kind)), name = kind || "reminder";
-  return { ok: true, reminders: reminders.filter(r => !gone.includes(r)), reason: "cancelled_all",
+  return { ok: true, reminders: reminders.filter(r => !gone.includes(r)), reason: "cancelled_all", removed: gone,
     reply: gone.length ? (gone.length === 1 ? `Cancelled the only ${name}.` : `Cancelled all ${gone.length} ${name}s.`) : `There are no ${name}s to cancel.` };
 }
 

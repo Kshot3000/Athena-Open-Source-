@@ -9,10 +9,12 @@
  *
  * "It" and "10 more minutes" mean something only right after one of her answers
  * about a reminder. The caller passes that along as `lately`:
- *   { kind: "set" | "moved" | "told" | "listed" | "which" | "when", ids, told, command, was }
- * where `told` holds the reminders that just came due: [{ text, due, set }].
+ *   { kind: "set" | "moved" | "told" | "listed" | "which" | "when" | "dropped", ids, told, command, was, rows }
+ * where `told` holds the reminders that just came due: [{ text, due, set }],
+ * and `rows` those just cancelled, as they were.
  */
 import { stems } from "./list-words.mjs";
+import { reminderQuestion, toYou } from "./remind-ask.mjs";
 import { DAY, SPAN, atHour, isClock, isDay, isWhole, parseClock, resolveTime, spanMs } from "./reminder-times.mjs";
 import { OTHER_ALARM, REMINDER_LIMITS, dueLabel, dueThen, isKind, newId, timeLeft } from "./athena-reminders.mjs";
 
@@ -98,6 +100,8 @@ const DROP_IT = /^(?:don't|do not|no need to) (?:remind|wake|tell) me(?: (?:abou
 const DROP_ONE = /^(?:cancel|delete|remove|scrap|drop|forget)(?: about)? (?:the|my|that) (.{2,60}?) (?:one|thing)$|^(?:the|my|that) (.{2,60}?) (?:one|thing|reminder) (?:can go|is (?:off|cancell?ed|done)|isn't happening)(?: now| after all)?$/i;
 const DROP_NTH = /^(?:cancel|delete|remove|scrap|drop) (?:the )?(first|second|third|fourth|last)(?: one| reminder)?$/i;
 const TAKE_BACK = /^(?:undo(?: it| that)?|take (?:it|that) back|(?:put|move|change) (?:it|that) back(?: (?:again|to (?:how|where|what) it was))?|never ?mind)$/i;
+// REMIND-ASK-1: right after a cancelled one.
+const KEEP_IT = /^(?:(?:put|bring|get|take|add) (?:it|that|them|those|(?:it|them) all) back(?: (?:in|on|again))?|(?:keep|restore|uncancel|un-cancel|reinstate) (?:it|that|them|those|that one)|(?:set|add) (?:it|them|that) again|(?:i (?:do |still )*(?:need|want) (?:it|that one|them)))(?: after all)?$/i;
 const NTH = /^(?:the )?(first|second|third|fourth|last|next)(?: one)?$/i, ORDER = ["first", "second", "third", "fourth"];
 
 const BARE_CLOCK = /^((?:(?:no|actually|ok|okay|wait|sorry|oops|hmm|nvm|and)[, ]+)*(?:(?:can|could) you )?(?:please )?(?:(?:make|change|move|set|push|do) (?:it|that)(?: to| for)? )?)(?:at )?(1[0-2]|[1-9]):?([0-5]\d)( ?[ap]\.?m\.?| instead| please| tomorrow| today| tonight)*[.!]*$/i;
@@ -122,6 +126,11 @@ export function parseMoveRequest(content, now = new Date(), lately = null, open 
   if (!raw || raw.length > 240) return null;
   // She asked how long a timer should run (timer-ask.mjs): there is no reminder yet.
   if (lately?.kind === "open") lately = null;
+  if (lately?.kind === "dropped") {
+    const said = raw.replace(/[.?!\s]+$/, "").replace(LEAD, "").replace(FIXES, "").replace(TAIL, "");
+    if (TAKE_BACK.test(said) || KEEP_IT.test(said)) return { action: "back" };
+    lately = null;
+  }
   const led = raw.replace(/[.?!\s]+$/, "").replace(LEAD, "").replace(TAIL, ""), fixes = FIXES.test(led) || / instead$/i.test(led), text = inOrder(led.replace(lately || DROP_ONE.test(led.replace(NVM, "")) ? NVM : /(?!)/, "").replace(FIXES, "").replace(LEAD, "").replace(/,? instead$/i, ""));
   if (!text) return null;
   const told = lately?.kind === "told", held = lately && !told;
@@ -251,6 +260,14 @@ function matching(rows, query, now) {
 export function planMove(reminders, command, now, lately = null) {
   const no = (reason, reply, about = null) => ({ ok: false, reminders, reason, reply, about });
   if (command.action === "pause") return no("pause", "I can't pause a timer. I can add minutes to it, or start it over.");
+  if (command.action === "back" && lately?.kind === "dropped") {
+    // Those whose time has come meanwhile stay away.
+    const repeats = lately.routines?.length ?? 0, ahead = lately.rows.filter(r => Date.parse(r.due) - now >= REMINDER_LIMITS.shortLeadMs && !reminders.some(held => held.id === r.id)), all = lately.rows.length + repeats, some = ahead.length + repeats;
+    if (!some) return no("gone", "It is too late to put that back.");
+    if (reminders.length + ahead.length > REMINDER_LIMITS.maxOpen) return no("full", `I hold ${REMINDER_LIMITS.maxOpen} reminders and that is the limit. Cancel one first.`);
+    return { ok: true, routines: lately.routines ?? [], reminders: [...reminders, ...ahead].sort((a, b) => Date.parse(a.due) - Date.parse(b.due)), about: ahead.length ? { kind: "set", ids: ahead.map(r => r.id) } : null,
+      reply: all > 1 ? `Put back, ${some === all ? some === 2 ? "both" : `all ${some}` : `${some} of ${all}. The time of the ${all - some > 1 ? "others" : "other one"} has passed`}.` : ahead.length ? `Put back. I will remind you ${dueLabel(new Date(ahead[0].due), now)}: ${ahead[0].text}.` : "Put back. It repeats as before." };
+  }
   if (command.action === "back") {
     const was = lately?.was ?? [], ids = was.map(([id]) => id);
     if (!was.length || !ids.every(id => reminders.some(r => r.id === id)) || was.some(([, old]) => old && Date.parse(old.due) - now < REMINDER_LIMITS.minLeadMs)) return no("gone", "It is too late to put that back.");
@@ -281,7 +298,7 @@ export function planMove(reminders, command, now, lately = null) {
   function ask(list) { return `Which one: ${list.slice(0, 5).map(r => named(r, now)).join("; or ")}?`; }
   if (rows.length > 1 && !fromTold && !command.all && command.choice !== "all" && !(command.it && lately?.ids?.length > 1 && lately.kind !== "listed")) return no("which", ask(rows), { kind: "which", ids: rows.map(r => r.id), command });
   if (command.action === "ask_when") return no("when", `To when? It is set for ${dueLabel(new Date(rows[0].due), now)}.`, { kind: "when", ids: [rows[0].id] });
-  if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), reply: `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.`, about: null };
+  if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), about: { kind: "dropped", rows }, reply: rows.length > 1 ? `Cancelled ${rows.length === 2 ? "both" : `all ${rows.length}`}:\n${rows.map(r => `- ${dueLabel(new Date(r.due), now)}: ${r.text}`).join("\n")}` : `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.` };
   if (command.action !== "restart" && !command.when) return no("bad_time", `I could not read a time in that. ${HELP}`, { kind: "when", ids: rows.map(r => r.id) });
 
   const moved = [];
@@ -298,6 +315,19 @@ export function planMove(reminders, command, now, lately = null) {
     : clocked ? `${capital(first.text)} now goes off ${at}${isKind(first, "timer") ? timeLeft(first, now) : ""}.`
     : fromTold ? `Snoozed. I will remind you again ${at}: ${first.text}.` : `Moved. I will remind you ${at}: ${first.text}.`;
   return { ok: true, used: fromTold ? rows : [], reminders: [...rest, ...moved.map(([, r]) => r)].sort((a, b) => Date.parse(a.due) - Date.parse(b.due)), reply, about: { kind: "moved", ids: moved.map(([, r]) => r.id), was: moved.map(([old, r]) => [r.id, fromTold ? null : old]) } };
+}
+
+/**
+ * REMIND-ASK-1: the answer to "did I set a reminder for the bank?". `asked` is
+ * { query, words, yes } from remind-ask.mjs, and `repeats` the repeating ones
+ * as { text, when }. Without one she offers to set it.
+ */
+export function afterReply(reminders, repeats, asked, now) {
+  const mine = matching(reminders, asked.query, now), same = matching(repeats, asked.query, now), all = [...mine.map(r => ({ text: r.text, when: dueLabel(new Date(r.due), now) })), ...same];
+  if (!all.length) { const none = `${asked.yes ? "No, I" : "I"} hold no reminder ${toYou(asked.words)}.`, open = { kind: "reminder", what: asked.words, none }; return { reply: reminderQuestion(open), about: { kind: "open", open } }; }
+  const about = mine.length ? { kind: "listed", ids: mine.map(r => r.id) } : null;
+  if (all.length === 1) return { reply: `${asked.yes ? "Yes, " : ""}I will remind you ${all[0].when}: ${all[0].text}.`, about };
+  return { reply: `${asked.yes ? "Yes, there are" : "There are"} ${all.length}:\n${all.map(each => `- ${each.when}: ${each.text}`).join("\n")}`, about };
 }
 
 /** The words of a reminder she just told, out of what she said, or "". */

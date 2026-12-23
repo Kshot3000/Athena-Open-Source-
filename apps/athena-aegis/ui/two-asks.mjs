@@ -42,7 +42,8 @@ const complete = (text, now) => Boolean(reminder(text, now)?.due) || parseRoutin
 
 /**
  * The parts of a message, the ones the app keeps first, or null to leave it as
- * it is. Everything else comes last, as one ask.
+ * it is. Everything else comes after them as one ask, and a reminder without a
+ * time at the very end.
  */
 export function splitAsks(content, now) {
   const text = String(content ?? "").trim().replace(/[’]/g, "'");
@@ -65,5 +66,7 @@ export function splitAsks(content, now) {
   const keeps = pieces.filter(piece => KEEP.test(piece)), rest = pieces.filter(piece => !KEEP.test(piece) && !GREETING.test(piece));
   // Without a time she asks for one, but only where it is surely a reminder.
   if (!keeps.every(piece => complete(piece, now) || new RegExp(`^${POLITE}remind me to `, "i").test(piece) && reminder(piece, now))) return null;
-  return [...keeps, ...(rest.length ? [rest.join(" and then ")] : [])];
+  // One that lacks its time comes last, so her question about it is the last thing said.
+  const ready = keeps.filter(piece => complete(piece, now)), late = keeps.filter(piece => !ready.includes(piece));
+  return [...ready, ...(rest.length ? [rest.join(" and then ")] : []), ...late];
 }

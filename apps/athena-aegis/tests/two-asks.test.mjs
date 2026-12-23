@@ -21,7 +21,7 @@ test("a reminder, timer or note beside something else is done first, in the owne
     ["Hi Athena. Remind me tomorrow at 8 to run", ["Remind me tomorrow at 8 to run"]],
     ["remind me to buy milk at 5 and remind me to call Sam at 6", ["remind me to buy milk at 5", "remind me to call Sam at 6"]],
     // No time: she asks for one instead of the model pretending.
-    ["what's the weather and remind me to take an umbrella", ["remind me to take an umbrella", "what's the weather"]],
+    ["what's the weather and remind me to take an umbrella", ["what's the weather", "remind me to take an umbrella"]],
   ]) assert.deepEqual(split(said), parts, said);
 });
 

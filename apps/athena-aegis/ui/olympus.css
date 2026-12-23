@@ -210,6 +210,22 @@
 .oly-name{text-shadow:0 0 .22em var(--a-night),0 0 .45em var(--a-night),0 0 .8em var(--a-night),0 0 1.1em var(--a-night)}
 .oly-orb:hover .oly-name{color:#fff}
 :is(.oly-orb,.oly-links,.oly-under){transition:opacity .45s}
+/* FIRST-LIGHT-1 (first-light.mjs): when she opens, the orb lights the stars, the upper pair first. A light with a tail of
+   sparks runs out to each big one, it flares, and its thread draws itself to its two small ones. Coming home later they only follow each other softly. */
+.oly-orb{transition-delay:calc(var(--rank,0)*80ms)}
+.oly-minor{transition-delay:calc(var(--rank,0)*80ms + .12s)}
+.olympus[data-dawn] :is(.oly-orb,.oly-links line){--after:calc(var(--rank,0)*.15s)}
+.olympus[data-dawn=dark] :is(.oly-star,.oly-name,.oly-links,.oly-under){opacity:0}
+.olympus[data-dawn=light] .oly-star{animation:dawn-star .95s ease-out calc(var(--after) + .42s) backwards}
+.olympus[data-dawn=light] .oly-name{animation:dawn-name .6s ease-out calc(var(--after) + .62s) backwards}
+.olympus[data-dawn=light] .oly-minor .oly-star{animation-delay:calc(var(--after) + 1.1s)}
+.olympus[data-dawn=light] .oly-minor .oly-name{animation-delay:calc(var(--after) + 1.25s)}
+.olympus[data-dawn=light] .oly-links line{stroke-dasharray:var(--long,0);animation:dawn-thread .45s ease-out calc(var(--after) + .75s) backwards}
+.olympus[data-dawn=light] .oly-links line[data-group]:not([data-working=true]){stroke:#cfeaff;stroke-width:1.5;stroke-linecap:round;stroke-dasharray:.1px 11px .1px 8px 1px 6px 3px 5px 24px 3000px;filter:drop-shadow(0 0 4px #8fd4ff);animation:dawn-ray .5s ease-in var(--after) backwards}
+@keyframes dawn-ray{from{opacity:0;stroke-dashoffset:58px}30%{opacity:.85}75%{opacity:.85}to{opacity:0;stroke-dashoffset:calc(var(--long,0px)*-1)}}
+@keyframes dawn-star{from{opacity:0;scale:.15}35%{opacity:1;scale:1.6;filter:brightness(1.5)}to{scale:1}}
+@keyframes dawn-name{from{opacity:0}}
+@keyframes dawn-thread{from{stroke-dashoffset:var(--long,0)}}
 .olympus[data-arriving=true] :is(.oly-orb,.oly-links,.oly-under){opacity:0;transition:none}
 .oly-stage:not([data-ring=true]) :is(.oly-orb,.oly-links){opacity:0;visibility:hidden}
 .oly-under{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,70%) + var(--a-u)*1.7);translate:-50% 0;width:min(calc(var(--a-u)*30),var(--under,100%),calc(100% - var(--a-u)*2));display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:var(--a-gap-3);text-align:center}
