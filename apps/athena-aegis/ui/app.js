@@ -1811,7 +1811,7 @@ async function takeFloorWords(text){
   ear.close();
   state.voiceIn=voiceInTransition(state.voiceIn,"vad_utterance_end");
   const again=note=>{state.voiceIn=voiceInTransition(state.voiceIn,"stt_final_pass");info(note);renderVoiceIn();};
-  if(isStop(text)&&!world.isOpen&&!takesBack(text,true)){
+  if(isStop(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!takesBack(text,true)){
     if(state.busy||state.pendingSend)el.cancel.click();else endSpokenTurn();
     return;
   }
@@ -1878,7 +1878,8 @@ async function hearUtterance(audio){
   // Stopped while the words were being worked out: they are dropped.
   if(session!==voiceSession||state.voiceIn!=="transcribing")return;
   text=withoutName(text);
-  if(isStop(text)&&!world.isOpen&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
+  // In the kitchen "be quiet" ends her reading along and "stop" a ringing timer: the microphone stays open for "next".
+  if(isStop(text)&&!world.isOpen&&!kitchen?.takesStop(text)&&!takesBack(text,true)){stopTalking();infoBriefly("Okay.");return;}
   receiveVoiceTranscript(text,true);
 }
 let voiceSession=0;
@@ -4428,7 +4429,7 @@ const kitchenErrand=text=>{const said=asTyped(text);return !!current()&&!!(parse
 kitchen=createCookView($("cook"),{
   now:()=>Date.now(),
   ask:(prompt,said)=>askAside(prompt,"off",said),leave:stopAside,
-  speak:text=>speakInView(inLanguage(text)),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  speak:text=>speakInView(inLanguage(text)),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},speaking:()=>state.speechStream==="speaking",
   voice:voiceAvailable,aloud:()=>state.voice.autoSpeak||talking(),
   canTalk:()=>!$("voice-in").hidden,ear:()=>talking()&&!state.busy?state.voiceIn:"",
   talk(){const on=talking();toggleVoiceIn();return !on&&!talking()?$("composer-hint").textContent:"";},
@@ -4449,6 +4450,8 @@ kitchen=createCookView($("cook"),{
     return recipeUnder(current(),current().messages.at(-1)??{})?"":"She could not write that recipe. Try another name for it.";
   },
   errands:kitchenErrand,
+  // KITCHEN-KNOWS-1: a sum, a swap or first aid the app knows exactly is not left to her model in the kitchen either.
+  sure:text=>parseQuickRequest(asTyped(text),new Date(),"",[],allergyKnown(current())),
   async errand(text){
     const t=current();if(state.busy||state.pendingSend||state.editing)return "She is busy with something else. Try again in a moment.";
     const typed=el.prompt.value,count=t.messages.length;el.prompt.value=text;
