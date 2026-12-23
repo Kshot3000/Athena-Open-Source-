@@ -76,3 +76,33 @@ export function createDetail(software = false) {
     },
   };
 }
+
+// SMOOTH-3: the full-screen 3D views keep to the same rules as her main
+// screen. Someone who opened a view is looking at it and swiping it, so a
+// phone draws it 60 times a second until she has to think.
+export function viewFrameRate({ platform, busy }) {
+  if (platform === "android") return busy ? 30 : 60;
+  return busy ? 30 : TOP_FPS;
+}
+let source = () => ({ fps: TOP_FPS, busy: false });
+/** app.js tells the views here how fast they may draw: () => ({ fps, busy }). */
+export const paceViews = read => { source = read; };
+
+/** One per view. `resharpen` is called when the drawing should be made again
+ *  at a new `sharpness`, a share of its usual pixels. */
+export function createViewPace(resharpen = () => {}) {
+  const pace = createPace(), detail = createDetail();
+  let last = 0;
+  return {
+    get sharpness() { return detail.sharpness; },
+    /** Whether to draw at `now`; ask once in every animation frame. */
+    due(now) {
+      const { fps, busy } = source(), before = detail.sharpness;
+      if (!pace.due(now, fps, busy)) return false;
+      // Held to a few frames a second for the model's sake is not a slow chip.
+      if (!(busy && pace.strained) && detail.frame(now - last, fps) !== before) resharpen();
+      last = now;
+      return true;
+    },
+  };
+}

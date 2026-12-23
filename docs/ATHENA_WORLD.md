@@ -833,6 +833,74 @@ storesearch carries no release date, Chocolatey answered HTTP
 answered with a documentation stub, Mastodon's public search
 reset the connection, Jikan timed out, and AniList answered
 HTTP 400.
+The thirty-second live collector also exists
+(RESEARCH-COLLECT-WORDPRESS-1, `python -m athena
+research-collect wordpress <query>`): WordPress.org plugin
+directory search via the keyless `api.wordpress.org/plugins/
+info/1.2` API (`action=query_plugins`), one request per
+collect (verified live on 2026-12-22: HTTP 200 in ~2.4
+seconds, the query honoured — 10,000 results reported for a
+test query and an empty plugin list for a no-match query);
+the API offers no date window or date sort this contract can
+trust, so none is claimed: `per_page` is fixed at 50, no
+second page is fetched, and the exact window is re-checked
+client-side against the calendar date of each plugin's
+`last_updated` timestamp — when the plugin was last updated
+on the directory, named as what it is, not the `added` date
+it first joined — with the in-window items sorted
+newest-first client-side; a plugin whose `last_updated` is
+missing or not in the served full shape is skipped, because
+it cannot be windowed honestly; the item title is the plugin
+`name`, the item text is its `short_description` with tags
+stripped and entities unescaped (honestly empty when a
+plugin carries none), the item URL is the canonical
+`https://wordpress.org/plugins/<slug>/` page built only from
+a validated slug, and engagement is the plugin's all-time
+`downloaded` count the API itself returns (its `rating` and
+`num_ratings` are never presented as engagement); the
+response's `author`, `author_profile`, `homepage`,
+`donate_link` and `download_link` fields are never read,
+stored or briefed. Probed and dropped first for this slot
+(live, 2026-12-22): Docker Hub search carries no date field
+at all, the data.gov CKAN `package_search` route answered
+404, Semantic Scholar and OpenAlex answered HTTP 429, and
+GDELT answered HTTP 429 in 17.0s (issue #22's revisit bar
+still unmet).
+The thirty-third live collector also exists
+(RESEARCH-COLLECT-MIXCLOUD-1, `python -m athena
+research-collect mixcloud <query>`): Mixcloud cloudcast
+search via the keyless `api.mixcloud.com/search` API
+(`type=cloudcast`), one request per collect (verified live
+on 2026-12-22: HTTP 200, the query honoured and an empty
+`data` list for a no-match query); the API offers no date
+window or date sort this contract can trust, so none is
+claimed: the request `limit` is fixed at 50, no second page
+is fetched, and the exact window is re-checked client-side
+against the calendar date of each cloudcast's `created_time`
+timestamp — when the show was uploaded, named as what it
+is — with the in-window items sorted newest-first
+client-side; a cloudcast whose `created_time` is missing or
+not in the served full ISO shape is skipped, because it
+cannot be windowed honestly; the item title is the cloudcast
+`name` with markup stripped and entities unescaped, the item
+text is honestly empty because the search response carries
+no description field, the item URL is
+`https://www.mixcloud.com` plus the cloudcast `key` path
+built only from a validated key (the served `url` field is
+never trusted), and engagement is the cloudcast's
+`play_count` the API itself returns (its `favorite_count`,
+`listener_count` and `repost_count` are never presented as
+engagement); the response's `user`, `hosts` and `pictures`
+fields are never read, stored or briefed. Probed and
+dropped first for this slot (live, 2026-12-22): RubyGems
+search carries no date field, MetaCPAN's default query was
+fuzzy (it shipped later, as the forty-third collector, with
+a client-side query re-check), Codeberg repo search
+answered HTTP 429, Open Library's edition dates could not
+be windowed honestly as then served (it shipped later, as
+the forty-fourth collector, on full-date entries only),
+Bluesky post search answered HTTP 403 keyless, and the
+Lobsters and Bitbucket search routes answered HTTP 404.
 The thirty-fourth live collector also exists
 (RESEARCH-COLLECT-GOOGLENEWS-1, `python -m athena
 research-collect googlenews <query>`): Google News RSS via the
@@ -864,6 +932,600 @@ was ignored (a no-match query returned three unrelated
 preprints), PubMed's `pubdate` is month-precision, TVMaze's
 `premiered` is a premiere date not recency, and Packagist's
 search carries no date field.
+The thirty-fifth live collector also exists
+(RESEARCH-COLLECT-PEERTUBE-1, `python -m athena
+research-collect peertube <query>`): PeerTube video search
+via the public search index (`search.joinpeertube.org`, the
+Sepia search service that indexes public PeerTube instances;
+no key, no account), one request per collect (verified live
+on 2026-12-22: HTTP 200, the query honoured,
+`sort=-publishedAt` returning newest first, and a no-match
+query returning `total` 0 with an empty `data` list); one
+page of 50 is requested, but no server sort is trusted: the
+exact window is re-checked client-side against the calendar
+date of each video's `publishedAt` timestamp — when the
+video was published on its instance, named as what it is;
+the `originallyPublishedAt` field is never used — with the
+in-window items sorted newest-first client-side and no
+second page fetched; a video whose `publishedAt` is missing
+or not in the served full shape is skipped, because it
+cannot be windowed honestly; the item title is the video
+`name` cleaned, the item text is the index's own
+`truncatedDescription` excerpt cleaned the same way (the
+full `description` is never briefed in its place), the item
+URL is rebuilt as `https://<host>/videos/watch/<uuid>` from
+the served `url` field only when that field matches the
+exact watch shape, and engagement is the video's `views`
+count the index itself returns (its `likes`, `dislikes`,
+`comments` and `downloads` are never presented as
+engagement); a video the index flags `nsfw` is skipped, and
+the response's `account` and `channel` fields are never
+read, stored or briefed. Probed and dropped first for this
+slot (live, 2026-12-22): OpenAlex's keyless daily budget
+was exhausted on this network's shared address (it shipped
+later, as the forty-first collector, when the budget
+answered again), Semantic Scholar answered HTTP 429,
+RubyGems, NuGet and Docker Hub searches carry no date
+field, Codeberg repo search is blocked for this network's
+address, Bluesky post search answered HTTP 403 keyless, and
+dev.to's articles endpoint ignores its search parameter.
+The thirty-sixth live collector also exists
+(RESEARCH-COLLECT-HEX-1, `python -m athena research-collect
+hex <query>`): Hex.pm package search via the keyless
+`hex.pm/api/packages` API, one request per collect (verified
+live on 2026-12-22: HTTP 200 in ~0.6 seconds, the query
+honoured — 3 packages for a test query, 100 for a broad one,
+which is the verified server cap, so one page is the slice
+this source honestly offers — and 0 for a no-match query —
+with a full `updated_at` timestamp on every package); the
+request carries only the query text, because no date-window
+or date-sort parameter is offered (a `limit` parameter is
+silently ignored, verified live), so the exact window is
+re-checked client-side against the calendar date of each
+package's `updated_at` timestamp — when the package was
+last updated, named as what it is; the `inserted_at` field
+is never used as the date — with the in-window items sorted
+newest-first client-side and no second page fetched; a
+package whose `updated_at` is missing or not in the served
+full shape is skipped, because it cannot be windowed
+honestly; the item title is the package `name`, accepted
+only when it matches the Hex naming shape, the item text is
+the package's `meta.description` (honestly empty when the
+response carries none), the item URL is rebuilt as
+`https://hex.pm/packages/<name>` only when the served
+`html_url` matches the rebuilt URL exactly, and engagement
+is the package's `downloads.all` count the API itself
+returns (the `downloads.day` / `week` / `recent` counts are
+never presented as engagement); the response's
+`meta.maintainers`, `releases` and `configs` fields are
+never read, stored or briefed. Probed and dropped first for
+this slot (live, 2026-12-22): TVMaze caps at 10 results and
+its `premiered` field is a premiere date (it shipped later,
+as the thirty-ninth collector, naming the date as exactly
+that), MusicBrainz answered HTTP 503 and its
+`first-release-date` is year-precision (it shipped later,
+as the fortieth collector, on exact-date rows only), Open
+Library carried only partial `publish_date` strings as then
+probed, and pub.dev, Quay and Packagist searches carry no
+date field, while data.gov, Bitbucket and the Terraform
+registry reset the connection or answered 404.
+The thirty-seventh live collector also exists
+(RESEARCH-COLLECT-NVD-1, `python -m athena research-collect
+nvd <query>`): NIST National Vulnerability Database (NVD)
+CVE search via the public NVD API 2.0
+(`services.nvd.nist.gov`; no API key, no account), one
+request per collect (verified live on 2026-12-22: HTTP 200,
+the keyword query honoured, the `pubStartDate` / `pubEndDate`
+window honoured, and a no-match query returning
+`totalResults` 0 with an empty `vulnerabilities` list); the
+request windows server-side on the publication date and asks
+for one page of 50, but no server window is trusted: the
+exact window is re-checked client-side against the calendar
+date of each record's `published` timestamp — when NVD
+published the record, named as what it is; the
+`lastModified` timestamp is never used — with the in-window
+items sorted newest-first client-side and no second page
+fetched; a record whose `published` is missing or not in the
+served full shape is skipped, because it cannot be windowed
+honestly, and a record whose `vulnStatus` is `Rejected` is
+skipped as a withdrawn record; the item title is the CVE
+`id` itself, used only when it matches the canonical CVE
+shape, the item text is the record's English description
+(a non-English description is never briefed in its place),
+the item URL is rebuilt as
+`https://nvd.nist.gov/vuln/detail/<id>` from that validated
+id only, and engagement is honestly 0 because the response's
+CVSS `metrics` are severity scores, not engagement; the
+response's `sourceIdentifier` field — which carries
+submitter email addresses — and its `references`,
+`affected`, `configurations` and `weaknesses` fields are
+never read, stored or briefed. Probed and dropped first for
+this slot (live, 2026-12-22): PubMed answers keyless but
+needs two requests (esearch + esummary), which breaks the
+one-request-per-source collect-all contract, Open Library's
+`publish_date` entries disagreed as then served, Google
+Books and the Library of Congress search timed out from
+this network, Bitbucket repository search answered 404,
+MusicBrainz answered 503, Packagist search carries no date
+field, and Lobsters' `search.json` answered 404.
+The thirty-eighth live collector also exists
+(RESEARCH-COLLECT-DAILYMOTION-1, `python -m athena
+research-collect dailymotion <query>`): Dailymotion public
+video search via the keyless `api.dailymotion.com` API, one
+request per collect (verified live on 2026-12-22: HTTP 200,
+the `search` query honoured, `sort=recent` honoured, and a
+no-match query returning `total` 0 with an empty `list`);
+the request asks for one page of 50 sorted most-recent-first
+with only the fields this collector uses, but no server sort
+is trusted: the exact window is re-checked client-side
+against the UTC calendar date of each video's
+`created_time` epoch seconds — when the video was created
+on Dailymotion, named as what it is — with the in-window
+items sorted newest-first client-side and no second page
+fetched; a row whose `created_time` is missing, not an
+integer, or not positive is skipped, because it cannot be
+windowed honestly; the item title is the served `title`
+cleaned, the item text is the served `description` cleaned
+the same way (honestly empty when the response carries
+none), the item URL is rebuilt as
+`https://www.dailymotion.com/video/<id>` from the served
+`id` only when the id matches the served shape and the
+served `url` equals the rebuilt URL exactly, and engagement
+is the video's `views_total` count the API itself returns;
+the response's owner and uploader fields are never
+requested and never read, stored or briefed. Probed and
+dropped first for this slot (live, 2026-12-22): RubyGems,
+NuGet and Docker Hub searches carry no date field,
+Wikimedia Commons search returned its too-busy error
+payload, the Bundestag DIP API answered 401, Canada CKAN
+and Socrata payloads are huge and author/contact-laden, and
+openFDA label search carries no per-item date/title pair.
+The thirty-ninth live collector also exists
+(RESEARCH-COLLECT-TVMAZE-1, `python -m athena
+research-collect tvmaze <query>`): TVMaze public show search
+via the keyless `api.tvmaze.com` API, one request per
+collect (verified live on 2026-12-22: HTTP 200, the `q`
+query honoured, and a no-match query returning an empty
+list); the API offers no window, sort or page-size
+parameter, so nothing server-side is trusted or claimed:
+the exact window is re-checked client-side against each
+show's `premiered` date, served as an exact `YYYY-MM-DD`
+calendar date — when the show first premiered, named as
+what it is (this is the date earlier slots dropped this
+source over: it is a premiere date, not recency, and the
+collector briefs it as exactly that) — with the in-window
+items sorted newest-first client-side; a row whose
+`premiered` is missing or not an exact calendar date is
+skipped, because it cannot be windowed honestly; the item
+title is the served show `name` cleaned, the item text is
+the served `summary` cleaned the same way (honestly empty
+when the response carries none), the item URL is the served
+`url` only when it matches the canonical
+`https://www.tvmaze.com/shows/<id>/<slug>` shape for the
+served numeric show id exactly, and engagement is the
+show's `weight` the API itself returns (TVMaze's own
+popularity weight, named as what it is); the response's
+network, webChannel, externals and image fields are never
+read, stored or briefed.
+The fortieth live collector also exists
+(RESEARCH-COLLECT-MUSICBRAINZ-1, `python -m athena
+research-collect musicbrainz <query>`): MusicBrainz
+release-group search via the keyless `musicbrainz.org/ws/2`
+API, one request per collect (verified live on 2026-12-22:
+HTTP 200, the `query` honoured, and a no-match query
+returning HTTP 200 with `count: 0` and an empty
+`release-groups` list); MusicBrainz is intermittently busy
+from this network — it answered HTTP 503 on the 2026-12-21
+probes recorded in earlier collector notes and again on
+later probes the same morning — so a collect can fail loud
+on a busy answer, and the combined collector isolates this
+source by name when it does; its rate limit (about one
+request per second) is respected: exactly one request per
+collect, carried by the shared fetcher's identifying
+User-Agent; the API offers no trusted window or date sort
+for this search, so the exact window is re-checked
+client-side against each release-group's
+`first-release-date` — when the release-group was first
+released, named as what it is — with the in-window items
+sorted newest-first client-side; MusicBrainz also serves
+partial dates (a bare year, or a year and month), and a row
+whose date is missing or not an exact calendar date is
+skipped, because it cannot be windowed honestly; the item
+title is the served release-group `title`, the item text is
+honestly empty because the search response carries no
+description or annotation, the item URL is built only from
+the served `id` when it matches the MBID (UUID) shape
+exactly, as `https://musicbrainz.org/release-group/<id>`,
+and engagement is honestly 0 because the response's `score`
+is search relevance and its `count` is a release count; the
+response's artist-credit, releases and aliases fields are
+never read, stored or briefed, and a rate-limited or error
+response carries no `release-groups` list, so the parser
+fails loud. Probed and dropped first for this slot (live,
+2026-12-22): Google Books was blocked by this environment's
+egress policy before it reached Google (and answered HTTP
+429 on its keyless daily quota at a later slot's probe),
+Jikan gave no answer in 20 seconds, Launch Library 2
+answered HTTP 429, the Art Institute of Chicago API
+answered a Cloudflare bot-check (HTTP 403), and the Canada
+open-data CKAN search embeds contact fields throughout its
+package payload.
+The forty-first live collector also exists
+(RESEARCH-COLLECT-OPENALEX-1, `python -m athena
+research-collect openalex <query>`): OpenAlex work search
+via the keyless `api.openalex.org` API (no API key, no
+account — the keyless free daily budget is shared per IP,
+which is why this slot was dropped on 429s on 2026-12-21
+and re-probed successfully, HTTP 200 with the `search`
+honoured and a no-match query returning `count: 0`, on
+2026-12-22), one request per collect; the window is applied
+server-side with the `from_publication_date` /
+`to_publication_date` filter and re-checked client-side
+against the exact window on each work's `publication_date`,
+served as an exact `YYYY-MM-DD` calendar date — the date
+the work was published, named as what it is — with the
+in-window items sorted newest-first client-side and capped
+at the limit; a row whose `publication_date` is missing or
+not an exact calendar date is skipped, because it cannot be
+windowed honestly; the item title is the served `title`
+cleaned, the item text is the abstract reconstructed from
+the served `abstract_inverted_index` in position order
+(honestly empty when the response carries no abstract), the
+item URL is the served `id` only when it matches the
+canonical `https://openalex.org/W<digits>` shape (no other
+served link field is ever used), and engagement is the
+work's `cited_by_count` the API itself returns; the
+response's authorship and primary-location fields are never
+read, stored or briefed.
+The forty-second live collector also exists
+(RESEARCH-COLLECT-LEMMY-1, `python -m athena
+research-collect lemmy <query>`): Lemmy post search via the
+public search API on the lemmy.world instance
+(`lemmy.world/api/v3/search`; no API key, no account) — the
+keyless discussion source for the slot Reddit cannot fill
+(issue #11) — one request per collect (verified live at
+build time, 2026-12-22: HTTP 200 in about a second, the
+query honoured, the `limit` honoured exactly, and a
+no-match query returning an empty `posts` list); search on
+one instance only reaches the communities that instance
+federates with and has seen, so the source is named `Lemmy`
+and the coverage is lemmy.world's federated view, never
+claimed as all of Lemmy; the API offers no trusted window
+for this search, so the exact window is re-checked
+client-side against each post's `published` timestamp, with
+the in-window items sorted newest-first client-side; a post
+whose timestamp is missing or malformed is skipped, because
+it cannot be windowed honestly, and a post the response
+marks `removed` or `deleted` is skipped because it is not a
+live post; the item title is the post `name`, the item text
+is the post `body` (honestly empty for link-only posts), the
+item URL is the post's `ap_id` — its canonical ActivityPub
+address on its home instance — accepted only when it
+matches `https://<host>/post/<numeric id>` exactly, and
+engagement is the `counts.score` the response itself
+returns (upvotes minus downvotes; a negative score is
+briefed as 0, because the brief engine admits no negative
+engagement); the response's creator and community objects
+are never read, stored or briefed, and an error response
+carries no `posts` list, so the parser fails loud.
+The forty-third live collector also exists
+(RESEARCH-COLLECT-METACPAN-1 and RESEARCH-COLLECT-METACPAN-2,
+`python -m athena research-collect metacpan <query>`):
+MetaCPAN release search via the keyless
+`fastapi.metacpan.org/v1/release/_search` API, one request
+per collect (verified live at build time, 2026-12-22: HTTP
+200 keyless in about a second, and the `size` page size
+honoured exactly); the query is NOT honoured server-side —
+the endpoint fuzzy-matches tokens, so a nonsense query
+returned 194 matches, including matches on version numbers
+alone — so the collector re-checks the query client-side:
+an item is briefed only when every query term appears among
+the tokens of the release name or abstract, and a nonsense
+query therefore briefs nothing; the API offers no trusted
+window either, so the exact window is re-checked client-side
+against each release's `date`, served as an exact ISO
+timestamp, with the in-window items sorted newest-first
+client-side; a release whose timestamp is missing or
+malformed is skipped, because it cannot be windowed
+honestly; the item title is the release `name`
+(distribution plus version), the item text is the release
+`abstract` (honestly empty when the release carries none),
+the item URL is the canonical
+`https://metacpan.org/release/<author>/<name>` page, built
+only when the author id and the release name each match
+their strict character shapes exactly, and engagement is
+honestly 0 because the release search response carries no
+download or popularity count for a release; no status or
+maturity filtering is applied — the search returns every
+indexed release the query matches, including older and
+developer releases, each briefed under its own release
+date, and nothing about a release being the latest is
+claimed; the response's author metadata beyond the id,
+dependency, provides, checksum and stat fields are never
+read, stored or briefed, and an error response carries no
+`hits` list, so the parser fails loud. Probed and dropped
+first for this slot (live, 2026-12-22): Semantic Scholar
+(HTTP 429 on the keyless pool), DBLP (bot-check page),
+Google Books (keyless daily quota exhausted, HTTP 429),
+CourtListener (demands authentication), Mastodon public
+search (answers 200 with empty statuses without auth),
+dev.to search (404), Lobsters `search.json` (answers HTML),
+Papers With Code (302 redirect), and the Library of
+Congress search (read timeout).
+The forty-fourth live collector also exists
+(RESEARCH-COLLECT-OPENLIBRARY-1, `python -m athena
+research-collect openlibrary <query>`): Open Library work
+search via the keyless `openlibrary.org/search.json` API,
+one request per collect (probed live 2026-12-22: HTTP 200
+with the search honoured); the API offers no trusted window
+or date sort for this search, so the exact window is
+re-checked client-side against the latest `publish_date`
+entry that parses as an exact full calendar date — the most
+recent dated edition of the work, named as what it is —
+with the in-window items sorted newest-first client-side
+and capped at the limit; entries that are year-only,
+month-only or in any other shape are partial and never
+used, and a work with no full-date entry is skipped,
+because it cannot be windowed honestly (slash dates are
+read month-first, the convention of the US-published
+catalog records the API serves); the item title is the
+served `title` cleaned, the item text is the served
+`author_name` list joined — the work's authors as served,
+honestly empty when the response carries none, and no other
+author metadata field is ever read — the item URL is built
+only from a validated work key (`/works/OL<digits>W`), and
+engagement is the served `edition_count`, the number of
+editions of the work the catalog itself reports.
+The forty-fifth live collector also exists
+(RESEARCH-COLLECT-GBIF-1, `python -m athena research-collect
+gbif <query>`): GBIF (Global Biodiversity Information
+Facility) occurrence search via the keyless
+`api.gbif.org/v1/occurrence/search` API, one request per
+collect (verified live at build time, 2026-12-22: HTTP 200
+keyless, the `limit` page size honoured exactly, the query
+honoured — a nonsense query returned count 0 — a
+year-bounded page carrying an exact year/month/day on every
+record probed, and a `month` range honoured; GBIF's `q` is a
+full-text search across the record, so a match can ride on
+any record field — the server's own search semantics, stated
+rather than hidden); the window's years ride server-side in
+a `year` range, and its months in a `month` range when the
+window lies inside one calendar year, assembled from
+validated date objects only, never from user text, but no
+finer server window and no server sort is trusted: the
+exact window is re-checked client-side, with the in-window
+items sorted newest-first client-side; the item date is
+assembled only from the record's `year`, `month` and `day`
+fields, and only when all three are present and form a real
+calendar date — the free-text `eventDate` field is never
+parsed, because it can hold a year alone, a month range or
+an interval — and a record with no full date is skipped;
+the item title is the record's `scientificName`, the item
+text is the record's `datasetTitle` (honestly empty when
+the record carries none), the item URL is the canonical
+`https://www.gbif.org/occurrence/<key>` page, built only
+when the record's `key` is a positive integer, and
+engagement is honestly 0 because the occurrence response
+carries no citation or popularity metric for a record; the
+response's `recordedBy` and `identifiedBy` fields — which
+carry the names of the people who collected and identified
+the specimen — and the record's coordinates and locality
+fields are never read, stored or briefed, and an error
+response carries no `results` list, so the parser fails
+loud. Probed and dropped first for this slot (live,
+2026-12-22): PubMed (HTTP 200 and a nonsense query returned
+0, but its E-utilities still need two requests per collect,
+which breaks the one-request-per-source contract, and its
+`pubdate` is month-precision) and iNaturalist (HTTP 200 and
+an honoured query, but its observation records centre on
+observer accounts as then assessed — it shipped later, as
+the forty-ninth collector, under a never-read contract for
+exactly those fields).
+The forty-sixth live collector also exists
+(RESEARCH-COLLECT-GHSA-1, `python -m athena research-collect
+ghsa <query>`): GitHub Advisory Database search via the
+public global-advisories API (`api.github.com/advisories`;
+no API key, no account), one request per collect (verified
+live at build time, 2026-12-22: HTTP 200 keyless,
+`type=reviewed` with `sort=published` newest-first returned
+advisories published the same day, the `published` date
+range honoured server-side, and `per_page` honoured
+exactly); the window rides server-side in a `published`
+range assembled from validated date objects only, never
+from user text, and the server sort is
+newest-published-first, but the exact window is still
+re-checked client-side against each advisory's
+`published_at` date; the endpoint offers no text search at
+all, so the query text is never sent to the server — instead
+the collector re-checks the query client-side: every query
+term must appear among the tokens of the advisory's summary
+and description, and an advisory that does not mention the
+query is never briefed; an advisory whose timestamp is
+missing or not a full date is skipped, a withdrawn advisory
+(`withdrawn_at` set) is skipped because it is no longer a
+live advisory, and a record whose `type` is not `reviewed`
+is skipped because this collector briefs reviewed
+advisories only; the item title is the advisory's `summary`,
+the item text is the advisory's `description` (honestly
+empty when the advisory carries none), the item URL is the
+canonical `https://github.com/advisories/<ghsa_id>` page,
+built only when the record's `ghsa_id` matches the GHSA id
+shape exactly (no served URL field is ever used), and
+engagement is honestly 0 because the response's CVSS and
+EPSS figures are severity and likelihood metrics, not
+engagement; the response's `credits` field — which carries
+the names and accounts of the people credited with the
+report — and its `references` and `source_code_location`
+fields are never read, stored or briefed, and an error
+response is a JSON object holding a `message`, not the
+documented list, so the parser fails loud. Probed and
+dropped first for this slot (live, 2026-12-22): Openverse
+(HTTP 429), Wikimedia Commons (the too-busy error payload),
+Open Food Facts (its v2 search route does not honour its
+query and the legacy route answered HTTP 503 intermittently
+and does not honour its `sort_by`), iTunes song search (a
+premiere-date window over a relevance page yields nothing),
+Jikan (timed out again), and ROR (the v2 record shape
+carries no usable per-item date).
+The forty-seventh live collector also exists
+(RESEARCH-COLLECT-USGS-1, `python -m athena research-collect
+usgs <query>`): USGS Earthquake Catalog search via the FDSN
+event API (`earthquake.usgs.gov/fdsnws/event/1/query`; no
+API key, no account), one request per collect (verified live
+at build time, 2026-12-22: HTTP 200 keyless, the
+`starttime` / `endtime` window honoured server-side,
+`orderby=time` returning events newest-first, and `limit=7`
+returning exactly 7 features); the window rides server-side
+as `starttime` / `endtime` assembled from validated date
+objects only, never from user text — the FDSN `endtime` is
+an exclusive bound, so it is set to the day after the
+reference day and the reference day is fully included — but
+the exact window is still re-checked client-side against
+each event's UTC calendar date; `eventtype=earthquake`
+rides server-side, and a feature whose `type` is not
+`earthquake` (a quarry blast, an explosion) or whose
+`status` is `deleted` is still skipped in the parser; the
+endpoint offers no text search at all, so the query text is
+never sent to the server — instead the collector re-checks
+the query client-side: every query term must appear among
+the tokens of the event's title, and an event that does not
+mention the query is never briefed; the item date is the UTC
+calendar date of the event's `time` (epoch milliseconds),
+and an event whose time is missing or not an integer is
+skipped; the item title is the event's `title` (it carries
+the magnitude and the place), the item text is honestly
+empty because the response carries no description field for
+an event, the item URL is the canonical
+`https://earthquake.usgs.gov/earthquakes/eventpage/<id>`
+page, built only when the feature's `id` is a plain
+alphanumeric event id (no served URL field is ever used),
+and engagement is honestly 0 because the response's
+magnitude and `sig` figures are severity and significance
+metrics, not engagement; the feature's `place`, coordinate
+and `url` / `detail` fields are never read, stored or
+briefed beyond the place text the title itself carries, and
+an error response is not the documented GeoJSON
+FeatureCollection shape, so the parser fails loud. Probed
+and dropped first for this slot (live, 2026-12-22): bioRxiv's
+details API answered HTTP 200 keyless and honoured its
+interval window server-side, but returns its first page
+oldest-first with no sort parameter — a wide window would
+only ever scan its first day, too weak to brief honestly.
+The forty-eighth live collector also exists
+(RESEARCH-COLLECT-DAILYMED-1, `python -m athena
+research-collect dailymed <query>`): DailyMed (the U.S.
+National Library of Medicine's official drug-label
+repository) SPL search via the public v2 service
+(`dailymed.nlm.nih.gov/dailymed/services/v2/spls.json`; no
+API key, no account), one request per collect (verified live
+at build time, 2026-12-22: HTTP 200 keyless, a nonsense
+`drug_name` returning an empty `data` list with
+`total_elements` 0 — the query is honoured — results
+newest-first by `published_date`, and `pagesize` honoured
+exactly); the query rides server-side as `drug_name`, the
+endpoint's documented drug-name search, which is
+substring-based server-side, so the collector still
+re-checks every query term client-side as a whole token of
+the label title, and a server match whose title never
+carries the term as a token is not briefed (the briefed item
+always shows the full label title, so nothing is
+misrepresented); the endpoint offers no date-range
+parameter, so the exact window is re-checked client-side
+against each record's `published_date`, an exact
+day-precision date — a record whose date is missing or does
+not parse in that exact format is skipped, because a
+partial date cannot be windowed honestly, and the item date
+is that publication date, named as such; the item title is
+the record's `title` (the full SPL label title, manufacturer
+included), the item text is honestly empty because the list
+response carries no summary or description field for a
+label, the item URL is the canonical label page
+`https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=<setid>`,
+built only when the record's `setid` is a canonical
+lowercase UUID (no served URL field is ever used, and the
+response's `current_url` / `next_page_url` metadata fields
+are never read), and engagement is honestly 0 because the
+response's `spl_version` is a label revision count, not
+engagement; an error response is not the documented shape
+(a `data` list), so the parser fails loud. Probed and
+dropped first for this slot (live, 2026-12-22): ReliefWeb
+v2 (the v1 API is decommissioned, HTTP 410, and v2 refuses
+every request without an approved appname — an account
+action, so not keyless), Audius (keyless and query-honoured,
+but its track search is relevance-ordered only, so a
+windowed first page would brief almost nothing), and
+iNaturalist (dropped at this slot for its observer and
+location fields; it shipped as the very next collector
+under a never-read contract for exactly those fields).
+The forty-ninth live collector also exists
+(RESEARCH-COLLECT-INATURALIST-1, `python -m athena
+research-collect inaturalist <query>`): iNaturalist
+observation search via the public v1 API
+(`api.inaturalist.org/v1/observations`; no API key, no
+account), one request per collect (verified live at build
+time, 2026-12-22: HTTP 200 keyless in under a second, the
+`q` text search honoured server-side — a nonsense query
+returned `total_results` 0 — a `created_d1` / `created_d2`
+range honoured server-side, and `per_page` honoured
+exactly); the window rides server-side as `created_d1` /
+`created_d2` — the window's first and last calendar dates,
+assembled from validated date objects only, never from user
+text — and is re-checked client-side against the calendar
+date carried in each record's `created_at` timestamp, the
+date in the timestamp's own offset, exactly as served; a
+record whose `created_at` is missing or carries no full
+`YYYY-MM-DD` calendar date is skipped, because a partial
+date cannot be windowed honestly; the item title is the
+record's `species_guess`, falling back to the taxon's
+scientific `name` when the guess is absent (a record with
+neither is skipped), the item text is the record's
+`description` (honestly empty when absent, as most records
+carry none), the item URL is the canonical
+`https://www.inaturalist.org/observations/<id>` page, built
+only when the record's `id` is a positive integer (no served
+URL field is ever used), and engagement is the record's
+`faves_count` when it is a non-negative integer, otherwise
+honestly 0; the record's observer account (`user`), its
+`location` / `geojson` / `place_guess` location fields and
+its photo fields — which carry other people's photo
+attributions — are never read, stored or briefed: the fields
+exist in the response and are simply never touched, which is
+why the earlier per-slot notes could drop iNaturalist for
+carrying those fields while this collector is safe to ship;
+an error response is not the documented shape (a `results`
+list), so the parser fails loud.
+The fiftieth live collector also exists
+(RESEARCH-COLLECT-AUR-1, `python -m athena research-collect
+aur <query>`): Arch User Repository (AUR) package search via
+the public RPC v5 interface (`aur.archlinux.org/rpc/?v=5&
+type=search`; no API key, no account), one request per
+collect (verified live at build time, 2026-12-22: HTTP 200
+keyless in about a second, the `arg` search honoured
+server-side — a nonsense query returned `resultcount` 0 —
+and a very broad query answered HTTP 200 with an error
+payload, `type` `error`, "Too many package results.",
+instead of a result list); the RPC search offers no
+server-side window, limit or sort, so the exact window is
+re-checked client-side against the UTC calendar date of each
+record's `LastModified` epoch-seconds timestamp, with the
+results sorted newest-first client-side and capped at the
+limit — the item date is that last-modified date, named as
+such; it is not a release or first-submission date, and
+`FirstSubmitted` is never used as the item date; an error
+payload is not the documented shape (a `results` list under
+`type` `search`), so the parser fails loud on it and the
+combined collector isolates this source by name — a broad
+query that trips the server's result cap therefore loses
+this source for that run, never a guessed parse; the item
+title is the record's package `Name`, the item text is its
+`Description` (honestly empty when absent), the item URL is
+the canonical `https://aur.archlinux.org/packages/<name>`
+page, built only when the record's `Name` matches the AUR
+package-name shape in full and carries no `..` sequence (no
+served URL field is ever used), and engagement is the
+record's `NumVotes` when it is a non-negative integer,
+otherwise honestly 0; the record's `Maintainer` account
+field is never read, stored or briefed.
 The combined collector also exists
 (RESEARCH-COLLECT-ALL-1, `python -m athena research-collect
 all <query>`): it runs every keyless collector above once for

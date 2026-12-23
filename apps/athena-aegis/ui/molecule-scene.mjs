@@ -5,6 +5,7 @@
  * Uses three.js (MIT).
  */
 import { ELEMENTS } from "./molecule-source.mjs";
+import { createViewPace } from "./pace.mjs";
 
 const EMPTY = Object.freeze([]);
 /** Which way a double bond opens: in the plane of its neighbours. */
@@ -98,8 +99,9 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick }) {
   function placeTag() { if (!tagAt || arrive < 1) { tag.hidden = true; return; } const p = screen(tagAt.at); tag.hidden = false; tag.textContent = tagAt.text; tag.style.transform = `translate(${Math.max(90, Math.min(canvas.clientWidth - 90, p.x)).toFixed(1)}px,${Math.max(100, p.y - 30).toFixed(1)}px) translate(-50%,-100%)`; }
 
   let motion = () => true, voice = () => 0;
+  const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); if (!molecule) return;
+    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; if (!molecule) return;
     const moving = motion(), gone = (now - last) / 1000 || 0.016, dt = Math.min(0.05, gone); last = now;
     const ease = moving ? 1 - Math.exp(-dt * 6) : 1; let shape = false;
     if (arrive < 1) { arrive = moving ? Math.min(1, arrive + Math.min(0.5, gone) / 2) : 1; shape = true; }
@@ -121,7 +123,7 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick }) {
   }
   function resize() {
     const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return;
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.updateProjectionMatrix(); frameUp(); dirty = true;
+    renderer.setPixelRatio(pace.sharpness * Math.min(devicePixelRatio || 1, phone ? 1.75 : 2)); renderer.setSize(x, y, false); camera.aspect = x / y; camera.updateProjectionMatrix(); frameUp(); dirty = true;
   }
   /** The atom in front under a point, measured on screen. */
   function hit(x, y) {

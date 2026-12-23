@@ -8,6 +8,7 @@ import { createSound, FOLDER } from "./instrument-sound.mjs";
 import { INSTRUMENTS, LETTERS, TUNES, fitsStrings, instrumentById, isBlack, noteName, playAnswer, toPhrase, tuneById, tuneNotes } from "./instrument-source.mjs";
 import { createGenie, createMind, goOn, keyOf, readWeights, toEvents, toNotes } from "./instrument-minds.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
+import { createViewPace } from "./pace.mjs";
 
 const MODES = [["free", "Free play"], ["duet", "Duet"], ["easy", "Easy keys"], ["teach", "Teach me"], ["listen", "Play for me"]], STEP = .125, PAUSE = 1300, LEAD = 2.6, WHITE = new Set([0, 2, 4, 5, 7, 9, 11]);
 const DOWN = { free: "Play with your fingers, the mouse or the letter keys A to K.", duet: "Play a few notes, then pause. I will answer.", easy: "Press the eight colors in any order. I choose keys that fit.", none: "" };
@@ -36,11 +37,12 @@ export function createInstruments(root, host) {
     while (isBlack(from)) from--; while (isBlack(to)) to++; const next = `${from} ${to} ${Boolean(kind.strings)}`; if (next !== laid) { laid = next; picture.lay(from, to, { asStrings: Boolean(kind.strings), showNames: whites(from, to) < 30 }); } shape(); ui.canvas.setAttribute("aria-label", `${kind.name}, from ${noteName(from)} to ${noteName(to)}. Letter keys A to K play it.`);
   }
   const whites = (from, to) => { let n = 0; for (let p = from; p <= to; p++) if (!isBlack(p)) n++; return n; };
-  function shape() { if (!picture || !root.open) return; const top = (mode === "easy" ? ui.pads : ui.foot).offsetTop; picture.size(ui.canvas.clientWidth, ui.canvas.clientHeight, Math.min(.6, Math.max(.05, (ui.canvas.clientHeight - top + 32) / ui.canvas.clientHeight))); wake(); }
+  function shape() { if (!picture || !root.open) return; const top = (mode === "easy" ? ui.pads : ui.foot).offsetTop; picture.size(ui.canvas.clientWidth, ui.canvas.clientHeight, Math.min(.6, Math.max(.05, (ui.canvas.clientHeight - top + 32) / ui.canvas.clientHeight)), pace.sharpness); wake(); }
   /** Octaves that bring a tune into what the instrument can play. */
   const lift = () => { const all = tuneNotes(tune).melody.map(n => n.pitch); let up = 0; while (Math.min(...all) + up < kind.low) up += 12; while (Math.max(...all) + up > kind.high) up -= 12; return up; };
 
-  function loop(time) { frame = 0; if (!root.open || !picture) return; if (lesson) advance(time / 1000); if (picture.draw(time) || lesson) wake(); }
+  const pace = createViewPace(() => shape());
+  function loop(time) { frame = 0; if (!root.open || !picture) return; if (!pace.due(time)) return wake(); if (lesson) advance(time / 1000); if (picture.draw(time) || lesson) wake(); }
   const wake = () => { frame ||= requestAnimationFrame(loop); };
 
   // --- One note, whoever plays it.

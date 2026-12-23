@@ -1,9 +1,9 @@
 // ATHENA-PRESENCE-3D-1: Athena in three dimensions, and the calmer screen.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { headPose, ECHO, STATUE, createEcho, gatherStars, reliefMesh, statuePlace, statuePose } from "../ui/statue.mjs";
-import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createPace, frameDue, heroFrameRate } from "../ui/pace.mjs";
+import { SHARPNESS, SLOW_FPS, TOP_FPS, createDetail, createPace, createViewPace, frameDue, heroFrameRate, paceViews, viewFrameRate } from "../ui/pace.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -165,6 +165,19 @@ test("drawing slows down only while she answers on a machine that can't keep up"
   const paused = createPace();
   run(paused, 0, 20, 5000, true);
   assert.equal(paused.strained, false, "a hidden window is not a slow machine");
+});
+
+// SMOOTH-3: the full-screen 3D views follow the same rules.
+test("a 3D view skips frames on a fast screen and gives way while she answers", () => {
+  assert.deepEqual([["windows", false], ["windows", true], ["android", false], ["android", true]].map(([platform, busy]) => viewFrameRate({ platform, busy })), [TOP_FPS, 30, 60, 30]);
+  const second = (pace, hz, from = 1000) => { let drawn = 0; for (let i = 1; i <= hz; i++) drawn += pace.due(from + i * 1000 / hz); return drawn; };
+  let now = { fps: TOP_FPS, busy: false }; paceViews(() => now);
+  assert.equal(second(createViewPace(), 60), 60); assert.equal(second(createViewPace(), 144), 72);
+  now = { fps: 30, busy: true }; assert.equal(second(createViewPace(), 60), 30);
+  now = { fps: TOP_FPS, busy: false }; let redrawn = 0; const slow = createViewPace(() => redrawn++);
+  for (let i = 1; i < 60; i++) slow.due(i * 60);
+  assert.ok(redrawn > 0 && slow.sharpness < 1, "a chip that is late gets fewer pixels");
+  for (const name of readdirSync(new URL("../ui/", import.meta.url)).filter(n => /-scene\.mjs$/.test(n))) { const code = read(`../ui/${name}`), loops = code.split("requestAnimationFrame(loop); if (!pace.due(now)) return;").length - 1, all = code.split("function loop(now)").length - 1; assert.equal(loops, all, `${name} draws without asking its pace`); }
 });
 
 test("her face is her own painting in one blue light, whatever she is doing", () => {
