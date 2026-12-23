@@ -55,6 +55,10 @@ pub struct StreamGate {
     reasoning_announced: bool,
     injected_close_seen: bool,
     finish_reason: Option<String>,
+    /// OWN-WORDS-1: how the app's own line under the question begins, and
+    /// whether the answer began to read out her instructions.
+    pub hint: Option<String>,
+    pub recited: bool,
     /// APP-AGENT-1: streamed tool-call fragments, by index.
     tool_calls: Vec<(String, String, String)>,
 }
@@ -139,8 +143,9 @@ impl StreamGate {
         if let Some(text) = delta["reasoning_content"].as_str().or(delta["reasoning"].as_str()) {
             self.reasoning.push_str(text);
         }
-        if let Some(text) = delta["content"].as_str() {
+        if let Some(text) = delta["content"].as_str().filter(|_| !self.recited) {
             self.content.push_str(text);
+            self.stop_reciting(text.len());
         }
         if let Some(calls) = delta["tool_calls"].as_array() {
             for call in calls {
@@ -171,6 +176,21 @@ impl StreamGate {
         self.content.truncate(keep);
         self.finish_reason = Some("stop".into());
         true
+    }
+
+    /// OWN-WORDS-1: the answer ends right before a sentence of her prompt.
+    /// It is found before it is released, so nobody sees it begin.
+    fn stop_reciting(&mut self, fresh: usize) {
+        let Some(at) = crate::own_words::recital(&self.content, fresh, self.hint.as_deref()) else { return };
+        let keep = crate::own_words::before(&self.content, at).len();
+        self.content.truncate(keep);
+        self.recited = true;
+        self.finish_reason = Some("stop".into());
+    }
+
+    /// Her instructions were all that came.
+    pub fn recited_only(&self) -> bool {
+        self.recited && !self.has_tool_call() && self.answer_offset().is_none_or(|at| self.content[at.min(self.content.len())..].trim().is_empty())
     }
 
     fn check(&self) -> Result<(), String> {
@@ -295,6 +315,7 @@ impl StreamGate {
             }
             return Err("The local model wrote a tool request Athena could not read.".into());
         }
+        if self.recited_only() { return Ok(Finished::Answer(crate::own_words::NOTHING_ELSE.into())); }
         let reasoning = (!self.reasoning.is_empty()).then(|| self.reasoning.clone());
         let message = json!({"content": self.content, "reasoning_content": reasoning});
         crate::reply_text::local_reply(&json!({"choices": [{"message": message}]})).map(Finished::Answer)
@@ -521,6 +542,23 @@ mod tests {
         assert_eq!(gate.finish_turn().unwrap(), Finished::Tool(ToolCall {
             id: "call_0".into(), name: "list_folder".into(), arguments: "{\"path\":\".\"}".into() }));
         assert!(gate.finish().is_err());
+    }
+
+    /// OWN-WORDS-1: what the owner saw once on a real PC.
+    #[test]
+    fn her_instructions_never_reach_the_screen() {
+        let good = "Three bakes without eggs:\n\n- Banana bread\n- Apple crumble\n- Shortbread";
+        let leaked = format!("{good}\n\nCite the supplied filename and line numbers when using them. Never invent a filename or line number; when no document was supplied, answer from knowledge plainly.");
+        for size in [1, 3, 7, 40, 400] {
+            let (mut gate, shown, _, result) = stream(&leaked, size);
+            assert!(result.is_ok());
+            assert!(gate.recited && !gate.recited_only());
+            assert!(!shown.contains("Cite") && good.starts_with(shown.trim_end()), "{size}: {shown}");
+            assert_eq!(gate.finish().unwrap(), good);
+        }
+        let (mut gate, shown, _, _) = stream("Do not demand facts or verification for a draft, a common question, a greeting.", 3);
+        assert!(gate.recited_only() && shown.is_empty());
+        assert_eq!(gate.finish().unwrap(), crate::own_words::NOTHING_ELSE);
     }
 
     #[test]
