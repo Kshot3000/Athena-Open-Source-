@@ -21,7 +21,7 @@ export function moneySum(text) {
   const said = String(text ?? "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").trim();
   if (said.length > 240 || !/\d/.test(said)) return null;
   const sign = /[$€£]/.exec(said)?.[0] ?? "$", cash = (amount, whole = false) => sign + amount.toLocaleString("en-US", whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return tip(said, cash) ?? payoff(said, cash) ?? payment(said, cash) ?? saving(said, cash) ?? wage(said, cash) ?? keeps(said, cash) ?? leftOver(said, cash);
+  return tip(said, cash) ?? payoff(said, cash) ?? payment(said, cash) ?? saving(said, cash) ?? grows(said, cash) ?? wage(said, cash) ?? keeps(said, cash) ?? leftOver(said, cash);
 }
 
 function tip(said, cash) {
@@ -63,18 +63,31 @@ function saving(said, cash) {
   const term = each ? null : read.take(/\b(?:in|within|over|by) (\d{1,3}) (days?|weeks?|months?|years?)\b/), goal = read.take(new RegExp(N));
   if (!goal || !read.clean()) return null;
   const left = value(goal[1], goal[2]) - (have ? value(have[1], have[2]) : 0); if (!(left > 0)) return null;
-  if (term) { const unit = term[2].replace(/s$/, ""), many = Number(term[1]); return many ? `${cash(Math.ceil(left / many * 100 - 1e-6) / 100)} a ${unit} for ${many} ${unit}${many === 1 ? "" : "s"} makes ${cash(left)}.` : null; }
+  // "A month for 5000 in 2 years": the answer is a month's share, not a year's.
+  const asked = /\b(?:a|per|each|every) (day|week|month)\b/.exec(read.rest())?.[1];
+  if (term) { const own = term[2].replace(/s$/, ""), unit = asked ?? own, many = Math.round(Number(term[1]) * PER[unit] / PER[own]); return many ? `${cash(Math.ceil(left / many * 100 - 1e-6) / 100)} a ${unit} for ${many} ${unit}${many === 1 ? "" : "s"} makes ${cash(left)}.` : null; }
   if (!each) return null;
   const amount = value(each[1], each[2]), unit = each[3], many = Math.ceil(left / amount - 1e-9); if (!(amount > 0) || many > 5000) return null;
   const months = Math.round(many / PER[unit] * 12);
   return `${many} ${unit}${many === 1 ? "" : "s"}${unit !== "month" && unit !== "year" && months >= 2 ? `, so about ${span(months)}` : unit === "month" && many > 12 ? `, that is ${span(many)}` : ""}. That makes ${cash(amount * many + (have ? value(have[1], have[2]) : 0))}.`;
 }
 
+/** "If I save 100 a month, how much in 10 years", with the interest when it is named. */
+function grows(said, cash) {
+  if (!/\b(?:sav(?:e|ing)|put(?:ting)? (?:away|aside|by|in)|invest\w*|set aside)\b/.test(said) || !/\bhow much\b/.test(said) || /\b(?:how long|need to|do i need|should i|must i|goal|left)\b/.test(said)) return null;
+  const read = reader(said), rate = read.take(new RegExp(`(?:at |with |an? )?${RATE}`)), each = read.take(new RegExp(`${N} (?:a|per|each|every|\\/) ?${UNIT}\\b`)), term = read.take(/\b(?:in|after|for|over|within) (\d{1,3}|a|one) (months?|years?|yrs?|weeks?)\b/), have = read.take(new RegExp(`(?:already )?have ${N}(?: already| saved| now)*`), new RegExp(`start(?:ing)? with ${N}`));
+  if (!each || !term || !read.clean() || /^(?:day|fortnight)$/.test(each[3])) return null;
+  const amount = value(each[1], each[2]), many = Number(term[1]) || 1, years = /^y/.test(term[2]) ? many : /^m/.test(term[2]) ? many / 12 : many / 52, times = Math.round(years * PER[each[3]]), first = have ? value(have[1], have[2]) : 0, put = first + amount * times; if (!(amount > 0 && times > 0 && times <= 5200)) return null;
+  const grown = percent => { const r = percent / 100 / PER[each[3]]; return first * (1 + r) ** times + (r ? amount * ((1 + r) ** times - 1) / r : amount * times); };
+  if (rate) return `About **${cash(grown(Number(rate[1])), true)}** after ${many} ${term[2]} at ${rate[1]}% a year. You put in ${cash(put, true)} of it, and ${cash(grown(Number(rate[1])) - put, true)} is growth. A real return goes up and down.`;
+  return `**${cash(put, true)}** after ${many} ${term[2]}, without interest.${years >= 1 ? ` In a savings account with 4% a year it would be about ${cash(grown(4), true)}.` : ""}`;
+}
+
 function wage(said, cash) {
   if (!/\bhow much is\b|\b(?:make|making|earn|earning|get paid|paid|salary|wage|pays|an hour|per hour|hourly)\b/.test(said) || /\b(?:tax\w*|take home|after|%|percent|overtime|rent|should)\b|%/.test(said)) return null;
   const read = reader(said), hours = read.take(/\b(?:for |at |working |i work )?(\d{1,2}(?:\.\d)?) (?:hours?|hrs?) (?:a|per|each) week\b/), hourly = read.take(new RegExp(`${N} ?(?:an|per|\\/|each) ?(?:hour|hr)\\b`), new RegExp(`${N} hourly\\b`)), yearly = hourly ? null : read.take(new RegExp(`${N} (?:a|per) (?:year|yr)\\b`), new RegExp(`${N} yearly\\b`));
   const asked = /\b(?:a|per|each) (year|month|week|hour)\b|\b(yearly|annually|annual|monthly|weekly|hourly)\b|\ban (hour)\b/.exec(read.rest()), week = Number(hours?.[1] ?? 40);
-  if (!(hourly || yearly) || !read.clean() || !asked || !/\b(?:how much|what)\b/.test(said)) return null;
+  if (!(hourly || yearly) || !read.clean() || !asked || !/\b(?:how much|what(?:'?s)?)\b/.test(said)) return null;
   const year = hourly ? value(hourly[1], hourly[2]) * week * 52 : value(yearly[1], yearly[2]), by = `${week} hours a week, all 52 weeks, before tax`;
   return hourly ? `About ${cash(year, true)} a year, ${cash(year / 12, true)} a month or ${cash(year / 52, true)} a week. That counts ${by}.` : `About ${cash(cents(year / 52 / week))} an hour, ${cash(year / 12, true)} a month or ${cash(year / 52, true)} a week. That counts ${by}.`;
 }
