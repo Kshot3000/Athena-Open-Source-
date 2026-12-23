@@ -16,6 +16,10 @@ These sentences are in English for now. The screen is in every language of the m
 
 Press a star to cross something off, press the words to change them, and press × to take it off. **Undo** takes the last change back, in the chat too. The shopping list is in the order of the shop: fruit and vegetables first, then bread, and so on. On the right, the same stars hang as a constellation that turns gold as things get done.
 
+## On your phone too
+
+Say "put my shopping list on my phone", or open **Your devices** under **Memory**. Once the PC and the phone are connected, both have the same lists: write at the desk, cross off in the shop. They go straight from one to the other on your own Wi-Fi, encrypted, with no cloud, and catch up when both are open again. How two lists become one is in [Memory sharing](MEMORY_SHARING.md).
+
 ## How it understands
 
 The app reads these sentences itself (`ui/lists.mjs`), so they work at once, also while no model is loaded. A model that is only asked to "add milk to my list" can say it did, and nothing would be kept.
@@ -28,11 +32,11 @@ The app reads these sentences itself (`ui/lists.mjs`), so they work at once, als
 
 ## Where it is kept
 
-On this device, under `athena.lists.v1`, one set for each profile. **Privacy** shows and deletes it, and a backup includes it. Up to 40 lists of 300 things. What reads as a password or as an order to Athena is refused, also when it comes from a page or a recipe she was reading.
+On this device, and on any you connect, under `athena.lists.v1`, one set for each profile. `athena.lists.gone.v1` holds the numbers of what was removed, never the words. **Privacy** shows and deletes it, and a backup includes it. Up to 40 lists of 300 things. What reads as a password or as an order to Athena is refused, also when it comes from a page or a recipe she was reading.
 
 ## Checking it
 
 - `node --test tests/lists.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/lists-browser.mjs` (chat and screen, on a laptop, a large screen and a phone)
 
-Not yet: the same list on two of your own devices, changing the order by hand, and other languages in the chat.
+Not yet: changing the order by hand, and other languages in the chat.

@@ -22,6 +22,11 @@ const AGAIN = whole("(?:say|repeat|read)(?: me)? (?:that|it|this|your (?:last )?
 const COPY = whole("copy (?:that|it|this|your (?:last )?answer|the (?:last )?answer)(?: (?:to|on) (?:my |the )?clipboard)?");
 const WINDOW = whole("(?:close|quit|exit|minimi[sz]e|maximi[sz]e|shut (?:down|off)|turn (?:yourself )?off|restart|go)(?: (?:yourself|athena|the app|this app|the window|this window|the program))?(?: (?:to )?(?:full ?screen))?|(?:make (?:the window|yourself|it) )?full ?screen|exit full ?screen");
 
+// LISTS-2: "put my shopping list on my phone", "sync my phone and PC".
+const DEVICE = "(?:(?:my|our|the|this|your|both|all) )*(?:other )?(?:phone|mobile|tablet|pc|computer|laptop|desktop|devices?)(?: too| as well)?", KEPT = "(?:(?:my|our|the|all) )*(?:(?:shopping|grocery|to-?do) )?(?:lists?|notes|memory)(?: and (?:my )?(?:lists?|notes))?";
+const HOW = "(?:(?:how )?(?:can|do|could|would) i )?";
+const DEVICES = whole(`${HOW}(?:connect|link|pair|sync)(?: up)?(?: (?:to|with))? ${DEVICE}(?: (?:and|to|with) (?:${DEVICE}|you|athena|each other))?|${HOW}(?:sync|share|put|send|get|copy|see|keep|have|use|open|move)(?: up)? ${KEPT} (?:to|with|on|onto|between|across) ${DEVICE}(?: and ${DEVICE})?|(?:is|are|do i have|will i have) ${KEPT} (?:also )?on ${DEVICE}|sync ${KEPT}|(?:show|open)(?: me)? (?:my|your) (?:connected )?devices`);
+
 const CALL = whole("(?:call|phone|ring|dial) (?!me\\b|it\\b|this\\b|that\\b|the function|a (?:function|day|meeting))(?:up )?(?:my |the )?[\\p{L}][\\p{L}'. ]{1,30}");
 const TEXT = new RegExp(`^${LEAD}(?:text|message|sms|send a (?:text|message) to) (?:my )?(?!me\\b|the\\b|a\\b|in\\b)[\\p{L}]{2,20},? (?:(?:that|saying|and say|to say|and tell (?:him|her|them)(?: that)?),? |(?=(?:i'm|i'll|i|we|we'll|we're|can you|could you|please|happy|running|on my|be there|see you)\\b))(.{3,90}?)${TAIL}$`, "iu");
 
@@ -38,6 +43,8 @@ const PAGE = new RegExp(`^${LEAD}(?:open|go to|launch|start|pull up|bring up|tak
 const DOMAIN = /^(?:https?:\/\/)?((?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|org|net|gov|edu|io|co|tv|info|news|app|dev|ai|me|us|uk|co\.uk|ca|de|fr|es|it|nl|eu|at|ch|au|com\.au|pt|br|com\.br|mx|in|ie|nz|se|no|dk|fi|pl|jp))((?:\/[\w./%~-]*)?)$/i;
 
 const tidy = text => String(text ?? "").trim().replace(/[’]/g, "'").replace(/\s+/g, " ").replace(/[?.!\s]+$/, "");
+/** "Put my list on my phone" is about her devices, not a thing for a list. */
+export const asksDevices = content => { const text = tidy(content); return text.length <= 110 && DEVICES.test(text); };
 /** What the owner asks of the app itself: {do, about?}, or null. */
 export function parseAppRequest(content) {
   const text = tidy(content);
@@ -58,6 +65,7 @@ export function parseAppRequest(content) {
   // "Go" and "restart" alone are said to her, not to the window.
   const sms = TEXT.exec(text);
   if (sms) return { do: "text", words: `${sms[1].charAt(0).toUpperCase()}${sms[1].slice(1)}.` };
+  if (asksDevices(text)) return { do: "devices" };
   if (CALL.test(text)) return { do: "call" };
   if (WINDOW.test(text) && !/^(?:go|restart|shut (?:down|off)|turn (?:yourself )?off)$/i.test(text)) return { do: "window" };
   return null;

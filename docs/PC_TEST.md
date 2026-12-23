@@ -118,7 +118,7 @@ decision or a licence only the owner can give.
 | 7.3 | Person | Ask, talk, ask again for ten minutes | Note seconds, heat and battery |
 | 7.4 | Person | Let the screen go dark during a download | It carries on when opened again |
 | 7.5 | Person | A reminder with the app closed | A notification on time |
-| 7.6 | Person | Share memory with the PC on the same Wi-Fi | Windows may ask about its firewall once. A note made on one appears on the other |
+| 7.6 | Person | Share memory with the PC on the same Wi-Fi | Windows may ask about its firewall once. A note made on one appears on the other. So does the shopping list: a star pressed on the phone turns gold on the PC |
 | 7.7 | Person | "Come stand in my room", walk around her | She stays in place. She may slide: the lens and the height are assumed |
 
 ## Afterwards
