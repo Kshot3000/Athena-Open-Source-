@@ -7,13 +7,13 @@
  * filled in. Nothing here waits for the model.
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
-import { admitNow, admitNowPlace, aroundNow, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
-  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
+import { admitNow, admitNowPlace, aheadWords, aroundNow, byDay, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
+  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, dayTitle, daysAsked, mainGame, untilWords, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
 import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, parseRates, quotedPair, sharedWords } from "./money-abroad.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
-import { lineChart, skyMark, weatherSky } from "./now-draw.mjs";
+import { badgeLook, lineChart, skyMark, teamBadge, weatherSky } from "./now-draw.mjs";
 
 export const NOW_PLACE_KEY = "athena.now.place.v1";
 const WEEKLY = ["nfl", "ncaaf", "ucl"], SOCCER = ["epl", "laliga", "mls", "ucl"];
@@ -78,7 +78,7 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
       if (past.status === "rejected") throw past.reason;
       const fresh = board.status === "fulfilled" ? board.value.items.filter(g => g.sides.some(s => s.team === team.id)) : [], seen = new Set();
       const items = [...fresh, ...past.value.items, ...(ahead.value?.items ?? [])].filter(g => !seen.has(g.id) && seen.add(g.id));
-      for (const g of items) for (const s of g.sides) s.color ||= teams.find(t => t.id === s.team)?.color ?? "";
+      for (const g of items) { g.mine = team.id; for (const s of g.sides) { const own = teams.find(t => t.id === s.team); s.color ||= own?.color ?? ""; s.trim ||= own?.trim ?? ""; } }
       return { ...past.value, items: aroundNow(items, now()) };
     },
     async leagues(ids) { const all = await many(ids.map(id => ({ name: leagueLabel(id), run: () => api.league(id) }))); // Out of season a league answers with next season's opener.
@@ -115,8 +115,9 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
   return api;
 }
 
-// Coins built to stand still are left out of the list, not out of a search.
-const moving = coin => Math.abs(coin.price - 1) > 0.25 || Math.abs(coin.change ?? 0) > 1;
+// Coins built to stand still, and loans sold as coins, are left out of the list, not out of a search.
+const STILL = /^(?:tether|usd-coin|dai)$/;
+export const moving = coin => (COINS.some(known => known.id === coin.id) && !STILL.test(coin.id)) || (Math.abs(coin.price - 1) > 0.25 && !/_/.test(coin.symbol));
 
 /** What a request shows and says. The first card is the answer. */
 export function planCards(request, look, place) {
@@ -135,15 +136,15 @@ export function planCards(request, look, place) {
     case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
     case "fx": return { topic: "markets", cards: [{ id: "answer", title: "Exchange rate", kind: "fx", big: true, load: () => look.abroad(request), say: d => moneyWords(d.items[0], stamp(d.items[0].time)), write: d => `${moneyWords(d.items[0], stamp(d.items[0].time))} Banks and card companies usually give a little less.` }, markets()] };
     case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
-    case "team": return { topic: "sports", cards: [
-      { id: "answer", title: request.team, kind: "games", big: true, load: () => look.team(request), say: d => request.leagues.length > 1 && !request.city
-        ? request.leagues.map(id => [id, d.items.filter(g => g.league === id)]).filter(([, games]) => games.length).map(([id, games]) => `${leagueLabel(id)}: ${teamWords(request.team, games)}`).join(" ") || teamWords(request.team, []) : teamWords(request.team, d.items) },
-      search(`${request.team} ${request.leagues.length === 1 ? leagueLabel(request.leagues[0]) : ""}`.trim(), { limit: 8 })] };
+    case "team": { const about = games => request.ahead ? aheadWords(request.team, games, { today: request.ahead === "today" }) : teamWords(request.team, games); return { topic: "sports", cards: [
+      { id: "answer", title: request.team, kind: "games", big: true, team: true, load: () => look.team(request), say: d => request.leagues.length > 1 && !request.city
+        ? request.leagues.map(id => [id, d.items.filter(g => g.league === id)]).filter(([, games]) => games.length).map(([id, games]) => `${leagueLabel(id)}: ${about(games)}`).join(" ") || about([]) : about(d.items) },
+      search(`${request.team} ${request.leagues.length === 1 ? leagueLabel(request.leagues[0]) : ""}`.trim(), { limit: 8 })] }; }
     case "search": return { topic: "", cards: [search(request.query, { big: true })] };
     default:
       if (request.topic === "weather") return { topic: "weather", cards: [weather("now", { big: true })] };
       if (request.topic === "sports") return { topic: "sports", league: request.league ?? "", cards: [sports(request.league, { big: true, limit: 24 }), news("sports", { title: "Sports news", limit: 8 })] };
-      if (request.topic === "markets") return { topic: "markets", cards: [markets({ big: true }), stocks, news("business", { limit: 6 })] };
+      if (request.topic === "markets") return { topic: "markets", cards: [markets({ big: true }), { ...stocks, big: true }, news("business", { limit: 6 })] };
       if (request.topic === "crypto") return { topic: "crypto", cards: [crypto({ big: true, limit: 20 }), search("cryptocurrency", { title: "Crypto news", limit: 8 })] };
       if (NEWS_TOPICS.includes(request.topic)) return { topic: request.topic, cards: [news(request.topic, { big: true })] };
       return { topic: "all", cards: [weather(), sports("", { limit: 4, more: "sports" }), news("top", { limit: 5, more: "top" }), markets({ more: "markets" }), news("politics", { limit: 4, more: "politics" }), crypto({ limit: 5, more: "crypto" }), news("war", { limit: 4, more: "war" })] };
@@ -164,6 +165,42 @@ export function createNow(root, host) {
 
   const say = (text, tone = "") => { ui.line.textContent = text; ui.line.dataset.tone = tone; };
   const status = text => { ui.status.textContent = text; };
+
+  // --- Games
+  /** The Heat and the Stars keep their names in every language. */
+  const named = s => { const node = make("strong", "", s.name); node.translate = false; return node; };
+  const clock = ms => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(ms), scored = (g, s) => (g.live || g.done) && s.score !== null;
+  const shortDay = ms => { const day = dayTitle(ms); return /,/.test(day) ? new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" }).format(ms) : day; };
+  /** When a game is, or how it ended. Under a day's heading the day is not said again. */
+  function gameWhen(g, dated = false) {
+    if (g.live) return g.detail;
+    const day = dated ? "" : shortDay(g.time), end = g.done ? g.detail || "Final" : g.off ? g.detail : g.tbd ? "time not set" : clock(g.time);
+    return g.done || g.off ? [end, /^(?:To|Yes)/.test(day) ? day.toLowerCase() : day].filter(Boolean).join(", ") : [day, end].filter(Boolean).join(", ");
+  }
+  function gameRow(g, { mixed, dated }) {
+    const row = make("li"), head = make("p"), won = g.done && g.sides.some(s => g.mine && s.team === g.mine) && g.sides.find(s => s.won); if (g.live) row.dataset.live = "";
+    const first = g.live ? "Live" : mixed ? leagueLabel(g.league) : won ? won.team === g.mine ? "Won" : "Lost" : "";
+    if (first) head.append(make("span", "", first)); head.append(make("span", "", gameWhen(g, dated))); row.append(head);
+    for (const s of g.sides) {
+      const side = make("div"); if (g.done && s.won) side.dataset.won = "";
+      // With a score to show, the record gives its place to the team's whole name.
+      side.append(teamBadge(s), named(s), scored(g, s) ? make("b", "", String(s.score)) : make("small", "", s.record)); row.append(side);
+    }
+    return row;
+  }
+  /** One game, large: both teams in their colours, and between them the score or the time. */
+  function matchup(g, mixed) {
+    const out = make("div", "now-match"), middle = make("div", "now-versus"), [away, home] = g.sides, until = untilWords(g), played = scored(g, away) && scored(g, home);
+    out.style.setProperty("--away", badgeLook(away.color, away.trim).glow); out.style.setProperty("--home", badgeLook(home.color, home.trim).glow); if (g.live) out.dataset.live = "";
+    const team = s => { const side = make("div", "now-team"); if (g.done && s.won) side.dataset.won = ""; side.append(teamBadge(s, true), named(s), make("small", "", s.record)); return side; };
+    const over = g.live ? "Live" : g.done ? "Last game" : g.off ? g.detail : "Next game";
+    middle.append(make("small", "now-kicker", mixed ? `${over} · ${leagueLabel(g.league)}` : over));
+    if (played) { const score = make("b", "now-score"); for (const s of g.sides) { const n = make("span", "", String(s.score)); if (g.done && !s.won && g.sides.some(other => other.won)) n.dataset.less = ""; score.append(n); } middle.append(score, make("span", "", g.live ? g.detail : gameWhen(g))); }
+    else { const day = dayTitle(g.time).split(", "); middle.append(make("b", "now-day-name", day[0]), make("span", "", [day[1], g.tbd ? "time not set" : clock(g.time)].filter(Boolean).join(", "))); if (until) middle.append(make("em", "", until)); }
+    const where = [g.venue.name, g.venue.city].filter((part, i, all) => part && all.indexOf(part) === i).join(", "), facts = make("p", "now-where");
+    if (where) facts.append(make("span", "", where)); if (g.tv.length && !g.done) facts.append(make("span", "", `US TV: ${g.tv.join(", ")}`));
+    out.append(team(away), middle, team(home)); if (facts.childElementCount) out.append(facts); return out;
+  }
 
   // --- Cards
   function heading(card, data) {
@@ -204,15 +241,16 @@ export function createNow(root, host) {
         const row = make("li"), pick = button("", () => ask(q.kind === "coin" && COINS.some(c => c.id === q.id) ? { kind: "coin", id: q.id } : { kind: "quote", symbol: q.symbol })), name = make("span", "now-name");
         name.append(make("strong", "", q.name), make("small", "", q.type === "INDEX" || q.symbol.includes("=") ? "" : q.symbol));
         const fixed = q.kind === "coin" && !COINS.some(c => c.id === q.id), holder = fixed ? make("div", "now-price") : pick; holder.classList.add("now-price");
-        holder.append(name, q.line.length > 1 ? lineChart(q.line, { name: q.name, format: v => priceText({ ...q, price: v }), read: false }) : make("span"), make("b", "", priceText(q)), delta(q.change)); row.append(holder); out.append(row);
+        holder.append(name, q.line.length > 1 ? lineChart(q.line, { name: q.name, format: v => priceText({ ...q, price: v }), read: false, base: q.before ?? null }) : make("span"), make("b", "", priceText(q)), delta(q.change)); row.append(holder); out.append(row);
       }
-      return out;
+      if (!card.big) return out;
+      const both = make("div"); both.append(out, make("small", "now-note now-key", data.items[0].kind === "coin" ? "Each chart shows 7 days, and the percentage the last 24 hours." : "The dashed line is the previous close.")); return both;
     },
     price(data) {
       const q = data.items[0], out = make("div", "now-hero"), name = make("p", "now-name");
       name.append(make("strong", "", q.name), make("small", "", q.type === "INDEX" ? "" : q.symbol)); out.append(name, make("b", "now-big", priceText(q)));
       const row = make("p", "now-row"); row.append(delta(q.change), make("small", "", q.kind === "coin" ? (q.change === null ? "" : "last 24 hours") : "from the previous close")); out.append(row);
-      if (q.line.length > 1) out.append(lineChart(q.line, { name: `${q.name}, ${q.span}`, format: v => priceText({ ...q, price: v }), label: i => i === q.line.length - 1 ? "Latest" : q.kind === "coin" ? `${((q.line.length - 1 - i) / (q.line.length - 1) * 7).toFixed(1)} days ago` : "This session" }), make("small", "now-note", q.kind === "coin" ? "Last 7 days" : "Latest session"));
+      if (q.line.length > 1) out.append(lineChart(q.line, { base: q.before ?? null, name: `${q.name}, ${q.span}`, format: v => priceText({ ...q, price: v }), label: i => i === q.line.length - 1 ? "Latest" : q.kind === "coin" ? `${((q.line.length - 1 - i) / (q.line.length - 1) * 7).toFixed(1)} days ago` : "This session" }), make("small", "now-note", q.kind === "coin" ? "Last 7 days" : "Latest session"));
       const facts = make("dl", "now-facts"), add = (label, value) => { if (value === null) return; const pair = make("div"); pair.append(make("dt", "", label), make("dd", "", priceText({ ...q, price: value }))); facts.append(pair); };
       add(q.kind === "coin" ? "24-hour high" : "High", q.high); add(q.kind === "coin" ? "24-hour low" : "Low", q.low); if (q.before) add("Previous close", q.before);
       if (q.cap) { const pair = make("div"); pair.append(make("dt", "", "Market value"), make("dd", "", `$${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(q.cap)}`)); facts.append(pair); }
@@ -241,17 +279,16 @@ export function createNow(root, host) {
       out.append(make("small", "now-note", `${sharedWords(item)} Banks and card companies usually give a little less.`.trim())); return out;
     },
     games(data, card) {
-      const out = make("ul", "now-games");
-      for (const g of data.items.slice(0, card.limit ?? 12)) {
-        const row = make("li"), head = make("p"); if (g.live) row.dataset.live = "";
-        head.append(make("span", "", g.live ? "Live" : leagueLabel(g.league)), make("span", "", g.live ? g.detail : g.done ? `${g.detail || "Final"}, ${new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric" }).format(g.time)}` : g.off ? g.detail : g.tbd ? `${stamp(g.time).replace(/, [^,]*$/, "")}, time not set` : stampAhead(g.time)));
-        row.append(head);
-        for (const s of g.sides) {
-          const side = make("div"), swatch = make("i"); swatch.style.background = s.color || "#5e7f97"; if (g.done && s.won) side.dataset.won = "";
-          side.append(swatch, make("strong", "", s.name), make("small", "", s.record), make("b", "", (g.live || g.done) && s.score !== null ? String(s.score) : "")); row.append(side);
-        }
-        out.append(row);
-      }
+      const games = data.items.slice(0, card.limit ?? 12), mixed = new Set(games.map(g => g.league)).size > 1 || !card.big;
+      const list = (items, more) => { const out = make("ul", "now-games"); out.append(...items.map(g => gameRow(g, { mixed, ...more }))); return out; };
+      const under = (title, node) => { const part = make("section", "now-day"); part.append(make("h4", "", title), node); return part; };
+      if (!card.big) return list(games);
+      const out = make("div", "now-slate"), main = card.team ? mainGame(games) : null;
+      if (!card.team) { out.append(...byDay(games).map(day => under(day.title, list(day.items, { dated: true })))); return out; }
+      if (main) out.append(matchup(main, mixed));
+      // A team's page: the game that matters most, what comes after it, and how the last ones went.
+      const rest = games.filter(g => g !== main), over = g => g.done || g.off;
+      for (const [title, items] of [["On now", rest.filter(g => g.live)], ["Coming up", rest.filter(g => !g.live && !over(g))], ["Results", rest.filter(over)]]) if (items.length) out.append(under(title, list(items)));
       return out;
     },
     news(data, card) {
@@ -260,7 +297,7 @@ export function createNow(root, host) {
         const row = make("li"), pick = button("", () => { const open = pick.getAttribute("aria-expanded") !== "true"; for (const other of root.querySelectorAll(".now-story[aria-expanded=true]")) { other.setAttribute("aria-expanded", "false"); other.nextElementSibling.hidden = true; } pick.setAttribute("aria-expanded", String(open)); actions.hidden = !open; }, "now-story");
         const actions = make("div", "now-actions"), page = button("Open the page", () => host.page(story.url, story.outlet)); actions.hidden = true; pick.setAttribute("aria-expanded", "false");
         actions.append(button("Ask Athena about this", () => { close(); host.draft(`About "${story.title}" (${story.outlet}): `); }), page);
-        pick.append(make("strong", "", story.title), make("small", "", `${story.outlet} · ${ago(story.time)}`)); row.append(pick, actions); out.append(row);
+        const title = make("strong", "", story.title); title.translate = false; pick.append(title, make("small", "", `${story.outlet} · ${ago(story.time)}`)); row.append(pick, actions); out.append(row);
       });
       if (card.deeper && card.big) out.append(Object.assign(make("li"), { className: "now-deeper" })), out.lastChild.append(button(`Search the last 30 days on ${card.deeper}`, () => { close(); host.deeper(card.deeper); }));
       return out;
@@ -337,7 +374,7 @@ export function createNow(root, host) {
     // Columns are fixed, so nothing jumps sideways as answers arrive. A phone
     // shows one column in the order the cards were planned.
     const columns = Array.from({ length: { all: 3, pair: 2, one: 1 }[root.dataset.layout] }, () => make("div", "now-col"));
-    cards.forEach((entry, i) => { entry.node.style.order = String(i); columns[plan.topic === "all" ? i % 3 : Math.min(i, columns.length - 1)].append(entry.node); });
+    cards.forEach((entry, i) => { entry.node.style.order = String(i); columns[plan.topic === "all" ? i % 3 : i && !entry.card.big ? columns.length - 1 : 0].append(entry.node); });
     ui.grid.replaceChildren(...columns); ui.grid.scrollTop = 0; for (const entry of cards) paint(entry);
     say(next.kind === "topic" && next.topic === "all" ? "Here is what's happening right now." : "Checking the live source…"); status("Looking it up.");
     clearInterval(timer); timer = setInterval(() => { if (root.open && !document.hidden) void refresh(true); }, REFRESH);

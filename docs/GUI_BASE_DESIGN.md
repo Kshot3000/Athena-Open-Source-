@@ -696,6 +696,22 @@ orb. Every star can be pressed from the first moment; leaving the home screen
 ends it. With less motion and on a phone it is not shown. Coming home later, the
 stars follow each other softly from the top down.
 
+## Flying into a star (FLIGHT-1)
+
+On a PC a full-screen view does not just appear: the star that was pressed comes
+nearer until its light fills the middle of the screen, and the view stands there
+(`ui/flight.mjs`, half a second). Closing the view falls back into the same star,
+which flares. A card on a page works the same way; a view she was asked for in
+words comes from her orb. When a tab or another view takes over, there is no way
+back in between.
+
+The view is open and takes the mouse from the first moment. It is never scaled
+itself, because views measure themselves while they open, and it is seen only
+once the dark covers the home screen (`data-flight`). Only `transform` and
+`opacity` move, so it stays smooth while a 3D view is being built. With less
+motion, light graphics, a narrow window or on a phone there is no flight. A new
+view gets all of this from `frameViews` and has nothing to do for it.
+
 ## It is a chat (words)
 
 On screen a talk with her in writing is a "chat", never a "conversation" or a

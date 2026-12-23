@@ -1,0 +1,66 @@
+// FLIGHT-1: into the star that was pressed, and back out of it.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { DISC, FRESH, IN, OUT, createFlight, growth } from "../ui/flight.mjs";
+
+const read = name => readFileSync(new URL(`../ui/${name}`, import.meta.url), "utf8");
+const BOX = { left: 248, top: 0, right: 1396, bottom: 889 };
+
+/** A page with as much of the browser as the flight uses. */
+function stage({ may = () => true } = {}) {
+  let time = 0, press; const made = [], flares = [];
+  const element = tag => { const node = { tag, dataset: {}, children: [], style: { setProperty(name, value) { this[name] = value; } }, setAttribute() {}, append(...kids) { this.children.push(...kids); }, remove() { this.gone = true; }, animate(frames, options) { this.played = { frames, ...options }; return { finished: new Promise(done => { this.end = done; }) }; } }; made.push(node); return node; };
+  const document = { createElement: element, body: element("body"), addEventListener: (_, run) => { press = run; }, defaultView: { getComputedStyle: node => ({ getPropertyValue: () => node.colour ?? "" }) } };
+  const button = (x, y, { place = true, visible = true, colour } = {}) => {
+    const star = { getBoundingClientRect: () => ({ left: x - 10, top: y - 10, width: 20, height: 20 }), animate: (...a) => { flares.push(a); } };
+    const node = { colour, isConnected: true, visible, checkVisibility() { return this.visible; }, querySelector: () => star, closest: what => what === "button,a" ? node : place ? {} : null };
+    return node;
+  };
+  const orb = button(1277, 212), view = { dataset: {}, getBoundingClientRect: () => BOX };
+  const flight = createFlight(document, { may, orb: () => orb, now: () => time });
+  const discs = () => made.filter(node => node.className === "flight");
+  return { flight, view, orb, button, discs, flares, press: node => press({ target: node }), wait: ms => { time += ms; } };
+}
+const at = disc => [disc.children[0].style.left, disc.children[0].style.top];
+
+test("the disc covers the whole box from any point, also from a tab beside it", () => {
+  for (const point of [{ x: 700, y: 400 }, { x: 260, y: 10 }, { x: 120, y: 286 }]) {
+    const cover = growth(point, BOX) * DISC / 2 * .66;
+    for (const [x, y] of [[248, 0], [1396, 0], [248, 889], [1396, 889]]) assert.ok(cover >= Math.hypot(x - point.x, y - point.y) - .001);
+  }
+  assert.ok(IN <= 600 && OUT <= 500, "short enough for every day");
+});
+
+test("it starts at the star, in its colour, and falls back into it", async () => {
+  const page = stage(), star = page.button(440, 253, { colour: "#b9ccff" });
+  page.press(star);
+  page.press(page.button(0, 0, { visible: false }));          // the hidden card the star presses
+  page.flight.into(page.view);
+  const [disc] = page.discs(); assert.deepEqual(at(disc), ["192px", "253px"]); assert.equal(disc.children[0].style["--star"], "#b9ccff");
+  assert.ok("flight" in page.view.dataset); assert.equal(disc.children[0].played.duration, IN);
+  for (const part of [disc.children[0], ...disc.children[0].children]) part.end();
+  await new Promise(done => setTimeout(done)); assert.ok(disc.gone, "nothing is left on the page");
+  const land = page.flight.out(page.view); assert.equal(page.discs().length, 1); land();
+  assert.deepEqual(at(page.discs()[1]), ["192px", "253px"]); assert.equal(page.flares.length, 1);
+});
+
+test("asked for in words, or long after a press, it comes from her orb", () => {
+  for (const before of [() => {}, page => page.press(page.button(700, 812, { place: false })), page => { page.press(page.button(440, 253)); page.wait(FRESH + 1); }]) {
+    const page = stage(); before(page); page.flight.into(page.view); assert.deepEqual(at(page.discs()[0]), ["1029px", "212px"]);
+  }
+});
+
+test("without motion there is none, and a star that is gone calls nothing back", () => {
+  const still = stage({ may: () => false }); still.press(still.button(440, 253)); still.flight.into(still.view); still.flight.out(still.view)();
+  assert.equal(still.discs().length, 0); assert.ok(!("flight" in still.view.dataset));
+  const page = stage(), card = page.button(440, 253); page.press(card); page.flight.into(page.view);
+  const land = page.flight.out(page.view); card.visible = false; land(); assert.equal(page.discs().length, 1);
+});
+
+test("only size and light move, and a page that takes over closes a view without a way back", () => {
+  const code = read("flight.mjs"), moved = new Set([...code.matchAll(/\{ (\w+): (?:size|\.?\d)/g)].map(([, name]) => name));
+  assert.deepEqual([...moved].filter(name => !["transform", "opacity", "scale", "duration"].includes(name)), []);
+  assert.match(read("olympus.mjs"), /view\.close\.plain \?\? view\.close/); assert.match(read("view-frame.mjs"), /other\.close\.plain\(\)/);
+  assert.match(read("view-frame.css"), /\.flight \{[^}]*pointer-events:none/);
+});
