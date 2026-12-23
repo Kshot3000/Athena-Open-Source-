@@ -41,7 +41,8 @@ import { createMeaning } from "./meaning.mjs";
 import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
-import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
+import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations } from "./conversation-store.mjs";
+import { conversationTitle, givenTitle, chatName } from "./chat-title.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
 import { splitAsks } from "./two-asks.mjs";
 import { parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
@@ -480,6 +481,9 @@ function scrollToLatest(){
 const toChat=()=>olympus.open("chat");
 const CHATS_SHOWN=60;
 function renderThreads(){
+  // A chat that began with "hi" takes the name of what it turned out to be about.
+  const open=current();
+  if(open&&open.title!=="New conversation"&&!state.busy)open.title=chatName(open.title,open.messages);
   el.threads.replaceChildren();
   el.historyCount.textContent=state.threads.length + (state.threads.length===1?" chat":" chats");
   // A long history is drawn a piece at a time; Find reaches all of it.
@@ -495,8 +499,7 @@ function renderThreads(){
     symbol.textContent="✧";symbol.setAttribute("aria-hidden","true");
     const label=document.createElement("span");
     // Until her first answer names it, a chat goes by what the owner asked.
-    const asked=t.title==="New conversation"&&t.messages.find(m=>m.role==="user"&&m.content);
-    label.className="thread-title";label.textContent=asked?conversationTitle(asked.content):t.title;
+    label.className="thread-title";label.textContent=t.title==="New conversation"?chatName(t.title,t.messages):t.title;
     button.append(symbol,label);
     button.addEventListener("click",()=>{
       if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
@@ -3212,7 +3215,7 @@ function handleAppRequest(request,content,t,options={}){
   if(request.do==="deleteAll"){done();openSearch();$("delete-chats").focus();return true;}
   if(request.do==="privacy"){answerLocally(t,content,"The Privacy page is open. Press Delete beside what should go.","access",options);privacy.open();return true;}
   if(request.do==="rename"){
-    t.title=conversationTitle(request.title);done();persistConversations();chatsChanged();
+    t.title=givenTitle(request.title);done();persistConversations();chatsChanged();
     infoBriefly(`This chat is now called “${t.title}”.`);return true;
   }
   if(request.do==="chats"){done();openSearch(request.about);return true;}

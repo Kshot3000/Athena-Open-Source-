@@ -30,10 +30,10 @@ test("the approval preview is the full call; the persisted step is not", () => {
   const content = "line\n".repeat(500);
   const write = planAgentToolCall(call("write_file", { path: "a.md", content }), ALLOW);
   assert.equal(write.preview.body, content, "never a truncated preview");
-  assert.match(write.preview.title, /2500 bytes, new file only/);
+  assert.match(write.preview.title, /^Make a new file called a\.md\?/);
   const fetch = planAgentToolCall(call("web_fetch", { url: "https://example.com/p?q=secret-ish" }), ALLOW);
   assert.equal(fetch.preview.body, "https://example.com/p?q=secret-ish");
-  assert.equal(fetch.label, "Fetch example.com/p", "no query string in the step");
+  assert.equal(fetch.label, "Read the page example.com/p", "no query string in the step");
   const weather = planAgentToolCall(call("get_weather", WEATHER), ALLOW);
   assert.match(weather.preview.body, /Chicago, IL \(41\.88, -87\.63\)/);
   assert.match(weather.preview.body, /Only this place goes to api\.weather\.gov/);

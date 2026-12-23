@@ -18,6 +18,7 @@ import { toneOf } from "./athena-head.mjs";
 import { createScene } from "./answer-scene.mjs";
 import { createDetail, createPace, graphicsLevel, IDLE_FPS } from "./pace.mjs";
 import { rekindle } from "./kindle.mjs";
+import { createScrollCues } from "./scroll-cues.mjs";
 import { addToDraft, fileBudget, makeExcerpt, readUtf8 } from "./document-source.mjs";
 import { isDocumentPath } from "./document-text.mjs";
 
@@ -96,6 +97,7 @@ export function createOlympus(root, host) {
   const pace = createPace(), detail = createDetail();
   const scene = createScene($("scene"), $("weather"), { close: () => { showScene(null); host.focusAsk(); }, more: () => sceneMore(), talk: () => showTalk() });
   let sceneMore = () => {};
+  createScrollCues({ document, pages, below: $("below"), still: () => reduced.matches || document.documentElement.dataset.motion !== "running" });
 
   // ── The orb ─────────────────────────────────────────────────
   const makeCore = () => createOrb(core_.querySelector("canvas"));

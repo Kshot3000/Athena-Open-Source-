@@ -27,7 +27,11 @@
  ::-webkit-scrollbar{width:10px;height:10px}
  ::-webkit-scrollbar-button,::-webkit-scrollbar-corner{display:none}
  ::-webkit-scrollbar-track{background:none}
- ::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:var(--a-pill);background:#9db4d047 content-box}
- ::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:#9db4d099}
+ /* A faint line at rest. It comes up while its page moves (scroll-cues.mjs) or
+    when it is pointed at. */
+ ::-webkit-scrollbar-thumb{border:3px solid transparent;border-radius:var(--a-pill);background:#9db4d024 content-box}
+ [data-scrolling]::-webkit-scrollbar-thumb{background-color:#9db4d080}
+ ::-webkit-scrollbar-thumb:hover{border-width:2px;background-color:#9db4d0a6}
+ :root[data-contrast=more] ::-webkit-scrollbar-thumb{background-color:#fff}
 }
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#9db4d047 transparent}}

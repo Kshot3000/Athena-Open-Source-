@@ -28,11 +28,13 @@ export async function realAnswer(messages, max = 768) {
 /**
  * @param {string} folder where captures go
  * @param {(command: string, args: object) => any} native answers every other native command
- * @param {(prompt: string) => string|Promise<string>} answer the stand-in model
+ * @param {(prompt: string) => string|object|Promise<string|object>} answer the
+ *   stand-in model: words, or the whole reply when it calls a tool
+ * @param {boolean} bars draws the scroll bars a computer has
  */
-export async function launch(folder, { native = () => { throw new Error("Not in this stand-in"); }, answer = () => "Understood.", args = [] } = {}) {
+export async function launch(folder, { native = () => { throw new Error("Not in this stand-in"); }, answer = () => "Understood.", args = [], bars = false } = {}) {
   const out = resolve(folder); mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({ args });
+  const browser = await chromium.launch({ args, ignoreDefaultArgs: bars ? ["--hide-scrollbars"] : [] });
   const open = async (options = DESKTOP, { init, storage = {}, permissions = [], status = {} } = {}) => {
     const context = await browser.newContext({ acceptDownloads: true, permissions, ...options });
     await context.route("**/*", async route => {
@@ -47,7 +49,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     await page.exposeFunction("athenaNative", async (command, args) => {
       calls.push([command, args]);
       try {
-        if (/^qwen_chat/.test(command)) return { ok: { content: llm ? await realAnswer(args.request.messages) : await answer(args.request.messages.at(-1).content, args.request) } };
+        if (/^qwen_chat/.test(command)) { const said = llm ? await realAnswer(args.request.messages) : await answer(args.request.messages.at(-1).content, args.request); return { ok: typeof said === "object" ? said : { content: said } }; }
         return { ok: await native(command, args) ?? null };
       } catch (error) { return { error: String(error?.message ?? error) }; }
     });
