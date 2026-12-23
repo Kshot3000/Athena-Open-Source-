@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { controlLine, decodeSites, encodeSites, judgeStep, parseSiteRequest, parseStep, siteAddress, siteOf, stepPrompt, taskProblem } from "../ui/site-rules.mjs";
 import { createSiteRunner, siteReply } from "../ui/site-runner.mjs";
+import { cookieRefusal, lookedFor, ownCountry, resultLines, usefulControls } from "../ui/site-first.mjs";
 
 test("a request names a site and something to do there", () => {
   for (const [said, task, sites] of [
@@ -61,7 +62,7 @@ test("one step is read from her reply, and only for controls that exist", () => 
   for (const said of ["type 2 the words electric kettle", "type electric kettle in field 2", "type electric kettle in [2] and press search"]) assert.deepEqual(read(said), ["type", 2, "electric kettle"], said);
   assert.equal(parseStep("search kettle", controls.slice(0, 1)).step, "unclear", "no search on this page");
   for (const copied of ["ask your question for the owner", "ask your question for the owner (when a detail you need is missing; never invent one)", "ask (when a detail you need is missing", "done the answer"]) assert.equal(read(copied)[0], "unclear", copied);
-  assert.deepEqual(read("ask Which size do you want?"), ["ask", undefined, "Which size do you want?"]);
+  assert.deepEqual(read("ask Which colour do you want?"), ["ask", undefined, "Which colour do you want?"]);
 });
 test("the prompt keeps fields and buttons when a page has hundreds of links", () => {
   const controls = Array.from({ length: 90 }, (_, i) => i === 80 ? { id: 81, kind: "field", label: "Date", value: "", near: false } : { id: i + 1, kind: "link", label: `A long link name number ${i}`.repeat(3), near: i < 5 });
@@ -121,7 +122,34 @@ test("a search is one step, and one answer is enough", async () => {
   await until(() => task.card?.kind === "question"); made.runner.answer(task.id, "an electric one");
   await until(() => task.state === "done"); assert.equal(task.answer, "It costs $24.99.");
   assert.match(made.seen.prompts[1], /The owner just answered: an electric one/); assert.match(made.seen.prompts[2], /You asked that already\. The owner said: an electric one/);
-  assert.deepEqual(made.seen.acts.map(act => [act.kind, act.id, act.text]), [["type", 2, "electric kettle"], ["enter", 2, ""]]);
+  assert.deepEqual(made.seen.acts.filter(act => act.kind !== "scroll").map(act => [act.kind, act.id, act.text]), [["type", 2, "pan"], ["enter", 2, ""], ["type", 2, "electric kettle"], ["enter", 2, ""]], "what the owner named is searched for before she is asked");
+});
+test("what the owner looks for, in the words a shop's search wants", () => {
+  for (const [task, thing] of [["find a desk lamp on ikea.com and tell me the price", "desk lamp"], ["find me a cheap desk lamp under $40 on ikea.com", "desk lamp"], ["how much is an air fryer at target.com", "air fryer"], ["search walmart for paper towels", "paper towels"],
+    ["go to target.com and look for a kettle, then tell me the three cheapest", "kettle"], ["compare the price of an electric kettle on target.com and walmart.com", "electric kettle"], ["find the cheapest usb c cable on amazon.com", "usb c cable"],
+    ["book a table for two at opentable.com", ""], ["log in to netflix.com", ""], ["find flights to Rome on kayak.com", ""], ["return my order on amazon", ""], ["find the opening hours on lidl.com", ""]]) assert.equal(lookedFor(task), thing, task);
+  for (const said of ["find a desk lamp on ikea.com and tell me the price", "how much is an air fryer at target.com"]) assert.equal(parseSiteRequest(said)?.action, "start", said);
+  assert.equal(parseSiteRequest("go to bbc.com and tell me the headlines"), null, "one page to read is fetched");
+});
+test("cookies are turned down, the country is the owner's, and neither needs a yes", async () => {
+  const to = path => `https://shop.example${path}`, link = (id, label) => ({ id, kind: "link", label, to: to(`/${id}`) }), search = { id: 9, kind: "field", label: "Search", form: { action: to("/s"), method: "get", search: true } };
+  const lands = ["Australia", "Canada", "Deutschland", "France", "Germany", "Italy", "Spain", "United Kingdom", "United States", "United States Virgin Islands"].map((name, i) => link(i + 1, name));
+  const pages = [{ text: "Choose your country", controls: lands }, { text: "We use cookies to remember you.", controls: [{ id: 1, kind: "button", label: "Accept all" }, { id: 2, kind: "button", label: "Only necessary cookies" }, search] }, { text: "Hello", controls: [search] }, { text: "Pan $20", controls: [search] }];
+  let at = 0; const acts = [];
+  const made = rig(["done The pan costs $20."], { language: () => "en-US", look: async () => ({ ready: true, url: to(`/p${at}`), title: "Shop", ...pages[at] }), act: async act => { if (!["filled", "scroll"].includes(act.kind)) acts.push([act.kind, act.id]); if (act.kind === "press" || act.kind === "enter") at++; return { ok: true, fields: [], mark: "m" }; } }), task = begin(made);
+  await until(() => task.state === "done"); assert.equal(task.answer, "The pan costs $20."); assert.deepEqual(acts, [["press", 9], ["press", 2], ["type", 9], ["enter", 9]]);
+  assert.deepEqual(task.legs[0].log, ["Opened shop.example", "Chose “United States”", "Turned down the optional cookies", "Searched the site for “pan”"]);
+  const accept = { id: 1, kind: "button", label: "Accept" };
+  assert.match(judgeStep({ step: "press", control: accept }, { allowed, page: { text: "We use cookies", controls: [accept] } }).reason, /cookie notice/);
+  assert.equal(cookieRefusal({ text: "Order summary", controls: [{ id: 1, kind: "button", label: "No thanks" }] }), null, "only on a cookie notice");
+  assert.equal(ownCountry({ text: "", controls: lands }, "fr", null), null, "a language alone is no country"); assert.equal(ownCountry({ text: "", controls: lands }, "en-GB", null).label, "United Kingdom");
+});
+test("a step said in a sentence is still one step", () => {
+  const controls = [{ id: 5, kind: "field", label: "Search", form: { search: true } }, { id: 7, kind: "button", label: "Search" }, { id: 22, kind: "link", label: "Desks & desk chairs" }, { id: 51, kind: "link", label: "Desks & desk chairs" }, { id: 30, kind: "field", label: "Your name" }];
+  const read = reply => { const { step, control, text } = parseStep(reply, controls); return [step, control?.id, text]; };
+  assert.deepEqual(read('Click the "Desks & desk chairs" link (item 22)'), ["press", 22, ""]); assert.deepEqual(read('Press "Desks & desk chairs" link [23] or [51]'), ["press", 51, ""]);
+  assert.deepEqual(read('Click the search field at [5], type "kettle", and press the search button at [7].'), ["search", 5, "kettle"]);
+  assert.deepEqual(read('Type "Kim" into field [30]'), ["type", 30, "Kim"]); assert.equal(read("Click item 99")[0], "unclear"); assert.equal(read("I am not sure about this page.")[0], "unclear");
 });
 test("she stops, asks, and gives up honestly", async () => {
   const asked = rig(["ask What size?", "done Fine."]), one = begin(asked);
@@ -140,4 +168,22 @@ test("she stops, asks, and gives up honestly", async () => {
   await until(() => four.state === "stopped"); assert.equal(four.reason, "You closed the website window.");
   const off = rig([], { permission: () => "deny" }), five = off.runner.plan("x", ["https://shop.example/"]);
   assert.match(off.runner.start(five.id, { task: "x", details: "", sites: ["shop.example"] }), /set to Deny/);
+});
+test("a shop's list of results is read as one, and a missing detail is looked up on the product", async () => {
+  const search = { id: 1, kind: "field", label: "Search by product", form: { action: "https://shop.example/s", method: "get", search: true } }, link = (id, label) => ({ id, kind: "link", label, to: `https://shop.example/p/${id}` });
+  const list = { title: "Results", text: "Free delivery from $19\nShowing results for \"desk lamp\"\nSort\nCompare\nFORSA\nWork lamp, nickel\n$39.99\nPrice $ 39.99\nAdd to cart\nFLOTTI\nDesk lamp, beige\n$9.99", controls: [search, link(2, "FORSA, Work lamp, nickel"), { id: 3, kind: "button", label: "Add \"FORSA\" to cart" }, link(4, "FLOTTI, Desk lamp, beige"), { id: 5, kind: "button", label: "Accept" }] };
+  assert.equal(resultLines(list.text, "desk lamp", 500), "Showing results for \"desk lamp\"\nFORSA\nWork lamp, nickel\n$39.99\nFLOTTI\nDesk lamp, beige\n$9.99");
+  assert.deepEqual(usefulControls(list, true).map(c => c.id), [1, 2, 4, 5], "five buttons for each product only confuse her"); assert.deepEqual(usefulControls({ ...list, text: `We use cookies. ${list.text}`.padEnd(700, ".") }, false).map(c => c.id), [1, 2, 3, 4]);
+  const shop = (replies, task, sites = ["shop.example"]) => {
+    let at = 0; const acts = [], made = rig(replies, { look: async () => ({ ready: true, url: `https://shop.example/${at}`, ...[{ title: "Shop", text: "Hello", controls: [search] }, list, { title: "FLOTTI", text: "FLOTTI Desk lamp $9.99 $9.99\nCord length: 4 feet", controls: [search, { id: 2, kind: "button", label: "Add to cart" }] }][Math.min(at, 2)] }),
+      act: async act => { if (!["filled", "scroll", "type"].includes(act.kind)) { acts.push([act.kind, act.id]); if (act.id !== 2 || at < 2) at++; } return { ok: true, fields: [], mark: "m" }; } });
+    const one = made.runner.plan(task, []); assert.equal(made.runner.start(one.id, { task, details: "", sites }), ""); return { made, one, acts };
+  };
+  const told = shop(["The FLOTTI desk lamp is the cheapest, at $9.99."], "find a desk lamp on shop.example"); await until(() => told.one.state === "done");
+  assert.equal(told.one.answer, "The FLOTTI desk lamp is the cheapest, at $9.99."); assert.equal(told.made.seen.prompts.length, 1, "one thought is enough"); assert.match(told.made.seen.prompts[0], /You searched shop\.example for “desk lamp”/);
+  const cord = shop(["open FLOTTI Desk lamp", "done The cord is 4 feet long."], "find a desk lamp on shop.example and tell me how long the cord is"); await until(() => cord.one.state === "done");
+  assert.deepEqual(cord.acts, [["enter", 1], ["press", 4]]); assert.equal(cord.one.answer, "The cord is 4 feet long.");
+  const buy = shop(["The FORSA is $39.99 and the FLOTTI is $9.99.", "press 2 Add to cart", "done It is in your cart."], "buy a desk lamp on shop.example"); await until(() => buy.one.card);
+  assert.equal(buy.one.card.kind, "question"); assert.match(buy.one.card.title, /Which one do you want\?$/); buy.made.runner.answer(buy.one.id, "the second one"); await until(() => buy.one.card?.kind === "ask");
+  assert.deepEqual(buy.acts, [["enter", 1], ["press", 4]]); assert.match(buy.one.card.title, /Press “Add to cart”/); buy.made.runner.answer(buy.one.id, "yes"); await until(() => buy.one.state === "done"); assert.deepEqual(buy.acts.at(-1), ["press", 2]);
 });
