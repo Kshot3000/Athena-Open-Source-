@@ -56,7 +56,9 @@ for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await p.click(".streets-modes button:nth-child(3)"); assert.match(await p.innerText(".streets-modes [aria-pressed=true]"), /By car/);
   await p.click("[data-map=swap]"); await p.waitForFunction(() => /CVS|Walgreens/.test(document.getElementById("map-from").value)); await p.waitForSelector(".streets-steps button");
   await p.click(".streets-steps button"); await p.waitForTimeout(300); if (name === "phone") { assert.ok(!(await p.isVisible("[data-map=side]")), "a turn shows the map"); await p.click("[data-map=browse]"); }
-  await p.click("[data-map=done]"); assert.equal(await p.locator(".map-end").count(), 0); assert.ok(await p.isHidden("[data-map=way]"));
+  // Escape leaves the directions and not the map.
+  await p.keyboard.press("Escape"); await p.waitForTimeout(150); assert.ok(await p.isVisible("#map[open]") && await p.isHidden("[data-map=way]"), "Escape leaves only the directions"); assert.equal(await p.locator(".map-end").count(), 0);
+  if (name === "desktop") { await p.click("[data-map=route]"); await p.waitForSelector("[data-map=way]:not([hidden])"); await p.click("[data-map=done]"); assert.ok(await p.isHidden("[data-map=way]")); }
   await p.click("[data-map=close]"); await view.say("directions from Millennium Park to CVS Pharmacy by bike"); await p.waitForFunction(() => /By bike from .+ to .+ it is .+, about \d+ min/.test(document.getElementById("messages").textContent));
   assert.match(await p.innerText(".streets-modes [aria-pressed=true]"), /By bike/); await p.click("[data-map=close]");
   await view.say("where is the nearest pharmacy?"); await p.waitForFunction(() => /the closest, .+ in a straight line/.test(document.getElementById("messages").textContent));

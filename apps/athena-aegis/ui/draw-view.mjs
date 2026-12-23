@@ -246,6 +246,8 @@ export function createDrawing(root, host) {
   ui.clear.addEventListener("click", clear); ui.save.addEventListener("click", () => void save()); ui.look.addEventListener("click", show); ui.close.addEventListener("click", () => root.close()); ui.fresh.addEventListener("click", newBoard); ui.name.addEventListener("click", () => panel(ui.shelf.hidden ? "shelf" : "")); ui.more.addEventListener("click", () => panel(ui.menu.hidden ? "menu" : ""));
   ui.replay.addEventListener("click", () => { panel(""); finish(); chosen = []; if (!host.motion()) { say("Turn motion on in Settings to watch it."); return; } fit(boundsOfAll(board.items)); void play(board.items, { most: 22000 }); });
   for (const side of [ui.shelf, ui.menu]) side.addEventListener("keydown", event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); const by = side === ui.shelf ? ui.name : ui.more; panel(""); by.focus(); } });
+  // Escape shuts an open list first, wherever the focus is, and the whiteboard only after that.
+  root.addEventListener("cancel", event => { const by = !ui.shelf.hidden ? ui.name : !ui.menu.hidden ? ui.more : null; if (by) { event.preventDefault(); panel(""); by.focus(); } });
   root.addEventListener("close", () => { finish(); stop(); live = null; hover = null; erased.clear(); fingers.clear(); panel(""); if (late) keep(); }); globalThis.addEventListener?.("pagehide", () => { if (late) keep(); }); new ResizeObserver(wake).observe(ui.canvas); whenPicture(() => { if (root.open) refresh(); });
 
   /** A note with the owner's words, set down beside the rest. */

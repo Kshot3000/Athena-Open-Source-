@@ -64,6 +64,21 @@ test("short sentences coalesce: small first chunk, fuller chunks after, text exa
   assert.equal(speechChunkPlan({ text, ...PASSED, persona: "aegis" }).chunks.length, 0);
 });
 
+test("a dot inside a name or after a short form is no sentence break", () => {
+  const chunks = text => speechChunkPlan({ text, ...PASSED }).chunks.map(c => c.text).join(" | ");
+  assert.equal(chunks("Without a TV channel: TimesSquareNYC.org streams the whole evening for free. Then sleep."),
+    "Without a TV channel: TimesSquareNYC.org streams the whole evening for free. | Then sleep.");
+  assert.equal(chunks("Read consumerfinance.gov and open report.pdf, then tell me what both of them say about it. Thanks."),
+    "Read consumerfinance.gov and open report.pdf, then tell me what both of them say about it. | Thanks.");
+  assert.equal(chunks("Add 1 tsp. salt and 2 tbsp. sugar to the bowl and stir until it is all smooth and shiny. Done."),
+    "Add 1 tsp. salt and 2 tbsp. sugar to the bowl and stir until it is all smooth and shiny. | Done.");
+  assert.equal(chunks("Santa comes on Dec. 24 and then the tree stays until some day in Jan. when you take it down. Fine."),
+    "Santa comes on Dec. 24 and then the tree stays until some day in Jan. when you take it down. | Fine.");
+  // A full stop that ends a sentence still does, also with no space after it.
+  assert.equal(chunks("That was the whole of it and there is nothing more to say about it for now.End of it, as far as I can tell."),
+    "That was the whole of it and there is nothing more to say about it for now. | End of it, as far as I can tell.");
+});
+
 test("decimals, numbered markers and abbreviations are not sentence breaks", () => {
   const plan = speechChunkPlan({
     text: "Hexagon reached 16.4 tokens per second on the phone. Dr. Smith noted e.g. the voice still paused.",
@@ -300,7 +315,7 @@ test("an answer that begins otherwise than planned is refused, and nothing is ad
 });
 
 test("an answer longer than she reads aloud ends where it always did", () => {
-  const long = "This sentence is one of very many in a long answer. ".repeat(60), { growing } = written(long, { step: 30 });
+  const long = "This sentence is one of very many in a long answer. ".repeat(300), { growing } = written(long, { step: 300 });
   assert.equal(growing.finish(long), true); assert.equal(spoken(growing.plan), spoken(speechChunkPlan({ text: long, gatePassed: true })));
 });
 

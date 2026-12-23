@@ -49,7 +49,19 @@ test("speechText strips code fences and caps long answers", () => {
   assert.equal(speechText("   ").text, "");
   const long = speechText("word ".repeat(MAX_SPEECH_CHARS));
   assert.equal(long.truncated, true);
-  assert.ok(long.text.length <= MAX_SPEECH_CHARS + 2);
+  assert.ok(long.text.length <= MAX_SPEECH_CHARS + 30 && long.text.endsWith("word … The rest is on the screen."), "a whole word, then where the rest is");
+  // READ-TO-THE-END-1: an answer of 300 words is read to its last word.
+  const answer = "The keeper climbed the stairs and lit the lamp before the dark came in. ".repeat(40).trim();
+  assert.deepEqual(speechText(answer), { text: answer, truncated: false });
+  // A very long one ends with a whole sentence and says where the rest is.
+  const story = speechText("The keeper climbed the stairs and lit the lamp. ".repeat(400));
+  assert.equal(story.truncated, true);
+  assert.ok(story.text.endsWith("and lit the lamp. The rest is on the screen.") && story.text.length <= MAX_SPEECH_CHARS + 30);
+  // A web address is said by its site alone.
+  assert.equal(speechText("Read https://en.wikipedia.org/wiki/Lighthouse_of_Alexandria?x=1#History. Then www.nps.gov/subjects/lighthouses/index.htm, and [this page](https://example.org/a/b).").text,
+    "Read en.wikipedia.org. Then nps.gov, and this page.");
+  assert.equal(speechText("See <https://example.org/long/path> (https://example.com/a_b), or mail name@example.com at 3:45.").text,
+    "See example.org (example.com), or mail name@example.com at 3:45.");
 });
 
 test("settings round-trip through storage, defaults when absent or corrupt", () => {
@@ -145,8 +157,8 @@ test("the speech cap never leaves half an astral character for Kokoro", () => {
   // Offset by one ASCII unit so the UTF-16 cap lands between the
   // halves of a surrogate pair; a lone high surrogate rides into
   // JSON as an escape strict parsers on the native side reject.
-  const out = speechText("a" + "\u{1D54F}".repeat(1000));
+  const out = speechText("a" + "\u{1D54F}".repeat(MAX_SPEECH_CHARS));
   assert.equal(out.truncated, true);
   assert.equal(out.text.isWellFormed(), true);
-  assert.ok(out.text.endsWith(" …"));
+  assert.ok(out.text.endsWith(" … The rest is on the screen."));
 });
