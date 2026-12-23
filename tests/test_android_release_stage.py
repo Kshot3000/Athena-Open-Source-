@@ -216,11 +216,26 @@ class StageValidation(unittest.TestCase):
         module.stage(self.runtime)
         art = ROOT / "apps/athena-aegis/release/android/icon"
         self.assertEqual(sorted(str(p.relative_to(res)) for p in res.rglob("*") if p.is_file()), [
-            "drawable-nodpi/athena_icon.webp", "mipmap-anydpi-v26/ic_launcher.xml",
+            "drawable-nodpi/athena_icon.webp", "drawable-nodpi/athena_icon_sky.webp",
+            "drawable/athena_icon_line.xml", "drawable/athena_notice.xml",
+            "mipmap-anydpi-v26/ic_launcher.xml",
             "mipmap-xxxhdpi/ic_launcher.png"])
         self.assertEqual((res / "mipmap-xxxhdpi/ic_launcher.png").read_bytes(),
                          (art / "ic_launcher.png").read_bytes())
-        self.assertIn("@drawable/athena_icon", (res / "mipmap-anydpi-v26/ic_launcher.xml").read_text())
+        launcher = (res / "mipmap-anydpi-v26/ic_launcher.xml").read_text()
+        for layer in ("athena_icon_sky", "athena_icon", "athena_icon_line"):
+            self.assertIn(f'"@drawable/{layer}"', launcher)
+        # The mark beside a reminder is named in Rust and put there by stage().
+        notice = (ROOT / "apps/athena-aegis/src-tauri/src/reminder_notice.rs").read_text()
+        self.assertIn('MARK: &str = "athena_notice"', notice)
+
+    def test_the_window_and_tray_get_a_clear_icon(self):
+        """Tauri uses the first picture in icon.ico, so it must not be the 16 pixel one."""
+        icon = (ROOT / "apps/athena-aegis/src-tauri/icons/icon.ico").read_bytes()
+        count = int.from_bytes(icon[4:6], "little")
+        sizes = [icon[6 + 16 * i] or 256 for i in range(count)]
+        self.assertEqual(sizes[0], 32)
+        self.assertEqual(sorted(sizes), [16, 20, 24, 32, 40, 48, 64, 128, 256])
 
     def test_androids_cloud_backup_is_off_however_the_project_started(self):
         self.runtime.write_bytes(elf())

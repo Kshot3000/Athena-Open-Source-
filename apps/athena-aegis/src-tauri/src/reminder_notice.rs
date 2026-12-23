@@ -171,6 +171,8 @@ mod system {
     use tauri_plugin_notification::{NotificationExt, Schedule};
 
     pub const HOLDS: bool = true;
+    /// Her orb in one color, put in the package by release/build_android.py.
+    pub const MARK: &str = "athena_notice";
 
     fn file<R: Runtime>(app: &AppHandle<R>) -> Option<std::path::PathBuf> { Some(app.path().app_data_dir().ok()?.join("waiting-notices.json")) }
     fn waiting<R: Runtime>(app: &AppHandle<R>) -> Vec<(i32, u64)> {
@@ -193,7 +195,7 @@ mod system {
         if !keep(app, &notices.iter().map(|n| (notice_number(&n.id), n.due_ms)).collect::<Vec<_>>()) { return false; }
         let held = notices.iter().all(|notice| {
             let Ok(date) = time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(notice.due_ms) * 1_000_000) else { return false };
-            app.notification().builder().id(notice_number(&notice.id)).title(TITLE).body(&notice.body)
+            app.notification().builder().id(notice_number(&notice.id)).title(TITLE).body(&notice.body).icon(MARK)
                 .schedule(Schedule::At { date, repeating: false, allow_while_idle: true }).show().is_ok()
         });
         if !held { clear(app); }
@@ -378,7 +380,10 @@ fn main_window_focused<R: Runtime>(app: &AppHandle<R>) -> bool {
 
 fn show<R: Runtime>(app: &AppHandle<R>, body: &str) {
     use tauri_plugin_notification::NotificationExt;
-    let _ = app.notification().builder().title(TITLE).body(body).show();
+    let notice = app.notification().builder().title(TITLE).body(body);
+    #[cfg(target_os = "android")]
+    let notice = notice.icon(system::MARK);
+    let _ = notice.show();
 }
 
 /// Record the owner's "Notify me" choice natively. Turning it off also
