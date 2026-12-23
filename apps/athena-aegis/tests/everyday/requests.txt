@@ -754,7 +754,7 @@ quick | their there or theyre going to the park
 quick | whats 7 times 8 and how do i remember it
 quick | if its 3pm here what time is it in london
 quick | if i save 100 a month how much in 10 years
-chat | the toilet is overflowing
+quick | the toilet is overflowing
 chat | my wifi isnt working what do i do
 chat | im bored
 chat | i had a fight with my husband
@@ -945,3 +945,15 @@ howto | how do i make the letters on my screen biger
 list | add milk eggs n wrapping paper to shoping list
 chat | dinner friday at 7 for 8 people what should i make
 chat | my package says delivered but its not here
+quick | my brakes arent working
+quick | my toddler ate dog food
+quick | he has a cough like a seal
+quick | got super glue on my fingers
+quick | i twisted my ankle its huge
+quick | forgot to take my blood pressure pill
+quick | my teenager is drunk
+quick | someone broke into my car
+quick | my kids school is on lockdown
+quick | did i leave the oven on im at work
+chat | how do jellyfish sting
+chat | dirt cake recipe

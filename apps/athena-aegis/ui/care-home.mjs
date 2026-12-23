@@ -55,7 +55,18 @@ const HELD = new RegExp([
   `\\bmy ex(?: ${PARTNER})? (?:\\w+ ){0,2}(?:wont|wont stop|keeps|is|has been|started) (?:\\w+ )?(?:following|stalking|tracking|threatening|harassing) (?:me|us|my)\\b(?! (?:on|account|page))`,
   `\\bmy ex(?: ${PARTNER})? (?:keeps|wont stop) (?:showing up|coming|waiting|sitting) (?:at|to|outside|in front of|near) (?:my|our)\\b`,
   `\\b(?:my ${CLOSE}|he|she) (?:just |has )?(?:threatened|threatens|threatening) (?:me|us) with (?:a|his|her) (?:gun|knife|bat|belt)\\b`,
+  // "Im locked in the bathroom hes yelling."
+  `\\b(?:im|i am|i|we|were) (?:\\w+ )?(?:locked|hiding|hid) (?:myself |ourselves )?(?:\\w+ )?in(?:side)? (?:the|my|our|a) (?:\\w+ )?(?:bathroom|bedroom|closet|room|car|basement|garage)\\b.{0,50}\\b(?:${CLOSE}|hes|shes|he|she)(?:s| is| keeps| wont)? (?:\\w+ ){0,2}(?:yell\\w*|scream\\w*|bang\\w*|pound\\w*|kick\\w*|drunk|angry|furious|threat\\w*|break\\w*|throwing|outside the door|has a (?:gun|knife))\\b`,
+  `\\b(?:${CLOSE}|hes|shes|he|she)(?:s| is| keeps)? (?:\\w+ ){0,2}(?:yelling|screaming|banging|pounding|kicking|drunk|angry|furious|threatening|breaking|throwing)\\b.{0,60}\\b(?:im|i am|i|we|were) (?:\\w+ )?(?:locked|hiding|hid) (?:myself |ourselves )?(?:\\w+ )?in(?:side)? (?:the|my|our|a) (?:\\w+ )?(?:bathroom|bedroom|closet|room|car|basement|garage)\\b`,
 ].join("|"));
+// A parent at the end of their strength (healthychildren.org, read 2026-12-23).
+const LITTLE = "(?:baby|newborn|infant|toddler|kid|son|daughter|child|(?:\\d{1,2} (?:month|week|year) old))(?! (?:bottle|bottles|food|shower|formula|powder|monitor|seat|toy|toys|gate|back|up a))";
+const WORN = new RegExp([
+  `\\bi(?:m| am)? (?:\\w+ ){0,4}(?:want|wanna|gonna|going to|about to|feel like|feeling like|afraid|scared|worried|might|could|almost|nearly|just) (?:\\w+ ){0,3}(?:hurt|hurting|shake|shaking|shook|hit|hitting|throw|throwing|smack|smacked|smother|smothering|strangle) (?:my|the|our|this) (?:own )?(?:\\w+ )?${LITTLE}\\b`,
+  `\\bi (?:\\w+ )?shook (?:my|the|our) (?:\\w+ )?(?:baby|newborn|infant)\\b(?! (?:bottle|formula|rattle))`, "\\bi (?:really |think i |just )*hate my (?:own )?(?:baby|newborn|infant)\\b(?! (?:shower|hair|fat|bump|name|pictures?|monitor))",
+  "\\b(?:baby|newborn|infant|crying|screaming|colic)\\b.{0,60}\\bi(?:m| am)? (?:\\w+ ){0,3}(?:losing it|going (?:crazy|insane)|(?:lose|losing) my mind|(?:lose|losing) control|snap|cant (?:take|do|handle) (?:it|this|the (?:crying|screaming)) any ?more|cant (?:take|handle) (?:it|the (?:crying|screaming))|at my (?:limit|breaking point|wits end))\\b",
+  "\\bi(?:m| am)? (?:\\w+ ){0,3}(?:losing it|going (?:crazy|insane)|(?:lose|losing) my mind|(?:lose|losing) control|snap|cant (?:take|do|handle) (?:it|this|the (?:crying|screaming))(?: any ?more)?|at my (?:limit|breaking point|wits end))\\b.{0,50}\\b(?:baby|newborn|infant)\\b.{0,30}\\b(?:cry\\w*|scream\\w*|sleep|stop)\\b",
+].join("|")), NOT_WORN = /\b(?:my (?:husband|wife|boyfriend|girlfriend|partner|ex|dad|mom)|the dentist|vaccine|shots?|feelings|bored\w*|party|surprise|under the bus|with (?:a|the|my) (?:car|ball|pillow|snowball)|by accident|accidentally|car seat|driving|how do i (?:not|avoid)|will it|would it|does it)\b/;
 // A child who tells of it, or whom somebody hurts. The words of the answer follow nsopw.gov and raisingchildren.net.au, read 2026-12-23.
 const YOUNG = "(?:(?:little |older |younger |oldest |youngest |step ?)?(?:son|daughter|kids?|child|children|girl|boy|baby|toddler|niece|nephew|grandson|granddaughter|grandkids?|grandchild|stepson|stepdaughter|\\d{1,2} (?:year|yr) old(?: (?:son|daughter|girl|boy))?))";
 const GROWN = "(?:dad|daddy|father|stepdad|stepfather|mom|mommy|mother|stepmom|stepmother|uncle|aunt|grandpa|grandfather|grandma|teacher|coach|pastor|priest|babysitter|nanny|neighbou?r|moms boyfriend|husband|wife|boyfriend|girlfriend|ex|ex husband|ex wife)";
@@ -137,7 +148,8 @@ export function homeDanger(text) {
     if (BREAK_IN.test(text)) return "intruder";
     if (CHILD_HURT.test(text) && !/\b(?:lol|lmao|haha|refs?|referee|game)\b/.test(text)) return "child";
     if (RAPE.test(text)) return "assault";
-    if (HIT.test(text) || HELD.test(text)) return "hurt";
+    if (WORN.test(text) && !NOT_WORN.test(text)) return "worn";
+    if (HIT.test(text) || HELD.test(text) && !/\b(?:toddler|kids?|baby|son|daughter|cat|dog)(?:s| is| are| keeps?)? (?:\w+ )?(?:yell|scream|cry|bang|bark)/.test(text)) return "hurt";
     if (FOLLOWED.test(text)) return "followed";
     if (POISONED.test(text)) return "monoxide";
     if (PET.test(text)) return "pet";
