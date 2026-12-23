@@ -62,11 +62,11 @@ test("with floury hands", () => {
   const does = (words, want) => { for (const said of words) assert.deepEqual(cookWords(said), want, said); };
   does(["next", "Next step.", "okay next", "what's next?", "done", "Athena, next please", "I'm done with that", "got it", "go on", "that's done", "ok, what now?"], { do: "next" });
   does(["go back", "previous step", "back", "back one step"], { do: "back" });
-  does(["say that again", "repeat", "repeat the step please", "what was that?", "sorry?", "what step are we on", "again"], { do: "again" });
+  does(["say that again", "repeat", "repeat the step please", "what was that?", "sorry?", "again"], { do: "again", aloud: true }); does(["what do I do now", "what should I do here"], { do: "again", aloud: false }); does(["what step are we on", "where am I"], { do: "where" });
   does(["step 3", "go to step three", "go back to step 3"], { do: "to", at: 3 }); does(["start over"], { do: "to", at: 1 });
   does(["ingredients", "show me the ingredients", "what do I need?"], { do: "needs" });
   does(["start the timer", "timer", "set the timer please", "time it"], { do: "timer" }); does(["set a timer for 10 minutes", "10 minute timer"], { do: "timer", ms: 600_000 }); does(["set a 12 minute timer for the rice", "set a timer for 12 minutes for the rice"], { do: "timer", ms: 720_000, name: "rice" }); does(["start a timer for the rice"], { do: "timer", name: "rice" });
-  does(["how much time is left?", "how long left", "how much longer", "how long until it's done", "how much time left on the timer", "check the timer"], { do: "left" });
+  does(["how much time is left?", "how long left", "how much longer", "how long until it's done", "how much time left on the timer", "check the timer"], { do: "left", timer: true }); does(["how long", "how long on each side", "how many minutes"], { do: "left", timer: false });
   does(["two more minutes", "give it 2 more minutes", "another 2 minutes", "add two minutes"], { do: "more", ms: 120_000 });
   does(["stop the timer", "turn off the alarm", "stop that beeping"], { do: "quiet" });
   does(["how much butter?", "how much butter do I need", "how much butter goes in", "how much butter was it again"], { do: "amount", what: "butter" }); does(["how many eggs"], { do: "amount", what: "eggs" });
