@@ -115,7 +115,10 @@ export function milkyMap(T, changed = () => {}) {
   const blank = document.createElement("canvas"); blank.width = blank.height = 2; const map = new T.CanvasTexture(blank), image = new Image(); map.colorSpace = T.SRGBColorSpace; map.wrapS = T.RepeatWrapping; map.generateMipmaps = false; map.minFilter = T.LinearFilter;
   image.onload = () => { map.dispose(); map.image = image; map.needsUpdate = true; changed(); }; image.src = new URL("./vendor/sky/milky-way.webp", import.meta.url).href; return map;
 }
-export const MILKY = "uniform sampler2D uMilky; vec3 milky(vec3 j){ return texture2D(uMilky,vec2(atan(j.y,j.x)/6.2831853,0.5+asin(clamp(j.z,-1.0,1.0))/3.1415927)).rgb; }";
+// Sampled along smooth curves, so a close look shows cloud and not squares.
+export const MILKY = `uniform sampler2D uMilky; vec3 milky(vec3 j){ vec2 size=vec2(textureSize(uMilky,0)), p=vec2(atan(j.y,j.x)/6.2831853,0.5+asin(clamp(j.z,-1.0,1.0))/3.1415927)*size-0.5, i=floor(p), f=p-i, g=1.0-f;
+  vec2 a=g*g*g/6.0, b=(4.0-6.0*f*f+3.0*f*f*f)/6.0, d=f*f*f/6.0, c=1.0-a-b-d, near=a+b, far=c+d, from=(i-0.5+b/near)/size, to=(i+1.5+d/far)/size;
+  return (texture2D(uMilky,from).rgb*near.x+texture2D(uMilky,vec2(to.x,from.y)).rgb*far.x)*near.y+(texture2D(uMilky,vec2(from.x,to.y)).rgb*near.x+texture2D(uMilky,to).rgb*far.x)*far.y; }`;
 export function milkyWay(T, { equator, strength = 0.2, far = 900, changed } = {}) {
   const map = milkyMap(T, changed), ball = new T.Mesh(new T.SphereGeometry(far, 48, 32), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { uMilky: { value: map }, uEquator: { value: equator }, uStrength: { value: strength } },
     vertexShader: "varying vec3 vDir; void main(){ vDir=position; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.0); }",
