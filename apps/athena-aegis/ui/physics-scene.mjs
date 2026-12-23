@@ -6,24 +6,27 @@
 import { pixelsFor, plainSurfaces } from "./light.mjs";
 import { createViewPace } from "./pace.mjs";
 import { earthExtras, planetMap } from "./planet-maps.mjs";
+import { PENDULUMS, createTrails, drawOrbits, drawSilk, feather, orbMaterial, shapeOf } from "./physics-drawn.mjs";
 import { carve, finishing, hall, mirror, mirrored, starfield } from "./stage-kit.mjs";
 const GOLD = "#e0b265", GROUND = 60;   // GROUND: how wide the world below is drawn
 // `plate` is the radius of the floor; a piece past it falls off (physics-sim.mjs).
-export const VIEWS = Object.freeze({ tower: { at: [0, 3.3, 0], far: 21, pitch: 0.24, yaw: 0.55, wide: 9, plate: 8.5 }, dominoes: { at: [0, 0.2, 0], far: 29, pitch: 0.66, yaw: 0.5, wide: 20, plate: 11.5 }, cradle: { at: [0, 3.2, 0], far: 19, pitch: 0.14, yaw: 0.35, wide: 11, plate: 8.5 }, wave: { at: [0, 3.5, 0], far: 21, pitch: 0.2, yaw: 0.62, wide: 14, plate: 9.5 }, race: { at: [0, 5.2, 0], far: 23, pitch: 0.1, yaw: 0, wide: 13, plate: 9 } });
-export const RACE = Object.freeze({ tall: 8.6, gap: 3.1 });
+export const VIEWS = Object.freeze({ tower: { at: [0, 3.3, 0], far: 21, pitch: 0.24, yaw: 0.55, wide: 9, plate: 8.5 }, dominoes: { at: [0, 0.2, 0], far: 29, pitch: 0.66, yaw: 0.5, wide: 20, plate: 11.5 }, cradle: { at: [0, 3.2, 0], far: 19, pitch: 0.14, yaw: 0.35, wide: 11, plate: 8.5 }, wave: { at: [0, 3.5, 0], far: 21, pitch: 0.2, yaw: 0.62, wide: 14, plate: 9.5 }, race: { at: [0, 5.0, 0], far: 23, pitch: 0.1, yaw: 0, wide: 13.5, plate: 9 },
+  temple: { at: [0, 2.5, 0], far: 19, pitch: 0.24, yaw: 0.52, wide: 11, plate: 9 }, chaos: { at: [0, 5.1, 0], far: 22, pitch: 0.07, yaw: 0.12, wide: 10, plate: 8 }, orbits: { at: [0, -1.4, 0], far: 27, pitch: 0.66, yaw: 0.3, wide: 25, plate: 0 }, silk: { at: [0, 2.0, 0], far: 18, pitch: 0.34, yaw: 0.45, wide: 11, plate: 8.5 } });
+export const PIVOT = 5.35;   // how high the two-armed pendulums hang
+export const RACE = Object.freeze({ tall: 8.6, gap: 3.2, r: 0.62, apart: 0.58 });
 export const CRADLE = Object.freeze({ r: 0.62, top: 6.4 });
 export const ROW = Object.freeze({ top: 6.6, gap: 0.86, r: 0.3 });
 
 export async function createPhysicsScene(canvas, { phone }) {
   const T = await import("./vendor/three/three-pulse.min.js");
   const renderer = new T.WebGLRenderer({ canvas, antialias: phone, powerPreference: "high-performance" }); renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true;
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1, 0.1, 900); scene.background = new T.Color("#02050b"); scene.environment = hall(T, renderer); scene.environmentIntensity = 0.5;
-  const key = new T.DirectionalLight("#fff0d6", 2.6), rim = new T.DirectionalLight("#62c8ff", 0.8); key.position.set(9, 18, 8); key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 512 : 2048); Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); key.shadow.radius = 4; key.shadow.normalBias = 0.04; rim.position.set(-9, 5, -11); scene.add(new T.AmbientLight("#8fb8d8", 0.18), key, rim);
-  const finish = finishing(T, { renderer, scene, camera, phone, glow: [0.32, 0.55, 1.1] });
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1, 0.1, 900); scene.background = new T.Color("#010308"); scene.environment = await hall(T, renderer); scene.environmentIntensity = 0.5;
+  const key = new T.DirectionalLight("#fff0d6", 2.25), rim = new T.DirectionalLight("#62c8ff", 0.35); key.position.set(9, 18, 8); key.castShadow = true; key.shadow.mapSize.setScalar(phone ? 512 : 2048); Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); key.shadow.radius = 4; key.shadow.normalBias = 0.04; rim.position.set(-12, 9, -9); scene.add(new T.AmbientLight("#8fb8d8", 0.18), key, rim);
+  const finish = finishing(T, { renderer, scene, camera, phone, glow: [0.30, 0.55, 1.1], close: { reach: 0.75, strength: 0.72, tint: [0.010, 0.022, 0.050] } });
 
   // --- The sky and the world below. They turn with the camera, so a drag
   // turns the plate and the horizon always stands behind it.
-  const sky = new T.Group(), pixel = { value: 1 }; scene.add(sky); sky.add(starfield(T, { phone, pixel }));
+  const sky = new T.Group(), pixel = { value: 1 }; scene.add(sky); sky.add(starfield(T, { phone, pixel, many: phone ? 900 : 4200 }));
   const maps = new Map(), face = id => { if (!maps.has(id)) maps.set(id, planetMap(T, id, { fine: !phone, changed: () => { dirty = true; } })); return maps.get(id); };
   const ground = { uMap: { value: null }, uClouds: { value: null }, uNight: { value: null }, uEarth: { value: 0 }, uAir: { value: new T.Color() }, uThick: { value: 1 }, uGain: { value: 1 }, uSun: { value: new T.Vector3(0.72, 0.62, 0.32).normalize() }, uAt: { value: new T.Vector3() }, uDrift: { value: 0 }, uGrain: { value: 0 } };
   const solid = "varying vec2 vUv; varying vec3 vN,vP; void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*normal); vec4 p=modelMatrix*vec4(position,1.0); vP=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }";
@@ -40,41 +43,44 @@ export async function createPhysicsScene(canvas, { phone }) {
   // What each world looks like from here: air, how much of it, how bright, how rough.
   // The last two turn its best side this way: the Mediterranean, Valles Marineris.
   const LOOK = { moon: ["#000000", 0, 1.05, 0.10, -1.7, -0.2], mars: ["#e0a278", 0.62, 1.15, 0.14, -0.35, -0.62], earth: ["#4f9dff", 1, 1.1, 0, -1.75, 0.02], jupiter: ["#e3c39b", 0.42, 0.95, 0.10, 0.6, -0.4] };
-  let world = "", extras = null; function setWorld(id) {
-    world = id; dirty = true; const look = LOOK[id]; planet.visible = Boolean(look); air.visible = Boolean(look?.[1]); if (!look) return;
+  let extras = null; function setWorld(id) {
+    dirty = true; const look = LOOK[id]; planet.visible = Boolean(look); air.visible = Boolean(look?.[1]); if (!look) return;
     if (id === "earth" && !phone) { extras ??= earthExtras(T, () => { dirty = true; }); ground.uClouds.value = extras.clouds; ground.uNight.value = extras.night; }
     ground.uMap.value = face(id); ground.uAir.value.set(look[0]); ground.uThick.value = look[1]; ground.uGain.value = look[2]; ground.uGrain.value = phone ? 0 : look[3]; ground.uEarth.value = id === "earth" && !phone ? 1 : 0; planet.rotation.set(look[5], look[4], 0.18);
   }
 
   // --- The plate: polished night stone that mirrors what stands on it, with
   // two thin rings of gold let into it and a gold rim.
-  function paintPlate() {
-    const size = phone ? 1024 : 2048, c = document.createElement("canvas"); c.width = c.height = size; const pen = c.getContext("2d"), half = size / 2, base = pen.createRadialGradient(half, half, 0, half, half, half); let seed = 5; const chance = () => (seed = seed * 48271 % 2147483647) / 2147483647;
-    base.addColorStop(0, "#142a44"); base.addColorStop(0.55, "#0b1a2d"); base.addColorStop(1, "#060f1c"); pen.fillStyle = base; pen.fillRect(0, 0, size, size);
-    for (let i = 0; i < 46; i++) { let x = chance() * size, y = chance() * size, turn = chance() * 6.3; pen.strokeStyle = `rgba(${i % 4 ? "120,170,215" : "214,176,104"},${0.03 + chance() * 0.09})`; pen.lineWidth = size / 2048 * (0.8 + chance() * 2.6); pen.beginPath(); pen.moveTo(x, y); for (let k = 0; k < 60; k++) { turn += (chance() - 0.5) * 0.7; x += Math.cos(turn) * size * 0.012; y += Math.sin(turn) * size * 0.012; pen.lineTo(x, y); } pen.stroke(); }
-    for (const [r, wide, tint] of [[0.945, 5.5, "#c99a4a"], [0.915, 1.8, "#a98445"], [0.46, 1.4, "rgba(201,154,74,.55)"]]) { pen.strokeStyle = tint; pen.lineWidth = wide * size / 2048; pen.beginPath(); pen.arc(half, half, half * r, 0, 7); pen.stroke(); }
-    return c;
-  }
+  const across_ = { value: 9 }, inlaid = material => {
+    const before = material.onBeforeCompile; material.onBeforeCompile = (x, r) => { before.call(material, x, r); x.uniforms.uAcross = across_; x.vertexShader = x.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vFlat;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvFlat=position.xz;");
+      x.fragmentShader = x.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vFlat; uniform float uAcross; float ring(float r,float at,float wide){ float soft=fwidth(r)*0.75+1e-5; return smoothstep(wide+soft,wide-soft,abs(r-at)); }").replace("diffuseColor.rgb=rockColour;", "float rFlat=length(vFlat), rGold=max(max(ring(rFlat,uAcross*0.945,0.030),ring(rFlat,uAcross*0.915,0.011)),0.55*ring(rFlat,uAcross*0.46,0.010)); rockColour=mix(min(rockColour,vec3(0.030,0.044,0.062))*0.85+vec3(0.003,0.010,0.020)*smoothstep(uAcross,0.0,rFlat),vec3(0.80,0.54,0.21),rGold); rockRough=mix(max(rockRough,0.34),0.25,rGold); rockMetal=rGold; diffuseColor.rgb=rockColour;"); };
+    const key = material.customProgramCacheKey.bind(material); material.customProgramCacheKey = () => `${key()}inlaid`; return material;
+  };
   const lathe = (r, w) => { const points = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2; points.push(new T.Vector2(r + Math.cos(a) * w, Math.sin(a) * w)); } return new T.LatheGeometry(points, 200); }, metal = new T.MeshPhysicalMaterial({ color: GOLD, roughness: 0.2, metalness: 1, envMapIntensity: 1.5 });
-  const top = new T.CanvasTexture(paintPlate()); top.colorSpace = T.SRGBColorSpace; top.anisotropy = 8; const slab = new T.MeshPhysicalMaterial({ color: "#081420", roughness: 0.35, metalness: 0.2, envMapIntensity: 0.6 }), floorSkin = new T.MeshPhysicalMaterial({ map: top, roughness: 0.42, metalness: 0, specularIntensity: 0.5, envMapIntensity: 0.28 }), plate = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 8), [slab, floorSkin, slab]), edge = new T.Mesh(lathe(1, 0.05), metal), foot = new T.Mesh(lathe(1, 0.05), metal); plate.receiveShadow = true; scene.add(plate, edge, foot);
-  const glass = phone ? null : mirror(T, { renderer, scene, camera, hide: [sky, plate, edge, foot] }); if (glass) mirrored(floorSkin, glass, { strength: 0.62, blur: 1.4 });
-  let wideAs = 0; function setPlate(r) { if (r === wideAs) return; wideAs = r; for (const [mesh, shape, y] of [[plate, new T.CylinderGeometry(r, r * 0.965, 0.5, 200), -0.25], [edge, lathe(r, 0.075), -0.035], [foot, lathe(r * 0.965, 0.05), -0.5]]) { mesh.geometry.dispose(); mesh.geometry = shape; mesh.position.y = y; } }
+  const slab = new T.MeshPhysicalMaterial({ color: "#081420", roughness: 0.35, metalness: 0.2, envMapIntensity: 0.6 }), floorSkin = inlaid(carve(T, new T.MeshPhysicalMaterial({ specularIntensity: 0.12, envMapIntensity: 0.30 }), { phone, kind: 3, grain: 0.3 })), plate = new T.Mesh(new T.CylinderGeometry(1, 1, 1, 8), [slab, floorSkin, slab]), edge = new T.Mesh(lathe(1, 0.05), metal), foot = new T.Mesh(lathe(1, 0.05), metal); plate.receiveShadow = true; scene.add(plate, edge, foot);
+  const glass = phone ? null : mirror(T, { renderer, scene, camera, hide: [sky, plate, edge, foot] }); if (glass) mirrored(floorSkin, glass, { strength: 0.66, blur: 1.2 });
+  let wideAs = -1; function setPlate(r) { if (r === wideAs) return; wideAs = r; plate.visible = edge.visible = foot.visible = r > 0; if (!r) return; across_.value = r; for (const [mesh, shape, y] of [[plate, new T.CylinderGeometry(r, r * 0.965, 0.5, 200), -0.25], [edge, lathe(r, 0.075), -0.035], [foot, lathe(r * 0.965, 0.05), -0.5]]) { mesh.geometry.dispose(); mesh.geometry = shape; mesh.position.y = y; } }
 
   // --- Loose pieces: one shape, drawn many times, each with its own light.
   const stage = new T.Group(), balls = new T.Group(); scene.add(stage, balls); const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), one = new T.Vector3(1, 1, 1), ray = new T.Vector3(), from = new T.Vector3(), spot = new T.Vector3();
-  const glowing = (material, key) => { const before = material.onBeforeCompile, was = material.customProgramCacheKey?.bind(material); material.onBeforeCompile = (s, r) => { before?.call(material, s, r); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aGlow; varying float vGlow;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow=aGlow;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vGlow;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(vec3(0.05,0.55,0.8),vec3(0.75,1.1,1.2),vGlow)*vGlow*0.55;"); }; material.customProgramCacheKey = () => `${was?.() ?? ""}${key}`; return material; };
-  function brick([x, y, z]) { const r = Math.min(x, y, z) * 0.18, w = x - r, h = y - r, shape = new T.Shape([[-w, -h], [w, -h], [w, h], [-w, h]].map(([a, b]) => new T.Vector2(a, b))), g = new T.ExtrudeGeometry(shape, { depth: z * 2 - r * 2, bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: phone ? 1 : 3 }); g.translate(0, 0, -z + r); return g; }
-  let pile = null, orbs = [], glow = null, hang = null, kind = "";
-  function clear() { for (const group of [stage, balls]) { for (const child of [...group.children]) { group.remove(child); child.geometry?.dispose?.(); } } pile = null; orbs = []; glow = null; hang = null; }
+  const glowing = (material, key) => { const before = material.onBeforeCompile, was = material.customProgramCacheKey?.bind(material); material.onBeforeCompile = (s, r) => { before?.call(material, s, r); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float aGlow; varying float vGlow;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGlow=aGlow;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vGlow;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=mix(vec3(0.05,0.55,0.8),vec3(0.75,1.1,1.2),vGlow)*vGlow*0.55;").replace("#include <opaque_fragment>", "outgoingLight=min(outgoingLight,vec3(1.12+vGlow+rockMetal*0.8)); // a lamp on a polished step is a shine, not a flare\n#include <opaque_fragment>"); }; material.customProgramCacheKey = () => `${was?.() ?? ""}${key}`; return material; };
+  // Something new on the plate is drawn when the graphics card has its programs.
+  // Until then the last picture stays, and nothing moves.
+  let waits = 0; const fresh = () => { dirty = true; if (!live) return; const mine = ++waits; void finish.ready().then(() => { if (mine === waits) { waits = 0; dirty = true; last = performance.now(); } }); };
+  let pile = null, orbs = [], glow = null, hang = null, orbits = null, silk = null, trails = null, kind = "";
+  function clear() { for (const made of [orbits, silk, trails]) made?.dispose(); for (const group of [stage, balls]) { for (const child of [...group.children]) { group.remove(child); if (child.geometry !== orbShape) child.geometry?.dispose?.(); child.dispose?.(); } } pile = null; orbs = []; glow = null; hang = null; orbits = silk = trails = null; }
+  // Pieces of one size and shape are one drawing.
+  const stone = glowing(carve(T, new T.MeshPhysicalMaterial({ clearcoat: 0.5, clearcoatRoughness: 0.16, envMapIntensity: 1.05 }), { phone }), "piece");
   function showPile(sim, pieces) {
-    clear(); const mesh = new T.InstancedMesh(brick(pieces[0].size), glowing(carve(new T.MeshPhysicalMaterial({ clearcoat: 0.55, clearcoatRoughness: 0.12, envMapIntensity: 1.25 }), { phone }), "piece"), pieces.length), rock = new Float32Array(pieces.length * 4); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; pieces.forEach((piece, i) => rock.set([i * 3.7 % 41, i * 7.3 % 37, i * 5.9 % 43, piece.tint], i * 4));
-    glow = new Float32Array(pieces.length); mesh.geometry.setAttribute("aRock", new T.InstancedBufferAttribute(rock, 4)); mesh.geometry.setAttribute("aGlow", new T.InstancedBufferAttribute(glow, 1)); stage.add(mesh); pile = { sim, mesh, n: pieces.length, sizes: pieces.map(x => x.size) }; dirty = true;
+    clear(); const kinds = new Map(); pieces.forEach((piece, i) => { const name = `${piece.shape ?? ""}${piece.size}`; kinds.set(name, [...kinds.get(name) ?? [], i]); }); glow = new Float32Array(pieces.length);
+    const parts = [...kinds.values()].map(which => { const mesh = new T.InstancedMesh(shapeOf(T, pieces[which[0]], phone), stone, which.length), rock = new Float32Array(which.length * 4), shine = new Float32Array(which.length); which.forEach((i, k) => rock.set([i * 3.7 % 41, i * 7.3 % 37, i * 5.9 % 43, pieces[i].tint], k * 4)); mesh.geometry.setAttribute("aRock", new T.InstancedBufferAttribute(rock, 4)); mesh.geometry.setAttribute("aGlow", new T.InstancedBufferAttribute(shine, 1)); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; stage.add(mesh); return { mesh, which, shine }; });
+    pile = { sim, parts, n: pieces.length, sizes: pieces.map(x => x.size) }; fresh();
   }
   const light = (i, much) => { if (glow && i < glow.length) glow[i] = Math.max(glow[i], Math.min(1, much)); };
   // A thrown ball is a small sun of blue light that shines on the stone it passes.
-  const orbShape = new T.SphereGeometry(0.62, 48, 32), orbSkin = new T.ShaderMaterial({ vertexShader: "varying vec3 n,e,q; void main(){ vec4 p=modelViewMatrix*vec4(position,1.0); n=normalize(normalMatrix*normal); e=normalize(-p.xyz); q=position; gl_Position=projectionMatrix*p; }", fragmentShader: "varying vec3 n,e,q; void main(){ float f=max(dot(normalize(n),normalize(e)),0.0); float w=0.5+0.5*sin(q.x*7.0+sin(q.y*9.0+q.z*5.0)*1.6); vec3 c=mix(vec3(0.05,0.35,0.95),vec3(0.55,1.15,1.6),pow(f,1.6)); c+=vec3(1.5,1.05,0.45)*pow(w,9.0)*0.55*f; c+=vec3(0.7,1.1,1.5)*pow(1.0-f,2.6); gl_FragColor=vec4(c,1.0); }" }), beam = phone ? null : new T.PointLight("#6fd0ff", 0, 11, 1.6); if (beam) scene.add(beam);
+  const orbShape = new T.SphereGeometry(0.62, 48, 32), orbSkin = orbMaterial(T), beam = phone ? null : new T.PointLight("#6fd0ff", 0, 11, 1.6); if (beam) scene.add(beam);
   function syncPile() {
-    const { sim, mesh, n } = pile; for (let i = 0; i < n; i++) { const b = sim.bodies[i]; m.compose(p.copy(b.position), q.copy(b.quaternion), one); mesh.setMatrixAt(i, m); } mesh.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.aGlow.needsUpdate = true;
+    const { sim, parts, n } = pile; for (const { mesh, which, shine } of parts) { which.forEach((i, k) => { const b = sim.bodies[i]; m.compose(p.copy(b.position), q.copy(b.quaternion), one); mesh.setMatrixAt(k, m); shine[k] = glow[i]; }); mesh.instanceMatrix.needsUpdate = true; mesh.geometry.attributes.aGlow.needsUpdate = true; }
     const thrown = sim.bodies.length - n; while (orbs.length < thrown) { const orb = new T.Mesh(orbShape, orbSkin); orb.castShadow = true; balls.add(orb); orbs.push(orb); } while (orbs.length > thrown) balls.remove(orbs.pop()); orbs.forEach((orb, i) => { orb.position.copy(sim.bodies[n + i].position); orb.quaternion.copy(sim.bodies[n + i].quaternion); });
     if (beam) { const last = orbs.at(-1); if (last) beam.position.copy(last.position); beam.intensity = last && last.position.y > -6 ? 9 : 0; }
   }
@@ -90,37 +96,58 @@ export async function createPhysicsScene(canvas, { phone }) {
   function strings(count) { const g = new T.BufferGeometry(), at = new T.BufferAttribute(new Float32Array(count * 6), 3); g.setAttribute("position", at); const lines = new T.LineSegments(g, new T.LineBasicMaterial({ color: "#9fc6d6", transparent: true, opacity: 0.55 })); lines.frustumCulled = false; stage.add(lines); return at; }
   function showCradle(count) {
     clear(); const w = count * CRADLE.r + 1.1, z = 1.7; for (const s of [-1, 1]) { rod(v(-w, CRADLE.top, s * z), v(w, CRADLE.top, s * z), 0.09); for (const e of [-1, 1]) { rod(v(e * w, 0, s * z), v(e * w, CRADLE.top, s * z), 0.09); const cap = new T.Mesh(new T.SphereGeometry(0.15, 20, 14), metal); cap.position.set(e * w, CRADLE.top, s * z); stage.add(cap); } }
-    const steel = new T.MeshPhysicalMaterial({ color: "#e6edf2", roughness: 0.05, metalness: 1, envMapIntensity: 2 }), beads = Array.from({ length: count }, () => { const b = new T.Mesh(new T.SphereGeometry(CRADLE.r, 48, 32), steel); b.castShadow = true; stage.add(b); return b; }); hang = { beads, lines: strings(count * 2), r: CRADLE.r }; dirty = true;
+    const steel = new T.MeshPhysicalMaterial({ color: "#e6edf2", roughness: 0.05, metalness: 1, envMapIntensity: 2 }), beads = Array.from({ length: count }, () => { const b = new T.Mesh(new T.SphereGeometry(CRADLE.r, 48, 32), steel); b.castShadow = true; stage.add(b); return b; }); hang = { beads, lines: strings(count * 2), r: CRADLE.r }; fresh();
   }
   function setCradle(angle, length) { angle.forEach((a, i) => { const x0 = (i - (angle.length - 1) / 2) * CRADLE.r * 2.004, x = x0 + Math.sin(a) * length, y = CRADLE.top - Math.cos(a) * length; hang.beads[i].position.set(x, y, 0); [-1.7, 1.7].forEach((z, s) => { hang.lines.setXYZ(i * 4 + s * 2, x0, CRADLE.top, z); hang.lines.setXYZ(i * 4 + s * 2 + 1, x, y, 0); }); }); hang.lines.needsUpdate = true; }
   function showWave(count) {
     clear(); const w = count * ROW.gap / 2 + 0.5; rod(v(-w, ROW.top, 0), v(w, ROW.top, 0), 0.1); for (const e of [-1, 1]) { rod(v(e * w, ROW.top, 0), v(e * w, 0, 1.8), 0.08); rod(v(e * w, ROW.top, 0), v(e * w, 0, -1.8), 0.08); }
-    const low = new T.Color("#62e5ff"), mid = new T.Color("#dce8f0"), high = new T.Color("#e9b14f"), beads = Array.from({ length: count }, (_, i) => { const k = i / (count - 1), c = (k < 0.5 ? low.clone().lerp(mid, k * 2) : mid.clone().lerp(high, k * 2 - 1)), b = new T.Mesh(new T.SphereGeometry(ROW.r, 32, 22), new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.25, clearcoat: 1 })); b.castShadow = true; stage.add(b); return b; }); hang = { beads, lines: strings(count), r: ROW.r }; dirty = true;
+    const low = new T.Color("#62e5ff"), mid = new T.Color("#dce8f0"), high = new T.Color("#e9b14f"), beads = Array.from({ length: count }, (_, i) => { const k = i / (count - 1), c = (k < 0.5 ? low.clone().lerp(mid, k * 2) : mid.clone().lerp(high, k * 2 - 1)), b = new T.Mesh(new T.SphereGeometry(ROW.r, 32, 22), new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.25, clearcoat: 1 })); b.castShadow = true; stage.add(b); return b; }); hang = { beads, lines: strings(count), r: ROW.r }; fresh();
   }
   function setWave(angles, lengths) { angles.forEach((a, i) => { const x = (i - (angles.length - 1) / 2) * ROW.gap, y = ROW.top - Math.cos(a) * lengths[i], z = Math.sin(a) * lengths[i]; hang.beads[i].position.set(x, y, z); hang.lines.setXYZ(i * 2, x, ROW.top, 0); hang.lines.setXYZ(i * 2 + 1, x, y, z); }); hang.lines.needsUpdate = true; }
-  /** Four lanes, each with a ball that wears its own world. */
+  /** Four lanes, each with a ball that wears its own world, and a feather. A dot
+   *  is left behind every fifth of a second, so one sees them gather speed. */
+  const DOTS = 60, tickShape = new T.PlaneGeometry(1, 1), laneSkin = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: "varying float up; void main(){ vec4 p=modelMatrix*vec4(position,1.0); up=p.y; gl_Position=projectionMatrix*viewMatrix*p; }", fragmentShader: "varying float up; void main(){ gl_FragColor=vec4(vec3(0.13,0.40,0.52)*(0.45+0.06*up),1.0); }" });
   function showRace(ids) {
-    clear(); const beads = ids.map((id, i) => { const x = (i - (ids.length - 1) / 2) * RACE.gap, skin = new T.MeshPhysicalMaterial({ map: face(id), roughness: 0.7, clearcoat: 0.3 }), b = new T.Mesh(new T.SphereGeometry(0.72, 48, 32), skin); b.castShadow = true; b.position.x = x; b.rotation.z = 0.2; stage.add(b);
-      const lane = new T.Mesh(new T.PlaneGeometry(0.05, RACE.tall), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: "varying vec2 q; void main(){ q=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }", fragmentShader: "varying vec2 q; void main(){ gl_FragColor=vec4(vec3(0.16,0.5,0.62)*(0.35+0.65*q.y),1.0); }" })); lane.position.set(x, RACE.tall / 2, -0.9); stage.add(lane); for (const y of [0, 0.5, 1]) { const mark = new T.Mesh(new T.PlaneGeometry(y % 1 ? 0.5 : 0.9, 0.035), lane.material); mark.position.set(x, y * RACE.tall + 0.02, -0.9); stage.add(mark); } const ring = new T.Mesh(lathe(1.05, 0.035), metal); ring.position.set(x, 0.02, 0); stage.add(ring); return b; }); hang = { beads, r: 0.72 }; dirty = true;
+    clear(); const bar = (x, y, wide, tall, z = -0.9) => { const mesh = new T.Mesh(tickShape.clone(), laneSkin); mesh.position.set(x, y, z); mesh.scale.set(wide, tall, 1); stage.add(mesh); }, feathers = [], at = new Float32Array(ids.length * DOTS * 2 * 3), g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(at, 3));
+    const beads = ids.map((id, i) => { const x = (i - (ids.length - 1) / 2) * RACE.gap, b = new T.Mesh(new T.SphereGeometry(RACE.r, 48, 32), new T.MeshPhysicalMaterial({ map: face(id), roughness: 0.7, clearcoat: 0.3 })); b.castShadow = true; b.position.x = x - RACE.apart; b.rotation.z = 0.2; stage.add(b); const f = feather(T); f.position.x = x + RACE.apart * 1.25; f.scale.setScalar(0.85); f.castShadow = false; stage.add(f); feathers.push(f);
+      bar(x + 0.12, RACE.tall / 2, 0.028, RACE.tall); for (let y = 0; y <= 10; y++) bar(x + 0.12, y / 10 * RACE.tall + 0.015, y % 5 ? 0.22 : 0.62, y % 5 ? 0.018 : 0.034);
+      const ring = new T.Mesh(lathe(1.18, 0.03), metal); ring.position.set(x + 0.06, 0.02, 0); stage.add(ring); return b; });
+    const dots = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uPixel: pixel }, vertexShader: "uniform float uPixel; varying float a; void main(){ a=step(-1.0,position.y); vec4 p=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*p; gl_PointSize=a*uPixel*120.0/-p.z; }", fragmentShader: "varying float a; void main(){ float d=length(gl_PointCoord-0.5)*2.0; if(a<0.5||d>1.0)discard; gl_FragColor=vec4(vec3(1.0,0.78,0.40)*(exp(-d*d*9.0)*0.9+exp(-d*d*2.5)*0.12),1.0); }" })); dots.frustumCulled = false; stage.add(dots); hang = { beads, feathers, dots, at, r: RACE.r }; fresh();
   }
-  function setRace(heights, spin) { heights.forEach((h, i) => { const b = hang.beads[i]; b.position.y = 0.72 + h * (RACE.tall - 0.72); b.rotation.y = spin; }); }
+  /** Heights run from 1 at the top to 0 on the floor. `trail` gives them at each fifth of a second. */
+  function setRace(heights, floats, seconds, trail) {
+    const y = h => RACE.r + h * (RACE.tall - RACE.r); heights.forEach((h, i) => { const b = hang.beads[i], f = hang.feathers[i], { h: way, sway } = floats[i]; b.position.y = y(h); b.rotation.y = seconds * 0.4; f.position.y = y(way) - RACE.r + 0.12 + way * RACE.r + (way > 0 ? 0.5 : 0); f.rotation.set(way > 0 ? sway * Math.sin(seconds * 2.3 + i) * 0.7 : -1.45, 0.4 + sway * Math.sin(seconds * 1.1 + i) * 0.9, sway * Math.sin(seconds * 2.9 + i * 2) * 0.6 + 0.12); f.position.x = (i - (heights.length - 1) / 2) * RACE.gap + RACE.apart * 1.25 + sway * Math.sin(seconds * 2.3 + i) * 0.16;
+      for (let k = 0; k < DOTS; k++) for (const [n, side] of [[0, -RACE.apart], [1, RACE.apart * 1.25]]) { const at = trail(i, n, k); hang.at.set([(i - (heights.length - 1) / 2) * RACE.gap + side, at === null ? -99 : y(at) + (n ? 0.3 : 0), -0.75], (i * DOTS * 2 + k * 2 + n) * 3); } }); hang.dots.geometry.attributes.position.needsUpdate = true;
+  }
+
+  // --- Two-armed pendulums, all on one axle, each drawing its own line of light.
+  function showChaos(sim) {
+    clear(); const n = sim.count, post = rod(v(0, 0, -1.1), v(0, PIVOT + 0.02, -1.1), 0.13); post.castShadow = !phone; rod(v(0, PIVOT, -1.25), v(0, PIVOT, 0.16 + n * 0.05), 0.07); const foot = new T.Mesh(lathe(0.55, 0.09), metal); foot.position.set(0, 0.05, -1.1); stage.add(foot);
+    const arms = new T.InstancedMesh(new T.CylinderGeometry(0.045, 0.045, 1, 14), metal, n * 2), joints = new T.InstancedMesh(new T.SphereGeometry(0.13, 24, 16), metal, n), ends = PENDULUMS.slice(0, n).map(c => { const b = new T.Mesh(new T.SphereGeometry(0.24, 32, 22), new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.75, roughness: 0.25, clearcoat: 1 })); b.castShadow = !phone; stage.add(b); return b; }); for (const mesh of [arms, joints]) { mesh.castShadow = !phone; mesh.frustumCulled = false; stage.add(mesh); }
+    trails = createTrails(T, { colours: PENDULUMS.slice(0, n), long: phone ? 160 : 620, wide: 2.1 }); stage.add(trails.mesh); trails.size(...frameSize); hang = { arms, joints, beads: ends, r: 0.34 }; fresh();
+  }
+  const upward = new T.Vector3(0, 1, 0), way = new T.Vector3(), scaled = new T.Vector3();
+  function setChaos(sim, mark) { for (let i = 0; i < sim.count; i++) { const [x, y, u, w] = sim.place(i), z = 0.05 * i; [[0, 0, x, y], [x, y, u, w]].forEach(([a, b, c, d], k) => { way.set(c - a, d - b, 0); const far = way.length(); q.setFromUnitVectors(upward, way.multiplyScalar(1 / far)); hang.arms.setMatrixAt(i * 2 + k, m.compose(p.set((a + c) / 2, PIVOT + (b + d) / 2, z), q, scaled.set(1, far, 1))); }); hang.joints.setMatrixAt(i, m.compose(p.set(x, PIVOT + y, z), q.identity(), one)); hang.beads[i].position.set(u, PIVOT + w, z); if (mark) trails.add(i, u, PIVOT + w, z); } hang.arms.instanceMatrix.needsUpdate = hang.joints.instanceMatrix.needsUpdate = true; }
+
+  function showOrbits(sim) { clear(); orbits = drawOrbits(T, sim, { phone, pixel, face }); stage.add(orbits.group); orbits.trails.size(...frameSize); orbits.aimed.size(...frameSize); orbits.sync(); fresh(); }
+  function showSilk(sim) { clear(); silk = drawSilk(T, sim, { phone }); stage.add(silk.group); fresh(); }
 
   // --- Camera and frame.
-  let live = false, dirty = true, frame = 0, last = 0, view = VIEWS.tower, yaw = 0, pitch = 0.3, wantYaw = 0, wantPitch = 0.3, zoom = 1, free = { top: 0, bottom: 0, right: 0 }, tick = () => false, motion = () => true, voice = () => 0;
+  let live = false, dirty = true, frame = 0, last = 0, view = VIEWS.tower, yaw = 0, pitch = 0.3, wantYaw = 0, wantPitch = 0.3, zoom = 1, free = { top: 0, bottom: 0, left: 0, right: 0 }, frameSize = [1, 1, 1], tick = () => false, motion = () => true, voice = () => 0;
   function look(id, instant = false) { kind = id; view = VIEWS[id]; setPlate(view.plate); wantYaw = view.yaw; wantPitch = view.pitch; zoom = 1; if (instant || !motion()) { yaw = wantYaw; pitch = wantPitch; } dirty = true; }
   function place() {
-    const wide = canvas.clientWidth, tall = canvas.clientHeight, half = Math.tan(camera.fov * Math.PI / 360), h = Math.max(0.35, (tall - free.top - free.bottom) / tall), w = Math.max(0.5, 1 - free.right / wide), far = Math.max(view.far * 0.72 / h, view.wide / 2 / half / camera.aspect / w + 3) / zoom; const [x, y, z] = view.at;
-    camera.position.set(x + Math.sin(yaw) * Math.cos(pitch) * far, Math.max(0.5, y + Math.sin(pitch) * far), z + Math.cos(yaw) * Math.cos(pitch) * far); camera.lookAt(x, y, z); camera.setViewOffset(wide, tall, free.right / 2, (free.bottom - free.top) / 2, wide, tall); camera.updateMatrixWorld();
+    const wide = canvas.clientWidth, tall = canvas.clientHeight, half = Math.tan(camera.fov * Math.PI / 360), h = Math.max(0.35, (tall - free.top - free.bottom) / tall), w = Math.max(0.5, 1 - (free.left + free.right) / wide), far = Math.max(view.far * 0.72 / h, view.wide / 2 / half / camera.aspect / w + 3) / zoom; const [x, y, z] = view.at;
+    camera.position.set(x + Math.sin(yaw) * Math.cos(pitch) * far, Math.max(0.5, y + Math.sin(pitch) * far), z + Math.cos(yaw) * Math.cos(pitch) * far); camera.lookAt(x, y, z); camera.setViewOffset(wide, tall, (free.right - free.left) / 2, (free.bottom - free.top) / 2, wide, tall); camera.updateMatrixWorld();
   }
   const pace = createViewPace(() => resize());
   function loop(now) {
-    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (tick(gone)) dirty = true;
+    if (!live) return; frame = requestAnimationFrame(loop); if (!pace.due(now)) return; const gone = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (waits) return; if (tick(gone)) dirty = true;
     if (Math.abs(wantYaw - yaw) + Math.abs(wantPitch - pitch) > 0.0004) { const ease = motion() ? 1 - Math.exp(-gone * 8) : 1; yaw += (wantYaw - yaw) * ease; pitch += (wantPitch - pitch) * ease; dirty = true; }
     if (glow) for (let i = 0; i < glow.length; i++) if (glow[i]) { glow[i] = glow[i] < 0.01 ? 0 : glow[i] * Math.exp(-gone * 2.1); dirty = true; }
     if (dust.any > 0) drift(gone); if (planet.visible && !phone && motion()) { planet.rotation.y += gone * 0.004; ground.uDrift.value += gone * 0.00012; dirty = true; } if (voice() > 0.02) dirty = true; if (!dirty) return; dirty = false; draw();
   }
-  function draw() { if (phone) plainSurfaces(scene); if (pile) syncPile(); place(); sky.rotation.y = yaw; sky.updateMatrixWorld(); ground.uAt.value.setFromMatrixPosition(air.matrixWorld); ground.uSun.value.set(0.62, 0.70, 0.36).normalize().applyQuaternion(sky.quaternion); rim.intensity = 0.8 + voice() * 5; glass?.draw(pace.sharpness > 0.5); finish.render(); }
-  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const ratio = pace.sharpness * pixelsFor(phone, 2); pixel.value = ratio; finish.size(x, y, ratio); glass?.size(x, y, ratio); camera.aspect = x / y; camera.updateProjectionMatrix(); dirty = true; }
+  function draw() { if (phone) plainSurfaces(scene); if (pile) syncPile(); place(); sky.rotation.y = yaw; sky.updateMatrixWorld(); ground.uAt.value.setFromMatrixPosition(air.matrixWorld); ground.uSun.value.set(0.62, 0.70, 0.36).normalize().applyQuaternion(sky.quaternion); rim.intensity = 0.35 + voice() * 4; glass?.draw(pace.sharpness > 0.5 && wideAs > 0); if (finish.shade) finish.shade.enabled = pace.sharpness > 0.5 && !orbits; finish.render(); }
+  function resize() { const { clientWidth: x, clientHeight: y } = canvas; if (!x || !y) return; const ratio = pace.sharpness * pixelsFor(phone, 2); pixel.value = ratio; frameSize = [x, y, ratio]; trails?.size(x, y, ratio); orbits?.trails.size(x, y, ratio); orbits?.aimed.size(x, y, ratio); finish.size(x, y, ratio); glass?.size(x, y, ratio); camera.aspect = x / y; camera.updateProjectionMatrix(); dirty = true; }
   const watcher = new ResizeObserver(resize); watcher.observe(canvas);
 
   // --- What is under a point.
@@ -136,11 +163,14 @@ export async function createPhysicsScene(canvas, { phone }) {
   /** Where the pointer is on the sheet that faces the camera through a point. */
   function across(px, py, through) { aim(px, py); camera.getWorldDirection(d); const t = o.set(...through).sub(from).dot(d) / ray.dot(d); return from.clone().addScaledVector(ray, t).toArray(); }
   return Object.freeze({
-    ready: finish.ready, showPile, light, puff, showCradle, setCradle, showWave, setWave, showRace, setRace, setWorld, look, pick, across, get kind() { return kind; }, touch() { dirty = true; },
+    ready: finish.ready, showPile, light, puff, showCradle, setCradle, showWave, setWave, showRace, setRace, showChaos, setChaos, showOrbits, showSilk, setWorld, look, pick, across,
+    syncOrbits(gone) { orbits?.sync(gone); }, aimOrbit(points) { orbits?.aim(points); dirty = true; }, syncSilk() { silk?.sync(); }, fade() { trails?.clear(); dirty = true; },
+    /** The line of sight through a point of the picture. */
+    sight(px, py) { aim(px, py); return { from: from.toArray(), way: ray.toArray() }; }, /** Where it meets a level sheet. */ level(px, py, y = 0) { aim(px, py); const t = (y - from.y) / ray.y; return ray.y < 0 && t > 0 ? [from.x + ray.x * t, from.z + ray.z * t] : null; }, get kind() { return kind; }, touch() { dirty = true; }, /** One picture now, for the small ones in the list. */ still() { resize(); draw(); return canvas; },
     ahead(px, py) { aim(px, py); return from.clone().addScaledVector(ray, 24).toArray(); }, hand() { place(); return camera.position.clone().addScaledVector(camera.getWorldDirection(d), 3).add(o.set(0, -1.1, 0)).toArray(); },
     swing(dx, dy) { wantYaw += dx; wantPitch = Math.max(0.02, Math.min(1.45, wantPitch + dy)); dirty = true; }, scale(by) { zoom = Math.max(0.6, Math.min(2.4, zoom * by)); dirty = true; }, setFree(next) { free = next; dirty = true; },
     screenOf(x, y, z) { place(); p.set(x, y, z).project(camera); return { x: (p.x + 1) / 2 * canvas.clientWidth, y: (1 - p.y) / 2 * canvas.clientHeight }; },
-    start(options) { ({ tick, motion, voice } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },
+    start(options) { ({ tick, motion, voice } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); frame = requestAnimationFrame(loop); }, stop() { live = false; waits = 0; cancelAnimationFrame(frame); },
     dispose() { live = false; cancelAnimationFrame(frame); watcher.disconnect(); clear(); for (const map of maps.values()) map.letGo(); extras?.clouds.letGo(); extras?.night.letGo(); glass?.dispose(); finish.dispose(); renderer.dispose(); },
   });
 }

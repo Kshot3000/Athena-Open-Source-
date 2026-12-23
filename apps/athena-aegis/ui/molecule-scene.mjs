@@ -42,16 +42,17 @@ const COLOUR = "#include <color_fragment>\ndiffuseColor.rgb*=vLook.rgb*mix(0.13,
 const SHINE = "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=vLook.rgb*max(0.0,vLook.a-1.0)*1.6;";
 // Held below blinding, so that a lamp on a gloss edge is a spark and not a flare.
 const DIM = "outgoingLight=min(outgoingLight*mSeen,vec3(1.9));\n#include <opaque_fragment>";
-/** Ribbons and rods. `each` is how many links one copy of the whole has. */
+/** Ribbons and rods. `each` is how many links one copy of the whole has. It is
+ *  no part of the program, so one program does for every molecule. */
 function painted(material, shared, { each = 0 } = {}) {
   material.onBeforeCompile = s => {
-    Object.assign(s.uniforms, shared);
-    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute float aPiece;\n${LOOK}`)
+    Object.assign(s.uniforms, shared, { uEach: { value: each } });
+    s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nattribute float aPiece; uniform float uEach;\n${LOOK}`)
       .replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nbool turns=aPiece>=uMove.x&&aPiece<uMove.y; if(turns) objectNormal=mat3(uSpin)*objectNormal;")
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\nif(turns) transformed=(uSpin*vec4(transformed,1.0)).xyz; vLook=lookOf(aPiece${each ? `+float(gl_InstanceID)*${each.toFixed(1)}` : ""});`);
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nif(turns) transformed=(uSpin*vec4(transformed,1.0)).xyz; vLook=lookOf(aPiece+float(gl_InstanceID)*uEach);`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec4 vLook;").replace("#include <color_fragment>", COLOUR).replace("#include <emissivemap_fragment>", SHINE).replace("#include <opaque_fragment>", DIM);
   };
-  material.customProgramCacheKey = () => `mol-painted${each}`; return material;
+  material.customProgramCacheKey = () => "mol-painted"; return material;
 }
 /** Balls: one square each, turned to the eye, and the ball is worked out in it. */
 function balled(material, shared) {
@@ -77,7 +78,7 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick, onHov
   const renderer = new T.WebGLRenderer({ canvas, antialias: phone, alpha: false, powerPreference: "high-performance" });
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, 0.1, 60), body = new T.Group(); scene.background = new T.Color("#030812");
-  const lamps = hall(T, renderer, { warm: 0.9, cool: 1.25 }); scene.environment = lamps; scene.environmentIntensity = 0.85;
+  const lamps = await hall(T, renderer, { warm: 0.9, cool: 1.25 }); scene.environment = lamps; scene.environmentIntensity = 0.85;
   const key = new T.DirectionalLight("#fff0d8", 2.1), rim = new T.DirectionalLight("#6fd8ff", 2.0), low = new T.DirectionalLight("#4a78ff", 0.7); key.position.set(3, 5, 4); rim.position.set(-4, 2, -5); low.position.set(-3, -2, 3);
   if (!phone) { key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4, near: 1, far: 14 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.012; key.shadow.radius = 5; renderer.shadowMap.enabled = true; }
   scene.add(new T.AmbientLight("#86aede", 0.22), key, rim, low, body);
@@ -283,7 +284,10 @@ export async function createMoleculeScene(canvas, { labels, phone, onPick, onHov
   canvas.addEventListener("pointerup", lift, on); canvas.addEventListener("pointercancel", lift, on); canvas.addEventListener("pointerleave", () => { if (over !== null) { over = null; onHover(null); } }, on);
   canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.003)); }, { signal: stop.signal, passive: false });
   const watcher = new ResizeObserver(resize); watcher.observe(canvas); resize();
-  setPaint(1); await finish.ready([ballStuff, rodStuff, skinStuff]); look.dispose();
+  setPaint(1); 
+  // What a molecule and a protein will be drawn with: many balls, many rods, one ribbon or many, one skin.
+  const cast = !phone, trial = (material, many, castShadow) => Object.assign(many ? new T.InstancedMesh(square, material, 1) : new T.Mesh(square, material), { castShadow });
+  await finish.ready([trial(ballStuff, true, false), trial(rodStuff, true, cast), trial(rodStuff, false, cast), trial(skinStuff, false, false)]); look.dispose();
   return Object.freeze({
     show, zoomBy, swing, screenOf: i => screen(nowAt(i)), pieceOf: i => atomPiece[i],
     setLook(next) { want = next; dirty = true; },
