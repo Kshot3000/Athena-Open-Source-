@@ -88,6 +88,8 @@ the chat with its sources.
   point or the typed name. A source that does not answer is named.
 - **Close-ups.** Satellite pictures at 10 metres a pixel load as the camera
   goes low: Sentinel-2 cloudless 2016 by EOX, the one year under CC BY 4.0.
+  They are repainted in Blue Marble's colours, burnt-out deserts most of all
+  (`ui/world-tone.mjs`), and come in softly once they cover the whole view.
   They are not live, and the layer says so. The native side fetches each
   tile by number, so the page still has no network of its own.
   Their broad colours are matched to the big Earth, the open sea shows the
