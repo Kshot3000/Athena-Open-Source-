@@ -13,6 +13,7 @@ import { TABS, THINGS, graphsAnswer, thingById } from "./graph-things.mjs";
 import { INKS, createPlane } from "./graph-scene.mjs";
 import { LOCALE, inLanguage } from "./language.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
+import { beside } from "./view-frame.mjs";
 
 const readingTime = text => Math.max(2600, text.split(/\s+/).length * 330), FIRST = "mandelbrot";
 const STAGES = { formula: "flat", life: "flat", numbers: "flat", shape: "solid", flow: "solid", mandelbrot: "deep", julia: "deep" };
@@ -39,8 +40,8 @@ export function createGraphs(root, host) {
 
   const browse = on => { root.toggleAttribute("data-browse", on); ui.browse.textContent = on ? "Back" : "Examples"; ui.browse.setAttribute("aria-pressed", String(on)); };
   function panels() {
-    const wide = root.clientWidth > 760, free = wide ? { left: root.querySelector(".pulse-side").offsetWidth + 34, right: ui.detail.offsetWidth + 34, top: 84, bottom: 84 } : { left: 0, right: 0, top: 8, bottom: 8 };
-    plane?.setPanels(free); space?.setPanels(free); deep?.setPanels(free);
+    const wide = root.clientWidth > 760, free = wide ? { left: root.querySelector(".pulse-side").offsetWidth + 34, right: beside(root, ui.detail) + 34, top: 84, bottom: 84 } : { left: 0, right: 0, top: 8, bottom: 8 };
+    plane?.setPanels(free); space?.setPanels(free); deep?.setPanels(free, { instant: !host.motion() });
   }
   /** Numbers beside the pointer. The text stays in the text colour. */
   function readings(at) {

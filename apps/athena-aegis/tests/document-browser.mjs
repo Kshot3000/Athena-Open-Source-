@@ -175,7 +175,7 @@ try {
     await page.getByText(/exceeds 12,000 UTF-8 bytes/).waitFor();
     console.log("Passed conversation drafts, retry and 18-turn history at", width);
 
-    const find = page.getByRole("button",{name:"Find conversations"});
+    const find = page.getByRole("button",{name:"Find a chat"});
     const search = page.getByRole("dialog",{name:"Chats"});
     const query = search.getByRole("searchbox");
     const openSearch = async () => {

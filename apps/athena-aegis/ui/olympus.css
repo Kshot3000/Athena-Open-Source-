@@ -313,7 +313,12 @@
 button,summary,[role=button],[role=tab],[role=menuitem],[role=switch],#workspace-menu,#oly-stage,#oly-her,.oly-note,.oly-pages :is(h2,h3,.oly-page-line){-webkit-user-select:none;user-select:none}
 #chat-ways [data-way=bin] .act-sign{color:inherit}
 @keyframes ways-in{from{opacity:0;transform:translateY(4px)}}
-@media(prefers-reduced-motion:reduce){:is(.answer-ways,.ask-part):popover-open{animation:none}}
+/* HINTS-1: what a button does, in her colours (hints.mjs). It is never in the way of the pointer. */
+.hint{position:fixed;inset:auto;box-sizing:border-box;width:max-content;max-width:min(calc(var(--a-u)*20),calc(100vw - 16px));margin:0;padding:var(--a-gap-1) var(--a-gap-3);border:1px solid var(--a-line-strong);border-radius:var(--a-round-s);background:var(--a-panel);box-shadow:var(--a-shade);color:var(--a-ink);font-size:var(--a-type-small);font-weight:500;line-height:1.45;text-wrap:pretty;overflow-wrap:anywhere;pointer-events:none}
+.hint:popover-open{animation:ways-in .12s ease-out}
+.hint[data-side=above]:popover-open{animation-name:hint-in}
+@keyframes hint-in{from{opacity:0;transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){:is(.answer-ways,.ask-part,.hint):popover-open{animation:none}}
 .olympus :is(.message-action,.message-listen,.md-code-copy):not(:disabled):hover{background:#ffffff14;color:#fff}
 .olympus :is(.message-athena,.message-aegis) .message-actions{margin:var(--a-gap-1) 0 0 -.8em}
 /* What can be done with an answer: in sight under the newest one, and under an

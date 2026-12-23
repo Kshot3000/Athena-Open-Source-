@@ -5,6 +5,7 @@
 import { CREDIT, PLACES, SCANS, placeById, placesAnswer, scanProblem } from "./places-source.mjs";
 import { createPlacesScene } from "./places-scene.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
+import { beside } from "./view-frame.mjs";
 
 const readingTime = text => Math.max(2800, text.split(/\s+/).length * 330);
 const KEYS = { ArrowUp: "forward", w: "forward", ArrowDown: "back", s: "back", ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right" };
@@ -25,7 +26,7 @@ export function createPlaces(root, host) {
     pending ??= Promise.all([takeBack(ui.canvas).then(() => createPlacesScene(ui.canvas, { phone: host.phone })), fetch(new URL("./vendor/places/paths.json", import.meta.url)).then(r => r.json())]).then(([made, read]) => { scene = made; paths = read; panels(); });
     await pending; if (root.open) scene.start({ motion: host.motion });
   }
-  function panels() { const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"); scene?.setPanels(wide ? { left: side.offsetWidth + 18, right: ui.detail.offsetWidth + 18 } : { left: 0, right: 0 }); }
+  function panels() { const wide = root.clientWidth > 760, side = root.querySelector(".pulse-side"); scene?.setPanels(wide ? { left: side.offsetWidth + 18, right: beside(root, ui.detail) + 18 } : { left: 0, right: 0 }); }
   function mark() { for (const node of ui.list.querySelectorAll("button")) node.setAttribute("aria-pressed", String(node.dataset.id === chosen)); const walking = Boolean(scene?.walking); ui.walk.setAttribute("aria-pressed", String(walking)); ui.walk.textContent = walking ? "Stop walking" : "Walk me round"; }
   function renderDetail(info) {
     const p = placeById(chosen), parts = [make("h3", "", p?.name ?? scan ?? "Real places")];

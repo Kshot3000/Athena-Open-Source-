@@ -122,7 +122,14 @@ words or no picture. Do not add a star or a tab without asking the owner.
   the field goes plain. A view's own file cannot make a button gold: the
   frame's rule for every button outweighs it, so the button is named in the
   gold list of `view-frame.css`, and `tests/gold-browser.mjs` reads the
-  colours from the real page. The
+  colours from the real page.
+  **Full view** (FULL-VIEW-1): the nine views that are a picture with panels
+  beside it (`PICTURES` in `view-frame.mjs`) have a button at the right end of
+  the bar. One press clears the panels and the picture takes their place; what
+  is seen keeps its name, top right. A second press or Escape brings the
+  panels back. A view asks for a panel's width with `beside(root, panel)`,
+  which is none in the full view. Not on a window under 760 pixels, where the
+  panels are laid out another way. Proof: `tests/full-view-browser.mjs`. The
   pictures on the cards are captures of the views themselves
   (`ui/assets/abilities`).
 - **Phones** (`ui/light.mjs`, `ui/light.css`). On Android the page carries
@@ -728,3 +735,25 @@ finished. Owner, 2026-12-23: "improving User experience and interface".
   the two lower stars (`--under` in `ui/olympus.mjs`), as they already did in a
   wide one.
 - Tests: `tests/menu-fits.test.mjs`, `tests/menu-fits-browser.mjs`.
+
+## What a button does, in her own box (HINTS-1)
+
+A thing with a `title` used to bring up the grey box of Windows: another
+program's look on her screen, and never for the keyboard. The words now come
+in a small box in her colours.
+
+- `ui/hints.mjs` does this for the whole app. Write a `title` as before
+  (`node.title = ...` or in the page); nothing else is needed.
+- While the pointer is on a thing, its `title` attribute is empty, so the
+  system has no words to show. `node.title` still reads and writes the real
+  words in that time, and the attribute is back when the pointer leaves. A
+  proof that reads the attribute must not have its mouse on the thing.
+- A small button that is only a sign ("+", "×", an arrow) shows its
+  `aria-label`. A button that already says what it does shows nothing, and a
+  hint never repeats words that can be read where they stand, unless they are
+  cut off there.
+- It shows after 0.45 seconds, the next one at once. A press, a key, the wheel
+  or a scroll takes it away. A button reached with Tab or the arrow keys shows
+  its hint too. A finger gets none.
+- It stands under its thing, above it at the bottom of the window, by the
+  pointer over a large area, and never leaves the window.

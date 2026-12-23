@@ -52,6 +52,22 @@ dialog.pulse .pulse-caption img {box-shadow:0 0 0 1px var(--a-line-strong)}
 dialog.pulse .pulse-story {box-shadow:none}
 dialog.pulse .pulse-story::before {top:calc(10px + var(--a-type)*.45)}
 
+/* FULL-VIEW-1: a picture with panels beside it can have the whole page. What is seen keeps its name, top right, so a
+   press on a part still says what it is. A quiz stays: its answers are in the panel. */
+dialog.pulse .view-full {flex:none;display:inline-flex;align-items:center;gap:var(--a-gap-2);padding:0 var(--a-gap-3)}
+.view-full[aria-pressed=true] .view-out,.view-full:not([aria-pressed=true]) .view-in {display:none}
+@media (min-width:761px) {
+ dialog.pulse[data-full]>:is(.pulse-side,.physics-toys,.physics-worlds),dialog.pulse[data-full]:not([data-quiz])>.pulse-info>:not(h3,.chess-words) {display:none}
+ dialog.pulse[data-full]:not([data-quiz])>.pulse-info:not([data-brief]) {width:auto;min-width:0;max-width:min(calc(340*var(--a-px)),36vw);padding:calc(10*var(--a-px)) calc(16*var(--a-px));gap:calc(6*var(--a-px))}
+ dialog.pulse[data-full]:not([data-quiz])>.pulse-info>h3 {margin:0}
+ /* Her words at the board fit into the corner that the far side of the board leaves free. */
+ dialog.pulse.chess[data-full]>.pulse-info:not([data-brief]) {max-width:calc(236*var(--a-px))}
+ dialog.pulse.chess[data-full]>.pulse-foot {right:calc(18*var(--a-px))}
+ dialog.pulse.chess[data-full] .chess-words {min-height:0}dialog.pulse.chess[data-full] .chess-words img {display:none}
+}
+@media (max-width:1279px) {.view-full span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@media (max-width:760px) {dialog.pulse .view-full {display:none}}
+
 /* The title stands beside the way back; other buttons end at the right. */
 dialog.pulse .pulse-bar {justify-content:flex-start}
 dialog.now {grid-template-columns:minmax(0,1fr)}
