@@ -93,15 +93,19 @@ export async function createPhysicsScene(canvas, { phone }) {
 
   // --- Hanging balls: the cradle and the pendulum wave.
   const rod = (a, b, r, material = metal) => { const way = new T.Vector3().subVectors(b, a), mesh = new T.Mesh(new T.CylinderGeometry(r, r, way.length(), 20), material); mesh.position.copy(a).addScaledVector(way, 0.5); mesh.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), way.normalize()); mesh.castShadow = true; stage.add(mesh); return mesh; }, v = (x, y, z) => new T.Vector3(x, y, z);
-  function strings(count) { const g = new T.BufferGeometry(), at = new T.BufferAttribute(new Float32Array(count * 6), 3); g.setAttribute("position", at); const lines = new T.LineSegments(g, new T.LineBasicMaterial({ color: "#9fc6d6", transparent: true, opacity: 0.55 })); lines.frustumCulled = false; stage.add(lines); return at; }
+  // What the things are made of. warm() below makes the same, so each is said once.
+  const steelSkin = () => new T.MeshPhysicalMaterial({ color: "#e6edf2", roughness: 0.05, metalness: 1, envMapIntensity: 2 }), beadSkin = (c, shine) => new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: shine, roughness: 0.25, clearcoat: 1 }), raceSkin = map => new T.MeshPhysicalMaterial({ map, roughness: 0.7, clearcoat: 0.3 }), stringSkin = () => new T.LineBasicMaterial({ color: "#9fc6d6", transparent: true, opacity: 0.55 });
+  const dotSkin = () => new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uPixel: pixel }, vertexShader: "uniform float uPixel; varying float a; void main(){ a=step(-1.0,position.y); vec4 p=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*p; gl_PointSize=a*uPixel*120.0/-p.z; }", fragmentShader: "varying float a; void main(){ float d=length(gl_PointCoord-0.5)*2.0; if(a<0.5||d>1.0)discard; gl_FragColor=vec4(vec3(1.0,0.78,0.40)*(exp(-d*d*9.0)*0.9+exp(-d*d*2.5)*0.12),1.0); }" });
+  const TRAIL = { long: phone ? 160 : 620, wide: 2.1 };
+  function strings(count) { const g = new T.BufferGeometry(), at = new T.BufferAttribute(new Float32Array(count * 6), 3); g.setAttribute("position", at); const lines = new T.LineSegments(g, stringSkin()); lines.frustumCulled = false; stage.add(lines); return at; }
   function showCradle(count) {
     clear(); const w = count * CRADLE.r + 1.1, z = 1.7; for (const s of [-1, 1]) { rod(v(-w, CRADLE.top, s * z), v(w, CRADLE.top, s * z), 0.09); for (const e of [-1, 1]) { rod(v(e * w, 0, s * z), v(e * w, CRADLE.top, s * z), 0.09); const cap = new T.Mesh(new T.SphereGeometry(0.15, 20, 14), metal); cap.position.set(e * w, CRADLE.top, s * z); stage.add(cap); } }
-    const steel = new T.MeshPhysicalMaterial({ color: "#e6edf2", roughness: 0.05, metalness: 1, envMapIntensity: 2 }), beads = Array.from({ length: count }, () => { const b = new T.Mesh(new T.SphereGeometry(CRADLE.r, 48, 32), steel); b.castShadow = true; stage.add(b); return b; }); hang = { beads, lines: strings(count * 2), r: CRADLE.r }; fresh();
+    const steel = steelSkin(), beads = Array.from({ length: count }, () => { const b = new T.Mesh(new T.SphereGeometry(CRADLE.r, 48, 32), steel); b.castShadow = true; stage.add(b); return b; }); hang = { beads, lines: strings(count * 2), r: CRADLE.r }; fresh();
   }
   function setCradle(angle, length) { angle.forEach((a, i) => { const x0 = (i - (angle.length - 1) / 2) * CRADLE.r * 2.004, x = x0 + Math.sin(a) * length, y = CRADLE.top - Math.cos(a) * length; hang.beads[i].position.set(x, y, 0); [-1.7, 1.7].forEach((z, s) => { hang.lines.setXYZ(i * 4 + s * 2, x0, CRADLE.top, z); hang.lines.setXYZ(i * 4 + s * 2 + 1, x, y, 0); }); }); hang.lines.needsUpdate = true; }
   function showWave(count) {
     clear(); const w = count * ROW.gap / 2 + 0.5; rod(v(-w, ROW.top, 0), v(w, ROW.top, 0), 0.1); for (const e of [-1, 1]) { rod(v(e * w, ROW.top, 0), v(e * w, 0, 1.8), 0.08); rod(v(e * w, ROW.top, 0), v(e * w, 0, -1.8), 0.08); }
-    const low = new T.Color("#62e5ff"), mid = new T.Color("#dce8f0"), high = new T.Color("#e9b14f"), beads = Array.from({ length: count }, (_, i) => { const k = i / (count - 1), c = (k < 0.5 ? low.clone().lerp(mid, k * 2) : mid.clone().lerp(high, k * 2 - 1)), b = new T.Mesh(new T.SphereGeometry(ROW.r, 32, 22), new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.35, roughness: 0.25, clearcoat: 1 })); b.castShadow = true; stage.add(b); return b; }); hang = { beads, lines: strings(count), r: ROW.r }; fresh();
+    const low = new T.Color("#62e5ff"), mid = new T.Color("#dce8f0"), high = new T.Color("#e9b14f"), beads = Array.from({ length: count }, (_, i) => { const k = i / (count - 1), c = (k < 0.5 ? low.clone().lerp(mid, k * 2) : mid.clone().lerp(high, k * 2 - 1)), b = new T.Mesh(new T.SphereGeometry(ROW.r, 32, 22), beadSkin(c, 0.35)); b.castShadow = true; stage.add(b); return b; }); hang = { beads, lines: strings(count), r: ROW.r }; fresh();
   }
   function setWave(angles, lengths) { angles.forEach((a, i) => { const x = (i - (angles.length - 1) / 2) * ROW.gap, y = ROW.top - Math.cos(a) * lengths[i], z = Math.sin(a) * lengths[i]; hang.beads[i].position.set(x, y, z); hang.lines.setXYZ(i * 2, x, ROW.top, 0); hang.lines.setXYZ(i * 2 + 1, x, y, z); }); hang.lines.needsUpdate = true; }
   /** Four lanes, each with a ball that wears its own world, and a feather. A dot
@@ -109,10 +113,10 @@ export async function createPhysicsScene(canvas, { phone }) {
   const DOTS = 60, tickShape = new T.PlaneGeometry(1, 1), laneSkin = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, vertexShader: "varying float up; void main(){ vec4 p=modelMatrix*vec4(position,1.0); up=p.y; gl_Position=projectionMatrix*viewMatrix*p; }", fragmentShader: "varying float up; void main(){ gl_FragColor=vec4(vec3(0.13,0.40,0.52)*(0.45+0.06*up),1.0); }" });
   function showRace(ids) {
     clear(); const bar = (x, y, wide, tall, z = -0.9) => { const mesh = new T.Mesh(tickShape.clone(), laneSkin); mesh.position.set(x, y, z); mesh.scale.set(wide, tall, 1); stage.add(mesh); }, feathers = [], at = new Float32Array(ids.length * DOTS * 2 * 3), g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(at, 3));
-    const beads = ids.map((id, i) => { const x = (i - (ids.length - 1) / 2) * RACE.gap, b = new T.Mesh(new T.SphereGeometry(RACE.r, 48, 32), new T.MeshPhysicalMaterial({ map: face(id), roughness: 0.7, clearcoat: 0.3 })); b.castShadow = true; b.position.x = x - RACE.apart; b.rotation.z = 0.2; stage.add(b); const f = feather(T); f.position.x = x + RACE.apart * 1.25; f.scale.setScalar(0.85); f.castShadow = false; stage.add(f); feathers.push(f);
+    const beads = ids.map((id, i) => { const x = (i - (ids.length - 1) / 2) * RACE.gap, b = new T.Mesh(new T.SphereGeometry(RACE.r, 48, 32), raceSkin(face(id))); b.castShadow = true; b.position.x = x - RACE.apart; b.rotation.z = 0.2; stage.add(b); const f = feather(T); f.position.x = x + RACE.apart * 1.25; f.scale.setScalar(0.85); f.castShadow = false; stage.add(f); feathers.push(f);
       bar(x + 0.12, RACE.tall / 2, 0.028, RACE.tall); for (let y = 0; y <= 10; y++) bar(x + 0.12, y / 10 * RACE.tall + 0.015, y % 5 ? 0.22 : 0.62, y % 5 ? 0.018 : 0.034);
       const ring = new T.Mesh(lathe(1.18, 0.03), metal); ring.position.set(x + 0.06, 0.02, 0); stage.add(ring); return b; });
-    const dots = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uPixel: pixel }, vertexShader: "uniform float uPixel; varying float a; void main(){ a=step(-1.0,position.y); vec4 p=modelViewMatrix*vec4(position,1.0); gl_Position=projectionMatrix*p; gl_PointSize=a*uPixel*120.0/-p.z; }", fragmentShader: "varying float a; void main(){ float d=length(gl_PointCoord-0.5)*2.0; if(a<0.5||d>1.0)discard; gl_FragColor=vec4(vec3(1.0,0.78,0.40)*(exp(-d*d*9.0)*0.9+exp(-d*d*2.5)*0.12),1.0); }" })); dots.frustumCulled = false; stage.add(dots); hang = { beads, feathers, dots, at, r: RACE.r }; fresh();
+    const dots = new T.Points(g, dotSkin()); dots.frustumCulled = false; stage.add(dots); hang = { beads, feathers, dots, at, r: RACE.r }; fresh();
   }
   /** Heights run from 1 at the top to 0 on the floor. `trail` gives them at each fifth of a second. */
   function setRace(heights, floats, seconds, trail) {
@@ -123,14 +127,42 @@ export async function createPhysicsScene(canvas, { phone }) {
   // --- Two-armed pendulums, all on one axle, each drawing its own line of light.
   function showChaos(sim) {
     clear(); const n = sim.count, post = rod(v(0, 0, -1.1), v(0, PIVOT + 0.02, -1.1), 0.13); post.castShadow = !phone; rod(v(0, PIVOT, -1.25), v(0, PIVOT, 0.16 + n * 0.05), 0.07); const foot = new T.Mesh(lathe(0.55, 0.09), metal); foot.position.set(0, 0.05, -1.1); stage.add(foot);
-    const arms = new T.InstancedMesh(new T.CylinderGeometry(0.045, 0.045, 1, 14), metal, n * 2), joints = new T.InstancedMesh(new T.SphereGeometry(0.13, 24, 16), metal, n), ends = PENDULUMS.slice(0, n).map(c => { const b = new T.Mesh(new T.SphereGeometry(0.24, 32, 22), new T.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.75, roughness: 0.25, clearcoat: 1 })); b.castShadow = !phone; stage.add(b); return b; }); for (const mesh of [arms, joints]) { mesh.castShadow = !phone; mesh.frustumCulled = false; stage.add(mesh); }
-    trails = createTrails(T, { colours: PENDULUMS.slice(0, n), long: phone ? 160 : 620, wide: 2.1 }); stage.add(trails.mesh); trails.size(...frameSize); hang = { arms, joints, beads: ends, r: 0.34 }; fresh();
+    const arms = new T.InstancedMesh(new T.CylinderGeometry(0.045, 0.045, 1, 14), metal, n * 2), joints = new T.InstancedMesh(new T.SphereGeometry(0.13, 24, 16), metal, n), ends = PENDULUMS.slice(0, n).map(c => { const b = new T.Mesh(new T.SphereGeometry(0.24, 32, 22), beadSkin(c, 0.75)); b.castShadow = !phone; stage.add(b); return b; }); for (const mesh of [arms, joints]) { mesh.castShadow = !phone; mesh.frustumCulled = false; stage.add(mesh); }
+    trails = createTrails(T, { colours: PENDULUMS.slice(0, n), ...TRAIL }); stage.add(trails.mesh); trails.size(...frameSize); hang = { arms, joints, beads: ends, r: 0.34 }; fresh();
   }
   const upward = new T.Vector3(0, 1, 0), way = new T.Vector3(), scaled = new T.Vector3();
   function setChaos(sim, mark) { for (let i = 0; i < sim.count; i++) { const [x, y, u, w] = sim.place(i), z = 0.05 * i; [[0, 0, x, y], [x, y, u, w]].forEach(([a, b, c, d], k) => { way.set(c - a, d - b, 0); const far = way.length(); q.setFromUnitVectors(upward, way.multiplyScalar(1 / far)); hang.arms.setMatrixAt(i * 2 + k, m.compose(p.set((a + c) / 2, PIVOT + (b + d) / 2, z), q, scaled.set(1, far, 1))); }); hang.joints.setMatrixAt(i, m.compose(p.set(x, PIVOT + y, z), q.identity(), one)); hang.beads[i].position.set(u, PIVOT + w, z); if (mark) trails.add(i, u, PIVOT + w, z); } hang.arms.instanceMatrix.needsUpdate = hang.joints.instanceMatrix.needsUpdate = true; }
 
   function showOrbits(sim) { clear(); orbits = drawOrbits(T, sim, { phone, pixel, face }); stage.add(orbits.group); orbits.trails.size(...frameSize); orbits.aimed.size(...frameSize); orbits.sync(); fresh(); }
   function showSilk(sim) { clear(); silk = drawSilk(T, sim, { phone }); stage.add(silk.group); fresh(); }
+
+  // --- The other things. The graphics card builds their programs while the
+  // first one stands, or the first choice of each waits seconds for it (the
+  // silk: 3 to 4 on a fast PC). Their materials are kept, because a program
+  // that nothing uses is thrown away again.
+  let kept = null;
+  async function warm(sims) {
+    if (phone || kept) return; const mine = kept = [], blank = new T.DataTexture(new Uint8Array(4), 1, 1), round = new T.SphereGeometry(1, 8, 6), ball = skin => { const mesh = new T.Mesh(round, skin); mesh.castShadow = true; return mesh; }, bare = () => new T.BufferGeometry().setAttribute("position", new T.BufferAttribute(new Float32Array(6), 3)), inside = thing => { for (let above = thing.parent; above; above = above.parent) if (above === stage || above === balls) return true; return false; };
+    // One program in a moment the page has to spare, then a breath, so the picture never stops for it. The card works on several at once.
+    const breath = () => new Promise(done => setTimeout(() => globalThis.requestIdleCallback ? requestIdleCallback(() => done(), { timeout: 250 }) : done(), 70));
+    const makers = [
+      () => drawSilk(T, sims.silk, { phone }).group.children,
+      // The star brings a lamp of its own, and with one lamp more everything that stays in the picture needs another program.
+      () => { const made = drawOrbits(T, sims.orbits, { phone, pixel, face: () => blank }), stays = []; made.sync(); scene.traverse(thing => { if (!thing.geometry || !thing.material || inside(thing)) return; stays.push(thing.isInstancedMesh ? new T.InstancedMesh(thing.geometry, thing.material, 1) : new thing.constructor(thing.geometry, thing.material)); }); return [...made.group.children, ...stays]; },
+      () => { const arms = new T.InstancedMesh(round, metal, 1); arms.castShadow = true; return [arms, ball(beadSkin("#ffffff", 0.75)), createTrails(T, { colours: PENDULUMS.slice(0, sims.chaos.count), ...TRAIL }).mesh]; },
+      () => [ball(raceSkin(blank)), feather(T), new T.Mesh(tickShape, laneSkin), new T.Points(bare(), dotSkin())],
+      () => [ball(steelSkin()), new T.LineSegments(bare(), stringSkin()), ball(orbSkin)],
+    ];
+    mine.push(blank);
+    for (const make of makers) {
+      const things = [...make()], lamps = things.filter(thing => thing.isLight), seen = new Set();
+      for (const thing of things) {
+        // The same material on the same kind of shape is the same program.
+        const name = `${[thing.material ?? []].flat().map(skin => skin.uuid)}${thing.type}${Object.keys(thing.geometry?.attributes ?? {})}${thing.castShadow}`; if (thing.isLight || seen.has(name)) continue; seen.add(name); for (const skin of [thing.material ?? []].flat()) mine.push(skin); if (kept !== mine) return;
+        const one = new T.Group(); one.add(thing, ...lamps); void finish.warm([one]); await breath();
+      }
+    }
+  }
 
   // --- Camera and frame.
   let live = false, dirty = true, frame = 0, last = 0, view = VIEWS.tower, yaw = 0, pitch = 0.3, wantYaw = 0, wantPitch = 0.3, zoom = 1, free = { top: 0, bottom: 0, left: 0, right: 0 }, frameSize = [1, 1, 1], tick = () => false, motion = () => true, voice = () => 0;
@@ -163,7 +195,7 @@ export async function createPhysicsScene(canvas, { phone }) {
   /** Where the pointer is on the sheet that faces the camera through a point. */
   function across(px, py, through) { aim(px, py); camera.getWorldDirection(d); const t = o.set(...through).sub(from).dot(d) / ray.dot(d); return from.clone().addScaledVector(ray, t).toArray(); }
   return Object.freeze({
-    ready: finish.ready, showPile, light, puff, showCradle, setCradle, showWave, setWave, showRace, setRace, showChaos, setChaos, showOrbits, showSilk, setWorld, look, pick, across,
+    ready: finish.ready, warm, /** Something was chosen and the graphics card is not ready for it yet. */ get waiting() { return waits > 0; }, showPile, light, puff, showCradle, setCradle, showWave, setWave, showRace, setRace, showChaos, setChaos, showOrbits, showSilk, setWorld, look, pick, across,
     syncOrbits(gone) { orbits?.sync(gone); }, aimOrbit(points) { orbits?.aim(points); dirty = true; }, syncSilk() { silk?.sync(); }, fade() { trails?.clear(); dirty = true; },
     /** The line of sight through a point of the picture. */
     sight(px, py) { aim(px, py); return { from: from.toArray(), way: ray.toArray() }; }, /** Where it meets a level sheet. */ level(px, py, y = 0) { aim(px, py); const t = (y - from.y) / ray.y; return ray.y < 0 && t > 0 ? [from.x + ray.x * t, from.z + ray.z * t] : null; }, get kind() { return kind; }, touch() { dirty = true; }, /** One picture now, for the small ones in the list. */ still() { resize(); draw(); return canvas; },
@@ -171,6 +203,6 @@ export async function createPhysicsScene(canvas, { phone }) {
     swing(dx, dy) { wantYaw += dx; wantPitch = Math.max(0.02, Math.min(1.45, wantPitch + dy)); dirty = true; }, scale(by) { zoom = Math.max(0.6, Math.min(2.4, zoom * by)); dirty = true; }, setFree(next) { free = next; dirty = true; },
     screenOf(x, y, z) { place(); p.set(x, y, z).project(camera); return { x: (p.x + 1) / 2 * canvas.clientWidth, y: (1 - p.y) / 2 * canvas.clientHeight }; },
     start(options) { ({ tick, motion, voice } = options); if (live) return; live = true; dirty = true; resize(); last = performance.now(); frame = requestAnimationFrame(loop); }, stop() { live = false; waits = 0; cancelAnimationFrame(frame); },
-    dispose() { live = false; cancelAnimationFrame(frame); watcher.disconnect(); clear(); for (const map of maps.values()) map.letGo(); extras?.clouds.letGo(); extras?.night.letGo(); glass?.dispose(); finish.dispose(); renderer.dispose(); },
+    dispose() { live = false; cancelAnimationFrame(frame); watcher.disconnect(); clear(); for (const skin of new Set(kept ?? [])) skin.dispose(); kept = null; for (const map of maps.values()) map.letGo(); extras?.clouds.letGo(); extras?.night.letGo(); glass?.dispose(); finish.dispose(); renderer.dispose(); },
   });
 }
