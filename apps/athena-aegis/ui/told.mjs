@@ -67,8 +67,8 @@ function whereReply(ask, facts, now) {
   const found = [];
   for (const fact of facts) for (const sentence of sentencesOf(fact.text).reverse()) {
     const place = placeIn(sentence);
-    if (place ? car ? place.car : !place.car && covers(place.thing, asked) : false) {
-      // "Keys" can be the car keys and the spare keys: the newest of each.
+    if (place ? car ? place.car : !place.car && covers(place.thing, asked) && place.thing.at(-1) === asked.at(-1) : false) {
+      // The laptop charger is not the laptop. "Keys" can be the car keys and the spare keys: the newest of each.
       if (!found.some(other => same(other.thing, place.thing))) found.push({ ...place, ts: fact.ts });
     } else if (!found.length && about(sentence) && GONE.test(plain(sentence))) return null;
   }
@@ -151,7 +151,7 @@ function dayReply(ask, facts, now) {
   const said = m ? m[1] : old[1] ?? "my", kind = m && /anniversary/i.test(m[2]) ? "anniversary" : "birthday";
   // "Moms birthday", typed without its mark.
   const asked = whose(/'|^(?:my|our)$/i.test(said) || !m ? said : said.replace(/s$/i, ""));
-  const known = [], mentions = text => covers(whose(text), asked);
+  const known = [], mentions = text => asked.length ? covers(whose(text), asked) : /\b(?:my|our) (?:wedding )?(?:birthday|bday|b-day|anniversary)\b|\bi was born\b|\bmarried\b/i.test(text);
   for (const fact of facts) for (const sentence of sentencesOf(fact.text).reverse()) {
     const day = fact.date ? { who: whose(fact.text).filter(word => word !== kind), kind: /anniversary/i.test(fact.text) ? "anniversary" : "birthday", month: fact.date.getMonth(), day: fact.date.getDate() } : dayFact(sentence, fact.ts);
     if (day?.kind === kind && (asked.length ? covers(day.who, asked) : !day.who.length || kind === "anniversary" && day.who.join() === "wedding")) known.push(day);
@@ -184,8 +184,9 @@ const NAME = new RegExp(String.raw`^(?:${KNOW})?(?:what(?:'s| is)? my (?:first )
 function nameReply(ask, facts) {
   if (!NAME.test(ask)) return null;
   for (const fact of facts) for (const sentence of sentencesOf(fact.text).reverse()) {
-    const said = plain(sentence).replace(/^(?:(?:hi|hello|hey|actually|and|so|oh|btw|by the way|athena)[,:]? )+/i, ""), name = /\?\s*$/.test(said) ? null : identityName(said);
-    if (name) return /^(?:please )?call me\b/i.test(said) ? `You asked me to call you ${capital(name)}.` : `Your name is ${capital(name)}.`;
+    const said = plain(sentence).replace(/^(?:(?:hi|hello|hey|actually|and|so|oh|btw|by the way|athena)[,:]? )+/i, ""), name = /\?\s*$/.test(said) || NOT_SAID.test(said) ? null : identityName(said);
+    // "My name is hard to pronounce" gives none.
+    if (name && (name.split(" ").length < 3 || !/(?:^| )\p{Ll}/u.test(name))) return /^(?:please )?call me\b/i.test(said) ? `You asked me to call you ${capital(name)}.` : `Your name is ${capital(name)}.`;
   }
   return /^who am i$/i.test(ask) || facts.some(fact => /\bname\b|\bcall me\b/i.test(fact.text)) ? null : "You have not told me yet. Say “remember my name is”, then your name, and I will know it from then on.";
 }

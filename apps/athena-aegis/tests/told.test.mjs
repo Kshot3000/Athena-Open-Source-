@@ -27,6 +27,7 @@ test("where things are", () => {
   assert.equal(ask("where did I put my car keys", held), "In the blue bowl. You told me that yesterday at 9:05 AM.");
   assert.equal(ask("where are the spare keys", held), "Under the pot. You told me that on Thursday, December 3.");
   assert.equal(ask("where are my keys", held), "Your car keys: in the blue bowl, as you told me yesterday at 9:05 AM.\n\nYour spare keys: under the pot, as you told me on Thursday, December 3.");
+  assert.equal(ask("where is my laptop", facts(["I put my laptop charger in the bag", 1])), null, "a charger is not the laptop");
   // Something newer says the old place may be wrong: her model reads both.
   assert.equal(ask("where is my passport", [...held, ...facts(["I moved my passport to the safe", 0])]), null);
   assert.match(ask("where are my glasses", held), /^You have not told me where your glasses are\./);
@@ -72,11 +73,13 @@ test("a birthday on the calendar counts, and a day that is none does not", () =>
   assert.match(parseToldAsk("when is Ana's birthday", [{ text: "Ana's birthday", ts: 0, date: new Date(2027, 2, 9) }], now).answer, /^Ana's birthday is March 9\./);
   for (const said of ["mom's birthday is coming up", "my birthday is February 30", "my birthday is in Texas", "I was born in 1990", "is mom's birthday May 3?", "mom's birthday is not May 3"]) assert.equal(dayFact(said, now), null, said);
   assert.equal(ask("when is mom's birthday", facts(["mom's birthday is in spring", 1])), null, "something was told, so she never says nothing was");
+  assert.equal(ask("when is our anniversary", facts(["our anniversary is 6/12", 1])), null, "June 12 or December 6: she does not guess");
 });
 
 test("the owner's name", () => {
   assert.equal(ask("what's my name", facts(["my name is Kyle", 9], ["actually, my name is Sam", 1])), "Your name is Sam.");
   assert.equal(ask("do you know my name?", facts(["Call me Sam.", 1])), "You asked me to call you Sam.");
+  for (const said of ["my name is hard to pronounce", "my name is not Kyle", "is my name Kyle?"]) assert.equal(ask("what is my name", facts([said, 1])), null, said);
   assert.match(ask("what is my name"), /^You have not told me yet\./);
   assert.equal(ask("what is my name", facts(["my wife's name is Ana", 1])), null);
 });
