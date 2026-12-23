@@ -18,7 +18,7 @@
 .cal-day[data-today] strong {width:calc(40*var(--a-px));height:calc(40*var(--a-px));display:grid;place-items:center;border-radius:50%;color:#101a26;background:radial-gradient(circle at 38% 34%,#fff6dc,#f0d9a6 48%,var(--olympian));box-shadow:0 0 calc(26*var(--a-px)) #f0d9a680}
 .cal-allday {padding:5px 0 5px var(--gutter);border-bottom:1px solid #62e5ff1f;max-height:calc(104*var(--a-px));overflow:auto}
 .cal-all {padding:0 3px;display:flex;flex-direction:column;gap:3px;min-width:0}
-.cal-grid {position:relative;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.cal-grid {position:relative;flex:1;min-height:0;overflow:auto;}
 .cal-grid:focus-visible {outline:2px solid var(--energy);outline-offset:-3px}
 .cal-hours {position:absolute;left:0;top:0;width:var(--gutter)}
 .cal-hours span {position:absolute;right:calc(10*var(--a-px));transform:translateY(-50%);font-size:var(--a-type-small);color:#a9c0cf;white-space:nowrap}

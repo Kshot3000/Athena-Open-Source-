@@ -137,7 +137,7 @@ import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { documentFrom, titleFrom, wantsDocument } from "./answer-document.mjs";
-import { isOwnSum } from "./own-sum.mjs";
+import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutSaveLine } from "./true-done.mjs";
@@ -156,6 +156,7 @@ import { createHomeView } from "./home-view.mjs";
 import { parseHomeRequest } from "./home.mjs";
 import { parseScreenName } from "./screen-names.mjs";
 import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
+import { BUILTIN_SKILLS, parseSkillRequest, readCustomSkills, skillForModel } from "./skill-library.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
 import { createAddonsView } from "./addons-view.mjs";
@@ -737,6 +738,14 @@ function messageNode(thread,m){
     const tag=document.createElement("span");tag.className="message-source";
     tag.textContent="Add-ons · on this device";heading.append(tag);
   }
+  if(m.source==="skill"){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent="Skills · on this device";heading.append(tag);
+  }
+  if(m.skill){
+    const tag=document.createElement("span");tag.className="message-source";
+    tag.textContent=m.skill;heading.append(tag);
+  }
   if(m.source==="workshop"){
     const tag=document.createElement("span");tag.className="message-source";
     tag.textContent="Workshop · on this device";heading.append(tag);
@@ -748,19 +757,6 @@ function messageNode(thread,m){
   if(m.source==="last30"){
     const tag=document.createElement("span");tag.className="message-source";
     tag.textContent="Last 30 days · public sources";heading.append(tag);
-  }
-  if(m.role!=="user"){
-    // Only rendered (post-Aegis-gate) text is ever offered to the
-    // speech engine; withheld drafts never become messages.
-    const listen=document.createElement("button");
-    listen.type="button";listen.className="message-listen";
-    const speaking=state.speaking===m;
-    const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
-    listen.textContent=listenLabel.label;
-    listen.setAttribute("aria-label",listenLabel.ariaLabel);
-    if(listenLabel.interrupted)listen.dataset.speechInterrupted="true";
-    listen.addEventListener("click",()=>toggleSpeak(m));
-    heading.append(listen);
   }
   const text=messageText(m);
   right.append(heading);
@@ -1021,10 +1017,25 @@ function cutRow(m){
   row.append(more,why);
   return row;
 }
-// Copy for every answer; Regenerate for the newest one, which asks
-// Qwen again with the same message (the old answer is replaced).
+// Only rendered (post-Aegis-gate) text is ever offered to the
+// speech engine; withheld drafts never become messages.
+function listenButton(m){
+  const listen=document.createElement("button");
+  listen.type="button";listen.className="message-listen";
+  const speaking=state.speaking===m;
+  const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
+  listen.textContent=listenLabel.label;
+  listen.setAttribute("aria-label",listenLabel.ariaLabel);
+  if(listenLabel.interrupted)listen.dataset.speechInterrupted="true";
+  listen.addEventListener("click",()=>toggleSpeak(m));
+  return listen;
+}
+// Listen and Copy for every answer; Regenerate for the newest one, which
+// asks Qwen again with the same message (the old answer is replaced).
 function messageActions(thread,m){
   const bar=document.createElement("div");bar.className="message-actions";
+  if(state.speaking===m)bar.dataset.speaking="true";
+  bar.append(listenButton(m));
   const copy=document.createElement("button");
   copy.type="button";copy.className="message-action";copy.textContent="Copy";
   copy.setAttribute("aria-label","Copy this answer");
@@ -1249,6 +1260,44 @@ function renderAttached(){
   remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
   box.append(detail,remove);
 }
+// SKILL-CHIP-1: the way of working this chat has on, held with the conversation like
+// a document. It goes to the model only; the owner's message stays as they wrote it.
+const SKILL_KEY="athena.custom-skills.v1";
+const allSkills=()=>{try{return[...BUILTIN_SKILLS,...readCustomSkills(deviceStorage().getItem(SKILL_KEY))];}catch{return BUILTIN_SKILLS;}};
+function renderSkill(){
+  const box=$("attached-skill"),skill=current()?.skill,shown=skill?`${skill.name}/${state.busy}`:"";
+  if((state.skillShown??"")===shown)return;
+  state.skillShown=shown;box.hidden=!skill;box.replaceChildren();
+  if(!skill)return;
+  const name=document.createElement("strong"),detail=document.createElement("span"),remove=document.createElement("button");
+  name.textContent=skill.name;detail.textContent="She works this way in this chat";
+  remove.type="button";remove.className="oly-round";remove.textContent="×";remove.disabled=state.busy;
+  remove.setAttribute("aria-label","Stop using "+skill.name);
+  remove.addEventListener("click",()=>{dropSkill();el.prompt.focus();});
+  box.append(name,detail,remove);
+}
+/** Returns why the skill was not taken, or "". */
+function takeSkill({name,instructions}){
+  const t=current();
+  if(!t||answering())return "Wait for the current step to finish, then choose the skill.";
+  if(screenInput(instructions).length)return "Aegis did not take this skill. Its text tries to change how Athena stays safe.";
+  t.skill={name,instructions};renderComposer();
+  return "";
+}
+function dropSkill(){
+  const t=current(),name=t?.skill?.name;
+  if(!name)return "";
+  delete t.skill;renderComposer();info(name+" is off. She answers as usual again.");
+  return name;
+}
+function handleSkillRequest(request,content,t,options={}){
+  const off=request.do==="stop"&&t.skill?.name;
+  if(request.do==="stop"&&!off)return false;
+  const refused=request.do==="use"?takeSkill(request.skill):"";
+  if(off)dropSkill();
+  answerLocally(t,content,refused||(off?`${off} is off. I answer as usual again.`:`${request.skill.name} is on for this chat. What should I look at?`),"skill",options);
+  return true;
+}
 function photoThumb(photo){
   const image=document.createElement("img");image.src=photo.url;image.alt="";image.className="photo-thumb";
   return image;
@@ -1365,7 +1414,7 @@ function renderComposer(){
   el.cancel.textContent=state.pendingSend&&!state.busy?"Cancel":"Stop";
   el.clear.disabled=!el.prompt.value;
   $("document-open").disabled=state.busy;
-  renderAttached();
+  renderAttached();renderSkill();
   $("skill-open").disabled=state.busy;
   $("voice-in").disabled=state.busy&&state.voiceIn==="off";
   el.find.disabled=state.busy||!!state.pendingSend;
@@ -4143,6 +4192,8 @@ async function sendMessage(options={}){
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(said):null;
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
+  const skillRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSkillRequest(said,allSkills()):null;
+  if(skillRequest){const kt=current();if(kt&&handleSkillRequest(skillRequest,content,kt,options))return;}
   const appRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAppRequest(said):null;
   if(appRequest){const at=current();if(at&&handleAppRequest(appRequest,content,at,options))return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
@@ -4278,18 +4329,19 @@ async function sendMessage(options={}){
   const recalled=state.earlier.on&&mode==="athena"?pickEarlier(state.statements,score,{threadId:t.id,notes:state.memory}):[];
   // DOCS-READ-1: the parts of an attached document that fit this question go
   // to the model only. The owner's message stays as they wrote it.
-  const attached=!task&&t.document,documents=[];
+  const attached=!task&&t.document,documents=[],skill=!task&&t.skill,way=skill?skillForModel(skill):"";
   let forModel=question;
   if(attached){
-    const picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens),question),before:baseMessages.findLast(m=>m.role==="user")?.content});
+    const picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens),way+question),before:baseMessages.findLast(m=>m.role==="user")?.content});
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
   const listed=task?"":listsForModel(question,lists,screenInput);
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
+  if(way)forModel=way+"\n\n"+(attached||listed?forModel:"The owner's question:\n"+question);
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=withPhoto(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),photo);
+  plan.messages=withPhoto(withSumHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
@@ -4340,10 +4392,10 @@ async function sendMessage(options={}){
     }
     // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
     // once. If it fails or runs long, her full brain answers as usual.
-    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed)||documents.length>0});
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed||way)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
-      try{answer=await chatWithQwenStream(mode,[{role:"user",content}],"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
+      try{answer=await chatWithQwenStream(mode,withSumHint([{role:"user",content}],content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
       catch(error){
         if(state.agentCancelled||quickLaneStops(error))throw error;
         quick=false;
@@ -4407,7 +4459,7 @@ async function sendMessage(options={}){
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
     const untrue=!task&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)):"";
     const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task?withoutSaveLine(answer.content,question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
-      ...(recalled.length&&!quick?{recalled}:{}),
+      ...(recalled.length&&!quick?{recalled}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
     if(untrue==="reminder"&&state.reminders.length){const last=newestReminder(state.reminders);reply.source="reminder";reminderAbout.set(reply,{kind:"set",ids:[last.id]});}
@@ -4600,6 +4652,7 @@ $("attach-photo-file").addEventListener("change",event=>{const file=event.target
 // 12,000 characters and used to cut off the rest without a word.
 const PASTE_LIMIT=6000;
 document.addEventListener("athena:document",event=>void attachDocument(event.detail));
+document.addEventListener("athena:skill",event=>{const refused=takeSkill(event.detail);info(refused||`${event.detail.name} is on. Ask your question.`);closeMenu();el.prompt.focus();});
 el.prompt.addEventListener("paste",event=>{
   const file=[...event.clipboardData?.files??[]].find(item=>item.type.startsWith("image/")),words=event.clipboardData?.getData("text/plain")??"";
   if(!file&&words.length>PASTE_LIMIT&&!answering()&&!state.readingDocument&&!state.editing){
@@ -5085,7 +5138,7 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parsePrivacyRequest,parseAppRequest,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,

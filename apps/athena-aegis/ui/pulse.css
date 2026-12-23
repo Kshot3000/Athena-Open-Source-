@@ -42,13 +42,13 @@
 .pulse-source[data-state=failed]::before {background:none;box-shadow:none;border:1px solid #8fa3b1}
 .pulse-source[data-state=failed] small {color:#ffd7a0}
 @keyframes pulse-wait {50% {opacity:.25;transform:scale(.7)}}
-.pulse-list {list-style:none;margin:0;padding:calc(8*var(--a-px));overflow:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.pulse-list {list-style:none;margin:0;padding:calc(8*var(--a-px));overflow:auto;flex:1;min-height:0;}
 .pulse .pulse-story {display:block;width:100%;text-align:left;border:1px solid transparent;background:none;padding:calc(10*var(--a-px)) calc(12*var(--a-px)) calc(10*var(--a-px)) calc(24*var(--a-px));position:relative;font-weight:400}
 .pulse-story::before {content:"";position:absolute;left:calc(9*var(--a-px));top:calc(17*var(--a-px));width:calc(7*var(--a-px));height:calc(7*var(--a-px));border-radius:50%;background:var(--source)}
 .pulse-story strong {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:var(--a-type-small);overflow-wrap:anywhere}
 .pulse-story small {display:block;margin-top:3px;font-size:var(--a-type-small);color:#a9c0cf}
 .pulse .pulse-story[aria-pressed=true] {background:#62e5ff1c;border-color:#62e5ff70}
-.pulse-info {right:calc(18*var(--a-px));top:calc(82*var(--a-px));width:calc(330*var(--a-px));max-height:calc(100dvh - calc(232*var(--a-px)));overflow:auto;padding:calc(18*var(--a-px)) calc(20*var(--a-px));scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.pulse-info {right:calc(18*var(--a-px));top:calc(82*var(--a-px));width:calc(330*var(--a-px));max-height:calc(100dvh - calc(232*var(--a-px)));overflow:auto;padding:calc(18*var(--a-px)) calc(20*var(--a-px));}
 .pulse-info h3 {margin:0 0 calc(12*var(--a-px));font-size:var(--a-type);line-height:1.35;font-weight:600;color:#fff;overflow-wrap:anywhere}
 .pulse-info p {margin:calc(6*var(--a-px)) 0 0;font-size:var(--a-type-small);line-height:1.6;overflow-wrap:anywhere}
 .pulse-posts {list-style:none;margin:0;padding:0;display:grid;gap:calc(14*var(--a-px))}

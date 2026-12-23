@@ -174,9 +174,6 @@ body.mode-athena .hero-actions .suggestion:hover{background:var(--mat-button-hov
 .dialog-done{background:var(--mat-gold-metal);box-shadow:inset 0 1px 0 #fff7de,0 4px 16px #eec96f2e}
 .dialog-done:hover{box-shadow:inset 0 1px 0 #fff7de,0 0 22px #eec96f59}
 
-/* Scrollbars in the rails pick up the gold, without changing width. */
-.sidebar,.inspector,.workspace-body{scrollbar-color:#eec96f3d transparent}
-
 /* APP-CHAT-EDIT-1: the message being edited wears a gold hairline */
 .message-user.message-editing .message-body{box-shadow:0 0 0 1px #eec96f8c,0 0 18px #eec96f1f}
 .message-user.message-editing .message-content{color:#e9dfc8}
