@@ -6,7 +6,7 @@
 .shop-try {height:calc(180*var(--a-px));margin-top:calc(20*var(--a-px));border-radius:calc(17*var(--a-px));border:1px solid #62e5ff30;background:linear-gradient(100deg,#62e5ff0a 30%,#62e5ff2e 50%,#62e5ff0a 70%) 0/220% 100%;animation:shop-try 1.6s linear infinite;animation-play-state:var(--motion-play)}
 @keyframes shop-try {from{background-position:160% 0}to{background-position:-60% 0}}
 .shop-busy {color:var(--energy)}
-.shop-code {max-height:min(56vh,calc(560*var(--a-px)));margin:calc(16*var(--a-px)) 0 0;padding:calc(16*var(--a-px)) calc(18*var(--a-px));overflow:auto;border-radius:calc(14*var(--a-px));border:1px solid #62e5ff2e;background:#030c17d9;color:#d5ecf8;font:var(--a-type-small)/1.55 ui-monospace,Consolas,"Cascadia Mono",monospace;tab-size:2;scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.shop-code {max-height:min(56vh,calc(560*var(--a-px)));margin:calc(16*var(--a-px)) 0 0;padding:calc(16*var(--a-px)) calc(18*var(--a-px));overflow:auto;border-radius:calc(14*var(--a-px));border:1px solid #62e5ff2e;background:#030c17d9;color:#d5ecf8;font:var(--a-type-small)/1.55 ui-monospace,Consolas,"Cascadia Mono",monospace;tab-size:2;}
 .shop-code code {white-space:pre-wrap;overflow-wrap:anywhere}
 .shop-code:focus-visible {outline:2px solid var(--energy)}
 .shop-problem {white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit}

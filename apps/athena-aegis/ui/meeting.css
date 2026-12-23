@@ -13,7 +13,7 @@
 .meeting-status span[data-tone=error] {color:#ffd7a0}.meeting-status span[data-tone=aegis] {color:#ffb4a8}
 .meeting-stage {position:absolute;inset:calc(114*var(--a-px)) calc(18*var(--a-px)) calc(176*var(--a-px)) calc(272*var(--a-px));display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:calc(16*var(--a-px));min-height:0}
 .meeting-stage>section {position:relative;inset:auto;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.meeting-notes {overflow:auto;flex:1;padding:calc(24*var(--a-px)) calc(28*var(--a-px)) calc(32*var(--a-px));scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.meeting-notes {overflow:auto;flex:1;padding:calc(24*var(--a-px)) calc(28*var(--a-px)) calc(32*var(--a-px));}
 .meeting-notes h3 {margin:0;font:500 calc(27*var(--a-px))/1.2 "Cinzel",Georgia,serif;color:#f3e3c0;text-wrap:balance;overflow-wrap:anywhere}
 .meeting-notes h4 {margin:calc(26*var(--a-px)) 0 calc(6*var(--a-px));font-size:var(--a-type-small);font-weight:600;color:#f3e3c0}
 .meeting-notes p {margin:0;line-height:1.6;overflow-wrap:anywhere}
@@ -38,7 +38,7 @@
 .meeting-answer strong {display:block;margin-bottom:calc(6*var(--a-px));font-size:var(--a-type-small);font-weight:600;color:#c3d5e0}
 .meeting-answer .meeting-drop {position:absolute;top:calc(10*var(--a-px));right:calc(10*var(--a-px))}
 .meeting-said>h3 {margin:0;padding:calc(16*var(--a-px)) calc(20*var(--a-px)) calc(10*var(--a-px));font-size:var(--a-type-small);font-weight:600;color:#f3e3c0}
-.meeting-lines {list-style:none;margin:0;padding:0 calc(20*var(--a-px)) calc(24*var(--a-px));overflow:auto;flex:1;scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.meeting-lines {list-style:none;margin:0;padding:0 calc(20*var(--a-px)) calc(24*var(--a-px));overflow:auto;flex:1;}
 .meeting-lines li {display:flex;gap:calc(14*var(--a-px));padding:calc(7*var(--a-px)) calc(8*var(--a-px));margin:0 calc(-8*var(--a-px));border-radius:calc(9*var(--a-px));font-size:var(--a-type);line-height:1.5;color:#e6f0f6;content-visibility:auto;contain-intrinsic-size:auto calc(38*var(--a-px))}
 .meeting-lines li>span {overflow-wrap:anywhere;min-width:0}
 .meeting-lines time {flex:none;min-width:calc(38*var(--a-px));padding-top:2px;font-size:var(--a-type-small);color:#a9c0cf;font-variant-numeric:tabular-nums}

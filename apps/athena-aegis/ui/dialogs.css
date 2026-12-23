@@ -1,7 +1,7 @@
 /* CALM-HOME-1: one look for every small window (settings, memory, tools, files
    and the questions she asks). The full-screen views have view-frame.css. */
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog){box-sizing:border-box;width:min(calc(var(--a-u)*42),calc(100vw - var(--a-gap-5)));max-height:min(86vh,calc(var(--a-u)*52));padding:var(--a-gap-5);overflow:auto;border:1px solid var(--a-line-strong);border-radius:var(--a-round-l);
- background:var(--a-panel);color:var(--a-ink);box-shadow:var(--a-shade);font:400 var(--a-type)/1.55 var(--a-face);scrollbar-width:thin;scrollbar-color:var(--a-raised) transparent}
+ background:var(--a-panel);color:var(--a-ink);box-shadow:var(--a-shade);font:400 var(--a-type)/1.55 var(--a-face);}
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog):is(::before,::after){content:none}
 @media (prefers-reduced-motion:no-preference){:root[data-motion=running] :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)[open]{animation:dialog-in var(--a-calm)}}
 :is(.about-dialog,.update-dialog,.diagnostics-dialog,.tool-library-dialog)::backdrop{background:#030814b8;backdrop-filter:none}
@@ -98,3 +98,22 @@
 #document-result pre{margin:var(--a-gap-3) 0 0;padding:var(--a-gap-3);border-radius:var(--a-round-m);background:var(--a-panel)}
 #document-result pre:empty{display:none}
 .text-dialog>.dialog-done{margin-top:var(--a-gap-4)}
+
+/* Skills: press one to use it; what it says is behind "Read". */
+.skill-dialog{width:min(calc(var(--a-u)*52),calc(100% - 28px))}
+.skill-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--a-u)*19)),1fr));gap:var(--a-gap-3);margin:var(--a-gap-4) 0;padding:0;list-style:none}
+.skill-list li{position:relative;display:grid}
+.skill-use strong{padding-right:4em}
+.skill-dialog .skill-list .skill-use{display:grid;align-content:start;gap:var(--a-gap-1);padding:var(--a-gap-4);border-color:var(--a-line);border-radius:var(--a-round-m);background:var(--a-card);font-weight:400;text-align:left}
+.skill-dialog .skill-list .skill-use:hover{border-color:var(--a-light);background:var(--a-raised)}
+.skill-use span{color:var(--a-ink-2);font-size:var(--a-type-small);line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.skill-dialog .skill-list .skill-read{position:absolute;top:var(--a-gap-2);right:var(--a-gap-2);padding:0 .9em;border-color:transparent;color:var(--a-light);font-size:var(--a-type-small);font-weight:500}
+.skill-editor{display:grid;justify-items:start;margin-top:var(--a-gap-3)}
+.skill-editor[hidden]{display:none}
+.skill-editor>label{margin:var(--a-gap-4) 0 var(--a-gap-1);color:var(--a-ink);font-weight:600}
+.skill-editor>:is(input,textarea,.skill-actions){width:100%}
+.skill-dialog .oly-back::before{content:"‹";margin-right:.5em;font-size:1.4em;line-height:.7}
+.skill-dialog .skill-actions{margin-top:var(--a-gap-4)}
+.skill-dialog textarea{resize:vertical}
+#skill-remove{margin-left:auto}
+#skill-status:empty{display:none}

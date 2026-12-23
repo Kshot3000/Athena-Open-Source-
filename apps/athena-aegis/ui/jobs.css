@@ -8,7 +8,7 @@
 .jobs-side>p:not(:empty) {padding-block:calc(14*var(--a-px)) 4px}
 .jobs-side>p[data-tone=error] {color:#ffd7a0}
 .jobs-side>p[data-tone=aegis] {color:#ffb4a8}
-.jobs-list {list-style:none;margin:0;padding:calc(8*var(--a-px));overflow:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#36607a transparent}
+.jobs-list {list-style:none;margin:0;padding:calc(8*var(--a-px));overflow:auto;flex:1;min-height:0;}
 .jobs .jobs-pick {display:flex;align-items:center;gap:calc(12*var(--a-px));width:100%;text-align:left;border-color:transparent;background:none;padding:calc(10*var(--a-px)) calc(12*var(--a-px));font-weight:400}
 .jobs .jobs-pick[aria-pressed=true] {background:#62e5ff1c;border-color:#62e5ff70}
 .jobs-pick span {min-width:0}
@@ -17,7 +17,7 @@
 .jobs-dial {flex:none;width:calc(30*var(--a-px));height:calc(30*var(--a-px));border-radius:50%;background:conic-gradient(var(--energy) calc(var(--done)*1turn),#62e5ff24 0);-webkit-mask:radial-gradient(circle,#0000 calc(10*var(--a-px)),#000 calc(11*var(--a-px)));mask:radial-gradient(circle,#0000 calc(10*var(--a-px)),#000 calc(11*var(--a-px)))}
 .jobs-pick[data-state=done] .jobs-dial {background:var(--olympian)}
 .jobs-pick:is([data-state=paused],[data-state=stopped]) .jobs-dial {filter:grayscale(1)}
-.jobs-body {overflow:auto;min-height:0;scrollbar-width:thin;scrollbar-color:#36607a transparent;outline:none}
+.jobs-body {overflow:auto;min-height:0;outline:none}
 .jobs-sheet {max-width:calc(820*var(--a-px));margin:0 auto;padding:calc(18*var(--a-px)) calc(8*var(--a-px)) calc(60*var(--a-px))}
 .jobs-sheet h3 {margin:0;font:500 clamp(calc(24*var(--a-px)),2.6vw,calc(36*var(--a-px)))/1.2 "Cinzel",Georgia,serif;color:#f3e3c0;overflow-wrap:anywhere;text-wrap:balance}
 .jobs-sheet h4 {margin:0;font-size:var(--a-type-lead);line-height:1.35;font-weight:600;color:#fff;overflow-wrap:anywhere}
