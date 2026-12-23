@@ -32,7 +32,9 @@ export function makeTranslator(pack) {
   for (const [from, to] of Object.entries(pack)) {
     if (!from.includes("{}")) { exact.set(from, to); continue; }
     const parts = from.split("{}").map(part => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-    forms.push([new RegExp(`^${parts.join("(.{1,240}?)")}$`, "u"), to, from.replaceAll("{}", "").length, from.split("{}")]);
+    // "{} of {}" is for "3 of 24". It must not catch every sentence with an "of" in it.
+    const fixed = from.replaceAll("{}", "").length, gap = fixed < 6 ? "(.{1,24}?)" : "(.{1,240}?)";
+    forms.push([new RegExp(`^${parts.join(gap)}$`, "u"), to, fixed, from.split("{}")]);
   }
   // The most particular form wins.
   forms.sort((a, b) => b[2] - a[2]);
