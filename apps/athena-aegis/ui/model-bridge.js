@@ -631,6 +631,10 @@ export const connectionCall = (command, args = {}) => ["list", "add", "remove", 
 export const siteCall = (command, args = {}) => ["open", "look", "act", "show", "close"].includes(command)
   ? nativeCall(`site_${command}`, args) : Promise.reject(new Error("Not a website step"));
 /** LINK-OPEN-1: show a web page in the owner's own browser (src-tauri/src/pc_open.rs). */
+/** THIS-PC-1: memory, drive, last restart, battery and home address, measured now. */
+export const pcState = () => nativeCall("pc_state");
+/** {percent, muted} of the sound Windows plays through, after the change asked for. */
+export const pcVolume = ({ to = null, by = null, mute = null } = {}) => nativeCall("pc_volume", { to, by, mute });
 export const openWebPage = address => nativeCall("page_open", { address });
 /** ACCESS-1: the webview's own zoom, in percent. */
 export const setTextSize = percent => nativeCall("set_text_size", { percent });

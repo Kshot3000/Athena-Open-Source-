@@ -82,7 +82,7 @@ export const FIRST_ASKS = ["What can you do?", "What's going on in the world?", 
  * for each finished pack, `ask` puts a first question in the message box, and
  * `moved` hears each new percent, so the home screen can show it too.
  */
-export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = () => {}, finished = () => {}, awake = () => false, failed = () => "", wake = () => {}, draft = () => "", ask = () => {}, place = "PC" }) {
+export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = () => {}, finished = () => {}, awake = () => false, failed = () => "", wake = () => {}, draft = () => "", ask = () => {}, tour = () => {}, place = "PC" }) {
   const $ = id => dialog.querySelector(`[data-first="${id}"]`);
   const make = (tag, text, className) => {
     const node = dialog.ownerDocument.createElement(tag);
@@ -156,6 +156,8 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
     $("pause").disabled = pausing;
     $("later").textContent = whole || running ? "Close" : "Not now";
     $("asks").hidden = !whole || waiting || !!why;
+    // The way around needs no brain, so it fills the wait.
+    $("tour").hidden = !running && $("asks").hidden;
   }
   /** How much of her brain is here, while it is not all here. */
   function arriving() {
@@ -238,6 +240,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
     try { await api.pause(); } catch (error) { trouble = String(error?.message ?? error); draw(); }
   });
   for (const id of ["later", "close"]) $(id).addEventListener("click", () => dialog.close());
+  $("tour").addEventListener("click", () => { dialog.close(); tour(); });
   $("asks").append(...FIRST_ASKS.map(text => {
     const button = make("button", text);
     button.type = "button";

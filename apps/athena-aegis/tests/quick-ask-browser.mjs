@@ -68,6 +68,11 @@ await shot("4-list");
 await bar.keyboard.press("Escape"); await press(); assert.match(await text("#quick-answer"), /shopping list/);
 await bar.click("#quick-fresh"); await phase("rest"); assert.ok(!await seen("#quick-out"));
 await ask("what is the capital of france"); await phase("done"); assert.equal(await chats(), 2);
+// Windows' print window belongs to the main window, and a minimized one never opens it.
+await main.page.evaluate(() => { window.printed = 0; window.print = () => { window.printed += 1; }; });
+await ask("print that"); await main.page.waitForFunction(() => window.printed === 1);
+assert.equal(main.calls.filter(([command]) => command === "quick_ask_open").length, 1);
+await press();
 // What she opens is in the main window, so the bar makes way.
 const opens = () => main.calls.filter(([command]) => command === "quick_ask_open").length, was = opens();
 await ask("open settings"); await main.page.waitForTimeout(400); assert.equal(opens(), was + 1);

@@ -6,7 +6,7 @@ import { PHOTO_BLIND, PHOTO_TOKENS, photoFrom, readPhoto, withPhoto } from "./ph
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
 import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { researchFeed, pcState, pcVolume, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -28,7 +28,7 @@ import { createOlympus } from "./olympus.mjs";
 import { orbsOf } from "./light-trails.mjs";
 import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
-import { frameViews } from "./view-frame.mjs";
+import { BESIDE, frameViews } from "./view-frame.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
@@ -38,7 +38,7 @@ import { gateToolCall } from "./tool-layer.mjs";
 import { screenInput } from "./aegis-screen.mjs";
 import { looksSecret, loadMemory, saveMemory, parseMemoryCommand, planRemember, planForget, planForgetAll, recallReply, memoryPromptNotes, nearestNote } from "./athena-memory.mjs";
 import { createMeaning } from "./meaning.mjs";
-import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, promptBytes, saveEarlierSettings, statementDate } from "./earlier-chats.mjs";
+import { EARLIER_RESERVE_TOKENS, chatsMentioning, earlierStatements, loadEarlierSettings, pickEarlier, promptBytes, saveEarlierSettings, statementDate, usedEarlier } from "./earlier-chats.mjs";
 import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
@@ -124,7 +124,7 @@ import { parseMeetingRequest } from "./meeting-source.mjs";
 import { createMeeting } from "./meeting-view.mjs";
 import { packSound, parseTranslateRequest } from "./translate-source.mjs";
 import { createTranslator } from "./translate-view.mjs";
-import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
+import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, parseListRequest } from "./lists.mjs";
@@ -138,13 +138,17 @@ import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-sou
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
-import { documentFrom, titleFrom, wantsDocument } from "./answer-document.mjs";
+import { documentFrom, onlyTheText, thenDocument, titleFrom, wantsDocument } from "./answer-document.mjs";
+import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
+import { listNode, printSheet } from "./print-sheet.mjs";
+import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
 import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
 import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
-import { newestReminder, untrueDone, whatIsTrue, withoutSaveLine } from "./true-done.mjs";
+import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
 import { asksForText, withWriteHint } from "./write-it.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
 import { createSitesView } from "./sites-view.mjs";
@@ -160,6 +164,8 @@ import { createHomeView } from "./home-view.mjs";
 import { parseHomeRequest } from "./home.mjs";
 import { parseScreenName } from "./screen-names.mjs";
 import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
+import { createTour, parseTourRequest } from "./tour.mjs";
+import { createDrop } from "./drop.mjs";
 import { BUILTIN_SKILLS, parseSkillRequest, readCustomSkills, skillForModel } from "./skill-library.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
@@ -438,7 +444,7 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
-let syncOlympus=()=>{},quickAsk={waits:false,sync(){}};
+let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}};
 const info = message => {
   $("composer-hint").textContent = message; syncOlympus();
   // True only while that window is open, and nothing says when it closed.
@@ -1260,7 +1266,9 @@ function renderAttached(){
   $("look-screen").disabled=$("attach-photo").disabled;
   box.hidden=!doc&&reading?.thread!==t;
   const label=reading&&reading.thread===t?`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
-  const shown=label&&`${label}/${state.busy}`;
+  // One thing to ask at once, until the first question after it was added.
+  const ask=doc&&!state.busy&&t.messages.length===doc.since?doc===photo?"What is in this photo?":"Summarize this for me":"";
+  const shown=label&&`${label}/${state.busy}/${ask}`;
   if((state.attachedShown??"")===shown)return;
   state.attachedShown=shown;
   box.replaceChildren();
@@ -1273,7 +1281,9 @@ function renderAttached(){
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
   remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
-  box.append(detail,remove);
+  box.append(detail);
+  if(ask){const first=document.createElement("button");first.type="button";first.className="oly-button attached-ask";first.textContent=ask;first.addEventListener("click",()=>askNow(first.textContent));box.append(first);}
+  box.append(remove);
 }
 // SKILL-CHIP-1: the way of working this chat has on, held with the conversation like
 // a document. It goes to the model only; the owner's message stays as they wrote it.
@@ -1322,7 +1332,7 @@ function attachPhoto(photo){
   const t=current();
   if(!t||!state.model.vision)return PHOTO_BLIND;
   if(answering()||state.readingDocument)return "Wait for the current step to finish, then add the photo.";
-  delete t.document;t.photo=photo;renderComposer();el.prompt.focus();
+  photo.since=t.messages.length;delete t.document;t.photo=photo;renderComposer();el.prompt.focus();
   info("Ask anything about this photo. It stays on this device.");
   return "";
 }
@@ -1381,7 +1391,7 @@ async function attachDocument(file){
   try{
     if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
     const doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();}});
-    t.document=doc;delete t.photo;
+    doc.since=t.messages.length;t.document=doc;delete t.photo;
     info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
@@ -2472,6 +2482,8 @@ function handleReminderCommand(command,content,t,options={}){
   }else{
     const repeating=state.routines.filter(r=>r.kind==="say");
     reply=state.reminders.length||!repeating.length?listReply(state.reminders,now):"";
+    // "Delete that one" said next means one of these.
+    if(state.reminders.length)about={kind:"listed",ids:state.reminders.map(r=>r.id)};
     if(repeating.length)reply+=`${reply?"\n\n":""}These repeat:\n${repeating.map(r=>`- ${routineLine(r)}`).join("\n")}`;
   }
   const message=answerReminder(content,reply,about,t,options);
@@ -3203,6 +3215,41 @@ function handleAppRequest(request,content,t,options={}){
   if(request.do==="copy")void copyText(last.content);else{stopSpeech();startSpeechStream(last);}
   return true;
 }
+// THIS-PC-1: what the owner asks of the computer itself. False when it is
+// about something else here, so the words go on to her.
+async function handleThisPc(request,content,t,options={}){
+  const say=reply=>{answerLocally(t,content,reply,"pc",options);return true;};
+  if(request.do==="file"){
+    const add=$("attach-document");
+    if(childHere||add.hidden||t.document||t.photo||answering()||state.readingDocument)return false;
+    // A window opens only for a press or a key just now, not for a spoken word.
+    const now=navigator.userActivation?.isActive!==false;
+    quickAsk.front();
+    say(now?"Choose the file. Then ask me anything about it. It stays on this device.":"Press + beside the Ask bar, then “Ask about a document”, and choose the file. It stays on this device.");
+    if(now)$("attach-file").click();
+    return true;
+  }
+  if(request.do==="print"){
+    const list=request.list&&lists.find(request.list),things=list?lists.open(list).map(i=>i.text):[],at=t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc"].includes(m.source));
+    if(request.list&&!list||!request.list&&at<0)return request.list?false:say("There is nothing here to print yet. Ask me for something first, then say “print that”.");
+    if(platform==="android")return say("Printing works on the PC. Here you can copy the text and print it from another app.");
+    if(list&&!things.length)return say("That list is empty, so there is nothing to print.");
+    const title=list?lists.nameOf(list):titleFrom(t.messages.slice(0,at).findLast(m=>m.role==="user")?.content);
+    // As it stands on the screen, with its formulas, but without "Here is your letter:".
+    const words=!list&&t.messages[at].content,own=!list&&onlyTheText(words),drawn=!list&&own.trim()===words.trim()&&standing.get(t.messages[at])?.node.querySelector(".message-content"),node=list?listNode(things):drawn?drawn.cloneNode(true):document.createElement("div");
+    if(!list&&!drawn)node.append(renderMarkdown(document,own));
+    say("Windows' print window is open. Choose the printer there and press Print.");
+    quickAsk.front();
+    // The page is drawn before the print window takes its picture of it.
+    requestAnimationFrame(()=>printSheet(title,node));
+    return true;
+  }
+  if(!onPc())return false;
+  try{
+    if(request.do==="volume")return say(volumeReply(await pcVolume(request)));
+    return say(stateReply(request.about,await pcState()));
+  }catch(error){return say(String(error?.message??error));}
+}
 const ALSO_APPS=/^(?:spotify|discord|whatsapp|telegram|netflix|outlook|apple music|disney plus)$/i;
 async function handlePageRequest({name,address,known},content,said,t,options={}){
   if(known&&onPc()&&ALSO_APPS.test(name)){
@@ -3681,11 +3728,19 @@ const studio=createStudio($("studio"),{
 });
 $("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
 /** False when nothing she wrote is there to be saved. */
+const inStudio=(made,done)=>done?`“${made.title}” is in the Studio. Press “Save as Word” there to keep it as a file.`:"She is still writing something in the Studio. Ask again when it is done.";
+/** What she just wrote, kept as a document because the same message asked for it. */
+function documentFromReply(reply,ask,t){
+  // "Make it shorter" has no name in it; what was asked for first does.
+  const named=titleFrom(ask)||titleFrom(t.messages.findLast(m=>m.role==="user"&&!thenDocument(m.content)&&titleFrom(m.content))?.content);
+  const made=!reply.cut&&reply.content.length>40&&documentFrom(reply.content,named);
+  return made?{role:"assistant",content:inStudio(made,studio.take(made,ask)),mode:"athena",ts:new Date(),source:"studio"}:null;
+}
 function handleDocumentRequest(content,t,options){
   const at=t.messages.findLastIndex(m=>m.role==="assistant"&&!m.source&&m.content.length>40),ask=t.messages.slice(0,Math.max(0,at)).findLast(m=>m.role==="user")?.content,made=at>=0&&documentFrom(t.messages[at].content,titleFrom(ask));
   if(!made)return false;
   const done=studio.take(made,ask);
-  answerLocally(t,content,done?`“${made.title}” is in the Studio. Press “Save as Word” there to keep it as a file.`:"She is still writing something in the Studio. Ask again when it is done.","studio",options);
+  answerLocally(t,content,inStudio(made,done),"studio",options);
   return true;
 }
 function handleStudioRequest(request,content,t,options={}){
@@ -3899,8 +3954,10 @@ function handleCalendarRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   void calendarReply(request,message).catch(error=>`That did not work: ${String(error?.message??error)}`).then(reply=>{if(reply)finishLater(message,reply);});
 }
+/** What her last answer put on her own calendar, which is what "it" means next. */
+const calendarAbout=new WeakMap(),calendarLately=()=>{const id=calendarAbout.get(current()?.messages.at(-1));return id?book.own.find(e=>e.id===id)??null:null;};
 async function calendarReply(request,message){
-  const now=new Date(),wait=(change,say)=>{if(calendarWaiting)finishLater(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
+  const now=new Date(),clashes=ready=>ready.clash.length?` That is at the same time as ${ready.clash.slice(0,3).map(e=>`${e.title}, ${timeWords(e)}`).join(", and ")}.`:"",wait=(change,say)=>{if(calendarWaiting)finishLater(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
   if(request.do==="open"){calendar.open();return "Your calendar is open.";}
   if(request.do==="add"){
     if(!request.title)return "What should I put on your calendar? Say it like “add dentist Friday at 3 pm to my calendar”.";
@@ -3908,7 +3965,15 @@ async function calendarReply(request,message){
     const linked=book.target();if(linked)return wait({kind:"add",...request},`Is this right? I will put it in ${linked.name} when you press Add it.`);
     const ready=book.prepare({kind:"add",...request});if(ready.refused)return ready.refused;
     await book.commit(ready);
-    return `It is on your calendar: ${eventWords(ready.to,now)}.${ready.clash.length?` That is at the same time as ${ready.clash.slice(0,3).map(e=>`${e.title}, ${timeWords(e)}`).join(", and ")}.`:""}`;
+    calendarAbout.set(message,ready.to.id);
+    return `It is on your calendar: ${eventWords(ready.to,now)}.${clashes(ready)}`;
+  }
+  // "Actually it's Friday", right after she put it there: no second question.
+  if(request.event){
+    const {event}=request,off=request.do==="drop",ready=book.prepare({kind:off?"drop":"move",event,when:off?null:movedTo(event,request.when)});
+    if(ready.refused)return ready.refused;
+    await book.commit(ready);if(!off)calendarAbout.set(message,event.id);
+    return off?`It is off your calendar again: ${eventWords(event,now)}.`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${clashes(ready)}`;
   }
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
   const all=book.events(),missed=book.problems.length?`\n\nI could not read everything. ${book.problems.join(" ")}`:"";
@@ -4169,6 +4234,8 @@ async function sendMessage(options={}){
   const draft=el.prompt.value;
   let content=draft.trim();
   if(!content||state.pendingSend)return;
+  // "Next" and "stop", said while she shows someone around, are for the tour.
+  if(tour?.hear(content)){el.prompt.value="";syncComposerDraft();renderComposer();return;}
   if(state.busy){if(fromComposer&&!state.editing&&!Object.keys(options).length)waitTurn(content,draft);return;}
   // "Stop" typed while she reads aloud is for her voice.
   if(fromComposer&&!state.editing&&speakingAloud()&&isStop(content)){stopSpeech();el.prompt.value="";syncComposerDraft();renderComposer();infoBriefly("Okay.");return;}
@@ -4188,6 +4255,7 @@ async function sendMessage(options={}){
     const target=openByName(said,READY_TOOLS),ct=current(),button=target&&$(target);
     if(ct&&button&&!button.disabled){answerLocally(ct,content,"That is open.","access",options);button.click();return;}
   }
+  if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseTourRequest(said)){const ct=current();if(ct){answerLocally(ct,content,"Of course. Here is the way around.",undefined,options);closeMenu();tour.start();return;}}
   if(childHere&&closedToChild(said)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(said)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(said,state.tasks);
@@ -4207,7 +4275,9 @@ async function sendMessage(options={}){
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
-  if(toList)said="";
+  // ANSWER-DOC-2: "make it shorter and save it as Word". She writes, then the app keeps it.
+  const toWord=!toList&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"?thenDocument(content):"";
+  if(toList||toWord)said="";
   else if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
@@ -4217,6 +4287,8 @@ async function sendMessage(options={}){
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(said,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
+  const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
+  if(calendarFollow&&!screenInput(content).length){const ct=current();if(ct){handleCalendarRequest(calendarFollow,content,ct,options);return;}}
   // Without a linked account she still writes one here in the chat.
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said):null;
   if(mailRequest&&(mail.account||!["write","reply"].includes(mailRequest.do))){const ct=current();if(ct){handleMailRequest(mailRequest,content,ct,options);return;}}
@@ -4249,6 +4321,8 @@ async function sendMessage(options={}){
   if(skillRequest){const kt=current();if(kt&&handleSkillRequest(skillRequest,content,kt,options))return;}
   const appRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAppRequest(said):null;
   if(appRequest){const at=current();if(at&&handleAppRequest(appRequest,content,at,options))return;}
+  const thisPc=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseThisPc(said,{playing:!!music.player.playing}):null;
+  if(thisPc){const at=current();if(at&&await handleThisPc(thisPc,content,at,options))return;}
   // PHOTO-SEE-1: the first question after adding a photo is about the photo.
   const seeing=!!current()?.photo&&!current().photo.message;
   // What the home's own things are called decides, so nothing else is caught.
@@ -4370,7 +4444,7 @@ async function sendMessage(options={}){
     info(PHOTO_BLIND);return;
   }
   // A taught task answers the question it was taught with.
-  const question=task?task.ask:toList?toList.ask:content;
+  const question=task?task.ask:toList?toList.ask:toWord||content;
   // DIAGRAM-1: how to write a diagram goes to the model only, on this turn.
   const diagram=parseDiagramRequest(question,{lastAnswer:baseMessages.findLast(m=>m.role==="assistant")?.content});
   // ATHENA-MEANING-1: find what bears on this question, in other words too.
@@ -4389,13 +4463,13 @@ async function sendMessage(options={}){
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
-  const listed=task||toList?"":listsForModel(question,lists,screenInput);
+  const listed=task||toList||toWord?"":listsForModel(question,lists,screenInput);
   if(listed)forModel=listed+"\n\n"+(attached?forModel:"The owner's question:\n"+question);
   if(way)forModel=way+"\n\n"+(attached||listed?forModel:"The owner's question:\n"+question);
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=withPhoto(withSumHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),photo);
+  plan.messages=withPhoto(withFirstHelp(withWayHint(withSumHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
@@ -4426,12 +4500,12 @@ async function sendMessage(options={}){
     state.agentCancelled=false;state.turnError="";
     const {webTools,...offers}=toolOffers();
     // "A packing list for Rome" is no reason to open Rome over it.
-    const views=offers.views&&!toList,openTools=offers.openTools&&!toList;
+    const views=offers.views&&!toList&&!toWord,openTools=offers.openTools&&!toList&&!toWord;
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
-    const agentOn=!photo&&intent&&!isOwnSum(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    const agentOn=!photo&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[];
     let answer,ran=null,shown=null,found=[];
     if(task){
@@ -4448,10 +4522,10 @@ async function sendMessage(options={}){
     }
     // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
     // once. If it fails or runs long, her full brain answers as usual.
-    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed||toList||way)||documents.length>0});
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed||toList||toWord||way)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
-      try{answer=await chatWithQwenStream(mode,withSumHint([{role:"user",content}],content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
+      try{answer=await chatWithQwenStream(mode,withFirstHelp(withWayHint(withSumHint([{role:"user",content}],content),content),content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
       catch(error){
         if(state.agentCancelled||quickLaneStops(error))throw error;
         quick=false;
@@ -4519,14 +4593,15 @@ async function sendMessage(options={}){
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
     const untrue=!task&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
-    const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task?withoutSaveLine(answer.content,question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
-      ...(recalled.length&&!quick?{recalled}:{}),...(skill?{skill:skill.name}:{}),
+    const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question);
+    const reply={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+      ...(leaned.length?{recalled:leaned}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
     if(untrue==="reminder"&&state.reminders.length){const last=newestReminder(state.reminders);reply.source="reminder";reminderAbout.set(reply,{kind:"set",ids:[last.id]});}
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
-    const put=toList&&listFromAnswer(toList,reply);if(put)t.messages.push(put);
+    const put=toList?listFromAnswer(toList,reply):toWord?documentFromReply(reply,question,t):null;if(put)t.messages.push(put);
     state.aegisBlock=0;
     if(t.title==="New conversation"||options.retitle)t.title=conversationTitle(ownAsk);
     const saveNotice=persistConversations(true);
@@ -4715,14 +4790,30 @@ $("attach-photo-file").addEventListener("change",event=>{const file=event.target
 const PASTE_LIMIT=6000;
 document.addEventListener("athena:document",event=>void attachDocument(event.detail));
 document.addEventListener("athena:skill",event=>{const refused=takeSkill(event.detail);info(refused||`${event.detail.name} is on. Ask your question.`);closeMenu();el.prompt.focus();});
+// DROP-1: files dropped anywhere on the window, or pasted into the box.
+function takeFiles({to,files}){
+  if(to==="nowhere"){info("I can take PDF, Word and text files, photos, songs and 3D scans. This is something else.");return;}
+  if(to==="songs"){music.open();music.choose(files);return;}
+  if(to==="scan"){places.open({scan:true});void places.openScan(files[0]);return;}
+  // What she reads is asked about in the chat, so a full-screen view steps aside.
+  if(document.querySelector("dialog:is(.pulse,.world)[open]"))toChat();
+  if(to==="list")olympus.take(files);else void(to==="photo"?attachPhotoFile:attachDocument)(files[0]);
+}
+const dropped=createDrop($("drop-here"),{
+  open:()=>!childHere&&!document.querySelector("dialog:modal"),
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  orb:()=>($("oly-touch").checkVisibility()?$("oly-touch"):$("oly-seat")).getBoundingClientRect(),
+  expect:on=>olympus.expect(on),arrived:()=>olympus.beat(),take:takeFiles,
+});
 el.prompt.addEventListener("paste",event=>{
-  const file=[...event.clipboardData?.files??[]].find(item=>item.type.startsWith("image/")),words=event.clipboardData?.getData("text/plain")??"";
-  if(!file&&words.length>PASTE_LIMIT&&!answering()&&!state.readingDocument&&!state.editing){
+  // Cells from a spreadsheet come as words and as a picture of them. The words are meant.
+  const words=event.clipboardData?.getData("text/plain")??"",files=words.trim()?[]:[...event.clipboardData?.files??[]];
+  if(words.length>PASTE_LIMIT&&!answering()&&!state.readingDocument&&!state.editing){
     event.preventDefault();void attachDocument(new File([words],"Pasted text",{type:"text/plain"}));return;
   }
-  if(!file)return;
+  if(!files.length||childHere)return;
   event.preventDefault();
-  if(state.model.vision)void attachPhotoFile(file);else info(PHOTO_BLIND);
+  dropped.take(files);
 });
 $("nav-files").addEventListener("click",()=>{closeMenu();olympus.choose("file");});
 $("nav-folders").addEventListener("click",()=>{closeMenu();olympus.choose("folder");});
@@ -4968,7 +5059,15 @@ function olympusSignals(){return{
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
 paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
+// A suggestion is sent as if the owner had typed it. A draft is never overwritten.
+function askNow(words){
+  if(answering()||el.prompt.value.trim()){info("Send or clear your message first.");el.prompt.focus();return;}
+  el.prompt.value=words;renderComposer();sendComposerMessage();
+}
+// TOUR-1: the way around, see tour.mjs.
+let tour=null;
 const olympus=createOlympus($("olympus"),{
+  fresh:()=>state.lastSeenAt===null&&!tour?.taken&&!state.threads.some(t=>t.messages.length),
   tone:name=>tones.play(name),
   talkOpened:()=>scrollToLatest(),
   platform,closeMenu,
@@ -5012,8 +5111,7 @@ const olympus=createOlympus($("olympus"),{
   blocked:ref=>answering()?"Stop the current answer before opening this."
     :ref.kind==="app"&&$(ref.app.target).disabled?"This screen is unavailable on this device right now.":"",
   openSession:thread=>{if(current()!==thread)selectConversation(thread);},
-  // A suggestion is sent as if he had typed it. A draft is never overwritten.
-  ask:words=>{if(answering()||el.prompt.value.trim()){info("Send or clear your message first.");el.prompt.focus();return;}el.prompt.value=words;renderComposer();sendComposerMessage();},
+  ask:askNow,
   startConversation:()=>newConversation(),focusAsk:()=>el.prompt.focus(),
   openApp:app=>openAppTarget(app.target),openJob:id=>jobsView.open(id),
   openMemory:()=>{renderMemory();$("memory-dialog").showModal();},
@@ -5022,6 +5120,14 @@ const olympus=createOlympus($("olympus"),{
   openFolder:folder=>answering()?"Stop the current answer before opening a folder."
     :showManual(READY_TOOLS.find(tool=>tool.runner==="list_folder"),folder.name)?"":"A tool is still running.",
 });
+tour=createTour($("tour"),{
+  show:place=>place==="home"?olympus.home():place==="solar"?solar.open():olympus.open(place),
+  roomy:()=>matchMedia(BESIDE).matches,child:childHere,phone:platform==="android",
+  aloud:()=>state.voice.autoSpeak,speak:texts=>speakInView(texts.map(inLanguage).join(". ")),
+  hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
+  look:(x,y)=>olympus.lookAt(x,y),ask:askNow,done:()=>{olympus.suggest();el.prompt.focus();},
+});
+$("tour-start").addEventListener("click",()=>tour.start());
 syncAddonButtons();
 syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();};
 // ANYWHERE-1: one key opens a small bar over whatever program is in front, and
@@ -5215,7 +5321,7 @@ if(packApi.available){
     const place=platform==="android"?"phone":"PC";
     firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,moved:()=>renderStatus(),changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
       awake:()=>state.model.state==="ready",failed:()=>state.model.state==="error"&&!state.startingModel?state.model.description:"",wake:()=>void startModel(),
-      draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
+      draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();},tour:()=>tour.start()});
     $("first-run-open").textContent=`Check this ${place} and set up Athena`;
     $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
   }else $("first-run-open").hidden=true;
@@ -5230,11 +5336,11 @@ if(packApi.available){
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
-  parseReminderCommand,screenInput,parseCalendarRequest,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseQuickRequest,plainView,parsePlayRequest,
+  parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
-  parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,said=>parseScreenName(said,READY_TOOLS),
+  parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
   said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,leftOpen
 ]),3000);

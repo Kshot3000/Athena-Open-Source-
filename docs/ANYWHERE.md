@@ -32,6 +32,6 @@ In a child's profile there is no key. When another person takes over, the key an
 - `node --test tests/quick-ask.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/quick-ask-browser.mjs` (the bar and the main window side by side, with a stand-in for Windows)
 - `cargo test --lib quick_ask`; on Windows it also registers real keys
-- [PC_TEST.md](PC_TEST.md) 4.40 on a real PC
+- [PC_TEST.md](PC_TEST.md) 4.41 on a real PC
 
 Not yet: asking about text you have selected in the other program, and starting with Windows.

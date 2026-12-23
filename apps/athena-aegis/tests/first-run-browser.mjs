@@ -120,6 +120,10 @@ async function run(label, options) {
   await part("pause").waitFor();
   assert.match(await part("line").textContent(), /^40% · 1\.1 GB of 2\.7 GB/);
   await shot("loading");
+  // The way around needs no brain, so it fills the wait.
+  await page.click("#first-run [data-first=tour]"); await page.waitForSelector("#tour:popover-open");
+  assert.equal(await page.isVisible("#first-run"), false); await page.keyboard.press("Escape"); assert.equal(await page.isVisible("#tour"), false);
+  await page.evaluate(() => document.querySelector("#first-run-open").click()); await page.waitForSelector("#first-run[open]");
   // The home screen says the same, and her light comes with her brain.
   await part("later").click();
   const card = page.locator("#oly-fault"), carry = card.getByRole("button", { name: "Carry on" });

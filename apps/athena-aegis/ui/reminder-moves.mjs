@@ -9,7 +9,7 @@
  *
  * "It" and "10 more minutes" mean something only right after one of her answers
  * about a reminder. The caller passes that along as `lately`:
- *   { kind: "set" | "moved" | "told" | "which" | "when", ids, told, command, was }
+ *   { kind: "set" | "moved" | "told" | "listed" | "which" | "when", ids, told, command, was }
  * where `told` holds the reminders that just came due: [{ text, due, set }].
  */
 import { stems } from "./list-words.mjs";
@@ -96,6 +96,7 @@ const NVM = /^(?:nvm|nm|never ?mind|forget it|scratch that)[,.!]* (?=\S)/i;
 const DROP_IT = /^(?:don't|do not|no need to) (?:remind|wake|tell) me(?: (?:about|of) (?:it|that|this))?(?: any ?more| after all| then)?$|^(?:i )?(?:don't|do not|no longer) need (?:it|that|that one|the (?:reminder|timer|alarm)|a (?:reminder|timer|alarm))(?: any ?more| after all)?$|^(?:nvm|scratch (?:it|that)|cancel|cancel (?:it|that) then)$|^(?:cancel|delete|remove|scrap|drop|stop|forget)(?: about)? (?:it|that|this|that one|this one|the (?:last|new) one)$|^never ?mind(?:,? (?:it|that|about (?:it|that)|(?:that|the) (?:reminder|timer|alarm)))?$/i;
 // "Cancel the insurance one", "the insurance thing can go": only for a name that one of hers has.
 const DROP_ONE = /^(?:cancel|delete|remove|scrap|drop|forget)(?: about)? (?:the|my|that) (.{2,60}?) (?:one|thing)$|^(?:the|my|that) (.{2,60}?) (?:one|thing|reminder) (?:can go|is (?:off|cancell?ed|done)|isn't happening)(?: now| after all)?$/i;
+const DROP_NTH = /^(?:cancel|delete|remove|scrap|drop) (?:the )?(first|second|third|fourth|last)(?: one| reminder)?$/i;
 const TAKE_BACK = /^(?:undo(?: it| that)?|take (?:it|that) back|(?:put|move|change) (?:it|that) back(?: (?:again|to (?:how|where|what) it was))?|never ?mind)$/i;
 const NTH = /^(?:the )?(first|second|third|fourth|last|next)(?: one)?$/i, ORDER = ["first", "second", "third", "fourth"];
 
@@ -158,7 +159,10 @@ export function parseMoveRequest(content, now = new Date(), lately = null, open 
   } else if ((m = /^remind me (?:about (?:it|that) )?again(?: (.{1,60}))?$/i.exec(text))) return { action: "snooze", when: (m[1] && whenIn(m[1], "snooze")) || { by: SNOOZE_MS } };
 
   if (held && lately.kind === "moved" && TAKE_BACK.test(text)) return { action: "back" };
-  if (held && ["set", "moved"].includes(lately.kind) && (DROP_IT.test(text) || lately.kind === "set" && TAKE_BACK.test(text))) return { action: "drop", it: true };
+  // "Delete the second one", right after she read them out in that order.
+  m = lately?.kind === "listed" && DROP_NTH.exec(text);
+  if (m) return { action: "drop", choice: m[1], among: lately.ids };
+  if (held && (["set", "moved"].includes(lately.kind) || lately.kind === "listed" && !/^(?:nvm|never)/i.test(text)) && (DROP_IT.test(text) || lately.kind === "set" && TAKE_BACK.test(text))) return { action: "drop", it: true };
   m = DROP_ONE.exec(text);
   if (m) { const query = (m[1] ?? m[2]).trim(); if (!NTH.test(query) && matching(open, query, now).length) return { action: "drop", kind: "reminder", query }; }
   m = /\b(?:more|another|extra|longer)\b/i.test(text) && SPAN_MORE.exec(text);
@@ -262,7 +266,7 @@ export function planMove(reminders, command, now, lately = null) {
   if (command.action === "snooze" && !fromTold && !command.among && !command.it && !command.query && !kind && !lately?.ids) return no("none", "Nothing has just come due. Tell me which reminder to move, and to when.");
   if (!rows.length) return command.it ? no("gone", "That one is not open any more.") : no("not_found", `I hold no ${name}${command.query ? " that matches that" : ""}.`);
   function ask(list) { return `Which one: ${list.slice(0, 5).map(r => named(r, now)).join("; or ")}?`; }
-  if (rows.length > 1 && !fromTold && !command.all && command.choice !== "all" && !(command.it && lately?.ids?.length > 1)) return no("which", ask(rows), { kind: "which", ids: rows.map(r => r.id), command });
+  if (rows.length > 1 && !fromTold && !command.all && command.choice !== "all" && !(command.it && lately?.ids?.length > 1 && lately.kind !== "listed")) return no("which", ask(rows), { kind: "which", ids: rows.map(r => r.id), command });
   if (command.action === "ask_when") return no("when", `To when? It is set for ${dueLabel(new Date(rows[0].due), now)}.`, { kind: "when", ids: [rows[0].id] });
   if (command.action === "drop") return { ok: true, reminders: reminders.filter(r => !rows.includes(r)), reply: `Cancelled. I will not remind you ${dueLabel(new Date(rows[0].due), now)}: ${rows[0].text}.`, about: null };
   if (command.action !== "restart" && !command.when) return no("bad_time", `I could not read a time in that. ${HELP}`, { kind: "when", ids: rows.map(r => r.id) });

@@ -98,13 +98,15 @@ export function createQuickAsk(host) {
     if (spoke && chat) { const at = chat.messages.findLastIndex(m => m.role === "user"); if (at > from) from = at; }
     return snapshotOf({ messages: chat?.messages.slice(from) ?? [], waiting, note: note || (spoke && !s.ear ? s.hint : ""), refused, busy: mine && s.busy, pending: mine && s.pending, draft: mine ? s.draft : "", approval: mine ? s.approval : "", ear: mine ? s.ear : "", canTalk: s.canTalk, still: s.still });
   }
+  /** What comes next is in the main window, such as Windows' print window. */
+  function front() { if (open) { open = false; void host.invoke("quick_ask_open"); } }
   /** After anything changed. It costs nothing while the bar is not in use. */
   function sync() {
     if (waiting !== null) { const { busy, pending } = host.state(); if (!busy && !pending) { const words = waiting; waiting = null; setTimeout(() => void ask(words)); return; } }
     if (!open) return;
     // What she opened is in the main window, so that comes to the front.
     const view = host.view();
-    if (chat && view.some(name => !over.includes(name)) && (host.state().busy || now() - asked < 4000)) { over = view; open = false; void host.invoke("quick_ask_open"); return; }
+    if (chat && view.some(name => !over.includes(name)) && (host.state().busy || now() - asked < 4000)) { over = view; return front(); }
     const next = snapshot(), line = JSON.stringify(next);
     if (line === sent) return;
     // Only her writing comes fast; everything else is shown at once.
@@ -128,7 +130,7 @@ export function createQuickAsk(host) {
     stop() { if (waiting !== null) { waiting = null; sync(); } else host.stop(); },
     fresh() { reset(); sync(); },
     talk() { if (host.state().busy || !pick()) return; note = ""; refused = false; from = chat.messages.length; asked = now(); over = host.view(); spoke = true; host.talk(); sync(); },
-    link(url) { open = false; void host.invoke("quick_ask_open"); host.page(url); },
+    link(url) { front(); host.page(url); },
     here: () => host.focus(),
     open() { open = false; spoke = false; if (chat && host.has(chat) && chat.messages.length) host.show(chat); host.focus(); },
   };
@@ -137,7 +139,7 @@ export function createQuickAsk(host) {
     get key() { return key; }, get on() { return settings.on; }, get failed() { return failed; }, get used() { return settings.used; },
     /** A question from the bar that has not gone out yet: it must not wait for the main window to be seen. */
     get waits() { return waiting !== null || !!chat && host.current() === chat && !!host.state().pending; },
-    sync,
+    sync, front,
     async start() {
       await host.listen("quick-ask", ({ payload }) => did[payload?.do]?.(payload.words));
       await hold().catch(() => {});

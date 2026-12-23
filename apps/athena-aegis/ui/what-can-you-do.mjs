@@ -29,5 +29,5 @@ export function helpReply(tools, { child = false } = {}) {
   const lines = LINES.filter(([, needs]) => !needs || needs.some(target => here.has(target)));
   return [child ? "Lots of things! You can say:" : "Quite a lot, and it stays on this device unless you ask for something online. For example:", "",
     ...lines.map(([what, , say]) => `- **${what}:** “${say}”`), "",
-    child ? "What would you like to start with?" : "Everything else is one tap away in the stars around me, or under Find."].join("\n");
+    child ? "What would you like to start with?" : "Everything else is in the stars around me and under Explore. Say “show me around” and I will take you through it."].join("\n");
 }

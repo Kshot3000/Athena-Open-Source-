@@ -259,18 +259,30 @@ function countryCode(name) {
   return NAMED[said] ?? codes.get(said) ?? "";
 }
 let index = null;
+function rowsOf(name) {
+  index ??= TABLE.split(/[;\n]/).reduce((all, row) => {
+    const [city, code, region, lat, lon] = row.split("|");
+    (all.get(city) ?? all.set(city, []).get(city)).push({ code, region, lat: Number(lat), lon: Number(lon) });
+    return all;
+  }, new Map());
+  return index.get(fold(name)) ?? [];
+}
+/** Is this a US state, by name or by its two letters? */
+export const isState = name => fold(name) in STATES;
+/** Every city of that name in the table: { code, region, lat, lon }. `state` keeps those in one US state. */
+export function citiesCalled(name, state = "") {
+  const region = STATES[fold(state)] ?? "";
+  return rowsOf(name).filter(p => !state || p.region === region && region);
+}
+/** Every city of these countries: { name, code, region, lat, lon }. */
+export function citiesIn(codes) { rowsOf(""); return [...index].flatMap(([name, spots]) => spots.filter(p => codes.includes(p.code)).map(p => ({ ...p, name }))); }
 /** Where a city is, or null when it is not in the table or could be more than
  *  one place. A bare name counts only outside the United States, where so many
  *  cities share one. */
 export function cityPlace({ city, state = "", country = "" } = {}) {
-  index ??= TABLE.split(/[;\n]/).reduce((all, row) => {
-    const [name, code, region, lat, lon] = row.split("|");
-    (all.get(name) ?? all.set(name, []).get(name)).push({ code, region, lat: Number(lat), lon: Number(lon) });
-    return all;
-  }, new Map());
   // "Austin, Texas" sometimes arrives as one name.
   const [name, inside] = String(city ?? "").split(/,\s*/), region = STATES[fold(state || inside)] ?? "";
   const land = countryCode(country), from = region && (!land || land === "US") ? "US" : land;
-  const found = (index.get(fold(name)) ?? []).filter(p => (!from || p.code === from) && (from !== "US" || !region || p.region === region));
+  const found = rowsOf(name).filter(p => (!from || p.code === from) && (from !== "US" || !region || p.region === region));
   return found.length === 1 && (from || found[0].code !== "US") ? { lat: found[0].lat, lon: found[0].lon } : null;
 }

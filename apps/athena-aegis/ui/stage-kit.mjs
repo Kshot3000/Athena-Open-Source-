@@ -37,17 +37,56 @@ export async function introduced(renderer, scene, camera, into = null, { most = 
   } finally { for (const material of kinds.keys()) material.visible = true; renderer.shadowMap.autoUpdate = shadows; if (port) into.viewport.copy(port); }
 }
 
-/** The last steps of a picture: smooth edges, glow, screen colours. A phone
- *  gets none of them and draws straight to the screen. */
-export function finishing(T, { renderer, scene, camera, phone, glow = [0.35, 0.5, 1], corners = 4 }) {
+/** Soft shade where things come close together, worked out from how deep each
+ *  dot of the picture lies, at half its size. A step of the composer. `reach`
+ *  is how far a thing shades its neighbours, in the scene's own lengths. */
+export function closeness(T, { camera, reach = 0.1, strength = 0.8, tint = [0, 0, 0], rays = 14 }) {
+  const eye = new T.PerspectiveCamera(), sheet = new T.Mesh(new T.PlaneGeometry(2, 2)), room = new T.Scene(), vertexShader = "varying vec2 vAt; void main(){ vAt=uv; gl_Position=vec4(position.xy,0.0,1.0); }"; sheet.frustumCulled = false; room.add(sheet);
+  const half = () => new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, depthBuffer: false }), first = half(), second = half();
+  const shared = { uDepth: { value: null }, uBack: { value: camera.projectionMatrixInverse }, uThere: { value: camera.projectionMatrix }, uReach: { value: reach } };
+  const PLACE = `varying vec2 vAt; uniform sampler2D uDepth; uniform mat4 uBack; vec3 place(vec2 at){ vec4 p=uBack*vec4(vec3(at,texture2D(uDepth,at).r)*2.0-1.0,1.0); return p.xyz/p.w; }`;
+  const make = (uniforms, fragmentShader) => new T.ShaderMaterial({ depthTest: false, depthWrite: false, toneMapped: false, uniforms, vertexShader, fragmentShader });
+  const look = make({ ...shared, uDot: { value: new T.Vector2() } }, `${PLACE} uniform mat4 uThere; uniform float uReach; uniform vec2 uDot;
+    void main(){
+      if(texture2D(uDepth,vAt).r>=1.0){ gl_FragColor=vec4(1.0,1e4,0.0,1.0); return; }
+      vec3 p=place(vAt), l=p-place(vAt-vec2(uDot.x,0.0)), r=place(vAt+vec2(uDot.x,0.0))-p, d=p-place(vAt-vec2(0.0,uDot.y)), u=place(vAt+vec2(0.0,uDot.y))-p;
+      vec3 n=normalize(cross(abs(l.z)<abs(r.z)?l:r,abs(d.z)<abs(u.z)?d:u));
+      vec2 wide=min(vec2(uThere[0][0],uThere[1][1])*0.5*uReach/-p.z,vec2(0.2)); float turn=6.2831853*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))), sum=0.0;
+      for(int i=0;i<${rays};i++){ float s=(float(i)+0.5)/${rays.toFixed(1)}, a=turn+float(i)*2.3999632; vec3 v=place(vAt+vec2(cos(a),sin(a))*wide*s)-p; float far=dot(v,v)/(uReach*uReach);
+        sum+=max(0.0,dot(v,n)-0.012*uReach-0.0006*-p.z)/(dot(v,v)+uReach*uReach*0.012)*uReach*pow(max(0.0,1.0-far),2.0); }
+      gl_FragColor=vec4(clamp(1.0-sum*${(1.15 / rays).toFixed(5)},0.0,1.0),-p.z,0.0,1.0); }`);
+  const smooth = make({ uSeen: { value: null }, uWay: { value: new T.Vector2() }, uReach: shared.uReach }, `varying vec2 vAt; uniform sampler2D uSeen; uniform vec2 uWay; uniform float uReach;
+    void main(){ vec2 own=texture2D(uSeen,vAt).rg; float sum=own.r,w=1.0; for(int i=-3;i<=3;i++){ if(i==0)continue; vec2 s=texture2D(uSeen,vAt+uWay*float(i)).rg; float k=exp(-float(i*i)*0.14)*max(0.0,1.0-abs(s.g-own.g)/(uReach*0.35)); sum+=s.r*k; w+=k; } gl_FragColor=vec4(sum/w,own.g,0.0,1.0); }`);
+  const lay = make({ uPicture: { value: null }, uSeen: { value: null }, uSize: { value: new T.Vector2() }, uTint: { value: new T.Vector3(...tint) }, uStrength: { value: strength }, uDepth: shared.uDepth, uBack: shared.uBack }, `${PLACE} uniform sampler2D uPicture,uSeen; uniform vec2 uSize; uniform vec3 uTint; uniform float uStrength;
+    void main(){ vec4 c=texture2D(uPicture,vAt); if(texture2D(uDepth,vAt).r>=1.0){ gl_FragColor=c; return; } float own=-place(vAt).z,sum=0.0,w=1e-4; vec2 at=vAt*uSize-0.5,f=fract(at),b=(floor(at)+0.5)/uSize;
+      for(int i=0;i<4;i++){ vec2 o=vec2(float(i&1),float(i>>1)),g=mix(1.0-f,f,o); vec2 s=texture2D(uSeen,b+o/uSize).rg; float k=(g.x*g.y+0.01)/(0.0008+abs(s.g-own)); sum+=s.r*k; w+=k; }
+      float shade=mix(1.0,clamp(sum/w,0.0,1.0),uStrength); gl_FragColor=vec4(c.rgb*mix(uTint,vec3(1.0),shade),c.a); }`);
+  const pass = (renderer, material, into) => { sheet.material = material; renderer.setRenderTarget(into); renderer.render(room, eye); };
+  return {
+    enabled: true, needsSwap: true, clear: false, renderToScreen: false, materials: [look, smooth, lay], uniforms: { reach: shared.uReach, strength: lay.uniforms.uStrength },
+    setSize(x, y) { const a = Math.max(2, Math.ceil(x / 2)), b = Math.max(2, Math.ceil(y / 2)); first.setSize(a, b); second.setSize(a, b); look.uniforms.uDot.value.set(1 / a, 1 / b); lay.uniforms.uSize.value.set(a, b); },
+    render(renderer, write, read) {
+      const clears = renderer.autoClear; renderer.autoClear = false; shared.uDepth.value = read.depthTexture; pass(renderer, look, first); const { x, y } = look.uniforms.uDot.value;
+      smooth.uniforms.uSeen.value = first.texture; smooth.uniforms.uWay.value.set(x, 0); pass(renderer, smooth, second); smooth.uniforms.uSeen.value = second.texture; smooth.uniforms.uWay.value.set(0, y); pass(renderer, smooth, first);
+      lay.uniforms.uPicture.value = read.texture; lay.uniforms.uSeen.value = first.texture; pass(renderer, lay, this.renderToScreen ? null : write); renderer.autoClear = clears;
+    },
+    dispose() { first.dispose(); second.dispose(); sheet.geometry.dispose(); for (const material of this.materials) material.dispose(); },
+  };
+}
+
+/** The last steps of a picture: smooth edges, glow, screen colours, and with
+ *  `close` soft shade where things nearly touch. A phone gets none of them and
+ *  draws straight to the screen. */
+export function finishing(T, { renderer, scene, camera, phone, glow = [0.35, 0.5, 1], corners = 4, close = null }) {
   if (phone) return { ready: () => readied(T, renderer, scene, camera), render: () => renderer.render(scene, camera), size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); }, dispose() {} };
   const composer = new T.EffectComposer(renderer);
   // Without this the glow passes draw every edge as steps.
   composer.renderTarget1.samples = composer.renderTarget2.samples = corners;
   const bloom = new T.UnrealBloomPass(new T.Vector2(256, 256), ...glow);
-  composer.addPass(new T.RenderPass(scene, camera)); composer.addPass(bloom); composer.addPass(new T.OutputPass());
+  const shade = close ? closeness(T, { camera, ...close }) : null; if (shade) for (const target of [composer.renderTarget1, composer.renderTarget2]) target.depthTexture = new T.DepthTexture(2, 2);
+  composer.addPass(new T.RenderPass(scene, camera)); if (shade) composer.addPass(shade); composer.addPass(bloom); composer.addPass(new T.OutputPass());
   return {
-    bloom, ready: () => readied(T, renderer, scene, camera, { into: composer.renderTarget1, materials: Object.values(bloom).flat().filter(part => part?.isMaterial) }), render: seconds => composer.render(seconds),
+    bloom, shade, ready: (more = []) => readied(T, renderer, scene, camera, { into: composer.renderTarget1, materials: [...Object.values(bloom).flat().filter(part => part?.isMaterial), ...shade?.materials ?? [], ...more] }), render: seconds => composer.render(seconds),
     size(x, y, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(x, y, false); composer.setPixelRatio(ratio); composer.setSize(x, y); },
     dispose() { for (const pass of composer.passes) pass.dispose?.(); composer.dispose(); },
   };

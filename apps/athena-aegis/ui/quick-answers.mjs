@@ -5,6 +5,8 @@
 // goes to Athena as usual.
 
 import { splitBill } from "./bill-split.mjs";
+import { foodKeeps } from "./food-keeps.mjs";
+import { howFar } from "./how-far.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextDate } from "./named-days.mjs";
 import { isOnceMore, parseChance } from "./chance.mjs";
@@ -171,7 +173,7 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 export function parseQuickRequest(text, now = new Date(), before = "") {
   const chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
-  const bill = splitBill(text) ?? moneySum(text);
+  const bill = splitBill(text) ?? moneySum(text) ?? foodKeeps(text, now) ?? howFar(text);
   if (bill) return { answer: bill };
   if (/[\n\r]/.test(String(text ?? "").trim()) || String(text ?? "").length > 120) return null;
   const ask = tidy(text);
