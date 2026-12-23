@@ -97,6 +97,8 @@ test("the screen asks the device for the way, and draws it under the names", () 
   const style = mapStyle(kit, "http://localhost/vendor/streets/", []), ids = style.layers.map(l => l.id), first = style.layers.findIndex(l => l.type === "symbol");
   for (const id of ["reach", "way-glow", "way-edge", "way"]) assert.ok(ids.indexOf(id) >= 0 && ids.indexOf(id) < first, id);
   assert.ok(ids.indexOf("reach") < ids.indexOf("way-glow") && ids.indexOf("way-edge") < ids.indexOf("way")); assert.equal(style.sources.way.type, "geojson"); assert.equal(style.sources.reach.type, "geojson");
+  // Escape steps out of the directions before it closes the map.
+  assert.match(view, /root\.addEventListener\("cancel", event => \{ if \(going\) \{ event\.preventDefault\(\); closeWay\(\);/);
   // Each thing to look for around here is a word the search on the device knows.
   const near = read("../src-tauri/src/map_near.rs"); for (const [, word] of view.matchAll(/\["[A-Za-z]+", "([a-z]+)"\]/g)) assert.match(near, new RegExp(`\\("[^"]*\\b${word}\\b[^"]*", &\\[`), word);
   // Nothing of it goes online: these three read the saved files only.

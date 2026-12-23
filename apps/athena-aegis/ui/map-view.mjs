@@ -208,6 +208,8 @@ export function createMap(root, host) {
   ui.swap.addEventListener("click", () => { ends = { from: ends.to, to: ends.from }; void openWay(); });
   ui.ends.addEventListener("submit", async event => { event.preventDefault(); const mine = ++plots; if (await typed("from") && await typed("to") && mine === plots) { if (ends.from && ends.to) void plot(); else { drawWay(); (ends.from ? ui.to : ui.from).focus(); } } });
   ui.ask.addEventListener("click", () => { if (chosen) { const { name } = chosen; root.close(); host.ask(name); } }); ui.nearby.addEventListener("click", () => { if (chosen) void find("food", chosen); });
+  // Escape steps back first: out of the directions, or back from "Get another area" to the map.
+  root.addEventListener("cancel", event => { if (going) { event.preventDefault(); closeWay(); ui.route.focus(); } else if (getting && areas.length && !busy) { event.preventDefault(); getting = false; say(""); draw(); void show().catch(() => {}); } });
   ui.close.addEventListener("click", () => root.close()); root.addEventListener("close", () => { turn++; removing = ""; if (reading) host.hush?.(); clearTimeout(rest); rest = setTimeout(letGo, restAfter()); });
 
   /** Opens the view. Returns the words that stay in the conversation. */
