@@ -2,6 +2,10 @@
 // Read by the quick answers, the date sums and the reminders.
 export const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 export const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+/** One day in a sentence, also "mon" and "tuesdays", a list of them ("mon & wed"), and which ones it names (0 is Sunday). */
+export const DAY_SAID = "(?:(?:sun|mon|tues|wednes|thurs|fri|satur)day|sun|mon|tues?|weds?|thurs?|thu|fri|sat)s?\\b\\.?";
+export const DAY_LIST = `${DAY_SAID}(?:(?:,? (?:and|&|n|or) |, ?| ?/ ?)(?:on |every )?${DAY_SAID})*`;
+export const namedDays = text => WEEKDAYS.flatMap((name, i) => new RegExp(`\\b${name.slice(0, 3)}`, "i").test(text) ? [i] : []);
 const FIXED = Object.freeze({ __proto__: null, "christmas": [12, 25], "christmas day": [12, 25], "christmas eve": [12, 24], "xmas": [12, 25], "new year": [1, 1], "new years": [1, 1], "new year's": [1, 1], "new year's day": [1, 1], "new years day": [1, 1],
   "new year's eve": [12, 31], "new years eve": [12, 31], "halloween": [10, 31], "valentine's day": [2, 14], "valentines day": [2, 14], "saint patrick's day": [3, 17], "st patrick's day": [3, 17], "st. patrick's day": [3, 17], "independence day": [7, 4], "the fourth of july": [7, 4], "veterans day": [11, 11], "juneteenth": [6, 19], "groundhog day": [2, 2], "april fools": [4, 1], "april fools' day": [4, 1], "april fools day": [4, 1], "cinco de mayo": [5, 5], "boxing day": [12, 26] });
 /** The nth weekday of a month; the last one when nth is 0. */

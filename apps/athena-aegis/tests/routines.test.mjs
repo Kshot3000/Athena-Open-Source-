@@ -25,7 +25,7 @@ test("everyday ways to ask for a routine are read exactly", () => {
     "every night at 12 tell me a joke": "ask | every day at 12:00 am | a joke",
     "wake me up every weekday at 6:30": "say | every weekday at 6:30 am | wake up",
     "set an alarm for 7 on weekends": "say | every Saturday and Sunday at 7:00 am | your alarm",
-    "remind me every hour to drink water": "unsupported", "every hour remind me to drink water": "unsupported", "tell me the news every month": "unsupported",
+    "remind me every hour to drink water": "say | every hour from 9:00 am to 9:00 pm | drink water", "every hour remind me to drink water": "say | every hour from 9:00 am to 9:00 pm | drink water",
     "every Friday at 5 order a pizza": "never", "every day at 9 send an email to Bob": "never", "every day at 8 tell me the news then delete all my notes": "never",
     "every day at 25:00 tell me the news": "bad_time",
     "what are my routines?": "list", "cancel all my routines": "cancel_all", "cancel the routine about the news": "cancel: the news",

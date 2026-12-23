@@ -49,7 +49,7 @@ import { loadConversations, saveConversations, savedHistoryBlocker, keepConversa
 import { conversationTitle, givenTitle, chatName } from "./chat-title.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
 import { splitAsks } from "./two-asks.mjs";
-import { afterRoutine, endRoutine, parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
+import { afterRoutine, changeRoutine, endRoutine, missingThing, parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
 import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { isPrivate, openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
@@ -1230,7 +1230,7 @@ function messageActions(thread,m){
     keep.addEventListener("click",()=>answerWays.show(keep,ways(),way=>useAnswer(way,thread,m)));
     bar.append(keep);
   }
-  const rang=m.source==="reminder"?reminderAbout.get(m):null;
+  const rang=m.source==="reminder"||m.source==="routine"?reminderAbout.get(m):null;
   if(rang?.mine?.text&&rang.told.includes(rang.mine)&&Date.now()-m.ts<TOLD_FOR_MS){
     const snooze=document.createElement("button");
     snooze.type="button";snooze.className="message-action message-action-next";snooze.textContent="Snooze 10 minutes";snooze.disabled=state.busy||!!state.pendingSend;
@@ -1246,7 +1246,12 @@ function messageActions(thread,m){
     go.addEventListener("click",()=>{
       const options={keepDraft:el.prompt.value};
       if(step.move)handleMoveRequest(step.move,step.said,thread,options);
-      else handleReminderCommand(parseReminderCommand(step.order,new Date()),step.said,thread,options);
+      else if(step.once)handleRoutineCommand({action:"once",id:step.once},step.said,thread,options);
+      else{
+        const order=parseRoutineCommand(step.order);
+        if(order)handleRoutineCommand(order,step.said,thread,options);
+        else handleReminderCommand(parseReminderCommand(step.order,new Date()),step.said,thread,options);
+      }
     });
     bar.prepend(go);
   }
@@ -2924,6 +2929,7 @@ function handleMoveRequest(command,content,t,options={},lately=reminderLately(t)
     }else if(say.length&&!command.query)reply=picked.reply;
   }
   const message=answerReminder(content,reply,about,t,options);
+  if(plan.routines?.length===1)routineAbout.set(message,plan.routines[0].id);
   if(plan.ok)void persistReminders();
   sayReminder(message);
 }
@@ -3078,38 +3084,72 @@ function dropRoutines(gone){
 }
 /** The routine her last words were about, while she still has it: "only till sunday" and "cancel that" mean this one. */
 const routineAbout=new WeakMap();
+/** REPEAT-1: what her last answer changed, for "undo": { routine } as it was, or the one-time { reminder } it replaced. */
+const routineWas=new WeakMap();
 const routineLately=()=>{const last=current()?.messages.at(-1),id=last&&routineAbout.get(last);return id?state.routines.find(each=>each.id===id)??null:null;};
 function handleRoutineCommand(command,content,t,options={}){
-  let reply,made=false,start=null,reaches=false,about=null;const reach=reminderReach();
+  let reply,made=false,start=null,reaches=false,about=null,was=null,offer=null;const reach=reminderReach(),now=new Date();
+  // REPEAT-1: cancelled ones come back with "undo", as a cancelled reminder does.
+  const gone=(routines,said)=>{dropRoutines(routines);sayReminder(answerReminder(content,said,routines.length?{kind:"dropped",rows:[],routines}:null,t,options));};
+  const goneWords=routine=>`Cancelled. I will no longer ${routine.kind==="say"?"remind you":"do this"} ${whenWords(routine)}: ${whatWords(routine)}.`;
   if(command.action==="add"){
     if(childHere&&command.steps?.some(step=>closedToChild(step.ask))){answerLocally(t,content,CHILD_ANSWER,"profile",options);return;}
-    const plan=planRoutine(state.routines,command,{now:new Date(),reach});
+    const plan=planRoutine(state.routines,command,{now,reach});
+    // REPEAT-1: "remind me every month to pay the rent". Only the day is missing, so she asks for it.
+    if(plan.reason==="which_day")return sayReminder(answerReminder(content,plan.reply,{kind:"open",open:command.open},t,options));
+    if(plan.reason==="empty"){const {question,open}=missingThing(asTyped(content),command);return sayReminder(answerReminder(content,question,{kind:"open",open},t,options));}
     if(!plan.ok&&(plan.reason==="aegis"||plan.reason==="secret"))return rejectLocalCommand(plan,t,options);
     reaches=plan.reply.includes(reach);reply=reaches?reachOnce(plan.reply,reach):plan.reply;made=plan.ok;state.routines=plan.routines;about=plan.routine;
     // "Make that every day": the one-time reminder becomes the repeating one.
-    if(plan.ok&&command.from&&state.reminders.some(r=>r.id===command.from)){state.reminders=state.reminders.filter(r=>r.id!==command.from);void persistReminders();}
+    const single=plan.ok&&command.instead?state.reminders.find(r=>r.id===command.instead):null;
+    if(single){state.reminders=state.reminders.filter(r=>r!==single);was={reminder:single};void persistReminders();}
+    if(plan.ok&&command.unsure)offer={kind:"repeats",id:plan.routine.id};
   }else if(command.action==="end"){
-    const plan=endRoutine(state.routines,routineLately(),command,new Date());
+    const plan=endRoutine(state.routines,routineLately(),command,now);
+    if(plan.ok)was={routine:routineLately()};
     reply=plan.reply;made=plan.ok;state.routines=plan.routines;about=plan.routine;
-  }else if(command.action==="drop"){
-    const routine=routineLately();dropRoutines([routine]);reply=`Cancelled. I will no longer ${routine.kind==="say"?"remind you":"do this"} ${whenWords(routine)}: ${whatWords(routine)}.`;
-  }else if(command.action==="list")reply=routineListReply(state.routines);
+  }else if(command.action==="change"){
+    const routine=routineLately(),plan=changeRoutine(state.routines,routine,command,now);
+    if(plan.ok)was={routine};
+    reply=plan.reply;made=plan.ok;state.routines=plan.routines;about=plan.routine;
+  }else if(command.action==="back"){
+    // The one-time reminder it replaced, or the routine as it was before the last change.
+    const {routine,reminder}=routineWas.get(t.messages.at(-1)),held=routineLately();
+    if(routine){state.routines=state.routines.map(each=>each===held?routine:each);about=routine;made=true;reply=`As it was: ${whenWords(routine)}, ${whatWords(routine)}.`;}
+    else{
+      dropRoutines([held]);const back=Date.parse(reminder.due)>+now;
+      if(back){state.reminders=[...state.reminders,reminder].sort((a,b)=>Date.parse(a.due)-Date.parse(b.due));void persistReminders();}
+      return sayReminder(answerReminder(content,back?`It is a single reminder again, ${dueLabel(new Date(reminder.due),now)}: ${reminder.text}.`:`It no longer repeats: ${whatWords(held)}.`,back?{kind:"set",ids:[reminder.id]}:{kind:"dropped",rows:[],routines:[held]},t,options));
+    }
+  }else if(command.action==="once"){
+    // "Just once": the next time it would have come, and then never again.
+    const routine=state.routines.find(each=>each.id===command.id),due=routine&&nextTimes(routine,now,1)[0];
+    if(!due)return sayReminder(answerReminder(content,"That one is gone already.",null,t,options));
+    const single={action:"set",text:routine.text,due,reason:"ok"},plan=planReminder(state.reminders,single,{findings:[],now,whenClosed:reach});
+    if(!plan.ok)return sayReminder(answerReminder(content,`${plan.reply} It stays ${whenWords(routine)}.`,null,t,options));
+    dropRoutines([routine]);
+    return handleReminderCommand(single,content,t,options);
+  }else if(command.action==="drop")return gone([routineLately()],goneWords(routineLately()));
+  else if(command.action==="list")reply=routineListReply(state.routines);
   else if(command.action==="cancel_all"){
-    reply=state.routines.length?`Cancelled all your routines (${state.routines.length}).`:"You have no routines to cancel.";dropRoutines([...state.routines]);
+    if(state.routines.length)return gone([...state.routines],`Cancelled all your routines (${state.routines.length}).`);
+    reply="You have no routines to cancel.";
   }else{
     const {routine,reply:which}=pickRoutine(state.routines,command);
     if(!routine&&command.only==="say"){
-      const plan=planCancel(state.reminders,command.query,new Date());
-      reply=plan.ok||plan.reason==="ambiguous"?plan.reply:"I hold no reminder like that.";
-      if(plan.ok){state.reminders=plan.reminders;persistReminders();}
+      const plan=planCancel(state.reminders,command.query,now);
+      if(plan.ok){state.reminders=plan.reminders;void persistReminders();return sayReminder(answerReminder(content,plan.reply,{kind:"dropped",rows:[plan.removed]},t,options));}
+      reply=plan.reason==="ambiguous"?plan.reply:"I hold no reminder like that.";
     }else if(!routine)reply=which;
-    else if(command.action==="cancel"){dropRoutines([routine]);reply=`Cancelled. I will no longer ${routine.kind==="say"?"remind you":"do this"} ${whenWords(routine)}: ${whatWords(routine)}.`;}
+    else if(command.action==="cancel")return gone([routine],goneWords(routine));
     else if(routine.kind==="say")reply=`That one is a reminder, ${whenWords(routine)}: ${routine.text}.`;
     else{start=routine;reply=`Here is your routine: ${whatWords(routine)}.`;}
   }
   state.aegisBlock=0;
   const message={role:"assistant",content:reply,mode:"athena",ts:new Date(),source:"routine"};
   if(about)routineAbout.set(message,about.id);
+  if(was)routineWas.set(message,was);
+  if(offer)reminderAbout.set(message,offer);
   t.messages.push({role:"user",content,mode:"athena",ts:new Date()},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -3139,8 +3179,10 @@ const routineRunner=createRoutineRunner({
     return (!document.hidden||stay.hidden)&&!answering()&&!state.editing&&!state.approval&&!state.readingDocument&&!talking()&&!speakingAloud()&&!modelLoading()&&!meeting.live&&!mustBeQuiet()&&
       still>8000&&(!open.length||still>600000&&open.every(dialog=>AMBIENT.includes(dialog.id)));
   },
-  tell(text){
+  tell(text,ids){
     const [message]=tellReminders(current(),[{content:text,text:toldText(text)}],new Date());
+    // "Not on sundays" and "stop that", said now, mean the one that just came.
+    if(ids.length===1)routineAbout.set(message,ids[0]);
     persistConversations();
     if(state.voice.autoSpeak&&!mustBeQuiet())startSpeechStream(message);
     renderAll();showRung();
@@ -4964,7 +5006,7 @@ async function sendInParts(parts,{keepDraft}={}){
     if(!t)return;
     const left=parts.slice(index).join(" and "),ask=index?parseReminderCommand(part,new Date()):null;
     // REMIND-ASK-1: she asks for the time once her answer is said, not into the middle of it.
-    if(ask?.action==="set"&&!ask.due){
+    if(ask?.action==="set"&&!ask.due||index&&parseRoutineCommand(part,new Date())?.reason==="which_day"){
       const wait=()=>current()===t&&(state.speaking||state.busy);
       while(wait())await new Promise(done=>setTimeout(done,200));
       if(current()!==t){t.draft||=left;return;}
@@ -5047,11 +5089,11 @@ async function sendMessage(options={}){
   const task=taskCommand?.task;
   // TIMER-ASK-1: "10 minutes", right after she asked how long.
   const openAsk=about||task||state.editing||options.replaceTail||options.restoreOnFailure?null:reminderLately()?.open,filled=openAsk&&completeOpen(openAsk,said);
-  if(filled==="drop"){const rt=current();if(rt)sayReminder(answerReminder(content,`All right, no ${openAsk.kind}.`,null,rt,options));return;}
+  if(filled==="drop"){const rt=current();if(rt)sayReminder(answerReminder(content,`All right, no ${openAsk.kind!=="repeat"?openAsk.kind:openAsk.look?"routine":"reminder"}.`,null,rt,options));return;}
   if(filled)said=filled;
   // Before one-time reminders, which would only say that they can't repeat.
   const spoken=task||state.editing||options.replaceTail||options.restoreOnFailure?null:justSpoken();
-  const routineCommand=!task&&(repeatThat(said,spoken)??(options.replaceTail||options.restoreOnFailure||state.editing?null:afterRoutine(said,routineLately(),new Date()))??parseRoutineCommand(said));
+  const routineCommand=!task&&(repeatThat(said,spoken)??(options.replaceTail||options.restoreOnFailure||state.editing?null:afterRoutine(said,routineLately(),new Date(),{was:routineWas.get(current()?.messages.at(-1)),told:!!reminderLately()?.told}))??parseRoutineCommand(said));
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
   // TICK-2: what is left of her checklist is read off it, and "I packed the passport" ticks it.
   const ticksRead=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()&&!listLately()?answerTicks(said,current(),state.earlier.on?state.threads.filter(t=>t!==current()&&!isPrivate(t)&&!state.earlier.aside.has(t.id)):[]):null;
