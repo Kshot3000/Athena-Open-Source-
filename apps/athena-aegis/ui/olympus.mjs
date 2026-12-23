@@ -269,9 +269,14 @@ export function createOlympus(root, host) {
   }
   firstTry.addEventListener("click", () => host.ask(firstTry.textContent));
 
+  /** Something else takes the place of an open view, so there is no way back to its star (flight.mjs). */
+  function closeViews() {
+    for (const view of document.querySelectorAll("dialog:is(.pulse,.world)[open]")) (view.close.plain ?? view.close).call(view);
+  }
+
   /** Open a page by its tab, "explore" for all of them, or "chat". */
   function open(id, part = "all") {
-    for (const over of document.querySelectorAll("dialog:is(.pulse,.world)[open]")) over.close();
+    closeViews();
     if (scene.open) showScene(null);
     voiceLeft = true; voice = false;
     group = id === "chat" ? "" : id;
@@ -984,7 +989,7 @@ export function createOlympus(root, host) {
     for (const button of [find, $("find-top")]) button.setAttribute("aria-expanded", String(open));
     if (open) {
       // A view beside the tabs would stand in front of it.
-      for (const over of document.querySelectorAll("dialog:is(.pulse,.world)[open]")) over.close();
+      closeViews();
       host.closeMenu(); search.select();
     }
     if (focus) (open ? search : find.offsetParent ? find : $("find-top")).focus({ preventScroll: true });
@@ -1038,7 +1043,7 @@ export function createOlympus(root, host) {
   for (const kind of ["file", "folder", "photo"]) $(kind + "-input").addEventListener("change", pick);
   search.addEventListener("input", () => { ticket++; render(); list.scrollTop = 0; });
   // Her name always leads back to the orb.
-  const home = () => { for (const over of document.querySelectorAll("dialog:is(.pulse,.world)[open]")) over.close(); group = ""; if (scene.open) showScene(null); showTalk(false); };
+  const home = () => { closeViews(); group = ""; if (scene.open) showScene(null); showTalk(false); };
   $("home").addEventListener("click", () => { host.closeMenu(); home(); host.focusAsk(); });
   $("talk-open").addEventListener("click", () => { showTalk(); host.focusAsk(); });
   // The + menu closes once something in it is chosen, or on a press elsewhere.

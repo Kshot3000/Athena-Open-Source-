@@ -44,7 +44,7 @@ test("the way back says where it leads: to the chat, or to Settings for a page o
   for (const run of heard.click) run(); view.close();
   assert.deepEqual(went, ["privacy", "chat", "none"]);
   // The app asks its tabs, each time a page opens.
-  assert.match(read("app.js"), /\(\)=>\$\("olympus"\)\.dataset\.group==="settings"\?"Back to Settings":""\)/);
+  assert.match(read("app.js"), /\(\)=>\$\("olympus"\)\.dataset\.group==="settings"\?"Back to Settings":"",\s*createFlight\(/);
   for (const pack of ["de", "es", "fr", "it", "pt"]) assert.ok(read(`lang/${pack}.mjs`).includes('"Back to Settings"'), pack);
 });
 
