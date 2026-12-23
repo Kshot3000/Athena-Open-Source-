@@ -141,3 +141,45 @@ test("native limits and the app's wiring agree", () => {
   assert.match(source("../src-tauri/src/lib.rs"), /meaning::athena_meaning_status, meaning::athena_meaning,/);
   assert.match(app, /earlier:recalled\.map\(s=>\(\{date:statementDate\(s\.ts\),text:s\.text\}\)\)/);
 });
+
+// EARLIER-STEADY-1: lines that came and went with every question made her small model read the whole chat again.
+test("lines from earlier chats go again while the question needs no other", () => {
+  const line = (text, threadId, day) => ({ text, threadId, ts: new Date(2026, 11, day) });
+  const [trip, cat, job, car] = [line("We fly to Lisbon on the 14th.", "t1", 1), line("My cat Miso is 12 years old.", "t2", 2), line("I start the new job in January.", "t3", 3), line("The car goes to the garage on Friday.", "t4", 4)];
+  const all = [trip, cat, job, car];
+  const steady = (fresh, last, options = {}) => chats.steadyEarlier(fresh, last, options.statements ?? all, { threadId: "open", ...options });
+  assert.deepEqual(steady([], []), []);
+  const first = steady([trip], []);
+  assert.deepEqual(first, [trip]);
+  assert.equal(steady([], first), first, "a question about something else: the same lines, so the request begins the same");
+  assert.equal(steady([trip], first), first);
+  const second = steady([cat], first);
+  assert.deepEqual(second, [cat, trip], "a new line comes first and the old one stays");
+  assert.equal(steady([trip, cat], second), second, "the same two in another order of closeness are still the same request");
+  const full = steady([job], second);
+  assert.deepEqual(full, [job, cat, trip]);
+  assert.deepEqual(steady([car], full), [car, job, cat], "never more than her prompt takes");
+  assert.ok(steady([car], full).length <= chats.EARLIER_LIMITS.prompt);
+  // What must not go again.
+  assert.deepEqual(steady([], full, { statements: [trip, job, car] }), [job, trip], "forgotten or set aside");
+  assert.deepEqual(steady([], full, { threadId: "t2" }), [job, trip], "said in the chat that is open now");
+  assert.deepEqual(steady([], full, { notes: keep(["My cat Miso is 12 years old"]) }), [job, trip], "written down as a note since");
+  assert.deepEqual(steady([], full, { statements: [] }), [], "earlier chats switched off");
+  // The same statement read from the chats again is the same line.
+  assert.equal(steady([{ ...trip }], first, { statements: all.map(s => ({ ...s })) }), first);
+  // Within the bytes of her prompt.
+  const wide = n => line("A long thing I said about plan number " + n + " " + "and more ".repeat(16), "w" + n, n);
+  const lines = [wide(1), wide(2), wide(3)];
+  const kept = chats.steadyEarlier([lines[2]], [lines[0], lines[1]], lines, { threadId: "open" });
+  assert.ok(kept.reduce((sum, s) => sum + chats.promptBytes(s), 0) <= chats.EARLIER_LIMITS.promptBytes);
+  assert.equal(kept[0], lines[2]);
+});
+
+test("the app sends what went last time unless the question needs another", () => {
+  const app = source("../ui/app.js");
+  assert.match(app, /let sentNotes=null,sentEarlier=\[\];/);
+  assert.match(app, /sentEarlier=steadyEarlier\(pickEarlier\(state\.statements,score,\{threadId:t\.id,notes:state\.memory\}\),sentEarlier,state\.statements,\{threadId:t\.id,notes:state\.memory\}\)/);
+  assert.match(app, /memory:about\?\[\]:sentNotes=memoryPromptNotes\(state\.memory,\{query:question,[^}]*keep:sentNotes\}\)/);
+  // What is read ahead when she wakes is what the first question finds.
+  assert.match(app, /memory:sentNotes=memoryPromptNotes\(state\.memory,\{keep:sentNotes\}\),moment:momentLabel\(new Date\(\)\)\};\n  prepareQwen\(/);
+});
