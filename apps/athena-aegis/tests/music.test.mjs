@@ -128,3 +128,9 @@ test("the page has what the view needs, and every piece has its picture", () => 
   for (const [, name] of view.matchAll(/\bui\.([a-z]+)\b/g)) assert.match(part, new RegExp(`data-music="${name}"`), name); for (const [, name] of view.matchAll(/ui\["([a-z-]+)"\]/g)) assert.match(part, new RegExp(`data-music="${name}"`), name);
   for (const { scene, id } of PIECES) { assert.equal(sceneById(scene).id, scene, id); assert.ok(readFileSync(new URL(`../ui/assets/music/${scene}.webp`, import.meta.url)).length > 2000); } assert.match(html, /id="music-chip"/);
 });
+test("next changes the mood, the end of a made-up piece does not, and softer stays audible", async () => {
+  const context = fakeAudio(), player = createPlayer({ makeContext: () => context, render: async () => ({ left: new Float32Array(480), right: new Float32Array(480), rate: 48 }) }), moods = ["sea", "night", "morning"].map(id => songOfPiece(pieceById(id)));
+  await player.setSongs(moods, 0); assert.equal(player.song.name, "Calm sea"); await player.next(1); assert.equal(player.song.name, "Night over Olympus"); assert.equal(musicAnswer({ control: "next" }, player.song), "Next comes Night over Olympus.");
+  context.started.at(-1).onended(); await new Promise(done => setTimeout(done, 20)); assert.equal(player.song.name, "Night over Olympus", "she goes on with another like it");
+  player.setVolume(0.15); player.step(-0.2); assert.equal(player.volume, 0.05); assert.match(musicAnswer({ control: "softer" }, player.song, player.volume), /as soft as it goes/); player.step(-0.2); assert.equal(player.volume, 0.05); player.setVolume(0); player.step(-0.2); assert.equal(player.volume, 0, "silence chosen on the slider stays"); player.step(0.2); assert.equal(player.volume, 0.2);
+});

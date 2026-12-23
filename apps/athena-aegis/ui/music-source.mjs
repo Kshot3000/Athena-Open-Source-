@@ -20,6 +20,8 @@ export const clock = seconds => `${Math.floor(Math.max(0, seconds) / 60)}:${Stri
 export const songOfPiece = piece => ({ name: piece.name, by: piece.by ?? "Athena", piece: piece.id, scene: piece.scene });
 const freshSeed = () => (Date.now() ^ Math.floor(Math.random() * 2 ** 31)) >>> 0;
 
+/** The softest she turns the music when asked. The slider goes to silence. */
+export const QUIETEST = 0.05;
 /** Plays decoded songs. `tap` carries the sound before the volume, so the
  * picture does not shrink when it is turned down. `render` turns the notes of
  * a piece into sound. */
@@ -27,16 +29,18 @@ export function createPlayer({ makeContext = () => new AudioContext(), onChange 
   let context = null, tap = null, out = null, source = null, songs = [], index = -1, buffer = null, began = 0, offset = 0, playing = false, volume = 0.8, ducked = false, ticket = 0, held = false, mixed = false, once = false, order = [], ahead = null;
   function ready() { if (!context) { context = makeContext(); tap = context.createGain(); out = context.createGain(); out.gain.value = volume; tap.connect(out); out.connect(context.destination); } return context; }
   const level = () => { if (out) out.gain.setTargetAtTime(volume * (ducked ? 0.22 : 1), context.currentTime, 0.12); };
+  // A mood she makes up goes on with another piece like it. Only "next" changes the mood.
+  const own = song => Boolean(song?.piece && pieceById(song.piece).own);
   const time = () => buffer ? Math.min(buffer.duration, playing && !held ? context.currentTime - began : offset) : 0;
   function cut() { if (!source) return; source.onended = null; try { source.stop(); } catch { /* It had not begun. */ } source.disconnect(); source = null; }
   function run(at) {
     cut(); offset = Math.min(Math.max(0, at), Math.max(0, buffer.duration - 0.05)); playing = true; if (held) { onChange(); return; }
     source = context.createBufferSource(); source.buffer = buffer; source.connect(tap); began = context.currentTime - offset;
-    source.onended = () => { source = null; void (once ? again() : next(1)); }; source.start(0, offset); void context.resume(); onChange();
+    source.onended = () => { source = null; void (once || own(songs[index]) ? again() : next(1)); }; source.start(0, offset); void context.resume(); onChange();
   }
   async function make(song) {
     if (song.file) { if (song.file.size > MUSIC_LIMIT) throw new Error("too-big"); return context.decodeAudioData(await song.file.arrayBuffer()); }
-    const rows = await render(notesOf(pieceById(song.piece), seed())), sound = context.createBuffer(2, rows.left.length, rows.rate); sound.copyToChannel(rows.left, 0); sound.copyToChannel(rows.right, 1); return sound;
+    const rows = await render(notesOf(pieceById(song.piece), seed())), sound = context.createBuffer(2, rows.left.length, rows.rate); sound.copyToChannel(rows.left, 0); await new Promise(done => setTimeout(done, 0)); sound.copyToChannel(rows.right, 1); return sound; // 30 MB, in two goes
   }
   /** Start a song. Resolves "" when it plays, or why it does not. */
   async function play(i) {
@@ -49,7 +53,7 @@ export function createPlayer({ makeContext = () => new AudioContext(), onChange 
   const after = by => { if (!mixed) return (index + by + songs.length) % songs.length; const at = order.indexOf(index); return order[(at + by + order.length) % order.length]; };
   async function next(by) { if (songs.length) return play(after(by)); return ""; }
   /** The same once more. A mood she makes up is a new one each time. */
-  function again() { if (songs[index]?.piece && pieceById(songs[index].piece).own) return play(index); run(0); return ""; }
+  function again() { if (own(songs[index])) return play(index); run(0); return ""; }
   return Object.freeze({
     play, next,
     /** Wake the sound inside a tap, before anything slow. */
@@ -60,12 +64,14 @@ export function createPlayer({ makeContext = () => new AudioContext(), onChange 
     toggle() { if (!buffer) return; if (playing) { offset = time(); playing = false; cut(); onChange(); } else run(offset >= buffer.duration - 0.1 ? 0 : offset); },
     seek(at) { if (!buffer) return; if (playing) run(at); else { offset = at; onChange(); } },
     setVolume(n) { volume = Math.min(1, Math.max(0, n)); level(); },
+    /** One step louder or softer, never so soft that nothing is heard. */
+    step(by) { this.setVolume(by < 0 ? Math.min(volume, Math.max(QUIETEST, volume + by)) : volume + by); },
     /** Lower the music while Athena speaks. */
     duck(on) { if (on !== ducked) { ducked = on; level(); } },
     /** Fall silent while the owner talks to her, and go on after that. */
     hold(on) { if (on === held) return; if (on) { offset = time(); held = true; cut(); } else { held = false; if (playing && buffer) run(offset); } onChange(); },
     /** Work out the coming piece before this one ends, so nothing waits. */
-    prepare() { const song = songs[once ? index : after(1)]; if (!playing || !song?.piece || ahead || !buffer || buffer.duration - time() > 25 || once && !pieceById(song.piece).own) return; const sound = make(song); ahead = { song, sound }; sound.catch(() => { ahead = null; }); },
+    prepare() { const song = songs[once || own(songs[index]) ? index : after(1)]; if (!playing || !song?.piece || ahead || !buffer || buffer.duration - time() > 25 || once && !own(song)) return; const sound = make(song); ahead = { song, sound }; sound.catch(() => { ahead = null; }); },
     set mixed(on) { mixed = Boolean(on); mix(); onChange(); }, get mixed() { return mixed; }, set once(on) { once = Boolean(on); onChange(); }, get once() { return once; },
     stop() { ticket++; cut(); playing = false; buffer = null; offset = 0; index = -1; songs = []; ahead = null; void context?.suspend(); onChange(); },
     get time() { return time(); }, get length() { return buffer?.duration ?? 0; }, get playing() { return playing; }, get held() { return held; }, get volume() { return volume; }, get loading() { return index >= 0 && !buffer; },
@@ -105,10 +111,10 @@ export function parseMusicRequest(content, { playing = false } = {}) {
   // Words that say nothing about which music, such as "some background music", get her own; a style she cannot play does not.
   return !asked || /^(?:background|some|your|own|ambient|instrumental|new|random|good|other|more|me|us|you|please|a|the|lyre)(?: (?:background|own|new|good|me|us|you))*$/.test(asked) ? { play: true } : null;
 }
-export function musicAnswer(request, song = null) {
+export function musicAnswer(request, song = null, volume = 1) {
   if (request.control) {
     if (!song && request.control !== "stop") return "No music is playing. Say \"play some music\" and I will make some for you.";
-    return { pause: "I paused the music.", stop: song ? "I stopped the music." : "No music is playing.", resume: "The music goes on.", next: `Next comes ${song?.name}.`, previous: `Back to ${song?.name}.`, louder: "Louder.", softer: "Softer.", name: song ? song.piece && pieceById(song.piece).own ? `This is ${song.name}. I made it up for you.` : song.by ? `This is ${song.name}, by ${song.by}.` : `This is ${song.name}.` : "" }[request.control];
+    return { pause: "I paused the music.", stop: song ? "I stopped the music." : "No music is playing.", resume: "The music goes on.", next: `Next comes ${song?.name}.`, previous: `Back to ${song?.name}.`, louder: volume >= 1 ? "That is as loud as it goes." : "Louder.", softer: volume <= QUIETEST ? "That is as soft as it goes." : "Softer.", name: song ? song.piece && pieceById(song.piece).own ? `This is ${song.name}. I made it up for you.` : song.by ? `This is ${song.name}, by ${song.by}.` : `This is ${song.name}.` : "" }[request.control];
   }
   if (request.mine) return "There are no songs of yours here yet. Drop some on this page, or choose them, and I will play them.";
   if (request.songs) { const [first, second] = request.songs; return `${first.by ? `Here is ${first.name}, by ${first.by}.` : `Here is ${first.name}.`}${second ? ` ${request.songs.length - 1 === 1 ? "One more follows" : `${request.songs.length - 1} more follow`}.` : ""}`; }

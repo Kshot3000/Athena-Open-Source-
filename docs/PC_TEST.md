@@ -95,6 +95,7 @@ decision or a licence only the owner can give.
 | 4.28 | Agent | "start a timer for the pasta", then "10". "how much should i tip on 64.50". "i owe 4200 on a credit card at 24% how long if i pay 150 a month" | She asks how long, then the pasta timer runs for 10 minutes. $9.68, $11.61 and $12.90. About 42 months and $2,019 in interest |
 | 4.29 | Agent | "help me plan a birthday party for my daughter on saturday, 8 kids", "i want to paint the kids room before new year, help me plan it", then "show me caffeine" and "help me relax" | The two plans come in words, with no page over them. The molecule and the water still open |
 | 4.30 | Agent | *Ask about a document*, then the same button again while Windows' window is open, then *Share a folder*. Press Cancel | One window only, and a line under the Ask bar that says one is open. The line goes away by itself |
+| 4.31 | Agent | "Show me the human body", press Muscles, Look inside, Look deeper and move the pointer over the chest. Then "show me how digestion works", and "quiz me on the bones" | The heart beats inside the lens and names follow the pointer. The light goes from the mouth to the end in seven stops. A right tap turns the bone gold. Note the longest stop at opening and the pictures a second |
 
 ## 5. Out on the internet
 

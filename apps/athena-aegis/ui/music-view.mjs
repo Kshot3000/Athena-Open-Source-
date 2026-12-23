@@ -63,14 +63,16 @@ export function createMusic(root, host) {
 
   // The drawing.
   function openEngine() {
-    return pending ??= Promise.all([import("./vendor/butterchurn/butterchurn.min.js"), takeBack(ui.canvas)]).then(([{ default: library }]) => {
-      engine = library.createVisualizer(player.context, ui.canvas, { width: 800, height: 600, pixelRatio: 1, textureRatio: 1, meshWidth: host.phone ? 24 : 48, meshHeight: host.phone ? 18 : 36 });
-      engine.connectAudio(player.tap); engine.loadPreset(scene.preset, 0); fit(); turned = performance.now(); drawn = false;
+    // Each step has the graphics driver build something, so each gets a picture of its own.
+    const picture = () => new Promise(done => setTimeout(() => requestAnimationFrame(done), 0));
+    return pending ??= Promise.all([import("./vendor/butterchurn/butterchurn.min.js"), takeBack(ui.canvas)]).then(async ([{ default: library }]) => {
+      const made = library.createVisualizer(player.context, ui.canvas, { width: 800, height: 600, pixelRatio: 1, textureRatio: 1, meshWidth: host.phone ? 24 : 48, meshHeight: host.phone ? 18 : 36 });
+      await picture(); made.connectAudio(player.tap); fit(made); await picture(); made.loadPreset(scene.preset, 0); await picture(); engine = made; fit(); turned = performance.now(); drawn = false;
     }).catch(() => { root.dataset.scene = "off"; say("This device cannot draw the visuals. The music still plays."); });
   }
-  function fit() {
-    if (!engine) return; const ratio = Math.min(FINEST / (ui.canvas.clientWidth || 1), pace.sharpness * Math.min(devicePixelRatio || 1, host.phone ? 0.75 : 1.5)), w = Math.round(ui.canvas.clientWidth * ratio), h = Math.round(ui.canvas.clientHeight * ratio);
-    if (!w || !h || ui.canvas.width === w && ui.canvas.height === h) return; ui.canvas.width = w; ui.canvas.height = h; engine.setRendererSize(w, h); drawn = false;
+  function fit(on = engine) {
+    if (!on) return; const ratio = Math.min(FINEST / (ui.canvas.clientWidth || 1), pace.sharpness * Math.min(devicePixelRatio || 1, host.phone ? 0.75 : 1.5)), w = Math.round(ui.canvas.clientWidth * ratio), h = Math.round(ui.canvas.clientHeight * ratio);
+    if (!w || !h || ui.canvas.width === w && ui.canvas.height === h) return; ui.canvas.width = w; ui.canvas.height = h; on.setRendererSize(w, h); drawn = false;
   }
   function use(next) { scene = next; turned = performance.now(); engine?.loadPreset(scene.preset, host.motion() ? 2.6 : 0); drawn = false; render(); }
   const pace = createViewPace(() => fit());
@@ -89,7 +91,7 @@ export function createMusic(root, host) {
   function panel(name) { for (const one of ["looks", "queue"]) { ui[one].hidden = one !== name || !ui[one].hidden; ui[`show-${one}`].setAttribute("aria-expanded", String(!ui[one].hidden)); } if (!ui.queue.hidden) coming(); stir(); }
   function coming() {
     const { song, coming: next } = player; ui.coming.replaceChildren(...next.slice(0, 40).map(i => row(player.songs[i], () => void start(() => player.play(i)))));
-    if (song?.piece && next.length < 2) { const note = make("li", "music-note", pieceById(song.piece).own ? "When this one ends, she makes up another. Next brings it now." : "It begins again when it ends."); ui.coming.replaceChildren(note); }
+    if (song?.piece && (pieceById(song.piece).own || next.length < 2)) { const note = make("li", "music-note", pieceById(song.piece).own ? "When this one ends, she makes up another like it. Next changes the mood." : "It begins again when it ends."); ui.coming.replaceChildren(note); }
     for (const node of ui.coming.querySelectorAll(".music-row")) songs.look(node.song);
   }
 
@@ -102,7 +104,7 @@ export function createMusic(root, host) {
     if (!song && !starting && onStage()) root.dataset.page = "home"; ui.home.hidden = !onStage();
     ui.name.textContent = song?.name ?? ""; ui.name.translate = Boolean(song?.piece); ui.by.textContent = !song ? "" : player.loading ? own ? "Making it up for you…" : "Opening…" : player.held ? "Waiting while you talk" : [song.by, song.album].filter(Boolean).join(" · "); ui.by.translate = Boolean(song?.piece) || player.loading || player.held; cover(ui.cover, song);
     press(ui.play, player.playing ? "pause" : "play"); name(ui.play, player.playing ? "Pause" : "Play music"); press(ui.back, "back"); press(ui.next, "next"); press(ui.mixed, "mixed", player.mixed); press(ui.once, "once", player.once); press(ui["show-looks"], "looks"); press(ui["show-queue"], "queue"); press(ui.speaker, "speaker");
-    ui.play.disabled = ui.seek.disabled = !player.length; ui.mixed.disabled = player.songs.length < 2; ui.once.disabled = Boolean(own); ui.volume.value = String(Math.round(player.volume * 100)); ui.volume.style.setProperty("--full", `${ui.volume.value}%`);
+    ui.play.disabled = ui.seek.disabled = !player.length; ui.mixed.disabled = player.songs.length < 2 || Boolean(own); ui.once.disabled = Boolean(own); ui.volume.value = String(Math.round(player.volume * 100)); ui.volume.style.setProperty("--full", `${ui.volume.value}%`);
     for (const node of ui.scenes.children) node.setAttribute("aria-pressed", String(node.dataset.scene === scene.id)); ui.auto.setAttribute("aria-pressed", String(auto));
     for (const node of root.querySelectorAll(".music-mood")) current(node, Boolean(song) && node.dataset.piece === song.piece); for (const node of root.querySelectorAll(".music-row")) current(node, node.song === song || Boolean(song?.piece) && node.song.piece === song.piece);
     if (song !== was) { was = song; if (song) { if (song.scene && auto) use(sceneById(song.scene)); songs.look(song); if (!ui.queue.hidden) coming(); } announce(); }
@@ -123,7 +125,7 @@ export function createMusic(root, host) {
     say(""); starting++; player.wake(); page("stage"); let problem; try { problem = await begin(); } finally { starting--; }
     if (problem) { say(problem); if (!player.length) page("home"); } else if (player.song && !told) say(`Playing ${player.song.name}.`, true); stir();
   }
-  function piecePlay(id) { const piece = pieceById(id), all = PIECES.filter(p => !p.own); return start(() => piece.own ? player.setSongs([songOfPiece(piece)]) : player.setSongs(all.map(songOfPiece), all.indexOf(piece))); }
+  function piecePlay(id) { const piece = pieceById(id), all = PIECES.filter(p => !p.own); const moods = PIECES.filter(p => p.own); return start(() => piece.own ? player.setSongs(moods.map(songOfPiece), moods.indexOf(piece)) : player.setSongs(all.map(songOfPiece), all.indexOf(piece))); }
   function choose(files) {
     const chosen = songs.add(files); if (!chosen.length) { say("Those are not music files. MP3, M4A, FLAC, WAV and OGG work."); return; } mine(); void start(() => player.setSongs(songs.all, 0));
   }
@@ -134,12 +136,12 @@ export function createMusic(root, host) {
 
   function show(name) { if (!root.open) root.showModal(); cancelAnimationFrame(frame); frame = requestAnimationFrame(loop); void readFolder(); page(player.song ? name : "home"); }
   function control(what) {
-    if (what === "pause") { if (player.playing) player.toggle(); } else if (what === "resume") { if (!player.playing) player.toggle(); } else if (what === "stop") player.stop(); else if (what === "louder" || what === "softer") { player.setVolume(player.volume + (what === "louder" ? 0.2 : -0.2)); remember(); render(); }
+    if (what === "pause") { if (player.playing) player.toggle(); } else if (what === "resume") { if (!player.playing) player.toggle(); } else if (what === "stop") player.stop(); else if (what === "louder" || what === "softer") { player.step(what === "louder" ? 0.2 : -0.2); remember(); render(); }
     else if (what === "next" || what === "previous") { if (player.song) void player.next(what === "next" ? 1 : -1); }
   }
   /** Do what was asked. Gives the words Athena answers with. */
   function open(request = { play: false }) {
-    if (request.control) { const { song } = player; control(request.control); return musicAnswer(request, request.control === "stop" ? song : player.song); }
+    if (request.control) { const { song } = player; control(request.control); return musicAnswer(request, request.control === "stop" ? song : player.song, player.volume); }
     if (request.songs) { show("home"); void start(() => player.setSongs(request.songs, 0)); return musicAnswer(request); }
     if (request.mine) { const all = songs.all; show("home"); if (!all.length) return musicAnswer(request); player.mixed = true; void start(() => player.setSongs(all, Math.floor(Math.random() * all.length))); return musicAnswer({ songs: all }); }
     if (!request.play) { show("home"); return musicAnswer(request); } const wanted = { ...request, piece: request.piece ?? moodFor(new Date().getHours()) }; show("home"); void piecePlay(wanted.piece); return musicAnswer(wanted);
