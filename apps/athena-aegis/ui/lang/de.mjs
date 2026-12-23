@@ -826,6 +826,7 @@ export default {
   "Memory · on this device": "Gedächtnis · auf diesem Gerät",
   "Reminder · on this device": "Erinnerung · auf diesem Gerät",
   "Worked out · on this device": "Berechnet · auf diesem Gerät",
+  "Picked by chance · on this device": "Zufällig gewählt · auf diesem Gerät",
   "Load her brain first. Your message and its answer are unchanged.": "Lade zuerst ihr Gehirn. Deine Nachricht und die Antwort sind unverändert.",
   "She answers through the model server this app was started with.": "Sie antwortet über den Modellserver, mit dem diese App gestartet wurde.",
   "Stopping…": "Wird gestoppt…",

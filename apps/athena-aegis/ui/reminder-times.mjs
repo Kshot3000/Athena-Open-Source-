@@ -4,7 +4,7 @@
  * always given. Words this can't read stay unread, so she asks instead of
  * setting the wrong day.
  */
-import { nextDate } from "./quick-answers.mjs";
+import { nextDate } from "./named-days.mjs";
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;

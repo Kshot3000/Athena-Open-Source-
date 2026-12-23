@@ -1,8 +1,11 @@
 // RELIABLE-1: questions with one exact answer, worked out here and never by
-// the model: the time, a date, the days until something, sums and unit
-// conversions. Pure logic; every function takes `now`. Anything this file is
+// the model: the time, a date, the days until something, sums, unit
+// conversions, and coins, dice and picks (chance.mjs). Pure logic; every function takes `now`. Anything this file is
 // not sure about returns null and goes to Athena as usual.
 
+import { nextDate } from "./named-days.mjs";
+import { isOnceMore, parseChance } from "./chance.mjs";
+import { dateSum } from "./date-sums.mjs";
 import { aboutApp, nextFact, nextJoke, parseFactRequest, parseJokeRequest } from "./jokes.mjs";
 // The model spells letter by letter badly. These are the words people ask
 // about; a near miss ("neccessary") finds the right one, any other word goes
@@ -26,43 +29,12 @@ function spelling(text) {
 const LEAD = /^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]? )?(?:(?:can|could|would) you )?(?:please )?(?:tell me |quick question[:,]? )?/i;
 const tidy = text => String(text ?? "").replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim().replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|athena|for me)$/i, "").trim();
 
+export { nextDate };
 const DAY = 86_400_000;
 const dateWords = date => new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(date);
 const timeWords = date => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date).replace(/\u202f/g, " ");
 /** Whole calendar days, whatever the clocks do in between. */
 const daysTo = (from, to) => Math.round((Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) - Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())) / DAY);
-
-const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-const FIXED = Object.freeze({ __proto__: null, "christmas": [12, 25], "christmas day": [12, 25], "christmas eve": [12, 24], "xmas": [12, 25], "new year": [1, 1], "new years": [1, 1], "new year's": [1, 1], "new year's day": [1, 1], "new years day": [1, 1],
-  "new year's eve": [12, 31], "new years eve": [12, 31], "halloween": [10, 31], "valentine's day": [2, 14], "valentines day": [2, 14], "saint patrick's day": [3, 17], "st patrick's day": [3, 17], "st. patrick's day": [3, 17], "independence day": [7, 4], "the fourth of july": [7, 4], "veterans day": [11, 11] });
-/** The nth weekday of a month; the last one when nth is 0. */
-function nthWeekday(year, month, weekday, nth) {
-  if (!nth) { const last = new Date(year, month, 0); return new Date(year, month - 1, last.getDate() - (last.getDay() - weekday + 7) % 7); }
-  const first = new Date(year, month - 1, 1);
-  return new Date(year, month - 1, 1 + (weekday - first.getDay() + 7) % 7 + (nth - 1) * 7);
-}
-const MOVING = Object.freeze({ __proto__: null, "thanksgiving": [11, 4, 4], "mother's day": [5, 0, 2], "mothers day": [5, 0, 2], "father's day": [6, 0, 3], "fathers day": [6, 0, 3], "labor day": [9, 1, 1], "memorial day": [5, 1, 0], "martin luther king day": [1, 1, 3] });
-/** The next time a named day comes round, today included, or null. */
-export function nextDate(name, now) {
-  // "July 4th next year", "Christmas in 2027".
-  const later = /^(.{3,30}?),? (?:(next year)|(?:in |of )?(20\d\d))$/i.exec(name.trim());
-  if (later && (/\d/.test(later[1]) || /^(?:christmas|halloween|thanksgiving|easter|new year|valentine|mother|father|labor|memorial|independence)/i.test(later[1]))) {
-    const year = later[2] ? now.getFullYear() + 1 : Number(later[3]);
-    return year < now.getFullYear() ? null : nextDate(later[1], new Date(year, 0, 1));
-  }
-  const said = name.toLowerCase().replace(/^(?:this |next )(?=[a-z']+ (?:day|eve)$|christmas|halloween|thanksgiving)/, ""), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const coming = make => { const date = make(now.getFullYear()); return date && date < today ? make(now.getFullYear() + 1) : date; };
-  if (FIXED[said]) return coming(year => new Date(year, FIXED[said][0] - 1, FIXED[said][1]));
-  if (MOVING[said]) return coming(year => nthWeekday(year, ...MOVING[said]));
-  const weekday = WEEKDAYS.indexOf(said);
-  if (weekday >= 0) return new Date(today.getFullYear(), today.getMonth(), today.getDate() + ((weekday - today.getDay() + 7) % 7 || 7));
-  const hit = /^(?:the )?(?:([a-z]+) (\d{1,2})(?:st|nd|rd|th)?|(\d{1,2})(?:st|nd|rd|th)? (?:of )?([a-z]+))(?:,? (\d{4}))?$/.exec(said);
-  const month = hit ? MONTHS.findIndex(full => full === (hit[1] ?? hit[4]) || full.slice(0, 3) === (hit[1] ?? hit[4])) : -1;
-  if (month < 0) return null;
-  const day = Number(hit[2] ?? hit[3]), make = year => { const date = new Date(year, month, day); return date.getMonth() === month ? date : null; };
-  return hit[5] ? make(Number(hit[5])) : coming(make);
-}
 
 // Cities come from the device's own time zone list; these are the places it
 // files under another name. A country with several zones is not guessed.
@@ -132,7 +104,7 @@ function sums(ask) {
   if (share) {
     const part = number(share[1]) / 100 * number(share[3]), whole = number(share[3]), money = /\$/.test(bare) || share[2], cash = value => (money ? "$" + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : show(value)?.text);
     if (/ off /i.test(bare) || share[2]?.toLowerCase() === "discount") return `${share[1]}% off ${cash(whole)} is ${cash(whole - part)}. You save ${cash(part)}.`;
-    if (share[2]) return `A ${share[1]}% tip on ${cash(whole)} is ${cash(part)}, so ${cash(whole + part)} in all.`;
+    if (share[2]) return `${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(share[1]) ? "An" : "A"} ${share[1]}% tip on ${cash(whole)} is ${cash(part)}, so ${cash(whole + part)} in all.`;
     return `${share[1]}% of ${cash(whole)} is ${cash(part)}.`;
   }
   const bill = new RegExp(`^(?:split|divide)(?: (?:a|the|my|our|this))?(?: (?:bill|check|total|dinner|tab))?(?: of)? ${NUMBER}(?: (?:dollars?|euros?|pounds?|bucks))?(?: bill| check| total)?,? (?:(?:between|among|by|with|for|into|over)? ?(\\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)(?: of us| people| persons?| friends| ways?| parts?| adults)?)(?:,? (?:with|plus|and|including|incl|adding|add)(?: an?)? (\\d{1,2}(?:\\.\\d)?) ?(?:%|percent)(?: tip)?)?$`, "i").exec(ask);
@@ -141,7 +113,7 @@ function sums(ask) {
     const whole = number(bill[1]), people = Number(bill[2]) || ["", "", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"].indexOf(bill[2].toLowerCase()), tip = Number(bill[3] ?? 0), all = whole * (1 + tip / 100);
     // A share is rounded up to the cent, so the bill is never short.
     const cash = value => value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), sign = /[€£]/.exec(ask)?.[0] ?? "$";
-    if (people > 1) return `${tip ? `With a ${bill[3]}% tip it comes to ${sign}${cash(all)}. ` : ""}Each of the ${people} pays ${sign}${cash(Math.ceil(Number((all / people * 100).toFixed(6))) / 100)}.`;
+    if (people > 1) return `${tip ? `With ${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(bill[3]) ? "an" : "a"} ${bill[3]}% tip it comes to ${sign}${cash(all)}. ` : ""}Each of the ${people} pays ${sign}${cash(Math.ceil(Number((all / people * 100).toFixed(6))) / 100)}.`;
   }
   const root = new RegExp(`^(?:the )?square root of ${NUMBER}$`, "i").exec(bare);
   if (root) return number(root[1]) < 0 ? null : answer(Math.sqrt(number(root[1])), `The square root of ${root[1]}`);
@@ -189,8 +161,13 @@ function units(ask) {
   return `${words(amount)} ${amount === 1 ? a.one : a.many} is ${exact ? "" : "about "}${words(value)} ${value === 1 ? b.one : b.many}.`;
 }
 
+/** The last thing asked that wasn't only "another one" or "roll again". */
+export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|give me|and) )?(?:another|one more|more)\b/i.test(words) && !isOnceMore(words)) ?? "";
+
 /** { answer } with the exact answer in words, or null when Athena should answer. */
 export function parseQuickRequest(text, now = new Date(), before = "") {
+  const chance = parseChance(text, before);
+  if (chance) return { answer: chance, source: "chance" };
   if (/[\n\r]/.test(String(text ?? "").trim()) || String(text ?? "").length > 120) return null;
   const ask = tidy(text);
   // "Another one", right after a joke or a fun fact.
@@ -201,6 +178,6 @@ export function parseQuickRequest(text, now = new Date(), before = "") {
   if (word) return { answer: word, source: "" };
   const own = aboutApp(text);
   if (own) return { answer: own, source: "" };
-  const answer = ask && (clock(ask, now) ?? sums(ask) ?? units(ask));
+  const answer = ask && (clock(ask, now) ?? sums(ask) ?? units(ask) ?? dateSum(ask, now));
   return answer ? { answer } : null;
 }
