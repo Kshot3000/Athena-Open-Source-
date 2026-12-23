@@ -25,7 +25,7 @@ await Promise.all(SIZES.filter(([each]) => !only || only.includes(each)).map(asy
   // In the chat.
   assert.equal(await tell("I spent 12 dollars on lunch", "lunch"), "Written down: $12 for lunch."); assert.equal(await tell("and 5 on coffee", "coffee"), "Written down: $5 for coffee. That makes $17 today."); assert.equal(await tell("no, it was 4.50", "Changed"), "Changed to $4.50 for coffee.");
   assert.match(await tell("how much did I spend today?", "16"), /^\$16\.50 today\..*\$4\.50 for coffee.*\$12 for lunch/); assert.equal(await tell("I drank a glass of water", "water"), "Written down: 1 glass of water."); assert.equal(await tell("another one", "makes"), "Written down: 1 glass of water. That makes 2 glasses today.");
-  assert.match(await tell("log my blood pressure 190 over 125", "very high"), /measure again/); assert.equal(await tell("undo", "out again"), "Taken out again."); await shot(`${name}-1-chat`);
+  assert.match(await tell("log my blood pressure 190 over 125", "very high"), /measure again/); assert.equal(await tell("undo", "out again"), "Taken out again: 190 over 125."); await shot(`${name}-1-chat`);
   if (name === "desktop") {
     assert.deepEqual(asked, [], "her model is not asked to keep anything");
     // What slips past the app is not pretended either.
