@@ -20,15 +20,15 @@ export const PROGRESS_PHASES = Object.freeze(["loading", "thinking"]);
 
 const STAGES = Object.freeze({
   loading: Object.freeze([
-    Object.freeze({ untilMs: 3000, label: "Loading Qwen on your device…" }),
+    Object.freeze({ untilMs: 3000, label: "Athena is waking up on your device…" }),
     Object.freeze({ untilMs: 15000, label: "Loading the model into memory…" }),
     Object.freeze({ untilMs: 45000, label: "Still loading — the first start is the slowest…" }),
     Object.freeze({ untilMs: Infinity, label: "Still loading — large models can take a minute on first start." }),
   ]),
   thinking: Object.freeze([
-    Object.freeze({ untilMs: 3000, label: "Reasoning on your device…" }),
+    Object.freeze({ untilMs: 3000, label: "Thinking on your device…" }),
     Object.freeze({ untilMs: 15000, label: "Working through your request…" }),
-    Object.freeze({ untilMs: 45000, label: "Still reasoning — deeper reasoning takes longer…" }),
+    Object.freeze({ untilMs: 45000, label: "Still thinking. Deep questions take longer…" }),
     Object.freeze({ untilMs: Infinity, label: "Still working — you can press Stop at any time." }),
   ]),
 });
@@ -49,7 +49,7 @@ export function formatElapsed(elapsedMs) {
 // around the core. Without one, `share` is null and only the stages speak.
 const STEPS = Object.freeze({
   reading: share => `Reading everything so far, ${Math.round(share * 100)}%`,
-  reasoning: share => `Reasoning, ${Math.round(share * 100)}% of its limit used`,
+  reasoning: share => `Thinking, ${Math.round(share * 100)}% of its limit used`,
 });
 
 export function progressFor(elapsedMs, phase = "thinking", step = null) {

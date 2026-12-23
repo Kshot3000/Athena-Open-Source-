@@ -24,12 +24,14 @@ import { deviceStorage } from "./device-storage.mjs";
 //   data loads as empty and says so.
 
 import { looksSecret } from "./athena-memory.mjs";
+import { CLOCK_WORDS, DAY, LEAD_MS, OPEN_DAY, PART, SPAN, STARTS_WHEN, TIME, WEEKDAYS, addDayTo, atHour, isWhole, parseClock, resolveTime } from "./reminder-times.mjs";
+export { parseClock, resolveTime };
 
 export const REMINDER_LIMITS = Object.freeze({
   maxOpen: 12,
   maxTextChars: 160,
-  minLeadMs: 60 * 1000,
-  maxLeadMs: 366 * 24 * 60 * 60 * 1000,
+  minLeadMs: LEAD_MS.min,
+  maxLeadMs: LEAD_MS.max,
 });
 export const REMINDER_STORAGE_KEY = "athena.reminders.v1";
 export const REMINDER_VERSION = 1;
@@ -38,41 +40,31 @@ export const REMINDER_VERSION = 1;
 export const LATE_AFTER_MS = 2 * 60 * 1000;
 
 const flatten = text => String(text ?? "").replace(/\s+/g, " ").trim();
-const MINUTE = 60 * 1000;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
-
-const NUMBER_WORDS = Object.freeze({
-  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
-  nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, "forty-five": 45,
-});
-const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-const PART_HOURS = Object.freeze({ morning: 9, afternoon: 14, evening: 19, night: 21 });
-
-const NUM = String.raw`(?:\d{1,3}|half\s+an|${Object.keys(NUMBER_WORDS).join("|")})`;
-const UNIT = String.raw`(?:minutes?|mins?|hours?|hrs?|days?|weeks?)`;
-const REL = String.raw`in\s+${NUM}\s+${UNIT}`;
-const CLOCK = String.raw`at\s+(?:noon|midday|midnight|\d{1,2}(?::\d{2}|\.\d{2})?\s*(?:[ap]\.?m\.?)?)`;
-const PART = String.raw`(?:morning|afternoon|evening|night)`;
-const DAYW = String.raw`(?:today|tonight|tomorrow(?:\s+${PART})?|this\s+${PART}|(?:on\s+)?(?:next\s+)?(?:${WEEKDAYS.join("|")})(?:\s+${PART})?)`;
-const TIME = String.raw`(?:${REL}|${DAYW}(?:\s+${CLOCK})?|${CLOCK}(?:\s+${DAYW})?)`;
-
 const LEAD = String.raw`^(?:athena[,:]?\s+)?(?:please\s+)?`;
 const REMIND = new RegExp(LEAD + String.raw`remind\s+me\s+([\s\S]{1,600})$`, "i");
-const TIME_FIRST = new RegExp(String.raw`^(${TIME})[,]?\s+(?:to|about|that)\s+(.+)$`, "i");
-const TIME_LAST = new RegExp(String.raw`^(?:to|about|that)\s+(.+?)[,]?\s+(${TIME})$`, "i");
-const LIST = new RegExp(LEAD + String.raw`(?:what are my reminders|what reminders do i have|(?:show|list)\s+(?:me\s+)?(?:my\s+)?reminders)\s*\??$`, "i");
-const CANCEL_ALL = new RegExp(LEAD + String.raw`(?:cancel|clear|delete)\s+all\s+(?:my\s+)?reminders\s*\.?$`, "i");
+// "Remind me at 5 I have to leave" has no joining word, but says who it is about.
+const JOINED = String.raw`(?:(?:to|about|of|that)\s+|(?=(?:i|i'm|i've|we|we're|my|our)\s))`;
+const TIME_FIRST = new RegExp(String.raw`^(${TIME})[,]?\s+${JOINED}(.+)$`, "i");
+const TIME_LAST = new RegExp(String.raw`^${JOINED}(.+?)[,]?\s+(${TIME})$`, "i");
+const KIND = "(reminder|timer|alarm)";
+const LIST = new RegExp(LEAD + String.raw`(?:what are my ${KIND}s|what ${KIND}s do i have(?: set)?|(?:show|list)\s+(?:me\s+)?(?:my\s+)?${KIND}s|(?:when(?:'s| is)|what(?:'s| is)) my next ${KIND}|(?:when|what time)(?:'s| is) my ${KIND}(?: set)?(?: for)?|when (?:does|will) (?:my|the) ${KIND} (?:go off|ring|end)|how (?:much (?:time|longer)|long|many minutes)(?: is| do i have)?(?: left)?(?: on| for| until) (?:my|the) ${KIND})(?: (?:for )?(?:today|tonight|tomorrow|this week|now))?\s*\??$`, "i");
+const STOP = "(?:cancel|clear|delete|remove|stop|end)";
+const CANCEL_ALL = new RegExp(LEAD + String.raw`${STOP}\s+(?:all\s+)?(?:of\s+)?(?:(?:my|the)\s+)?${KIND}s\s*\.?$`, "i");
 const CANCEL = new RegExp(LEAD + String.raw`(?:cancel|delete)\s+(?:the\s+|my\s+)?reminder\s+(?:to\s+|about\s+|for\s+)?([\s\S]{1,200})$`, "i");
+// "Cancel the timer", "turn off my alarm", "remove the dentist reminder".
+const CANCEL_NAMED = new RegExp(LEAD + String.raw`(?:${STOP}|(?:turn|switch|shut) off)\s+(?:my|the|that|this)\s+(?:((?:(?!(?:about|for|from|with|on|in|files?|notes?|chats?|events?)\s)\S+\s+){0,5}?\S+)\s+)?${KIND}$`, "i");
+const CANCEL_KIND = new RegExp(LEAD + String.raw`(?:cancel|delete)\s+(?:the\s+|my\s+)?(?:timer|alarm)\s+(?:for\s+|at\s+)(?:the\s+|my\s+)?([\s\S]{1,80})$`, "i");
+// A house or smoke alarm is no reminder of hers.
+const OTHER_ALARM = /\b(?:house|home|smoke|fire|security|burglar|car|door|office)\b/i;
 
 // RELIABLE-1: the other everyday ways to ask, turned into the plain ones
 // above. The model has no reminders of its own, so whatever slips past here
 // she could only pretend to set.
 const REPEATS = /\b(?:every (?:other )?(?:day|morning|afternoon|evening|night|week|weekday|weekend|month|year|hour|minute|(?:mon|tues|wednes|thurs|fri|satur|sun)day|\d)|each (?:day|morning|evening|night|week|month)|(?:daily|weekly|monthly|hourly)(?= at\b| to\b|$))\b/i;
-const SPAN = String.raw`(\d{1,3}|half an|an?|${Object.keys(NUMBER_WORDS).join("|")})[\s-]+(seconds?|secs?|minutes?|mins?|hours?|hrs?)`;
-const LISTS = /^(?:do i have any reminders?|(?:are there |have i (?:got )?|have i set )?any reminders?|(?:read|tell)(?: me)? my reminders|what(?:'s| is) on my (?:list|reminders?|reminder list|to-?do list))(?: (?:set|coming up|for))*(?: (?:today|tonight|tomorrow|this week|right now|now))?$/i;
+const LISTS = /^(?:do i have any (?:reminder|timer|alarm)s?|(?:are there |have i (?:got )?|have i set )?any (?:reminder|timer|alarm)s?|(?:read|tell)(?: me)? my reminders|what(?:'s| is) on my (?:list|reminders?|reminder list|to-?do list))(?: (?:set|coming up|for))*(?: (?:today|tonight|tomorrow|this week|right now|now))?$/i;
 const hasTime = body => TIME_FIRST.test(body) || TIME_LAST.test(body);
-const TOO_SHORT = "remind me about your timer in 0 minutes";
+const CLOCK_START = new RegExp(`^${CLOCK_WORDS}(?![\\w:.])`, "i"), SPAN_ONLY = new RegExp(`^${SPAN}$`, "i");
+const atClock = text => (CLOCK_START.test(text) && !new RegExp(`^${SPAN}\\b`, "i").test(text) ? `at ${text}` : text);
 function plainAsk(text) {
   const flat = flatten(text).replace(/[’]/g, "'"), ask = flat.replace(/[?.!\s]+$/, "")
     .replace(/^(?:(?:hey|hi|ok|okay)[, ]+)?(?:athena[,:]?\s+)?(?:(?:can|could|would|will) you )?(?:please )?/i, "").replace(/,? (?:please|for me|thanks|thank you)$/i, "");
@@ -81,7 +73,7 @@ function plainAsk(text) {
   // "Can you remind me how streaming works?" is a question.
   if (m) return /^(?:how|what|why|who|where|which|if|whether)\b/i.test(m[1]) ? flat : ask;
   m = /^(?:set|create|add|make|give me)(?: me)?(?: up)? an? reminder (.+)$/i.exec(ask);
-  if (m) return `remind me ${m[1].replace(/^(?:for|on) (?=(?:to|about|that)\b)/i, "").replace(/\bfor (?=\d|noon|midday|midnight)/i, "at ").replace(/\bfor (?=today|tonight|tomorrow|this|next|(?:mon|tues|wednes|thurs|fri|satur|sun)day)/i, "")}`;
+  if (m) return `remind me ${m[1].replace(/^(?:for|on) (?=(?:to|about|that)\b)/i, "").replace(/^for (.+)$/i, (all, when) => (STARTS_WHEN.test(when) ? when : atClock(when) === when && !/^(?:on|in|this|next) /i.test(when) ? `about ${when}` : all)).replace(/\bfor (.+)$/i, (all, when) => (atClock(when) === when ? all : atClock(when))).replace(/\bfor (?=today|tonight|tomorrow|this|next|on |in |(?:mon|tues|wednes|thurs|fri|satur|sun)day)/i, "")}`;
   m = /^(?:don't|do not|never) let me forget (?:to |about |that )?(.+)$/i.exec(ask);
   if (m) return `remind me to ${m[1]}`;
   m = /^(?:i (?:need|have|want) to remember to|i (?:must|can't|cannot)(?: not)? forget to|don't forget to) (.+)$/i.exec(ask);
@@ -89,26 +81,35 @@ function plainAsk(text) {
   m = /^wake me(?: up)? (.+)$/i.exec(ask);
   if (m) return hasTime(`to wake up ${m[1]}`) ? `remind me to wake up ${morning(m[1])}` : flat;
   m = /^(?:set|create|make)(?: me)?(?: up)? (?:an? |my )?alarm (?:for |at )?(.+)$/i.exec(ask);
-  if (m) return `remind me about your alarm ${morning(/^\d|^noon|^midnight/i.test(m[1]) ? `at ${m[1]}` : m[1])}`;
-  m = new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?timer (?:for )?${SPAN}(?: (?:for|to) (.+))?$`, "i").exec(ask) ??
-    new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?${SPAN} timer(?: (?:for|to) (.+))?$`, "i").exec(ask);
-  if (m) return /^s/i.test(m[2]) ? TOO_SHORT : `remind me about your ${m[3] ? m[3].replace(/^(?:the|my|your) /i, "") + " " : ""}timer in ${m[1]} ${m[2]}`;
+  if (m) return `remind me about your alarm ${SPAN_ONLY.test(m[1]) ? `in ${m[1]}` : morning(atClock(m[1]))}`;
+  m = new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?timer (?:for )?(${SPAN})(?: (?:for|to) (.+))?$`, "i").exec(ask) ??
+    new RegExp(`^(?:(?:set|start|create|make|give me)(?: me)?(?: up)? )?(?:an? )?(${SPAN})[ -]timer(?: (?:for|to) (.+))?$`, "i").exec(ask);
+  if (!m) {
+    const named = new RegExp(`^(?:set|start|create|make|give me)(?: me)?(?: up)? (?:an? |my |the )?([\\w'-]+(?: [\\w'-]+){0,2}) timer (?:for |to )?(${SPAN})$`, "i").exec(ask);
+    if (named) m = [ask, named[2], named[1]];
+  }
+  if (m) return `remind me about your ${m[2] ? m[2].replace(/^(?:the|my|your) /i, "") + " " : ""}timer in ${m[1]}`;
   return flat;
 }
-/** An alarm at a bare "6:30" means the morning. */
-const morning = phrase => (/evening|night|afternoon/i.test(phrase) ? phrase
-  : phrase.replace(/\bat (\d{1,2})(:\d{2})?(?= |$)(?! ?[ap]\.?m)/i, (all, hour, rest = "") => (Number(hour) > 11 || hour === "0" ? all : `at ${hour}${rest} am`)));
+/** An alarm at a bare "6:30" or "half past six" means the morning. */
+const AT_CLOCK = new RegExp(`\\bat ${CLOCK_WORDS}(?![\\w:.])`, "i");
+const morning = phrase => (new RegExp(`\\b${PART}\\b|\\btonight\\b`, "i").test(phrase) ? phrase : phrase.replace(AT_CLOCK, said => {
+  const clock = parseClock(said);
+  return !clock || clock.explicit || clock.hour > 11 ? said : `${said} in the morning`;
+}));
 
 /** Parse an owner command. Returns null for ordinary chat. */
 export function parseReminderCommand(text, now) {
   const flat = plainAsk(text);
   if (!flat) return null;
-  if (flat === TOO_SHORT) return { action: "set", text: "your timer", due: null, reason: "too_soon" };
   if (REPEATS.test(flat) && REMIND.test(flat)) return { action: "set", text: flat.match(REMIND)[1], due: null, reason: "repeats" };
   if (LIST.test(flat)) return { action: "list" };
-  if (CANCEL_ALL.test(flat)) return { action: "cancel_all" };
-  let m = flat.match(CANCEL);
+  let m = flat.match(CANCEL_ALL);
+  if (m) return { action: "cancel_all", ...(/^reminder$/i.test(m[1]) ? {} : { kind: m[1].toLowerCase() }) };
+  m = flat.match(CANCEL) ?? flat.match(CANCEL_KIND);
   if (m) return { action: "cancel", query: m[1].replace(/[.?]+$/, "").trim() };
+  m = flat.replace(/[.?!\s]+$/, "").match(CANCEL_NAMED);
+  if (m && !OTHER_ALARM.test(m[1] ?? "")) return { action: "cancel", query: m[1] ?? "", kind: m[2].toLowerCase() };
   m = flat.match(REMIND);
   if (!m) return null;
   const body = m[1].replace(/[.]+$/, "").trim();
@@ -117,130 +118,17 @@ export function parseReminderCommand(text, now) {
   const last = body.match(TIME_LAST);
   if (first) { phrase = first[1]; what = first[2]; }
   else if (last) { what = last[1]; phrase = last[2]; }
+  else if (isWhole(body)) return { action: "set", text: "", due: null, reason: "no_text" };
   else {
-    return { action: "set", text: body.replace(/^(?:to|about|that)\s+/i, ""), due: null, reason: "no_time" };
+    return { action: "set", text: body.replace(/^(?:to|about|that)\s+/i, ""), due: null, reason: OPEN_DAY.test(body) ? "which_day" : "no_time" };
   }
+  // "Remind me tomorrow to call mom at 5" gives the day first and the hour last.
+  const later = first && `to ${what}`.match(TIME_LAST), joined = later && addDayTo(phrase, later[2]);
+  if (joined) { phrase = joined; what = later[1]; }
+  // "Call Sam next week at 5" names a day this can't read. Today would be wrong.
+  if (OPEN_DAY.test(what) && addDayTo("tomorrow", phrase)) return { action: "set", text: what.trim(), due: null, reason: "which_day" };
   const resolved = resolveTime(phrase, now);
   return { action: "set", text: what.trim(), due: resolved.due, reason: resolved.reason, phrase };
-}
-
-function parseNumber(raw) {
-  const word = raw.toLowerCase().replace(/\s+/g, " ");
-  if (word === "half an") return 0.5;
-  if (/^\d+$/.test(word)) return Number(word);
-  return NUMBER_WORDS[word] ?? NaN;
-}
-
-function atHour(base, hour, minute = 0) {
-  const d = new Date(base.getTime());
-  d.setHours(hour, minute, 0, 0);
-  return d;
-}
-
-function addDays(base, days) {
-  const d = new Date(base.getTime());
-  d.setDate(d.getDate() + days);
-  return d;
-}
-
-// {hour, minute, explicit} from "at 5", "at 5:30pm", "at 17.30", "at noon".
-export function parseClock(raw) {
-  const s = raw.toLowerCase().replace(/^at\s+/, "").replace(/(\d)\.(\d{2})/, "$1:$2").replace(/\./g, "").trim();
-  if (s === "noon" || s === "midday") return { hour: 12, minute: 0, explicit: true };
-  if (s === "midnight") return { hour: 0, minute: 0, explicit: true };
-  const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/);
-  if (!m) return null;
-  let hour = Number(m[1]);
-  const minute = m[2] ? Number(m[2]) : 0;
-  if (minute > 59) return null;
-  if (m[3]) {
-    if (hour < 1 || hour > 12) return null;
-    if (m[3] === "pm" && hour < 12) hour += 12;
-    if (m[3] === "am" && hour === 12) hour = 0;
-    return { hour, minute, explicit: true };
-  }
-  if (hour > 23) return null;
-  // A zero-padded clock such as 05:30 specifies a morning time.
-  return { hour, minute, explicit: hour === 0 || hour > 12 || (m[1].startsWith("0") && Boolean(m[2])) };
-}
-
-/** Resolve a time phrase against `now` (local). Returns {due, reason}. */
-export function resolveTime(phrase, now) {
-  if (!(now instanceof Date) || Number.isNaN(now.getTime())) throw new Error("now must be a Date");
-  const p = flatten(phrase).toLowerCase();
-  const rel = p.match(new RegExp(String.raw`^in\s+(${NUM})\s+(${UNIT})$`, "i"));
-  if (rel) {
-    const n = parseNumber(rel[1]);
-    const unit = rel[2][0] === "m" ? MINUTE : rel[2][0] === "h" ? HOUR : rel[2][0] === "d" ? DAY : 7 * DAY;
-    if (!Number.isFinite(n) || n <= 0) return { due: null, reason: "bad_time" };
-    return check(new Date(now.getTime() + Math.round(n * unit)), now);
-  }
-
-  const clockMatch = p.match(new RegExp(CLOCK, "i"));
-  const clock = clockMatch ? parseClock(clockMatch[0]) : null;
-  if (clockMatch && !clock) return { due: null, reason: "bad_time" };
-  const dayPart = flatten(p.replace(new RegExp(CLOCK, "i"), "")).replace(/^on\s+/, "");
-
-  let day = null, part = null, weekday = false;
-  if (dayPart) {
-    let m;
-    if (dayPart === "today") day = 0;
-    else if (dayPart === "tonight") { day = 0; part = "night"; }
-    else if ((m = dayPart.match(/^tomorrow(?:\s+(\w+))?$/))) { day = 1; part = m[1] ?? null; }
-    else if ((m = dayPart.match(/^this\s+(\w+)$/))) { day = 0; part = m[1]; }
-    else if ((m = dayPart.match(/^(next\s+)?(\w+day)(?:\s+(\w+))?$/))) {
-      const target = WEEKDAYS.indexOf(m[2]);
-      if (target < 0) return { due: null, reason: "bad_time" };
-      // "Monday" on a Monday is today if the time is still ahead, else a
-      // week on; "next Monday" is never today.
-      day = (target - now.getDay() + 7) % 7;
-      if (m[1] && day === 0) day = 7;
-      weekday = day === 0;
-      part = m[3] ?? null;
-    } else return { due: null, reason: "bad_time" };
-  }
-
-  if (clock) {
-    let { hour } = clock;
-    // A bare "at 5" in the evening part or "tonight" means 5 pm.
-    if (!clock.explicit && hour < 12 && (part === "evening" || part === "night" || part === "afternoon")) hour += 12;
-    if (day === null) {
-      // No day named: the next time the clock reads that, today or
-      // tomorrow. A bare hour takes whichever of am/pm comes first.
-      const options = clock.explicit || hour >= 12 ? [hour] : [hour, hour + 12];
-      for (const offset of [0, 1]) {
-        for (const h of options) {
-          const d = atHour(addDays(now, offset), h, clock.minute);
-          if (d - now >= REMINDER_LIMITS.minLeadMs) return check(d, now);
-        }
-      }
-      return { due: null, reason: "bad_time" };
-    }
-    if (!clock.explicit && hour < 12 && part === null) {
-      // "tomorrow at 5": a waking-hours reading, 5 am is rarely meant.
-      // Take pm for 1-6, am for 7-11.
-      if (hour >= 1 && hour <= 6) hour += 12;
-      // "today at 9" said at noon means 9 pm.
-      else if (day === 0 && atHour(now, hour, clock.minute) - now < REMINDER_LIMITS.minLeadMs) hour += 12;
-    }
-    return weekdayCheck(atHour(addDays(now, day), hour, clock.minute), now, weekday);
-  }
-  if (day === null) return { due: null, reason: "bad_time" };
-  const hour = part ? PART_HOURS[part] : 9;
-  if (hour === undefined) return { due: null, reason: "bad_time" };
-  return weekdayCheck(atHour(addDays(now, day), hour, 0), now, weekday);
-}
-
-function weekdayCheck(due, now, sameWeekday) {
-  const result = check(due, now);
-  return result.reason === "past" && sameWeekday ? check(addDays(due, 7), now) : result;
-}
-
-function check(due, now) {
-  const lead = due - now;
-  if (lead < REMINDER_LIMITS.minLeadMs) return { due: null, reason: "past" };
-  if (lead > REMINDER_LIMITS.maxLeadMs) return { due: null, reason: "too_far" };
-  return { due, reason: "ok" };
 }
 
 const two = n => String(n).padStart(2, "0");
@@ -267,7 +155,7 @@ function cleanText(raw) {
   const flat = flatten(raw).replace(/[.!]+$/, "");
   if (!flat) return "";
   // "remind me to call my sister" is kept as "call my sister".
-  return flat[0].toLowerCase() === flat[0] ? flat : flat[0].toLowerCase() + flat.slice(1);
+  return flat[0].toLowerCase() === flat[0] || /^I\b/.test(flat) ? flat : flat[0].toLowerCase() + flat.slice(1);
 }
 
 let idSeq = 0;
@@ -290,6 +178,7 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
     return refuse("too_long", `Keep a reminder under ${REMINDER_LIMITS.maxTextChars} characters.`);
   }
   if (command.reason === "repeats") return refuse("repeats", "To repeat a reminder, name the days and a time. For example “remind me every day at 8 to take my pills”.");
+  if (command.reason === "which_day") return refuse("which_day", "Which day is that? Name it, for example “remind me on Tuesday at 10 to call the bank” or “on 28 December at 5pm”.");
   if (command.reason === "no_time" || command.reason === "bad_time" || !command.due) {
     if (command.reason === "past") return refuse("past", "That time has already passed. Give me a later one.");
     if (command.reason === "too_soon") return refuse("too_soon", "My shortest timer is one minute.");
@@ -306,28 +195,50 @@ export function planReminder(reminders, command, { findings = [], now, whenClose
     reply: `I will remind you ${dueLabel(due, now)}: ${text}. ${whenClosed}` };
 }
 
-export function planCancel(reminders, query, now) {
-  const q = flatten(query).toLowerCase().replace(/[.?]+$/, "");
-  if (!q) return { ok: false, reminders, reason: "empty", reply: "Tell me which reminder to cancel." };
-  const hits = reminders.filter(r => r.text.toLowerCase().includes(q));
-  if (!hits.length) return { ok: false, reminders, reason: "not_found", reply: "I hold no reminder that matches that." };
-  if (hits.length > 1) {
-    return { ok: false, reminders, reason: "ambiguous",
-      reply: `${hits.length} reminders match. Be more specific, or cancel one in the Memory panel.` };
-  }
-  return { ok: true, reminders: reminders.filter(r => r !== hits[0]), reason: "cancelled", removed: hits[0],
-    reply: `Cancelled. I will not remind you ${dueLabel(new Date(hits[0].due), now)} to ${hits[0].text}.` };
+/** Is this one a timer, or an alarm? Every one of them is a reminder. */
+export const isKind = (r, kind) => (kind === "timer" ? /\btimer$/i.test(r.text) : kind === "alarm" ? /\balarm$|^wake up\b/i.test(r.text) : true);
+/** Those due when the owner's words say: "5pm", "3 o'clock", "tomorrow at 9". */
+function dueThen(reminders, words, now) {
+  const clock = parseClock(words.replace(/^at\s+/i, ""));
+  if (clock) return reminders.filter(r => {
+    const due = new Date(r.due), hour = due.getHours();
+    return due.getMinutes() === clock.minute && (hour === clock.hour || !clock.explicit && hour % 12 === clock.hour % 12);
+  });
+  const said = isWhole(words) ? resolveTime(words, now).due : null;
+  return said ? reminders.filter(r => Date.parse(r.due) === said.getTime()) : [];
 }
 
-export function planCancelAll(reminders) {
-  return { ok: true, reminders: [], reason: "cancelled_all",
-    reply: reminders.length ? `Cancelled all ${reminders.length} ${reminders.length === 1 ? "reminder" : "reminders"}.` : "There are no reminders to cancel." };
+export function planCancel(reminders, query, now, kind = "") {
+  const q = flatten(query).toLowerCase().replace(/[.?]+$/, "");
+  if (!q && !kind) return { ok: false, reminders, reason: "empty", reply: "Tell me which reminder to cancel." };
+  const held = reminders.filter(r => isKind(r, kind)), named = q ? held.filter(r => r.text.toLowerCase().includes(q)) : held;
+  const hits = named.length ? named : dueThen(held, q, now);
+  if (!hits.length) return { ok: false, reminders, reason: "not_found", reply: `I hold no ${kind || "reminder"}${q || !kind ? " that matches that" : ""}.` };
+  if (hits.length > 1) {
+    return { ok: false, reminders, reason: "ambiguous",
+      reply: `${hits.length} ${kind || "reminder"}s match. Be more specific, or cancel one in the Memory panel.` };
+  }
+  return { ok: true, reminders: reminders.filter(r => r !== hits[0]), reason: "cancelled", removed: hits[0],
+    reply: `Cancelled. I will not remind you ${dueLabel(new Date(hits[0].due), now)}: ${hits[0].text}.` };
+}
+
+export function planCancelAll(reminders, kind = "") {
+  const gone = reminders.filter(r => isKind(r, kind)), name = kind || "reminder";
+  return { ok: true, reminders: reminders.filter(r => !gone.includes(r)), reason: "cancelled_all",
+    reply: gone.length ? (gone.length === 1 ? `Cancelled the only ${name}.` : `Cancelled all ${gone.length} ${name}s.`) : `There are no ${name}s to cancel.` };
+}
+
+/** ", 12 minutes left", for a timer. */
+function timeLeft(r, now) {
+  const left = Math.max(1, Math.ceil((Date.parse(r.due) - now) / 60_000)), hours = Math.floor(left / 60), minutes = left % 60;
+  const say = (n, unit) => (n ? `${n} ${unit}${n === 1 ? "" : "s"}` : "");
+  return `, ${[say(hours, "hour"), say(minutes, "minute")].filter(Boolean).join(" ")} left`;
 }
 
 export function listReply(reminders, now) {
   if (!reminders.length) return `I hold no reminders. ${TIME_HELP}`;
   return [`I hold ${reminders.length} ${reminders.length === 1 ? "reminder" : "reminders"}, kept on this device:`,
-    ...reminders.map(r => `- ${dueLabel(new Date(r.due), now)}: ${r.text}`)].join("\n");
+    ...reminders.map(r => `- ${dueLabel(new Date(r.due), now)}: ${r.text}${isKind(r, "timer") ? timeLeft(r, now) : ""}`)].join("\n");
 }
 
 /** Split into reminders due now and those still waiting. */

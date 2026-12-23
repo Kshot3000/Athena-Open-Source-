@@ -12,8 +12,8 @@ test("loading and thinking open with distinct first-stage labels", () => {
   assert.equal(loading.phase, "loading");
   assert.equal(thinking.phase, "thinking");
   assert.notEqual(loading.label, thinking.label);
-  assert.match(loading.label, /Loading/);
-  assert.match(thinking.label, /Reasoning/);
+  assert.match(loading.label, /waking up/);
+  assert.match(thinking.label, /Thinking/);
 });
 
 test("stages advance monotonically with elapsed time in both phases", () => {
@@ -67,7 +67,7 @@ test("a reported step replaces the guess with a real share", () => {
   for (const step of [null, { phase: "reasoning", done: 1, total: 0 }, { phase: "toString", done: 1, total: 2 }]) {
     const guess = progressFor(20000, "thinking", step);
     assert.equal(guess.share, null);
-    assert.match(guess.label, /^Still reasoning/);
+    assert.match(guess.label, /^Still thinking/);
   }
   assert.equal(progressFor(0, "loading", { phase: "reading", done: 1, total: 2 }).share, null);
 });

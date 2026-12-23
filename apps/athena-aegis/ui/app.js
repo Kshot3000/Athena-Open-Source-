@@ -48,7 +48,7 @@ import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routin
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
-import { parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
+import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
@@ -437,6 +437,8 @@ function scrollToLatest(){
   updateLatestControl();
 }
 
+// The owner asked for a chat, so a full-screen view steps aside for it.
+const toChat=()=>olympus.open("chat");
 function renderThreads(){
   el.threads.replaceChildren();
   el.historyCount.textContent=state.threads.length + (state.threads.length===1?" chat":" chats");
@@ -456,7 +458,7 @@ function renderThreads(){
     button.append(symbol,label);
     button.addEventListener("click",()=>{
       if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
-      selectConversation(t);
+      toChat();selectConversation(t);
     });
     el.threads.append(button);
   }
@@ -465,7 +467,7 @@ function renderThreads(){
 function openSearchResult({thread,messageIndex}){
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
-  if(current()!==thread) selectConversation(thread);
+  toChat();if(current()!==thread) selectConversation(thread);
   olympus.showTalk();
   if(!el.searchQuery.value.trim()){
     $("conversation").focus({preventScroll:true});
@@ -1053,7 +1055,7 @@ function submitPrompt(){
     info("Edits can't start or replace a memory, reminder or task command. Cancel the edit and send it as a new message instead.");return;
   }
   if(state.model.state!=="ready"){
-    info("Load the included Qwen model first. Your message and its answer are unchanged.");return;
+    info("Load her brain first. Your message and its answer are unchanged.");return;
   }
   if(plan.removed.some(m=>m===state.speechMessage||m===state.speaking))stopSpeech();
   const retitle=editRetitlesTitle(edit,t,conversationTitle);
@@ -1228,7 +1230,7 @@ function renderStatus(){
   el.composerModel.textContent=m.model+" · "+(ready?"on-device ready":"on-device not ready")
     +(state.reasoning.level!=="default"?" · reasoning "+REASONING_LABELS[state.reasoning.level]:"");
   $("about-runtime").textContent=server
-    ?"This PC app uses the local Qwen server from its launch environment. Run athena doctor if the connection fails."
+    ?"She answers through the model server this app was started with."
     :ready?"Her model is running on this device.":"Her model is not running yet. System readiness shows what is missing.";
   renderPanel();
   renderComposer();
@@ -1822,10 +1824,10 @@ async function runModelActionFromUi(action,targetId){
   // against the CURRENT registry/status before invoking anything, so
   // this handler passes live state, never the rendered row. A refusal
   // is reported with its reason; an execution refreshes the status.
-  if(state.busy){const notice="Stop the current Qwen response before changing models.";info(notice);return notice;}
+  if(state.busy){const notice="She is still answering. Press Stop before you change her brain.";info(notice);return notice;}
   // The Studio, a long job or the Workshop would lose the step she is on.
   if(jobThinking||state.recapping){const notice="She is working on something. Let her finish, or stop it, before changing models.";info(notice);return notice;}
-  if(state.startingModel){const notice="Qwen is already loading.";info(notice);return notice;}
+  if(state.startingModel){const notice="Her brain is already loading.";info(notice);return notice;}
   const activeModelId=activeModelIdFor(state.registry,state.model.model);
   let plan;
   // A big brain takes a while to load; a question asked meanwhile waits for it.
@@ -2241,11 +2243,12 @@ function handleReminderCommand(command,content,t,options={}){
     if(!plan.ok)return rejectLocalCommand(plan,t,options);
     state.reminders=plan.reminders;reply=plan.reply;
   }else if(command.action==="cancel"){
-    const plan=planCancel(state.reminders,command.query,now);state.reminders=plan.reminders;reply=plan.reply;
-    const repeating=plan.reason==="not_found"?pickRoutine(state.routines,{query:command.query,only:"say"}).routine:null;
+    const plan=planCancel(state.reminders,command.query,now,command.kind);state.reminders=plan.reminders;reply=plan.reply;
+    const say=plan.reason==="not_found"?state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind)):[],picked=say.length?pickRoutine(say,{query:command.query,only:"say"}):{},repeating=picked.routine;
+    if(say.length&&!command.query)reply=picked.reply;
     if(repeating){dropRoutines([repeating]);reply=`Cancelled. I will no longer remind you ${whenWords(repeating)}: ${repeating.text}.`;}
   }else if(command.action==="cancel_all"){
-    const plan=planCancelAll(state.reminders),repeating=state.routines.filter(r=>r.kind==="say");state.reminders=plan.reminders;reply=plan.reply;
+    const plan=planCancelAll(state.reminders,command.kind),repeating=state.routines.filter(r=>r.kind==="say"&&isKind(r,command.kind));state.reminders=plan.reminders;reply=plan.reply;
     if(repeating.length){
       reply=`${plan.reply.startsWith("Cancelled")?plan.reply+" ":""}I will no longer repeat ${repeating.map(whatWords).join("; ")}.`;
       dropRoutines(repeating);
@@ -3652,8 +3655,7 @@ function selectConversation(thread){
   if(wasOpen) $("conversation").focus({preventScroll:true});
 }
 function newConversation(focusPrompt=true){
-  if(state.pendingSend){info("Wait for the pending message before starting a session.");return;}
-  if(state.busy){info("Stop Qwen generation before starting a new conversation.");return;}
+  if(state.pendingSend||state.busy){info("She is still answering. Press Stop first, then start a new chat.");return;}
   const t={id:identity(),title:"New conversation",messages:[],draft:""};
   state.threads.unshift(t);
   selectConversation(t);
@@ -3672,7 +3674,7 @@ function flushPendingSend(){
   if(state.model.state==="ready"){state.pendingSend=false;renderComposer();sendComposerMessage();}
   else if(state.model.state!=="starting"&&!state.startingModel){
     state.pendingSend=false;renderComposer();
-    info("Qwen could not finish loading, so your message was not sent. Your draft is ready to edit or send again.");
+    info("Her brain could not finish loading, so your message was not sent. It is still here to edit or send again.");
   }
 }
 async function refreshStatus(force=false){
@@ -3921,11 +3923,11 @@ async function sendMessage(options={}){
     if(modelLoading()&&!Object.keys(options).length){
       state.pendingSend={thread:current(),draft};
       renderComposer();
-      info("Queued until Qwen is ready. Edit the draft or choose Cancel to stop it.");
+      info("Your message goes out as soon as she is awake. Edit it, or press Cancel to stop it.");
       return;
     }
     if(firstRun?.needed()&&state.model.runtime_source!=="local_server"){void firstRun.open();return;}
-    info("Load the included Qwen model first. No cloud fallback is available.");return;
+    info("Load her brain first, under Models in Settings. She never uses the cloud instead.");return;
   }
   const t=current();if(!t)return;
   // ATHENA-RECAP-1: a recap still being written yields to the owner:
@@ -3995,7 +3997,7 @@ async function sendMessage(options={}){
   state.progress.draft="";
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
   scrollToLatest();
-  info("Qwen is reasoning on your own device…");
+  info("Athena is thinking on your own device…");
   try{
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
@@ -4192,7 +4194,7 @@ function refreshRecap(t){
   })();
 }
 
-$("new-chat").addEventListener("click",()=>newConversation());
+$("new-chat").addEventListener("click",()=>{toChat();newConversation();});
 el.prompt.addEventListener("input",()=>{scheduleDraftSave();renderComposer();syncPresence();});
 el.prompt.addEventListener("focus",()=>syncPresence());
 el.prompt.addEventListener("blur",()=>syncPresence());
@@ -4213,7 +4215,7 @@ async function cancelAnswer(){
   el.cancel.disabled=true;
   state.agentCancelled=true;
   if(state.approval)resolveApproval(false);
-  try{info("Stopping the Qwen generation…");await cancelQwen();}
+  try{info("Stopping…");await cancelQwen();}
   catch(error){info(String(error));}
   finally{el.cancel.disabled=false;}
 }
@@ -4231,7 +4233,7 @@ el.find.addEventListener("click",openSearch);
 $("session-new").addEventListener("click",()=>{
   if(state.busy||state.pendingSend){el.searchStatus.textContent="Wait for the pending message first.";return;}
   el.searchDialog.close();
-  newConversation();
+  toChat();newConversation();
 });
 $("search-close").addEventListener("click",()=>el.searchDialog.close());
 el.searchQuery.addEventListener("input",renderSearch);
