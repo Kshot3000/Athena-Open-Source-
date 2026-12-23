@@ -45,6 +45,7 @@ import { isDocumentPath, readDocument } from "./document-text.mjs";
 import { documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
 import { REFUSED, fits, wikipediaHits, wikipediaSearchUrl } from "./search-service.mjs";
 import { MAX_SUBJECT, VIEWS, isOnlineView, isView, notOnGlobe } from "./view-tool.mjs";
+import { viewFits } from "./view-fits.mjs";
 
 export const MAX_AGENT_STEPS = 8;
 
@@ -230,11 +231,13 @@ function automaticSearch(address, question) {
   return words(query).every(word => available.has(word) && word.length <= 24);
 }
 
-export function planAgentToolCall(call, permissions, question = "", { globe = false, owner = "" } = {}) {
+export function planAgentToolCall(call, permissions, question = "", { globe = false, owner = "", before = "" } = {}) {
   const parsed = parseToolCall(call);
   if (!parsed.ok) return parsed;
   const { name, args } = parsed;
   const toolId = TOOLS[name].toolId;
+  if (name === "show_view" && !viewFits(args.view, owner, before))
+    return Object.freeze({ ok: false, unasked: true, label: describeAgentStep(name, args), reason: `Nothing was opened: the owner's message is not about ${VIEWS[args.view]}. Answer their message itself now, in words.` });
   if (name === "show_on_globe") {
     const label = describeAgentStep(name, args);
     if (normalizePermissions(permissions)["web-fetch"] === "deny")

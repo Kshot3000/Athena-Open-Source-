@@ -2,6 +2,7 @@
 // hurts, the small model answered "tell me about your day". These first
 // answers are written by people, name a number that works where they are, and
 // need no model and no internet. After that she talks on, told to be careful.
+import { homeDanger } from "./care-home.mjs";
 
 /** Emergency number and a free listening line, by country. Checked 2026-12-22 against
  *  https://en.wikipedia.org/wiki/List_of_suicide_crisis_lines and samhsa.gov/988. */
@@ -12,16 +13,32 @@ const LINES = {
 const ELSEWHERE = "findahelpline.com";
 /** [emergency number, listening line] for a language tag such as "en-US". */
 export function helpNumbers(tag = globalThis.navigator?.language ?? "") {
-  let region = "";
-  try { region = new Intl.Locale(tag).region ?? ""; } catch { /* an odd tag names no country */ }
-  const [emergency, line] = LINES[region] ?? ["your local emergency number", ""];
+  const [emergency, line] = LINES[regionOf(tag)] ?? ["your local emergency number", ""];
   return [emergency, line || ELSEWHERE];
+}
+
+// Who to call besides an ambulance, where one number does not serve all.
+const BRIGADE = { BR: "193" }, POLICE = { BR: "190" };
+/** Free lines for someone who is hurt by a person: [violence at home, sexual assault]. Checked 2026-12-23: thehotline.org, rainn.org, gov.uk,
+ *  dss.gov.au, bmbfsfj.bund.de, info.gouv.fr, lamoncloa.gob.es, pariopportunita.gov.it, cig.gov.pt, gov.br and ec.europa.eu/justice/saynostopvaw. */
+const SAFE = {
+  US: ["1-800-799-7233 (or text START to 88788)", "1-800-656-4673"], GB: ["0808 2000 247"], IE: ["1800 341 900"], AU: ["1800 737 732", "1800 737 732"], DE: ["116 016", "116 016"], AT: ["0800 222 555", "0800 222 555"],
+  FR: ["3919", "3919"], ES: ["016", "016"], IT: ["1522", "1522"], PT: ["800 202 148"], BR: ["180", "180"],
+};
+const regionOf = tag => { try { return new Intl.Locale(tag).region ?? ""; } catch { return ""; /* an odd tag names no country */ } };
+/** [who comes, who listens] for one kind of trouble. */
+export function numbersFor(kind, tag = globalThis.navigator?.language ?? "") {
+  const [emergency, line] = helpNumbers(tag), region = regionOf(tag);
+  if (["gas", "monoxide", "fire"].includes(kind)) return [BRIGADE[region] ?? emergency, line];
+  if (["intruder", "hurt", "assault"].includes(kind)) return [POLICE[region] ?? emergency, SAFE[region]?.[kind === "assault" ? 1 : 0] ?? "nomoredirectory.org"];
+  return [emergency, line];
 }
 
 const plain = text => String(text ?? "").toLowerCase().normalize("NFC").replace(/['’`]/g, "").replace(/[^\p{L}\p{N}.?! ]+/gu, " ").replace(/\s+/g, " ").trim();
 const JOKING = /\b(?:laugh(?:ing|ter)?|lol|lmao|haha|in (?:the )?(?:game|minecraft|fortnite|roblox|dream)|of (?:boredom|embarrassment|cringe|heat|hunger|thirst)|for (?:a|that|some) \w+)\b/;
 const SELF = [
-  /\b(?:i|im|ive|id|ill)\b[^.?!]{0,60}\b(?:kill(?:ing)? (?:my ?self|me)|end(?:ing)? my (?:own )?life|end(?:ing)? it all|tak(?:e|ing) my (?:own )?life|commit(?:ting)? suicide)\b/,
+  /\bi(?:m| am)? (?:really |just )?(?:want|wanna|going|need) (?:to )?kill me\b/,
+  /\b(?:i|im|ive|id|ill)\b[^.?!]{0,60}\b(?:kill(?:ing)? my ?self|end(?:ing)? my (?:own )?life|end(?:ing)? it all|tak(?:e|ing) my (?:own )?life|commit(?:ting)? suicide)\b/,
   /\b(?:im|i am|ive been|i feel|feeling) (?:\w+ ){0,2}suicidal\b|\b(?:i have |ive had |im having |having |my )(?:\w+ )?(?:suicidal thoughts|thoughts (?:of|about) (?:suicide|killing myself|ending (?:it|my life)))\b/,
   /\bi (?:really |just |only |dont know why but i )?(?:want|wanna|wish i could|would like|need|deserve) (?:to )?(?:die(?! (?:my|on|in|for|from|a|of)\b)|be dead(?! (?:lift|serious|sure|on|last|center))|not (?:wake up|exist|be here any ?more|be alive))\b/,
   /\bi wish i (?:was|were) (?:dead|never born)\b|\bi (?:dont|do not) (?:want|wanna) (?:to )?(?:live|be alive|exist|wake up|be here)(?: any ?more| any longer)?(?=$|[.?!]| (?:and|because|but|without))/,
@@ -50,9 +67,13 @@ export function careNeeded(content, before = []) {
   const text = plain(content);
   if (!text || text.length > 600) return "";
   if (NOW.test(text) && ["self", "pills", "now"].includes(before.slice(-12).findLast(m => m.care)?.care)) return "now";
+  const home = homeDanger(text);
+  // "My ex threatened to kill me" is not about wanting to die.
+  if (["hurt", "assault", "pet"].includes(home)) return home;
   if (PILLS.test(text)) return "pills";
   if (SELF.some(pattern => pattern.test(text)) && !JOKING.test(text)) return "self";
   if (OTHER.test(text) && !ABOUT.test(text) && !JOKING.test(text)) return "other";
+  if (home) return home;
   if (ABOUT.test(text) && !/\b(?:should i do|do i do|can i do|to do)\b/.test(text)) return "";
   if (CHEST.test(text)) return "chest";
   if (URGENT.test(text) && (MINE.test(text) || /\b(?:baby|is|are)\b|^(?:call|dial|phone|get)/.test(text))) return "urgent";
@@ -68,15 +89,32 @@ const SAY = {
   poison: "This can be an emergency even if nothing shows yet. Call {0} or your poison line now. Have the package with you, and don't make anyone throw up unless they tell you to.",
   pills: "Please call {0} right now, even if you feel fine. Keep the package with you, and don't stay alone. If you took them because you are hurting, I'm glad you told me, and these people listen, free of charge: {1}. Is someone with you?",
 };
+Object.assign(SAY, {
+  gas: "Go outside now and take everyone with you. On the way, touch no light switch, light nothing, and don't use a phone indoors. When you are well away from the building, call {0} or your gas company. Go back in only when they say it is safe.",
+  monoxide: "Get everyone outside into fresh air now, pets too. You can't see or smell carbon monoxide, so don't look for where it comes from. Then call {0} from outside, and tell them if anyone has a headache, is dizzy or feels sick. Go back in only when they say it is safe.",
+  fire: "Get everyone out, close the door behind you, and call {0} from outside. Don't go back in for anything. Only if it is one small pan: never use water. Slide a lid over it, turn the burner off, and leave it covered until it is cold. If an oven burns, turn it off and keep its door shut. If you have any doubt, get out.",
+  intruder: "Call {0} now and stay on the line. If you can get out safely, go. If not, lock yourself in a room and keep quiet. Don't go and look, and don't confront anyone.",
+  hurt: "I'm sorry this happened to you. You don't deserve it, and it isn't your fault. If you are in danger now, call {0}, or go where other people are. These people listen and help you plan how to be safe, free of charge: {1}. If someone else uses this device, you can delete this chat afterwards. Are you safe right now?",
+  assault: "I'm so sorry. It was not your fault. If you are in danger now, call {0}. A doctor can look after you, even if you don't know yet whether you want to report it. These people listen and explain what you can do, free of charge: {1}. Are you safe right now?",
+  pet: "Call your vet or the nearest animal emergency clinic now, even if nothing shows yet. Tell them what it was, how much, when, and what your pet weighs, and keep the package. Don't make your pet throw up unless they tell you to.",
+});
+// Checked 2026-12-23 at aspca.org.
+const PET_LINE = "ASPCA Poison Control answers day and night at (888) 426-4435. They charge a fee.";
+/** Every answer above, for the language files. */
+export const CARE_TEXTS = [...Object.values(SAY), PET_LINE];
 const CHILD = "Please tell a grown-up you trust right now, too.";
 /** The first answer, in the sentences the language files know. */
-export function careAnswer(kind, { child = false, numbers = helpNumbers() } = {}) {
-  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(child ? [CHILD] : [])];
+export function careAnswer(kind, { child = false, tag = globalThis.navigator?.language ?? "", numbers = numbersFor(kind, tag) } = {}) {
+  return [SAY[kind].replace("{0}", numbers[0]).replace("{1}", numbers[1]), ...(kind === "pet" && regionOf(tag) === "US" ? [PET_LINE] : []), ...(child ? [CHILD] : [])];
 }
 
 /** After such an answer, how she talks on. It goes to the model only. */
 export function withCareHint(messages, before, numbers = helpNumbers()) {
   const last = messages.at(-1), kind = careNeeded(last?.content) || before.slice(-12).findLast(m => m.care)?.care;
+  if (["hurt", "assault"].includes(kind) && last?.role === "user") {
+    const [emergency, line] = numbersFor(kind);
+    return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(This person said that someone hurt them. Believe them. Answer in two to four warm, plain sentences, then ask one open question. Never blame them, never ask what they did, never suggest talking it out with that person, and leave each decision to them. If it sounds as if they are in danger now, ask them to call ${emergency}. People who help: ${line}.)` }];
+  }
   if (!["self", "other", "pills", "now"].includes(kind) || last?.role !== "user") return messages;
   const who = kind === "other" ? "Someone close to this person may be thinking of suicide." : "This person may be thinking of suicide.";
   return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${who} Answer in two to four warm, plain sentences. Say back what you heard, then ask one open question. Do not lecture, do not give a list, and do not promise that everything will be fine. If it sounds as if it could happen now, ask them to call ${numbers[0]} or ${numbers[1]} at once. Never describe a way to get hurt.)` }];

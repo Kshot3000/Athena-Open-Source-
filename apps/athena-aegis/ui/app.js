@@ -138,7 +138,9 @@ import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { documentFrom, titleFrom, wantsDocument } from "./answer-document.mjs";
-import { isOwnSum } from "./own-sum.mjs";
+import { isOwnSum, withSumHint } from "./own-sum.mjs";
+import { takeFileTurn, watchFileButtons } from "./file-turn.mjs";
+import { completeOpen, leftOpen, openQuestion } from "./timer-ask.mjs";
 import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutSaveLine } from "./true-done.mjs";
@@ -436,7 +438,12 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
 let syncOlympus=()=>{};
-const info = message => { $("composer-hint").textContent = message; syncOlympus(); };
+const info = message => {
+  $("composer-hint").textContent = message; syncOlympus();
+  // True only while that window is open, and nothing says when it closed.
+  if (/A file window is already open/.test(message)) setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 6000);
+};
+watchFileButtons(document,info);
 // Good news needs no lasting place: it leaves after a moment, unless
 // something else was said there meanwhile.
 const infoBriefly = message => { info(message); setTimeout(() => { if ($("composer-hint").textContent === message) info(""); }, 8000); };
@@ -3633,7 +3640,7 @@ const stopAside=()=>{if(asideAsking)void cancelQwen().catch(()=>{});};
 async function saveMadeFile(name,bytes){
   let binary="";
   for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
-  if(nativeAvailable())return globalThis.__TAURI__.core.invoke("save_made_file",{name,data:btoa(binary)});
+  if(nativeAvailable()){takeFileTurn();return globalThis.__TAURI__.core.invoke("save_made_file",{name,data:btoa(binary)});}
   const link=document.createElement("a");
   link.href=URL.createObjectURL(new Blob([bytes]));link.download=name;link.click();
   setTimeout(()=>URL.revokeObjectURL(link.href),10000);
@@ -3695,7 +3702,7 @@ function handleStudioRequest(request,content,t,options={}){
   persistConversations();renderAll();scrollToLatest();
   const work=studio.work;
   void made?.then(done=>{
-    message.content=done?picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as a ${STUDIO_KINDS[work.kind].file} file.`
+    message.content=done?picture?`I painted “${work.title}”. It is in the Studio, where you can change it, paint another, and save it.`:`I made “${work.title}”. It is in the Studio, where you can change it and save it as ${STUDIO_KINDS[work.kind].file==="Excel"?"an":"a"} ${STUDIO_KINDS[work.kind].file} file.`
       :picture?`Your picture is not painted. ${studio.status}`
       :`Your ${name} are not finished. ${studio.status}`.replace(/^Your (document|spreadsheet) are/,"Your $1 is");
     message.ts=new Date();persistConversations();renderAll();
@@ -4190,6 +4197,10 @@ async function sendMessage(options={}){
   if(parts){await sendInParts(parts,options);return;}
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
+  // TIMER-ASK-1: "10 minutes", right after she asked how long.
+  const openAsk=task||state.editing||options.replaceTail||options.restoreOnFailure?null:reminderLately()?.open,filled=openAsk&&completeOpen(openAsk,said);
+  if(filled==="drop"){const rt=current();if(rt)sayReminder(answerReminder(content,`All right, no ${openAsk.kind}.`,null,rt,options));return;}
+  if(filled)said=filled;
   // Before one-time reminders, which would only say that they can't repeat.
   const routineCommand=!task&&parseRoutineCommand(said);
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
@@ -4203,6 +4214,8 @@ async function sendMessage(options={}){
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
   const reminderCommand=!task&&parseReminderCommand(said,new Date());
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
+  const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said):null;
+  if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseCalendarRequest(said,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
   // Without a linked account she still writes one here in the chat.
@@ -4381,7 +4394,7 @@ async function sendMessage(options={}){
   if(toList)forModel=askForList(forModel,toList.heading);
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=withPhoto(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),photo);
+  plan.messages=withPhoto(withSumHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
@@ -4437,7 +4450,7 @@ async function sendMessage(options={}){
     let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed||toList||way)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
-      try{answer=await chatWithQwenStream(mode,[{role:"user",content}],"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
+      try{answer=await chatWithQwenStream(mode,withSumHint([{role:"user",content}],content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
       catch(error){
         if(state.agentCancelled||quickLaneStops(error))throw error;
         quick=false;
@@ -4458,9 +4471,14 @@ async function sendMessage(options={}){
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
       state.progress.draft="";
       const asked=step===0?content:"";
-      const decision=await prepareAgentStep(agentInvoke,planAgentToolCall(answer.tool_call,state.toolPermissions,asked,{globe:world.allowed(),owner:content}),state.toolPermissions);
+      const decision=await prepareAgentStep(agentInvoke,planAgentToolCall(answer.tool_call,state.toolPermissions,asked,{globe:world.allowed(),owner:content,before:t.messages.slice(-4,-1).map(m=>m.content).join(" ").slice(-1500)}),state.toolPermissions);
       if(id!==state.requestSeq)return;
       if(state.agentCancelled)throw new Error("Generation cancelled");
+      // VIEW-FITS-1: a view nobody asked for stays shut. What she already wrote is the answer.
+      if(decision.unasked){
+        if((answer.content??"").trim().length>=80){answer={content:answer.content};break;}
+        exchanges.push({call:answer.tool_call,text:decision.reason,state:"refused"});continue;
+      }
       const entry={label:decision.label||"An unreadable tool request",state:"running"};
       steps.push(entry);state.progress.steps=steps;
       let outcome;
@@ -5192,5 +5210,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
   parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,leftOpen
 ]),3000);

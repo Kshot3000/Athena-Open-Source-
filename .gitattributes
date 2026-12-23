@@ -10,3 +10,5 @@ apps/athena-aegis/ui/vendor/** -text linguist-vendored
 
 # Every feature adds lines here; git keeps both sides instead of a conflict.
 apps/athena-aegis/tests/everyday/requests.txt text eol=lf merge=union
+# Every thread adds new texts at the end of these five: both sides stay.
+apps/athena-aegis/ui/lang/*.mjs merge=union
