@@ -5,6 +5,8 @@ night    NASA Earth Observatory, Black Marble
 sky.webp red: clouds, from NOAA's Global Mosaic of Geostationary Satellite
          Imagery (GMGSI), longwave infrared, December 22, 2026, 18:00 UTC
          green: water, drawn from Natural Earth's countries (public domain)
+clear    how warm each place looks from space without clouds, one picture a
+         month, from the same NOAA mosaic
 
 NASA's pictures are free to use with NASA named as the source:
 https://www.nasa.gov/nasa-brand-center/images-and-media/
@@ -18,4 +20,12 @@ are what was colder than the warmest view of the same place at the same hour
 on fifteen days (December 8 to 22, 2026). The satellites see from 72.7 degrees
 south to 72.7 degrees north, so no clouds are drawn near the poles.
 
-None of these pictures is live, and World says so.
+clear/1.webp to 12.webp hold four small maps each: 00 and 06 UTC above 12 and
+18 UTC. Each is the warm end (88th percentile) of up to nine days of that
+month, January to December 2026 (for December also 2025), made smooth and
+small. In the tropics, where some places are under cloud for weeks, the warmest
+of the month before, the month and the month after counts. World compares the newest mosaic with them to tell clouds from cold
+ground.
+
+None of these pictures is live, and World says so. The clouds of the hour are
+fetched while World is open and are not part of this folder.

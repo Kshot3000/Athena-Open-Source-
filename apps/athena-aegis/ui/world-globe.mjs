@@ -113,14 +113,34 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   // translucent ones every glow would leave a dark hole in the clouds.
   const sky = new C.EllipsoidSurfaceAppearance({ aboveGround: true, flat: true, translucent: false,
     renderState: { depthTest: { enabled: true }, blending: C.BlendingState.ALPHA_BLEND, cull: { enabled: true, face: C.CullFace.BACK } },
-    material: new C.Material({ translucent: false, fabric: { type: "AthenaSky", uniforms: { sky: `${EARTH}sky.webp`, near: 1 }, source: SKY } }) });
+    material: new C.Material({ translucent: false, fabric: { type: "AthenaSky", uniforms: { sky: C.Material.DefaultImageId, near: 1 }, source: SKY } }) });
   // Under the coast lines and the marks, so a cloud never hides an event.
   const clouds = scene.primitives.add(new C.Primitive({ asynchronous: false, allowPicking: false, appearance: sky,
     geometryInstances: new C.GeometryInstance({ geometry: new C.RectangleGeometry({ rectangle: C.Rectangle.MAX_VALUE, height: 3000, vertexFormat: C.EllipsoidSurfaceAppearance.VERTEX_FORMAT }) }) }));
+  // Not before there is an Earth under them: on a slow PC they came first.
+  let cover = null, covered = false, ground = false, most = 0;
+  scene.globe.tileLoadProgressEvent.addEventListener(left => { most = Math.max(most, left); if (most && !left && !ground) { ground = true; scene.requestRender(); } });
   scene.preUpdate.addEventListener(() => {
     const near = Math.min(1, Math.max(0, (camera.positionCartographic.height - 3_000_000) / 6_000_000));
-    clouds.show = near > 0; sky.material.uniforms.near = near;
+    clouds.show = ground && covered && cover !== false && near > 0; sky.material.uniforms.near = near;
   });
+  let still = null;
+  /** Clouds of this hour in place of the still picture; null brings that back,
+   *  false shows none. A cover is one byte a place, north up, from 180 degrees west. */
+  async function setClouds(next) {
+    cover = next; draw(); if (next === false) return;
+    if (!still) { still = new Image(); still.src = `${EARTH}sky.webp`; }
+    await still.decode(); if (cover !== next || widget.isDestroyed()) return;
+    const { width, height } = next ?? { width: still.naturalWidth, height: still.naturalHeight };
+    const canvas = document.createElement("canvas"); Object.assign(canvas, { width, height });
+    const c = canvas.getContext("2d", { willReadFrequently: true }); c.drawImage(still, 0, 0, width, height);
+    // Red is cloud, green is water: only the clouds change.
+    if (next) { const all = c.getImageData(0, 0, width, height); for (let i = 0; i < next.data.length; i++) all.data[i * 4] = next.data[i]; c.putImageData(all, 0, 0); }
+    // Smaller copies for afar: without them thin clouds break up into dots.
+    const texture = new C.Texture({ context: scene.context, source: canvas, sampler: new C.Sampler({ wrapS: C.TextureWrap.REPEAT, minificationFilter: C.TextureMinificationFilter.LINEAR_MIPMAP_LINEAR, maximumAnisotropy: 8 }) });
+    texture.generateMipmap(); sky.material.uniforms.sky = texture; covered = true; draw();
+  }
+  void setClouds(null).catch(() => {});
   let pictures = null;
 
   // Points closer than a fifth of a degree add weight, not detail, at the
@@ -485,7 +505,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   const overlay = new C.Cartesian2(), normal = new C.Cartesian3(), toCamera = new C.Cartesian3();
 
   return {
-    setEntities, setGps, setAurora, setSatellites, setImagery, setWind, setTracks, setLook, shade, showOrbit, satellite, ride, level, whereabouts,
+    setEntities, setGps, setAurora, setSatellites, setImagery, setWind, setTracks, setLook, setClouds, shade, showOrbit, satellite, ride, level, whereabouts,
     entity: id => entities.get(id) ?? null,
     /** Move the sun, the shadow line and every satellite to this moment. */
     setTime(ms, jump = false) {
