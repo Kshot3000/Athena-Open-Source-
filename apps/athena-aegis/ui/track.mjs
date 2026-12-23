@@ -235,11 +235,23 @@ export function answerTrack(request, book, { now = new Date(), screen = () => []
 
 // ---- for the screen ----
 /** Something typed on the screen of one kind: "12 lunch", "180", "120 80", "2 glasses". */
-export function readQuick(kind, text, now = new Date()) {
+// A measure by its name before the number, or (`true`) by words only that measure has.
+const NAMED = [["weight", /^(?:my )?weight(?: is| was|:)? (?=\d)/i], ["pressure", /^(?:my )?(?:blood pressure|bp)(?: is| was|:)? (?=\d)/i], ["sugar", /^(?:my )?(?:blood sugar|glucose)(?: is| was|:)? (?=\d)/i],
+  ["water", /^\d[\d.,]* (?:glass(?:es)?|cups?|bottles?) of water$/i, true], ["pressure", /^\d{2,3} ?(?:over|\/) ?\d{2,3}$/i, true]];
+export function readQuick(kind, text, now = new Date(), elsewhere = false) {
   const whole = String(text ?? "").trim(); if (!whole) return null;
   if (kind === "journal") return [{ kind, value: 0, unit: "", text: whole, at: now.getTime() }];
   // "40 gas yesterday"
-  const { rest: said, at } = withoutDay(whole.replace(/\s+/g, " "), now); if (!said || at === null) return null;
+  const { rest, at } = withoutDay(whole.replace(/\s+/g, " "), now); if (!rest || at === null) return null;
+  // Under Weight, "weight 182" is 182.
+  const own = NAMED.find(([same, name, whole]) => same === kind && !whole && name.test(rest)), said = own ? rest.replace(own[1], "") : rest;
+  // TRACK-NAMED-1: "weight 182" typed under Spending was written down as $182. What names another
+  // measure and reads as one is written down there; "weight loss book 20" stays money.
+  if (!elsewhere) {
+    const sentence = parseTrackRequest(said, now), named = NAMED.find(([other, name]) => other !== kind && name.test(said));
+    if (sentence?.do === "keep" && sentence.rows[0].kind !== kind && sentence.rows.every(row => row.kind === sentence.rows[0].kind)) return sentence.rows.map(row => ({ ...row, at }));
+    const there = named && readQuick(named[0], named[2] ? said : said.replace(named[1], ""), now, true); if (there) return there.map(row => ({ ...row, at }));
+  }
   const tries = { money: [said, `log ${said}`, `log $${said.replace(/^\$/, "")}`], water: [said, `log ${said}`, `log ${said} of water`, `log ${said} glasses of water`], weight: [said, `log my weight ${said}`], pressure: [said, `log my blood pressure ${said}`], sugar: [said, `log my blood sugar ${said}`], medicine: [said, `I took my ${said}`], sleep: [said, `log ${said} of sleep`, `log ${said} hours of sleep`], exercise: [said, `log ${said}`, `log ${said} today`] }[kind];
   for (const each of tries) { const got = parseTrackRequest(each, now); if (got?.do === "keep" && got.rows.every(row => row.kind === kind)) return got.rows.map(row => ({ ...row, at })); }
   // "12.50 lunch" or "lunch 12.50"

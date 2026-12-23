@@ -59,7 +59,7 @@ export const inOneLine = (names, and = "and") => names.length < 2 ? names.join("
  */
 export function createStay(host) {
   const now = () => host.now?.() ?? Date.now();
-  let is = { on: false, asked: false, login: null, hidden: false, quiet: false }, resting = false, going = null, used = now(), told = "", timer = null;
+  let is = { on: false, asked: false, login: null, hidden: false, quiet: false }, resting = false, going = null, used = now(), told = "", timer = null, lent = false;
   const take = state => { is = { ...is, ...state }; host.changed?.(); return is; };
   const call = async (name, args) => take(await host.invoke(name, args));
 
@@ -112,11 +112,25 @@ export function createStay(host) {
     /** Settles once her brain has let go of the memory. It can only be loaded again after that. */
     get gone() { return going; },
     look, wake, up, tell,
-    turn: on => call("stay_set", { on }).finally(tell),
-    startWith: on => call("stay_login", { on }).finally(tell),
+    turn: on => { lent = false; return call("stay_set", { on }).finally(tell); },
+    /**
+     * STAY-PAIR-1: she starts with Windows to her icon by the clock, so this needs "stay ready" and switches
+     * it on. On a real PC that happened without a word, and it stayed on when this went off again.
+     * Settles with "lent" when it switched "stay ready" on for this, and with "back" when it gave it back.
+     */
+    async startWith(on) {
+      const ready = is.on;
+      try {
+        await call("stay_login", { on });
+        if (on) return (lent = !ready && is.on) ? "lent" : "";
+        if (!lent) return "";
+        lent = false; await call("stay_set", { on: false }); return "back";
+      } finally { await tell(); }
+    },
     /** The answer to the question: "hide" and "end" are remembered, "stay" leaves the window open. */
     async answer(how) {
       if (how === "stay") return host.invoke("stay_close", { how, free: false });
+      lent = false;
       try { await call("stay_set", { on: how === "hide" }); } catch (error) { if (how === "hide") { await host.invoke("stay_close", { how: "stay", free: false }); throw error; } }
       if (how === "hide") host.quieten();
       return host.invoke("stay_close", { how, free: false });
@@ -135,9 +149,9 @@ export function createStayView(root, question, stay, { say = text => text, uses 
     ui.hears.hidden = !listening();
     ui.status.textContent = status;
   }
-  const flip = work => async () => { try { await work(); draw(); } catch (error) { draw(String(error?.message ?? error)); } };
-  ui.on.addEventListener("click", flip(() => stay.turn(!stay.on)));
-  ui.login.addEventListener("click", flip(() => stay.startWith(!["on", "blocked"].includes(stay.login))));
+  const flip = work => async () => { try { draw(say(await work() ?? "")); } catch (error) { draw(String(error?.message ?? error)); } };
+  ui.on.addEventListener("click", flip(async () => { const started = stay.login === "on" || stay.login === "blocked"; await stay.turn(!stay.on); return started && !stay.on ? "She no longer starts with Windows either: without her icon by the clock there is nothing to start to." : ""; }));
+  ui.login.addEventListener("click", flip(async () => ({ lent: "“Stay ready” is on too: she starts to her icon by the clock, so it has to be there.", back: "“Stay ready” is off again, as it was before." })[await stay.startWith(!["on", "blocked"].includes(stay.login))]));
   ui.startup.addEventListener("click", () => openStartup());
   ui.close.addEventListener("click", () => root.close());
 

@@ -29,9 +29,48 @@ export function textKind(text) {
   if (/\b(?:text|text message|sms|whatsapp|message)\b(?! (?:book|editor))/i.test(said) && !/\be-?mail|letter\b/i.test(said)) out.push("It is a text message on a phone: one to three short sentences the way a person types them, with no subject line and no letter greeting. Leave out what you do not know");
   else if (/\bcard\b/i.test(said)) out.push("These are the words inside a card: one warm line to open, then two to four sentences that use what they told you about the person, then a closing line with [your name], the only thing in brackets. If they told you nothing about the person, stay general and warm and leave no blanks. Nothing about you, and nothing about what a card is");
   else if (/\b(?:rules|agreement|contract)\b/i.test(said)) out.push("Address every line to the same reader, the one who has to keep to it, and keep each line short");
-  if (STORY.test(said)) out.push(`Tell the whole story now, about 300 words, with a clear beginning, a small problem and a calm, happy end${/\b(?:bed ?time|sleep|night)\b/i.test(said) ? " that makes sleepy" : ""}`);
   if (STORY.test(said) && name && !NO_NAME.test(name)) out.push(`${name[0].toUpperCase()}${name.slice(1)} is the child and must be in the story as the hero who helps; every other being gets a different name`);
   return out;
+}
+// MADE-UP-1: a story, a poem or a song is made up, so nothing in it is unknown and nothing needs a
+// source. With the letter's line about square brackets her small model looked a lighthouse keeper
+// up and then said it may not make up facts, or that it is no creative writing assistant. And
+// "about 300 words" stood beside the 1500 the owner had asked for.
+const VERSE = "(?:poems?|haikus?|limericks?|sonnets?|(?:nursery )?rhymes?|lullab(?:y|ies)|songs?|lyrics|raps?|ballads?)";
+const WRITES_VERSE = new RegExp(`\\b(?:write|compose|make up|come up with|invent|(?:give|make|do|tell|sing|rap) (?:me|us|him|her|them)|i (?:need|want|would like|'d like)|can (?:i|we) (?:have|get))\\b.{0,50}\\b${VERSE}\\b`, "i");
+// What happened is not made up, a poem somebody else wrote is not hers to invent, and "play a song" is for the music.
+const NOT_A_TALE = /\b(?:news|history|true story|story of my|movie|film|to story|(?:the|that|whole|real|full) story (?:of|behind|about how))\b/i, NOT_HERS = new RegExp(`\\b${VERSE} (?:by|from) \\w|\\blyrics (?:of|to|for)\\b|\\b(?:play|hear|listen|sing along|chords|who (?:wrote|sang|sings))\\b`, "i");
+// "How do I write a poem" and "ideas for a story" are answered with advice.
+const ASKS_HOW = /^(?:how|what|why|when|where|should|is|are|do|does)\b|\b(?:tips|advice|ideas|steps|outline|template|how to)\b/i;
+/** "story" or "verse" when the owner orders a text that is made up, else "". */
+export function madeUp(text) {
+  const said = String(text ?? "").replace(/[’]/g, "'").trim();
+  if (said.length > 600 || ASKS_HOW.test(said.replace(/^(?:how|what) about /i, ""))) return "";
+  if (STORY.test(said) && !NOT_A_TALE.test(said)) return "story";
+  return WRITES_VERSE.test(said) && !NOT_HERS.test(said) ? "verse" : "";
+}
+const COUNT = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12, fifteen: 15, twenty: 20 }, EACH = { word: 1, page: 400, minute: 130, min: 130 };
+/** How many words they asked for: "about 1500 words", "a thousand words", "two pages", "a five minute story". 0 when they named none. */
+export function wordsAsked(text) {
+  const said = String(text ?? "").toLowerCase();
+  const digits = /(\d{1,3}(?:[,.]\d{3})+|\d+(?:\.\d+)?)\s?(k)?[- ]?(word|page|minute|min)s?\b/.exec(said), named = new RegExp(`\\b(${Object.keys(COUNT).join("|")})(?: (hundred|thousand))?[- ](word|page|minute|min)s?\\b`).exec(said);
+  const count = digits ? Number(/[,.]\d{3}/.test(digits[1]) ? digits[1].replace(/[,.]/g, "") : digits[1]) * (digits[2] ? 1000 : 1) * EACH[digits[3]]
+    : named ? COUNT[named[1]] * ({ hundred: 100, thousand: 1000 }[named[2]] ?? 1) * EACH[named[3]] : 0;
+  return count >= 10 && count <= 20_000 ? Math.round(count) : 0;
+}
+const TALE = "(?:\\w+ ){0,2}(?:stor(?:y|ies)|tales?|fables?|" + VERSE.slice(3), LONG = new RegExp(`\\blong(?:er)? ${TALE}|\\b(?:make|keep) it (?:\\w+ )?long\\b|\\bas long as you can\\b`, "i"), VERY = /\b(?:very|really|super|extra|extremely) long\b|\bas long as you can\b/i, SHORT = new RegExp(`\\b(?:short|quick|brief|little|tiny) ${TALE}|\\b(?:make|keep) it (?:\\w+ )?(?:short|brief)\\b`, "i");
+const NUMBER = ["", "", "two", "three", "four", "five", "six", "seven", "eight"];
+/** One answer of hers holds about this many words on a PC; a longer text carries on with "Go on". */
+export const ROOM_FOR_WORDS = 1600;
+function madeUpHint(question, kind, room) {
+  const said = String(question ?? "").replace(/[’]/g, "'"), asked = wordsAsked(said), long = LONG.test(said), short = !long && SHORT.test(said);
+  const child = textKind(said).find(line => / is the child /.test(line)), words = n => `about ${n.toLocaleString("en-US")} words`;
+  const what = kind === "story" ? "story" : /\b(?:songs?|lyrics|raps?|lullab(?:y|ies)|ballads?)\b/i.test(said) ? "song" : "poem";
+  // Her rule about short answers made her say that a long story is against her directive, so the note names it.
+  const free = `It is made up, so use what they told you, invent the rest yourself${kind === "story" ? ", the people, the places and what happens," : ""} and look nothing up.`;
+  if (kind === "verse") return `\n\n(A ${what} is not a short answer, so the rule about short answers is not for it: write ${what === "song" ? "all the words of the song" : "all of it"}${asked ? `, ${words(asked)}` : long ? ", a long one with at least six verses" : short ? ", a short one with four to eight lines" : ""}. ${free} Begin with its first line and write nothing but the ${what}.)`;
+  const size = asked || (long ? VERY.test(said) ? 1200 : 800 : short ? 150 : 300), sleepy = /\b(?:bed ?time|sleep|night)\b/i.test(said);
+  return `\n\n(A story is a long text, so the rule about short answers is not for it: write all of it, ${words(size)}${size >= 500 && size <= room ? ", and there is room for every one of them" : ""}. ${free} Give it a clear beginning, ${size > 400 && !sleepy ? "a problem that grows and an end that settles it" : `a small problem and a calm, happy end${sleepy ? " that makes sleepy" : ""}`}.${size >= 700 ? ` Tell it in ${size <= 2000 ? `${NUMBER[Math.round(size / 250)]} parts` : "parts"} of about 250 words each, with no headings: every part brings something new and says nothing twice${size <= room ? ", and the last part is the end" : ""}.` : ""}${child ? ` ${child}.` : ""} Begin with the first sentence of the story and write nothing but the story.)`;
 }
 export const WRITE_HINT = "\n\n(Write the whole text now, ready to use. Take in what was said above. Put anything you do not know in square brackets, such as [your name]. Give no tips, and do not ask first.)";
 // "Make it sound like a kid wrote it", after her own essay. She said that she
@@ -54,10 +93,11 @@ export function daysMeant(text, now = new Date()) {
   if (last && /\b(?:sick|ill|flu|out|off|away|home|absent|vacation|leave|gone)\b/.test(said)) { const back = new Date(last); do back.setDate(back.getDate() + 1); while (back.getDay() % 6 === 0); days.push(`the first school or work day after that is ${long(back)}`); }
   return days;
 }
-export function withWriteHint(messages, question, now = new Date()) {
+export function withWriteHint(messages, question, now = new Date(), { room = ROOM_FOR_WORDS } = {}) {
   const last = messages.at(-1);
   if (last?.role !== "user") return messages;
-  if (!asksForText(question) && STORY.test(String(question ?? "")) && !/\b(?:news|history|true story|story of my|movie|film|to story)\b/i.test(question)) return [...messages.slice(0, -1), { ...last, content: `${last.content}\n\n(${textKind(question).join(". ")}. Ask nothing first.)` }];
+  const kind = madeUp(question);
+  if (kind) return [...messages.slice(0, -1), { ...last, content: last.content + madeUpHint(question, kind, room) }];
   if (!asksForText(question)) return asksForAgain(question) && messages.slice(-7, -1).some(m => m.role === "assistant" && m.content.length > 200) ? [...messages.slice(0, -1), { ...last, content: last.content + REWRITE_HINT }] : messages;
   const days = daysMeant([...messages.filter(m => m.role === "user").slice(-3).map(m => m.content), question].join(". "), now);
   return [...messages.slice(0, -1), { ...last, content: last.content + (/a text message on a phone/.test(textKind(question)[0]) ? WRITE_HINT.replace(/ Put anything[^.]*\./, "") : WRITE_HINT).replace(/\)$/, `${textKind(question).map(line => ` ${line}.`).join("")}${days.length ? ` In it, ${days.join(", and ")}.` : ""} Work out no other date yourself.)`) }];

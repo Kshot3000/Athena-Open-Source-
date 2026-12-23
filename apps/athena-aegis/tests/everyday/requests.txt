@@ -332,6 +332,9 @@ quick | what day is it
 quick | what time is it
 chat | how old is the universe
 chat | tell me a bedtime story about a dragon
+chat | write a very long story of about 1500 words about a lighthouse keeper
+chat | write a poem about autumn
+chat | write me a song about my dog Max
 chat | what would you do if you were me
 chat | I got the job!
 chat | my dog died yesterday
