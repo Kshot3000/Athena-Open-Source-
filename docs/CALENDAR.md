@@ -18,6 +18,19 @@ The word "calendar" is not needed (CAL-TALK-1, `ui/calendar-talk.mjs`; PC_TEST 4
 
 Some questions could mean something else: "What's on Friday?", "When is the dentist?". Those are answered from the calendar only when it holds something that fits. Otherwise they go to her model like any other question.
 
+## Putting something on it
+
+Said the way people say it (CAL-TALK-2, `ui/calendar-add.mjs`; PC_TEST 4.192):
+
+- **Asked for.** "Add dentist Friday at 2", "Pencil in lunch with Sam on Thursday", "New event: haircut Friday 10am", "Add gym every Monday at 6".
+- **Told in passing.** "I'm having dinner with Sam at 7", "My flight is on Friday at 6am", "The plumber is coming Thursday at 9", "Mia has soccer practice at 5". This needs a known kind of thing and an hour. A funeral, a treatment or a day in court is never taken for an entry.
+- **Whole days.** "Vacation January 5 to 9", "We're out of town Friday to Monday", "I'm off on Friday".
+- **Time kept free.** "Block off Friday afternoon", "Block an hour tomorrow at 2 for email".
+
+Her answer always says what she wrote down. A meal without an hour gets its usual one, and she says which hour she took: "at 1" changes it. If the day is missing she asks for it, and "Friday at 4" is enough. "Book the dentist for Monday at 9" is only written down, and she says that booking it is still up to the owner.
+
+One press under the answer takes the change back: *Take it off*, *Change it back*, *Put it back*. "Undo" does the same. This is for her own calendar; a linked one still waits for the press on its card.
+
 In the week, entries that share an hour stand side by side. Where one is too narrow or too short for its name, the whole name and its time appear beside it under the mouse or the keyboard's focus (CAL-SHARED-1).
 
 ## Her own calendar
@@ -53,8 +66,8 @@ A new one that repeats can be added to a linked calendar. Two kinds that are alr
 ## Checking it
 
 - `node --test tests/calendar-repeats.test.mjs` and `NODE_PATH=$(npm root -g) node tests/calendar-repeats-browser.mjs`
-- `node --test tests/calendar-source.test.mjs tests/calendar-talk.test.mjs`
-- `NODE_PATH=$(npm root -g) node tests/calendar-talk-browser.mjs`
+- `node --test tests/calendar-source.test.mjs tests/calendar-talk.test.mjs tests/calendar-add.test.mjs`
+- `NODE_PATH=$(npm root -g) node tests/calendar-talk-browser.mjs` and `tests/calendar-add-browser.mjs`
 - `node tests/calendar-browser.mjs`
 - `cargo test --lib calendar`, and against a real CalDAV server (Radicale, for one): `ATHENA_LIVE_CALENDAR="http://127.0.0.1:5232/ name password" cargo test --lib live_calendar -- --ignored`
 

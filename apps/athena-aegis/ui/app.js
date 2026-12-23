@@ -140,6 +140,8 @@ import { packSound, parseTranslateRequest } from "./translate-source.mjs";
 import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { about as aboutEvents, aboutReply, edgeReply, nextAbout, parseCalendarAsk, slotsReply } from "./calendar-talk.mjs";
+import { completeEntry, entryBefore, isPronoun, lacksHour, parseEntryAsk } from "./calendar-add.mjs";
+import { BACK_LABEL, asksBack, difference, restored } from "./take-back.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
@@ -1275,6 +1277,14 @@ function messageActions(thread,m){
     go.addEventListener("click",()=>handleListRequest(step.ask,step.said,thread,{keepDraft:el.prompt.value}));
     bar.prepend(go);
   }
+  // CAL-TALK-2: what she just put on, moved or took off is taken back with one press.
+  const back=thread.messages.at(-1)===m&&calendarBacks.get(m);
+  if(back){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent=BACK_LABEL[back.kind];go.disabled=state.busy||!!state.pendingSend;
+    go.addEventListener("click",()=>handleCalendarRequest({do:"back",back},BACK_LABEL[back.kind],thread,{keepDraft:el.prompt.value}));
+    bar.prepend(go);
+  }
   // A recipe is one press away from the shopping list.
   if(!m.source&&!m.cut&&thread.messages.at(-1)===m&&recipeNeeds(m.content).length>2){
     const shop=document.createElement("button");
@@ -1411,7 +1421,7 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks);
+const notForList=text=>parseCalendarAsk(text,new Date(),book.events())||parseEntryAsk(text,new Date())||parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks);
 const listOrMove=text=>parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),state.reminders)||toOpenAsk(text);
 // Her own question ("When should I remind you?") is answered without the model, and so is one that makes her ask.
 const toOpenAsk=text=>{const open=reminderLately()?.open;return open&&completeOpen(open,text)||leftOpen(text);};
@@ -4626,31 +4636,50 @@ function handleCalendarRequest(request,content,t,options={}){
 }
 /** What her last answer put on her own calendar, which is what "it" means next. */
 const calendarAbout=new WeakMap(),calendarLately=()=>{const id=calendarAbout.get(current()?.messages.at(-1));return id?book.own.find(e=>e.id===id)??null:null;};
+/** CAL-TALK-2: what her last answer changed on her own calendar, taken back with one press or "undo", and what she still asks for. */
+const calendarBacks=new WeakMap(),calendarOpen=new WeakMap(),calendarBack=said=>{const back=calendarBacks.get(current()?.messages.at(-1));return back&&asksBack(said,back.kind)?{do:"back",back}:null;};
+async function changeCalendar(ready,message){
+  const rows=book.own,notes=state.reminders;await book.commit(ready);
+  if(ready.place==="own")calendarBacks.set(message,{kind:ready.kind,event:ready.to??ready.event,rows:difference(rows,book.own),notes:difference(notes,state.reminders)});
+}
 /** " The first one is on Friday.", for something that comes back. */
 const firstOf=(event,now)=>event.every?` The first one is ${dayName(event.start,now)}.`:"";
 async function calendarReply(request,message){
   const now=new Date(),clashes=ready=>ready.clash.length?` That is at the same time as ${ready.clash.slice(0,3).map(e=>`${e.title}, ${timeWords(e)}`).join(", and ")}.`:"",wait=(change,say)=>{if(calendarWaiting)finishLater(calendarWaiting,"I left your calendar as it was.");calendar.ask(change);message.content=say;calendarWaiting=message;persistConversations();renderAll();return null;};
   if(request.do==="open"){calendar.open();return "Your calendar is open.";}
+  if(request.do==="none")return "All right, your calendar stays as it was.";
+  if(request.do==="back"){
+    const {kind,event,rows,notes}=request.back,was=book.own;book.takeBack(rows);
+    if(notes.gone.length||notes.came.length){state.reminders=restored(state.reminders,notes).filter(r=>Date.parse(r.due)>now).sort((a,b)=>Date.parse(a.due)-Date.parse(b.due));void persistReminders();}
+    const old=rows.gone[0]??event;if(kind!=="add")calendarAbout.set(message,old.id);
+    if(kind!=="move")calendarBacks.set(message,{kind:kind==="add"?"drop":"add",event,rows:difference(was,book.own),notes:{gone:[],came:[]}});
+    return kind==="add"?`It is off your calendar again: ${eventWords(event,now)}.`:`${kind==="drop"?"Put back":"Changed back"}. It is on your calendar: ${eventWords(old,now)}.`;
+  }
   if(request.do==="add"){
-    if(!request.title)return "What should I put on your calendar? Say it like “add dentist Friday at 3 pm to my calendar”.";
-    if(!request.when)return `When is it? Say it like “add ${request.title} Friday at 3 pm to my calendar”.`;
+    // "Add it to my calendar": what was said just before.
+    if(isPronoun(request.title)){const list=current()?.messages??[],before=list.slice(0,Math.max(0,list.indexOf(message)-1)).findLast(m=>m.role==="user"),was=before&&entryBefore(before.content,now);request=was?{...was,when:request.when??was.when}:{...request,title:""};}
+    if(!request.title){calendarOpen.set(message,{when:request.when});return request.when?"What should I call it?":"What should I put on your calendar? Say it like “dentist Friday at 3 pm”.";}
+    if(!request.when){calendarOpen.set(message,{title:request.title,place:request.place});return `When is it? Say it like “Friday at 3 pm”.`;}
     const linked=book.target();if(linked)return wait({kind:"add",...request},`Is this right? I will put it in ${linked.name} when you press Add it.`);
     const ready=book.prepare({kind:"add",...request});if(ready.refused)return ready.refused;
-    await book.commit(ready);
+    const there=book.own.find(e=>e.title.toLowerCase()===ready.to.title.toLowerCase()&&+e.start===+ready.to.start&&e.allDay===ready.to.allDay&&!e.every===!ready.to.every);
+    if(there){calendarAbout.set(message,there.id);return `That is already on your calendar: ${eventWords(there,now)}.`;}
+    await changeCalendar(ready,message);
     calendarAbout.set(message,ready.to.id);
-    return `It is on your calendar: ${eventWords(ready.to,now)}.${firstOf(ready.to,now)}${clashes(ready)}`;
+    const hint=request.took?` You named no hour, so I took ${clockWords(ready.to.start)}. Say “at ${ready.to.start.getHours()%12+1}” if it is another one.`:lacksHour(ready.to)?" Say “at 3” to give it an hour.":"";
+    return `${request.told?"I put it on your calendar":"It is on your calendar"}: ${eventWords(ready.to,now)}.${firstOf(ready.to,now)}${request.book?" I only wrote it down. Booking it with them is still up to you.":""}${hint}${clashes(ready)}`;
   }
   // "N every saturday after that", "only till june": the same event with a rule.
   if(request.do==="repeat"){
     const ready=book.prepare({kind:"move",event:request.event,when:request.when,every:request.every});if(ready.refused)return ready.refused;
-    await book.commit(ready);calendarAbout.set(message,request.event.id);
+    await changeCalendar(ready,message);calendarAbout.set(message,request.event.id);
     return `Changed. It is on your calendar: ${eventWords(ready.to,now)}.${firstOf(ready.to,now)}${clashes(ready)}`;
   }
   // "Actually it's Friday", right after she put it there: no second question.
   if(request.event){
     const {event}=request,off=request.do==="drop",ready=book.prepare({kind:off?"drop":"move",event,when:off?null:movedTo(event,request.when)});
     if(ready.refused)return ready.refused;
-    await book.commit(ready);if(!off)calendarAbout.set(message,event.id);
+    await changeCalendar(ready,message);if(!off)calendarAbout.set(message,event.id);
     return off?`It is off your calendar again: ${eventWords(event,now)}.${ready.also}`:`Changed. It is on your calendar: ${eventWords(ready.to,now)}.${ready.also}${clashes(ready)}`;
   }
   if(book.links.length)await book.refresh(request.span?.from,request.span?.to);
@@ -5057,9 +5086,9 @@ async function sendMessage(options={}){
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
   const trackRequest=!task&&!about&&!childHere&&!toList&&!toWord&&!toCook&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseTrackRequest(said,new Date(),{raw:content,lately:trackLately()}):null;
   if(trackRequest){const kt=current();if(kt&&handleTrackRequest(trackRequest,content,kt,options))return;}
-  const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:parseCalendarAsk(said,new Date(),book.events()))??parseCalendarRequest(said,new Date()):null;
+  const calendarRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?(childHere?null:completeEntry(calendarOpen.get(current()?.messages.at(-1)),said,new Date())??parseCalendarAsk(said,new Date(),book.events())??parseEntryAsk(said,new Date()))??parseCalendarRequest(said,new Date()):null;
   if(calendarRequest){const ct=current();if(ct){handleCalendarRequest(calendarRequest,content,ct,options);return;}}
-  const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
+  const calendarFollow=!task&&!childHere&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?calendarBack(said)??parseCalendarFollow(said,new Date(),book.events(),calendarLately()):null;
   if(calendarFollow&&!screenInput(content).length){const ct=current();if(ct){handleCalendarRequest(calendarFollow,content,ct,options);return;}}
   // Without a linked account she still writes one here in the chat.
   const mailRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&!screenInput(content).length?parseMailRequest(said):null;
@@ -6470,7 +6499,7 @@ if(packApi.available){
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListAsk,parseMoveRequest,
-  parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
+  parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarAsk(said,new Date()),said=>parseEntryAsk(said,new Date()),said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,said=>parseToldAsk(said),parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
