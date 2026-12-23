@@ -28,6 +28,7 @@ import { createOlympus } from "./olympus.mjs";
 import { orbsOf } from "./light-trails.mjs";
 import { GRAPHICS, GRAPHICS_KEY, heroFrameRate, paceViews, strongCard, viewFrameRate } from "./pace.mjs";
 import { TOO_HEAVY, TOO_HEAVY_WORDS } from "./light.mjs";
+import { frameViews } from "./view-frame.mjs";
 import { createEar } from "./voice-capture.mjs";
 import { VOICE_IN_MEASUREMENTS, voiceInEngineChoice, voiceInPresenceActivity, voiceInSessionPlan, voiceInTranscript, voiceInTransition } from "./voice-in.mjs";
 import { chime, createHandsFree, isStop, saveWakeWord, wakeWordOn, withoutName } from "./hands-free.mjs";
@@ -172,6 +173,7 @@ const childHere = who.active.child;
 const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 // LIGHT-1: phones draw every view the simple way.
 if(platform==="android")document.documentElement.dataset.light="on";
+frameViews();
 const mobileLayout = matchMedia("(max-width: 820px)");
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
 try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}

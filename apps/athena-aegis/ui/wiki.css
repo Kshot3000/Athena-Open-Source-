@@ -1,50 +1,49 @@
 /* OFFLINE-1: Wikipedia. The bar, panel and buttons are pulse.css. */
 .wiki {background:radial-gradient(ellipse 50% 40% at 82% 8%,#27507a66,#0000),radial-gradient(ellipse 70% 60% at 50% 0,#12395a,#071827 62%,#040a14)}
 .wiki h2:focus,.wiki h3:focus {outline:none}
-.wiki:is([open],.leaving) {display:grid;grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:0 28px;padding:max(14px,env(safe-area-inset-top)) 18px 0}
-.wiki .pulse-bar {inset:auto;position:relative;grid-column:1/-1;margin-bottom:14px}
-.wiki .pulse-close {margin-left:auto}
+.wiki:is([open],.leaving) {display:grid;grid-template-columns:calc(300*var(--a-px)) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:0 calc(28*var(--a-px));padding:max(calc(14*var(--a-px)),env(safe-area-inset-top)) calc(18*var(--a-px)) 0}
+.wiki .pulse-bar {inset:auto;position:relative;grid-column:1/-1;margin-bottom:calc(14*var(--a-px))}
 .wiki [hidden] {display:none!important}
-.wiki .pulse-side {position:relative;inset:auto;width:auto;grid-row:2/-1;align-self:start;max-height:100%;margin-bottom:max(18px,env(safe-area-inset-bottom))}
-.wiki .pulse-side>h3 {margin:16px 18px 4px;font-size:14px;font-weight:600;color:#f3e3c0}
-.wiki .pulse-side>p {margin:4px 18px 16px;font-size:13px;line-height:1.5;color:#a9c0cf}
+.wiki .pulse-side {position:relative;inset:auto;width:auto;grid-row:2/-1;align-self:start;max-height:100%;margin-bottom:max(calc(18*var(--a-px)),env(safe-area-inset-bottom))}
+.wiki .pulse-side>h3 {margin:calc(16*var(--a-px)) calc(18*var(--a-px)) 4px;font-size:var(--a-type-small);font-weight:600;color:#f3e3c0}
+.wiki .pulse-side>p {margin:4px calc(18*var(--a-px)) calc(16*var(--a-px));font-size:var(--a-type-small);line-height:1.5;color:#a9c0cf}
 .wiki .pulse-side>p:empty {display:none}
-.wiki .pulse-story {padding-left:12px}.wiki .pulse-story::before {content:none}
+.wiki .pulse-story {padding-left:calc(12*var(--a-px))}.wiki .pulse-story::before {content:none}
 .wiki[data-stage=get] .pulse-side {display:none}
 .wiki [data-wiki=browse] {display:none}
-.wiki-status {grid-column:2;margin:0;min-height:1.5em;font-size:14px;line-height:1.5;text-align:center;color:#cfe0ea}
+.wiki-status {grid-column:2;margin:0;min-height:1.5em;font-size:var(--a-type-small);line-height:1.5;text-align:center;color:#cfe0ea}
 .wiki-status[data-tone=error] {color:#ffd7a0}
 .wiki[data-stage=get] :is(.wiki-status,.wiki-get) {grid-column:1/-1}
 .wiki-get,.wiki-start,.wiki-paper {grid-row:3;grid-column:2;min-height:0;overflow-y:auto}
 .wiki:not([data-stage=get]) .wiki-get,.wiki:not([data-stage=start]) .wiki-start,.wiki:not([data-stage=read]) .wiki-paper {display:none}
-.wiki :is(.wiki-get,.wiki-start) {display:grid;align-content:center;justify-items:center;gap:16px;padding:12px 8px 9vh;text-align:center}
-.wiki :is(.wiki-get,.wiki-start) h3 {margin:0;font:500 clamp(24px,3.4vw,40px)/1.2 "Cinzel",Georgia,serif;color:#f6e8c8;text-wrap:balance}
-.wiki :is(.wiki-get,.wiki-start) p {margin:0;max-width:56ch;font-size:16px;line-height:1.6;color:#cfe0ea;text-wrap:pretty}
-.wiki-globe {width:min(230px,34vw);aspect-ratio:1;filter:drop-shadow(0 0 26px #62e5ff66)}
+.wiki :is(.wiki-get,.wiki-start) {display:grid;align-content:center;justify-items:center;gap:calc(16*var(--a-px));padding:calc(12*var(--a-px)) calc(8*var(--a-px)) 9vh;text-align:center}
+.wiki :is(.wiki-get,.wiki-start) h3 {margin:0;font:500 clamp(calc(24*var(--a-px)),3.4vw,calc(40*var(--a-px)))/1.2 "Cinzel",Georgia,serif;color:#f6e8c8;text-wrap:balance}
+.wiki :is(.wiki-get,.wiki-start) p {margin:0;max-width:56ch;font-size:var(--a-type);line-height:1.6;color:#cfe0ea;text-wrap:pretty}
+.wiki-globe {width:min(calc(230*var(--a-px)),34vw);aspect-ratio:1;filter:drop-shadow(0 0 calc(26*var(--a-px)) #62e5ff66)}
 .wiki .wiki-gold {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
-.wiki-get progress {width:min(420px,80vw);height:8px;accent-color:#e9cd8d}
-.wiki .wiki-chips {display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:640px}
-.wiki-paper {padding:0 max(4px,calc(50% - 390px)) max(40px,env(safe-area-inset-bottom));scrollbar-gutter:stable}
-.wiki-paper header {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px;padding:6px 0 16px;border-bottom:1px solid #f3e3c03d}
-.wiki-paper h3 {margin:0;flex:1 1 300px;font:500 clamp(28px,3.6vw,46px)/1.14 "Cinzel",Georgia,serif;color:#f6e8c8;overflow-wrap:anywhere;text-shadow:0 0 28px #62e5ff52}
-.wiki-paper header div {display:flex;flex-wrap:wrap;gap:8px}
-.wiki-paper .wiki-chips {justify-content:flex-start;max-width:none;padding-top:14px}
-.wiki-paper .wiki-chips button {min-height:32px;padding:5px 12px;font-size:13px;font-weight:400;background:#0b1f3199}
-.wiki-words {padding-top:8px;font-size:17.5px;line-height:1.72;color:#e6eff5}
-.wiki-words p {margin:14px 0;max-width:70ch;overflow-wrap:break-word;text-wrap:pretty}
-.wiki-words>p:first-child::first-letter {float:left;margin:7px 10px 0 0;font:500 60px/.78 "Cinzel",Georgia,serif;color:#f0d9a6;text-shadow:0 0 18px #62e5ff80}
-.wiki-words h4 {margin:34px 0 6px;font:500 23px/1.3 "Cinzel",Georgia,serif;color:#f0d9a6;scroll-margin-top:12px}
-.wiki-words .wiki-item {margin:5px 0 5px 4px;padding-left:18px;position:relative}
-.wiki-words .wiki-item::before {content:"";position:absolute;left:0;top:.72em;width:6px;height:6px;border-radius:50%;background:#62e5ff}
-.wiki-source {margin:36px 0 0;padding-top:14px;border-top:1px solid #f3e3c02e;font-size:13px;line-height:1.5;color:#a9c0cf}
+.wiki-get progress {width:min(calc(420*var(--a-px)),80vw);height:calc(8*var(--a-px));accent-color:#e9cd8d}
+.wiki .wiki-chips {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--a-px));max-width:calc(640*var(--a-px))}
+.wiki-paper {padding:0 max(4px,calc(50% - calc(390*var(--a-px)))) max(calc(40*var(--a-px)),env(safe-area-inset-bottom));scrollbar-gutter:stable}
+.wiki-paper header {display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:calc(12*var(--a-px)) calc(20*var(--a-px));padding:calc(6*var(--a-px)) 0 calc(16*var(--a-px));border-bottom:1px solid #f3e3c03d}
+.wiki-paper h3 {margin:0;flex:1 1 calc(300*var(--a-px));font:500 clamp(calc(28*var(--a-px)),3.6vw,calc(46*var(--a-px)))/1.14 "Cinzel",Georgia,serif;color:#f6e8c8;overflow-wrap:anywhere;text-shadow:0 0 calc(28*var(--a-px)) #62e5ff52}
+.wiki-paper header div {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
+.wiki-paper .wiki-chips {justify-content:flex-start;max-width:none;padding-top:calc(14*var(--a-px))}
+.wiki-paper .wiki-chips button {min-height:calc(32*var(--a-px));padding:5px calc(12*var(--a-px));font-size:var(--a-type-small);font-weight:400;background:#0b1f3199}
+.wiki-words {padding-top:calc(8*var(--a-px));font-size:var(--a-type);line-height:1.72;color:#e6eff5}
+.wiki-words p {margin:calc(14*var(--a-px)) 0;max-width:70ch;overflow-wrap:break-word;text-wrap:pretty}
+.wiki-words>p:first-child::first-letter {float:left;margin:calc(7*var(--a-px)) calc(10*var(--a-px)) 0 0;font:500 calc(60*var(--a-px))/.78 "Cinzel",Georgia,serif;color:#f0d9a6;text-shadow:0 0 calc(18*var(--a-px)) #62e5ff80}
+.wiki-words h4 {margin:calc(34*var(--a-px)) 0 calc(6*var(--a-px));font:500 calc(23*var(--a-px))/1.3 "Cinzel",Georgia,serif;color:#f0d9a6;scroll-margin-top:calc(12*var(--a-px))}
+.wiki-words .wiki-item {margin:5px 0 5px 4px;padding-left:calc(18*var(--a-px));position:relative}
+.wiki-words .wiki-item::before {content:"";position:absolute;left:0;top:.72em;width:calc(6*var(--a-px));height:calc(6*var(--a-px));border-radius:50%;background:#62e5ff}
+.wiki-source {margin:calc(36*var(--a-px)) 0 0;padding-top:calc(14*var(--a-px));border-top:1px solid #f3e3c02e;font-size:var(--a-type-small);line-height:1.5;color:#a9c0cf}
 @media (max-width:860px) {
-  .wiki:is([open],.leaving) {grid-template-columns:minmax(0,1fr);gap:0;padding-inline:14px}
+  .wiki:is([open],.leaving) {grid-template-columns:minmax(0,1fr);gap:0;padding-inline:calc(14*var(--a-px))}
   .wiki>:is(.wiki-status,.wiki-get,.wiki-start,.wiki-paper) {grid-column:1}
-  .wiki .pulse-bar {display:grid;grid-template-columns:1fr auto auto;gap:10px}
+  .wiki .pulse-bar {display:grid;grid-template-columns:1fr auto auto;gap:calc(10*var(--a-px))}
   .wiki .pulse-form {grid-column:1/-1;grid-row:2;width:100%}
   .wiki .pulse-side {display:none;grid-row:3;grid-column:1}
   .wiki:not([data-stage=get]) [data-wiki=browse] {display:block}
   .wiki[data-browse] .pulse-side {display:block}
   .wiki[data-browse] :is(.wiki-start,.wiki-paper) {display:none}
-  .wiki-words {font-size:17px}
+  .wiki-words {font-size:var(--a-type)}
 }

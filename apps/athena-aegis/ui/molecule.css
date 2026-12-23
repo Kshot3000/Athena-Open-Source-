@@ -5,36 +5,36 @@
 .molecules [data-mol=canvas]:active {cursor:grabbing}
 .molecules[data-scene=off] :is([data-mol=canvas],.mol-labels) {display:none}
 .mol-labels {position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.mol-tag {position:absolute;left:0;top:0;white-space:nowrap;padding:4px 12px;border-radius:14px;border:1px solid #c5a66b;background:#071321d9;color:#ffe2a8;font-size:14px;font-weight:600}
-.molecules .sky-section {margin:0;padding:12px 18px 2px;font-size:13px;font-weight:600;color:#f3e3c0}
+.mol-tag {position:absolute;left:0;top:0;white-space:nowrap;padding:4px calc(12*var(--a-px));border-radius:calc(14*var(--a-px));border:1px solid #c5a66b;background:#071321d9;color:#ffe2a8;font-size:var(--a-type-small);font-weight:600}
+.molecules .sky-section {margin:0;padding:calc(12*var(--a-px)) calc(18*var(--a-px)) 2px;font-size:var(--a-type-small);font-weight:600;color:#f3e3c0}
 .molecules .pulse-list {flex:none;overflow:visible;max-height:none;padding-block:4px}
-.molecules .mol-row {display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 12px}
+.molecules .mol-row {display:flex;justify-content:space-between;align-items:center;gap:calc(10*var(--a-px));padding:calc(8*var(--a-px)) calc(12*var(--a-px))}
 .molecules .mol-row::before {content:none}
 .molecules .mol-row small {margin:0;white-space:nowrap}
 .mol-formula sub {font-size:.75em;line-height:0}
-.molecules .mol-line,.molecules .mol-line small {font-size:15px;color:#ffe9c2}
-.mol-key {list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
-.mol-key li {display:flex;align-items:center;gap:7px}
-.mol-key li::before {content:"";width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--source) 45%)}
-.molecules h4 {margin:16px 0 0;font-size:13px;font-weight:600;color:#f3e3c0}
+.molecules .mol-line,.molecules .mol-line small {font-size:var(--a-type);color:#ffe9c2}
+.mol-key {list-style:none;margin:calc(12*var(--a-px)) 0 0;padding:0;display:flex;flex-wrap:wrap;gap:calc(6*var(--a-px)) calc(14*var(--a-px));font-size:var(--a-type-small)}
+.mol-key li {display:flex;align-items:center;gap:calc(7*var(--a-px))}
+.mol-key li::before {content:"";width:calc(12*var(--a-px));height:calc(12*var(--a-px));border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,var(--source) 45%)}
+.molecules h4 {margin:calc(16*var(--a-px)) 0 0;font-size:var(--a-type-small);font-weight:600;color:#f3e3c0}
 .molecules .mol-atom h4::first-letter {text-transform:uppercase}
-.molecules .mol-span {font-size:26px;color:#ffd98f;font-variant-numeric:tabular-nums}
-.mol-parts {display:flex;flex-wrap:wrap;gap:8px}
+.molecules .mol-span {font-size:calc(26*var(--a-px));color:#ffd98f;font-variant-numeric:tabular-nums}
+.mol-parts {display:flex;flex-wrap:wrap;gap:calc(8*var(--a-px))}
 .mol-parts h4 {flex-basis:100%}
 .molecules :is(.mol-parts,.pulse-tools) button[aria-pressed=true] {border-color:var(--energy);background:#62e5ff24}
 .molecules .pulse-foot {display:flex;justify-content:center;flex-wrap:wrap}
-.molecules .pulse-tools:first-child {margin-right:12px}
+.molecules .pulse-tools:first-child {margin-right:calc(12*var(--a-px))}
 .molecules [data-mol=browse] {display:none}
 @media (max-width:760px) {
  .molecules [data-mol=browse] {display:block}
  .molecules {background:radial-gradient(ellipse 90% 34% at 50% 32%,#12405c,#071a2c 60%,#040a14)}
- .molecules [data-mol=canvas],.mol-labels {top:116px;height:calc(54dvh - 116px);bottom:auto}
+ .molecules [data-mol=canvas],.mol-labels {top:calc(116*var(--a-px));height:calc(54dvh - calc(116*var(--a-px)));bottom:auto}
  .molecules .pulse-side,.molecules[data-browse] .pulse-info {display:none}
  .molecules[data-browse] .pulse-side {display:flex}
- .molecules :is(.pulse-info,.pulse-side) {top:54dvh;bottom:calc(126px + env(safe-area-inset-bottom))}
- .molecules .pulse-foot {gap:6px}
- .molecules .pulse-tools {flex-basis:100%;margin:0;gap:6px}
+ .molecules :is(.pulse-info,.pulse-side) {top:54dvh;bottom:calc(calc(126*var(--a-px)) + env(safe-area-inset-bottom))}
+ .molecules .pulse-foot {gap:calc(6*var(--a-px))}
+ .molecules .pulse-tools {flex-basis:100%;margin:0;gap:calc(6*var(--a-px))}
  .molecules .pulse-tools:first-child {margin:0}
- .molecules .pulse-tools button {padding:6px;font-size:13px}
- .molecules .pulse-caption {bottom:calc(46dvh + 6px)}
+ .molecules .pulse-tools button {padding:calc(6*var(--a-px));font-size:var(--a-type-small)}
+ .molecules .pulse-caption {bottom:calc(46dvh + calc(6*var(--a-px)))}
 }

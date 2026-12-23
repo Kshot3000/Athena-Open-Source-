@@ -5,28 +5,28 @@
 .music[data-song] [data-music=canvas] {opacity:1}
 .music[data-scene=off] [data-music=canvas] {display:none}
 .music .pulse-bar {justify-content:space-between}
-.music-welcome {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 32px));padding:28px;text-align:center}
+.music-welcome {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(calc(440*var(--a-px)),calc(var(--view-w) - calc(32*var(--a-px))));padding:calc(28*var(--a-px));text-align:center}
 .music-welcome[hidden] {display:none}
-.music-welcome img {width:96px;height:96px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px #c5a66b,0 0 30px #62e5ff55}
-.music-welcome h3 {margin:16px 0 6px;font:500 22px/1.25 "Cinzel",Georgia,serif;color:#f3e3c0}
-.music-welcome p {margin:0;font-size:15px;line-height:1.55}
+.music-welcome img {width:calc(96*var(--a-px));height:calc(96*var(--a-px));border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px #c5a66b,0 0 calc(30*var(--a-px)) #62e5ff55}
+.music-welcome h3 {margin:calc(16*var(--a-px)) 0 calc(6*var(--a-px));font:500 calc(22*var(--a-px))/1.25 "Cinzel",Georgia,serif;color:#f3e3c0}
+.music-welcome p {margin:0;font-size:var(--a-type);line-height:1.55}
 .music-welcome .pulse-actions {justify-content:center}
 .pulse .music-gold {background:linear-gradient(180deg,#f0d9a6,#c5a66b);color:#101a26;border-color:#f3e3c0}
-.music .pulse-foot {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:min(860px,calc(100vw - 36px));margin-inline:auto}
+.music .pulse-foot {display:grid;grid-template-columns:minmax(0,1fr);gap:calc(10*var(--a-px));width:min(calc(860*var(--a-px)),calc(var(--view-w) - calc(36*var(--a-px))));margin-inline:auto}
 .music:not([data-song]) .pulse-foot {display:none}
-.music-now {display:flex;justify-content:space-between;gap:16px;margin:0;font-size:15px;text-shadow:0 1px 6px #020812}
+.music-now {display:flex;justify-content:space-between;gap:calc(16*var(--a-px));margin:0;font-size:var(--a-type);text-shadow:0 1px calc(6*var(--a-px)) #020812}
 .music-now strong {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:#fff}
 .music-now span {font-variant-numeric:tabular-nums;white-space:nowrap}
 .music .sky-track {background:#04101ebf}
 .music .pulse-tools {flex-wrap:wrap;justify-content:center;align-items:center}
 .music .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#1b4a62e6}
-.music-volume {display:flex;align-items:center;gap:8px;font-size:13px;min-height:44px;text-shadow:0 1px 6px #020812}
-.music-volume input {width:110px;accent-color:#e2bf7c}
-.music [data-music=status] {position:absolute;left:50%;top:78px;transform:translateX(-50%);margin:0;max-width:calc(100vw - 32px);font-size:14px;color:#ffe2a8;text-align:center;text-shadow:0 1px 6px #020812}
+.music-volume {display:flex;align-items:center;gap:calc(8*var(--a-px));font-size:var(--a-type-small);min-height:calc(44*var(--a-px));text-shadow:0 1px calc(6*var(--a-px)) #020812}
+.music-volume input {width:calc(110*var(--a-px));accent-color:#e2bf7c}
+.music [data-music=status] {position:absolute;left:50%;top:calc(78*var(--a-px));transform:translateX(-50%);margin:0;max-width:calc(var(--view-w) - calc(32*var(--a-px)));font-size:var(--a-type-small);color:#ffe2a8;text-align:center;text-shadow:0 1px calc(6*var(--a-px)) #020812}
 /* Heard by a screen reader; the song name is already on screen. */
 .music [data-quiet] {width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.music .pulse-foot::before {content:"";position:absolute;inset:-60px -100vw calc(-1*max(14px,env(safe-area-inset-bottom)));z-index:-1;background:linear-gradient(transparent,#030a14d9 45%);pointer-events:none}
+.music .pulse-foot::before {content:"";position:absolute;inset:calc(-60*var(--a-px)) -100vw calc(-1*max(calc(14*var(--a-px)),env(safe-area-inset-bottom)));z-index:-1;background:linear-gradient(transparent,#030a14d9 45%);pointer-events:none}
 .music :is(.pulse-bar,.pulse-foot,[data-music=status]) {transition:opacity .6s}
 .music[data-rest] {cursor:none}
 .music[data-rest] :is(.pulse-bar,.pulse-foot,[data-music=status]) {opacity:0}
-@media (max-width:760px) {.music .pulse-tools button {flex:0 1 auto;padding:6px 12px;font-size:13px}.music .pulse-tools {gap:6px}}
+@media (max-width:760px) {.music .pulse-tools button {flex:0 1 auto;padding:calc(6*var(--a-px)) calc(12*var(--a-px));font-size:var(--a-type-small)}.music .pulse-tools {gap:calc(6*var(--a-px))}}

@@ -3186,4 +3186,5 @@ export default {
   "Tap to stop her": "Tocca per fermarla",
   "Tap when you are done": "Tocca quando hai finito",
   "Write to Athena": "Scrivi ad Athena",
+  "Back to chat": "Torna alla chat",
 };

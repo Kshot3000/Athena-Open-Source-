@@ -1,26 +1,26 @@
 /* PHYSICS-1. The bar and buttons are pulse.css. */
 .physics {background:#03070e}
-.physics h2 {text-shadow:0 1px 8px #020812}
+.physics h2 {text-shadow:0 1px calc(8*var(--a-px)) #020812}
 .physics h2:focus {outline:none}
 .physics .pulse-bar {justify-content:space-between}
 .physics [data-physics=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:default}
 .physics [data-physics=canvas].over {cursor:grab}
 .physics [data-physics=canvas].holding {cursor:grabbing}
 .physics[data-scene=off] [data-physics=canvas] {display:none}
-.physics-status {position:absolute;left:50%;top:66px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));margin:0;text-align:center;text-wrap:balance;font-size:15px;line-height:1.5;color:#eaf4fa;text-shadow:0 1px 6px #020812,0 0 18px #020812;pointer-events:none}
-.physics .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px}
-.physics-readout {flex-basis:100%;margin:0;min-height:1.5em;text-align:center;font-size:15px;color:#ffe2a8;font-variant-numeric:tabular-nums;text-shadow:0 1px 6px #020812,0 0 14px #020812}
+.physics-status {position:absolute;left:50%;top:calc(66*var(--a-px));transform:translateX(-50%);width:min(calc(620*var(--a-px)),calc(var(--view-w) - calc(32*var(--a-px))));margin:0;text-align:center;text-wrap:balance;font-size:var(--a-type);line-height:1.5;color:#eaf4fa;text-shadow:0 1px calc(6*var(--a-px)) #020812,0 0 calc(18*var(--a-px)) #020812;pointer-events:none}
+.physics .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px)) calc(18*var(--a-px))}
+.physics-readout {flex-basis:100%;margin:0;min-height:1.5em;text-align:center;font-size:var(--a-type);color:#ffe2a8;font-variant-numeric:tabular-nums;text-shadow:0 1px calc(6*var(--a-px)) #020812,0 0 calc(14*var(--a-px)) #020812}
 .physics .pulse-tools[hidden],.physics button[hidden] {display:none}
 .physics .pulse-tools button {background:#0b1f31e0;white-space:nowrap}
 .physics .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#173a4e}
 .physics .pulse-tools .physics-act {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
-.physics .pulse-labels span {width:auto;display:grid;gap:2px;font-size:15px;white-space:nowrap}
-.physics .pulse-labels b {font:500 17px/1.2 "Cinzel",Georgia,serif;color:#fff}
+.physics .pulse-labels span {width:auto;display:grid;gap:2px;font-size:var(--a-type);white-space:nowrap}
+.physics .pulse-labels b {font:500 var(--a-type)/1.2 "Cinzel",Georgia,serif;color:#fff}
 .physics .pulse-labels i {font-style:normal;font-variant-numeric:tabular-nums}
 .physics .pulse-labels [data-done] i {color:#ffe2a8}
 @media (max-width:760px) {
- .physics .pulse-foot {gap:6px 10px}
- .physics .pulse-tools {gap:6px;flex-wrap:wrap;justify-content:center}
- .physics .pulse-tools button {padding:6px 9px;font-size:13px}
- .physics .pulse-labels b {font-size:14px}
+ .physics .pulse-foot {gap:calc(6*var(--a-px)) calc(10*var(--a-px))}
+ .physics .pulse-tools {gap:calc(6*var(--a-px));flex-wrap:wrap;justify-content:center}
+ .physics .pulse-tools button {padding:calc(6*var(--a-px)) calc(9*var(--a-px));font-size:var(--a-type-small)}
+ .physics .pulse-labels b {font-size:var(--a-type-small)}
 }
