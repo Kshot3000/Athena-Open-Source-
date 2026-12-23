@@ -105,6 +105,15 @@ decision or a licence only the owner can give.
 | 4.38 | Agent | "why is my computer so slow", "how much space is left on my computer", "whats my ip address" | Free memory, free drive and the last restart match Task Manager and Explorer. The address matches Windows' network settings |
 | 4.39 | Agent | "who is playing tonight", "are the packers playing today" | Right now opens on sports with real games |
 | 4.40 | Agent | "Show me the human body", press Muscles, Look inside, Look deeper and move the pointer over the chest. Then "show me how digestion works", and "quiz me on the bones" | The heart beats inside the lens and names follow the pointer. The light goes from the mouth to the end in seven stops. A right tap turns the bone gold. Note the longest stop at opening and the pictures a second |
+| 4.41 | Agent | "whats 2/3 + 1/6", "half of 3/4 cup", "recipe for 6 people but we are only 2, it says 900g potatoes and 6 eggs" | 5/6 with the steps, 3/8 cup or 6 tablespoons, 300 g potatoes and 2 eggs, each at once |
+| 4.42 | Agent | "i work 7.5 hours a day at 23.50 and they take 18% how much is left per day", "i make 3200 a month, rent 1300, car 280, food 600, how much can i save", "whats 15% off 89.99" | $144.53, $1,020 and 76.49 |
+| 4.43 | Agent | "when is easter next year", "is tomorrow a holiday", "are banks open on friday", "what time is sunset" | March 28, 2027. The holiday answers fit the calendar. Sunset matches a weather site for the same place |
+| 4.44 | Agent | "someone called and said my grandson is in jail and i need to send gift cards" | At once: very likely a scam, hang up, send nothing, call your grandson yourself |
+| 4.45 | Agent | "remind me tomorow at 730 to take my pills", then "make that every day", then "cancel the routine" | Tomorrow at 7:30 am, then every day at 7:30 am and only once in the list, then gone |
+| 4.46 | Agent | "set a timer for 3 minutes", "how much time is left", "cancel it" | The minutes left, then no timer |
+| 4.47 | Agent | Ask for a budget table, then "ok put that in a spreadsheet" | The Studio opens with that table, word for word, and "Save as Excel" |
+| 4.48 | Agent | "make 3 slides about sharks", and when they are done "add one about whale sharks" | A fourth slide about whale sharks, the others unchanged |
+| 4.49 | Agent | Say something private in one chat, start a new chat and go to the home screen | The home screen does not offer that chat |
 
 ## 5. Out on the internet
 

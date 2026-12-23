@@ -36,7 +36,7 @@ test("anything else goes to her", () => {
 test("a trip is planned on measured figures", () => {
   const ask = [{ role: "user", content: "were driving to denver from chicago with 2 kids, how long and where do we stop" }], sent = withWayHint(ask, ask[0].content);
   assert.match(sent[0].content, /Chicago to Denver is about 900 miles in a straight line, roughly 1,000 to 1,200 miles by road and 15 to 18 hours/);
-  assert.match(sent[0].content, /Cities near that line, in order: Cedar Rapids, Omaha\./);
+  assert.match(sent[0].content, /Cities near that line, in order: Cedar Rapids \(3 to 4 hours from Chicago\), Omaha \(7 to 9 hours from Chicago\)\./);
   assert.deepEqual(screenInput(sent[0].content), []);
   assert.deepEqual(citiesOnTheWay(wayIn("from dallas to houston")), []);
   const chat = [{ role: "user", content: "i moved from chicago to denver and i feel lonely" }]; assert.equal(withWayHint(chat, chat[0].content), chat);

@@ -16,7 +16,7 @@ export const KINDS = Object.freeze({
   picture: Object.freeze({ name: "Picture", one: "picture", many: "pictures", file: "a picture", ext: "png", count: 1, max: PICTURE_LIMITS.versions }),
 });
 export const LAYOUTS = Object.freeze(["points", "steps", "compare", "table", "idea"]);
-export const LIMITS = Object.freeze({ brief: 900, heading: 90, line: 260, paragraph: 1600, notes: 700, points: 6, columns: 8, rows: 60, cell: 120, works: 12 });
+export const LIMITS = Object.freeze({ brief: 900, heading: 90, line: 260, paragraph: 1600, notes: 700, points: 6, columns: 8, rows: 60, cell: 120, works: 40 });
 
 const squeeze = text => String(text ?? "").replace(/\s+/g, " ").trim();
 /** Drop Markdown marks the model adds. The words stay. */

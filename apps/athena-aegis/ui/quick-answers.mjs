@@ -5,7 +5,10 @@
 // goes to Athena as usual.
 
 import { splitBill } from "./bill-split.mjs";
+import { scamAnswer } from "./first-help.mjs";
 import { foodKeeps } from "./food-keeps.mjs";
+import { everydaySum } from "./everyday-sums.mjs";
+import { holidayAnswer } from "./holidays.mjs";
 import { howFar } from "./how-far.mjs";
 import { moneySum } from "./money-sums.mjs";
 import { nextDate } from "./named-days.mjs";
@@ -107,7 +110,7 @@ function sums(ask) {
   const bare = ask.replace(ASKS, "").replace(/ ?=$/, "");
   const share = new RegExp(`^(?:an? )?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (tip|discount))? (?:of|on|off(?: of)?) ${NUMBER}$`, "i").exec(bare);
   if (share) {
-    const part = number(share[1]) / 100 * number(share[3]), whole = number(share[3]), money = /\$/.test(bare) || share[2], cash = value => (money ? "$" + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : show(value)?.text);
+    const part = number(share[1]) / 100 * number(share[3]), whole = number(share[3]), money = /\$| off /i.test(bare) || share[2], sign = /[$€£]/.exec(ask)?.[0] ?? (/ off /i.test(bare) ? "" : "$"), cash = value => (money ? sign + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : show(value)?.text);
     if (/ off /i.test(bare) || share[2]?.toLowerCase() === "discount") return `${share[1]}% off ${cash(whole)} is ${cash(whole - part)}. You save ${cash(part)}.`;
     if (share[2]) return `${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(share[1]) ? "An" : "A"} ${share[1]}% tip on ${cash(whole)} is ${cash(part)}, so ${cash(whole + part)} in all.`;
     return `${share[1]}% of ${cash(whole)} is ${cash(part)}.`;
@@ -173,7 +176,9 @@ export const askedBefore = asks => asks.findLast(words => !/^\W*(?:(?:tell me|gi
 export function parseQuickRequest(text, now = new Date(), before = "") {
   const chance = parseChance(text, before);
   if (chance) return { answer: chance, source: "chance" };
-  const bill = splitBill(text) ?? moneySum(text) ?? foodKeeps(text, now) ?? howFar(text);
+  const scam = scamAnswer(text);
+  if (scam) return { answer: scam, source: "" };
+  const bill = splitBill(text) ?? moneySum(text) ?? foodKeeps(text, now) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now);
   if (bill) return { answer: bill };
   if (/[\n\r]/.test(String(text ?? "").trim()) || String(text ?? "").length > 120) return null;
   const ask = tidy(text);
