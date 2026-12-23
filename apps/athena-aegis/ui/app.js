@@ -142,6 +142,7 @@ import { createAddonsView } from "./addons-view.mjs";
 import { busyHelpers, teamOf } from "./job-team.mjs";
 import { createJobRunner } from "./job-runner.mjs";
 import { createJobsView } from "./jobs-view.mjs";
+import { goBack } from "./phone-back.mjs";
 
 const $ = id => document.getElementById(id);
 const body = document.body;
@@ -4284,12 +4285,22 @@ document.addEventListener("keydown",event=>{
     else olympus.dismiss();
   }
 });
+// PHONE-BACK-1: Android's back gesture, asked by MainActivity.kt.
+if(platform==="android")globalThis.athenaBack=()=>goBack(document,{
+  menu(){if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
+  home(){
+    if($("oly-more").open){$("oly-more").open=false;return true;}
+    if(["card","panel","scene","talk"].every(id=>$("oly-"+id).hidden))return false;
+    olympus.dismiss();return true;
+  },
+});
 // The owner's own motion switch holds every ambient animation until
 // resumed; focus and visibility pausing add to it.
 let motionHeld=false;
 function syncMotion(focused=document.hasFocus()){
   if(motionHeld||document.hidden||!focused)stopMic();
-  document.documentElement.dataset.motion=motionHeld||document.hidden||!focused||(platform==="android"&&state.busy)?"paused":"running";
+  // While she answers on a phone everything rests but her orb, which shows it.
+  document.documentElement.dataset.motion=motionHeld||document.hidden||!focused?"paused":platform==="android"&&state.busy?"resting":"running";
 }
 function openDownloads(){$("nav-model").click();$("pack-settings").scrollIntoView({block:"start"});}
 const languagePage=createLanguagePage($("language"),{
@@ -4437,6 +4448,9 @@ const olympus=createOlympus($("olympus"),{
   // The words she is saying aloud right now, so her face can fit them.
   saying:spokenWords,
   soundLevel:olympusSound,
+  // PHONE-ORB-1: a touch on the orb does the one thing that helps right now.
+  touchLabel:()=>!$("read-aloud").hidden?"Tap to stop her":$("voice-in").hidden||$("voice-in").disabled?"":$("voice-in").getAttribute("aria-pressed")==="true"?"Tap when you are done":"Tap to talk",
+  touch:()=>{for(const id of ["read-aloud","voice-in"])if(!$(id).hidden&&!$(id).disabled){$(id).click();return;}el.prompt.focus();},
   decide:(request,ok)=>{if(state.approval===request)resolveApproval(ok);},
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},

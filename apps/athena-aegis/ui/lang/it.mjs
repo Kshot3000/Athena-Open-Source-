@@ -3179,4 +3179,9 @@ export default {
   "Press the eight colors in any order. I choose keys that fit.": "Premi gli otto colori in qualsiasi ordine. Scelgo io i tasti giusti.",
   "Play with your fingers, the mouse or the letter keys A to K.": "Suona con le dita, il mouse o i tasti dalla A alla K.",
   "That one is too heavy for a phone to run smoothly, so it is only in Athena for the PC.": "È troppo pesante per funzionare in modo fluido su un telefono, quindi c'è solo in Athena per PC.",
+  // PHONE-ORB-1
+  "Tap to talk": "Tocca per parlare",
+  "Tap to stop her": "Tocca per fermarla",
+  "Tap when you are done": "Tocca quando hai finito",
+  "Write to Athena": "Scrivi ad Athena",
 };

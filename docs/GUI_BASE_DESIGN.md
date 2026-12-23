@@ -32,6 +32,15 @@ owner's request to make it the most impressive screen there is):
   sound. No Greek-key rings. `ui/statue.mjs` gathers her stars from her own
   painting and a relief sculpted from it (`release/derive_athena_relief.py`);
   the painting itself is unchanged and stands in when WebGL 2 is missing.
+- **Phones have their own home screen** (PHONE-ORB-1, owner 2026-12-23: "just
+  the orb in the center ... planet Earth all glowing blue ... something simple
+  that doesn't take a lot of hardware to run"). On Android `ui/olympus.mjs`
+  sets `data-simple` and draws only `ui/earth-orb.mjs` over a still picture of
+  Olympus: no figure, galaxy, orbits or orbs, no flights and no
+  `backdrop-filter`. A touch on the planet talks to her; everything else is in
+  Find, in the menu or asked for. Do not add moving things to it. Both pictures
+  come from `release/derive_phone_home.py`. It is checked at the two shapes of
+  a Galaxy Z Fold7 by `tests/olympus-browser.mjs`. What follows is the PC.
 - **The sky is a living galaxy** (`ui/cosmos.mjs`) with her at its heart, lying
   in the plane of the orbits, so turning the stage turns all of it. Her real
   voice rolls outward through its stars.
