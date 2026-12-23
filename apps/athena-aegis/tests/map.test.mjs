@@ -83,6 +83,8 @@ test("every turn is said in words, in all five languages", async () => {
       const english = stepWords({ turn, name, on }), said = say(english); assert.ok(said && said !== english, `${code}: ${english}`);
       assert.doesNotMatch(said.replace("Xyz 9", ""), /\b(?:the|onto|Head|Turn|Keep|Continue|north|south|east|west)\b/, `${code}: ${said}`);
     }
+    // A place in the list says what it is and how far, in her language.
+    for (const kind of ["cafe", "pharmacy", "toilets", "fuel", "bus_stop", "supermarket", "atm"]) { const row = `${kindName(kind)} · 200 m away`, said = say(row); assert.ok(said && !/away/.test(said) && !said.startsWith(`${kindName(kind)} ·`) || /^(?:ATM|Café)/.test(said) && !/away/.test(said), `${code}: ${row} became ${said}`); }
     for (const text of ["Along Xyz 9", "You arrive at Xyz 9.", "On foot from A to B it is 2 km, about 24 min.", "By bike from A to B it is 2 km, about 8 min.", "By car from A to B it is 2 km, about 4 min.", "There is no street near the start on the maps here.", "I found no way between these two.", "Part of it may lie outside the maps on this device."]) assert.ok(say(text) && say(text) !== text, `${code}: ${text}`);
   }
 });

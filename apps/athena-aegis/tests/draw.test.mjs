@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { doodleFor, doodleStrokes, parseDrawRequest, placeParts, readSketch, sketchPrompt } from "../ui/draw-source.mjs";
 import { INKS, boundsOf, boundsOfAll, createBoard, describeBoard, doodleItems, isLink, moved, readItem, settle, sized, sketchItems, touches } from "../ui/draw-board.mjs";
 import { BOARDS_KEY, FIRST_KEY, createShelf, nameOf } from "../ui/draw-boards.mjs";
@@ -112,3 +113,9 @@ test("new ideas stand free, and hang on the thought they came from", () => {
   const chain = createBoard([box("a", 0, 0), box("b", -300, 0), { kind: "line", ink: "gold", x: 0, y: 0, w: 1, h: 1, a: "a", b: "b" }]); assert.ok(branchItems(ideas, chain.items[1], chain.items).filter(i => i.kind === "box").every(b => b.x < -300), "away from where it came");
 });
 test("every ink has a name the looks know", async () => { const { LOOKS } = await import("../ui/draw-ink.mjs"); for (const look of Object.values(LOOKS)) assert.deepEqual(Object.keys(look.inks), Object.keys(INKS)); });
+
+test("Escape shuts an open list before the whiteboard", () => {
+  // Seen on a real PC: with the list of boards open and the focus on its button, Escape closed the whole whiteboard.
+  const view = readFileSync(new URL("../ui/draw-view.mjs", import.meta.url), "utf8");
+  assert.match(view, /root\.addEventListener\("cancel", event => \{ const by = !ui\.shelf\.hidden \? ui\.name : !ui\.menu\.hidden \? ui\.more : null; if \(by\) \{ event\.preventDefault\(\); panel\(""\); by\.focus\(\); \} \}\);/);
+});
