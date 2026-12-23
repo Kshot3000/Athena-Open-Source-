@@ -68,6 +68,42 @@ is kept. These still ask every time:
 
 Set it to Ask to approve each lookup, or Deny to turn lookups off.
 
+## Asked to look it up (LOOK-UP-1)
+
+On a real PC, "look up when Apollo 11 landed" was answered from her own head,
+with no search and no source, and "what is the tallest lighthouse in the world"
+got a tower that does not exist. Whether to search had been left to her small
+model. Now the app makes the search her first step itself, before she writes a
+word, when the owner:
+
+- asks for it in plain words: "look up", "search for", "search the web for",
+  "google", "find out online", also after the question ("when did Apollo 11
+  land, look it up"), and in the app's own language (Spanish, French, German,
+  Italian, Portuguese);
+- says "look it up" or "google that" about the question before. Those words
+  were not typed in this message, so the card "Search the web for this?" shows
+  them first;
+- asks for a record of the world: the tallest, longest, oldest or richest "in
+  the world", "on Earth", "in history". Nobody asked for a search here, so this
+  one never brings up a card: it is searched only when web access is on Allow
+  and the words hold nothing private, and is otherwise left to her as before.
+
+The step goes through the same gate as a search she asks for herself: the same
+permission, the same card when the words hold something private, the same
+sources under the answer, the same Wikipedia and headline fall-backs when the
+search service turns her away. Her own things ("look up my resume", "search my
+notes") are not web searches and go where they went before, and so do a recipe,
+a list, an attached document and a photo.
+
+With web access off (Deny, or the switch on the privacy page), nothing is
+searched. The step over the answer says "Web access is off in Settings, so
+nothing was looked up.", and her model is told to begin by saying so and then
+to answer from what it knows.
+
+`ui/look-up.mjs`, `searchFirst` in `ui/app.js`; proof in
+`tests/look-up.test.mjs` and `tests/look-up-browser.mjs`. Not measured: how her
+real model words the sentence about web access being off.
+
 ## Without internet (NO-INTERNET-1)
 
 When her own web search cannot be reached (the name of the search service is
