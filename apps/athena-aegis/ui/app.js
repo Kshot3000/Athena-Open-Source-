@@ -11,7 +11,7 @@ import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
 import { createLanguagePage, createTongues, inLanguage, openByName, setWords, startLanguage } from "./language.mjs";
-import { CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
+import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
 import { RECAP_RESERVE_TOKENS, recapPlan, applyRecap, validRecap, recapNotice } from "./conversation-recap.mjs";
@@ -2676,7 +2676,7 @@ let storedSites=[];try{storedSites=decodeSites(deviceStorage()?.getItem(SITE_STO
 const siteRunner=createSiteRunner({
   idle:jobHost.idle,waiting:jobHost.waiting,ask:jobHost.ask,cancelAsk:jobHost.cancelAsk,wait:jobHost.wait,room:jobHost.room,now:jobHost.now,id:identity,
   permission:()=>state.toolPermissions["web-fetch"],
-  open:url=>siteCall("open",{url}),look:()=>siteCall("look"),act:act=>siteCall("act",{act}),
+  open:url=>siteCall("open",{url}),look:()=>siteCall("look"),act:act=>siteCall("act",{act}),close:()=>{void siteCall("close",{forget:false}).catch(()=>{});},
   search:words=>jobRunner.find(words),
   save:tasks=>{try{deviceStorage()?.setItem(SITE_STORAGE_KEY,encodeSites(tasks));}catch{info("This device would not save the website task. It lasts until the app closes.");}},
   changed:()=>{sitesView.render();olympus.sync();},
@@ -4403,7 +4403,7 @@ if(childHere){
 let knownPacks=[];
 function closedToChild(content){
   const asked=plainView(content);
-  if(parsePackRequest(content,knownPacks))return true;
+  if(parsePackRequest(content,knownPacks)||BRAIN_ASKED.test(content))return true;
   const screen=parseScreenName(content,availableTools(nativeAvailable(),platform));
   if(screen&&!CHILD_SCREENS.includes(screen.target))return true;
   return [parseScreenRequest,parsePrivacyRequest,parseBackupRequest,parseJobRequest,parseSiteRequest,parseWorkshopRequest,parseAddonRequest,parseConnectionRequest,homeRequest].some(parse=>parse(content))

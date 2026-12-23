@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { ALONE, erasePerson, findOut, readPeople, storageOf } from "../ui/who.mjs";
-import { CHILD_SCREENS, parseProfileRequest } from "../ui/profiles-view.mjs";
+import { BRAIN_ASKED, CHILD_SCREENS, parseProfileRequest } from "../ui/profiles-view.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
 const MIA = "0123456789ab", family = { active: MIA, locked: false, people: [{ id: "owner", name: "Kim", kind: "adult", has_pin: true, asks: "Kim" }, { id: MIA, name: "Mia", kind: "child", has_pin: false, asks: null }] };
@@ -41,6 +41,10 @@ test("nothing personal is stored outside a person's part", () => {
   assert.equal(read("../ui/app.js").match(/\blocalStorage\b/g).length, 1, "only the page that removes a person");
 });
 
+test("another brain is for grown-ups, a story about brains is not", () => {
+  for (const text of ["Use Glimmer", "athena, switch to the bigger model", "download qwen", "can you use a different brain"]) assert.ok(BRAIN_ASKED.test(text), text);
+  for (const text of ["use your imagination", "how does the brain work?", "tell me a story about a clever brain", "start a story", "show me the brain"]) assert.ok(!BRAIN_ASKED.test(text), text);
+});
 test("the child's screens exist, and native code holds the same line", () => {
   const html = read("../ui/index.html"), rust = read("../src-tauri/src/profiles.rs"), lib = read("../src-tauri/src/lib.rs");
   for (const id of CHILD_SCREENS) assert.ok(html.includes(`id="${id}"`), id);
