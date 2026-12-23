@@ -11,7 +11,8 @@ import { isLight } from "./light.mjs";
 
 const ASSETS = new URL("./vendor/cesium/", import.meta.url).href;
 const EARTH = new URL("./vendor/earth/", import.meta.url).href;
-const FAR = 21_000_000;
+// The whole Earth fits a tall phone from here, and a wide window from closer in.
+const FAR = 21_000_000, WIDE = 17_500_000;
 // The bundled map blurs below this; the satellite pictures hold up far lower.
 const FLOOR = 250_000, PICTURE_FLOOR = 15_000;
 
@@ -187,7 +188,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
     const placed = items.filter(e => e.lat !== null);
     if (!placed.length) { draw(); return; }
     const plane = layer === "aircraft" || layer === "military";
-    const group = scene.primitives.add(new C.BillboardCollection({ scene, blendOption: C.BlendOption.TRANSLUCENT }));
+    const group = scene.primitives.add(new C.BillboardCollection({ scene }));
     for (const e of placed) {
       entities.set(e.id, e);
       const kind = plane ? "arrow" : e.weight >= 0.7 ? "ring" : "glow";
@@ -459,7 +460,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       for (const storm of storms) {
         const now = storm.track.at(-1);
         if (storm.track.length > 1) lines.add({ positions: C.Cartesian3.fromDegreesArrayHeights(storm.track.flatMap(p => [p.lon, p.lat, 12_000])), width: 6, material: C.Material.fromType("PolylineGlow", { color: color("#ffb86b", 0.9), glowPower: 0.22, taperPower: 1 }) });
-        labels.add({ id: storm.id, position: at(now.lat, now.lon, 12_000), text: storm.title, font: "600 13px 'DM Sans', sans-serif", fillColor: color("#ffd9a8"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(14, -10), translucencyByDistance: new C.NearFarScalar(1.5e7, 1, 3e7, 0) });
+        labels.add({ id: storm.id, position: at(now.lat, now.lon, 12_000), text: storm.title, font: "600 13px 'DM Sans', sans-serif", fillColor: color("#ffd9a8"), outlineColor: color("#050b14"), outlineWidth: 4, style: C.LabelStyle.FILL_AND_OUTLINE, pixelOffset: new C.Cartesian2(14, -10), translucencyByDistance: new C.NearFarScalar(9e6, 1, 1.6e7, 0) });
       }
       marks.set("tracks", [lines, labels]);
     }
@@ -531,7 +532,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
       if (closer > 0) camera.zoomIn(height * 0.25); else if (closer < 0 && height < FAR * 1.5) camera.zoomOut(height * 0.33);
       draw();
     },
-    home(lon = 0) { held = false; camera.cancelFlight(); camera.setView({ destination: at(18, lon, FAR) }); draw(); },
+    home(lon = 0) { held = false; camera.cancelFlight(); camera.setView({ destination: at(18, lon, host.clientWidth > host.clientHeight ? WIDE : FAR) }); draw(); },
     release() { held = false; },
     centre() {
       const g = camera.positionCartographic;

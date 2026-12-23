@@ -169,8 +169,11 @@ export function parseScores(text, league) {
       record: clean((Array.isArray(c?.records) ? c.records : []).find(r => r?.type === "total" || r?.name === "overall")?.summary, 12),
     }));
     if (sides.length !== 2 || sides.some(s => !s.name) || !Number.isFinite(time) || !["pre", "in", "post"].includes(state)) return [];
-    const done = state === "post" && status.type.completed === true;
-    return [{ kind: "game", id: `${league}:${clean(e.id, 20)}`, league, time, tbd, live: state === "in", done, off: state === "post" && !done, detail: clean(status.type.shortDetail, 40), sides: sides.sort((a, b) => a.home - b.home), source: "ESPN" }];
+    const done = state === "post" && status.type.completed === true, address = game.venue?.address ?? {};
+    const recap = (Array.isArray(game.headlines) ? game.headlines : []).find(h => h?.type === "Recap");
+    return [{ kind: "game", id: `${league}:${clean(e.id, 20)}`, league, time, tbd, live: state === "in", done, off: state === "post" && !done, detail: clean(status.type.shortDetail, 40), sides: sides.sort((a, b) => a.home - b.home), source: "ESPN",
+      venue: { name: clean(game.venue?.fullName, 60), city: clean(address.city, 60), state: clean(address.state, 40), country: clean(address.country, 40) },
+      recap: clean(recap?.shortLinkText, 160), url: pageUrl((Array.isArray(e.links) ? e.links : []).find(l => typeof l?.href === "string")?.href ?? "") }];
   });
 }
 /** ESPN's own list of a league's teams. */

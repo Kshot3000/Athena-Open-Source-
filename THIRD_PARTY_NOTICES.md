@@ -46,6 +46,13 @@ archive on AWS (US government work, public domain). NOAA does not endorse
 Athena. The unpacking and drawing code is our own. One forecast piece is kept
 in `apps/athena-aegis/tests/fixtures` for the tests.
 
+City positions in `ui/world-cities.mjs` come from GeoNames
+(https://www.geonames.org), CC BY 4.0, cut down to large cities and league
+cities and rounded. Airport weather comes from NOAA's Aviation Weather Center
+(US government work, public domain). League scores come from ESPN's public
+scoreboards, which are undocumented and may change; none are shipped, and no
+league or team logo is used.
+
 World's place cards use Open-Meteo (weather and place search, data CC BY 4.0;
 its free service is for non-commercial use) and Wikipedia (text CC BY-SA 4.0,
 linked on the card). Close-up pictures: EOxCloudless, https://cloudless.eox.at,

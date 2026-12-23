@@ -279,6 +279,7 @@ const world = createWorld($("world"), {
   storage: deviceStorage,
   screen: screenInput,
   motion: () => !reduceMotion.matches && document.documentElement.dataset.motion !== "paused",
+  fahrenheit: () => /-(?:US|LR|BS|KY|PW|FM|MH|PR|GU|VI)\b/.test(navigator.language),
   voice: {
     available: voiceAvailable,
     level: () => neuralPlayer?.level() ?? 0,

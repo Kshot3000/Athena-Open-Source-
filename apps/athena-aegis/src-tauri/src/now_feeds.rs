@@ -20,7 +20,7 @@ use std::{
 use crate::{research_feed, tool_runner, world_feeds::FeedOutput};
 
 const MAX_BYTES: usize = 6 * 1024 * 1024;
-const MAX_KEPT: usize = 48;
+const MAX_KEPT: usize = 72;
 const USER_AGENT: &str = "Athena-Aegis/0.1";
 
 /// Google News sections (US edition), found by following its own topic links.
@@ -105,6 +105,12 @@ pub fn plan(kind: &str, query: &str, latitude: Option<f64>, longitude: Option<f6
         // The league's current slate: today, or this week for weekly ones.
         "scores" => build(&format!("{}/scoreboard", league(query)?), &[], 30),
         "yesterday" => build(&format!("{}/scoreboard", league(query)?), &[("dates", &yesterday(now))], 300),
+        // One match day, "epl:20261226": soccer's slate holds a single day.
+        "day" => {
+            let (id, day) = query.split_once(':').unwrap_or((query, ""));
+            if day.len() != 8 || !day.starts_with("20") || !day.bytes().all(|b| b.is_ascii_digit()) { return Err("That is not a day Athena can look up.".into()); }
+            build(&format!("{}/scoreboard", league(id)?), &[("dates", day)], 900)
+        }
         "teams" => build(&format!("{}/teams", league(query)?), &[("limit", "60")], 86_400),
         // "nba:13" or, for the games ahead that soccer lists apart, "epl:359:next".
         "schedule" => {
@@ -219,7 +225,7 @@ mod tests {
         for (kind, query, host) in [
             ("news", "top", "news.google.com"), ("news", "politics", "news.google.com"), ("news", "war", "news.google.com"),
             ("news", "business", "news.google.com"), ("search", "a&ceid=evil#x", "news.google.com"),
-            ("scores", "nfl", "site.api.espn.com"), ("yesterday", "nba", "site.api.espn.com"),
+            ("scores", "nfl", "site.api.espn.com"), ("yesterday", "nba", "site.api.espn.com"), ("day", "epl:20261226", "site.api.espn.com"),
             ("teams", "nhl", "site.api.espn.com"), ("schedule", "nba:13", "site.api.espn.com"), ("schedule", "epl:359:next", "site.api.espn.com"), ("crypto", "", "api.coingecko.com"), ("coin", "BTC", "api.coinbase.com"),
             ("quote", "^GSPC", "query1.finance.yahoo.com"), ("company", "Apple", "query1.finance.yahoo.com"),
             ("place", "Denver", "geocoding-api.open-meteo.com"), ("weather", "", "api.open-meteo.com"),
@@ -231,7 +237,7 @@ mod tests {
             assert!(!url.query_pairs().any(|(k, v)| k == "ceid" && v == "evil"), "{kind}");
         }
         for (kind, query) in [("", ""), ("https://example.com", ""), ("news", "https://example.com"), ("news", "TOP"),
-            ("scores", "../nfl"), ("yesterday", ""), ("schedule", "nba"), ("schedule", "nba:"), ("schedule", "nba:1/../2"),
+            ("scores", "../nfl"), ("yesterday", ""), ("day", "epl"), ("day", "epl:2026122"), ("day", "epl:20261226&x"), ("day", "x:20261226"), ("schedule", "nba"), ("schedule", "nba:"), ("schedule", "nba:1/../2"),
             ("schedule", "nba:1:x"), ("schedule", "nba:1:next:x"), ("schedule", "nba:12345678"), ("coin", "btc"), ("coin", "BTC/../x"), ("quote", ""), ("quote", "^"), ("quote", "AAPL/.."), ("quote", "AAPL?x=1"),
             ("search", ""), ("search", "password = Sup3rS3cretValue99"), ("place", "a\u{200b}b")] {
             assert!(plan(kind, query, None, None, NOW).is_err(), "{kind} {query}");

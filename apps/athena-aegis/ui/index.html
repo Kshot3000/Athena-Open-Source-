@@ -360,6 +360,7 @@
 
 <dialog id="world" class="world" aria-labelledby="world-title" data-briefing="false" data-panel="">
   <div class="w-globe" data-w="globe"></div>
+  <div class="w-labels" data-w="labels" role="group" aria-label="Happening now"></div>
   <div class="w-reticle" data-w="reticle" aria-hidden="true" hidden><i></i><i></i><i></i></div>
   <p class="w-no-globe" data-w="no-globe" role="status" hidden>This device could not draw the 3D globe. The event list and the briefing still work.</p>
   <header class="w-bar">
@@ -392,7 +393,7 @@
     <div class="w-look" data-w="look" role="group" aria-label="Look of the globe"><button type="button" value="natural" aria-pressed="true">Day and night</button><button type="button" value="night" aria-pressed="false">Night vision</button><button type="button" value="thermal" aria-pressed="false">Thermal look</button></div>
     <label class="sr-only" for="world-time">Past seven days</label><input id="world-time" type="range" data-w="time" min="-168" max="0" step="0.25" value="0">
     <output data-w="time-label" for="world-time">Live</output><button type="button" data-w="now" hidden>Back to live</button>
-    <span class="w-status" data-w="status" role="status"></span><span class="w-credits">Globe: CesiumJS. Earth: NASA, EOX. <span data-w="clouds-credit">Clouds: NOAA satellites, December 22, 2026, not live.</span> Borders: Natural Earth. Close-ups: EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2016 &amp; 2017</span>
+    <span class="w-status" data-w="status" role="status"></span><details class="w-credits"><summary>Credits</summary><p>Globe: CesiumJS. Earth: NASA, EOX. <span data-w="clouds-credit">Clouds: NOAA satellites, December 22, 2026, not live.</span> Borders: Natural Earth. Close-ups: EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2016 &amp; 2017</p></details>
   </footer>
 </dialog>
 

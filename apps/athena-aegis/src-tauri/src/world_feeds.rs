@@ -36,7 +36,14 @@ const fn feed(id: &'static str, url: &'static str, max_bytes: usize, fresh_secs:
 
 const MB: usize = 1024 * 1024;
 
-pub const FEEDS: [Feed; 11] = [
+/// WORLD-LIVE-1: one airport in each of these cities reports the weather it
+/// measures. ui/world-live.mjs names the cities.
+const REPORTS: &str = concat!("https://aviationweather.gov/api/data/metar?format=json&ids=",
+    "KJFK,KLAX,KORD,KDEN,KMIA,KDFW,KSEA,KATL,KPHX,CYYZ,CYVR,CYWG,MMMX,MUHA,PANC,PHNL,SKBO,SPJC,SBGR,SBGL,SAEZ,SCEL,BIKF,EGLL,EIDW,LFPG,EDDB,LEMD,LPPT,LIRF,LGAV,ESSA,ENGM,EPWA,UUEE,LTFM,",
+    "HECA,GMMN,DNMM,DGAA,GOBD,HAAB,HKJK,FAOR,FACT,FMMI,OERK,OMDB,OIIE,OPKC,VIDP,VABB,VGHS,VCBI,VTBS,WSSS,WIII,RPLL,VHHH,ZBAA,ZSPD,RKSI,RJTT,UTTT,UAAA,ZMCK,YSSY,YMML,YPPH,NZAA,PGUM");
+
+pub const FEEDS: [Feed; 12] = [
+    feed("reports", REPORTS, MB, 600),
     feed("quakes", "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson", 4 * MB, 300),
     feed("events", "https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=300", 8 * MB, 1800),
     feed("disasters", "https://www.gdacs.org/gdacsapi/api/events/geteventlist/EVENTS4APP", 8 * MB, 900),

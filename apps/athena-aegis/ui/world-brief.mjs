@@ -5,6 +5,7 @@
 // it works before the model has loaded. The model is only used when the owner
 // asks a follow-up, and then it gets the same facts as quoted data.
 import { DAY, LAYERS, ago } from "./world-feeds.mjs";
+import { gameLine, parseGamesAsk, topGame } from "./world-live.mjs";
 import { countryCalled, countryNamed, spokenCountry } from "./world-places.mjs";
 
 const tidy = text => String(text ?? "").trim().replace(/[’‘]/g, "'").replace(/[\s?.!]+$/, "").replace(/\s+/g, " ");
@@ -80,6 +81,9 @@ export function parseWorldRequest(text) {
   const place = PLACE.exec(ask), country = place && countryNamed(place[1].replace(/ (?:right now|today|now)$/i, ""));
   if (country) return { action: "brief", country };
   if (OPEN.test(ask) || /^\/world$/i.test(ask)) return { action: "open" };
+  // Scores belong to Right now unless the owner says where to show them.
+  const onGlobe = /^(.{3,60}?) on (?:the |your )?(?:globe|world|map|god'?s eye)$/i.exec(ask);
+  if (onGlobe && parseGamesAsk(onGlobe[1])) return { action: "command", text: onGlobe[1] };
   const command = /^\/world (.{2,80})$/i.exec(ask);
   if (command) return { action: "command", text: command[1] };
   // Only what clearly belongs on a globe leaves the chat.
@@ -88,6 +92,7 @@ export function parseWorldRequest(text) {
 }
 
 const LAYER_WORDS = [
+  ["sports", /\b(?:sports?|games?|scores?|league games)\b/i], ["weather", /\bweather\b|\btemperatures?\b/i],
   ["news", /\b(?:news|headlines|stories)\b/i], ["quakes", /\b(?:earth)?quakes?\b|\bseismic\b/i], ["events", /\b(?:wild)?fires?\b|\bstorms?\b|\bvolcano(?:e?s)?\b/i],
   ["disasters", /\bdisasters?\b|\balerts?\b/i], ["starlink", /\bstarlink\b/i], ["stations", /\b(?:space )?stations?\b|\biss\b/i], ["jet", /\bjet ?stream\b/i], ["wind", /\bwinds?\b/i], ["aurora", /\baurora\b|\bnorthern lights\b/i],
   ["military", /\bmilitary\b/i], ["gps", /\bgps\b|\bjamming\b/i], ["aircraft", /\b(?:aircraft|planes?|flights?)\b/i], ["exploited", /\b(?:cyber|vulnerabilit(?:y|ies)|exploits?|flaws?)\b/i],
@@ -98,6 +103,7 @@ export function parseWorldCommand(text) {
   if (!ask) return null;
   if (request && request.action !== "command") return request.action === "open" ? { action: "home" } : request;
   if (/^(?:brief me|briefing|start(?: the)? briefing)$/i.test(ask)) return { action: "brief", country: null };
+  if (/^(?:spin|turn|rotate) (?:the |your )?(?:globe|world|earth)$|^(?:take me |show me |go )?around the (?:world|globe|earth)$/i.test(ask)) return { action: "home" };
   if (/^(?:stop|quiet|pause|enough)$/i.test(ask)) return { action: "stop" };
   if (/^(?:go )?(?:live|now)$/i.test(ask)) return { action: "live" };
   const quake = /^(?:show me |where is |where was )?(?:the )?(latest|newest|biggest|strongest|largest) (?:earth)?quake$/i.exec(ask);
@@ -109,6 +115,8 @@ export function parseWorldCommand(text) {
   if (moving) return moving;
   const on = /^brief me (?:on|about) (.{2,40})$/i.exec(ask), land = on && countryCalled(on[1]);
   if (land) return { action: "brief", country: land };
+  const games = parseGamesAsk(ask);
+  if (games) return games;
   const toggle = TOGGLE.exec(ask);
   if (toggle) {
     const layer = LAYER_WORDS.find(([, pattern]) => pattern.test(toggle[2]))?.[0];
@@ -156,6 +164,7 @@ const sentence = text => (/[.!?…"”]$/.test(text) ? text : `${text}.`);
 const near = (a, b) => Math.abs(a.lat - b.lat) < 2 && Math.abs(a.lon - b.lon) < 2;
 
 function say(e, now) {
+  if (e.layer === "sports") return gameLine(e, now);
   if (e.layer === "news") return `${e.source}, ${ago(e.time, now)}. ${sentence(e.title)}${e.summary ? ` ${sentence(firstSentences(e.summary, 240))}` : ""}`;
   if (e.layer === "quakes") return `USGS recorded a magnitude ${e.mag.toFixed(1)} earthquake ${ago(e.time, now)}, ${spokenPlace(e.place)}${e.depth !== null ? `, ${Math.round(e.depth)} kilometres deep` : ""}.`;
   if (e.layer === "disasters") return `The disaster alert system GDACS has ${e.alert === "Orange" ? "an orange" : `a ${e.alert.toLowerCase()}`} alert. ${sentence(e.title)}`;
@@ -185,6 +194,9 @@ export function planBriefing({ entities, now = Date.now(), country = null, limit
     const next = pool.find(e => !stops.some(s => s.id === e.id || (s.layer !== "news" && e.layer !== "news" && near(s, e))));
     if (next && stops.length < limit) stops.push(next);
   }
+  // One game closes the round, after everything that matters more.
+  const game = country ? null : topGame(entities, now);
+  if (game && stops.length) stops.push(game);
   return stops.map(e => ({ entity: e, text: say(e, now) }));
 }
 
@@ -213,7 +225,7 @@ export function worldQuestion(question, entities, now = Date.now(), max = 2600) 
   const lines = [];
   let size = 0;
   for (const e of [...entities].sort((a, b) => b.weight - a.weight || (b.time ?? 0) - (a.time ?? 0))) {
-    const line = `- ${names[e.layer]}: ${e.title} (${e.source}, ${ago(e.time, now)})`;
+    const line = `- ${names[e.layer]}: ${e.title} (${e.source}, ${e.when ?? ago(e.time, now)})`;
     if (size + line.length > max) break;
     size += line.length; lines.push(line);
   }
