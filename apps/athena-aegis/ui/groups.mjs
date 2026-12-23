@@ -11,7 +11,7 @@ export const GROUPS = Object.freeze([
   group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play"]),
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-wiki", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-music", "nav-water", "nav-room", "nav-hands"]),
-  group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-cook", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
+  group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-track", "nav-cook", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "chats-kept", "nav-privacy", "nav-permissions", "nav-backup",
     "nav-model", "nav-skills", "nav-links", "nav-addons", "nav-stay", "nav-updates", "nav-diagnostics", "nav-license",
     "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
@@ -43,10 +43,10 @@ export function groupOf(entity) {
 export const TRY = Object.freeze({
   "nav-anywhere": "How do I ask you from another program?", "nav-dictate": "How do I dictate in Word?", "nav-now": "What's the weather?", "nav-world": "Brief me on the world",
   "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place",
-  "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Graph y = sin(x)", "nav-play": "Open the instruments",
+  "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Fly into the Mandelbrot set", "nav-play": "Open the instruments",
   "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up Mars on Wikipedia", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
   "nav-physics": "Knock down a temple", "nav-chess": "Let's play chess", "nav-music": "Play something calm", "nav-water": "Breathe with me",
-  "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-cook": "Cook pancakes with me", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
+  "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-track": "I spent $12 on lunch", "nav-cook": "Cook pancakes with me", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
 });
 
 /** What Explore shows large at the top, a new one each time it opens: assets/abilities/wide/<name>.webp. */
@@ -59,12 +59,12 @@ export const WORDS = Object.freeze({
   "nav-world": "globe gods eye god's map satellite earthquake plane flight aircraft storm wind war country", "nav-map": "directions address road city navigate route",
   "nav-places": "scan visit travel walk tour room", "nav-sky": "constellation astronomy star moon space telescope", "nav-solar": "space planet mars moon sun saturn orbit astronomy",
   "nav-pulse": "research trend reddit news topic opinions internet month recent", "nav-studio": "powerpoint presentation word excel spreadsheet image photo draw art generate write create letter pdf",
-  "nav-draw": "sketch diagram drawing paint plan flowchart board", "nav-workshop": "code website program build tool game make software", "nav-graphs": "math maths plot function equation calculator algebra",
+  "nav-draw": "sketch diagram drawing paint plan flowchart board", "nav-workshop": "code website program build tool game make software", "nav-graphs": "math maths plot function equation calculator algebra chart savings loan interest fractal mandelbrot julia butterfly chaos knot",
   "nav-play": "music keyboard synth song learn", "nav-lessons": "teach study school course quiz homework tutor teacher", "nav-wiki": "encyclopedia facts search article offline",
   "nav-translate": "language spanish french speak interpreter foreign travel", "nav-body": "anatomy heart brain bones organ muscle skeleton health", "nav-molecules": "chemistry atom protein science drug",
   "nav-physics": "gravity simulation science experiment blocks temple orbit chaos pendulum silk cloth feather domino", "nav-chess": "board opponent strategy puzzle checkmate tactics review two players", "nav-music": "song player visualizer sound mp3 audio listen piano compose relax sleep focus",
   "nav-water": "relax meditation calm breathing stress sleep", "nav-room": "ar augmented reality camera hologram", "nav-hands": "gesture camera wave touchless",
-  "nav-calendar": "appointment schedule event meeting date", "nav-reminders": "alarm timer remind alert routine repeat daily notify", "nav-lists": "shopping list groceries grocery to-do todo tasks chores checklist packing buy", "nav-cook": "recipe kitchen food dinner bake baking meal timer ingredients chef oven step", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
+  "nav-calendar": "appointment schedule event meeting date", "nav-reminders": "alarm timer remind alert routine repeat daily notify", "nav-lists": "shopping list groceries grocery to-do todo tasks chores checklist packing buy", "nav-track": "spending expenses money budget water weight blood pressure sugar medicine pills sleep exercise steps journal diary health habit log", "nav-cook": "recipe kitchen food dinner bake baking meal timer ingredients chef oven step", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
   "nav-jobs": "research agent background task report team helpers automate", "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
   "nav-voice": "speak talk sound kokoro mute", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
   "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes",

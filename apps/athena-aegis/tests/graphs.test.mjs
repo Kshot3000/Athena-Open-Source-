@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { EXAMPLES, GraphError, describe, features, frameFor, graphAnswer, leaps, mend, number, parseGraphRequest, plainMath, readFormula, readFormulas, spoken, startValues, ticks } from "../ui/graph-source.mjs";
+import { EXAMPLES, GraphError, describe, features, frameFor, graphAnswer, leaps, mend, number, parseFormulaRequest, plainMath, readFormula, readFormulas, spoken, startValues, ticks } from "../ui/graph-source.mjs";
 
 const near = (a, b, by = 1e-6) => assert.ok(Math.abs(a - b) <= by, `${a} is not ${b}`);
 const at = (text, x, more = {}) => readFormula(text).f(x, more);
@@ -39,12 +39,12 @@ test("what she says is worked out from the graph", () => {
   assert.deepEqual(describe(readFormula("5"), { x0: -1, x1: 1 }), [{ text: "It is a flat line." }]);
 });
 test("chat asks open it, and ordinary talk does not", () => {
-  for (const [text, formula] of [["plot sin(x)", "sin(x)"], ["Athena, can you graph x^2 - 3 please?", "x^2 - 3"], ["draw the graph of y = 1/x", "y = 1/x"], ["graph z = sin(x)*cos(y)", "z = sin(x)*cos(y)"], ["show me a 3D plot of sin(x*y)", "sin(x*y)"], ["what does e^(-x^2) look like?", "e^(-x^2)"], ["plot x squared", "x squared"], ["plot log(x)", "log(x)"], ["/graph tan(x)", "tan(x)"], ["open the graphing calculator", ""]]) assert.deepEqual(parseGraphRequest(text), { formula }, text);
-  for (const text of ["plot a course to mars", "graph my sales", "plot twist", "graph paper", "what does aspirin look like", "draw a graph of my spending", "draw a flowchart of sin", "the plot of Dune", "graph theory", "plot the story of x", "write a function", "solve x^2 = 4", ""]) assert.equal(parseGraphRequest(text), null, text);
-  assert.match(parseGraphRequest("plot sin(x").problem, /brackets/); assert.match(parseGraphRequest("plot foo(x)+1").problem, /foo/); assert.equal(plainMath("2 × x"), "2 * x");
+  for (const [text, formula] of [["plot sin(x)", "sin(x)"], ["Athena, can you graph x^2 - 3 please?", "x^2 - 3"], ["draw the graph of y = 1/x", "y = 1/x"], ["graph z = sin(x)*cos(y)", "z = sin(x)*cos(y)"], ["show me a 3D plot of sin(x*y)", "sin(x*y)"], ["what does e^(-x^2) look like?", "e^(-x^2)"], ["plot x squared", "x squared"], ["plot log(x)", "log(x)"], ["/graph tan(x)", "tan(x)"], ["open the graphing calculator", ""]]) assert.deepEqual(parseFormulaRequest(text), { formula }, text);
+  for (const text of ["plot a course to mars", "graph my sales", "plot twist", "graph paper", "what does aspirin look like", "draw a graph of my spending", "draw a flowchart of sin", "the plot of Dune", "graph theory", "plot the story of x", "write a function", "solve x^2 = 4", ""]) assert.equal(parseFormulaRequest(text), null, text);
+  assert.match(parseFormulaRequest("plot sin(x").problem, /brackets/); assert.match(parseFormulaRequest("plot foo(x)+1").problem, /foo/); assert.equal(plainMath("2 × x"), "2 * x");
 });
 test("every example draws and starts in a sensible window", () => {
-  for (const [, items] of EXAMPLES) for (const text of items) { const all = readFormulas(text), view = frameFor(all, startValues(all)); assert.ok(view.x1 > view.x0 && view.y1 > view.y0 && Object.values(view).every(Number.isFinite), text); assert.doesNotMatch(graphAnswer({ formula: text }), /undefined|NaN|Infinity/, text); }
+  for (const [, items] of EXAMPLES) for (const [, text] of items) { const all = readFormulas(text), view = frameFor(all, startValues(all)); assert.ok(view.x1 > view.x0 && view.y1 > view.y0 && Object.values(view).every(Number.isFinite), text); assert.doesNotMatch(graphAnswer({ formula: text }), /undefined|NaN|Infinity/, text); }
   const cubic = frameFor(readFormulas("x^3 - 3x")); assert.ok(cubic.y1 < 12 && cubic.y0 > -12, "its peaks are not squashed flat");
 });
 test("the view is wired in", () => {

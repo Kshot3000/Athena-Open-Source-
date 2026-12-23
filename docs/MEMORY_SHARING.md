@@ -45,6 +45,8 @@ written on. Only the first profile on a device shares.
   Athena reads the notes and leaves the lists alone.
 - The last change wins, for the words and for the mark apart: "12 eggs" written
   at the PC survives crossing off eggs in the shop.
+- Where a thing stands is a third such value, and so is the shelf of a word that
+  the owner has shown her. An older Athena leaves both alone.
 - What was removed stays removed. Taken back with Undo, or put back from a
   backup, it returns as new.
 - The same words on the same list are one thing, and two lists with one name are

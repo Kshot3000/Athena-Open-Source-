@@ -49,6 +49,7 @@
 <link rel="stylesheet" href="./calendar.css">
 <link rel="stylesheet" href="./lists.css">
 <link rel="stylesheet" href="./cook.css">
+<link rel="stylesheet" href="./track.css">
 <link rel="stylesheet" href="./mail.css">
 <link rel="stylesheet" href="./lessons.css">
 <link rel="stylesheet" href="./hands.css">
@@ -134,7 +135,7 @@
           <button type="button" id="nav-studio" class="ability" aria-haspopup="dialog" aria-controls="studio"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-studio.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Studio</b></strong><span class="ability-line">Slides, documents, sheets and pictures</span></span></button>
           <button type="button" id="nav-draw" class="ability" aria-haspopup="dialog" aria-controls="whiteboard"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-draw.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Whiteboard</b></strong><span class="ability-line">Draw and plan together</span></span></button>
           <button type="button" id="nav-workshop" class="ability" aria-haspopup="dialog" aria-controls="workshop"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-workshop.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Workshop</b></strong><span class="ability-line">Describe an app and she builds it</span></span></button>
-          <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">See any formula as a curve</span></span></button>
+          <button type="button" id="nav-graphs" class="ability" aria-haspopup="dialog" aria-controls="graphs"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-graphs.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Graphs</b></strong><span class="ability-line">Formulas, your numbers, endless patterns</span></span></button>
           <button type="button" id="nav-play" class="ability" aria-haspopup="dialog" aria-controls="instruments"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-instruments.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Instruments</b></strong><span class="ability-line">Play a piano, guitar or drums</span></span></button>
         </div>
       </section>
@@ -168,6 +169,7 @@
           <button type="button" id="nav-calendar" class="ability" aria-haspopup="dialog" aria-controls="calendar"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-calendar.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Calendar</b></strong><span class="ability-line">See your week and plan it</span></span></button>
           <button type="button" id="nav-reminders" class="ability" aria-haspopup="dialog" aria-controls="reminders"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-reminders.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Reminders</b> <small id="reminder-count" hidden></small></strong><span class="ability-line">What she reminds you of, once or every day</span></span></button>
           <button type="button" id="nav-lists" class="ability" aria-haspopup="dialog" aria-controls="lists"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-lists.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Lists</b></strong><span class="ability-line">Shopping, to-dos and your own lists</span></span></button>
+          <button type="button" id="nav-track" class="ability" aria-haspopup="dialog" aria-controls="track"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-track.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Keep track</b></strong><span class="ability-line">Spending, water, weight, a journal</span></span></button>
           <button type="button" id="nav-cook" class="ability" aria-haspopup="dialog" aria-controls="cook"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-cook.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Cook with me</b></strong><span class="ability-line">One big step at a time, hands free</span></span></button>
           <button type="button" id="nav-mail" class="ability" aria-haspopup="dialog" aria-controls="mail"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-mail.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Email</b></strong><span class="ability-line">Read and answer your mail</span></span></button>
           <button type="button" id="nav-meeting" class="ability" aria-haspopup="dialog" aria-controls="meeting"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-meeting.svg)" aria-hidden="true"></span><span class="ability-copy"><strong><b class="sidebar-link-label">Meeting notes</b></strong><span class="ability-line">She listens and writes the notes</span></span></button>
@@ -909,20 +911,22 @@
 <dialog id="graphs" class="pulse graphs" aria-labelledby="graph-title">
   <canvas data-graph="flat" aria-hidden="true"></canvas>
   <canvas data-graph="solid" aria-hidden="true"></canvas>
+  <canvas data-graph="deep" aria-hidden="true"></canvas>
   <div class="graph-labels" data-graph="labels" aria-hidden="true"></div>
   <div class="graph-labels" aria-hidden="true"><div class="graph-reading" data-graph="reading" hidden></div></div>
   <header class="pulse-bar">
     <h2 id="graph-title" tabindex="-1" autofocus>Graphs</h2>
     <form class="pulse-form" data-graph="form">
-      <label class="sr-only" for="graph-find">Formula</label>
-      <input id="graph-find" data-graph="find" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="sin(x) and cos(x), or z = x^2 - y^2">
+      <label class="sr-only" for="graph-find">Formula or numbers</label>
+      <input id="graph-find" data-graph="find" maxlength="160" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="A formula, such as sin(x), or numbers: 12, 15, 18">
       <button type="submit">Draw</button>
     </form>
     <button type="button" class="pulse-close" data-graph="close" aria-label="Close graphs">×</button>
   </header>
-  <section class="pulse-panel pulse-side" aria-label="Examples">
-    <div class="pulse-head"><p data-graph="status" role="status" aria-live="polite"></p></div>
-    <div class="sky-scroll" data-graph="list"></div>
+  <section class="pulse-panel pulse-side" aria-label="Things to see">
+    <p class="sr-only" data-graph="status" role="status" aria-live="polite"></p>
+    <div class="graph-tabs" data-graph="tabs" role="group" aria-label="Kinds"></div>
+    <div class="sky-scroll" data-graph="list" tabindex="0"></div>
   </section>
   <section class="pulse-panel pulse-info" tabindex="0" data-graph="detail" aria-label="About this graph"></section>
   <div class="pulse-panel pulse-caption" data-graph="caption" hidden>
@@ -930,8 +934,8 @@
     <p data-graph="line"></p>
   </div>
   <footer class="pulse-foot">
-    <div class="pulse-tools" role="group" aria-label="How much is shown"><button type="button" data-graph="wider">Wider</button><button type="button" data-graph="closer">Closer</button><button type="button" data-graph="reset">Reset</button></div>
-    <div class="pulse-tools"><button type="button" data-graph="browse" aria-pressed="false">Examples</button><button type="button" data-graph="tour">Talk me through it</button></div>
+    <div class="pulse-tools" role="group" aria-label="How much is shown"><button type="button" data-graph="wider">Wider</button><button type="button" data-graph="closer">Closer</button><button type="button" data-graph="reset">Reset</button><button type="button" data-graph="fly" hidden>Fly in</button></div>
+    <div class="pulse-tools"><button type="button" data-graph="browse" aria-pressed="false">Examples</button><button type="button" data-graph="tour">Talk me through it</button><button type="button" data-graph="save">Save picture</button></div>
   </footer>
 </dialog>
 
@@ -1480,6 +1484,30 @@
   </section>
   <svg class="lists-sky" data-lists="sky" aria-hidden="true"></svg>
   <p class="lists-status" data-lists="status" role="status"><span data-lists="said"></span><button type="button" data-lists="undo" hidden>Undo</button></p>
+</dialog>
+<dialog id="track" class="pulse track" aria-labelledby="track-title">
+  <header class="pulse-bar">
+    <h2 id="track-title" tabindex="-1">Keep track</h2>
+    <button type="button" class="pulse-close" data-track="close" aria-label="Close your log">×</button>
+  </header>
+  <nav class="pulse-panel track-side" aria-label="What you keep track of"><ul data-track="names"></ul></nav>
+  <section class="pulse-panel track-sheet" aria-labelledby="track-name">
+    <header class="track-head"><h3 id="track-name" data-track="name"></h3><button type="button" class="track-quiet" data-track="save">Save as a table</button></header>
+    <form class="pulse-form" data-track="form"><label class="sr-only" for="track-quick" data-track="label">Write something down</label><input id="track-quick" data-track="quick" maxlength="120" autocomplete="off" enterkeyhint="done"><textarea id="track-page" data-track="page" maxlength="6000" rows="4" aria-label="Write in your journal" placeholder="How was your day?" hidden></textarea><button type="submit">Write down</button></form>
+    <p class="track-care" data-track="care" role="alert" tabindex="0" hidden></p>
+    <div class="track-scroll" tabindex="0" role="group" aria-labelledby="track-name">
+      <div data-track="entries"></div>
+      <p class="track-none" data-track="none" hidden></p>
+      <button type="button" class="track-quiet" data-track="more" hidden>Show older ones</button>
+    </div>
+  </section>
+  <section class="pulse-panel track-look" data-track="look" aria-label="The last days" hidden>
+    <header class="track-head"><div class="track-span" role="group" aria-label="How far back"><button type="button" data-days="7" aria-pressed="false">7 days</button><button type="button" data-days="30" aria-pressed="true">30 days</button></div></header>
+    <p class="track-sum"><strong data-track="sum"></strong><span data-track="about"></span></p>
+    <div class="track-chart" data-track="chart"></div>
+    <div data-track="sorts"></div>
+  </section>
+  <p class="track-status" data-track="status" role="status"><span data-track="said"></span><button type="button" data-track="undo" hidden>Undo</button></p>
 </dialog>
 <dialog id="cook" class="pulse cook" aria-labelledby="cook-title">
   <header class="pulse-bar">

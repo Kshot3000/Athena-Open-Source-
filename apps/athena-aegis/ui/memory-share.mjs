@@ -64,7 +64,7 @@ export function shareDocument(notes, forgotten, lists = null) {
   };
   if (!lists) return JSON.stringify(document);
   // An Athena from before LISTS-2 reads the notes and leaves this alone.
-  const whole = JSON.stringify({ ...document, lists: { items: lists.items, lists: lists.lists, gone: lists.gone } });
+  const whole = JSON.stringify({ ...document, lists: { items: lists.items, lists: lists.lists, gone: lists.gone, ...(lists.shelves && { shelves: lists.shelves }) } });
   return new TextEncoder().encode(JSON.stringify(whole)).length > MAX_BYTES ? JSON.stringify(document) : whole;
 }
 /** The lists in a document, undefined when it has none. */

@@ -146,6 +146,10 @@ graph | graph a bell curve
 graph | plot z = x^2 - y^2
 graph | show me what a sine wave looks like
 graph | can you graph 2x + 3 for me
+graph | fly into the Mandelbrot set
+graph | show me a Klein bottle
+graph | show me the butterfly effect
+graph | make a bar chart of rent 900, food 450, car 300
 graph/physics/chat | what's the path of a ball thrown in the air
 
 # Chess
@@ -736,6 +740,10 @@ list | ok now what do i need to buy for all that, put it on my shopping list
 list | add the stuff from the receipt to my shopping list
 list | put whats on this receipt on my shopping list
 list | add 4 cups salt pepper garlic to my shopping list
+# LISTS-6: in the owner's own order
+list | add call the dentist to the top of my to do list
+list | put batteries at the top of my shopping list
+list | sort my to do list alphabetically
 quick | how long do i cook a 14 pound turkey
 quick | we eat at 5 when do i put a 16 lb turkey in
 quick | what temp for pork chops
@@ -889,6 +897,34 @@ quick | someone put something in my drink
 quick | my dogs stomach is huge and hard hes trying to throw up
 chat | what wine goes with ham
 chat | how do i remove mold from the bathroom
+# TRACK-1: things people have her write down, and ask about later.
+track | I spent 12 dollars on lunch
+track | spent $40 on gas yesterday
+track | log $12 for lunch
+track | i paid 60 dollars for gas
+track | how much did i spend this week
+track | what have i spent on food this month
+track | show my spending
+track | log my weight 180
+track | i weighed 181 this morning
+track | how much weight have i lost this month
+track | graph my weight
+track | i drank a glass of water
+track | how much water did i drink today
+track | log my blood pressure 120 over 80
+track | whats my average blood pressure this week
+track | i took my pills
+track | did i take my pills today
+track | log 30 minutes of walking
+track | how much did i sleep last night
+track | write in my journal that we went to the lake
+track | what did i write in my journal yesterday
+track | open my journal
+chat | i spent the whole day cleaning
+chat | how much should i spend on a gift for my boss
+chat | i spent $50 on a game that doesnt work
+chat | write a journal entry for my english class about whales
+quick | my blood pressure is 150 over 95
 calendar | dentist jan 7 at 230 put it on calender
 calendar | dentist on jan 7 at 2:30 pm put it in my calendar
 calendar | haircut friday 10am

@@ -116,6 +116,11 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-lists"
   },
   {
+    "name": "Keep track",
+    "description": "Spending, water, weight, blood pressure, sleep and a journal, on this device",
+    "target": "nav-track"
+  },
+  {
     "name": "Cook with me",
     "description": "Any recipe, one big step at a time, with timers and hands free",
     "target": "nav-cook"
@@ -157,7 +162,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Graphs",
-    "description": "Type a formula and see it as a curve or a 3D surface",
+    "description": "Formulas and your own numbers as pictures, famous shapes in 3D, and patterns you can fly into for ever",
     "target": "nav-graphs"
   },
   {
