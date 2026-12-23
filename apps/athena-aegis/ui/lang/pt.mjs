@@ -5352,4 +5352,12 @@ export default {
   "Explain this": "Explique isto",
   "Ask without these words": "Perguntar sem estas palavras",
   "The words you marked": "As palavras que você marcou",
+  "Just ask her": "É só pedir",
+  "Setting": "Configuração",
+  "No settings are available.": "Nenhuma configuração disponível.",
+  "Nothing to say here.": "Não há nada a dizer aqui.",
+  "Look in everything": "Procurar em tudo",
+  "How long she thinks before she answers": "Quanto ela pensa antes de responder",
+  "Greetings and simple facts are answered at once": "Saudações e fatos simples são respondidos na hora",
+  "Open setting: {}. {}": "Abrir configuração: {}. {}",
 };

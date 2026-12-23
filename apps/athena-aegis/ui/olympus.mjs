@@ -8,7 +8,8 @@
 // This file only draws and routes clicks. What exists and what may open is
 // decided in olympus-entities.mjs; what opening does belongs to the host.
 
-import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, filterOlympus, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
+import { OLYMPUS_TYPES, OLYMPUS_TYPE_IDS, gateOlympusOpen, olympusCounts, olympusEntities, olympusMark } from "./olympus-entities.mjs";
+import { CHATS_FIRST, findThings, isQuestion } from "./find-things.mjs";
 import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { createNight } from "./night.mjs";
@@ -32,6 +33,8 @@ const RETURN = 6.5;
 const AURA = 900;             // her own light is slower than her voice, so she glows and never flickers
 const FOLDER_FILES = 400;     // files taken from one chosen folder
 const SUGGEST = 14000;        // milliseconds each idea stays on the home screen
+const ASKS = "ask";           // the row that takes a search to her
+const OWN = new Set(["file", "photo", "session", "memory"]);
 export const HORIZON = .62;   // where the temple's roof is on a phone, the same as in olympus.css
 /**
  * Where the stars stand beside the orb, as shares of the free space on the
@@ -86,7 +89,7 @@ export function createOlympus(root, host) {
   const simple = host.platform === "android";
   root.dataset.simple = document.documentElement.dataset.simple = String(simple);
   let live = { entities: [], withheld: 0, disabled: 0 };
-  let picked = [], shown = [], type = "all", selected = null, key = "", built = "";
+  let picked = [], found = [], shown = [], type = "all", selected = null, key = "", built = "";
   let ticket = 0, statusTimer = 0;
   const rows = new Map(), filters = new Map(), orbs = new Map(), tabs = new Map(), wires = new Map(), glow = new Map();
   let frame = 0, last = 0, stirred = performance.now(), seconds = 40 + Math.random() * 60, turn = 0;
@@ -349,51 +352,77 @@ export function createOlympus(root, host) {
   }
 
   function render() {
-    shown = filterOlympus(live.entities, { type, query: search.value });
+    const query = search.value.trim(), all = findThings(live.entities, query, host);
+    let chats = 0;
+    // Without a search the list begins with the chats used last; the rest of them stand under Chats.
+    found = type !== "all" ? all.filter(({ entity }) => entity.type === type) : query ? all : all.filter(({ entity }) => entity.type !== "session" || ++chats <= CHATS_FIRST);
+    shown = found.map(({ entity }) => entity);
     if (selected && !shown.some(entity => entity.id === selected)) clearSelection();
     // Rebuild only when the visible set changes, so focus survives a refresh.
-    const signature = JSON.stringify(shown.map(({ id, name, detail }) => [id, name, detail]));
+    const asks = query.length > 1 && type === "all" ? query : "";
+    const signature = JSON.stringify([asks, ...found.map(({ entity: { id, name, detail }, said }) => [id, name, detail, said])]);
     if (signature !== built) {
       const focused = document.activeElement?.dataset?.entity;
       built = signature;
-      build();
+      build(asks);
       if (focused) rows.get(focused)?.focus({ preventScroll: true });
     }
-    for (const { type: id, count } of [{ type: "all", count: live.entities.length }, ...olympusCounts(live.entities)]) {
+    // A number is worth reading only when it says how much was found.
+    const matches = all.map(({ entity }) => entity);
+    for (const { type: id, count } of [{ type: "all", count: matches.length }, ...olympusCounts(matches)]) {
       const { button, count: label } = filters.get(id);
-      label.textContent = String(count);
+      label.textContent = query ? String(count) : "";
       button.setAttribute("aria-pressed", String(type === id));
       button.hidden = !count && id !== "all" && type !== id;
     }
     $("count").textContent = `${shown.length} ${shown.length === 1 ? "item" : "items"}`;
+    panel.dataset.kind = type;
+    panel.toggleAttribute("data-idle", !query);
     renderEmpty();
     renderWithheld();
     syncSelection();
     sync();
   }
 
-  function build() {
+  function build(asks) {
     rows.clear();
-    list.replaceChildren(...shown.map(entity => {
+    const lines = found.map(({ entity, said }) => {
       const row = make("li"), pick = action("", () => activate(entity.id), "oly-row");
       dress(pick, entity);
-      const mark = make("i", "oly-glyph"), copy = make("span", "oly-copy");
+      const mark = make("i", "oly-glyph"), copy = make("span", "oly-copy"), name = make("strong", "", entity.name), line = make("small", "", said ? "" : entity.detail);
       mark.setAttribute("aria-hidden", "true");
-      copy.append(make("strong", "", entity.name), make("small", "", entity.detail));
+      // What the owner wrote or named keeps its own words.
+      if (OWN.has(entity.type)) name.translate = false;
+      if (entity.type === "session") line.translate = false;
+      if (said) line.append(said.before, make("mark", "", said.hit), said.after);
+      copy.append(name, line);
       pick.append(mark, copy, make("small", "oly-kind", OLYMPUS_TYPES[entity.type].label));
       rows.set(entity.id, pick);
       row.append(pick);
       return row;
-    }));
+    });
+    if (asks) {
+      // Nothing is a dead end: whatever was typed can also go to her.
+      const row = make("li"), pick = action("", () => { const problem = host.askFound(asks); if (problem) say(problem); else { search.value = ""; openFind(false, false); render(); } }, "oly-row oly-to-her"), mark = make("i", "oly-glyph"), copy = make("span", "oly-copy"), words = make("small", "", asks);
+      pick.dataset.type = "say"; pick.dataset.entity = ASKS;
+      mark.setAttribute("aria-hidden", "true"); words.translate = false;
+      copy.append(make("strong", "", "Ask Athena"), words);
+      pick.append(mark, copy);
+      rows.set(ASKS, pick);
+      row.append(pick);
+      if (isQuestion(asks)) { lines.unshift(row); rows.delete(ASKS); const rest = [...rows]; rows.clear(); rows.set(ASKS, pick); for (const [id, node] of rest) rows.set(id, node); } else lines.push(row);
+    }
+    list.replaceChildren(...lines);
   }
 
   function dress(node, entity) {
     node.dataset.entity = entity.id;
     node.dataset.type = entity.type;
     node.style.setProperty("--c", OLYMPUS_TYPES[entity.type].color);
-    const mark = olympusMark(entity);
-    if (mark) node.style.setProperty("--icon", `url("./assets/olympus/app-${mark}.svg")`);
-    node.setAttribute("aria-label", `Open ${OLYMPUS_TYPES[entity.type].label.toLowerCase()}: ${entity.name}. ${entity.detail}`);
+    const mark = olympusMark(entity), icon = entity.ref.setting?.icon;
+    if (icon) node.style.setProperty("--icon", icon);
+    else if (mark) node.style.setProperty("--icon", `url("./assets/olympus/app-${mark}.svg")`);
+    node.setAttribute("aria-label", entity.type === "say" ? `Just ask: ${entity.detail}` : `Open ${OLYMPUS_TYPES[entity.type].label.toLowerCase()}: ${entity.name}. ${entity.detail}`);
     node.setAttribute("aria-pressed", "false");
   }
 
@@ -404,7 +433,8 @@ export function createOlympus(root, host) {
     const searching = !!search.value.trim();
     const parts = [make("p", "", searching ? "Nothing matches this search."
       : type === "all" ? "Nothing here yet." : OLYMPUS_TYPES[type].empty)];
-    if (searching) parts.push(action("Clear search", () => { search.value = ""; render(); search.focus(); }));
+    if (searching && type !== "all") parts.push(action("Look in everything", () => { type = "all"; render(); search.focus(); }));
+    else if (searching) { /* Her own row below takes it from here. */ }
     else if (type === "file") parts.push(action("Choose files", () => $("file-input").click()));
     else if (type === "photo") parts.push(action("Choose photos", () => $("photo-input").click()));
     else if (type === "session") parts.push(action("Start a conversation", host.startConversation));
@@ -592,12 +622,17 @@ export function createOlympus(root, host) {
     }
     const { ref } = entity;
     if (ref.kind === "file") { await readFile(entity, turn); return; }
+    if (ref.kind === "say") { const problem = host.write(ref.say.ask); if (problem) showCard(entity, problem); else openFind(false, false); return; }
     const refusal = ref.kind === "session" || ref.kind === "app" ? host.blocked(ref) : "";
     if (refusal) { showCard(entity, refusal); return; }
     if (ref.kind !== "photo" && ref.kind !== "tool" && ref.kind !== "folder") openFind(false, false);
     if (ref.kind === "helper") host.openJob(ref.job);
-    else if (ref.kind === "session") { host.openSession(ref.thread); showTalk(); }
-    else if (ref.kind === "app") host.openApp(ref.app);
+    else if (ref.kind === "session") {
+      const said = found.find(hit => hit.entity.id === entity.id)?.said;
+      host.openSession(ref.thread); showTalk();
+      if (said) host.toMessage(said.at);
+    } else if (ref.kind === "app") host.openApp(ref.app);
+    else if (ref.kind === "setting") host.openSetting(ref.setting.id);
     else if (ref.kind === "memory") host.openMemory();
     else {
       const problem = ref.kind === "photo" ? host.openPhoto(ref.file, approved) : ref.kind === "folder" ? host.openFolder(ref.folder) : host.openTool(ref.tool);
@@ -857,6 +892,8 @@ export function createOlympus(root, host) {
   });
   // Arrow keys walk from the search to the list and back.
   panel.addEventListener("keydown", event => {
+    // Enter in the search takes the first line, which is the best match.
+    if (event.key === "Enter" && event.target === search && !event.isComposing) { event.preventDefault(); if (search.value.trim()) list.querySelector(".oly-row")?.click(); return; }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     const all = [...rows.values()], at = all.indexOf(document.activeElement);
     if (at < 0 && document.activeElement !== search) return;
@@ -892,7 +929,7 @@ export function createOlympus(root, host) {
   $("add-files").addEventListener("click", () => choose("file"));
   $("add-photos").addEventListener("click", () => choose("photo"));
   for (const kind of ["file", "folder", "photo"]) $(kind + "-input").addEventListener("change", pick);
-  search.addEventListener("input", () => { ticket++; render(); });
+  search.addEventListener("input", () => { ticket++; render(); list.scrollTop = 0; });
   // Her name always leads back to the orb.
   const home = () => { for (const over of document.querySelectorAll("dialog:is(.pulse,.world)[open]")) over.close(); group = ""; if (scene.open) showScene(null); showTalk(false); };
   $("home").addEventListener("click", () => { host.closeMenu(); home(); host.focusAsk(); });

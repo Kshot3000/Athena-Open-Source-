@@ -217,6 +217,10 @@
 .oly-talk .conversation{width:min(calc(var(--a-u)*46),100%);margin:0 auto;padding:var(--a-gap-5) var(--a-gap-4) var(--a-gap-4)}
 .olympus .messages{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--a-gap-5)}
 .olympus .message{position:relative;display:block;margin:0}
+/* FIND-1: what a search led to glows once. */
+@keyframes oly-found{0%,45%{background:#f1cc7417;box-shadow:0 0 0 12px #f1cc7417,0 0 44px 12px #f1cc7422}}
+[data-found]{border-radius:var(--a-round-m);animation:oly-found 2.4s ease-out}
+.olympus .message[data-found]:focus .message-body{outline:none}
 .olympus .message-avatar{display:none}
 .olympus .message-body{padding:0;border:0;background:none;box-shadow:none}
 .olympus .message-user{justify-self:end;max-width:82%}
@@ -491,6 +495,7 @@
 .oly-filters{display:flex;flex-wrap:wrap;gap:var(--a-gap-1)}
 .oly-filter[hidden]{display:none}
 .oly-filter{display:flex;align-items:center;gap:.45em;min-height:36px;padding:0 var(--a-gap-3);border:0;border-radius:var(--a-pill);background:none;color:var(--a-ink-2);font:500 var(--a-type-small)/1 var(--a-face);cursor:pointer}
+.oly-filter small:empty{display:none}
 .oly-filter small{color:var(--a-ink-3);font-size:inherit;font-variant-numeric:tabular-nums}
 .oly-filter:hover{background:#ffffff0d}
 .oly-filter[aria-pressed=true]{background:var(--a-raised);color:#fff}
@@ -503,6 +508,10 @@
 .oly-copy{flex:1;display:grid;min-width:0;line-height:1.35}
 .oly-copy :is(strong,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .oly-copy strong{font-weight:600}
+.oly-copy mark{background:none;color:var(--a-gold);font-weight:600}
+/* What Enter opens, while the owner types. */
+.oly-panel:not([data-idle]) #oly-matches>li:first-child>.oly-row{background:#ffffff0b}
+.oly-to-her .oly-glyph,.oly-to-her strong{color:var(--a-gold)}
 .oly-copy small,.oly-kind{color:var(--a-ink-3);font-size:var(--a-type-small)}
 .oly-empty{display:grid;gap:var(--a-gap-3);justify-items:center;padding:var(--a-gap-5) 0;text-align:center;color:var(--a-ink-2)}
 .oly-card{padding:var(--a-gap-3) var(--a-gap-4);border-radius:var(--a-round-m);background:var(--a-card);border:1px solid var(--a-line);overflow:auto;max-height:46vh}
@@ -512,6 +521,7 @@
 .oly-card-head{display:flex;align-items:center;justify-content:space-between}
 .oly-close-card{width:44px;height:44px;margin-right:-10px;border:0;background:none;color:var(--a-ink);font-size:22px;cursor:pointer}
 .oly-tools{display:flex;gap:var(--a-gap-2);justify-content:flex-end}
+.oly-panel:not(:is([data-kind=file],[data-kind=photo]))>.oly-panel-foot{display:none}
 .oly-status{position:absolute!important;left:calc(50% + var(--a-rail-w)/2);bottom:calc(var(--a-u)*8);z-index:9!important;translate:-50% 0;padding:var(--a-gap-2) var(--a-gap-4);border-radius:var(--a-pill);background:var(--a-raised);color:#fff;text-align:center}
 .oly-status:empty{display:none}
 [data-type=file]{--icon:url("./assets/olympus/icon-file.svg")}
@@ -520,6 +530,8 @@
 [data-type=app]{--icon:url("./assets/olympus/icon-app.svg")}
 [data-type=memory]{--icon:url("./assets/olympus/icon-memory.svg")}
 [data-type=photo]{--icon:url("./assets/olympus/icon-photo.svg")}
+[data-type=setting]{--icon:url("./assets/olympus/icon-setting.svg")}
+[data-type=say]{--icon:url("./assets/olympus/icon-say.svg")}
 [data-type=helper]{--icon:url("./assets/olympus/icon-helper.svg")}
 
 /* ANSWER-SCENES-1: her answer as a picture. It has the middle to
