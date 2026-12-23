@@ -27,5 +27,5 @@ export function routeOf(said, now = new Date()) {
   return null;
 }
 export const routes = parsers.map(([name]) => name);
-export const requests = readFileSync(new URL("./requests.txt", import.meta.url), "utf8").split("\n")
+export const requests = readFileSync(new URL("./requests.txt", import.meta.url), "utf8").split(/\r?\n/)
   .filter(line => line && !line.startsWith("#")).map(line => { const [want, ask] = line.split(" | "); return { want: want.split("/"), ask }; });
