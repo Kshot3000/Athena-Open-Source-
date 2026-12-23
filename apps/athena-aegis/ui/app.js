@@ -41,6 +41,7 @@ import { createMemoryShare } from "./memory-share-panel.mjs";
 import { proposeMemory, PROPOSAL_LABELS } from "./memory-proposals.mjs";
 import { loadConversations, saveConversations, savedHistoryBlocker, keepConversationsEnabled, setKeepConversations, conversationTitle } from "./conversation-store.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
+import { splitAsks } from "./two-asks.mjs";
 import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, loadRoutines, saveRoutines } from "./routines.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
@@ -3723,6 +3724,20 @@ function toolOffers(){
     views:!worldAsking&&state.toolPermissions["show-view"]!=="deny",
     openTools:onPc()&&state.toolPermissions["app-open"]!=="deny"};
 }
+async function sendInParts(parts,{keepDraft}={}){
+  for(const [index,part] of parts.entries()){
+    const t=current(),count=t?.messages.length;
+    if(!t)return;
+    el.prompt.value=part;
+    if(index===parts.length-1){await sendMessage(keepDraft===undefined?{}:{keepDraft});return;}
+    await sendMessage();
+    // She said why she could not. What is left waits in the Ask bar, this part
+    // last, so a missing time can simply be added.
+    if(current()!==t||t.messages.length===count){
+      el.prompt.value=keepDraft??[...parts.slice(index+1),part].join(" and ");t.draft=el.prompt.value;renderComposer();return;
+    }
+  }
+}
 async function sendMessage(options={}){
   const fromComposer=composerSend;composerSend=false;
   const draft=el.prompt.value;
@@ -3736,6 +3751,9 @@ async function sendMessage(options={}){
   if(childHere&&closedToChild(content)){const ct=current();if(ct)answerLocally(ct,content,CHILD_ANSWER,"profile",options);return;}
   if(!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parseProfileRequest(content)){const ct=current();if(ct){profiles.open();answerLocally(ct,content,"The profiles are open. Each person has their own notes and chats.","profile",options);}return;}
   const taskCommand=parseTaskCommand(content,state.tasks);
+  // TWO-ASKS-1: a reminder or note asked for beside something else is done first.
+  const parts=!taskCommand&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?splitAsks(content,new Date()):null;
+  if(parts){await sendInParts(parts,options);return;}
   if(taskCommand&&taskCommand.action!=="run"){const kt=current();if(kt)handleTaskCommand(taskCommand,content,kt,options);return;}
   const task=taskCommand?.task;
   // Before one-time reminders, which would only say that they can't repeat.

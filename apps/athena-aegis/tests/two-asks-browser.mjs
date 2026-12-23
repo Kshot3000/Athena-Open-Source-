@@ -1,0 +1,33 @@
+// TWO-ASKS-1 browser proof: two things asked in one sentence are both done.
+// Usage: NODE_PATH=$(npm root -g) node tests/two-asks-browser.mjs [output folder]
+import assert from "node:assert/strict";
+import { DESKTOP, PHONE, launch } from "./view-harness.mjs";
+
+const app = await launch(process.argv[2] ?? "/tmp/two-asks", { answer: words => `You asked: ${words}`, native: command => {
+  if (command === "set_reminder_notices_enabled") return true;
+  if (command === "schedule_reminder_notices") return { scheduled: 1, permission: "granted", whenClosed: true };
+  throw new Error("Not in this stand-in");
+} });
+await Promise.all([["desktop", DESKTOP], ["phone", PHONE]].map(async ([label, options]) => {
+  const { page, errors, calls, shot, say, lastReply } = await app.open(options);
+  const words = () => page.$$eval("#messages .message .message-content", nodes => nodes.map(node => node.textContent.trim()));
+  const store = key => page.evaluate(key => localStorage.getItem(key) ?? "", key), settle = () => page.waitForTimeout(900);
+  await say("remember that my dog is called Rex and remind me tomorrow at 6pm to walk him"); await settle();
+  assert.match(await store("athena.memory.v1"), /My dog is called Rex\./); assert.doesNotMatch(await store("athena.memory.v1"), /remind/);
+  assert.match(await store("athena.reminders.v1"), /"text":"walk him"/);
+  assert.equal((await words()).length, 4);
+  // The model gets the rest and nothing about the reminder it cannot set.
+  await say("why is the sea salty and remind me tomorrow at 5pm to take an umbrella"); await settle();
+  assert.match(await store("athena.reminders.v1"), /"text":"take an umbrella"/); assert.equal(await lastReply(), "You asked: why is the sea salty");
+  assert.equal(await page.inputValue("#prompt"), ""); await shot(`${label}-both-done`);
+  // No time: nothing is promised, and everything waits in the Ask bar.
+  const chats = calls.filter(([command]) => /^qwen_chat/.test(command)).length, before = (await words()).length;
+  await say("why is the sky blue and remind me to buy milk"); await settle();
+  assert.equal(await page.inputValue("#prompt"), "why is the sky blue and remind me to buy milk"); assert.equal((await words()).length, before);
+  assert.equal(calls.filter(([command]) => /^qwen_chat/.test(command)).length, chats); assert.match(await page.textContent("body"), /I could not read a time in that/);
+  await shot(`${label}-asks-when`);
+  await page.focus("#prompt"); await page.keyboard.press("End"); await page.keyboard.type(" tomorrow at 9am"); await page.keyboard.press("Enter"); await settle();
+  assert.match(await store("athena.reminders.v1"), /"text":"buy milk"/); assert.equal(await lastReply(), "You asked: why is the sky blue");
+  assert.deepEqual(errors, []); console.log(`${label}: both done, and a missing time is asked for`);
+}));
+await app.close(); console.log("Two asks: every check passed.");
