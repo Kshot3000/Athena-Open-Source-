@@ -141,7 +141,7 @@ import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fi
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest, refusal } from "./lists.mjs";
-import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong } from "./cook.mjs";
+import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
@@ -236,7 +236,8 @@ const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 // LIGHT-1: phones draw every view the simple way.
 if(platform==="android")document.documentElement.dataset.light="on";
 // On the chat already, whatever she shows there stays.
-frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");},view=>olympus.showView(view?.id));
+// A page opened from the Settings tab leads back to Settings, and its button says so.
+frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");},view=>olympus.showView(view?.id),()=>$("olympus").dataset.group==="settings"?"Back to Settings":"");
 const mobileLayout = matchMedia("(max-width: 820px)");
 const KEEP_ASKED="athena.chats.keepAsked.v1";
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
@@ -976,8 +977,9 @@ function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
   if(event.kind==="reasoning"){state.progress.reasoning=true;return;}
   if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
-  if(event.kind==="reset"){state.progress.draft="";dropEarly(early);beginEarly(early);}
-  else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();readEarly();}
+  if(event.kind==="reset"){state.progress.draft=state.progress.raw="";dropEarly(early);beginEarly(early);}
+  // SOUND-AMOUNTS-1: a recipe is shown, and read aloud, without salt or pepper by the cup from its first letter on.
+  else if(event.kind==="delta"){if(state.progress.recipe){state.progress.raw=(state.progress.raw??"")+event.text;state.progress.draft=soundAmounts(state.progress.raw,{done:false});}else state.progress.draft+=event.text;olympus.beat();readEarly();}
   // No frame is drawn while this window is minimized; the bar needs none.
   quickAsk.sync();
   if(state.progressFrame)return;
@@ -5210,7 +5212,7 @@ async function sendMessage(options={}){
   t.draft="";
   startProgress(t,mode);
   // BOXES-1: tick boxes that were asked for are there, also while she writes.
-  state.progress.draft="";const boxes=state.progress.boxes=!task&&!about&&wantsBoxes(question);
+  state.progress.draft="";state.progress.recipe=recipeAsked;const boxes=state.progress.boxes=!task&&!about&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
   const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
   let reading=null;
@@ -5276,7 +5278,7 @@ async function sendMessage(options={}){
       // A view covers the chat, so nothing may ask for approval behind it.
       if(shown){answer={content:shown.answer};break;}
       if(!offer)throw new Error("Athena requested another tool after this turn ended.");
-      state.progress.draft="";
+      state.progress.draft=state.progress.raw="";
       const asked=step===0?content:"";
       const decision=await prepareAgentStep(agentInvoke,planAgentToolCall(answer.tool_call,state.toolPermissions,asked,{globe:world.allowed(),owner:content,before:t.messages.slice(-4,-1).map(m=>m.content).join(" ").slice(-1500)}),state.toolPermissions);
       if(id!==state.requestSeq)return;
@@ -5343,6 +5345,7 @@ async function sendMessage(options={}){
         {onStory:text=>{if(id===state.requestSeq&&state.progress)state.progress.draft=text;},stopped:()=>state.agentCancelled});
       if(!answer||id!==state.requestSeq)return;
     }
+    if(recipeAsked&&answer.content)answer={...answer,content:soundAmounts(answer.content)};
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
     if(rewrites)answer={...answer,content:newText(answer.content,about.text,about.reply)||answer.content};

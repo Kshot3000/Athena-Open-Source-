@@ -34,23 +34,28 @@ export function frameView(view) {
 export const topView = (opened, blocked) => blocked ? null : opened.filter(view => view.open).at(-1) ?? null;
 
 /** @param toChat shows the chat, whichever tab is under the view
- *  @param toView hears which view stands beside the tabs, and null when it is gone */
-export function frameViews(document = globalThis.document, toChat = () => {}, toView = () => {}) {
+ *  @param toView hears which view stands beside the tabs, and null when it is gone
+ *  @param stays the words for the way back when it leads to where the view was opened, such as
+ *    "Back to Settings", or "" when it leads to the chat. Asked each time a view opens. */
+export function frameViews(document = globalThis.document, toChat = () => {}, toView = () => {}, stays = () => "") {
   const window = document.defaultView, wide = window.matchMedia(BESIDE), views = [...document.querySelectorAll(VIEWS)].filter(frameView);
   let opened = [];
   for (const view of views) {
     const cover = view.showModal.bind(view);
+    const back = view.querySelector("[data-frame=back]"), words = back.querySelector("span");
     view.showModal = () => {
-      // One view at a time: the way back always leads to the chat.
+      // One view at a time: the way back leads to the chat, or to Settings for a page opened there.
       for (const other of opened) if (other !== view && other.open) other.close();
       opened = [view];
+      // The button says where it leads. A page of Settings said "Back to chat" and went there.
+      const home = stays(view); words.textContent = home || WORDS; if (home) back.dataset.stays = ""; else delete back.dataset.stays;
       if (!wide.matches) return cover();
       view.dataset.beside = "";
       view.show();
       toView(view);
     };
     // Escape leaves her where the view was opened; the button says "chat" and means it.
-    view.querySelector("[data-frame=back]").addEventListener("click", () => { if ("beside" in view.dataset) toChat(); }, { capture: true });
+    back.addEventListener("click", () => { if ("beside" in view.dataset && !("stays" in back.dataset)) toChat(); }, { capture: true });
     // "close" arrives late: a view that was opened again meanwhile stays.
     view.addEventListener("close", () => { if (view.open) return; opened = opened.filter(other => other !== view); if ("beside" in view.dataset && !opened.length) toView(null); delete view.dataset.beside; });
   }

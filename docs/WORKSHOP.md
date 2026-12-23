@@ -27,6 +27,15 @@ that shows nothing. A script must end without an error within 30 seconds and
 print something or make a file. That shows it runs. It does not show that every
 answer it gives is right.
 
+**What she says after a change.** Her test cannot see whether a change does what
+you asked. On her small model, "count down three seconds before it starts" came
+back four times out of four as a plain wait of three seconds with nothing counted
+on the screen, while "make the Start button bigger" was right four times out of
+four. So after a change to an app she says that it still runs without an error,
+asks you to look whether it does what you asked, and names "Undo the last
+change". A file that comes back with only its empty lines or line ends different
+counts as no change.
+
 **The box.** The code runs in a frame with an origin of its own that no other
 part of the app shares (`src-tauri/src/workshop.rs`,
 `src-tauri/src/workshop_frame.html`).
