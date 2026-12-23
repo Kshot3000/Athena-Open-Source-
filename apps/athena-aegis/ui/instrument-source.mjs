@@ -15,6 +15,14 @@ export const instrumentById = id => INSTRUMENTS.find(i => i.id === id) ?? INSTRU
 const NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"], STEP = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 export const noteName = pitch => NAMES[pitch % 12];
 export const isBlack = pitch => [1, 3, 6, 8, 10].includes(pitch % 12);
+const CHORDS = [["major", 0, 4, 7], ["minor", 0, 3, 7], ["seventh", 0, 4, 7, 10], ["major seventh", 0, 4, 7, 11], ["minor seventh", 0, 3, 7, 10], ["diminished", 0, 3, 6], ["augmented", 0, 4, 8], ["suspended fourth", 0, 5, 7], ["suspended second", 0, 2, 7], ["sixth", 0, 4, 7, 9], ["added ninth", 0, 2, 4, 7]];
+/** What a musician calls the notes that sound together, or "". The lowest note
+ *  is tried first as the root, so C E G A is a C sixth and A C E G an A minor seventh. */
+export function chordName(pitches) {
+  const all = [...pitches].sort((a, b) => a - b), parts = [...new Set(all.map(p => p % 12))]; if (parts.length < 3) return "";
+  for (const root of parts) for (const [name, ...steps] of CHORDS) if (steps.length === parts.length && steps.every(s => parts.includes((root + s) % 12))) return `${NAMES[root]} ${name}${root === parts[0] ? "" : ` over ${NAMES[parts[0]]}`}`;
+  return "";
+}
 /** The recording nearest to a pitch. */
 export const nearest = (notes, pitch) => notes.reduce((best, n) => Math.abs(n - pitch) < Math.abs(best - pitch) ? n : best);
 

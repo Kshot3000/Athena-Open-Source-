@@ -14,7 +14,11 @@ works offline and uses no language model.
 - **Falling:** the same ball dropped ten metres on the Moon, Mars, Earth and Jupiter
   at once, with the time each one takes.
 
-Pick whose gravity is on: deep space, the Moon, Mars, Earth or Jupiter. Slow motion
+The blocks are white marble, lapis lazuli and gold, and the floor mirrors them. A
+piece that slides past the edge falls away. Behind it all stands the world whose
+gravity is on.
+
+Pick whose gravity is on at the right: deep space, the Moon, Mars, Earth or Jupiter. Slow motion
 works everywhere. Drag the background to look around, pinch or scroll to zoom. Hand
 control works too. With "Sounds" off in Settings the knocks are silent too.
 
@@ -34,5 +38,8 @@ control works too. With "Sounds" off in Settings the knocks are silent too.
 ## How it works
 
 `ui/physics-sim.mjs` holds the movement and draws nothing, so the tests run it as it
-is. `ui/physics-scene.mjs` draws it with three.js. cannon-es 0.20.0 (MIT) is in
+is. `ui/physics-scene.mjs` draws it with three.js. The stone, the mirror floor, the
+hall of lamps, the smooth edges and the stars come from `ui/stage-kit.mjs`, and the
+planet pictures from `ui/planet-maps.mjs`; any 3D view can use both. A phone gets
+neither the mirror nor the sharp pictures. cannon-es 0.20.0 (MIT) is in
 `ui/vendor/cannon/`. Nobody has measured the speed on a real phone or an older PC.

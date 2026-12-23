@@ -29,6 +29,24 @@ Sources: "Mercury Realistic 8K" by Shady Tex
 Solar System Scope: https://www.solarsystemscope.com/textures/
 CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 
+4k/ holds sharper pictures (4,096 by 2,048) of nine bodies. Their fine detail
+is from global mosaics of the U.S. Geological Survey's Astrogeology Science
+Center, public domain, read from its open data bucket (asc-pds-services on
+Amazon S3) on 2026-12-23:
+
+  moon      Lunar Reconnaissance Orbiter, LROC WAC mosaic, 303 pixels a degree
+  mars      Viking, MDIM 2.1 mosaic, 232 m
+  mercury   MESSENGER, MDIS colour mosaic, 665 m
+  venus     Magellan, colorized C3-MDIR mosaic, 4,641 m
+  io        Galileo SSI and Voyager, merged colour mosaic, 1 km
+  europa    Voyager and Galileo SSI mosaic, 500 m
+  ganymede  Voyager and Galileo SSI, colour mosaic, 1,435 m
+  callisto  Voyager and Galileo SSI mosaic, 1 km
+  pluto     New Horizons mosaic, 300 m, the side it flew past
+
+They keep the colours of the small pictures above and their terms, and fall
+back to them where a mosaic has no data. Made with scripts/build-planets.py.
+
 Changes: the package resized and converted the pictures. Parts of io, europa,
 ganymede, callisto and pluto that no spacecraft has photographed well were
 filled in there by an image model. While drawing, Athena blends uranus and

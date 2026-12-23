@@ -13,7 +13,9 @@ for (const [name, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   await view.say("open the piano"); await p.waitForSelector("#instruments[open]"); await until(() => document.getElementById("instruments").view?.state.playable && document.getElementById("instruments").view.state.ready); await p.waitForTimeout(900); await view.shot(`${name}-piano`);
   // The A above middle C sounds like one.
   const a = await at(69); await p.mouse.move(a.x, a.y); await p.mouse.down(); await p.waitForTimeout(900); const heard = await pitch(p); assert.ok(Math.abs(heard.hz - 440) < 4, `A4 at ${heard.hz} Hz`); await view.shot(`${name}-press`); await p.mouse.up();
-  for (const [i, key] of ["a", "d", "g", "k"].entries()) { await p.keyboard.down(key); await p.waitForTimeout(260); if (i === 3) await view.shot(`${name}-chord`); } for (const key of ["a", "d", "g", "k"]) await p.keyboard.up(key);
+  for (const [i, key] of ["a", "d", "g", "k"].entries()) { await p.keyboard.down(key); await p.waitForTimeout(260); if (i === 3) await view.shot(`${name}-chord`); } assert.equal(await p.textContent("[data-play=heard]"), "C major"); for (const key of ["a", "d", "g", "k"]) await p.keyboard.up(key);
+  // She plays back what the owner played, in the owner's colour.
+  await p.click("[data-play=back]"); await until(() => document.getElementById("instruments").view.state.hers > 0); assert.match(await p.textContent("[data-play=status]"), /what you played/); await until(() => !document.getElementById("instruments").view.state.playing);
   // Duet: four notes, a pause, and she answers.
   await p.click("[data-play=modes] [data-id=duet]"); for (const key of ["a", "d", "g", "d"]) { await p.keyboard.down(key); await p.waitForTimeout(220); await p.keyboard.up(key); } await until(() => document.getElementById("instruments").view.state.hers > 0); assert.match(await p.textContent("[data-play=status]"), /My turn, in C/); await p.waitForTimeout(1800); await view.shot(`${name}-duet`);
   // Easy keys.

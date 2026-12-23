@@ -2,7 +2,7 @@
  * PHYSICS-1: the "Physics playground" view. Things to knock over, pull and let
  * go, under the gravity of another world. Works offline and uses no model.
  */
-import { CRADLE, RACE, ROW, createPhysicsScene } from "./physics-scene.mjs";
+import { CRADLE, RACE, ROW, VIEWS, createPhysicsScene } from "./physics-scene.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { UNITS, WAVE, createCradle, createPile, dominoPieces, fallAt, fallTime, swingRate, towerPieces, waveAngle, waveLength } from "./physics-sim.mjs";
 import { DROP, SCENES, WORLDS, physicsAnswer, sceneById, worldById } from "./physics-source.mjs";
@@ -12,16 +12,19 @@ const SCALE = [220, 246.94, 277.18, 329.63, 369.99];   // A major, five notes to
 
 export function createPhysics(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
-  const ui = Object.fromEntries(["canvas", "status", "readout", "labels", "scenes", "worlds", "act", "slow", "reset", "close"].map(name => [name, root.querySelector(`[data-physics="${name}"]`)]));
+  const ui = Object.fromEntries(["canvas", "status", "readout", "labels", "scenes", "worlds", "gravity", "act", "slow", "reset", "close"].map(name => [name, root.querySelector(`[data-physics="${name}"]`)]));
   let picture = null, loading = null, failed = false, kind = "tower", world = worldById("earth"), pile = null, pieces = null, cradle = null, phase = 0, clock = 0, slow = false, down = -1, talk = 0, due = null, sound = null, tags = [], lengths = [];
 
   const choices = (box, list, act) => box.replaceChildren(...list.map(item => { const node = make("button", "", item.name); node.type = "button"; node.dataset.id = item.id; node.addEventListener("click", () => act(item.id)); return node; }));
   choices(ui.scenes, SCENES, id => { hush(); show(id); say(sceneById(id).hint); }); choices(ui.worlds, WORLDS, id => { hush(); setWorld(id); say(physicsAnswer({ scene: kind, world: id }).split(". ").slice(kind === "cradle" || kind === "wave" ? 0 : -1).join(". ")); });
+  // Each world wears its own picture, and says how hard it pulls against Earth.
+  for (const node of ui.worlds.children) { const { pull, id } = worldById(node.dataset.id), disc = make("i", "physics-world"); disc.style.setProperty("--world", id === "space" ? "none" : `url("./vendor/planets/${id}.webp")`); disc.dataset.id = id; const name = make("span", "", node.textContent), much = make("small", "", pull); node.replaceChildren(disc, name, much); }
   function mark() {
     for (const [box, id] of [[ui.scenes, kind], [ui.worlds, world.id]]) for (const node of box.children) node.setAttribute("aria-pressed", String(node.dataset.id === id));
-    ui.worlds.hidden = kind === "race"; ui.act.textContent = sceneById(kind).act; ui.slow.setAttribute("aria-pressed", String(slow)); ui.reset.hidden = !["tower", "dominoes", "cradle"].includes(kind);
+    ui.gravity.hidden = kind === "race"; room(); ui.act.textContent = sceneById(kind).act; ui.slow.setAttribute("aria-pressed", String(slow)); ui.reset.hidden = !["tower", "dominoes", "cradle"].includes(kind);
   }
-  const say = words => { ui.status.textContent = words; };
+  // Her words step back once they have been read.
+  let fading = 0; const say = words => { ui.status.textContent = words; delete ui.status.dataset.read; clearTimeout(fading); fading = setTimeout(() => { ui.status.dataset.read = ""; }, readingTime(words) + 5000); };
   function hush() { talk++; due = null; host.hush(); }
 
   // --- Sounds: short notes for real knocks. The app's own mute covers them.
@@ -38,7 +41,7 @@ export function createPhysics(root, host) {
   function build() {
     pile = pieces = cradle = null; clock = phase = 0; down = -1; tags = []; ui.labels.replaceChildren(); ui.readout.textContent = "";
     if (kind === "tower" || kind === "dominoes") {
-      pieces = kind === "tower" ? towerPieces(host.phone ? 10 : 12) : dominoPieces(120); pile = createPile(pieces, { gravity: world.gravity, slip: kind === "tower" ? 0.42 : 0, grip: kind === "tower" ? 0.6 : 1, settle: kind === "dominoes" }); if (!world.gravity) pile.setGravity(0); picture.showPile(pile, pieces);
+      pieces = kind === "tower" ? towerPieces(host.phone ? 10 : 12) : dominoPieces(120); pile = createPile(pieces, { gravity: world.gravity, slip: kind === "tower" ? 0.42 : 0, grip: kind === "tower" ? 0.6 : 1, settle: kind === "dominoes", edge: VIEWS[kind].plate }); if (!world.gravity) pile.setGravity(0); picture.showPile(pile, pieces);
     } else if (kind === "cradle") { cradle = createCradle({ gravity: world.gravity }); picture.showCradle(cradle.balls); picture.setCradle(cradle.angle, cradle.length); }
     else if (kind === "wave") { picture.showWave(WAVE.count); lengths = Array.from({ length: WAVE.count }, (_, i) => waveLength(i)); picture.setWave(lengths.map((_, i) => waveAngle(i, 0)), lengths); }
     else { picture.showRace(RACERS.map(w => w.id)); picture.setRace(RACERS.map(() => 1), 0); tags = RACERS.map(w => { const tag = make("span"); tag.append(make("b", "", w.name), make("i", "", "0.00 s")); ui.labels.append(tag); return tag; }); clock = -1.2; }
@@ -61,7 +64,7 @@ export function createPhysics(root, host) {
     const dt = gone * (slow ? SLOW : 1);
     if (pile) {
       if (pile.still) return false; pile.run(dt, host.phone ? 3 : 4); let loud = null;
-      for (const hit of pile.hits.splice(0)) { if (hit.index < pile.count) picture.light(hit.index, kind === "dominoes" ? 1 : hit.speed / 16); if (hit.floor && kind === "dominoes") continue; if (!loud || hit.speed > loud.speed) loud = hit; }
+      for (const hit of pile.hits.splice(0)) { if (hit.speed > 5 && pile.bodies[hit.index]) picture.puff(pile.bodies[hit.index].position, Math.min(14, Math.round(hit.speed * 0.6))); if (hit.index < pile.count) picture.light(hit.index, kind === "dominoes" ? 1 : hit.speed / 16); if (hit.floor && kind === "dominoes") continue; if (!loud || hit.speed > loud.speed) loud = hit; }
       if (loud) { if (kind === "dominoes") note(scaleNote(Math.floor(loud.index / 120 * 20)), 0.3 + loud.speed / 14, 0.55); else note(160 + (loud.index * 53) % 190, loud.speed / 22, 0.16); } count(); return true;
     }
     if (cradle) { cradle.run(dt, grip?.bead ?? -1); for (const { speed } of cradle.clicks.splice(0)) note(1960, speed / 9, 0.13); picture.setCradle(cradle.angle, cradle.length); return world.gravity > 0 || Boolean(grip); }
@@ -95,16 +98,22 @@ export function createPhysics(root, host) {
   root.addEventListener("keydown", e => { const turn = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key]; if (turn && e.target.tagName !== "BUTTON") { picture?.swing(...turn); e.preventDefault(); } });
   root.addEventListener("close", () => { picture?.stop(); hush(); fingers.clear(); letGo(); if (sound) { void sound.audio.close(); sound = null; } });
 
+  /** Leave the scene the space that the words and buttons do not take. */
+  function room() {
+    if (!picture || !root.open) return; const tall = root.clientHeight, foot = tall - root.querySelector(".pulse-foot").offsetTop; root.style.setProperty("--physics-foot", `${foot}px`);
+    const low = getComputedStyle(ui.gravity).transform === "none" && ui.gravity.offsetHeight ? ui.gravity.offsetHeight + 6 : 0; picture.setFree({ top: 104, bottom: foot + low, right: low || !ui.gravity.offsetWidth ? 0 : ui.gravity.offsetWidth * 0.7 });
+  }
+  new ResizeObserver(room).observe(root);
   async function wake() {
     if (!picture && !failed) { loading ??= takeBack(ui.canvas).then(() => createPhysicsScene(ui.canvas, { phone: host.phone })); try { picture = await loading; } catch { failed = true; root.dataset.scene = "off"; say("This device could not draw the playground."); return false; } }
-    if (!picture || !root.open) return false; const foot = root.querySelector(".pulse-foot").getBoundingClientRect(); picture.setFree({ top: 118, bottom: innerHeight - foot.top }); picture.start({ tick, motion: host.motion, voice: host.voiceLevel }); return true;
+    if (!picture || !root.open) return false; room(); picture.start({ tick, motion: host.motion, voice: host.voiceLevel }); return true;
   }
   /** Open on a request from parsePhysicsRequest; returns the words that stay
    * in the conversation. */
   function open(request = {}, { tell = false, aloud = host.autoSpeak() } = {}) {
     if (!root.open) root.showModal(); talk++; kind = request.scene ?? "tower"; world = worldById(request.world ?? "earth"); slow = false; mark(); const words = physicsAnswer({ scene: kind, world: world.id }), mine = talk; say(words);
     void wake().then(ready => {
-      if (!ready || mine !== talk) return; show(kind, { act: false, instant: true }); const start = () => { if (mine === talk && root.open && kind !== "wave" && kind !== "race" && host.motion()) due = { at: 0.6, run: doIt }; };
+      if (!ready) return; show(kind, { act: false, instant: true }); if (mine !== talk) return; const start = () => { if (mine === talk && root.open && kind !== "wave" && kind !== "race" && host.motion()) due = { at: 0.6, run: doIt }; };
       if (tell && aloud) void Promise.race([host.speak(words), host.wait(16000)]).then(start); else if (tell) void host.wait(Math.min(3500, readingTime(words))).then(start);
     });
     return words;

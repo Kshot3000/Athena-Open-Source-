@@ -5,18 +5,18 @@
  */
 import { createInstrumentScene, TINTS } from "./instrument-scene.mjs";
 import { createSound, FOLDER } from "./instrument-sound.mjs";
-import { INSTRUMENTS, LETTERS, TUNES, fitsStrings, instrumentById, isBlack, noteName, playAnswer, toPhrase, tuneById, tuneNotes } from "./instrument-source.mjs";
+import { INSTRUMENTS, LETTERS, TUNES, chordName, fitsStrings, instrumentById, isBlack, noteName, playAnswer, toPhrase, tuneById, tuneNotes } from "./instrument-source.mjs";
 import { createGenie, createMind, goOn, keyOf, readWeights, toEvents, toNotes } from "./instrument-minds.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
 import { createViewPace } from "./pace.mjs";
 
-const MODES = [["free", "Free play"], ["duet", "Duet"], ["easy", "Easy keys"], ["teach", "Teach me"], ["listen", "Play for me"]], STEP = .125, PAUSE = 1300, LEAD = 2.6, WHITE = new Set([0, 2, 4, 5, 7, 9, 11]);
+const MODES = [["free", "Free play"], ["duet", "Duet"], ["easy", "Easy keys"], ["teach", "Teach me"], ["listen", "Play for me"]], STEP = .125, PAUSE = 1300, LEAD = 2.6, REST = 6, WHITE = new Set([0, 2, 4, 5, 7, 9, 11]);
 const DOWN = { free: "Play with your fingers, the mouse or the letter keys A to K.", duet: "Play a few notes, then pause. I will answer.", easy: "Press the eight colors in any order. I choose keys that fit.", none: "" };
 
 export function createInstruments(root, host) {
   const document = root.ownerDocument, ui = Object.fromEntries([...root.querySelectorAll("[data-play]")].map(node => [node.dataset.play, node])), sound = createSound({ quiet: () => host.voiceLevel() > .02 ? .4 : 1 });
   let picture = null, loading = null, failed = false, frame = 0, kind = INSTRUMENTS[0], mode = "free", tune = "ode", base = 48, playable = false, minds = {}, midi = null;
-  const held = new Map(), timers = new Set(); let played = [], laid = "", pause = 0, run = 0, lesson = null;
+  const held = new Map(), timers = new Set(); let played = [], kept = [], laid = "", pause = 0, run = 0, lesson = null;
   const say = words => { if (ui.status.textContent !== words) ui.status.textContent = words; }, later = (ms, act) => { const id = setTimeout(() => { timers.delete(id); act(); }, ms); timers.add(id); return id; }, now = () => performance.now() / 1000;
   const button = (text, act, id) => { const node = document.createElement("button"); node.type = "button"; node.textContent = text; if (id) node.dataset.id = id; node.addEventListener("click", act); return node; };
   ui.kinds.replaceChildren(...INSTRUMENTS.map(i => button(i.name, () => void setKind(i.id), i.id))); ui.modes.replaceChildren(...MODES.map(([id, name]) => button(name, () => begin(id), id)));
@@ -25,8 +25,10 @@ export function createInstruments(root, host) {
 
   function mark() {
     for (const [box, id] of [[ui.kinds, kind.id], [ui.modes, mode]]) for (const node of box.children) node.setAttribute("aria-pressed", String(node.dataset.id === id)); root.dataset.mode = mode; for (const box of [ui.kinds, ui.modes]) { const on = box.querySelector("[aria-pressed=true]"); if (on && box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - 60; }
-    ui.pads.hidden = mode !== "easy"; ui.tunes.hidden = mode !== "teach" && mode !== "listen"; ui.tune.value = tune; ui.shift.hidden = mode === "easy" || mode === "teach" || mode === "listen";
+    ui.pads.hidden = mode !== "easy"; ui.tunes.hidden = mode !== "teach" && mode !== "listen"; ui.tune.value = tune; ui.shift.hidden = mode === "easy" || mode === "teach" || mode === "listen"; keepable();
   }
+  /** "Hear it back" is there once there is something to hear. */
+  const keepable = () => { ui.back.hidden = mode !== "free" || kept.length < 2; };
   const narrow = () => ui.canvas.clientWidth < 760;
   /** Which keys are on screen: from a C, or all that a tune needs. */
   function lay() {
@@ -34,10 +36,10 @@ export function createInstruments(root, host) {
     if (mode === "easy") { [from, to] = narrow() ? [48, 84] : [36, 96]; from = Math.max(from, kind.low); to = Math.min(to, kind.high); }
     else if (mode === "teach" || mode === "listen") { const { melody } = tuneNotes(tune), up = lift(), all = melody.map(n => n.pitch + up); from = Math.min(...all); to = Math.max(...all); if (mode === "listen" && !narrow()) { from = Math.min(from, 36); } while (whites(from, to) < (narrow() ? 8 : 15)) { if (to < kind.high) to++; if (whites(from, to) < (narrow() ? 8 : 15) && from > kind.low) from--; } from = Math.max(from, kind.low); }
     else { from = Math.max(kind.low, Math.min(base, kind.high - 12)); to = from; while (whites(from, to) < count && to < kind.high) to++; while (whites(from, to) < count && from > kind.low) from--; }
-    while (isBlack(from)) from--; while (isBlack(to)) to++; const next = `${from} ${to} ${Boolean(kind.strings)}`; if (next !== laid) { laid = next; picture.lay(from, to, { asStrings: Boolean(kind.strings), showNames: whites(from, to) < 30 }); } shape(); ui.canvas.setAttribute("aria-label", `${kind.name}, from ${noteName(from)} to ${noteName(to)}. Letter keys A to K play it.`);
+    while (isBlack(from)) from--; while (isBlack(to)) to++; const next = `${from} ${to} ${kind.id}`; if (next !== laid) { laid = next; picture.lay(from, to, { asStrings: Boolean(kind.strings), showNames: whites(from, to) < 30, kind: kind.id }); } shape(); ui.canvas.setAttribute("aria-label", `${kind.name}, from ${noteName(from)} to ${noteName(to)}. Letter keys A to K play it.`);
   }
   const whites = (from, to) => { let n = 0; for (let p = from; p <= to; p++) if (!isBlack(p)) n++; return n; };
-  function shape() { if (!picture || !root.open) return; const top = (mode === "easy" ? ui.pads : ui.foot).offsetTop; picture.size(ui.canvas.clientWidth, ui.canvas.clientHeight, Math.min(.6, Math.max(.05, (ui.canvas.clientHeight - top + 32) / ui.canvas.clientHeight)), pace.sharpness); wake(); }
+  function shape() { if (!picture || !root.open) return; const top = (mode === "easy" ? ui.pads : ui.foot).offsetTop; picture.size(ui.canvas.clientWidth, ui.canvas.clientHeight, Math.min(.6, Math.max(.05, (ui.canvas.clientHeight - top + 32) / ui.canvas.clientHeight)), pace.sharpness, ui.status.offsetTop + ui.status.offsetHeight + 8); wake(); }
   /** Octaves that bring a tune into what the instrument can play. */
   const lift = () => { const all = tuneNotes(tune).melody.map(n => n.pitch); let up = 0; while (Math.min(...all) + up < kind.low) up += 12; while (Math.max(...all) + up > kind.high) up -= 12; return up; };
 
@@ -48,10 +50,22 @@ export function createInstruments(root, host) {
   // --- One note, whoever plays it.
   function start(pitch, tint, force) { const end = sound.play(kind, pitch, force), bar = picture?.strike(pitch, tint, { force }); wake(); return { pitch, stop() { end(); picture?.release(pitch, bar); wake(); } }; }
   function press(id, pitch, force = .7, tint = TINTS.mine) {
-    if (held.has(id) || pitch < kind.low || pitch > kind.high || !playable) return; if (run && mode === "duet") hush(); const own = { pitch, on: now(), off: null }; held.set(id, { ...start(pitch, tint, force), own }); clearTimeout(pause);
-    if (mode === "duet") played.push(own); if (mode === "teach") heard(pitch);
+    if (held.has(id) || pitch < kind.low || pitch > kind.high || !playable) return; if (run && (mode === "duet" || mode === "free")) hush(); const own = { pitch, on: now(), off: null, force }; held.set(id, { ...start(pitch, tint, force), own }); clearTimeout(pause);
+    if (mode === "duet") played.push(own); if (mode === "teach") heard(pitch); if (mode === "free") keep(own);
   }
-  function lift1(id) { const one = held.get(id); if (!one) return; held.delete(id); one.stop(); one.own.off = now(); if (mode === "duet" && !held.size && played.length) { clearTimeout(pause); pause = later(PAUSE, () => void answer()); } }
+  /** Free play: name the chord, and remember what was played since the last long rest. */
+  function keep(own) {
+    const before = kept.at(-1); if (before && own.on - (before.off ?? own.on) > REST) kept = []; kept.push(own); if (kept.length > 2000) kept.shift(); keepable();
+    name([...held.values()].map(one => one.pitch));
+  }
+  /** What sounds, in large letters above the keys: a note, or a whole chord. */
+  let quiet = 0; function name(pitches) {
+    const words = chordName(pitches) || [...new Set(pitches.sort((a, b) => a - b).map(noteName))].slice(-6).join("  "); clearTimeout(quiet); if (!words) { quiet = setTimeout(() => { ui.heard.dataset.on = "false"; }, 1600); return; } ui.heard.textContent = words; ui.heard.dataset.on = "true";
+  }
+  function hearBack() {
+    letGo(); const from = kept[0]?.on ?? 0, notes = kept.map(n => ({ pitch: n.pitch, at: n.on - from, long: Math.max(.08, (n.off ?? n.on + .4) - n.on), force: n.force })); if (notes.length < 2) return; say("This is what you played."); perform(notes, 1, { tint: TINTS.mine, done: () => say(DOWN.free) });
+  }
+  function lift1(id) { const one = held.get(id); if (!one) return; held.delete(id); one.stop(); one.own.off = now(); if (mode === "free" && !held.size) name([]); if (mode === "duet" && !held.size && played.length) { clearTimeout(pause); pause = later(PAUSE, () => void answer()); } }
   function letGo() { for (const id of [...held.keys()]) lift1(id); }
   /** Stop what she plays. */
   function hush() { run++; for (const id of timers) clearTimeout(id); timers.clear(); for (const n of hers) n.stop(); hers.clear(); run = 0; picture?.hint([]); }
@@ -59,7 +73,7 @@ export function createInstruments(root, host) {
   /** Her own notes: [{ pitch, at, long, soft }] in steps. */
   function perform(notes, step, { done, tint = TINTS.hers } = {}) {
     hush(); const mine = run = ++turn; let end = 0; const begin = now() + .05;
-    for (const n of notes) { if (n.pitch < kind.low || n.pitch > kind.high) continue; end = Math.max(end, (n.at + n.long) * step); later((n.at * step + begin - now()) * 1000, () => { if (run !== mine) return; const one = start(n.pitch, n.soft ? TINTS.soft : tint, n.soft ? .32 : .62 + .1 * (n.at % 16 === 0) + .05 * Math.random()); hers.add(one); later(Math.max(.06, n.long * step - .03) * 1000, () => { one.stop(); hers.delete(one); }); }); }
+    for (const n of notes) { if (n.pitch < kind.low || n.pitch > kind.high) continue; end = Math.max(end, (n.at + n.long) * step); later((n.at * step + begin - now()) * 1000, () => { if (run !== mine) return; const one = start(n.pitch, n.soft ? TINTS.soft : tint, n.force ?? (n.soft ? .32 : .62 + .1 * (n.at % 16 === 0) + .05 * Math.random())); hers.add(one); later(Math.max(.06, n.long * step - .03) * 1000, () => { one.stop(); hers.delete(one); }); }); }
     later((end + .5) * 1000, () => { if (run !== mine) return; run = 0; done?.(); });
   }
   let turn = 0;
@@ -101,7 +115,7 @@ export function createInstruments(root, host) {
 
   // --- Choices.
   function begin(next, { quiet = false } = {}) {
-    hush(); letGo(); clearTimeout(pause); lesson = null; played = []; picture?.sweep(); mode = next; sound.open(); if ((mode === "teach" || mode === "listen") && kind.strings && !fitsStrings(tune)) { void setKind("piano", { again: false }); quiet = false; } mark(); lay(); genie?.forget(); if (mode === "duet") void mind("melody", createMind).catch(() => {}); if (mode === "easy") void mind("genie", createGenie).catch(() => {});
+    hush(); letGo(); clearTimeout(pause); lesson = null; played = []; kept = []; picture?.sweep(); mode = next; ui.heard.dataset.on = "false"; sound.open(); if ((mode === "teach" || mode === "listen") && kind.strings && !fitsStrings(tune)) { void setKind("piano", { again: false }); quiet = false; } mark(); lay(); genie?.forget(); if (mode === "duet") void mind("melody", createMind).catch(() => {}); if (mode === "easy") void mind("genie", createGenie).catch(() => {});
     if (!playable) return; if (mode === "teach") teach(); else if (mode === "listen") { say(`${tuneById(tune).name}, ${tuneById(tune).by}`); listen(); } else if (!quiet) say(mode === "free" && host.phone ? "Play with your fingers. Slide to run along the notes." : DOWN[mode]);
   }
   async function setKind(id, { again = true } = {}) {
@@ -109,7 +123,7 @@ export function createInstruments(root, host) {
     try { await sound.ready(kind); if (want !== kind) return; playable = true; if (again) begin(mode); else { lay(); if (mode === "teach") teach(); else if (mode === "listen") listen(); } } catch { if (want === kind) say(`The recordings of the ${kind.name.toLowerCase()} could not be read.`); }
   }
   ui.tune.addEventListener("change", () => { tune = ui.tune.value; begin(mode); }); ui.again.addEventListener("click", () => begin(mode));
-  const octave = by => { letGo(); base = Math.max(kind.low - kind.low % 12, Math.min(kind.high - 12, base + by * 12)); lay(); }; ui.lower.addEventListener("click", () => octave(-1)); ui.higher.addEventListener("click", () => octave(1)); ui.close.addEventListener("click", () => root.close());
+  const octave = by => { letGo(); base = Math.max(kind.low - kind.low % 12, Math.min(kind.high - 12, base + by * 12)); lay(); }; ui.back.addEventListener("click", hearBack); ui.lower.addEventListener("click", () => octave(-1)); ui.higher.addEventListener("click", () => octave(1)); ui.close.addEventListener("click", () => root.close());
 
   // --- Fingers and mouse. Sliding goes from key to key, and strums the harp.
   const spot = e => { const box = ui.canvas.getBoundingClientRect(); return [e.clientX - box.left, e.clientY - box.top]; }, under = new Map();
@@ -129,7 +143,7 @@ export function createInstruments(root, host) {
   });
 
   new ResizeObserver(() => { if (root.open && picture) lay(); }).observe(ui.canvas);
-  root.addEventListener("close", () => { hush(); letGo(); clearTimeout(pause); lesson = null; played = []; under.clear(); padsDown.clear(); picture?.sweep(); cancelAnimationFrame(frame); frame = 0; sound.close(); });
+  root.addEventListener("close", () => { hush(); letGo(); clearTimeout(pause); lesson = null; played = []; kept = []; under.clear(); padsDown.clear(); picture?.sweep(); cancelAnimationFrame(frame); frame = 0; sound.close(); });
   restWhenClosed(root, ui.canvas, () => { if (!picture) return false; picture.dispose(); picture = loading = null; laid = ""; return true; });
 
   /** Open on a request from parsePlayRequest; returns her words for the chat. */

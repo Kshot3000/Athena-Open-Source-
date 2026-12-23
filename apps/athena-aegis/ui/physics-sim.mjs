@@ -9,7 +9,7 @@ import { Body, Box, ContactMaterial, GSSolver, Material, Plane, NaiveBroadphase,
 
 export const UNITS = 4;
 export const STEP = 1 / 120;
-const EDGE = 15;   // pieces past this radius fall off the plate
+const EDGE = 15;   // pieces past this radius fall off, unless the plate is smaller
 
 /** Where the pieces stand: { size (half), at, turn (radians about up), tint }. */
 export function towerPieces(layers) {
@@ -34,7 +34,7 @@ export function dominoPieces(count) {
  * One table of loose pieces. `hits` collects what struck what since it was
  * last emptied: { index, speed }.
  */
-export function createPile(pieces, { gravity, slip = 0.42, grip = 0.6, settle = false }) {
+export function createPile(pieces, { gravity, slip = 0.42, grip = 0.6, settle = false, edge = EDGE }) {
   const world = new World({ gravity: new Vec3(0, -gravity * UNITS, 0), allowSleep: true }), stone = new Material("stone"), ground = new Material("ground"), solver = new GSSolver();
   solver.iterations = 25; solver.tolerance = 0; world.solver = solver; world.broadphase = new NaiveBroadphase();
   for (const [other, friction] of [[stone, slip], [ground, grip]]) world.addContactMaterial(new ContactMaterial(stone, other, { friction, restitution: 0.08, contactEquationStiffness: 5e7, contactEquationRelaxation: 4, frictionEquationStiffness: 5e7 }));
@@ -59,7 +59,7 @@ export function createPile(pieces, { gravity, slip = 0.42, grip = 0.6, settle = 
     world.step(STEP);
     // Pieces that lie flat come to rest instead of sliding on for ever.
     if (settle) for (const b of bodies) { const { x, z } = b.quaternion; if (!b.ball && 1 - 2 * (x * x + z * z) < 0.35) b.linearDamping = b.angularDamping = 0.7; }
-    for (const body of bodies) { const far = Math.hypot(body.position.x, body.position.z); if (far > EDGE && body.collisionResponse && body.position.y < 3) body.collisionResponse = false; if (body.position.y < -40 || far > 90 || body.position.y > 90) { body.velocity.setZero(); body.position.set(body.position.x, -60, body.position.z); body.sleep(); body.gone = true; } }
+    for (const body of bodies) { const far = Math.hypot(body.position.x, body.position.z); if (far > edge && body.collisionResponse && body.position.y < 3) body.collisionResponse = false; if (body.position.y < -40 || far > 90 || body.position.y > 90) { body.velocity.setZero(); body.position.set(body.position.x, -60, body.position.z); body.sleep(); body.gone = true; } }
   }
   return Object.freeze({
     bodies, hits, count: pieces.length,
