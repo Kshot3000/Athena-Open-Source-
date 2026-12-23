@@ -1192,6 +1192,18 @@ quick | when do the clocks change
 quick | when does daylight saving time end
 # SEARCH-NEWS-1: what the web search is for goes to her model, which searches. Refused, she shows news headlines.
 chat | what are the best board games of 2026
+# TIMER-STATUS-1: asking after a timer or an alarm, and a breathing session of the asked length.
+reminder | what timers are running
+reminder | is there a timer running
+reminder | how many timers do I have
+reminder | check the timer
+reminder | how's my timer doing
+reminder | how much longer on the eggs timer
+reminder | how long until the timer goes off
+reminder | is my alarm set
+reminder | do I have an alarm set for tomorrow
+reminder | stop timer
+water | walk me through a two minute breathing exercise
 # ALLERGY-MEALS-1: meals for one or more of the nine allergies, and whether a food is all right, are answered by the app. It never says "safe".
 quick | dinner ideas, my son is allergic to eggs and peanuts
 quick | dinner ideas for tonight, my son Max is allergic to eggs and peanuts
