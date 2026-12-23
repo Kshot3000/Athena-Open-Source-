@@ -247,7 +247,7 @@ routine | cancel my morning routine
 routine | run my morning routine
 routine | stop reminding me to take my pills
 chat | what's a good morning routine
-chat | give me a workout routine for beginners
+quick | give me a workout routine for beginners
 chat | why do I wake up every morning at 3
 chat | is it bad to drink coffee every day
 
@@ -306,14 +306,14 @@ chat | explain inflation like I'm five
 chat | what's the difference between a llama and an alpaca
 chat | help me decide between a dog and a cat
 chat | give me a workout for my back
-chat | how do I get a red wine stain out of carpet
+quick | how do I get a red wine stain out of carpet
 chat | what should I watch tonight
 chat | I can't sleep, any tips
 chat | write a haiku about winter
 chat | write a python function that reverses a string
 chat | what are some good questions for a job interview
 chat | how do I tie a tie
-chat | make me a packing list for a beach trip
+quick | make me a packing list for a beach trip
 chat | what's a good way to save money
 chat | give me a riddle
 chat | is a tomato a fruit
@@ -678,7 +678,7 @@ quick | chicken was in the fridge 5 days raw still ok?
 quick | i left the pizza out all night can i still eat it
 quick | how long does cooked chicken last in the fridge
 chat | were driving to denver from chicago with 2 kids, how long and where do we stop
-chat | my kid has 38.9 fever and wont drink, what do i do
+quick | my kid has 38.9 fever and wont drink, what do i do
 chat | i lost my job and rent is due in 9 days, i have 400 dollars, im really scared
 chat | need a meal plan for the week for 4 people under 100 dollars
 chat | make it sound like a kid wrote it
@@ -784,3 +784,27 @@ chat | how do reindeer fly my daughter wants to know
 chat | is santa real
 chat | 5 vegetarian dinners for the week
 chat | can i bring my dog on the plane
+quick | can i mix bleach and vinegar
+quick | how many ounces of formula for a 10 pound baby
+quick | what can i use instead of buttermilk
+quick | how do i jump start a car
+quick | how do i get red wine out of a white shirt
+quick | how do i get gum out of hair
+quick | how long do cookies stay fresh
+quick | does pumpkin pie need to be refrigerated
+quick | whats a good workout with no equipment 20 min
+quick | what should i pack for a weekend in the mountains with snow
+chat | my dad is 72 and wont stop driving what do i do
+chat | my kid wont sleep
+chat | can u make a chore chart for my 3 kids 6 9 and 12
+chat | how do i ask for a raise
+quick | my kid is missing
+quick | i hit a deer
+quick | theres a bat in my house
+quick | a pipe burst water everywhere
+quick | im having a panic attack
+quick | i got bit by a dog
+quick | my baby fell off the bed
+quick | i have a fever of 101
+chat | my kid is gone to camp for a week and i miss him
+chat | my dog is so lazy

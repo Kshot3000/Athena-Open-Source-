@@ -83,6 +83,9 @@ words or no picture. Do not add a star or a tab without asking the owner.
   spacing grow with the window through `--a-u`. No text under 12 pixels.
 - `ui/dialogs.css` is the look of all small windows and Settings,
   `ui/view-frame.css` of full-screen views, `ui/panels.css` of panes in them.
+- A small window sets no width and no text size of its own: sizes in pixels stay behind on a
+  large screen. `tests/small-windows-browser.mjs` opens all of them at three sizes and says which
+  words are too small and which field stands in the margin.
 - Design for the owner's real window first (1396 by 889), then 2560 by 1440.
 - No Greek-key rings. Nothing moves behind words.
 

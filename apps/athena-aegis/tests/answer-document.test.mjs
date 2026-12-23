@@ -56,6 +56,7 @@ test("a file is named after the subject, not after the last hurried words", () =
     ["How to change a tire", "what is a quasar", "A bright core.", "how do i change a tire"],
     ["My car makes a noise when I brake", "plan dinners for the week", "Here.\n\nWould you like a shopping list?", "my car makes a noise when i brake"],
     ["Compare iPhone and samsung", "compare iphone and samsung as a table"],
+    ["5 vegetarian dinners for the week", "remind me an hour before", "Done.", "5 vegetarian dinners for the week as a table"],
   ]) assert.equal(chat(...texts), name);
   assert.equal(answerName([], 0), "");
   // What is to be done is not the name of a thing.
