@@ -106,6 +106,13 @@ export function createOlympus(root, host) {
   if (core) rekindle(core.canvas, () => { core.canvas.hidden = false; settle(core = makeCore()); });
   // Where it is, and where it is going: its middle and width, in the middle part.
   const spot = { x: 0, y: 0, across: 0 }, goal = { x: 0, y: 0, across: 0 };
+  // The words and stars of the home screen wait until the orb has flown to its place.
+  let arriving = false;
+  function arrive(now = false) {
+    const on = !now && view === "home" && Math.hypot(spot.x - goal.x, spot.y - goal.y) > goal.across * .3;
+    if (on !== arriving) root.dataset.arriving = String(arriving = on);
+  }
+  const land = () => { Object.assign(spot, goal); arrive(true); };
 
   // ── Olympus behind it ───────────────────────────────────────
   const sky = $("night"), gaze = { x: 0, y: 0 }, aim = { x: 0, y: 0 };
@@ -156,7 +163,11 @@ export function createOlympus(root, host) {
       Object.assign(picture, { alt: "", loading: "lazy", decoding: "async", width: 640, height: 400, src: `./assets/abilities/${name}.webp` });
       look.append(picture);
       ability.querySelector(".oly-glyph").remove();
-    } else look.append(ability.querySelector(".oly-glyph"));
+    } else {
+      const mark = make("span", "ability-mark");
+      mark.append(ability.querySelector(".oly-glyph"));
+      look.append(mark);
+    }
     ability.classList.add("ability-tall");
     ability.prepend(look);
   }
@@ -256,7 +267,7 @@ export function createOlympus(root, host) {
       const box = seat.getBoundingClientRect(), from = middle.getBoundingClientRect();
       Object.assign(goal, { x: box.x - from.x + box.width / 2, y: box.y - from.y + box.height / 2, across: Math.min(box.width, box.height) * .84 });
     }
-    if (!running() || !spot.across) { Object.assign(spot, goal); draw(); }
+    if (!running() || !spot.across) { land(); draw(); } else arrive();
   }
 
   for (const id of ["all", ...OLYMPUS_TYPE_IDS]) {
@@ -657,6 +668,7 @@ export function createOlympus(root, host) {
     sound += (heard - sound) * (1 - Math.exp(-elapsed / (heard > sound ? 40 : 160)));
     pulse *= Math.exp(-elapsed / 320);
     for (const edge in spot) spot[edge] += (goal[edge] - spot[edge]) * (1 - Math.exp(-elapsed / TRAVEL));
+    if (arriving) arrive();
     if (statue && !form) host.tone("awaken");
     if (statue) form = Math.min(1, form + passed / GATHER);   // a slow PC forms her just as soon
     heat += elapsed / 1000 * look.churn;
@@ -681,7 +693,7 @@ export function createOlympus(root, host) {
     if (on && !frame) { last = performance.now(); frame = requestAnimationFrame(step); }
     if (!on && frame) { cancelAnimationFrame(frame); frame = 0; }
     // Held still, the orb changes state at once instead of easing.
-    if (!on) { Object.assign(spot, goal); if (before !== mood.state + working) { look = CORE_LOOKS[mood.state]; sound = pulse = 0; draw(); } }
+    if (!on) { land(); if (before !== mood.state + working) { look = CORE_LOOKS[mood.state]; sound = pulse = 0; draw(); } }
   }
 
   /** How far her wait has come, 0 to 1, or null when nothing reports it. */
@@ -801,7 +813,7 @@ export function createOlympus(root, host) {
   const fit = new ResizeObserver(() => {
     arrange();
     // A new window size is a new screen: the orb is in its place at once.
-    if (shape.width !== root.clientWidth || shape.height !== root.clientHeight) { shape.width = root.clientWidth; shape.height = root.clientHeight; painted = false; Object.assign(spot, goal); }
+    if (shape.width !== root.clientWidth || shape.height !== root.clientHeight) { shape.width = root.clientWidth; shape.height = root.clientHeight; painted = false; land(); }
     draw();
   });
   for (const box of [root, stage, consoleBox, her, greeting, seat]) fit.observe(box);

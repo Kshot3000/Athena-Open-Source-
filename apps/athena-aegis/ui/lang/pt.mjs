@@ -3265,6 +3265,8 @@ export default {
   "She listens and writes the notes": "Ela ouve e escreve as notas",
   "Research that ends in a report": "Pesquisa que termina em um relatório",
   "Research the best telescopes": "Pesquise os melhores telescópios",
+  "Make me a tip calculator": "Faça uma calculadora de gorjetas",
+  "Do I have new mail?": "Tenho e-mails novos?",
   "She fills in forms and compares prices": "Ela preenche formulários e compara preços",
   "Lights, heating and locks": "Luzes, aquecimento e fechaduras",
   "Make Athena yours.": "Deixe Athena do seu jeito.",

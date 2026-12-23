@@ -38,7 +38,7 @@
 .oly-tab:hover{background:#ffffff0d;color:var(--a-ink)}
 .oly-tab[aria-current=page]{background:var(--a-raised);color:#fff}
 .oly-tab[aria-current=page] .oly-glyph{color:var(--a-gold)}
-.oly-tab[data-working=true] .oly-glyph{color:var(--a-light);filter:drop-shadow(0 0 6px var(--a-light))}
+.oly-tab[data-working=true] .oly-glyph{color:var(--a-light)}
 .oly-new{margin-bottom:var(--a-gap-3);border-color:#f1cc7466;color:#f6dc9c}
 .oly-new:hover{border-color:var(--a-gold);color:#fff}
 /* In a low window the whole menu scrolls, so the list never lies over a tab. */
@@ -113,7 +113,8 @@
 .oly-orb[data-working=true] .oly-star{scale:1.4;filter:brightness(1.35)}
 .oly-name{text-shadow:0 0 .4em var(--a-night),0 0 .8em var(--a-night)}
 .oly-orb:hover .oly-name{color:#fff}
-:is(.oly-orb,.oly-links){transition:opacity .35s}
+:is(.oly-orb,.oly-links,.oly-under){transition:opacity .45s}
+.olympus[data-arriving=true] :is(.oly-orb,.oly-links,.oly-under){opacity:0;transition:none}
 .oly-stage:not([data-ring=true]) :is(.oly-orb,.oly-links){opacity:0;visibility:hidden}
 .oly-under{position:absolute;left:var(--orb-x,50%);top:calc(var(--orb-end,70%) + var(--a-u)*1.7);translate:-50% 0;width:min(calc(var(--a-u)*30),var(--under,100%),calc(100% - var(--a-u)*2));display:grid;justify-items:center;gap:var(--a-gap-3);text-align:center}
 .olympus:not([data-view=home]) .oly-under{visibility:hidden}
@@ -193,9 +194,13 @@
 .ability .oly-glyph{width:1.6em;height:1.6em;color:var(--a-light)}
 .ability-tall{flex-direction:column;gap:0;padding:0;overflow:hidden}
 .ability-tall .ability-copy{padding:var(--a-gap-3) var(--a-gap-4)}
-.ability-look{display:grid;place-items:center;width:100%;aspect-ratio:2;overflow:hidden;background:radial-gradient(circle at 50% 45%,#16397a,#0b1b41 72%)}
+.ability-look{position:relative;display:grid;place-items:center;width:100%;aspect-ratio:2;overflow:hidden;
+  background:radial-gradient(38% 1.1% at 50% 50%,rgb(190 232 255/.55),transparent),radial-gradient(.55% 46% at 50% 50%,rgb(190 232 255/.4),transparent),radial-gradient(circle at 50% 50%,rgb(86 184 255/.42),rgb(38 104 214/.3) 22%,rgb(22 58 130/.32) 60%,rgb(14 34 84/.4)),url("./assets/olympus/olympus-night.webp") 30% 12%/210% auto #0b1b41}
 .ability-look img{display:block;width:100%;height:100%;object-fit:cover;transition:transform var(--a-calm)}
-.ability-look .oly-glyph{width:calc(var(--a-u)*3.2);height:calc(var(--a-u)*3.2)}
+.ability-look .oly-glyph{width:calc(var(--a-u)*2.9);height:calc(var(--a-u)*2.9);color:#e6f8ff}
+/* The glow sits on a box round the icon, because an icon is cut out of its own light. */
+.ability-mark{display:grid;filter:drop-shadow(0 0 4px #6ed6ff) drop-shadow(0 0 18px rgb(56 150 255/.9));transition:transform var(--a-calm)}
+.ability:hover .ability-mark{transform:scale(1.07)}
 .ability:hover .ability-look img{transform:scale(1.03)}
 .ability-copy{display:grid;min-width:0}
 .ability-copy strong{font-weight:600;font-size:calc(var(--a-u)*1.1);line-height:1.4}
@@ -203,7 +208,7 @@
 .ability-copy small{margin-left:.4em;color:var(--a-gold);font:500 var(--a-type-small)/1 var(--a-face)}
 .ability-line{color:var(--a-ink-2);line-height:1.45}
 .ability[aria-pressed=true]{border-color:var(--a-gold)}
-.ability-try{min-height:var(--a-tap);padding:0 var(--a-gap-4);border:0;border-top:1px solid var(--a-line);background:none;color:var(--a-light);font:500 var(--a-type)/1.3 var(--a-face);text-align:left;cursor:pointer}
+.ability-try{min-height:var(--a-tap);padding:var(--a-gap-1) var(--a-gap-4);border:0;border-top:1px solid var(--a-line);background:none;color:var(--a-light);font:500 var(--a-type)/1.3 var(--a-face);text-align:left;cursor:pointer}
 .ability-try::before{content:"“"}.ability-try::after{content:"”"}
 .ability-try:hover{background:#ffffff0d;color:#fff}
 .oly-prefs{display:grid;gap:var(--a-gap-4);max-width:calc(var(--a-u)*46);margin-top:var(--a-gap-5)}
