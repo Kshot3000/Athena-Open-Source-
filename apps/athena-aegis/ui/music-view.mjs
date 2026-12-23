@@ -165,6 +165,6 @@ export function createMusic(root, host) {
   root.addEventListener("dragover", e => { e.preventDefault(); root.setAttribute("data-drop", ""); }); root.addEventListener("dragleave", e => { if (!root.contains(e.relatedTarget)) root.removeAttribute("data-drop"); }); root.addEventListener("drop", e => { e.preventDefault(); root.removeAttribute("data-drop"); if (e.dataTransfer?.files.length) choose(e.dataTransfer.files); });
   root.addEventListener("close", () => { cancelAnimationFrame(frame); clearTimeout(rest); if (host.phone || !chip) player.stop(); say(""); renderChip(); });
   restWhenClosed(root, ui.canvas, () => { if (!engine) return false; engine.disconnectAudio(player.tap); engine = pending = null; return true; });
-  new ResizeObserver(fit).observe(ui.canvas); mine(); render();
+  new ResizeObserver(() => fit()).observe(ui.canvas); mine(); render();
   return Object.freeze({ open, close, choose, find, readFolder, use: id => { auto = false; use(sceneById(id)); }, player, songs, get isOpen() { return root.open; }, get scene() { return scene; }, get engine() { return engine; } });
 }
