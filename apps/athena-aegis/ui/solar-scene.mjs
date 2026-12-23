@@ -131,7 +131,7 @@ export async function createSolarScene(canvas, { labels, phone, onPick }) {
       if (b.id === "saturn") ring.matrix.set(X.x * r, Z.x * r, Y.x * r, b.at.x, X.y * r, Z.y * r, Y.y * r, b.at.y, X.z * r, Z.z * r, Y.z * r, b.at.z, 0, 0, 0, 1), ring.matrixWorldNeedsUpdate = true;
     }
     if (Math.abs(date - pathStart) > 40 * 365.25 * 86400000) trace(date.getTime());
-    for (const p of paths) { p.uniforms.uAt.value.copy(by[p.id].at); p.uniforms.uClear.value = by[p.id].r * (p.id === "saturn" ? 1.9 : 1); p.uniforms.uNow.value = (((date.getTime() - pathStart) / p.period) % 1 + 1) % 1; p.uniforms.uOn.value = (1 - t) * (focus === "pluto" ? 0.45 : 0.25 + 0.75 * by.pluto.full); } for (const l of lines) l.visible = t < 0.98;
+    for (const p of paths) { p.uniforms.uAt.value.copy(by[p.id].at); p.uniforms.uClear.value = by[p.id].r * (p.id === "saturn" ? 1.9 : 1); p.uniforms.uNow.value = (((date.getTime() - pathStart) / p.period) % 1 + 1) % 1; p.uniforms.uOn.value = (1 - t) * (focus === "pluto" ? 0.35 : 0.06 + 0.94 * by.pluto.full); } for (const l of lines) l.visible = t < 0.98;
     for (const l of loops) { // the circle through the moon, around its planet
       const parent = by[l.of], up = l.of === "jupiter" ? by.jupiter.north : (() => { const a = placeOf("moon", date), b = placeOf("moon", new Date(date.getTime() + 5 * 86400000)); return v.set(...a).cross(w.set(...b)).normalize(); })();
       l.line.position.copy(parent.at); l.line.quaternion.setFromUnitVectors(Z.set(0, 0, 1), up); l.line.scale.setScalar(by[l.id].at.distanceTo(parent.at)); l.line.material.opacity = 0.3 * (1 - t) * (l.of === "jupiter" ? near : 1); l.line.visible = l.line.material.opacity > 0.01;
@@ -211,9 +211,10 @@ export async function createSolarScene(canvas, { labels, phone, onPick }) {
   canvas.addEventListener("pointerup", lift, on); canvas.addEventListener("pointercancel", lift, on);
   canvas.addEventListener("wheel", e => { e.preventDefault(); zoomBy(Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) * 0.003)); }, { signal: stop.signal, passive: false });
   const watcher = new ResizeObserver(resize); watcher.observe(canvas); resize();
+  await finish.ready();
   return Object.freeze({ fly, setSizes, swing: (x, y) => { swing(x, y); spin.x = spin.y = 0; }, zoomBy, hit,
     setPanels(next) { if (Object.keys(panel).every(side => next[side] === panel[side])) return; panel = next; if (goal) goal.far = wantFar(focus); dirty = true; },
     start(given) { ({ motion, voice, tick } = given); if (live) return; live = true; last = performance.now(); dirty = true; frame = requestAnimationFrame(loop); }, stop() { live = false; cancelAnimationFrame(frame); },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); labels.replaceChildren(); for (const b of bodies) b.uniforms.uMap.value.letGo(); ringMap.letGo(); band.letGo(); extras?.clouds.dispose(); extras?.night.dispose(); finish.dispose(); renderer.dispose(); },
+    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); labels.replaceChildren(); for (const b of bodies) b.uniforms.uMap.value.letGo(); ringMap.letGo(); band.letGo(); extras?.clouds.letGo(); extras?.night.letGo(); finish.dispose(); renderer.dispose(); },
     where: id => { const p = screen(by[id]); return { x: p.x, y: p.y, r: p.r }; }, get focus() { return focus; }, get flying() { return Boolean(goal); }, get sizes() { return sizes; } });
 }

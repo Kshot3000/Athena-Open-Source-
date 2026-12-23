@@ -51,7 +51,8 @@ export function frameViews(document = globalThis.document, toChat = () => {}, to
     };
     // Escape leaves her where the view was opened; the button says "chat" and means it.
     view.querySelector("[data-frame=back]").addEventListener("click", () => { if ("beside" in view.dataset) toChat(); }, { capture: true });
-    view.addEventListener("close", () => { opened = opened.filter(other => other !== view); if ("beside" in view.dataset && !opened.length) toView(null); delete view.dataset.beside; });
+    // "close" arrives late: a view that was opened again meanwhile stays.
+    view.addEventListener("close", () => { if (view.open) return; opened = opened.filter(other => other !== view); if ("beside" in view.dataset && !opened.length) toView(null); delete view.dataset.beside; });
   }
   // A blocking dialog hears Escape from the browser; one beside the tabs does not.
   document.addEventListener("keydown", event => {

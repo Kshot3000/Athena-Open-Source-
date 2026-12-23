@@ -82,7 +82,7 @@ export function createOlympus(root, host) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   // A phone keeps to the orb over a still picture: no figure and no ring.
   const simple = host.platform === "android";
-  root.dataset.simple = String(simple);
+  root.dataset.simple = document.documentElement.dataset.simple = String(simple);
   let live = { entities: [], withheld: 0, disabled: 0 };
   let picked = [], shown = [], type = "all", selected = null, key = "", built = "";
   let ticket = 0, statusTimer = 0;
@@ -800,7 +800,7 @@ export function createOlympus(root, host) {
   function openFind(open, focus = true) {
     if (open === !panel.hidden) return;
     panel.hidden = !open;
-    $("veil").hidden = !open;
+    $("veil").hidden = !open; root.dataset.find = String(open);
     if (!open) clearSelection();
     for (const button of [find, $("find-top")]) button.setAttribute("aria-expanded", String(open));
     if (open) {

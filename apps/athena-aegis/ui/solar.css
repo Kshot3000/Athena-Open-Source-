@@ -34,6 +34,8 @@ dialog.pulse.solar button.solar-when:not(.w) {min-height:calc(34*var(--a-px));pa
 @media (max-width:1240px) {.solar .pulse-caption {bottom:calc(172*var(--a-px))}.solar :is(.pulse-side,.pulse-info) {max-height:calc(100dvh - calc(280*var(--a-px)))}}
 /* On a PC the worlds stand in a row down the left side, without a card. */
 @media (min-width:761px) {
+ /* Paths of light pass behind the list and the buttons, never across their words. */
+ .solar-labels::before {content:"";position:absolute;inset:0;background:linear-gradient(90deg,#02050be0,#02050bd4 calc(130*var(--a-px)),#02050b8c calc(190*var(--a-px)),#02050b2e calc(260*var(--a-px)),#0000 calc(340*var(--a-px))),linear-gradient(0deg,#02050bd9,#02050bb8 calc(80*var(--a-px)),#02050b52 calc(120*var(--a-px)),#0000 calc(170*var(--a-px))),linear-gradient(180deg,#02050bb8,#02050b70 calc(60*var(--a-px)),#0000 calc(110*var(--a-px)))}
  dialog.pulse.solar .pulse-side {width:calc(164*var(--a-px));top:calc(84*var(--a-px));bottom:calc(118*var(--a-px));max-height:none;border:0;background:none;box-shadow:none;overflow:visible}
  .solar .pulse-side .sky-scroll {flex:1;min-height:0;overflow:hidden auto;scrollbar-width:none;display:grid;align-content:center}
  .solar .pulse-list {padding:0;display:grid;gap:calc(2*var(--a-px))}

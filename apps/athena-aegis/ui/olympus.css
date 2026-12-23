@@ -100,7 +100,7 @@
 
 /* The middle. One thing at a time. */
 .oly-middle{grid-column:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-.olympus:has(.oly-veil:not([hidden])) .oly-middle{z-index:3}
+.olympus[data-find=true] .oly-middle{z-index:3}
 .oly-header{display:none}
 .oly-stage{position:relative;flex:1;min-height:0}
 .olympus:not([data-view=home],[data-view=voice]) .oly-stage{display:none}
@@ -512,4 +512,4 @@
 /* The temple stands right behind the words here, so they get a soft shade of night. */
 .olympus[data-simple=true] :is(.oly-under,.oly-voice)::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.86),rgb(4 10 28/.62) 58%,transparent);pointer-events:none}
 @media (max-height:600px){.olympus[data-simple=true] .oly-under{display:none}}
-html:has(.olympus[data-simple=true]) *,html:has(.olympus[data-simple=true]) *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-simple=true] *,html[data-simple=true] *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

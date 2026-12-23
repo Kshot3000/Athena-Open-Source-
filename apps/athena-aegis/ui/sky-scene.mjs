@@ -285,6 +285,7 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
   const watcher = new ResizeObserver(resize); watcher.observe(canvas);
   resize(); buildLabels();
 
+  await finish.ready();
   return Object.freeze({
     setSky, focus, lookAt, setFigures, resize,
     /** What the buttons cover, in pixels from each edge. */
@@ -295,6 +296,6 @@ export async function createSkyScene(canvas, { labels, onPick, onLook, phone = f
     stop() { live = false; cancelAnimationFrame(frame); },
     screenOf(t) { spot.set(...sky.at(t).dir).multiplyScalar(900).project(camera); return { x: (spot.x + 1) / 2 * canvas.clientWidth, y: (1 - spot.y) / 2 * canvas.clientHeight, ahead: spot.z < 1 }; },
     get looking() { return { yaw: (yaw + 360) % 360, pitch, fov }; },
-    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); glass.dispose(); uniforms.uMilky.value.dispose(); finish.dispose(); renderer.dispose(); },
+    dispose() { live = false; cancelAnimationFrame(frame); stop.abort(); watcher.disconnect(); glass.dispose(); uniforms.uMilky.value.letGo(); finish.dispose(); renderer.dispose(); },
   });
 }
