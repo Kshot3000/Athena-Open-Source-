@@ -9,6 +9,44 @@ const clip = (value, most) => String(value ?? "").slice(0, most);
 export const frameAddress = agent => /Windows|Android/i.test(agent) ? "http://workshop.localhost/" : "workshop://localhost/";
 const admitFiles = files => (Array.isArray(files) ? files : []).slice(0, 10).filter(file => typeof file?.name === "string" && file.bytes instanceof ArrayBuffer && file.bytes.byteLength <= 5e6).map(file => ({ name: clip(file.name.replace(/[<>:"/\\|?*\p{C}]+/gu, "-"), 100), bytes: new Uint8Array(file.bytes) }));
 
+/** The smallest a page is drawn: its buttons in sight beat its letters at full size, and "Make it bigger" is beside it. */
+export const FIT_LEAST = 0.66;
+/**
+ * How small to draw a page so that all of it is in sight, from what it says
+ * of itself. A page that is much too long, or always asks for a little more
+ * than it gets (its full height and a margin), keeps its size and scrolls.
+ * @returns {{scale:number, done:boolean}}
+ */
+export function fitStep(scale, seen, before) {
+  const over = seen.wants - seen.has;
+  if (!seen.has || over <= 2) return { scale, done: true };
+  if (scale <= FIT_LEAST || before && over >= (before.wants - before.has) * 0.85) return { scale: 1, done: true };
+  return { scale: Math.max(FIT_LEAST, scale * seen.has / seen.wants), done: false };
+}
+/** Draws the page in `box` so that all of it is in sight, again whenever its place changes size. */
+export function keepInSight(box, stage) {
+  let scale = 1, before = null, steps = 0, asked = 0, timer = 0, open = false;
+  const set = next => { scale = next; box.frame.style.setProperty("--fit", next.toFixed(4)); };
+  const show = () => { box.frame.dataset.fitted = "true"; };
+  const ask = () => { clearTimeout(timer); timer = setTimeout(box.measure, 50); };
+  const start = () => { open = true; before = null; steps = 8; asked = 0; set(1); ask(); };
+  const watch = new ResizeObserver(() => { if (open) { clearTimeout(timer); timer = setTimeout(start, 200); } }); watch.observe(stage);
+  // Whatever happens inside, the page is shown.
+  const late = setTimeout(show, 1200);
+  return Object.freeze({
+    hear(event) {
+      if (event.is === "loaded" && !open) start();
+      if (event.is !== "size" || !steps) return;
+      // Asked before the frame had its new size: ask again.
+      if (before?.has === event.has && ++asked < 40) return ask();
+      const next = fitStep(scale, event, before); before = event;
+      if (next.scale !== scale) set(next.scale);
+      if (next.done || !--steps) { steps = 0; show(); } else ask();
+    },
+    close() { clearTimeout(timer); clearTimeout(late); watch.disconnect(); },
+  });
+}
+
 let runs = 0;
 /** One frame inside `holder`. Closing it ends whatever runs in it. */
 export function createSandbox(holder, { address = frameAddress(navigator.userAgent), on = () => {} } = {}) {
@@ -24,6 +62,8 @@ export function createSandbox(holder, { address = frameAddress(navigator.userAge
     if (said.is === "error") heard({ is: "error", text: clip(said.text, 500), line: Number.isSafeInteger(said.line) ? said.line : 0 });
     else if (said.is === "loaded") heard({ is: "loaded", bare: said.bare === true });
     else if (said.is === "poked") heard({ is: "poked", pressed: Number(said.pressed) || 0 });
+    else if (said.is === "leave") heard({ is: "leave" });
+    else if (said.is === "size") heard({ is: "size", wants: Math.min(1e5, Math.max(0, Number(said.wants) || 0)), has: Math.min(1e5, Math.max(0, Number(said.has) || 0)) });
     else if (said.is === "data") heard({ is: "data", data: admitData(said.data) });
     else if (said.is === "wish" && Number.isSafeInteger(said.id) && ["ask", "get"].includes(said.kind)) heard({ is: "wish", id: said.id, kind: said.kind, value: clip(said.value, 8000), run });
     else if (said.is === "file") { const [file] = admitFiles([said]); if (file) heard({ is: "file", file }); }
@@ -40,6 +80,7 @@ export function createSandbox(holder, { address = frameAddress(navigator.userAge
     show: (code, data = {}, helps = {}) => send({ do: "show", code: guardPage(code), data, helps }),
     answer: (wish, { ok, value }) => { if (wish.run === run) frame.contentWindow?.postMessage({ do: "answer", run, id: wish.id, ok, value: String(value) }, "*"); },
     poke: () => frame.contentWindow?.postMessage({ do: "poke" }, "*"),
+    measure: () => frame.contentWindow?.postMessage({ do: "measure" }, "*"),
     script: (kind, code, files = [], seconds = WORKSHOP_LIMITS.seconds) => send({ do: "script", kind, code, files, seconds }),
     close: () => { removeEventListener("message", listen); frame.remove(); },
   });

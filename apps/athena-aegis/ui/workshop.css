@@ -1,6 +1,9 @@
 /* WORKSHOP-1. The list, bar and sheet are jobs.css; the first page is start-page.css. */
 #workshop-stage {position:fixed;left:calc(-10000*var(--a-px));top:0;width:calc(900*var(--a-px));height:calc(700*var(--a-px));overflow:hidden}
 .workshop-frame {display:block;width:100%;height:100%;border:0;border-radius:inherit;background:#0b1622}
+/* A page a little too tall for its place is drawn smaller, all of it in sight (keepInSight). */
+:is(.shop-stage,.addon-stage) .workshop-frame {width:calc(100%/var(--fit,1));height:calc(100%/var(--fit,1));transform:scale(var(--fit,1));transform-origin:0 0;opacity:0;transition:opacity .25s}
+:is(.shop-stage,.addon-stage) .workshop-frame[data-fitted] {opacity:1}
 .shop-sheet {max-width:calc(1240*var(--a-px))}
 .shop-busy {color:var(--a-light)}
 
@@ -40,6 +43,8 @@ dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-raised);b
 .shop-shape-stage {position:relative;flex:1;pointer-events:none}
 .workshop-layer {position:absolute;inset:0;opacity:0;transition:opacity .35s}
 .workshop-layer[data-front=true] {opacity:1;z-index:1}
+/* A small picture of the page, not a page to use. */
+.workshop-layer .workshop-frame {width:calc(100%/.7);height:calc(100%/.7);transform:scale(.7);transform-origin:0 0}
 .shop-try {display:none;position:absolute;inset:0;z-index:2;background:linear-gradient(100deg,transparent 30%,#9ad8ff3d 50%,transparent 70%) 0/220% 100%;animation:shop-try 1.6s linear infinite;animation-play-state:var(--motion-play)}
 [data-state=testing] .shop-try {display:block}
 @keyframes shop-try {from{background-position:160% 0}to{background-position:-60% 0}}
@@ -48,6 +53,9 @@ dialog.pulse .shop-sizes button[aria-pressed=true] {background:var(--a-raised);b
 .shop-code[hidden] {display:none}
 .shop-code code {white-space:pre;padding:calc(14*var(--a-px)) calc(18*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px))}
 .shop-lines {position:sticky;left:0;white-space:pre;text-align:right;padding:calc(14*var(--a-px)) calc(12*var(--a-px)) calc(14*var(--a-px)) calc(16*var(--a-px));background:#061226;border-right:1px solid var(--a-line);color:#6f8bb0;-webkit-user-select:none;user-select:none}
+.shop-code :is(.shop-out,.shop-in) {display:block;margin-inline:calc(-14*var(--a-px)) calc(-18*var(--a-px));padding-inline:calc(14*var(--a-px)) calc(18*var(--a-px))}
+.shop-out {background:#ff8a6b1f;color:#ffc3b1}
+.shop-in {background:#5fe0a61f;color:#c5f7de}
 .shop-output {grid-template-columns:minmax(0,1fr)}
 .shop-output code {white-space:pre-wrap;overflow-wrap:anywhere;padding-left:calc(18*var(--a-px))}
 .shop-code:focus-visible {outline:2px solid var(--a-light)}

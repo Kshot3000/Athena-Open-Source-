@@ -493,10 +493,11 @@ pub fn job_ready_notice<R: Runtime>(
     app: AppHandle<R>,
     schedule: tauri::State<'_, NoticeSchedule>,
     topic: String,
+    complete: bool,
 ) -> bool {
     let Some(topic) = safe_text(&topic) else { return false };
     if !schedule.enabled.load(Ordering::SeqCst) || main_window_focused(&app) { return false; }
-    show(&app, &format!("Your report is ready: {topic}."));
+    show(&app, &format!("Your report is {}: {topic}.", if complete { "ready" } else { "not complete" }));
     true
 }
 
