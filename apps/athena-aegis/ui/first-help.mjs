@@ -39,11 +39,23 @@ export function firstHelp(text) {
   if (TROUBLE.test(said)) return "money";
   return MEALS.test(said) ? "meals" : "";
 }
+// "Your package is stuck, pay 1.99". US Postal Inspection Service, "Smishing: package tracking text scams", read 2026-12-23.
+const PARCEL = /\b(?:package|parcel|delivery|shipment|usps|ups|fedex|dhl|post office|postal service|customs|tolls?|e-?z ?pass|sunpass|fastrak)\b/, TEXTED = /\b(?:texted|texts?|text message|sms|e-?mail(?:ed)?|messaged?|link|says?|said|saying|got a (?:call|message))\b/;
+const WANTS = /\b(?:(?:stuck|held|on hold|holding|undeliverable|suspended|unpaid|missed|failed|cant (?:be )?deliver\w*|couldnt (?:be )?deliver\w*)\b.{0,60}\b(?:pay\w*|fee|link|click|tap|address|card|dollars?|update|confirm|charge)|(?:pay\w*|fee|link|click|tap|card|dollars?|update|confirm|charge)\b.{0,60}\b(?:stuck|held|on hold|holding|undeliverable|redeliver\w*|deliver\w*|release|address|unpaid|package|parcel|tolls?))\b/;
+function parcelScam(said, us) {
+  if (said.length > 400 || !PARCEL.test(said) || !TEXTED.test(said) || !WANTS.test(said) && !/\b(?:texts?|texted|sms)\b.{0,60}\b(?:unpaid|owe|cant (?:be )?deliver\w*|undeliverable|on hold|wrong address|bad address|not (?:be )?delivered)\b/.test(said) || /\b(?:write|draft|text (?:my|him|her|the buyer)|ship(?:ping)? (?:a|my|this)|send a package|how much (?:is|does)|ebay|return label)\b/.test(said)) return "";
+  const paid = /\b(?:i|we|she|he|mom|dad) (?:already |just |accidentally )*(?:paid|clicked|tapped|gave|entered|typed|put in|filled)\b/.test(said), toll = /\b(?:tolls?|e-?z ?pass|sunpass|fastrak)\b/.test(said);
+  const duty = /\b(?:customs|duty|duties|import)\b/.test(said);
+  const lead = duty ? "Be careful, this is very often a scam. A real carrier can bill customs, but you can see and pay that on its own site with your tracking number, never only through a link." : `This is very likely a scam. ${toll ? "Toll agencies don't collect by a text with a link." : "The post office sends no text with a link that you didn't ask for."} The small amount is bait. They want your card number.`;
+  const bank = "Call the number on the back of your card now, say it was a scam, and ask for a new card. Then change any password you typed there.";
+  return `${lead}\n\n${paid ? `1. ${bank}\n2. ` : "- "}Don't press the link and don't answer.\n${paid ? "3. " : "- "}${toll ? "Really used a toll road? Go to the agency's own site yourself." : "Waiting for a package? Look it up yourself in the shop's app or on the carrier's own site, with the number from your order."}${us ? `\n${paid ? "4. " : "- "}Forward the text to **7726**, then delete it. The phone companies use that to block them.` : ""}${paid ? "" : `\n\nIf you already typed in your card: ${bank[0].toLowerCase()}${bank.slice(1)}`}`;
+}
 // The caller is counting on hurry, so the first answer comes at once and is
 // never a question. "Is this a scam?" goes to her, who can read the message.
 const JAIL = /\b(?:jail|bail|arrested|accident|hospital|stranded)\b/, OFFICE = /\b(?:irs|tax\w*|social security|medicare|police|fbi|sheriff|court|warrant|bank|paypal|amazon|apple|electric\w*|power company)\b/, SCREEN = /\b(?:virus|hacked|infected|pop ?up|remote|microsoft|windows support|tech support)\b/;
 export function scamAnswer(text, tag = globalThis.navigator?.language ?? "") {
-  const said = plain(text); if (firstHelp(text) !== "scam" || /\b(?:is|was|could|might|if) (?:this|that|it|he|she|they)\b.{0,20}\bscam|\bscam(?:med)?\b/.test(said)) return "";
+  const said = plain(text), parcel = parcelScam(said, !tag || /-US\b/i.test(tag)); if (parcel) return parcel;
+  if (firstHelp(text) !== "scam" || /\b(?:is|was|could|might|if) (?:this|that|it|he|she|they)\b.{0,20}\bscam|\bscam(?:med)?\b/.test(said)) return "";
   const us = /-US\b/i.test(tag), pays = new RegExp(PAYS).test(said), kin = /\bmy ((?:great )?(?:grand)?(?:son|daughter|child|kid|mom|mum|dad|mother|father|sister|brother|nephew|niece|cousin|husband|wife|friend))\b/.exec(said)?.[1];
   if (!JAIL.test(said) && !OFFICE.test(said) && !SCREEN.test(said) && !pays) return "";
   const why = SCREEN.test(said) ? "No real company calls you, or puts a phone number on your screen, because of a virus." : JAIL.test(said) && !/warrant for my/.test(said) ? "Callers pretend that someone in the family is in trouble, and they want you to hurry and tell nobody." : pays ? OFFICE.test(said) ? "No office, bank, court or company takes gift cards or crypto." : "Someone you have never met in person and who asks for gift cards or crypto is after the money, however kind they seem." : "A real office or bank does not ask for money, a PIN or a code on a call or in a message that it sent you.";

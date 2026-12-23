@@ -5,6 +5,8 @@
 // goes to Athena as usual.
 
 import { splitBill } from "./bill-split.mjs";
+import { sharedSum } from "./shared-costs.mjs";
+import { giftReturn } from "./gift-returns.mjs";
 import { scamAnswer } from "./first-help.mjs";
 import { rawDough, bakedKeeps, foodKeeps } from "./food-keeps.mjs";
 import { cookingTimes } from "./cooking-times.mjs";
@@ -19,7 +21,7 @@ import { holidayAnswer } from "./holidays.mjs";
 import { howFar } from "./how-far.mjs";
 import { homeWorkout, packingList } from "./family-help.mjs";
 import { formulaAmount, jumpStart, mixDanger, stainAnswer, swapFor } from "./home-facts.mjs";
-import { driveTime, gasCost, flightRights, planeItem } from "./trip-sums.mjs";
+import { driveTime, gasCost, flightRights, passportFor, planeItem } from "./trip-sums.mjs";
 import { familySum } from "./family-sums.mjs";
 import { greeting } from "./greetings.mjs";
 import { coldAnswer, doseAnswer } from "./medicine-dose.mjs";
@@ -153,13 +155,26 @@ export function calculate(source) {
 const NUMBER = String.raw`[$€£]?(-?\d[\d,]*(?:\.\d+)?)`, number = text => Number(text.replaceAll(",", ""));
 const ASKS = /^(?:what(?:'s| is|s)|how much is|calculate|compute|work out|solve) /i;
 
-function sums(ask) {
-  const bare = ask.replace(ASKS, "").replace(/ ?=$/, "");
-  const share = new RegExp(`^(?:an? )?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (tip|discount))? (?:of|on|off(?: of)?) ${NUMBER}$`, "i").exec(bare);
+// "Divide 126 by 5", "subtract 45 from 100", "half of 86": the same sum in signs.
+const FIGURE = "[$€£]?(\\d[\\d,]*(?:\\.\\d+)?)", SPOKEN = [
+  [`divide ${FIGURE} by ${FIGURE}`, "$1 / $2"], [`multiply ${FIGURE} (?:by|and|times|with) ${FIGURE}`, "$1 * $2"], [`(?:subtract|take|take away) ${FIGURE} from ${FIGURE}`, "$2 - $1"], [`add (?:up )?${FIGURE}(?:,| and| to| plus) ${FIGURE}(?:(?:,| and|, and| plus) ${FIGURE})?`, (all, a, b, c) => `${a} + ${b}${c ? ` + ${c}` : ""}`],
+  [`(?:a )?half of ${FIGURE}`, "$1 / 2"], [`(?:a|one) third of ${FIGURE}`, "$1 / 3"], [`(?:a|one) (?:quarter|fourth) of ${FIGURE}`, "$1 / 4"], [`(?:double|twice) ${FIGURE}`, "$1 * 2"], [`triple ${FIGURE}`, "$1 * 3"],
+].map(([words, signs]) => [new RegExp(`^${words}$`, "i"), signs]);
+const inSigns = ask => { const bare = ask.replace(ASKS, ""), found = SPOKEN.find(([words]) => words.test(bare)); return found ? `what is ${bare.replace(...found)}` : ask; };
+
+function sums(asked) {
+  const ask = inSigns(asked), bare = ask.replace(ASKS, "").replace(/ ?=$/, "");
+  // "45 minus 10%", "45 + 8% tax".
+  const change = new RegExp(`^${NUMBER} ?(\\+|plus|-|minus|less) ?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (?:of )?(?:sales )?(?:tax|tip|off|discount))?$`, "i").exec(bare);
+  if (change) {
+    const whole = number(change[1]), part = whole * number(change[3]) / 100, more = /^(?:\+|plus)$/i.test(change[2]), sign = /[$€£]/.exec(ask)?.[0] ?? "", cash = value => sign + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return `${cash(whole)} ${more ? "plus" : "minus"} ${change[3]}% is ${cash(more ? whole + part : whole - part)}. The ${change[3]}% is ${cash(part)}.`;
+  }
+  const share = new RegExp(`^(?:an? )?(\\d+(?:\\.\\d+)?) ?(?:%|percent)(?: (tip|discount|(?:sales )?tax))? (?:of|on|off(?: of)?) ${NUMBER}$`, "i").exec(bare);
   if (share) {
     const part = number(share[1]) / 100 * number(share[3]), whole = number(share[3]), money = /\$| off /i.test(bare) || share[2], sign = /[$€£]/.exec(ask)?.[0] ?? (/ off /i.test(bare) ? "" : "$"), cash = value => (money ? sign + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : show(value)?.text);
     if (/ off /i.test(bare) || share[2]?.toLowerCase() === "discount") return `${share[1]}% off ${cash(whole)} is ${cash(whole - part)}. You save ${cash(part)}.`;
-    if (share[2]) return `${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(share[1]) ? "An" : "A"} ${share[1]}% tip on ${cash(whole)} is ${cash(part)}, so ${cash(whole + part)} in all.`;
+    if (share[2]) return `${/^(?:8|11|18)(?!\d)|^8\d(?!\d)/.test(share[1]) ? "An" : "A"} ${share[1]}% ${share[2].toLowerCase()} on ${cash(whole)} is ${cash(part)}, so ${cash(whole + part)} in all.`;
     return `${share[1]}% of ${cash(whole)} is ${cash(part)}.`;
   }
   const bill = new RegExp(`^(?:split|divide)(?: (?:a|the|my|our|this))?(?: (?:bill|check|total|dinner|tab))?(?: of)? ${NUMBER}(?: (?:dollars?|euros?|pounds?|bucks))?(?: bill| check| total)?,? (?:(?:between|among|by|with|for|into|over)? ?(\\d{1,3}|two|three|four|five|six|seven|eight|nine|ten)(?: of us| people| persons?| friends| ways?| parts?| adults)?)(?:,? (?:with|plus|and|including|incl|adding|add)(?: an?)? (\\d{1,2}(?:\\.\\d)?) ?(?:%|percent)(?: tip)?)?$`, "i").exec(ask);
@@ -238,13 +253,14 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
     if (days && /weeks/i.test(text)) return { answer: weeks ? `${days} days are ${weeks} week${weeks > 1 ? "s" : ""}${rest ? ` and ${rest} day${rest > 1 ? "s" : ""}` : ""}.` : `${days} days, so less than a week.` };
     if (days) return { answer: `${days} days are about ${Math.max(1, Math.round(days / 30.44 * 2) / 2)} month${days > 38 ? "s" : ""}.` };
   }
-  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
+  const trip = familySum(text) ?? greeting(text, before) ?? gasCost(text, earlier) ?? driveTime(text) ?? flightRights(text) ?? planeItem(text) ?? passportFor(text, now) ?? giftReturn(text) ?? partySum(text) ?? openOnChristmas(text, now) ?? mailByChristmas(text, now) ?? mixDanger(text) ?? formulaAmount(text) ?? jumpStart(text) ?? swapFor(text) ?? stainAnswer(text) ?? homeWorkout(text) ?? packingList(text, now);
   if (trip) return { answer: trip, source: "" };
   const bill = splitBill(text) ?? moneySum(text) ?? petFood(text) ?? cookingTimes(text, earlier, now) ?? foodKeeps(text, now) ?? rawDough(text) ?? bakedKeeps(text) ?? howFar(text) ?? everydaySum(text) ?? holidayAnswer(text, now) ?? timesTrick(text) ?? timeThere(text, now) ?? callThere(text, now, earlier);
   const choice = !bill && wordChoice(text);
   if (choice) return { answer: choice, source: "" };
   if (bill) return { answer: bill };
-  if (/[\n\r]/.test(String(text ?? "").trim()) || String(text ?? "").length > 120) return null;
+  if (/[\n\r]/.test(String(text ?? "").trim())) return null;
+  if (String(text ?? "").length > 120) { const shared = sharedSum(text); return shared ? { answer: shared } : null; }
   const ask = tidy(text);
   // "Another one", right after a joke or a fun fact.
   if (before && /^(?:(?:tell me|give me|and) )?(?:another|one more|another one|more)(?: (?:joke|fact|please))*$/i.test(ask)) text = parseJokeRequest(before) || parseFactRequest(before) ? before : text;
@@ -254,6 +270,6 @@ export function parseQuickRequest(text, now = new Date(), before = "", earlier =
   if (word) return { answer: word, source: "" };
   const own = aboutApp(text);
   if (own) return { answer: own, source: "" };
-  const answer = ask && (clock(ask, now) ?? sums(ask) ?? units(ask) ?? dateSum(ask, now));
+  const answer = ask && (clock(ask, now) ?? sums(ask) ?? sharedSum(text) ?? units(ask) ?? dateSum(ask, now));
   return answer ? { answer } : null;
 }
