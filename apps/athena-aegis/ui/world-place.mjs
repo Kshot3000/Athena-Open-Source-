@@ -18,14 +18,44 @@ export function distanceKm(a, b) {
   return 12_742 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/** The point `angle` (in radians, seen from the Earth's centre) away from here. */
+function along({ lat, lon }, way, angle) {
+  const y = lat * rad, to = Math.asin(Math.sin(y) * Math.cos(angle) + Math.cos(y) * Math.sin(angle) * Math.cos(way));
+  const east = lon + Math.atan2(Math.sin(way) * Math.sin(angle) * Math.cos(y), Math.cos(angle) - Math.sin(y) * Math.sin(to)) / rad;
+  return { lat: to / rad, lon: ((east + 540) % 360) - 180 };
+}
 /** Where something moving at `speed` m/s on `heading` is by now. Carried
  *  forward two minutes at most; after that its last report is too old. */
 export function ahead({ lat, lon, heading, speed, time }, now) {
   if (!finite(heading) || !finite(speed) || !finite(time)) return { lat, lon };
-  const angle = speed * Math.max(0, Math.min(120, (now - time) / 1000)) / 6_371_000, way = heading * rad, y = lat * rad;
-  const to = Math.asin(Math.sin(y) * Math.cos(angle) + Math.cos(y) * Math.sin(angle) * Math.cos(way));
-  const east = lon + Math.atan2(Math.sin(way) * Math.sin(angle) * Math.cos(y), Math.cos(angle) - Math.sin(y) * Math.sin(to)) / rad;
-  return { lat: to / rad, lon: ((east + 540) % 360) - 180 };
+  return along({ lat, lon }, heading * rad, speed * Math.max(0, Math.min(120, (now - time) / 1000)) / 6_371_000);
+}
+
+/** The largest part of the window left free by what lies over it. Each thing
+ *  takes the whole strip on the side where it costs the least room. */
+export function freeArea(all, taken) {
+  let area = { left: all.left, top: all.top, right: all.right, bottom: all.bottom };
+  const room = a => Math.max(0, a.right - a.left) * Math.max(0, a.bottom - a.top);
+  for (const r of taken) {
+    if (r.left >= area.right || r.right <= area.left || r.top >= area.bottom || r.bottom <= area.top) continue;
+    area = [{ ...area, left: r.right }, { ...area, right: r.left }, { ...area, top: r.bottom }, { ...area, bottom: r.top }].reduce((a, b) => (room(b) > room(a) ? b : a));
+  }
+  return area;
+}
+/** Where a camera looking straight down must stand so that a place appears
+ *  `x` pixels right of and `y` pixels below the middle. `focal` is the
+ *  camera's focal length in pixels. */
+export function standFor(place, { x, y }, height, focal) {
+  const away = Math.atan(Math.hypot(x, y) / focal), far = (6_371_000 + height) * Math.sin(away) / 6_371_000;
+  if (!(away > 0) || far >= 0.95) return { lat: place.lat, lon: place.lon };
+  const angle = Math.asin(far) - away, way = Math.atan2(x, -y);
+  let stand = { lat: place.lat, lon: place.lon };
+  // North stays up, so the way there changes a little with where it starts.
+  for (let i = 0; i < 6; i++) {
+    const seen = along(stand, way, angle), turn = ((place.lon - seen.lon + 540) % 360) - 180;
+    stand = { lat: Math.max(-80, Math.min(80, stand.lat + place.lat - seen.lat)), lon: ((stand.lon + turn + 540) % 360) - 180 };
+  }
+  return stand;
 }
 
 /** Map of country -> polygons, each a list of rings in one unbroken piece. */
