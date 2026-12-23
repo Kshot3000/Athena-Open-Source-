@@ -5,10 +5,12 @@
  * it is open, what she hears is about the cooking and nothing else.
  */
 import { safeInside } from "./cooking-times.mjs";
-import { amountOf, clock, cookWords, dishSaid, isForHer, timerName } from "./cook.mjs";
+import { amountOf, clock, cookWords, dishSaid, fromRecipe, isForHer, resized, timerName } from "./cook.mjs";
+import { asksForSize } from "./recipe-scale.mjs";
 
 const STAR = "M12 1.6c.8 6.3 2.3 7.9 10.4 10.4-8.1 2.5-9.6 4.1-10.4 10.4-.8-6.3-2.3-7.9-10.4-10.4 8.1-2.5 9.6-4.1 10.4-10.4z", SVG = "http://www.w3.org/2000/svg";
 /** A bell nobody comes to stops after this long. The timer stays gold. */
+const RANG_STOP = /^(?:ok(?:ay)?|stop|thanks?|thank you|got it|yes|i(?:'m| am) coming|quiet|enough)\W*(?:athena)?\W*$/i;
 const RINGS = 60_000, ELSEWHERE = 9000, EVERY = 4000, SOONEST = 60_000, ROUND = 2 * Math.PI * 54;
 const EAR = { listening: "Listening", hearing: "Listening", transcribing: "One moment" };
 
@@ -17,6 +19,15 @@ export function whenDone(question, needs) {
   if (!/\b(?:done|cooked|safe|raw|pink|undercooked|(?:internal|inside|core) temp(?:erature)?|(?:meat|chicken|turkey|beef|pork|fish|salmon) temp(?:erature)?|temp(?:erature)? (?:for|of|should) (?:the )?(?:meat|chicken|turkey|beef|pork|fish|salmon|burgers?))\b/i.test(question) || /\b(?:oven|pan|skillet|oil|water|grill|when (?:will|does)|how long|pasta|rice|noodles|potato(?:es)?|cake|bread|vegetables|onions?|cookies)\b/i.test(question)) return "";
   const words = question.toLowerCase().match(/[a-z]{4,}/g) ?? [], named = safeInside(needs.filter(need => words.some(word => need.toLowerCase().includes(word)))), list = named.length ? named : safeInside(needs);
   return list.map(each => `${list.length > 1 ? `${each.food}: d` : "D"}one at ${each.inside} in the middle${each.rest ? ", then let it rest for 3 minutes" : ""}.`).join(" ");
+}
+/**
+ * An exact answer of the chat for the line under the step, or "". A sum or a fact in a sentence or two is shown as it is.
+ * A whole list (what to take instead of butter) is left to her, who has the recipe in front of her. First aid is shown in full.
+ * @param {{ answer: string, urgent?: boolean }|null|undefined} exact
+ */
+export function kitchenLine(exact) {
+  const words = String(exact?.answer ?? "").replace(/\*\*|__/g, "").replace(/[ \t]+\n/g, "\n").trim();
+  return words && (exact.urgent || !words.includes("\n") && words.length <= 320) ? words : "";
 }
 /** What she is asked while they cook. */
 export function kitchenPrompt(recipe, at, question) {
@@ -27,7 +38,7 @@ export function kitchenPrompt(recipe, at, question) {
 /**
  * @param {HTMLDialogElement} root
  * @param {object} host `ask(prompt, question)` her model or null, `leave()` stops it, `errands(words)` and `errand(words)` what belongs in the chat, `speak(words)`, `hush()`, `aloud()` whether she reads by herself,
- * `talk()` and `ear()` the microphone, `recent()` recipes from the chats, `write(dish)` has her write one, `remind(words, due)`
+ * `sure(question)` the exact answer the chat has for it as `{ answer, urgent }` or null, `speaking()` whether her voice is heard now, `talk()` and `ear()` the microphone, `recent()` recipes from the chats, `write(dish)` has her write one, `remind(words, due)`
  * and `forget(id)` and `reminded(id)` the reminder behind a timer, `bell()` for a timer and `tick()` for a star, `rang(words)` a timer that
  * ended while this was closed, `voice()` and `canTalk()` what there is, `now()`, `awake(on)` keeps the screen lit
  */
@@ -42,20 +53,28 @@ export function createCookView(root, host) {
   // KITCHEN-QUIET-1: an order that was typed is answered on the screen. On a real PC "20 seconds,
   // starting now" was said aloud with her voice switched off. Only a spoken order is answered aloud.
   let byVoice = false;
+  // "Be quiet" holds for what is said to her too, until she is asked to read again.
+  let quiet = false; const loud = spoken => aloud || spoken && !quiet;
+  // KITCHEN-KNOWS-1: a look at the ingredients in the middle of cooking keeps the way back.
+  let resume = 0;
   const last = () => recipe.steps.length, step = () => recipe?.steps[at - 1];
 
   function say(words, tone = "") { ui.said.textContent = words; ui.said.dataset.tone = tone; }
   /** Said out loud when she is reading along, shown in any case. */
-  function tell(words, { spoken = false } = {}) { say(words); if (aloud || spoken) host.speak(words); }
+  function tell(words, { spoken = false } = {}) { say(words); if (loud(spoken)) host.speak(words); }
   function read() {
     if (!recipe) return; const each = step();
     host.speak(each ? each.text : at ? "That was the last step. Enjoy your meal." : `${recipe.title}. First, get everything ready. There are ${recipe.needs.length} things on the screen.`);
   }
   function go(to, { spoken = false } = {}) {
     if (!recipe) return; const next = Math.max(0, Math.min(last() + 1, to)); if (next === at && !spoken) return;
-    at = next; asking++; say(""); render(); ui.step.focus({ preventScroll: true }); ui.stage.scrollTop = 0; ui.step.classList.remove("cook-new"); void ui.step.offsetWidth; ui.step.classList.add("cook-new");
-    if (aloud || spoken) read(); else host.hush();
+    at = next; if (at) resume = 0; asking++; say(""); render(); ui.step.focus({ preventScroll: true }); ui.stage.scrollTop = 0; ui.step.classList.remove("cook-new"); void ui.step.offsetWidth; ui.step.classList.add("cook-new");
+    if (loud(spoken)) read(); else host.hush();
   }
+  /** On from here: the first step, or back to the step the ingredients were looked up from. */
+  const onward = options => go(at ? at + 1 : resume || 1, options);
+  /** The step shows itself again, for a question that was typed. */
+  function flash() { ui.step.classList.remove("cook-new"); void ui.step.offsetWidth; ui.step.classList.add("cook-new"); ui.step.focus({ preventScroll: true }); }
 
   // ── Timers ──────────────────────────────────────────────────
   function start(ms, name, spoken = false) {
@@ -84,7 +103,8 @@ export function createCookView(root, host) {
         // timer is done." all the same. The bell is the alarm; her voice names the timer only for somebody
         // who has her read along, or who asked for it by voice. Otherwise it stands on the screen.
         if (!root.open) host.rang(`${each.name} timer`, done);
-        else if (aloud || each.spoken) setTimeout(() => { if (root.open && timers.includes(each)) host.speak(done); }, 1300);
+        // Somebody says "stop" the moment it rings: she never starts talking over them, or their word is lost.
+        else if (loud(each.spoken)) { const name = () => { if (!root.open || !timers.includes(each)) return; if (/^(?:hearing|transcribing)$/.test(host.ear())) return void setTimeout(name, 300); host.speak(done); }; setTimeout(name, 1300); }
         else say(done);
       }
       if (now() - each.rang < (root.open ? RINGS : ELSEWHERE) && now() - each.bell >= EVERY) { each.bell = now(); host.bell(); }
@@ -124,15 +144,16 @@ export function createCookView(root, host) {
     for (const part of [ui.where, ui.step]) part.hidden = !recipe;
     if (!recipe) { for (const part of [ui.uses, ui.needs, ui.times, ui.changed, ui.unsaid]) part.hidden = true; ui.times.replaceChildren(); drawTimers(); return drawNone(); }
     const each = step();
-    ui.changed.hidden = !!at || !recipe.from || recipe.from === recipe.serves; ui.changed.textContent = ui.changed.hidden ? "" : `The steps were written for ${recipe.from}. Where one names an amount, go by this list.`;
+    // An amount in the words of a step is the one it was written with: said here, beside the list, and at each step that names one.
+    ui.changed.hidden = at ? !each?.dated : !recipe.from || recipe.from === recipe.serves; ui.changed.textContent = ui.changed.hidden ? "" : at ? each.uses.length ? "This step names the old amounts. The new ones are under it." : "This step names the old amounts. Say “ingredients” for the new ones." : `The steps were written for ${recipe.from}. Where one names an amount, go by this list.`;
     ui.unsaid.hidden = !!at || !recipe.unsaid; ui.missing.textContent = ui.unsaid.hidden ? "" : `Not in any step: ${recipe.unsaid.join(", ")}.`;
     ui.where.textContent = each ? `Step ${at} of ${last()}` : at ? "" : recipe.serves ? recipe.serves === 1 ? "For 1 person" : `For ${recipe.serves} people` : "";
     ui.step.textContent = each ? each.text : at ? "Enjoy your meal." : "Get these ready"; ui.step.translate = !each; ui.step.dataset.long = !each ? "" : each.text.length > 150 ? "very" : each.text.length > 80 ? "yes" : "";
     ui.uses.hidden = !each?.uses.length; ui.uses.replaceChildren(...(each?.uses ?? []).map(words => own(make("li", "", words))));
     ui.needs.hidden = !!at; if (!at) ui.needs.replaceChildren(...recipe.needs.map(need));
     ui.times.replaceChildren(...(each?.times ?? []).map(time => { const name = timerName(each, recipe.needs, time.label, recipe.title), node = button(`Start timer, ${brief(time.ms)}`, () => { start(time.ms, name); ui.step.focus({ preventScroll: true }); }, "cook-start"); node.dataset.name = name; return node; }));
-    ui.back.textContent = at ? "Back" : "Another dish"; ui.next.textContent = !at ? "Start cooking" : at === last() ? "Last step done" : at > last() ? "Close" : "Next step";
-    ui.stars.replaceChildren(...recipe.steps.map((_, i) => { const item = make("li"), node = button("", () => go(i + 1), "cook-star"); node.append(star()); node.setAttribute("aria-label", `Step ${i + 1}`); if (i + 1 < at) node.dataset.done = ""; if (i + 1 === at) node.setAttribute("aria-current", "step"); item.append(node); return item; }));
+    ui.back.textContent = at ? "Back" : "Another dish"; ui.next.textContent = !at ? resume ? `Back to step ${resume}` : "Start cooking" : at === last() ? "Last step done" : at > last() ? "Close" : "Next step";
+    ui.stars.replaceChildren(...recipe.steps.map((_, i) => { const item = make("li"), node = button("", () => go(i + 1), "cook-star"); node.append(star()); node.setAttribute("aria-label", `Step ${i + 1}`); if (i + 1 < (at || resume)) node.dataset.done = ""; if (i + 1 === at) node.setAttribute("aria-current", "step"); item.append(node); return item; }));
     drawTimers();
   }
   function drawNone() {
@@ -148,32 +169,56 @@ export function createCookView(root, host) {
     const mine = ++asking; host.hush();
     // A list or a reminder is done in the chat, which also says it aloud.
     if (host.errands(question)) { const done = await host.errand(question); if (mine === asking) say(done); return; }
-    const sure = recipe && whenDone(question, recipe.needs); if (sure) return tell(sure, { spoken });
+    if (size(question, spoken)) return;
+    const sure = recipe && (whenDone(question, recipe.needs) || fromRecipe(question, recipe, at) || kitchenLine(host.sure?.(question))); if (sure) return tell(sure, { spoken });
     say("Thinking…", "wait");
     const answer = recipe ? await host.ask(kitchenPrompt(recipe, at, question), question).catch(() => null) : null; if (mine !== asking) return;
     tell(answer?.trim() || "I can't answer that right now. Try again in a moment.", { spoken });
   }
+  /** "Double it", "make it for 8": the amounts of the open recipe change where they stand, at whatever step. True when that was asked. */
+  function size(words, spoken) {
+    const asked = recipe && asksForSize(words), next = asked && resized(recipe, asked); if (!next) return false;
+    const changed = next.recipe !== recipe; recipe = next.recipe; if (changed) render(); tell(next.words, { spoken }); return true;
+  }
   const DO = {
-    next: () => go(at + 1, { spoken: byVoice }), back: () => go(at - 1, { spoken: byVoice }), again: read, to: order => order.at > last() ? tell(`This recipe has ${last()} steps.`, { spoken: byVoice }) : go(order.at, { spoken: byVoice }),
-    needs() { if (at) go(0); if (aloud || byVoice) host.speak(`${recipe.needs.join(". ")}.`); }, wait() { host.hush(); },
+    next: () => onward({ spoken: byVoice }), back: () => go(!at && resume ? resume : at - 1, { spoken: byVoice }),
+    // "Say that again" is read aloud. "What do I do now", typed with her voice off, points at the step.
+    again(order) { say(""); if (loud(byVoice) || order.aloud && !quiet) read(); else flash(); },
+    where() { const words = !at ? "You have not started yet." : at > last() ? "Every step is done." : `Step ${at} of ${last()}.`; say(words); if (loud(byVoice)) host.speak(step() ? `${words} ${step().text}` : words); else flash(); },
+    voice(order) {
+      if (order.on && !host.voice()) return tell("My voice is not ready on this device.");
+      aloud = order.on; quiet = !order.on; ui.voice.setAttribute("aria-pressed", String(aloud));
+      if (aloud) { say(""); read(); } else { host.hush(); say("I will stay quiet. The steps are on the screen.", "quiet"); }
+    },
+    to: order => order.at > last() ? tell(`This recipe has ${last()} steps.`, { spoken: byVoice }) : go(order.at, { spoken: byVoice }),
+    needs() { const from = at; if (at) { go(0); if (from <= last()) { resume = from; render(); } } if (loud(byVoice)) host.speak(`${recipe.needs.join(". ")}.`); }, wait() { host.hush(); },
     timer(order) {
       const time = step()?.times[0], ms = order.ms ?? time?.ms; if (!ms) return tell("For how long?", { spoken: byVoice });
       if (ms > 24 * 3_600_000) return tell("My longest kitchen timer is a day.", { spoken: byVoice });
       start(ms, order.name ?? (time && ms === time.ms ? timerName(step(), recipe.needs, time.label, recipe.title) : "kitchen"), byVoice); render(); tell(`${words(ms)}, starting now.`, { spoken: byVoice });
     },
-    left() { const running = timers.filter(each => each.end > now()); tell(running.length ? running.toSorted((a, b) => a.end - b.end).map(each => `${each.name[0].toUpperCase()}${each.name.slice(1)}, ${words(each.end - now())}.`).join(" ") : "No timer is running.", { spoken: byVoice }); },
+    left(order) { const running = timers.filter(each => each.end > now()); if (!running.length && !order.timer) return false; tell(running.length ? running.toSorted((a, b) => a.end - b.end).map(each => `${each.name[0].toUpperCase()}${each.name.slice(1)}, ${words(each.end - now())}.`).join(" ") : "No timer is running.", { spoken: byVoice }); },
     more(order) { const timer = soonest(); if (!timer) return DO.timer(order); more(timer, order.ms); tell(`${words(order.ms)} more.`, { spoken: byVoice }); },
     quiet() { const rang = timers.filter(each => each.rang); if (!timers.length) return tell("No timer is running.", { spoken: byVoice }); for (const each of rang.length ? rang : [soonest()]) drop(each); say("The timer is off."); },
     amount(order) { const found = amountOf(order.what, recipe.needs); return found.length ? tell(`${found.join(", and ")}.`, { spoken: byVoice }) : false; },
     close: () => at > last() ? done() : root.close(),
   };
+  /**
+   * A stop word that is the kitchen's and not the microphone's: a ringing timer is silenced, "be quiet" ends her reading along,
+   * "stop" ends what she is saying. The microphone stays open for "next". "Stop listening" and "goodbye" still close it.
+   */
+  function takesStop(text) {
+    if (!root.open || !recipe) return false; const order = cookWords(text);
+    return timers.some(each => each.rang) && RANG_STOP.test(String(text).trim()) || order?.do === "voice" || order?.do === "wait" && !!host.speaking?.();
+  }
   /** Words from the microphone. True when they were for the kitchen, which everything is while this is open. */
   function hear(text) {
     if (!root.open) return false; const order = cookWords(text), rang = timers.some(each => each.rang);
     if (!recipe) { if (order?.do === "close") root.close(); else { const dish = !order && !writing && dishSaid(text); if (dish) void write(dish); } return true; }
-    if (rang && /^(?:ok(?:ay)?|stop|thanks?|thank you|got it|yes|i(?:'m| am) coming|quiet|enough)\W*(?:athena)?\W*$/i.test(text.trim())) { DO.quiet(); return true; }
+    if (rang && RANG_STOP.test(text.trim())) { DO.quiet(); return true; }
     byVoice = true; try { if (order && DO[order.do](order) !== false) return true; } finally { byVoice = false; }
-    if (order || isForHer(text) || host.errands(text)) { void ask(text, true); return true; }
+    // What the recipe answers, a change of its size and first aid are for her however they are said: "are we almost done", "I cut my finger".
+    if (order || isForHer(text) || asksForSize(text) || fromRecipe(text, recipe, at) || host.sure?.(text)?.urgent || host.errands(text)) { void ask(text, true); return true; }
     say(`I heard “${text.trim().slice(0, 80)}”. Say “next”, or ask me something.`, "quiet"); return true;
   }
   async function write(dish) {
@@ -181,27 +226,27 @@ export function createCookView(root, host) {
     const wrong = await host.write(dish); writing = ""; if (root.open && !recipe) { render(); if (wrong) say(wrong, "error"); }
   }
 
-  function another() { recipe = null; at = 0; asking++; host.leave(); host.hush(); say(""); render(); ui.dish.focus({ preventScroll: true }); }
+  function another() { recipe = null; at = 0; resume = 0; asking++; host.leave(); host.hush(); say(""); render(); ui.dish.focus({ preventScroll: true }); }
   /** Eaten: the next time it asks what to cook. */
   function done() { root.close(); recipe = null; at = 0; }
   /** @param {object} [next] from readRecipe; without one, the recipe that was open goes on */
   function open(next) {
     const sameOne = recipe && next && recipe.title === next.title && recipe.steps.length === next.steps.length && recipe.steps[0].text === next.steps[0].text;
-    if (next && !sameOne) { recipe = next; at = 0; got = new Set(); } else if (recipe && at > last()) at = 0;
-    writing = ""; asking++; const fresh = !root.open; if (fresh) { aloud = host.voice() && host.aloud(); say(""); root.showModal(); host.awake(true); } render(); if (next || fresh) (recipe ? ui.step : ui.dish).focus({ preventScroll: true });
+    if (next && !sameOne) { recipe = next; at = 0; resume = 0; got = new Set(); } else if (recipe && at > last()) at = 0;
+    writing = ""; asking++; const fresh = !root.open; if (fresh) { aloud = host.voice() && host.aloud(); quiet = false; say(""); root.showModal(); host.awake(true); } render(); if (next || fresh) (recipe ? ui.step : ui.dish).focus({ preventScroll: true });
     if (aloud && recipe) read(); return recipe;
   }
-  ui.next.addEventListener("click", () => at > last() ? done() : go(at + 1)); ui.back.addEventListener("click", () => at ? go(at - 1) : another());
-  ui.voice.addEventListener("click", () => { aloud = !aloud; ui.voice.setAttribute("aria-pressed", String(aloud)); if (aloud) read(); else host.hush(); });
-  ui.talk.addEventListener("click", () => { const wrong = host.talk(); if (wrong) say(wrong, "error"); sync(); });
+  ui.next.addEventListener("click", () => at > last() ? done() : onward()); ui.back.addEventListener("click", () => at ? go(at - 1) : another());
+  ui.voice.addEventListener("click", () => { aloud = !aloud; quiet = false; ui.voice.setAttribute("aria-pressed", String(aloud)); if (aloud) read(); else host.hush(); });
+  ui.talk.addEventListener("click", () => { quiet = false; const wrong = host.talk(); if (wrong) say(wrong, "error"); sync(); });
   ui.form.addEventListener("submit", event => { event.preventDefault(); const words = ui.question.value.trim(); if (!words) return; ui.question.value = ""; const order = cookWords(words); if (!order || DO[order.do](order) === false) void ask(words); });
   ui.write.addEventListener("submit", event => { event.preventDefault(); const dish = ui.dish.value; ui.dish.value = ""; void write(dish); });
   // A dish to begin with: one press, and she writes it.
   ui.ideas.addEventListener("click", event => { const dish = event.target.closest(".start-idea")?.querySelector("strong").textContent; if (dish) void write(dish); });
   ui.when.addEventListener("click", () => void ask(`When do I add the ${recipe.unsaid.join(" and the ")}?`));
   ui.close.addEventListener("click", () => root.close());
-  root.addEventListener("keydown", event => { if (!recipe || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || /^(?:INPUT|TEXTAREA|BUTTON)$/.test(event.target.tagName)) return; if (["Enter", " ", "ArrowRight", "PageDown"].includes(event.key)) { event.preventDefault(); go(at + 1); } else if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); go(at - 1); } });
+  root.addEventListener("keydown", event => { if (!recipe || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || /^(?:INPUT|TEXTAREA|BUTTON)$/.test(event.target.tagName)) return; if (["Enter", " ", "ArrowRight", "PageDown"].includes(event.key)) { event.preventDefault(); onward(); } else if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); go(at - 1); } });
   root.addEventListener("close", () => { asking++; host.awake(false); host.leave(); host.hush(); });
 
-  return { open, hear, sync, /** The reminders behind these timers are told here, not in the chat. */ due: tick, get isOpen() { return root.open; }, get recipe() { return recipe; }, get timers() { return timers; }, get cooking() { return root.open && !!recipe; }, light() { host.awake(true); }, /** Nothing is kept of what was cooked. */ forget() { for (const each of [...timers]) drop(each); recipe = null; at = 0; if (root.open) root.close(); } };
+  return { open, hear, takesStop, sync, /** The reminders behind these timers are told here, not in the chat. */ due: tick, get isOpen() { return root.open; }, get recipe() { return recipe; }, get timers() { return timers; }, get cooking() { return root.open && !!recipe; }, light() { host.awake(true); }, /** Nothing is kept of what was cooked. */ forget() { for (const each of [...timers]) drop(each); recipe = null; at = 0; if (root.open) root.close(); } };
 }

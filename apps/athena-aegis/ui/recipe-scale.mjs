@@ -19,6 +19,27 @@ export function asksForServings(text) {
   const people = PEOPLE[m[1].toLowerCase()] ?? Number(m[1]); return people > 0 && people <= 60 ? { people } : null;
 }
 
+// KITCHEN-SIZE-1: with the recipe open, "for two people" and "there are six of us" can only mean the amounts.
+const EVERYONE = WHO.replace("servings?|of us", "servings?|of us|guests|eaters|kids|mouths"), SURE_WHO = EVERYONE.replace(/\?$/, "");
+const IN_KITCHEN = [
+  new RegExp(`^${LEAD}(?:(?:its|it's|it is|this is|make it|actually|only|just|but) )*for (?:only |just |all |the |all the )?${SURE_WHO}(?: (?:instead|only|now|today|tonight))*$`, "i"), new RegExp(`^${LEAD}(?:(?:its|it's|it is|this is|actually|but) )*(?:only|just) for ${EVERYONE}(?: (?:instead|now|today|tonight))*$`, "i"), new RegExp(`^${LEAD}for ${EVERYONE}(?: (?:instead|only|now|today|tonight))+$`, "i"),
+  new RegExp(`^${LEAD}(?:actually )?(?:there are|there's|there will be|we are|we're|we'll be|it's|i have|we have|i've got|we've got) (?:only |just |now )?${SURE_WHO}(?: (?:now|today|tonight|coming|eating|for dinner))*$`, "i"), new RegExp(`^${LEAD}(?:actually )?(?:(?:we are|we're|we'll be) (?:only |just |now )?|(?:it is|it's|it'll be) (?:only|just) )${EVERYONE}(?: (?:now|today|tonight))*$`, "i"),
+  new RegExp(`^${LEAD}(?:i|we) (?:need|want|have|would like|'d like)(?: to (?:make|cook|do))? ?(?:it |this |that |enough )?(?:for|to feed|to serve) (?:only |just )?${EVERYONE}(?: (?:instead|now|today|tonight))*$`, "i"), new RegExp(`^${LEAD}(?:make|change|scale|do|cook) ${IT}(?: back)? (?:for|to(?: serve| feed)?) (?:only |just )?${EVERYONE}(?: (?:instead|please|only|again|now|today|tonight))*$`, "i"), new RegExp(`^${LEAD}back to ${EVERYONE}(?: again)?$`, "i"), new RegExp(`^${LEAD}(?:(?:its|it's|it is|make it|only|just) )*for (the two of us|both of us|us two)$`, "i")];
+const ALL_OF_IT = "(?:it|that|this|everything|all of it|(?:all )?the (?:recipe|amounts?|batch|ingredients|quantit(?:y|ies)|dish))", MANY = [["double|twice|two", [2, 1], "twice"], ["triple|three", [3, 1], "three times"], ["halve|half", [1, 2], "half"]];
+const FIRST = /^(?:(?:go |change it |put it )?back to )?(?:the )?(?:original|normal|first|old|written) (?:amounts?|recipe|size|quantit(?:y|ies)|servings?)(?: again)?$/i;
+// The few that matter, in the languages of her menus: "Das Doppelte", "la mitad", "pour 8 personnes".
+const ELSEWHERE = [[/^(?:(?:bitte )?verdoppeln?|verdopple (?:es|das)|das doppelte|duplica(?:r|lo|la)?|el doble|doublez?(?:[- ]la(?: recette)?)?|le double|raddoppia(?:re|la)?|il doppio|dobr(?:ar|e|a)|o dobro)$/i, [2, 1], "twice"], [/^(?:(?:bitte )?halbieren|halbiere (?:es|das)|die hälfte|la mitad|la moitié|dimezza(?:re|la)?|la metà|(?:a )?metade)$/i, [1, 2], "half"]], PERSONS = /^(?:für|para|pour|per) (\d{1,2}) (?:personen|personas|personnes|persone|pessoas)$/i;
+/** The same with the recipe open in the kitchen, where fewer words are enough. `first`: the amounts it was written with. */
+export function asksForSize(text) {
+  const plain = asksForServings(text); if (plain) return plain;
+  const said = String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim().replace(/[.!?]+$/, ""), bare = said.replace(new RegExp(`^${LEAD}(?:(?:let's|lets|i want to|i'd like to|we need to|i need to|can we|can i|actually|just) )*`, "i"), "").replace(/ (?:please|instead|for me|athena)$/i, "");
+  if (FIRST.test(bare)) return { first: true };
+  const other = ELSEWHERE.find(([pattern]) => pattern.test(bare)), persons = Number(PERSONS.exec(bare)?.[1] ?? 0); if (other) return { by: other[1], words: other[2] }; if (persons > 0 && persons <= 60) return { people: persons };
+  for (const [words, by, share] of MANY) if (new RegExp(`^(?:make |do |cook )?(?:(?:${words}) (?:of )?${ALL_OF_IT}|(?:a |the )?(?:${words}) (?:a )?(?:batch(?:es)?|recipes?)|(?:${words})(?: (?:times))? (?:as much|as many|the amounts?))$`, "i").test(bare)) return { by, words: share };
+  const m = IN_KITCHEN.map(pattern => pattern.exec(said)).find(Boolean); if (!m) return null;
+  const people = PEOPLE[m[1].toLowerCase()] ?? Number(m[1]); return people > 0 && people <= 60 ? { people } : null;
+}
+
 const NUMBER = "(?:\\d{1,3} \\d{1,2}\\/\\d{1,2}|\\d{1,2}\\/\\d{1,2}|\\d{1,4}(?:\\.\\d{1,2})?)";
 const LINE = new RegExp(`^(\\s*(?:[-*•]|\\d+[.)])\\s+(?:\\*\\*)?(?:[A-Z][\\w ()'-]{1,40}:\\*{0,2} ?)?)(${NUMBER})(?: ?(?:-|–|to) ?(${NUMBER}))?( ?)(.+)$`), EXACT = /^(?:g|grams?|kg|kilograms?|ml|l|liters?|litres?|oz|ounces?)\b/i;
 const UNITS = "cups?|tablespoons?|tbsps?|teaspoons?|tsps?|pounds?|lbs?|quarts?|pints?|cloves?|cans?|jars?|packages?|packs?|sticks?|slices?|sheets?|sprigs?|stalks?|heads?|bunch(?:es)?|onions?|eggs?|potato(?:es)?|carrots?|tomato(?:es)?|peppers?|noodles?";
@@ -39,7 +60,8 @@ function smaller(value, words) {
   return [value, words];
 }
 const exact = value => (value >= 100 ? String(Math.round(value / 5) * 5) : value >= 10 ? String(Math.round(value)) : String(Number(value.toFixed(1))));
-const plural = (words, value) => words.replace(new RegExp(`^(${UNITS})\\b`, "i"), unit => { const one = value <= 1; if (/^(?:tbsp|tsp|lb)s?$/i.test(unit)) return unit; if (one) return /oes$/i.test(unit) ? unit.slice(0, -2) : /bunches$/i.test(unit) ? unit.slice(0, -2) : unit.replace(/s$/i, ""); return /s$/i.test(unit) ? unit : /(?:o|bunch)$/i.test(unit) ? `${unit}es` : `${unit}s`; });
+// "2 large eggs" halved is "1 large egg".
+const plural = (words, value) => words.replace(new RegExp(`^((?:(?:extra[- ])?(?:large|medium|small|whole|ripe|fresh) )*)(${UNITS})\\b`, "i"), (_, size, unit) => { const one = value <= 1; if (/^(?:tbsp|tsp|lb)s?$/i.test(unit)) return size + unit; if (one) return size + (/oes$/i.test(unit) ? unit.slice(0, -2) : /bunches$/i.test(unit) ? unit.slice(0, -2) : unit.replace(/s$/i, "")); return size + (/s$/i.test(unit) ? unit : /(?:o|bunch)$/i.test(unit) ? `${unit}es` : `${unit}s`); });
 
 /** How many the recipe is for: its own words first, then what was asked. */
 export function servingsOf(answer, ask = "") {
