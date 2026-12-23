@@ -85,6 +85,20 @@ pub fn wav_bytes(samples: &[f32], sample_rate: u32) -> Vec<u8> {
     w
 }
 
+/// Everything she knows about pronouncing English: Athena's own list, the
+/// voice's dictionaries, then (NAMES-1) the names those lack and how to read
+/// any other word from its letters.
+#[cfg(feature = "neural-voice")]
+pub fn lexicon(dir: &std::path::Path) -> Result<crate::speech_lexicon::Lexicon, String> {
+    use crate::speech_letters::{unpack, Letters};
+    let read = |f: &str| std::fs::read_to_string(dir.join(f)).map_err(|_| format!("Could not read {f}"));
+    let names = String::from_utf8(unpack(include_bytes!("../voice/names.txt.gz"))).unwrap_or_default();
+    Ok(crate::speech_lexicon::Lexicon::from_sources(&[
+        include_str!("../voice/athena-lexicon.txt"),
+        &read("lexicon-gb-en.txt")?, &read("lexicon-us-en.txt")?])
+        .with_names(&names, Letters::load(&unpack(include_bytes!("../voice/letters.bin.gz")))))
+}
+
 #[cfg(feature = "neural-voice")]
 mod engine {
     use super::*;
@@ -98,10 +112,7 @@ mod engine {
     fn load(dir: &std::path::Path) -> Result<Engine, String> {
         let missing = missing_files(dir);
         if !missing.is_empty() { return Err(format!("Voice files not installed: {}", missing.join(", "))); }
-        let read = |f: &str| std::fs::read_to_string(dir.join(f)).map_err(|_| format!("Could not read {f}"));
-        let lexicon = Lexicon::from_sources(&[
-            include_str!("../voice/athena-lexicon.txt"),
-            &read("lexicon-gb-en.txt")?, &read("lexicon-us-en.txt")?]);
+        let lexicon = super::lexicon(dir)?;
         let path = |f: &str| Some(dir.join(f).to_string_lossy().into_owned());
         let config = OfflineTtsConfig {
             model: OfflineTtsModelConfig {
