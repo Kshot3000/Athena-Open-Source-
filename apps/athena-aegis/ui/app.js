@@ -129,8 +129,8 @@ import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
-import { SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, nameFor, parseListRequest } from "./lists.mjs";
-import { askFirst, askForList, linesOf, recipeNeeds } from "./list-from-answer.mjs";
+import { SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest } from "./lists.mjs";
+import { ONLINE, askFirst, askForList, linesOf, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
 import { LIMITS as MAIL_LIMITS, headLine, holdsSecret, ownWords, parseMailRequest } from "./mail-source.mjs";
 import { createMailView } from "./mail-view.mjs";
@@ -142,6 +142,9 @@ import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from 
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
+import { answersHerself, withEverydayHelp } from "./everyday-help.mjs";
+import { beforeDue } from "./before-due.mjs";
+import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
 import { withWayHint } from "./how-far.mjs";
@@ -3766,6 +3769,16 @@ function handleDocumentRequest(content,t,options){
   answerLocally(t,content,inStudio(made,done),"studio",options);
   return true;
 }
+/** One line about what helps here, for the model only. Trouble comes before the everyday. */
+function withHelp(messages,question){const first=withFirstHelp(messages,question);return first===messages?withEverydayHelp(messages,question):first;}
+/** "Make that for 2 people", right after her recipe: the amounts are multiplied, not guessed. */
+function handleServings(asked,content,t,options){
+  const at=t.messages.findLastIndex(m=>m.role==="assistant");if(at<0||t.messages[at].source&&t.messages[at].source!=="exact")return false;
+  // "Now for 10" after "for 2" still means the first recipe.
+  const from=asked.people?t.messages.slice(0,at+1).findLastIndex(m=>m.role==="assistant"&&!m.source&&/ingredients/i.test(m.content)):-1,use=from>=at-4&&from>=0?from:at;
+  const made=scaleRecipe(t.messages[use].content,t.messages.slice(0,use).findLast(m=>m.role==="user")?.content,asked);if(!made)return false;
+  answerLocally(t,content,made,"exact",options);return true;
+}
 /** The table she just wrote, as it stands. Anything else she turns into one herself. */
 function handleSheetRequest(content,t,options){
   const last=t.messages.findLast(m=>m.role==="assistant"&&m.content.length>20),ask=t.messages.slice(0,t.messages.indexOf(last)).findLast(m=>m.role==="user")?.content,made=last&&sheetFrom(last.content,titleFrom(ask));
@@ -3947,12 +3960,12 @@ const listsView=createListsView($("lists"),{book:()=>lists,screen:screenInput,to
 $("nav-lists").addEventListener("click",()=>{closeMenu();listsView.open();});
 /** The list her last answer was about, so "and eggs" goes on it. */
 function listLately(){const last=current()?.messages.at(-1);return last?.source==="list"&&last.list&&lists.nameOf(last.list)?last.list:null;}
-const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory"].includes(m.source));
+const answerAt=t=>t.messages.findLastIndex(m=>m.role==="assistant"&&!["list","reminder","memory","pc"].includes(m.source));
 /** LISTS-3: what her model has to write before the app can put it on a list, or null. */
 function herFirst(request,t){
   if(request.do!=="take")return null;
   // A photo that was just added is what "these" means.
-  const photo=t.photo&&!t.photo.message,answer=t.messages[answerAt(t)]?.content??"",ask=photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
+  const photo=t.photo&&!t.photo.message,answer=t.messages[answerAt(t)]?.content??"",ask=request.from?t.photo||t.document?`List every ${request.list===SHOPPING?"product on it that can be bought":"thing on it"}: only the names, and how many where it says so. No prices, totals or shop names.`:"":photo?request.ask??"List what is in this photo.":askFirst(request,{answer,shopping:request.list===SHOPPING,todo:request.list===TODO});
   if(!ask)return null;
   const name=request.list?lists.nameOf(request.list):request.name||nameFor(ask)||"List";
   return {...request,which:"asked",ask,heading:request.list===SHOPPING?"Shopping list":name,...(request.list?{}:{name})};
@@ -3964,13 +3977,13 @@ function listFromAnswer(request,reply){
 }
 function handleListRequest(request,content,t,options={}){
   const now=new Date(),at=answerAt(t);
-  const got=answerList(request,lists,{screen:screenInput,answer:t.messages[at]?.content,question:t.messages[at-1]?.content,
+  const got=answerList(request,lists,{screen:screenInput,answer:t.messages[at]?.content,question:t.messages[at-1]?.content,photos:!!state.model.vision,
     remind(set){const plan=planReminder(state.reminders,set,{findings:screenInput(set.text),now,whenClosed:""});if(!plan.ok)return plan.reply;state.reminders=plan.reminders;void persistReminders();return `I will remind you ${dueLabel(set.due,now)}.`;},
     also(){const due=remindersToday(state.reminders,now).slice(0,5).map(r=>`${r.text}, ${dueLabel(r.due,now)}`);return [due.length&&`I will also remind you: ${due.join("; ")}.`,childHere?"":agendaToday(now)].filter(Boolean).join(" ");}});
   if(!got)return false;
   if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
   state.aegisBlock=0;
-  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{})};
+  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{}),...(got.asking?{asking:got.asking}:{})};
   t.messages.push({role:"user",content,mode:"athena",ts:now},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -4311,7 +4324,7 @@ async function sendMessage(options={}){
   const spoken=task||state.editing||options.replaceTail||options.restoreOnFailure?null:justSpoken();
   const routineCommand=!task&&(repeatThat(said,spoken)??parseRoutineCommand(said));
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
-  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListRequest(said,lists,listLately(),new Date()):null;
+  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answerWhich(said,current()?.messages.at(-1)?.asking,lists)??parseListRequest(said,lists,listLately(),new Date()):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
@@ -4321,7 +4334,10 @@ async function sendMessage(options={}){
   else if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
-  const reminderCommand=!task&&(parseReminderCommand(said,new Date())??(asksTimeLeft(said,state.reminders)?{action:"list"}:null));
+  // BEFORE-DUE-1: "remind me 2 days before its due", with the day in her answer.
+  const dueSoon=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?beforeDue(said,current()?.messages.findLast(m=>m.role==="assistant")?.content,new Date()):null;
+  if(dueSoon?.reply){const rt=current();if(rt){answerLocally(rt,content,dueSoon.reply,"reminder",options);return;}}
+  const reminderCommand=!task&&(dueSoon??parseReminderCommand(said,new Date())??(asksTimeLeft(said,state.reminders)?{action:"list"}:null));
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said):null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
@@ -4433,6 +4449,8 @@ async function sendMessage(options={}){
   if(pastAsk!==null){const pt=current();if(pt){answerLocally(pt,content,pastReply(pastAsk,state.threads,{now:new Date(),current:pt.id,kept:state.keepConversations,private:m=>!!m.care||parsePastAsk(m.content)!==null||!!careNeeded(m.content)||screenInput(m.content).length>0}),undefined,options);return;}}
   // ANSWER-DOC-1: what she just wrote, as a Word document.
   if(!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&wantsDocument(said)){const dt=current();if(dt&&handleDocumentRequest(content,dt,options))return;}
+  const servings=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?asksForServings(said):null;
+  if(servings){const rt=current();if(rt&&handleServings(servings,content,rt,options))return;}
   if(!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&wantsSheet(said)){const xt=current();if(xt&&handleSheetRequest(content,xt,options))return;}
   const more=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"&&!state.recapping?oneMore(said):null;
   if(more){const xt=current();if(xt&&handleOneMore(more,content,xt,options))return;}
@@ -4512,7 +4530,7 @@ async function sendMessage(options={}){
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=withPhoto(withFirstHelp(withWayHint(withSumHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),photo);
+  plan.messages=withPhoto(withHelp(withWayHint(withSumHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),photo);
   const notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
@@ -4541,14 +4559,14 @@ async function sendMessage(options={}){
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
     state.agentCancelled=false;state.turnError="";
-    const {webTools,...offers}=toolOffers();
+    const {webTools:web,...offers}=toolOffers(),webTools=web&&(!toList||ONLINE.test(toList.ask));
     // "A packing list for Rome" is no reason to open Rome over it.
     const views=offers.views&&!toList&&!toWord,openTools=offers.openTools&&!toList&&!toWord;
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
-    const agentOn=!photo&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    const agentOn=!photo&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[];
     let answer,ran=null,shown=null,found=[];
     if(task){
@@ -4568,7 +4586,7 @@ async function sendMessage(options={}){
     let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||listed||toList||toWord||way)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
-      try{answer=await chatWithQwenStream(mode,withFirstHelp(withWayHint(withSumHint([{role:"user",content}],content),content),content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
+      try{answer=await chatWithQwenStream(mode,withHelp(withWayHint(withSumHint([{role:"user",content}],content),content),content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
       catch(error){
         if(state.agentCancelled||quickLaneStops(error))throw error;
         quick=false;
@@ -5385,5 +5403,5 @@ setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,
   parseChessRequest,parseWorkshopRequest,parseMeetingRequest,parseTranslateRequest,parseHelpRequest,parseTourRequest,said=>parseScreenName(said,READY_TOOLS),
-  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,leftOpen
+  said=>parsePcRequest(said,pcContext()),parseDiagramRequest,parsePastAsk,answersHerself,asksForServings,leftOpen
 ]),3000);

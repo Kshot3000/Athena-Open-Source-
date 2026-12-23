@@ -700,3 +700,26 @@ reminder | remind me tomorow at 730 to take my pills
 chat | can i take ibuprofen and tylenol together
 chat | what is a sunset
 chat | my wife texted me to get a gift card for the teacher
+list | ok now what do i need to buy for all that, put it on my shopping list
+list | add the stuff from the receipt to my shopping list
+list | put whats on this receipt on my shopping list
+list | add 4 cups salt pepper garlic to my shopping list
+quick | how long do i cook a 14 pound turkey
+quick | we eat at 5 when do i put a 16 lb turkey in
+quick | what temp for pork chops
+quick | the power is out what should i do with the food
+quick | can dogs eat grapes
+quick | is it ok to give my cat milk
+quick | their there or theyre going to the park
+quick | whats 7 times 8 and how do i remember it
+quick | if its 3pm here what time is it in london
+quick | if i save 100 a month how much in 10 years
+chat | the toilet is overflowing
+chat | my wifi isnt working what do i do
+chat | smoke alarm keeps beeping
+chat | im bored
+chat | i had a fight with my husband
+chat | whats a good gift for my mom shes 70 and likes gardening
+chat | what should we have for dinner
+chat | make a birthday card for my dad
+chat | my dog ate chocolate

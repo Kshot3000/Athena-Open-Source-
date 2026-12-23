@@ -37,7 +37,7 @@ for (const [name, options] of SIZES.filter(([each]) => !only || only.includes(ea
   const count = asked.length;
   assert.equal(await tell("ok now plan 2 dinners for the week and put what I need on my shopping list", "I put 6 tomatoes"), "I put 6 tomatoes, 2 cod fillets and 1 bag of rice on your shopping list.");
   assert.equal(asked.length, count + 1); const heard = asked.at(-1).messages.at(-1).content; assert.match(heard, /^plan 2 dinners for the week\n\n.*"Shopping list"/s); assert.doesNotMatch(heard, /my shopping list|what I need/);
-  assert.ok(!asked.at(-1).views, "no view opens over it"); assert.equal(await page.evaluate(() => [...document.querySelectorAll("#messages .message-user .message-content")].at(-1).textContent.trim()), "ok now plan 2 dinners for the week and put what I need on my shopping list"); await shot(`${name}-0-dinners`);
+  assert.ok(!asked.at(-1).views && !asked.at(-1).web_tools, "no view opens over it, and no search for what she knows"); assert.equal(await page.evaluate(() => [...document.querySelectorAll("#messages .message-user .message-content")].at(-1).textContent.trim()), "ok now plan 2 dinners for the week and put what I need on my shopping list"); await shot(`${name}-0-dinners`);
   assert.match(await tell("just add a lemon to the list then", "lemon"), /^I put a lemon|^I put lemon/); assert.match(await tell("nvm no lemon", "lemon"), /^I took lemon off/);
   assert.match(await tell("remove the rice from my shopping list", "rice"), /^I took 1 bag of rice off/); await tell("take the tomatoes and the cod off", "off your");
   // Nothing on a list when her answer holds none.

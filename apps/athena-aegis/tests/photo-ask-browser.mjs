@@ -80,7 +80,7 @@ async function run(label, options) {
   assert.equal(await page.locator("#attach-photo").evaluate(node => node.hidden), false);
   await page.setInputFiles("#attach-photo-file", file("receipt.jpg"));
   await chip.waitFor();
-  assert.match(await chip.textContent(), /^receipt\.jpgShe answers from this photo until you take it away×$/);
+  assert.match(await chip.textContent(), /^receipt\.jpgShe answers from this photo until you take it away(?:What is in this photo\?)?×$/);
   await shot("attached");
   // A first try that fails keeps the photo and the question.
   await ask("What is this?", { fail: "Qwen did not answer" }, 0);
@@ -99,6 +99,11 @@ async function run(label, options) {
   sent = await ask("How much was the tax?", "The tax was 0.84.");
   assert.deepEqual(sent.messages.map(m => !!m.image), [true, false, false]);
   assert.equal(await page.locator(".message-photo").count(), 1);
+  // LISTS-5: what is on the receipt goes on the shopping list.
+  sent = await ask("add the stuff from the receipt to my shopping list", "**Shopping list**\n- 2L milk\n- Brown bread\n- 12 eggs", 3);
+  assert.match(sent.messages.at(-1).content, /^List every product on it that can be bought/); assert.ok(sent.messages.some(m => m.image));
+  assert.match(await page.locator("#messages .message").last().textContent(), /I put 2L milk, Brown bread and 12 eggs on your shopping list/);
+  await shot("receipt-to-list");
   // Removing it brings her tools back.
   await chip.getByRole("button").click();
   // A question sent while the photo is still opening waits for the photo.
@@ -108,6 +113,9 @@ async function run(label, options) {
   sent = await ask("And this one?", "The same receipt.");
   assert.match(sent.messages.at(-1).image, /^\/9j\//);
   await chip.getByRole("button").click();
+  await page.evaluate(() => document.querySelector("#new-chat").click()); const calls = await page.evaluate(() => rig.sent.length);
+  await page.fill("#prompt", "add the stuff from the receipt to my shopping list"); await page.press("#prompt", "Enter");
+  await page.waitForFunction(() => /I don't see a receipt in this chat\. Press \+/.test(document.querySelector("#messages").textContent)); assert.equal(await page.evaluate(() => rig.sent.length), calls);
   sent = await ask("Thank you. What should I cook?", "An omelette.");
   assert.ok(sent.messages.every(m => !m.image) && sent.tools);
 
