@@ -2,9 +2,22 @@
 
 Say "remind me at 5pm to call Sam", "set a timer for 10 minutes" or "wake me at 7". Athena repeats the exact time she understood. "What are my reminders?" lists them, and "cancel the reminder about Sam" removes one. They are kept on this device only.
 
-Times and days can be said the everyday way: "at half past 3", "in an hour and a half", "on 28 December at 5pm", "the day after tomorrow", "tomorrow 3pm". A day she can't pin down ("next week at 5") is asked about, never taken as today. "Cancel my timer", "turn off my alarm" and "delete my 5pm reminder" work too; if several match, she says so and cancels none. The rules are in `ui/reminder-times.mjs`.
+Times and days can be said the everyday way: "at half past 3", "in an hour and a half", "on 28 December at 5pm", "the day after tomorrow", "tomorrow 3pm". A day she can't pin down ("next week at 5") is asked about, never taken as today. "Cancel my timer", "turn off my alarm" and "delete my 5pm reminder" work too; if several match, she asks which one. The rules are in `ui/reminder-times.mjs`.
 
-Asked beside something else ("what's the weather today and remind me to take an umbrella at 5pm"), the reminder is set first and the rest is answered after it. The same goes for "remember that my…". If she could not read a time, nothing is sent on, and the whole message waits in the Ask bar for you to add one. The wording is read by `ui/two-asks.mjs`, never by the model. A sentence that could be one single reminder stays one.
+**She asks for what is missing (REMIND-ASK-1, 2026-12-23).** A reminder without a time used to be refused with a line under the Ask bar. Now she asks in the chat, and the next message is the answer:
+
+- "Remind me later to call the bank", "remind me to call my mom", "remind me in a bit to check the oven": "When should I remind you to call the bank?" Under it are three times to press that fit the ask and the hour: *In 1 hour*, *Tonight at 8*, *Tomorrow at 9*, or *In 10 minutes* and so on after "in a bit" or "soon". Typed or spoken, "3", "at half past 3", "in an hour", "tomorrow morning", "after lunch" and "every day at 8" answer her too. "Never mind" ends it. Anything else is answered as always, and nothing is set.
+- "Set a reminder", "remind me at 5": "What should I remind you of at 5?"
+- The thing has its own time: "make sure I leave by 4", "make sure I don't miss the call at 3", "remind me to be home by 5". She asks when, with *15 minutes before*, *30 minutes before* and *1 hour before*. "Make sure I call the bank tomorrow" is set at once. "Make sure" with no time in it stays with her model, because it may be a wish for an answer.
+- "Remind me next week to call Sam": "Which day next week should I remind you to call Sam?" "Tuesday" and "Friday at 2" are the ones of next week.
+- "How long should it run?" (a timer) and "For what time?" (an alarm) have times to press as well.
+- **One is cancelled:** *Put it back* is under her answer, and "undo", "put it back" and "keep it" do the same. After "cancel all my reminders" they all come back, those that repeat too. One whose time has passed meanwhile stays away, and she says so.
+- **Several fit** "cancel that reminder": she names them, with a button for each.
+- **Is one set?** "Did I set a reminder for the bank?", "when are you reminding me about the plants?", "do I have a reminder about the dentist?" are answered from what she holds, those that repeat too. When there is none she says so, and a time said or pressed next sets it.
+
+The questions are in `ui/remind-ask.mjs`, the buttons in `ui/reminder-steps.mjs`. A text that Aegis stops or that looks like a password is refused before she asks anything. Proofs: `tests/remind-ask.test.mjs`, `tests/remind-ask-browser.mjs` (the window of a PC, a model that is not started, German, a phone). Not seen on a real PC (PC_TEST 4.187).
+
+Asked beside something else ("what's the weather today and remind me to take an umbrella at 5pm"), the reminder is set first and the rest is answered after it. The same goes for "remember that my…". If the reminder has no time, the rest is answered first, and then she asks when. The wording is read by `ui/two-asks.mjs`, never by the model. A sentence that could be one single reminder stays one.
 
 **The thing first, the time after (REMIND-ABOUT-1, 2026-12-23).** "Dinner is at 6, remind me at 5" sets a reminder for 5 that says "dinner is at 6". So do "pizza is in the oven, remind me in 15 minutes", "I have a dentist appointment at 2pm, remind me at 1" (it says "dentist appointment at 2pm") and "the game starts at 7:30 so remind me at 7". Before, a reminder had to begin with "remind me", so these went to her model, which has no reminders and answered with advice about dinner.
 
@@ -22,7 +35,7 @@ A line under the Ask bar that says why something could not be done ("That time h
 - Only a time: "buzz me in 15 minutes" and "let me know in 20 minutes" are a timer, "ping me at 4" and "tell me when it's 4" an alarm, "tell me when 20 minutes are up" a timer. "Alarm 7am" and "get me up at 6" are the alarm for the morning.
 - The thing first and "don't let me forget" after it: "I have to call the bank at 3, don't let me forget". Without a time in it she asks when. A bare "remind me" at the end with no time ("sorry, remind me") is talk and stays with her.
 - "Remind me who wrote that", "remind me how to do it", "remind me when the meeting is" ask her to say something again. They used to be refused with "I could not read a time in that"; now they are hers to answer.
-- "Remind me when I get home to feed the cat": she has a clock and nothing else to go by, and says so ("I cannot tell when that happens: I only go by the clock") with the words left in the Ask bar for a time to be added.
+- "Remind me when I get home to feed the cat": she has a clock and nothing else to go by, and says so ("I can't tell when that happens: I only go by the clock"), and asks when to remind you.
 - A fact keeps its time in what she says then: "remind me that the meeting is at 3" says "the meeting is at 3", not "the meeting is".
 
 **Moments of the day (EVERYDAY-TIMES-1, 2026-12-23).** Where a clock could stand, a moment can: before breakfast 7:00, at breakfast 8:00, after breakfast 9:00, before lunch 11:30, at lunch 12:00, after lunch 1:00 pm, before dinner 5:00, at dinner 6:00, after dinner 7:30, before work or school 7:30, after school 3:30, after work 5:30, at the end of the day 5:00, before bed 9:00, at bedtime 10:00. She says the hour back, so a wrong guess shows at once and "move it to 8" corrects it. "This weekend" is Saturday at 9, or Sunday once Saturday's hour has gone by; "next weekend" is still asked about.

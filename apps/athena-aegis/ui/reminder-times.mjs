@@ -20,7 +20,7 @@ const NUMBER_WORDS = new Map([["a", 1], ["an", 1], ["a couple of", 2],
   ...ONES.map((word, i) => [word, i + 1]), ...TEENS.map((word, i) => [word, i + 10]),
   ...TENS.flatMap((ten, i) => [[ten, 20 + i * 10], ...ONES.map((one, j) => [`${ten}-${one}`, 21 + i * 10 + j])])]);
 export const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-const PART_HOURS = Object.freeze({ morning: 9, afternoon: 14, evening: 19, night: 21 });
+export const PART_HOURS = Object.freeze({ morning: 9, afternoon: 14, evening: 19, night: 21 });
 
 const flatten = text => String(text ?? "").replace(/[’]/g, "'").replace(/\s+/g, " ").trim();
 const words = list => list.map(word => word.replace("-", "[\\s-]")).sort((a, b) => b.length - a.length).join("|");

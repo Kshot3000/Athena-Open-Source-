@@ -24,7 +24,8 @@ searches at once.
 
 `src-tauri/src/research_feed.rs` builds every request. The renderer
 names a source from the fixed list and a topic, never a URL. Author,
-creator and uploader fields are never read. Items with no title, usable
+creator and uploader fields are never read. A project's own address on
+GitHub names its maker, and that name is shown beside the date. Items with no title, usable
 date or https link are dropped, and items with a credential-shaped
 value are dropped and counted. `ui/pulse-rank.mjs` then puts every item
 through the Aegis input screen before it is shown, spoken or given to
@@ -50,6 +51,19 @@ the model.
 - **Only the topic is searched.** "local AI models in the last 30 days"
   is looked up as "local AI models", whoever asked for the view. A
   market whose question is also the name of its event says it once.
+- **News and talk first, new projects after them** (LAST30-RANK-1).
+  GitHub is asked for projects started in the window, so nobody has known
+  one for long. The maker writes its description, and stars can be bought:
+  on December 23, 2026 a stranger's repository under the name of a known
+  project, RamaLama, was the fourth strongest story for "local AI models",
+  and one named after Fraps came up for "video games". A project now counts for
+  two thirds of what the same words count elsewhere, one with fewer than
+  ten stars is left out, and its card says that nobody has checked it and
+  to look at who made it before downloading anything.
+- **A headline says what a thing is.** A project is its name and its first
+  sentence, not "maker/name". The paper Google News puts behind a
+  headline stands beside the date. A post whose headline names none of the
+  topic's words counts for six tenths.
 - **Depth is time.** The gold ring is today; the last ring is 29 days
   ago. Weekly rings carry their date. A ring is brighter the more was
   found that day.
