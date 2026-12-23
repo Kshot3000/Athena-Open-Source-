@@ -11,7 +11,7 @@ export const GROUPS = Object.freeze([
   group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play"]),
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-wiki", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-music", "nav-water", "nav-room", "nav-hands"]),
-  group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
+  group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-cook", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "chats-kept", "nav-privacy", "nav-permissions", "nav-backup",
     "nav-model", "nav-skills", "nav-links", "nav-addons", "nav-updates", "nav-diagnostics", "nav-license",
     "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
@@ -46,7 +46,7 @@ export const TRY = Object.freeze({
   "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Graph y = sin(x)", "nav-play": "Open the instruments",
   "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up Mars on Wikipedia", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
   "nav-physics": "Knock down a temple", "nav-chess": "Let's play chess", "nav-music": "Play something calm", "nav-water": "Breathe with me",
-  "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
+  "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-lists": "Add milk to my list", "nav-cook": "Cook pancakes with me", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
 });
 
 /** What Explore shows large at the top, a new one each time it opens: assets/abilities/wide/<name>.webp. */
@@ -64,7 +64,7 @@ export const WORDS = Object.freeze({
   "nav-translate": "language spanish french speak interpreter foreign travel", "nav-body": "anatomy heart brain bones organ muscle skeleton health", "nav-molecules": "chemistry atom protein science drug",
   "nav-physics": "gravity simulation science experiment blocks temple orbit chaos pendulum silk cloth feather domino", "nav-chess": "board opponent strategy puzzle checkmate tactics review two players", "nav-music": "song player visualizer sound mp3 audio listen piano compose relax sleep focus",
   "nav-water": "relax meditation calm breathing stress sleep", "nav-room": "ar augmented reality camera hologram", "nav-hands": "gesture camera wave touchless",
-  "nav-calendar": "appointment schedule event meeting date", "nav-reminders": "alarm timer remind alert routine repeat daily notify", "nav-lists": "shopping list groceries grocery to-do todo tasks chores checklist packing buy", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
+  "nav-calendar": "appointment schedule event meeting date", "nav-reminders": "alarm timer remind alert routine repeat daily notify", "nav-lists": "shopping list groceries grocery to-do todo tasks chores checklist packing buy", "nav-cook": "recipe kitchen food dinner bake baking meal timer ingredients chef oven step", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
   "nav-jobs": "research agent background task report team helpers automate", "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
   "nav-voice": "speak talk sound kokoro mute", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
   "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes",
