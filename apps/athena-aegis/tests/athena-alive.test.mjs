@@ -272,7 +272,10 @@ test("the greeting is built only from real facts, in her voice", () => {
   const back = greet.greetingPlan({ now, lastSeenAt: new Date(2026, 11, 8, 9), lastTitle: "Plan the Android launch",
     memoryCount: 3, modelState: "starting", ownerName: "Kyle" });
   assert.equal(back.line, "Good evening, Kyle. Welcome back.");
-  assert.equal(back.detail, "Last time we were on “Plan the Android launch”. I am keeping 3 notes you asked me to remember. My model is still waking on this device.");
+  assert.equal(back.detail, "My model is still waking on this device.", "one sentence, the most useful one");
+  const awake = { now, lastTitle: "Plan the Android launch", memoryCount: 3, modelState: "ready" };
+  assert.equal(greet.greetingPlan(awake).detail, "Last time we were on “Plan the Android launch”.");
+  assert.equal(greet.greetingPlan({ ...awake, lastTitle: "" }).detail, "I am keeping 3 notes you asked me to remember.");
   const long = greet.greetingPlan({ now: new Date(2026, 11, 8, 2), lastSeenAt: new Date(2026, 11, 1) });
   assert.equal(long.line, "The hour is late. It has been some days.");
   for (const h of [0, 6, 13, 19, 23]) {

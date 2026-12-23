@@ -167,7 +167,7 @@ test("a lesson from a document uses its words, and will not go on without it", a
 
 test("lessons are an orb, a menu entry, a line on the Privacy page and part of her greeting", () => {
   assert.ok(READY_TOOLS.some(tool => tool.target === "nav-lessons")); assert.deepEqual(KEPT.find(kind => kind.id === "lessons").keys, [LESSONS_KEY]);
-  const plan = briefPlan({ now, lastBriefDay: "2026-12-22", review: 2 }); assert.equal(plan.heading, "To review"); assert.deepEqual(plan.lines, []);
+  const plan = briefPlan({ now, lastBriefDay: "2026-12-22", review: 2 }); assert.deepEqual([plan.heading, plan.lines], ["", []], "the button says it");
   assert.deepEqual(briefPlan({ now, review: 2 }).lines, [], "a day with a review is not empty");
   assert.deepEqual(briefPlan({ now }).lines, ["Nothing is waiting on you today."]);
 });

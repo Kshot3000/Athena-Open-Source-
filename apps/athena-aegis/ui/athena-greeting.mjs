@@ -46,6 +46,7 @@ const clipTitle = title => {
  * @param {string|null} [facts.lastTitle]  title of the newest kept conversation
  * @param {number} [facts.memoryCount]
  * @param {string} [facts.modelState]      native status state
+ * @param {boolean} [facts.open]           a button offers the chat she left with a question
  * @param {string|null} [facts.ownerName]  only from an owner-asked memory note
  * @returns {{line:string, detail:string, part:string, returning:boolean}}
  */
@@ -64,17 +65,17 @@ export function greetingPlan(facts) {
   if (name) line = line.replace(/\.$/, `, ${name}.`);
   if (returning) line += away >= LONG_AWAY_MS ? " It has been some days." : " Welcome back.";
 
-  const detail = [];
-  const title = clipTitle(facts.lastTitle);
-  if (title && title !== "New conversation") detail.push(`Last time we were on “${title}”.`);
-  const count = Number.isInteger(facts.memoryCount) && facts.memoryCount > 0 ? facts.memoryCount : 0;
-  if (count) detail.push(`I am keeping ${count} ${count === 1 ? "note" : "notes"} you asked me to remember.`);
-  if (facts.modelState === "starting") detail.push("My model is still waking on this device.");
-  else if (facts.modelState === "missing") detail.push("My brain is not on this device yet. One download wakes me.");
-  else if (facts.modelState === "arriving") detail.push("My brain is on its way. I wake when it is here.");
-  else if (facts.modelState === "error") detail.push("My model could not start. The note above the message box says why.");
-  else if (facts.modelState === "ready" && !title) detail.push("Ask, and I will answer from this device alone.");
-  return { line, detail: detail.join(" "), part, returning };
+  // One sentence, the most useful one: the home screen stays calm.
+  const title = clipTitle(facts.lastTitle), count = Number.isInteger(facts.memoryCount) && facts.memoryCount > 0 ? facts.memoryCount : 0;
+  const detail = facts.modelState === "starting" ? "My model is still waking on this device."
+    : facts.modelState === "missing" ? "My brain is not on this device yet. One download wakes me."
+    : facts.modelState === "arriving" ? "My brain is on its way. I wake when it is here."
+    : facts.modelState === "error" ? "My model could not start. The note above the message box says why."
+    : facts.open ? ""   // the button under it names the chat
+    : title && title !== "New conversation" ? `Last time we were on “${title}”.`
+    : count ? `I am keeping ${count} ${count === 1 ? "note" : "notes"} you asked me to remember.`
+    : facts.modelState === "ready" ? "Ask, and I will answer from this device alone." : "";
+  return { line, detail, part, returning };
 }
 
 /** Owner name, only from a note like "My name is Kyle." */
