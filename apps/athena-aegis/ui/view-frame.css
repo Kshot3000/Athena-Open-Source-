@@ -1,48 +1,56 @@
 /* VIEW-FRAME-1. The full-screen views in Athena's design system (design.css):
    flat deep blue, quiet cards, one gold button, no glow behind words. */
-:root {--view-w:100vw;--view-gap:var(--gap-4);--view-top:calc(var(--gap-4) + var(--tap) + var(--gap-4));--view-side:calc(var(--u)*18)}
-dialog:is(.pulse,.world) {color:var(--ink);font-family:var(--face);font-size:var(--text)}
-dialog.pulse,dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {background:radial-gradient(ellipse 70% 60% at 50% 42%,var(--glow),var(--night))}
+/* --a-px is one pixel of a drawing made for a laptop: it grows with the type, so
+   a view keeps its proportions on a large screen. */
+:root {--a-px:calc(var(--a-u)/16);--view-w:100vw;--view-gap:calc(18*var(--a-px))}
+dialog:is(.pulse,.world) {color:var(--a-ink);font-family:var(--a-face);font-size:var(--a-type)}
+dialog.pulse,dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {background:radial-gradient(ellipse 70% 60% at 50% 42%,var(--a-glow),var(--a-night))}
 dialog:is(.jobs,.studio,.lessons,.meeting,.privacy,.now,.chess,.molecules,.music,.body)::before {animation:none!important;inset:0}
 
 /* Beside the tabs. The same width is in view-frame.mjs. */
 @media (min-width:1100px) {
- :root {--view-w:calc(100vw - var(--rail-w))}
- dialog:is(.pulse,.world)[data-beside] {position:fixed;inset:0 0 0 var(--rail-w);width:auto;height:auto;z-index:30}
+ :root {--view-w:calc(100vw - var(--a-rail-w))}
+ dialog:is(.pulse,.world)[data-beside] {position:fixed;inset:0 0 0 var(--a-rail-w);width:auto;height:auto;z-index:30}
 }
 @media (prefers-reduced-motion:no-preference) {
- :root[data-motion=running] dialog:is(.pulse,.world)[open] {animation:view-rise var(--calm)}
+ :root[data-motion=running] dialog:is(.pulse,.world)[open] {animation:view-rise var(--a-calm)}
 }
 @keyframes view-rise {from {opacity:0;transform:translateY(12px)}}
 
 /* The way back: same button, same corner, in every view. */
 dialog button[data-frame=back]:is(.pulse-close,.w-close) {
- order:-1;flex:none;width:auto;height:var(--tap);min-height:var(--tap);padding:0 var(--gap-4) 0 var(--gap-3);display:inline-flex;align-items:center;gap:var(--gap-2);
- border-radius:var(--round-s);border:1px solid var(--line);background:var(--card);color:var(--ink);font:500 var(--text)/1 var(--face);box-shadow:none;white-space:nowrap;
+ order:-1;flex:none;width:auto;height:var(--a-tap);min-height:var(--a-tap);padding:0 var(--a-gap-4) 0 var(--a-gap-3);display:inline-flex;align-items:center;gap:var(--a-gap-2);
+ border-radius:var(--a-round-s);border:1px solid var(--a-line);background:var(--a-card);color:var(--a-ink);font:500 var(--a-type)/1 var(--a-face);box-shadow:none;white-space:nowrap;
 }
 
 /* Title, search and buttons. */
-dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font:500 var(--text-title)/1.1 var(--face-title);letter-spacing:.01em;color:var(--ink);text-shadow:none;margin:0}
-dialog:is(.pulse,.world) button:not(.pulse-cite,.pulse-day,.pulse-story,.pulse-close,.w-close,.w-gold) {min-height:var(--tap);background:var(--card);border-color:var(--line);color:var(--ink);border-radius:var(--round-s);box-shadow:none;font-size:var(--text);font-weight:500;transition:border-color var(--quick),background-color var(--quick)}
-dialog:is(.pulse,.world) button:not(.pulse-cite,.pulse-day):hover:not(:disabled) {border-color:var(--line-strong);box-shadow:none}
-dialog.pulse button[aria-pressed=true]:not(.pulse-story,.pulse-day) {background:var(--raised);border-color:var(--light)}
-dialog.pulse .pulse-form button[type=submit],dialog.world .w-gold {min-height:var(--tap);background:var(--gold);border-color:transparent;border-radius:var(--round-s);color:var(--gold-ink);font-size:var(--text);font-weight:600;box-shadow:none}
-dialog:is(.pulse,.world) :is(.pulse-form,.w-ask) :is(input,select) {min-height:var(--tap);background:var(--panel);border:1px solid var(--line)!important;border-radius:var(--round-s)!important;box-shadow:none;color:var(--ink);font-size:var(--text)}
-dialog:is(.pulse,.world) :is(input,select,textarea):focus-visible {outline:2px solid var(--light);outline-offset:1px;box-shadow:none}
+dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font:500 var(--a-type-title)/1.1 var(--a-face-title);letter-spacing:.01em;color:var(--a-ink);text-shadow:none;margin:0}
+dialog:is(.pulse,.world) button:not(.pulse-cite,.pulse-day,.pulse-story,.pulse-close,.w-close,.w-gold) {min-height:var(--a-tap);background:var(--a-card);border-color:var(--a-line);color:var(--a-ink);border-radius:var(--a-round-s);box-shadow:none;font-size:var(--a-type);font-weight:500;transition:border-color var(--a-quick),background-color var(--a-quick)}
+dialog:is(.pulse,.world) button:not(.pulse-cite,.pulse-day):hover:not(:disabled) {border-color:var(--a-line-strong);box-shadow:none}
+dialog.pulse button[aria-pressed=true]:not(.pulse-story,.pulse-day) {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
+dialog.pulse .pulse-form button[type=submit],dialog.world .w-gold {min-height:var(--a-tap);background:var(--a-gold);border-color:transparent;border-radius:var(--a-round-s);color:var(--a-gold-ink);font-size:var(--a-type);font-weight:600;box-shadow:none}
+dialog:is(.pulse,.world) :is(.pulse-form,.w-ask) :is(input,select) {min-height:var(--a-tap);background:var(--a-panel);border:1px solid var(--a-line)!important;border-radius:var(--a-round-s)!important;box-shadow:none;color:var(--a-ink);font-size:var(--a-type)}
+dialog:is(.pulse,.world) :is(input,select,textarea):focus-visible {outline:2px solid var(--a-light);outline-offset:1px;box-shadow:none}
 
 /* Cards beside and under a scene. */
-dialog:is(.pulse,.world) :is(.pulse-panel,.w-panel,.w-card,.w-athena) {background:var(--panel);border-color:var(--line);box-shadow:none;border-radius:var(--round-m);-webkit-backdrop-filter:none;backdrop-filter:none}
-dialog.pulse .pulse-info h3 {font-size:var(--text-lead)}
-dialog.pulse :is(.pulse-info p,.pulse-head p,.pulse-story strong,.pulse-caption p) {font-size:var(--text)}
-dialog.pulse :is(.pulse-disclosure,.pulse-sources,.pulse-source small,.pulse-story small,.pulse-posts small,.pulse-info .pulse-note,.pulse-labels span) {font-size:var(--text-small)}
-dialog.pulse .pulse-caption img {box-shadow:0 0 0 1px var(--line-strong)}
-dialog.pulse .pulse-story::before {top:calc(10px + var(--text)*.45)}
+dialog:is(.pulse,.world) :is(.pulse-panel,.w-panel,.w-card,.w-athena) {background:var(--a-panel);border-color:var(--a-line);box-shadow:none;border-radius:var(--a-round-m);-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog.pulse .pulse-info h3 {font-size:var(--a-type-lead)}
+dialog.pulse :is(.pulse-info p,.pulse-head p,.pulse-story strong,.pulse-caption p) {font-size:var(--a-type)}
+dialog.pulse :is(.pulse-disclosure,.pulse-sources,.pulse-source small,.pulse-story small,.pulse-posts small,.pulse-info .pulse-note,.pulse-labels span) {font-size:var(--a-type-small)}
+dialog.pulse .pulse-caption img {box-shadow:0 0 0 1px var(--a-line-strong)}
+dialog.pulse .pulse-story::before {top:calc(10px + var(--a-type)*.45)}
 
+/* The title stands beside the way back; other buttons end at the right. */
+dialog.pulse .pulse-bar {justify-content:flex-start}
+dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2 {margin-right:auto}
 @media (min-width:1041px) {
- dialog.pulse .pulse-bar {inset:var(--view-gap) var(--view-gap) auto}
- dialog.world .w-bar {padding:var(--view-gap) var(--view-gap) 12px}
+ dialog.pulse .pulse-bar {top:var(--view-gap)}
+ dialog.pulse:is(.now,.privacy) .pulse-bar {top:0;padding:var(--view-gap) var(--view-gap) calc(10*var(--a-px))}
+ dialog.pulse:is(.jobs,.lessons,.wiki) {padding-top:var(--view-gap)}
+ dialog.pulse:is(.jobs,.lessons,.wiki) .pulse-bar {top:0}
+ dialog.world .w-bar {padding:var(--view-gap) var(--view-gap) calc(12*var(--a-px))}
 }
 @media (min-width:1100px) and (max-width:1300px) {
- dialog.pulse .pulse-info {width:280px} dialog.pulse .pulse-side {width:270px}
+ dialog.pulse .pulse-info {width:calc(280*var(--a-px))} dialog.pulse .pulse-side {width:calc(270*var(--a-px))}
  dialog.pulse .pulse-caption {width:calc(var(--view-w) - 80px);min-width:0}
 }
