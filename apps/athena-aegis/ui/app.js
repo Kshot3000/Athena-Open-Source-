@@ -135,6 +135,7 @@ import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { documentFrom, titleFrom, wantsDocument } from "./answer-document.mjs";
+import { isOwnSum } from "./own-sum.mjs";
 import { createSearchGate } from "./search-service.mjs";
 import { newestReminder, untrueDone, whatIsTrue } from "./true-done.mjs";
 import { asksForText, withWriteHint } from "./write-it.mjs";
@@ -4271,7 +4272,7 @@ async function sendMessage(options={}){
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
-    const agentOn=!photo&&intent&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    const agentOn=!photo&&intent&&!isOwnSum(content)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[];
     let answer,ran=null,shown=null,found=[];
     if(task){
