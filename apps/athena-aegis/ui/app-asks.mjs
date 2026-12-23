@@ -18,6 +18,11 @@ const DELETE_ALL = whole(`(?:${DROP}|clear|wipe) (?:all(?: of)? )?(?:(?:my|the|o
 const DELETE_SOME = new RegExp(`^${LEAD}${DROP} (?:(?:my|the|our|that) )?(?:(?:old|past|earlier|previous|last) )*(?:chat|conversation) (?:about|on|where we (?:talked|spoke) about) (?:the |my |our )?(.{2,60}?)${TAIL}$`, "iu");
 const DELETE_DATA = whole(`(?:${DROP}|clear|wipe) (?:all(?: of)? )?(?:my|our) (?:data|information|info|stuff)|${DROP} everything (?:you (?:know|have|keep|remember|saved|stored)(?: (?:about|on) me)?|about me)`);
 const RENAME = new RegExp(`^${LEAD}(?:(?:rename|title|retitle) (?:this|the|my) (?:chat|conversation|session)(?: to| as)?|(?:call|name) (?:this|the) (?:chat|conversation|session)|change (?:the |this )?(?:chat |conversation )?(?:name|title)(?: of (?:this|the) (?:chat|conversation))? to) ["“']?(.{1,60}?)["”']?${TAIL}$`, "iu");
+// CHAT-ROW-1: what the "…" of a chat in the list does, by asking.
+const THIS_CHAT = "(?:this|the|my|our)(?: whole| entire| full)? (?:chat|conversation)";
+const PIN = whole(`pin ${THIS_CHAT}(?: (?:to|at) the top)?|(?:keep|put|leave) ${THIS_CHAT} (?:at|on|to) (?:the )?top`), UNPIN = whole(`unpin ${THIS_CHAT}|(?:don't|do not|stop) (?:keep|keeping) ${THIS_CHAT} (?:at|on) (?:the )?top`);
+const CHAT_WORD = whole(`(?:export|download|save) ${THIS_CHAT}(?: (?:as|to|in|into) (?:an? )?(?:word(?: (?:doc(?:ument)?|file))?|document|docx?|file))?|(?:put|turn) ${THIS_CHAT} (?:in|into) (?:an? )?(?:word(?: (?:doc(?:ument)?|file))?|document)`);
+const CHAT_PRINT = whole(`print(?: out| off)? ${THIS_CHAT}(?: out| off)?|(?:export|download|save) ${THIS_CHAT} (?:as|to) (?:an? )?pdf(?: file)?`);
 const AGAIN = whole("(?:say|repeat|read)(?: me)? (?:that|it|this|your (?:last )?answer|the (?:last )?answer)(?: (?:again|once more|out ?loud|aloud|to me))*|(?:say|read)(?: that| it)? (?:out ?loud|aloud)|what did you (?:just )?say|come again|one more time");
 const COPY = whole("copy (?:that|it|this|your (?:last )?answer|the (?:last )?answer)(?: (?:to|on) (?:my |the )?clipboard)?");
 const WINDOW = whole("(?:close|quit|exit|minimi[sz]e|maximi[sz]e|shut (?:down|off)|turn (?:yourself )?off|restart|go)(?: (?:yourself|athena|the app|this app|the window|this window|the program))?(?: (?:to )?(?:full ?screen))?|(?:make (?:the window|yourself|it) )?full ?screen|exit full ?screen");
@@ -57,6 +62,10 @@ export function parseAppRequest(content) {
   if (DELETE_DATA.test(text)) return { do: "privacy" };
   const name = RENAME.exec(text);
   if (name) return { do: "rename", title: name[1] };
+  if (PIN.test(text)) return { do: "pin" };
+  if (UNPIN.test(text)) return { do: "unpin" };
+  if (CHAT_WORD.test(text)) return { do: "chatWord" };
+  if (CHAT_PRINT.test(text)) return { do: "chatPrint" };
   const about = ABOUT.exec(text) ?? SEARCH.exec(text) ?? DELETE_SOME.exec(text);
   if (about) return { do: "chats", about: about[1] };
   if (OLD.test(text)) return { do: "chats", about: "" };

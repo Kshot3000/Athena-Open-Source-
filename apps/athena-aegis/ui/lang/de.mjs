@@ -5152,4 +5152,13 @@ export default {
   "Move it with the up and down keys": "Mit den Tasten nach oben und unten verschieben",
   "First": "Zuerst",
   "Last": "Zuletzt",
+  "Keep at the top": "Oben halten",
+  "No longer at the top": "Nicht mehr oben halten",
+  "Rename, print and more": "Umbenennen, drucken und mehr",
+  "More for chat: {}": "Mehr zum Chat: {}",
+  "This chat": "Dieser Chat",
+  "Name of this chat": "Name dieses Chats",
+  "There is nothing in this chat yet.": "In diesem Chat steht noch nichts.",
+  "This chat stays at the top of your list.": "Dieser Chat bleibt oben in deiner Liste.",
+  "This chat is back among the others.": "Dieser Chat steht wieder bei den anderen.",
 };

@@ -108,6 +108,17 @@ export function waysFor(answer, { pc = false, child = false, app = false } = {})
   ];
 }
 
+/** What can be done with a whole chat, from its row in the list. */
+export function waysForChat({ pinned = false, pc = false, child = false } = {}) {
+  return [
+    { id: "edit", name: "Rename" },
+    pinned ? { id: "unpin", name: "No longer at the top" } : { id: "pin", name: "Keep at the top" },
+    { id: "word", name: "Save as Word" },
+    ...(pc ? [{ id: "print", name: "Print or save as PDF" }] : []),
+    ...(child ? [] : [{ id: "bin", name: "Delete this chat" }]),
+  ];
+}
+
 const SIGNS = {
   listen: "M5 9.5v5h3l4.5 4v-13L8 9.5ZM16 9.4a4 4 0 0 1 0 5.2M18.5 7a7.4 7.4 0 0 1 0 10",
   stop: "M8 8h8v8H8Z",
@@ -128,6 +139,10 @@ const SIGNS = {
   text: "M5.5 6.5h13M5.5 10.2h13M5.5 13.9h13M5.5 17.6h7.5",
   skill: "m12 4.3 1.9 5.8 5.8 1.9-5.8 1.9L12 19.7l-1.9-5.8L4.3 12l5.8-1.9Z",
   clear: "m6.8 6.8 10.4 10.4M17.2 6.8 6.8 17.2",
+  pin: "M9 4.500h6l-.8 5.700 3.300 3.300H6.500l3.300-3.300ZM12 13.500v6",
+  unpin: "M9 4.500h6l-.8 5.700 3.300 3.300H6.500l3.300-3.300ZM12 13.500v6M5 5l14 14",
+  bin: "M5 7.200h14M9.500 7V4.500h5V7M7 7.200l.8 12.300h8.400L17 7.200M10.300 10.800v5M13.700 10.800v5",
+  more: "M6 12h.01M12 12h.01M18 12h.01",
 };
 /** A small line drawing before a word. */
 export function sign(doc, name) {
@@ -145,15 +160,15 @@ export function placeWays(button, list, room, edge = 8) {
 /** The one list of ways, opened from the answer it belongs to. */
 export function createWays(root) {
   const doc = root.ownerDocument, win = doc.defaultView;
-  let from = null, shut = 0;
+  let from = null, last = null, shut = 0;
   // Before, not after: a press on the same button closes it first and is then a press on that button.
   root.addEventListener("beforetoggle", event => {
     if (event.newState !== "closed") return;
-    from?.setAttribute("aria-expanded", "false"); shut = performance.now(); from = null;
+    from?.setAttribute("aria-expanded", "false"); shut = performance.now(); last = from; from = null;
   });
   root.addEventListener("keydown", event => {
     // Esc closes the list and nothing else.
-    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); root.hidePopover(); return; }
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); root.hidePopover(); last = null; return; }
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key], all = [...root.children]; if (!step) return;
     event.preventDefault(); all[(all.indexOf(doc.activeElement) + step + all.length) % all.length].focus();
   });
@@ -164,12 +179,12 @@ export function createWays(root) {
     /** Closes it; false when it was not open. */
     close() { if (!from) return false; root.hidePopover(); return true; },
     show(button, ways, pick) {
-      // The press that closed it does not open it again.
-      if (from || performance.now() - shut < 250) return;
+      // The press that closed it does not open it again. A press on another button does.
+      if (from || button === last && performance.now() - shut < 250) return;
       root.replaceChildren(...ways.map(way => {
         const row = doc.createElement("button"), name = doc.createElement("strong"), line = doc.createElement("small");
-        row.type = "button"; row.setAttribute("role", "menuitem"); row.dataset.way = way.id; name.textContent = way.name; line.textContent = way.line;
-        row.append(sign(doc, way.id), name, line); row.addEventListener("click", () => { root.hidePopover(); pick(way.id); }); return row;
+        row.type = "button"; row.setAttribute("role", "menuitem"); row.dataset.way = way.id; name.textContent = way.name; line.textContent = way.line ?? "";
+        row.append(sign(doc, way.id), name, ...(way.line ? [line] : [])); row.addEventListener("click", () => { root.hidePopover(); last = null; pick(way.id); }); return row;
       }));
       from = button; button.setAttribute("aria-expanded", "true"); root.showPopover();
       const at = placeWays(button.getBoundingClientRect(), root.getBoundingClientRect(), { width: win.innerWidth, height: win.innerHeight });
