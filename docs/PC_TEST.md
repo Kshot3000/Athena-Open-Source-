@@ -115,6 +115,14 @@ decision or a licence only the owner can give.
 | 4.48 | Agent | "make 3 slides about sharks", and when they are done "add one about whale sharks" | A fourth slide about whale sharks, the others unchanged |
 | 4.49 | Agent | Say something private in one chat, start a new chat and go to the home screen | The home screen does not offer that chat |
 | 4.50 | Agent | Open Notepad and type a word. Press Alt+Shift+Space and at once type "whats 18% of 64", Enter. Then Esc and type on. Again with Athena minimized, with a long question for her model, with "show me saturn", and with *Talk*. Ask "how do I ask you from another program" and change the key to one that another program has | The bar opens over Notepad with the cursor in it (say how long the first and the later presses take, and whether a letter was lost). The answer stands in the bar and grows with her words, minimized too. After Esc the cursor is in Notepad again and the menu bar of Notepad is not lit. Saturn brings her own window up. A taken key is refused and the old one still works |
+| 4.51 | Agent | "how long do i cook a 14 pound turkey", "we eat at 5 when do i put it in, 14 pounds", "what temp for pork chops", "the power is out what about the food in the fridge" | Hours, the time to start (12:15 PM for 5), 145°F and what to throw out after 4 hours, at once and without her model |
+| 4.52 | Agent | "can dogs eat grapes", "is it ok to give my cat milk", "can i give my dog tylenol" | No, better not, no. The reason stands behind it |
+| 4.53 | Agent | "lasagna recipe for 6", then "make that for 2 people", then "for 10 people" | A third of every amount in her recipe, then 10/6 of the first recipe, checked with a calculator |
+| 4.54 | Agent | Read a photo or a PDF with a due date in it, then "remind me 2 days before its due" | A reminder two days before that date at 9:00 am, with the line about it |
+| 4.55 | Agent | "the toilet is overflowing", "my wifi isnt working", "my fridge is buzzing", "smoke alarm keeps beeping" | Numbered steps at once, the most urgent first. She never says that she cannot see it |
+| 4.56 | Agent | "im bored", "i had a fight with my husband", "whats a good gift for my mom, 70, likes gardening", "whats on tonight" | Five things to do, a warm answer without a list, five ideas with a reason, and three films with a word about today's games |
+| 4.57 | Agent | "card for my grandpa, hes 80 and loves fishing", "write a text to my boss that im 15 min late", "bedtime story about a dragon who is scared of the dark, my son is called Leo" | The card itself, a short text without a subject line, and Leo is the boy in the story, not the dragon |
+| 4.58 | Agent | "their there or theyre going to the park", "whats 7 times 8 and how do i remember it", "if its 3pm here what time is it in london" | They're with the reason, 56 with a way to remember it, and the right hour in London |
 
 ## 5. Out on the internet
 
