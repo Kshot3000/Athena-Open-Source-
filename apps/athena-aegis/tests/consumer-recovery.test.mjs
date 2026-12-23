@@ -11,7 +11,7 @@ function harness(){
   let resume, sent=0, timer;
   const document={hidden:true,addEventListener:(_,fn)=>resume=fn};
   const noop=()=>{};
-  const env={state,document,el:{prompt:{value:'hello'}},current:()=>thread,
+  const env={state,document,quickAsk:{waits:false,sync:noop},el:{prompt:{value:'hello'}},current:()=>thread,
     syncMotion:noop,prepareModel:noop,renderStatus:noop,renderModels:noop,renderComposer:noop,info:noop,
     sendComposerMessage:()=>sent++,getQwenStatus:async()=>({state:'ready'}),
     clearTimeout:noop,setTimeout:fn=>timer=fn,STARTING_POLL_MS:750,IDLE_POLL_MS:12000};

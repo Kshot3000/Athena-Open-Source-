@@ -58,6 +58,7 @@ import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer
 import { renderMarkdown } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
+import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from "./quick-ask.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
@@ -444,7 +445,7 @@ document.addEventListener("visibilitychange", syncHeroMotion);
 
 const current = () => state.threads.find(t=>t.id===state.selectedId);
 const identity = () => Date.now().toString(36) + "-" + (++state.seq);
-let syncOlympus=()=>{};
+let syncOlympus=()=>{},quickAsk={waits:false,sync(){},front(){}};
 const info = message => {
   $("composer-hint").textContent = message; syncOlympus();
   // True only while that window is open, and nothing says when it closed.
@@ -918,6 +919,8 @@ function onStreamEvent(thread,id,event){
   if(event.kind==="progress"){state.progress.step=event;tickProgress();return;}
   if(event.kind==="reset"){state.progress.draft="";}
   else if(event.kind==="delta"){state.progress.draft+=event.text;olympus.beat();}
+  // No frame is drawn while this window is minimized; the bar needs none.
+  quickAsk.sync();
   if(state.progressFrame)return;
   // Coalesce token bursts into one paint per frame.
   state.progressFrame=requestAnimationFrame(()=>{
@@ -3241,6 +3244,7 @@ async function handleThisPc(request,content,t,options={}){
     if(childHere||add.hidden||t.document||t.photo||answering()||state.readingDocument)return false;
     // A window opens only for a press or a key just now, not for a spoken word.
     const now=navigator.userActivation?.isActive!==false;
+    quickAsk.front();
     say(now?"Choose the file. Then ask me anything about it. It stays on this device.":"Press + beside the Ask bar, then “Ask about a document”, and choose the file. It stays on this device.");
     if(now)$("attach-file").click();
     return true;
@@ -3255,6 +3259,7 @@ async function handleThisPc(request,content,t,options={}){
     const words=!list&&t.messages[at].content,own=!list&&onlyTheText(words),drawn=!list&&own.trim()===words.trim()&&standing.get(t.messages[at])?.node.querySelector(".message-content"),node=list?listNode(things):drawn?drawn.cloneNode(true):document.createElement("div");
     if(!list&&!drawn)node.append(renderMarkdown(document,own));
     say("Windows' print window is open. Choose the printer there and press Print.");
+    quickAsk.front();
     // The page is drawn before the print window takes its picture of it.
     requestAnimationFrame(()=>printSheet(title,node));
     return true;
@@ -4141,7 +4146,7 @@ function newConversation(focusPrompt=true){
 // leaves the draft in place.
 const STARTING_POLL_MS=750,IDLE_POLL_MS=12000;
 function flushPendingSend(){
-  if(!state.pendingSend||state.busy||document.hidden)return;
+  if(!state.pendingSend||state.busy||document.hidden&&!quickAsk.waits)return;
   if(!queuedDraftMatches()){cancelQueuedAsk();renderComposer();return;}
   if(state.model.state==="ready"){state.pendingSend=false;renderComposer();sendComposerMessage();}
   else if(state.model.state!=="starting"&&!state.startingModel){
@@ -4150,7 +4155,7 @@ function flushPendingSend(){
   }
 }
 async function refreshStatus(force=false){
-  if((document.hidden&&!force)||state.loading||state.startingModel||state.busy)return;
+  if((document.hidden&&!force&&!quickAsk.waits)||state.loading||state.startingModel||state.busy)return;
   state.loading=true;
   try{state.model=await getQwenStatus();state.lastStatusAt=Date.now();}
   catch(error){state.model={...state.model,state:"error",description:String(error)};}
@@ -4345,6 +4350,8 @@ async function sendMessage(options={}){
   if(packAsk&&!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&parsePackRequest(said,knownPacks)){await packAsk(content,options);return;}
   const accessRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAccessRequest(said):null;
   if(accessRequest){const at=current();if(at)handleAccessRequest(accessRequest,content,at,options);return;}
+  const anywhereRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseAnywhereRequest(said):null;
+  if(anywhereRequest){const at=current();if(at)await handleAnywhereRequest(anywhereRequest,content,at,options);return;}
   const privacyRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parsePrivacyRequest(said):null;
   if(privacyRequest){const vt=current();if(vt)await handlePrivacyRequest(privacyRequest,content,vt,options);return;}
   const skillRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseSkillRequest(said,allSkills()):null;
@@ -5162,7 +5169,32 @@ tour=createTour($("tour"),{
 });
 $("tour-start").addEventListener("click",()=>tour.start());
 syncAddonButtons();
-syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();};
+syncOlympus=()=>{if(talkingNow())tones.hush();olympus.sync();quickAsk.sync();};
+// ANYWHERE-1: one key opens a small bar over whatever program is in front, and
+// what is typed there is asked here. Off in a child's profile.
+quickAsk=createQuickAsk({
+  invoke:nativeInvoke,listen:(name,then)=>globalThis.__TAURI__.event?.listen(name,then),storage:deviceStorage,
+  state:()=>({busy:state.busy,pending:!!state.pendingSend,draft:state.progress?.draft??"",approval:state.approval?.step.label??"",hint:$("composer-hint").textContent,
+    ear:talking()&&!state.busy?state.voiceIn:"",canTalk:!$("voice-in").hidden,still:motionHeld}),
+  current,fresh:()=>{newConversation(false);return current();},select:selectConversation,has:chat=>state.threads.includes(chat),
+  typed:()=>el.prompt.value,clear:()=>{el.prompt.value="";syncComposerDraft();renderComposer();},
+  send:words=>{el.prompt.value=words;renderComposer();return sendMessage();},
+  stop:()=>el.cancel.click(),talk:toggleVoiceIn,quiet:()=>{stopTalking();stopSpeech();},
+  view:()=>[...[...document.querySelectorAll("dialog[open]")].map(dialog=>dialog.id),...($("olympus").dataset.group?[$("olympus").dataset.group]:[])],
+  page:openPage,focus:()=>el.prompt.focus({preventScroll:true}),show:chat=>{if(current()!==chat)selectConversation(chat);else olympus.showTalk();},
+});
+const quickView=createQuickView($("anywhere"),quickAsk),anywhere=onPc()&&!childHere;
+$("nav-anywhere").hidden=!anywhere;
+$("nav-anywhere").addEventListener("click",()=>{closeMenu();quickView.open();});
+if(anywhere)void quickAsk.start();
+async function handleAnywhereRequest(request,content,t,options={}){
+  if(!anywhere){answerLocally(t,content,childHere?CHILD_ANSWER:"That works on a Windows PC. Here, open Athena and ask.","access",options);return;}
+  if(request.do!=="open")await quickAsk.turn(request.do==="on");
+  answerLocally(t,content,!quickAsk.on?"Done. The key does nothing now. Say “turn on the hotkey” to have it back."
+    :quickAsk.key?`Press **${keyWords(quickAsk.key)}** in any program. A small bar opens over it: type or talk, and read the answer right there. Esc puts it away. It works while I am open, minimized too.`
+    :"Other programs already use the keys I tried. Choose another one in the window I just opened.","access",options);
+  if(request.do==="open")quickView.open();
+}
 // On Windows she can shrink to a small launcher that stays on the desktop.
 // Clicking it brings this window back and puts the launcher away.
 if(nativeAvailable()&&platform==="windows"){
@@ -5345,7 +5377,7 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseAnywhereRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,

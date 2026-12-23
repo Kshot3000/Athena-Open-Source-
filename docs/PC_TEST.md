@@ -114,6 +114,7 @@ decision or a licence only the owner can give.
 | 4.47 | Agent | Ask for a budget table, then "ok put that in a spreadsheet" | The Studio opens with that table, word for word, and "Save as Excel" |
 | 4.48 | Agent | "make 3 slides about sharks", and when they are done "add one about whale sharks" | A fourth slide about whale sharks, the others unchanged |
 | 4.49 | Agent | Say something private in one chat, start a new chat and go to the home screen | The home screen does not offer that chat |
+| 4.50 | Agent | Open Notepad and type a word. Press Alt+Shift+Space and at once type "whats 18% of 64", Enter. Then Esc and type on. Again with Athena minimized, with a long question for her model, with "show me saturn", and with *Talk*. Ask "how do I ask you from another program" and change the key to one that another program has | The bar opens over Notepad with the cursor in it (say how long the first and the later presses take, and whether a letter was lost). The answer stands in the bar and grows with her words, minimized too. After Esc the cursor is in Notepad again and the menu bar of Notepad is not lit. Saturn brings her own window up. A taken key is refused and the old one still works |
 
 ## 5. Out on the internet
 
