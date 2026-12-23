@@ -6,7 +6,7 @@ const now = new Date(2026, 11, 22, 13, 5);
 const sent = requests.map(item => ({ ...item, route: routeOf(item.ask, now) }));
 
 test("the route list is read from the app and covers its phrase shortcuts", () => {
-  for (const name of ["reminder", "memory", "quick", "world", "sky", "now", "chess"]) assert.ok(routes.includes(name), name);
+  for (const name of ["reminder", "memory", "list", "quick", "world", "sky", "now", "chess"]) assert.ok(routes.includes(name), name);
   assert.ok(requests.length >= 240);
 });
 
@@ -21,5 +21,5 @@ test("a request for one of her features reaches it", () => {
 
 // The model has no tool for these, so she could only pretend.
 test("reminders, notes and exact answers never depend on the model", () => {
-  assert.deepEqual(sent.filter(({ want, route }) => !route && ["reminder", "memory", "quick"].includes(want[0]) && !want.includes("chat")).map(({ ask }) => ask), []);
+  assert.deepEqual(sent.filter(({ want, route }) => !route && ["reminder", "memory", "quick", "list"].includes(want[0]) && !want.includes("chat")).map(({ ask }) => ask), []);
 });
