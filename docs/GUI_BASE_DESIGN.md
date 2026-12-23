@@ -54,6 +54,11 @@ first: before adding something to the main screen, take something away.**
   downloads, on Explore, and whenever someone asks for it. One light on the real
   thing, a gold ring on the way there, her words beside it; with her voice on it
   goes on by itself. A new page belongs in it only if someone would miss it.
+- **Files dropped on the window** (`ui/drop.mjs`): the orb lights up while one is
+  held over it and takes it in. One document or photo is asked about, songs play,
+  a 3D scan opens, several files or a folder wait in Find. A view with its own
+  place for files calls `preventDefault` on `dragover` and gets them itself. On
+  Windows this needs `"dragDropEnabled": false` in `tauri.conf.json`.
 - **Weather and prices** come as a picture in the middle (`ui/answer-scene.mjs`).
 
 ## Adding something she can do

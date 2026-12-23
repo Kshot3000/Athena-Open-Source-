@@ -162,6 +162,7 @@ import { parseHomeRequest } from "./home.mjs";
 import { parseScreenName } from "./screen-names.mjs";
 import { helpReply, parseHelpRequest } from "./what-can-you-do.mjs";
 import { createTour, parseTourRequest } from "./tour.mjs";
+import { createDrop } from "./drop.mjs";
 import { BUILTIN_SKILLS, parseSkillRequest, readCustomSkills, skillForModel } from "./skill-library.mjs";
 import { ADDON_STORAGE_KEY, decodeAddons, encodeAddons, parseAddonRequest, skillDraft } from "./addons.mjs";
 import { createAddons } from "./addon-runner.mjs";
@@ -1260,7 +1261,9 @@ function renderAttached(){
   $("look-screen").disabled=$("attach-photo").disabled;
   box.hidden=!doc&&reading?.thread!==t;
   const label=reading&&reading.thread===t?`Reading ${reading.name}…${reading.page?` page ${reading.page} of ${reading.total}`:""}`:doc?doc.name:"";
-  const shown=label&&`${label}/${state.busy}`;
+  // One thing to ask at once, until the first question after it was added.
+  const ask=doc&&!state.busy&&t.messages.length===doc.since?doc===photo?"What is in this photo?":"Summarize this for me":"";
+  const shown=label&&`${label}/${state.busy}/${ask}`;
   if((state.attachedShown??"")===shown)return;
   state.attachedShown=shown;
   box.replaceChildren();
@@ -1273,7 +1276,9 @@ function renderAttached(){
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
   remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
-  box.append(detail,remove);
+  box.append(detail);
+  if(ask){const first=document.createElement("button");first.type="button";first.className="oly-button attached-ask";first.textContent=ask;first.addEventListener("click",()=>askNow(first.textContent));box.append(first);}
+  box.append(remove);
 }
 // SKILL-CHIP-1: the way of working this chat has on, held with the conversation like
 // a document. It goes to the model only; the owner's message stays as they wrote it.
@@ -1322,7 +1327,7 @@ function attachPhoto(photo){
   const t=current();
   if(!t||!state.model.vision)return PHOTO_BLIND;
   if(answering()||state.readingDocument)return "Wait for the current step to finish, then add the photo.";
-  delete t.document;t.photo=photo;renderComposer();el.prompt.focus();
+  photo.since=t.messages.length;delete t.document;t.photo=photo;renderComposer();el.prompt.focus();
   info("Ask anything about this photo. It stays on this device.");
   return "";
 }
@@ -1381,7 +1386,7 @@ async function attachDocument(file){
   try{
     if(file.size>DOCUMENT_LIMITS.bytes)throw new Error("This file is over 25 MB. Choose a smaller one, or save the pages you need as a new file.");
     const doc=await readDocument(file.name,new Uint8Array(await file.arrayBuffer()),{onPage:(page,total)=>{reading.page=page;reading.total=total;renderAttached();}});
-    t.document=doc;delete t.photo;
+    doc.since=t.messages.length;t.document=doc;delete t.photo;
     info(`Ask anything about ${doc.name}. It stays on this device.`+(doc.unread.length?` She found no readable text on ${doc.unread.length} of its ${doc.total} pages.`:""));
   }catch(error){
     info(["NotFoundError","NotReadableError"].includes(error?.name)?"This file was moved or changed. Choose it again.":(error?.message||String(error))+(t.document?` ${t.document.name} is still attached.`:""));
@@ -4740,14 +4745,30 @@ $("attach-photo-file").addEventListener("change",event=>{const file=event.target
 const PASTE_LIMIT=6000;
 document.addEventListener("athena:document",event=>void attachDocument(event.detail));
 document.addEventListener("athena:skill",event=>{const refused=takeSkill(event.detail);info(refused||`${event.detail.name} is on. Ask your question.`);closeMenu();el.prompt.focus();});
+// DROP-1: files dropped anywhere on the window, or pasted into the box.
+function takeFiles({to,files}){
+  if(to==="nowhere"){info("I can take PDF, Word and text files, photos, songs and 3D scans. This is something else.");return;}
+  if(to==="songs"){music.open();music.choose(files);return;}
+  if(to==="scan"){places.open({scan:true});void places.openScan(files[0]);return;}
+  // What she reads is asked about in the chat, so a full-screen view steps aside.
+  if(document.querySelector("dialog:is(.pulse,.world)[open]"))toChat();
+  if(to==="list")olympus.take(files);else void(to==="photo"?attachPhotoFile:attachDocument)(files[0]);
+}
+const dropped=createDrop($("drop-here"),{
+  open:()=>!childHere&&!document.querySelector("dialog:modal"),
+  motion:()=>document.documentElement.dataset.motion==="running"&&!reduceMotion.matches,
+  orb:()=>($("oly-touch").checkVisibility()?$("oly-touch"):$("oly-seat")).getBoundingClientRect(),
+  expect:on=>olympus.expect(on),arrived:()=>olympus.beat(),take:takeFiles,
+});
 el.prompt.addEventListener("paste",event=>{
-  const file=[...event.clipboardData?.files??[]].find(item=>item.type.startsWith("image/")),words=event.clipboardData?.getData("text/plain")??"";
-  if(!file&&words.length>PASTE_LIMIT&&!answering()&&!state.readingDocument&&!state.editing){
+  // Cells from a spreadsheet come as words and as a picture of them. The words are meant.
+  const words=event.clipboardData?.getData("text/plain")??"",files=words.trim()?[]:[...event.clipboardData?.files??[]];
+  if(words.length>PASTE_LIMIT&&!answering()&&!state.readingDocument&&!state.editing){
     event.preventDefault();void attachDocument(new File([words],"Pasted text",{type:"text/plain"}));return;
   }
-  if(!file)return;
+  if(!files.length||childHere)return;
   event.preventDefault();
-  if(state.model.vision)void attachPhotoFile(file);else info(PHOTO_BLIND);
+  dropped.take(files);
 });
 $("nav-files").addEventListener("click",()=>{closeMenu();olympus.choose("file");});
 $("nav-folders").addEventListener("click",()=>{closeMenu();olympus.choose("folder");});
@@ -5056,7 +5077,7 @@ const olympus=createOlympus($("olympus"),{
 });
 tour=createTour($("tour"),{
   show:place=>place==="home"?olympus.home():place==="solar"?solar.open():olympus.open(place),
-  roomy:()=>matchMedia(BESIDE).matches,child:childHere,
+  roomy:()=>matchMedia(BESIDE).matches,child:childHere,phone:platform==="android",
   aloud:()=>state.voice.autoSpeak,speak:texts=>speakInView(texts.map(inLanguage).join(". ")),
   hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   look:(x,y)=>olympus.lookAt(x,y),ask:askNow,done:()=>{olympus.suggest();el.prompt.focus();},
