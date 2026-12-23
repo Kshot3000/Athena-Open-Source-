@@ -43,6 +43,15 @@ try {
     replies = [call("web_fetch", { url: "https://closed.example.com/x" }), "I could not open that page."];
     await say("read https://closed.example.com/x"); await answered("could not open");
     assert.equal(await sources.count(), 0); assert.match(await last.locator(".agent-steps summary").innerText(), /closed\.example\.com[\s\S]*Failed/);
+    // NO-INTERNET-1: the PC is offline. One plain line, no second search and no question about one, and she answers.
+    let tried = 0; web = () => { tried += 1; throw new Error("Athena could not resolve that host."); };
+    replies = [call("web_fetch", { url: "https://html.duckduckgo.com/html/?q=tallest+lighthouse" }), call("web_fetch", { url: "https://html.duckduckgo.com/html/?q=tallest+lighthouse+world+height+meters" }), "I could not check this online. From what I know it is the Jeddah Light."];
+    await say("what is the tallest lighthouse"); await answered("Jeddah Light");
+    assert.equal(tried, 1, "the second search is not run");
+    await last.locator(".agent-steps summary").click();
+    assert.deepEqual(await last.locator(".agent-step").evaluateAll(steps => steps.map(step => [step.querySelector(".agent-step-state").textContent, step.querySelector(".agent-step-note")?.textContent])),
+      [["Failed", "The internet could not be reached just now."], ["Did not run", "The internet could not be reached just now."]]);
+    assert.doesNotMatch(await last.innerText(), /native runner|tool_web_fetch|resolve that host/); await shot(`${name}-no-internet`);
     web = () => ({ text: results });
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(wide <= 0, `${name}: ${wide}px too wide`);
     await shot(`${name}-failed`); assert.deepEqual(errors, []); await context.close();
