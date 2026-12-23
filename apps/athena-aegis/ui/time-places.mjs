@@ -77,9 +77,11 @@ function momentAt(zone, minute, now) {
 function turned(from, to, clock, now) {
   const minute = minutes(clock);
   if (minute === null || from.zone === to.zone && from.here === to.here) return null;
-  const { moment, want } = momentAt(from.zone, minute, now), there = wall(moment, to.zone), days = Math.floor(there / DAY) - Math.floor(want / DAY);
-  const day = days === 1 ? " the next day" : days === -1 ? " the day before" : "";
-  return `${say(want)} ${where(from)} is **${say(there)}**${day} ${where(to)}. ${ahead(to, from, moment)}`;
+  const at = minute => { const { moment, want } = momentAt(from.zone, minute, now), there = wall(moment, to.zone), days = Math.floor(there / DAY) - Math.floor(want / DAY); return { moment, want, words: `**${say(there)}**${days === 1 ? " the next day" : days === -1 ? " the day before" : ""}` }; };
+  const first = at(minute);
+  // "5 Pacific" with no am or pm: both are told, since a guess would be wrong half the time.
+  const second = /^\d{1,2}(?:[:.]\d{2})?$/.test(clock.trim()) && minute >= 60 && minute < 780 ? at((minute + 720) % 1440) : null;
+  return `${say(first.want)} ${where(from)} is ${first.words} ${where(to)}${second ? `, and ${say(second.want)} is ${second.words}` : ""}. ${ahead(to, from, first.moment)}`;
 }
 
 /** The next time the clocks of a zone change after `now`, or null. Looks one year ahead. */
@@ -101,16 +103,18 @@ export function nextClockChange(zone, now, way = 0) {
 const shown = (zone, now) => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit", weekday: "long" }).formatToParts(now).map(({ type, value }) => [type, value])); return `${p.hour}:${p.minute} ${p.dayPeriod} on ${p.weekday}`; };
 const dayWords = (ms, year = true) => new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", ...(year ? { year: "numeric" } : {}) }).format(new Date(ms));
 
-function clocksChange(ask, now, mine) {
-  const m = /^when (?:do|does|will|is|are) (?:the |our |my )?(?:clocks?|time|daylight sav(?:ing|ings)(?: time)?|dst|summer time)(?: next)? (?:change|go (forward|ahead|back|backward)|spring (forward)|fall (back)|(start|begin)|(end|stop)|changing|change again)s?(?: (?:this|next) year| next| again)?$/.exec(ask)
-    ?? /^when (?:do|will) (?:we|i|the clocks) (?:(?:have to )?(?:change|turn|set|move) (?:the|our|my) clocks?(?: (forward|ahead|back))?|spring (forward|ahead)|fall (back))(?: next| again)?$/.exec(ask)
-    ?? /^when (?:is|does) (?:the )?(?:next )?(?:time|clock) change$/.exec(ask) ?? /^(?:is|are) (?:the )?(?:clocks?|time) (?:changing|going (?:back|forward)) (?:soon|this weekend|tonight)$/.exec(ask);
+function clocksChange(ask, now, mine, place) {
+  // "When do the clocks change in London".
+  const away = /^(.+?) (?:in|for) ([a-z .'-]{2,40})$/.exec(ask), there = away && place(away[2]), said = there && !there.here ? away[1] : ask, zone = there && !there.here ? there.zone : mine;
+  const m = /^when (?:do|does|will|is|are) (?:the |our |my )?(?:clocks?|time|daylight sav(?:ing|ings)(?: time)?|dst|summer time)(?: next)? (?:change|go (forward|ahead|back|backward)|spring (forward)|fall (back)|(start|begin)|(end|stop)|changing|change again)s?(?: (?:this|next) year| next| again)?$/.exec(said)
+    ?? /^when (?:do|will) (?:we|i|they|the clocks) (?:(?:have to )?(?:change|turn|set|move) (?:the|our|my|their) clocks?(?: (forward|ahead|back))?|spring (forward|ahead)|fall (back))(?: next| again)?$/.exec(said)
+    ?? /^when (?:is|does) (?:the )?(?:next )?(?:time|clock) change$/.exec(said) ?? /^(?:is|are) (?:the )?(?:clocks?|time) (?:changing|going (?:back|forward)) (?:soon|this weekend|tonight)$/.exec(said);
   if (!m) return null;
   const words = m.slice(1).filter(Boolean).join(" "), way = /forward|ahead|start|begin/.test(words) ? 1 : /back|end|stop/.test(words) ? -1 : 0;
-  const change = nextClockChange(mine, now, way);
-  if (!change) return `Your time zone, ${mine.replaceAll("_", " ")}, keeps the same time all year, so the clocks do not change.`;
-  const hour = gapWords(change.by).replace(/^1 hour$/, "one hour"), days = Math.round((Math.floor(change.shownBefore / DAY) * DAY - Math.floor(wall(now, mine) / DAY) * DAY) / DAY);
-  return `The clocks go ${change.by > 0 ? "forward" : "back"} ${hour} on ${dayWords(change.shownBefore)}, at ${say(change.shownBefore)}${days === 0 ? ", which is today" : days === 1 ? ", which is tomorrow" : `, ${days} days from now`}. That is for your time zone, ${mine.replaceAll("_", " ")}.`;
+  const change = nextClockChange(zone, now, way), named = zone === mine ? `your time zone, ${mine.replaceAll("_", " ")}` : there.name;
+  if (!change) return zone === mine ? `Your time zone, ${mine.replaceAll("_", " ")}, keeps the same time all year, so the clocks do not change.` : `${there.name} keeps the same time all year, so the clocks do not change there.`;
+  const hour = gapWords(change.by).replace(/^1 hour$/, "one hour"), days = Math.round((Math.floor(change.shownBefore / DAY) * DAY - Math.floor(wall(now, zone) / DAY) * DAY) / DAY);
+  return `The clocks go ${change.by > 0 ? "forward" : "back"} ${hour} on ${dayWords(change.shownBefore)}, at ${say(change.shownBefore)}${days === 0 ? ", which is today" : days === 1 ? ", which is tomorrow" : `, ${days} days from now`}. That is for ${named}.`;
 }
 
 function myZone(ask, now, mine) {
@@ -131,7 +135,8 @@ function difference(ask, now, place) {
     [`${FAR}(?: of ${US})? is ${PLACE}(?: (?:of|than|from) ${US})?`, 1, 0],
     [`${FAR} of ${PLACE} is ${PLACE}`, 2, 1],
     [`${FAR} is ${PLACE} (?:of|than|from|compared (?:to|with)) ${PLACE}`, 1, 2],
-    [`is ${PLACE} (?:ahead|behind)(?: or (?:ahead|behind))?(?: (?:of )?${US})?`, 1, 0],
+    // "Is China ahead" alone may be about anything.
+    [`is ${PLACE} (?:(?:ahead|behind) (?:of )?${US}|(?:ahead or behind|behind or ahead)(?: (?:of )?${US})?)`, 1, 0],
     [`is ${PLACE} (?:ahead of|behind|ahead or behind) ${PLACE}`, 1, 2],
     [`(?:what(?:'s| is) the |the )?(?:time|hour) difference (?:to|with|from|in|for) ${PLACE}`, 1, 0],
   ];
@@ -161,7 +166,7 @@ export function placeTimes(ask, now, zoneOf, mine = Intl.DateTimeFormat().resolv
   const said = String(ask ?? "").toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
   if (!said || said.length > 110) return null;
   const place = words => placeOf(words, zoneOf, mine), PLACE = "([a-z .'-]{2,40}?)", IS = "(?:it'?s|it is)", ASK = "(?:what|whats|what's)(?: is)? ?(?:time|the time)? ?(?:is it|it is|will it be|would it be|is that)?";
-  const own = clocksChange(said, now, mine) ?? myZone(said, now, mine) ?? difference(said, now, place) ?? several(said, now, place);
+  const own = clocksChange(said, now, mine, place) ?? myZone(said, now, mine) ?? difference(said, now, place) ?? several(said, now, place);
   if (own) return own;
   // [clock, from, to] in the order each wording names them.
   const forms = [

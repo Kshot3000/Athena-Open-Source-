@@ -50,8 +50,19 @@ test("her own time zone, and when its clocks change", () => {
   assert.equal(nextClockChange("Europe/London", new Date(Date.UTC(2027, 2, 27, 12))).at.toISOString(), "2027-03-28T01:00:00.000Z");
   assert.equal(nextClockChange("Asia/Tokyo", winter), null);
 });
+test("an hour with no am or pm is told both ways", () => {
+  assert.equal(ask("what's 5 pacific time in mountain time"), "5:00 AM Pacific time is **6:00 AM** Mountain time, and 5:00 PM is **6:00 PM**. Mountain time is 1 hour ahead of Pacific time.");
+  assert.equal(ask("9:30 in london in tokyo"), "9:30 AM in London is **6:30 PM** in Tokyo, and 9:30 PM is **6:30 AM** the next day. Tokyo is 9 hours ahead of London.");
+  // 14:00 and 12 noon say which half of the day they are.
+  assert.doesNotMatch(ask("14:00 london in tokyo"), /, and /);
+});
+test("the clocks of another place", () => {
+  assert.equal(ask("when do the clocks change in london"), "The clocks go forward one hour on Sunday, March 28, 2027, at 1:00 AM, 95 days from now. That is for London.");
+  assert.equal(ask("when do the clocks go back in tokyo"), "Tokyo keeps the same time all year, so the clocks do not change there.");
+  assert.equal(ask("when do the clocks change in my kitchen"), null);
+});
 test("what is not a question about two clocks stays with Athena", () => {
-  for (const words of ["what is 3pm in blah in london", "convert 5 miles to km", "convert 5 dollars to euros", "what's 12 in roman numerals", "when do the shops change their prices", "how far ahead is the project", "what is 10 in binary to decimal", "is london nice in spring"]) assert.equal(ask(words), null, words);
+  for (const words of ["is china ahead", "is london behind", "what is 3pm in blah in london", "convert 5 miles to km", "convert 5 dollars to euros", "what's 12 in roman numerals", "when do the shops change their prices", "how far ahead is the project", "what is 10 in binary to decimal", "is london nice in spring"]) assert.equal(ask(words), null, words);
 });
 test("asked in plain words, the app answers", () => {
   assert.equal(parseQuickRequest("When it's 3pm in New York, what time is it in London?", winter)?.answer, "3:00 PM in New York is **8:00 PM** in London. London is 5 hours ahead of New York.");
