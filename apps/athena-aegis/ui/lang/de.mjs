@@ -5621,4 +5621,9 @@ export default {
   "I keep your chats on this device already.": "Ich behalte deine Chats schon auf diesem Gerät.",
   "My thinking is back on {}, where you had it.": "Mein Nachdenken steht wieder auf {}, wie du es hattest.",
   "Esc": "Esc",
+  "Open link": "Link öffnen",
+  "Copy link": "Link kopieren",
+  "Copy answer": "Antwort kopieren",
+  "Copy message": "Nachricht kopieren",
+  "What you can do here": "Was du hier tun kannst",
 };
