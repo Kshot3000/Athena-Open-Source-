@@ -36,3 +36,14 @@ test("long words are said in pieces her voice can take, and none is lost", () =>
   const work = T.talkWork([{ from: "en", to: "es", words: "Hello", other: "Hola" }, { from: "es", to: "en", words: "Buenos días", other: "Good morning" }], ["en", "es"], 0);
   assert.deepEqual(work.pieces[0].blocks[0].rows.slice(1), [["English", "Hello", "Hola"], ["Spanish", "Good morning", "Buenos días"]]);
 });
+
+// TRANSLATE-HELLO-1: before anything is said, each half of the Translator greets in its own language.
+test("every language has a greeting, and an empty half shows it", () => {
+  const seen = new Set();
+  for (const [code, language] of Object.entries(T.LANGUAGES)) { assert.match(language.hello, /^\p{L}{2,12}$/u, code); seen.add(language.hello); }
+  assert.ok(seen.size >= Object.keys(T.LANGUAGES).length - 1, "German and Dutch may share one, no others");
+  assert.equal(T.LANGUAGES.es.hello, "Hola"); assert.equal(T.LANGUAGES.ja.hello, "こんにちは");
+  const view = read("../ui/translate-view.mjs"), css = read("../ui/translate.css");
+  assert.match(view, /side\.log\.dataset\.hello = l\.hello; side\.log\.lang = l\.code/);
+  assert.match(css, /\.translate-log:empty::before \{content:attr\(data-hello\) \/ ""/, "shown only while nothing was said, and not read out as a line of the talk");
+});

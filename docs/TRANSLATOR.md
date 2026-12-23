@@ -9,6 +9,8 @@ Two people who speak different languages talk, and Athena stands between them. S
 3. The model on this device translates. The translation is shown large, and spoken in her own voice where she can say that language.
 4. Anyone can correct a misheard word by clicking it; she translates the line again. You can also type, or press the arrow beside a line to hear it again.
 
+Before anything is said, each half shows a greeting in its language in large faint letters ("Hello", "Hola"), so two people see at once whose half is whose. It goes with the first line. **Start listening** is the one gold button until she listens.
+
 **Save as Word** keeps both sides of the talk. Nothing is kept otherwise except the pair of languages.
 
 ## Languages

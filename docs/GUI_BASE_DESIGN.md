@@ -114,7 +114,15 @@ words or no picture. Do not add a star or a tab without asking the owner.
   to the page the view was opened from. A view still calls `showModal()` and
   listens for `cancel` and `close`. Sizes in a view are written as
   `calc(N*var(--a-px))`, where N is the size on a laptop, so it keeps its
-  proportions on a large screen; colours and type come from `design.css`. The
+  proportions on a large screen; colours and type come from `design.css`.
+  **One gold button for each state of a view, its main action** (GOLD-1): the
+  button beside the field on a first page, and the state's own once something
+  is open (a lesson's next step, a piece's Save, a calendar entry's Add it,
+  Right now's Brief me, the Translator's Start listening), when the one beside
+  the field goes plain. A view's own file cannot make a button gold: the
+  frame's rule for every button outweighs it, so the button is named in the
+  gold list of `view-frame.css`, and `tests/gold-browser.mjs` reads the
+  colours from the real page. The
   pictures on the cards are captures of the views themselves
   (`ui/assets/abilities`).
 - **Phones** (`ui/light.mjs`, `ui/light.css`). On Android the page carries
