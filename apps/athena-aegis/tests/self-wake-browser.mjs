@@ -33,15 +33,15 @@ try {
   await brain(() => { globalThis.brain.state = "not_installed"; globalThis.brain.why = "Qwen is not running."; globalThis.brain.takes = 900; });
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForFunction(() => /Asleep/.test(document.body.innerText), null, { timeout: 15_000 });
   // BRAIN-OFF-1: while she sleeps the list of brains says so and offers to switch her on, not off.
-  const list = () => page.evaluate(() => ({ text: document.querySelector("#model-catalog").textContent, buttons: [...document.querySelectorAll("#model-catalog .model-action")].map(node => node.textContent) }));
-  let brains = await list(); assert.match(brains.text, / · switched off/); assert.doesNotMatch(brains.text, / · in use/); assert.ok(brains.buttons.includes("Switch on") && !brains.buttons.includes("Switch off"), brains.buttons.join(", "));
+  const list = () => page.evaluate(() => ({ text: document.querySelector("#model-catalog").textContent, buttons: [...document.querySelectorAll("#model-catalog button")].map(node => node.textContent) }));
+  let brains = await list(); assert.match(brains.text, /Switched off/); assert.doesNotMatch(brains.text, /In use/); assert.ok(brains.buttons.includes("Switch on") && !brains.buttons.includes("Switch off"), brains.buttons.join(", "));
   assert.equal(await page.isDisabled("#send-button"), true, "nothing typed yet"); await page.fill("#prompt", "tell me about owls please"); assert.equal(await page.isDisabled("#send-button"), false); await page.click("#send-button"); assert.match(await hint(), /^She is waking up\. Your message goes out as soon as she is awake\./);
   await answered("owls", 6);
-  brains = await list(); assert.match(brains.text, / · in use/); assert.ok(brains.buttons.includes("Switch off") && !brains.buttons.includes("Switch on"), brains.buttons.join(", "));
+  brains = await list(); assert.match(brains.text, /In use/); assert.ok(brains.buttons.includes("Switch off") && !brains.buttons.includes("Switch on"), brains.buttons.join(", "));
   await brain(() => { globalThis.brain.state = "not_installed"; globalThis.brain.why = "Qwen is not running."; globalThis.brain.starts = 0; });
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForFunction(() => / · switched off/.test(document.querySelector("#model-catalog").textContent), null, { timeout: 15_000 });
-  await page.evaluate(() => [...document.querySelectorAll("#model-catalog .model-action")].find(node => node.textContent === "Switch on").click()); await page.waitForFunction(() => / · waking up/.test(document.querySelector("#model-catalog").textContent));
-  assert.ok(!(await list()).buttons.includes("Switch off"), "nothing to switch off while she wakes"); await page.waitForFunction(() => / · in use/.test(document.querySelector("#model-catalog").textContent), null, { timeout: 15_000 }); assert.equal(await brain(() => globalThis.brain.starts), 1);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForFunction(() => /Switched off/.test(document.querySelector("#model-catalog").textContent), null, { timeout: 15_000 });
+  await page.evaluate(() => [...document.querySelectorAll("#model-catalog button")].find(node => node.textContent === "Switch on").click()); await page.waitForFunction(() => /Waking up/.test(document.querySelector("#model-catalog").textContent));
+  assert.ok(!(await list()).buttons.includes("Switch off"), "nothing to switch off while she wakes"); await page.waitForFunction(() => /In use/.test(document.querySelector("#model-catalog").textContent), null, { timeout: 15_000 }); assert.equal(await brain(() => globalThis.brain.starts), 1);
 
   // As on a real PC: she ends in the middle of an answer, and for a moment still
   // looks as if she were loading. The question is not forgotten, and no alarm comes up.

@@ -68,7 +68,7 @@ export const WORDS = Object.freeze({
   "nav-jobs": "research agent background task report team helpers automate", "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
   "nav-voice": "speak talk sound kokoro mute", "voice-pace": "slow slower fast faster rate tempo voice", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
   "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes",
-  "nav-privacy": "data delete internet network security online", "nav-permissions": "allow ask deny rights safe web files tools", "nav-backup": "export restore save move transfer", "nav-model": "qwen glimmer ai llm faster smarter brain",
+  "nav-privacy": "data delete internet network security online", "nav-permissions": "allow ask deny rights safe web files tools", "nav-backup": "export restore save move transfer", "nav-model": "qwen glimmer gemma gpt openai google meta ai llm gguf download faster smarter brain",
   "nav-skills": "teach instructions prompt custom", "nav-links": "mcp server github integration connector",
   "nav-addons": "plugin extension community install", "nav-stay": "tray background close quit exit startup start boot login autostart taskbar minimize running", "nav-updates": "upgrade release download", "nav-diagnostics": "problem error check help broken health",
   "nav-license": "key legal terms", "drawer-motion": "animation stop still battery", "drawer-graphics": "quality fps performance slow gpu ultra",

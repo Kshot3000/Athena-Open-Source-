@@ -461,6 +461,15 @@ setting | what version are you
 setting | what model are you using
 setting | who made you
 setting | switch to Glimmer
+setting | switch to Qwen4 35B A3B
+setting | use Qwen3.8 27B
+setting | go back to the small brain
+setting | switch to gemma
+setting | use ChatGPT instead
+setting | what models can I use
+setting | which model is best for my pc
+setting | delete gpt-oss
+ownhowto | how do i download another ai model
 setting | turn off notifications
 chat | who made the Mona Lisa
 chat | which version of Windows should I buy

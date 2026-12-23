@@ -76,6 +76,45 @@
       "roles": [
         "phone-fallback"
       ]
+    },
+    {
+      "id": "qwen3.5-9b",
+      "name": "Qwen 3.5 9B (Q4_K_M)",
+      "tier": "local",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "9.0B",
+      "quant": "Q4_K_M",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
+    },
+    {
+      "id": "gemma-4-12b",
+      "name": "Gemma 4 12B (QAT Q4_0)",
+      "tier": "local",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "12B",
+      "quant": "QAT Q4_0",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
+    },
+    {
+      "id": "gpt-oss-20b",
+      "name": "gpt-oss 20B (MXFP4)",
+      "tier": "local",
+      "status": "compatible",
+      "licence": "Apache-2.0",
+      "size": "20B",
+      "quant": "MXFP4",
+      "scores": null,
+      "roles": [
+        "pc"
+      ]
     }
   ]
 }

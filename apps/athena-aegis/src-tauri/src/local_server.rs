@@ -104,7 +104,8 @@ mod tests {
 
     #[test]
     fn committed_registry_selects_windows_qwen() {
-        for chosen in pc_models::PC_MODELS.iter().map(|m| m.id) {
+        assert!(select_model(REGISTRY, pc_models::OWN_ID).is_err(), "an owner's file is in no registry");
+        for chosen in pc_models::PC_MODELS.iter().map(|m| m.id).filter(|id| *id != pc_models::OWN_ID) {
             let model = select_model(REGISTRY, chosen).unwrap();
             assert_eq!(model.id, chosen);
             assert!(endpoint(&model.endpoint).is_ok());

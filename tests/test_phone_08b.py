@@ -134,8 +134,9 @@ class CpuRunner(unittest.TestCase):
     def test_lite_reaches_the_proven_child_spawn(self):
         self.assertIn('model: "Qwen3.5-0.8B"', VARIANT_RS)
         self.assertIn('const WINDOWS_MODEL: &str = "Qwen3.5-4B";', LIB_RS)
-        # Native status names the packed variant, never a guess.
-        self.assertIn("android_bundle::variant().map(|v| v.pin().model)", LIB_RS)
+        # Native status names the brain this phone runs, never a guess
+        # (the full app carries two; the owner picks: MODEL-CHOICE-1).
+        self.assertIn("android_bundle::brain().map(|b| b.pin().model)", LIB_RS)
         start = LIB_RS[LIB_RS.index("async fn start_qwen"):]
         start = start[:start.index("\n#[derive(Deserialize)]")]
         # Only the standard variant returns early; Lite falls through.

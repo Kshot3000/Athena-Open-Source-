@@ -20,6 +20,7 @@ use std::{
 use tauri::{ipc::Channel, AppHandle, Manager, State};
 use tokio_util::sync::CancellationToken;
 use sha2::{Digest, Sha256};
+use crate::phone_variant::PhoneVariant;
 
 #[derive(Deserialize)]
 pub struct PackFile { pub name: String, pub url: String, pub bytes: u64, pub sha256: String }
@@ -61,13 +62,13 @@ fn find(id: &str) -> Result<&'static Pack, String> {
     packs().iter().find(|p| p.id == id).ok_or_else(|| "Athena has no download with that name.".into())
 }
 
-/// PHONE-SMALL-1: does this app use the pack? `phone_brain` is the hash of
-/// the one model a phone app runs, or None on a PC.
-fn offered(pack: &Pack, phone_brain: Option<&str>) -> bool {
-    match phone_brain {
+/// PHONE-SMALL-1: does this app use the pack? `phone` is the kind of phone
+/// app this is, or None on a PC.
+fn offered(pack: &Pack, phone: Option<PhoneVariant>) -> bool {
+    match phone {
         None => !pack.phone_only,
-        Some(brain) => match pack.kind.as_str() {
-            "model" => pack.files.iter().any(|f| f.sha256 == brain),
+        Some(app) => match pack.kind.as_str() {
+            "model" => app.brains().iter().any(|brain| is_brain(pack, *brain)),
             "voice" | "hearing" | "meaning" | "languages" | "encyclopedia" => true,
             // The phone app cannot see photos or paint yet.
             _ => false,
@@ -75,11 +76,27 @@ fn offered(pack: &Pack, phone_brain: Option<&str>) -> bool {
     }
 }
 
-fn phone_brain() -> Option<&'static str> {
+fn is_brain(pack: &Pack, brain: PhoneVariant) -> bool { pack.files.iter().any(|f| f.sha256 == brain.pin().model_sha256) }
+
+/// The packs this app uses. A phone app that cannot tell which one it is
+/// offers no brain at all.
+fn used() -> Vec<&'static Pack> {
     #[cfg(target_os = "android")]
-    { Some(crate::android_bundle::variant().map(|v| v.pin().model_sha256).unwrap_or("")) }
+    let app = match crate::android_bundle::variant() {
+        Ok(app) => Some(app),
+        Err(_) => return packs().iter().filter(|p| p.kind != "model" && offered(p, Some(PhoneVariant::Lite))).collect(),
+    };
     #[cfg(not(target_os = "android"))]
-    { None }
+    let app = None;
+    packs().iter().filter(|p| offered(p, app)).collect()
+}
+
+/// Part of what a new installation needs. On a phone that is the one brain it
+/// starts with; the other is the owner's choice.
+fn starter(pack: &Pack) -> bool {
+    #[cfg(target_os = "android")]
+    if pack.kind == "model" { return crate::android_bundle::brain().is_ok_and(|brain| is_brain(pack, brain)); }
+    pack.starter
 }
 
 /// Where packs are kept. Roaming profiles must not carry gigabytes, so
@@ -227,7 +244,7 @@ fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, 
         else if done > 0 { "partial" } else { "missing" };
     Ok(PackView {
         id: &pack.id, kind: &pack.kind, title: &pack.title, model: pack.model.as_deref(),
-        starter: pack.starter || pack.phone_only, license: &pack.license, state,
+        starter: starter(pack), license: &pack.license, state,
         bytes_done: if state == "installed" || state == "found" { total } else { done }, bytes_total: total, active,
     })
 }
@@ -235,7 +252,11 @@ fn view(app: &AppHandle, pack: &'static Pack, active: bool) -> Result<PackView, 
 /// A full installer or an APK already carries this pack.
 fn comes_with_app(app: &AppHandle, pack: &Pack) -> bool {
     #[cfg(target_os = "android")]
-    { let _ = app; pack.files.iter().all(|f| crate::android_bundle::carries(&pack.kind, &f.name)) }
+    {
+        let _ = app;
+        if pack.kind == "model" { return [PhoneVariant::Standard, PhoneVariant::Lite].iter().any(|b| is_brain(pack, *b) && crate::android_bundle::packed_with(*b)); }
+        pack.files.iter().all(|f| crate::android_bundle::carries(&pack.kind, &f.name))
+    }
     #[cfg(not(target_os = "android"))]
     {
         let Ok(resources) = app.path().resource_dir() else { return false };
@@ -420,8 +441,7 @@ const RETRY_STEP: Duration = Duration::from_millis(5);
 #[tauri::command]
 pub fn pack_list(app: AppHandle, downloads: State<'_, Downloads>) -> Result<Vec<PackView>, String> {
     let active = downloads.active();
-    let brain = phone_brain();
-    packs().iter().filter(|p| offered(p, brain)).map(|p| view(&app, p, active.as_deref() == Some(p.id.as_str()))).collect()
+    used().into_iter().map(|p| view(&app, p, active.as_deref() == Some(p.id.as_str()))).collect()
 }
 
 /// Download or resume one pack. Resolves when it is ready, or when it was
@@ -430,7 +450,7 @@ pub fn pack_list(app: AppHandle, downloads: State<'_, Downloads>) -> Result<Vec<
 pub async fn pack_download(app: AppHandle, downloads: State<'_, Downloads>, id: String,
     on_progress: Channel<PackProgress>) -> Result<PackView, String> {
     let pack = find(&id)?;
-    if !offered(pack, phone_brain()) { return Err("Athena does not use that download on this device.".into()); }
+    if !used().iter().any(|p| p.id == pack.id) { return Err("Athena does not use that download on this device.".into()); }
     if comes_with_app(&app, pack) { return view(&app, pack, false); }
     let cancel = CancellationToken::new();
     {
@@ -675,11 +695,11 @@ mod tests {
 
     #[test]
     fn each_device_is_offered_only_what_it_uses() {
-        use crate::phone_variant::PhoneVariant::{Lite, Standard};
+        use PhoneVariant::{Lite, Standard};
         let ids = |brain| packs().iter().filter(|p| offered(p, brain)).map(|p| p.id.as_str()).collect::<Vec<_>>();
         assert!(ids(None).contains(&"vision-qwen3.5-4b") && !ids(None).contains(&"qwen3.5-0.8b"));
-        assert_eq!(ids(Some(Standard.pin().model_sha256)), ["qwen3.5-4b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
-        assert_eq!(ids(Some(Lite.pin().model_sha256)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
+        assert_eq!(ids(Some(Standard)), ["qwen3.5-4b", "qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
+        assert_eq!(ids(Some(Lite)), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm", "languages-whisper-small", "wikipedia-simple"]);
         assert_eq!(find("qwen3.5-0.8b").unwrap().bytes(), Lite.pin().model_bytes);
     }
 
@@ -727,11 +747,13 @@ mod tests {
         for (a, b) in get("meaning-minilm").files.iter().zip(crate::meaning::files()) {
             assert_eq!((&a.name, a.bytes, &a.sha256), (&b.name, b.bytes, &b.sha256));
         }
-        for m in &crate::pc_models::PC_MODELS { assert!(packs().iter().any(|p| p.kind == "model" && p.model.as_deref() == Some(m.id)), "{}", m.id); }
+        for m in crate::pc_models::PC_MODELS.iter().filter(|m| m.id != crate::pc_models::OWN_ID) { assert!(packs().iter().any(|p| p.kind == "model" && p.model.as_deref() == Some(m.id)), "{}", m.id); }
         // A vision file comes from the same commit as the model it fits.
         let commit = |id: &str| get(id).files[0].url.split('/').nth(6).unwrap().to_string();
         assert_eq!(commit("vision-qwen3.5-4b"), commit("qwen3.5-4b"));
         assert_eq!(commit("vision-glimmer-30b"), commit("glimmer-30b"));
+        assert_eq!(commit("vision-qwen3.5-9b"), commit("qwen3.5-9b"));
+        assert_eq!(commit("vision-gemma-4-12b"), commit("gemma-4-12b"));
         assert!(allowed_host("us.aws.cdn.hf.co") && !allowed_host("evilhf.co") && !allowed_host("huggingface.co.example"));
     }
 
@@ -768,8 +790,8 @@ mod tests {
     #[tokio::test]
     async fn the_lite_phones_set_arrives_whole() {
         let Some(root) = std::env::var_os("ATHENA_PHONE_SET").map(PathBuf::from) else { return };
-        let brain = crate::phone_variant::PhoneVariant::Lite.pin().model_sha256;
-        let set: Vec<_> = packs().iter().filter(|p| offered(p, Some(brain)) && (p.starter || p.phone_only)).collect();
+        let brain = PhoneVariant::Lite.pin().model_sha256;
+        let set: Vec<_> = packs().iter().filter(|p| offered(p, Some(PhoneVariant::Lite)) && (p.starter || p.phone_only)).collect();
         assert_eq!(set.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), ["qwen3.5-0.8b", "voice-kokoro", "hearing-whisper", "meaning-minilm"]);
         for pack in &set {
             let half = CancellationToken::new();

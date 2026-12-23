@@ -61,6 +61,7 @@
 <link rel="stylesheet" href="./profiles.css">
 <link rel="stylesheet" href="./language.css">
 <link rel="stylesheet" href="./light.css">
+<link rel="stylesheet" href="./models-page.css">
 <link rel="stylesheet" href="./panels.css">
 <link rel="stylesheet" href="./view-frame.css">
 <link rel="stylesheet" href="./dialogs.css">
@@ -236,14 +237,15 @@
           <header><button type="button" class="oly-button oly-back"><span aria-hidden="true">‹</span> Settings</button><h2 id="models-title" tabindex="-1">Models</h2></header>
           <div class="oly-prefs">
             <section class="oly-pref model-settings" id="model-settings" aria-label="Models">
-              <div class="oly-brain"><div class="model-status"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div><button id="info-button" type="button" class="oly-button" title="About this model">About</button></div>
+              <div class="oly-brain"><small id="model-catalog-hint">She thinks on this device, with the brain you choose here. A bigger one knows more and needs a stronger graphics card.</small><div class="model-status sr-only"><strong id="sidebar-model-name">Qwen</strong><small id="sidebar-model">Default · Not loaded</small></div><button id="info-button" type="button" class="oly-button" title="About this model">About</button></div>
+              <div id="model-catalog" class="brains"></div>
+              </section>
+            <section class="oly-pref model-settings" id="thinking-settings" aria-label="How she thinks">
               <div class="reasoning-row" id="quick-replies-row">
               <label for="quick-replies"><span aria-hidden="true">↯</span> Quick replies</label>
               <input type="checkbox" id="quick-replies" aria-describedby="quick-replies-hint" checked>
               <small id="quick-replies-hint">Greetings and simple facts are answered at once. Everything else gets her full brain.</small>
               </div>
-              <div id="model-catalog"></div>
-              <small id="model-catalog-hint">She thinks on this device, with the brain you choose here. A bigger one knows more and needs a stronger graphics card.</small>
               <div class="reasoning-row">
               <label for="reasoning-select"><span aria-hidden="true">◐</span> Thinking</label>
               <select id="reasoning-select" aria-describedby="reasoning-hint">
@@ -260,7 +262,7 @@
               <p class="sidebar-label">Downloads</p>
               <button type="button" id="first-run-open" class="model-action">Check this PC and set up Athena</button>
               <div id="pack-list"></div>
-              <small>Athena's brain, voice and hearing are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
+              <small>Everything here and her brains above are downloaded once from Hugging Face and then work without the internet. Every file is checked before she uses it. A download can be paused and picks up where it stopped.</small>
               </div>
           </div>
         </div>
@@ -321,6 +323,7 @@
             <button id="share-folder-writing" type="button" data-sign="write" hidden><strong>Share a folder for writing</strong><small>New files only, each with your yes</small></button>
             <button id="document-open" type="button" data-sign="text" aria-haspopup="dialog" aria-controls="document-dialog"><strong>Add text</strong><small>Paste something long</small></button>
             <button id="skill-open" type="button" data-sign="skill" aria-haspopup="dialog" aria-controls="skill-dialog"><strong>Add skill</strong><small>How she works in this chat</small></button>
+            <button id="change-brain" type="button" data-sign="brain"><strong>Change her brain</strong><small>Pick or download an AI model</small></button>
             <button id="vision-look" type="button" aria-pressed="false" aria-describedby="composer-hint" hidden>Look <small id="vision-look-state">Off</small></button>
             <button id="clear-prompt" type="button" data-sign="clear"><strong>Clear draft</strong></button>
           </div>

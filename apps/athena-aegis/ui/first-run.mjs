@@ -4,6 +4,7 @@
 // what suits it, and works through the downloads with the PACKS-1 calls. What
 // it advises comes from file sizes against memory. Nothing here is measured
 // on the owner's device, and the words say so.
+import { BIG_MODEL_ID, BRAINS, LITE_MODEL_ID, PRODUCT_MODEL_ID, bestBrain } from "./model-catalog.mjs";
 import { createEta, packReady, percent, progressText, sizeText } from "./packs.mjs";
 
 const GB = 1e9, GIB = 1024 ** 3;
@@ -24,13 +25,17 @@ export const memoryText = bytes => `${Math.ceil(bytes / GIB - 0.1)} GB`;
 
 /** The one brain a phone app carries is fixed when the app is built. */
 function advisePhone(pc, packs) {
-  const lite = packs.some(p => p.id === "qwen3.5-0.8b"), memory = pc?.memory ?? 0, roomy = memory >= 7 * GIB;
+  // The standard app runs both brains, the Lite app only the small one. The
+  // native side picks the one to start with (phone_variant.rs brain_of).
+  const both = packs.filter(p => p.kind === "model").length > 1, small = packs.some(p => p.id === LITE_MODEL_ID && p.starter);
+  const memory = pc?.memory ?? 0, roomy = memory >= 7 * GIB;
   const facts = [
     ["Memory (RAM)", memory ? memoryText(memory) : "Could not check"],
     ["Free space", pc && pc.free !== null ? sizeText(pc.free) : "Could not check"],
   ];
-  const words = lite ? `This is the Lite app for slower phones. Its small brain gets more facts wrong.${roomy ? " This phone should have enough memory for the standard app, which answers better." : ""}`
-    : memory && !roomy ? "This phone has little memory. Her brain may be slow here, or may not start. The Lite app needs less, but gets more facts wrong."
+  const words = both && small ? "She starts with her small brain here. It needs little memory, but gets more facts wrong. You can get the bigger one in Settings under Models."
+    : !small && memory && !roomy ? "This phone has little memory. Her brain may be slow here, or may not start. The small one, in Settings under Models, needs less, but gets more facts wrong."
+    : small ? `This is the Lite app for slower phones. Its small brain gets more facts wrong.${roomy ? " This phone should have enough memory for the standard app, which answers better." : ""}`
     : "She thinks on this phone, so longer answers take a while.";
   return { facts, words, bigger: null, note: "" };
 }
@@ -50,11 +55,11 @@ export function advise(pc, packs, place = "PC") {
   else if (video >= 6 * GIB) words = "Her everyday brain should run well on this PC's graphics card.";
   else if (memory) words = "Her everyday brain fits this PC. She will think on the processor, so longer answers take a while.";
   else words = "Start with her everyday brain. It is the smallest.";
-  // The file has to sit in the card's own memory, or for the one built to be
-  // split, across the card and plenty of ordinary memory.
-  const extra = video >= 22 * GIB ? bigger("glimmer-30b") : video >= 11 * GIB && memory >= 60 * GIB ? bigger("qwen4-35b-a3b") : null;
-  const note = video >= 22 * GIB && packs.some(p => p.kind === "model" && p.model === "glimmer-30b" && packReady(p))
-    ? "Glimmer, a bigger brain, is already on this PC. Pick it in Settings under Models once she is awake. Its maker, Meta, says it is not for anyone under 18." : "";
+  const best = bestBrain(pc), extra = best === PRODUCT_MODEL_ID ? null : bigger(best);
+  const here = best !== PRODUCT_MODEL_ID && packs.some(p => p.kind === "model" && p.model === best && packReady(p));
+  const note = !here ? "" : best === BIG_MODEL_ID
+    ? "Glimmer, a bigger brain, is already on this PC. Pick it in Settings under Models once she is awake. Its maker, Meta, says it is not for anyone under 18."
+    : `${BRAINS[best].name}, a bigger brain, is already on this PC. Pick it in Settings under Models once she is awake.`;
   return { facts, words, bigger: extra, note };
 }
 
@@ -138,7 +143,7 @@ export function mountFirstRun(dialog, { api, check, moved = () => {}, changed = 
         line.append(box);
       } else line.append(make("span", undefined, "first-dot"));
       const words = make("span", pack.title);
-      if (!pack.starter && pack.kind === "model") words.append(make("small", `Extra. Deeper answers, slower to load${eyesOf(packs, pack) ? "" : ", and no photos"}.${pack.model === "glimmer-30b" ? " Its maker, Meta, says it is not for anyone under 18." : ""} Pick it in Settings under Models.`));
+      if (!pack.starter && pack.kind === "model") words.append(make("small", `Extra. Deeper answers, slower to load${eyesOf(packs, pack) ? "" : ", and no photos"}.${pack.model === BIG_MODEL_ID ? " Its maker, Meta, says it is not for anyone under 18." : ""} Pick it in Settings under Models.`));
       line.append(words, make("span", packReady(pack) ? "Ready" : done ? `${percent(done, total)}% of ${sizeText(total)}` : sizeText(total), "first-size"));
       return line;
     };

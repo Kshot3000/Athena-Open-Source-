@@ -5,8 +5,9 @@ import { parseScreenRequest, screenFile, SCREEN_ELSEWHERE } from "./screen-sourc
 import { PHOTO_TOKENS, photoBlind, photoFrom, readPhoto, withPhoto } from "./photo-ask.mjs";
 import { micMotion, meter } from "./portrait-audio.mjs";
 import { availableTools } from "./tool-library.mjs";
-import { createPacks, mountPacks, packReady } from "./packs.mjs";
-import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
+import { createDesk, createPacks, mountPacks, packReady, sizeText } from "./packs.mjs";
+import { mountModels } from "./models-page.mjs";
+import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage, jobReadyNotice, siteCall, connectionCall, addonFetch, homeCall, calendarCall, mailCall, searchKeyCall, nativeAvailable, modelForPlatform, getQwenStatus, startQwen, stopQwen, cancelQwen, chatWithQwenStream, sharedFolders, shareFolder, writableFolders, shareFolderForWriting, unshareFolders, pcFolders, allowPcFolders, agentInvoke, prepareRecentMessages, validateRequest, runModelAction, recapConversation, scheduleReminderNotices, setReminderNoticesEnabled, historyTokenBudget, prepareQwen, listPcModels, choosePcModelFile, forgetPcModelFile, onlineVisits, clearOnlineVisits, stayOffline, forgetNative, openWebPage, setTextSize } from "./model-bridge.js";
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
@@ -19,7 +20,7 @@ import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, spee
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { PERMISSIONS, TOOLS, TOOL_IDS, loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
-import { activeModelIdFor, catalogView, isPcChoice, pcFirst, BIG_MODEL_ID, MODEL_NOTES } from "./model-catalog.mjs";
+import { activeModelIdFor, catalogView, bestBrain, withOwnModel, withPhoneChoices, BIG_MODEL_ID, BRAINS, OWN_MODEL_ID, OWN_MODEL_NAME, LITE_MODEL_ID, PC_MODEL_IDS, PRODUCT_MODEL_ID } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
@@ -78,7 +79,7 @@ import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, search
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
-import { mountFirstRun } from "./first-run.mjs";
+import { mountFirstRun, readPc } from "./first-run.mjs";
 import { checkPc } from "./model-bridge.js";
 import { linkTimes, mergeRecordings, recordingCard } from "./recording-moments.mjs";
 import { replyStats, formatReplyStats } from "./reply-stats.mjs";
@@ -286,7 +287,7 @@ const state = {
   toolPermissions:loadToolPermissions(),
   registry:null,
   // APP-PC-MODELS-1: which PC models are on this PC (native report).
-  pcModels:[],
+  pcModels:[],pc:null,
   // ATHENA-ALIVE-1: owner-asked memory notes, kept-conversation opt-in,
   // and when the app was last open (read once, before this launch
   // overwrites it, so the greeting can say "welcome back" truthfully).
@@ -1261,6 +1262,17 @@ function messageActions(thread,m){
     go.type="button";go.className="message-action message-action-next";go.textContent="Show me";
     go.addEventListener("click",()=>showPlace(place));
     bar.prepend(go);
+  }
+  const brains=thread.messages.at(-1)===m&&modelsFor.get(m);
+  if(brains){
+    const pack=packAsk&&knownPacks.find(pack=>pack.kind==="model"&&(pack.model??pack.id)===brains.get),steps=[["Open Models",()=>void openModels()]];
+    if(pack)steps.push([`Download · ${sizeText(packsFor(pack,knownPacks).reduce((sum,part)=>sum+part.total-part.done,0))}`,()=>void packAsk(`download ${shortTitle(pack)}`,{keepDraft:el.prompt.value})]);
+    for(const [label,act] of steps){
+      const go=document.createElement("button");
+      go.type="button";go.className="message-action message-action-next";go.textContent=label;
+      go.addEventListener("click",act);
+      bar.prepend(go);
+    }
   }
   const page=thread.messages.at(-1)===m&&!childHere&&settingsFor.get(m);
   if(page){
@@ -2424,91 +2436,45 @@ async function runModelActionFromUi(action,targetId){
   void refreshStatus(true);
   renderModels();
 }
-function renderModels(){
-  // HARNESS-GAP-MODELS-2 sidebar UI + HARNESS-GAP-MODELS-3 execution:
-  // render the catalogView rows for the bundled registry snapshot
-  // (ui/model-registry.json, a display projection of
-  // athena/models.json pinned by a repo test). Each action button is
-  // staged through planModelAction: executable actions (Use for the
-  // bundled model, Unload for the active model) render enabled and
-  // run the native start_qwen/stop_qwen commands via the bridge. A
-  // model made for another kind of device, and a button that can never
-  // be pressed here, are left out. Until the snapshot loads (or if it is unreadable) the section says so
-  // instead of guessing.
-  const box=$("model-catalog");
-  if(!box) return;
-  box.replaceChildren();
-  if(!state.registry){
-    const note=document.createElement("p");note.className="model-note";
-    note.textContent="Loading…";
-    box.appendChild(note);return;
-  }
-  let rows;const activeModelId=activeModelIdFor(state.registry,state.model.model);
+// MODEL-CHOICE-1: the Models page. ui/models-page.mjs draws it; every button
+// still goes through runModelActionFromUi, which decides again at that moment.
+let modelsPage=null,packDesk=null,freshBrain=null;
+function renderModels(){modelsPage?.draw();}
+/** What the page draws from: this device's brains, what is here, and the one in use. */
+function readBrains(){
+  const phone=platform==="android",model=state.model;
+  let activeId=null,ids=PC_MODEL_IDS;
   try{
-    rows=catalogView(state.registry,{platform,activeModelId,statusModelName:state.model.model});
-  }catch{
-    const note=document.createElement("p");note.className="model-note";
-    note.textContent="The list of brains cannot be read. Installing Athena again puts it back.";
-    box.appendChild(note);return;
-  }
-  for(const row of platform==="windows"?pcFirst(rows):rows){
-    const plans=Object.fromEntries(["select","unload"].map(key=>{
-      try{return [key,planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId,action:key,targetId:row.id})];}catch{return [key,null];}
-    }));
-    if(!plans.select?.ok&&!row.isActive&&!row.isDefault&&!isPcChoice(row.id,platform))continue;
-    const card=document.createElement("div");card.className="reasoning-row model-row";
-    const title=document.createElement("label");
-    // BRAIN-OFF-1: switched off, her brain was still called "in use" and offered "Switch off" again.
-    const off=row.isActive&&state.model.state!=="ready"&&!modelLoading();
-    title.textContent=row.name.replace(/ \([^)]*\)$/u,"")+(row.isActive?modelLoading()?" · waking up":off?" · switched off":" · in use":"")
-      +(platform==="windows"&&row.id===BIG_MODEL_ID?" · recommended for a strong PC":"");
-    // What it is like in one line; its build and licence for whoever points at it.
-    const meta=document.createElement("small");
-    meta.textContent=MODEL_NOTES[row.id]??"";
-    title.title=`${row.size} ${row.quant} · ${row.licence||"licence unlisted"}`;
-    const does=document.createElement("div");does.className="model-does";
-    card.append(title,meta);
-    for(const [key,label] of [["select","Use"],["unload","Switch off"]]){
-      if(!plans[key]?.ok)continue;
-      // What is off is switched on again, and nothing is switched off while it wakes.
-      const on=key==="unload"&&off;if(key==="unload"&&row.isActive&&modelLoading()||on&&!canWake())continue;
-      const button=document.createElement("button");button.type="button";
-      button.className="model-action";
-      button.textContent=on?"Switch on":label;
-      button.title=on?"She wakes up and thinks with this one":key==="select"?"She thinks with this one from now on":"Frees the memory it uses";
-      button.addEventListener("click",()=>{if(!on){void runModelActionFromUi(key,row.id);return;}const woken=startModel();renderModels();void woken.then(renderModels);});
-      does.append(button);
-    }
-    // APP-PC-MODELS-1: a PC edition that is not bundled says where its
-    // file comes from, and offers the native picker to choose it.
-    const pc=platform==="windows"&&state.pcModels.find(m=>m.id===row.id&&!m.bundled);
-    if(pc){
-      const where=document.createElement("small");
-      where.textContent=pc.source==="owner_file"
-        ?"On this PC"
-        :`Not on this PC yet. ${startPack?"Download it":"Download it below"}, or choose its file if you already have it.`;
-      where.title=pc.source==="owner_file"?pc.file:pc.expected_file;
-      const choose=document.createElement("button");choose.type="button";choose.className="model-action";
-      choose.textContent=pc.source==="owner_file"?"Choose a different file…":"Choose file…";
-      choose.title=`Pick the file of ${pc.model} on this PC`;
-      choose.addEventListener("click",async()=>{
-        try{state.pcModels=await choosePcModelFile(row.id);}catch(error){info(String(error?.message||error));}
-        renderModels();
-      });
-      card.append(where);
-      if(startPack&&pc.source!=="owner_file"){
-        const get=document.createElement("button");get.type="button";get.className="model-action";
-        get.textContent="Download";get.setAttribute("aria-label",`Download: ${pc.model}`);
-        get.addEventListener("click",()=>startPack(row.id));
-        does.append(get);
-      }
-      does.append(choose);
-    }
-    card.append(does);box.appendChild(card);
-  }
+    activeId=activeModelIdFor(state.registry,model.model);
+    // What a phone app can run is fixed when the app is built.
+    if(phone)ids=state.pcModels.length?state.pcModels.map(m=>m.id):catalogView(state.registry,{platform,activeModelId:activeId,statusModelName:model.model}).filter(row=>row.isActive||row.actions.select.allowed).map(row=>row.id);
+  }catch{/* The shipped list cannot be read; the page still shows what is on this device. */}
+  return {ids,phone,packs:packDesk?.packs??[],pcModels:state.pcModels,pc:state.pc,fresh:freshBrain,
+    model:{id:activeId,state:model.state==="ready"?"ready":modelLoading()?"waking":"off"}};
 }
-// Set once the Downloads list is there: starts a pack and shows its progress.
-let startPack=null,packAsk=null;
+/** The registry the gates read, with the owner's own file in it once they picked one. */
+async function readPcModels(read=listPcModels){
+  try{state.pcModels=await read();}catch(error){if(read!==listPcModels)info(String(error?.message||error));else state.pcModels=[];}
+  state.registry=platform==="android"?withPhoneChoices(state.registry,state.pcModels):withOwnModel(state.registry,state.pcModels);
+  renderModels();
+}
+async function getBrain(row,ids){
+  if(!await packDesk.run(...ids))return;
+  if(row.here){infoBriefly(`${row.name} can see photos now.`);return;}
+  freshBrain=row.id;renderModels();infoBriefly(`${row.name} is here. Press Use to think with it.`);
+}
+function mountModelsPage(){
+  const native=nativeAvailable(),pc=platform==="windows"&&native;
+  modelsPage=mountModels($("model-catalog"),{desk:packDesk,place:platform==="android"?"phone":"PC",host:{
+    read:readBrains,get:(row,ids)=>void getBrain(row,ids),
+    use:id=>void runModelActionFromUi("select",id),off:()=>void runModelActionFromUi("unload",activeModelIdFor(state.registry,state.model.model)),
+    on:canWake()?()=>{const woken=startModel();renderModels();void woken.then(renderModels);}:null,
+    choose:pc?()=>void readPcModels(()=>choosePcModelFile(OWN_MODEL_ID)):null,
+    forget:id=>void readPcModels(()=>forgetPcModelFile(id)),
+  }});
+  renderModels();
+}
+let packAsk=null;
 async function loadRegistry(){
   // The snapshot ships as a same-origin app asset; any failure leaves
   // state.registry null and renderModels keeps its honest note.
@@ -2517,8 +2483,7 @@ async function loadRegistry(){
     if(!response.ok) return;
     state.registry=await response.json();
   }catch{ /* preview hosts without the asset keep the loading note */ }
-  if(platform==="windows") try{state.pcModels=await listPcModels();}catch{state.pcModels=[];}
-  renderModels();
+  await readPcModels();
 }
 // ATHENA-ALIVE-1: her greeting, the Memory panel, and persistence.
 function renderGreeting(){
@@ -3778,6 +3743,8 @@ async function handleThisPc(request,content,t,options={}){
 // PC-HOWTO-1: how something is done in Windows, and the page of Windows Settings
 // that belongs to it, one press away. A child's profile gets the steps only.
 const settingsFor=new WeakMap();
+/** The answers about her brain that lead to the Models page, and which one to download. */
+const modelsFor=new WeakMap();
 /** What went wrong, or nothing. */
 const openSettings=page=>openSettingsPage(page).then(()=>"",error=>String(error?.message??error));
 async function handleSettingsPage(page,content,t,options={}){
@@ -5770,6 +5737,7 @@ $("attach-document").addEventListener("click",()=>$("attach-file").click());
 $("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});
 $("attach-photo").addEventListener("click",()=>$("attach-photo-file").click());
 $("look-screen").addEventListener("click",()=>void lookAtScreen());
+$("change-brain").addEventListener("click",()=>void openModels());
 $("attach-photo-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachPhotoFile(file);});
 // ADD-TEXT-2: a long pasted text becomes a document to ask about. The box holds
 // 12,000 characters and used to cut off the rest without a word.
@@ -5863,7 +5831,10 @@ $("quick-replies").addEventListener("change",event=>{
   infoBriefly(state.quickReplies?"Quick replies on.":"Quick replies off. Every message gets her full brain.");
 });
 // Models: the real list, on the Settings page.
-$("nav-model").addEventListener("click",()=>{closeMenu();olympus.open("settings","models");});
+const openModels=()=>{closeMenu();olympus.open("settings","models");return lookAtPc();};
+$("nav-model").addEventListener("click",()=>void openModels());
+/** Again each time the page opens: a download has changed the free space. */
+async function lookAtPc(){if(platform!=="windows")return;try{state.pc=readPc(await checkPc());renderModels();}catch{/* The page then says nothing about this PC. */}}
 $("nav-permissions").addEventListener("click",()=>{closeMenu();olympus.open("settings","permissions");});
 $("info-button").addEventListener("click",()=>el.dialog.showModal());
 $("dialog-close").addEventListener("click",()=>el.dialog.close());
@@ -6055,27 +6026,38 @@ const settingsHost={
     this.showKeep();return "Saving is paused to protect chats that are already on this device. Memory shows what you can do.";
   },
   showKeep(){$("nav-memory").click();$("keep-conversations").focus();},
-  brain:()=>({model:state.model.state==="ready"?state.model.model:"",server:state.model.runtime_source==="local_server"}),
+  phone:platform==="android",
+  brain:()=>({model:state.model.state!=="ready"?"":state.model.model===OWN_MODEL_NAME?state.pcModels.find(m=>m.id===OWN_MODEL_ID)?.file||state.model.model:state.model.model,server:state.model.runtime_source==="local_server"}),
   updates:()=>$("nav-updates").click(),
   languages:()=>$("nav-language").click(),languageName:code=>LANGUAGES.find(l=>l.code===code)?.name??"",
-  /** The big or the small brain by its place in the list; anything else is chosen on the page. */
-  useBrain(size){
-    const id={big:BIG_MODEL_ID,small:"qwen3.5-4b"}[size],active=state.registry&&activeModelIdFor(state.registry,state.model.model);
-    if(id&&id===active)return `I think with ${state.model.model} already.`;
-    const pc=state.pcModels.find(m=>m.id===id),here=!pc||pc.bundled||pc.source==="owner_file";
-    let plan=null;try{plan=id&&platform==="windows"&&here&&planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId:active,action:"select",targetId:id});}catch{/* The page says why. */}
+  /** `words` for the chat, with a button under them to the page of brains, and one that downloads the brain `get`. */
+  toModels(words,get=null){this.next={get};return words;},
+  /** A brain by its name, or the big or the small one; without either she says where to choose. */
+  async useBrain(to){
+    const phone=platform==="android",active=state.registry&&activeModelIdFor(state.registry,state.model.model),known=id=>state.pcModels.find(m=>m.id===id),here=id=>(known(id)?.source??"missing")!=="missing";
+    const big=()=>phone?PRODUCT_MODEL_ID:[BIG_MODEL_ID,...PC_MODEL_IDS].find(id=>![PRODUCT_MODEL_ID,OWN_MODEL_ID].includes(id)&&here(id))??BIG_MODEL_ID;
+    const id=to==="big"?big():to==="small"?phone?LITE_MODEL_ID:PRODUCT_MODEL_ID:to;
+    if(id&&id===active&&state.model.state==="ready")return `I think with ${state.model.model} already.`;
+    let plan=null;try{plan=id&&here(id)&&planModelAction(state.registry,{platform,statusModelName:state.model.model,activeModelId:active,action:"select",targetId:id});}catch{/* The page says why. */}
     if(plan?.ok&&!state.startingModel&&!jobThinking&&!state.recapping){void runModelActionFromUi("select",id);return "I am changing my brain. That takes a moment, and what you ask meanwhile waits for it.";}
-    olympus.open("settings","models");
-    return here?"Choose my brain here.":"That brain is not on this PC yet. You can download it here.";
+    const choose="Choose my brain under Models in Settings.";
+    if(!state.pcModels.length)return this.toModels(choose);
+    if(phone&&id&&!known(id))return this.toModels(`${BRAINS[id].name} does not run in this phone app.`);
+    if(id===OWN_MODEL_ID&&!here(id))return this.toModels("Choose the file of your own model under Models in Settings. It has to be a GGUF file.");
+    if(id&&!here(id))return this.toModels(phone?`${BRAINS[id].name} is not on this phone yet.`:`${BRAINS[id].name} is not on this PC yet.`,id);
+    await lookAtPc();
+    return this.toModels(state.pc?`${choose} ${BRAINS[bestBrain(state.pc)].name} suits this PC best.`:choose);
   },
 };
 async function handleSettingAsk(request,content,t,options={}){
   if(request.set==="volume")return handleThisPc({do:"volume",by:16*request.to},content,t,options);
   // The name is typed where it stands, when the list is there to type in.
   if(request.set==="rename"&&!talking()&&t.messages.length&&el.threads.checkVisibility()&&!mobileLayout.matches){el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();if(nameChat(t))return true;}
-  const reply=await answerSetting(request,settingsHost);
+  settingsHost.next=null;
+  const reply=await answerSetting(request,settingsHost),next=settingsHost.next;
   // Her voice says yes to being switched on with a line of its own.
   if(reply)answerLocally(t,content,reply,"access",{...options,silent:request.set==="aloud"});
+  if(reply&&next&&!childHere){modelsFor.set(t.messages.at(-1),next);renderMessages();}
   return !!reply;
 }
 $("drawer-motion").addEventListener("click",event=>{
@@ -6536,7 +6518,9 @@ if(packApi.available){
       &&(!state.registry||pack.model===activeModelIdFor(state.registry,state.model.model)))void restartForPhotos();
     if(pack.kind==="model"){void loadRegistry();if(pack.starter&&packReady(pack)&&state.model.state!=="ready")void startModel();}
   };
-  const packList=mountPacks($("pack-list"),{api:packApi,place:platform==="android"?"phone":"PC",changed:pack=>{packChanged(pack);void firstRun?.refresh();}});
+  packDesk=createDesk({api:packApi,changed:pack=>{packChanged(pack);if(!packReady(pack)&&(pack.model??pack.id)===freshBrain)freshBrain=null;void firstRun?.refresh();}});
+  // Her brains and their files for photos stand on the page above.
+  mountPacks($("pack-list"),{desk:packDesk,only:pack=>!["model","vision"].includes(pack.kind),place:platform==="android"?"phone":"PC"});
   // FIRST-RUN-1: "Athena, download Glimmer", from the same pinned list.
   packAsk=async(content,options)=>{
     const at=current();
@@ -6546,30 +6530,25 @@ if(packApi.available){
     const busy=knownPacks.some(pack=>pack.active);
     answerLocally(at,content,packReply(request,knownPacks,busy),"packs",options);
     if(request.action==="get"&&!busy)void (async()=>{
-      for(const pack of packsFor(request.pack,knownPacks)){
-        await packList.start(pack.id);
-        const now=(await packApi.list()).find(row=>row.id===pack.id);
-        if(!packReady(now)){info(`${shortTitle(pack)} stopped before it was done. It is under Downloads in the menu.`);return;}
-      }
-      info(`${shortTitle(request.pack)} is here.`);
+      const brain=request.pack.kind==="model";
+      if(!await packDesk.run(...packsFor(request.pack,knownPacks).map(pack=>pack.id))){info(`${shortTitle(request.pack)} stopped before it was done. It is in Settings under Models.`);return;}
+      if(brain){freshBrain=request.pack.model??request.pack.id;renderModels();}
+      info(brain?`${shortTitle(request.pack)} is here. Say “switch to ${shortTitle(request.pack)}” to use it.`:`${shortTitle(request.pack)} is here.`);
     })().catch(error=>info(String(error?.message??error)));
   };
   // FIRST-RUN-1: the window that takes a new PC or phone to a first answer. Setting up is for grown-ups.
   if(!childHere){
     const place=platform==="android"?"phone":"PC";
-    firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,moved:()=>renderStatus(),changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
+    firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,moved:()=>renderStatus(),changed:packChanged,finished:()=>{void packDesk.refresh();renderStatus();},
       awake:()=>state.model.state==="ready",failed:()=>state.model.state==="error"&&!state.startingModel?state.model.description:"",wake:()=>void startModel(),
       draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();},tour:()=>tour.start()});
     $("first-run-open").textContent=`Check this ${place} and set up Athena`;
     $("first-run-open").addEventListener("click",()=>{closeMenu();void firstRun.open();});
   }else $("first-run-open").hidden=true;
-  void packList.refresh().then(()=>{
-    $("pack-settings").hidden=!$("pack-list").childElementCount;
-    startPack=id=>{void packList.start(id);$("pack-settings").scrollIntoView({block:"start"});};
-    renderModels();
-  });
+  void packDesk.refresh().then(()=>{$("pack-settings").hidden=!$("pack-list").childElementCount;});
   void packApi.list().then(list=>{knownPacks=list;picturePart.ready=packReady(list.find(pack=>pack.id===PICTURE_PACK));}).catch(()=>{});
 }
+mountModelsPage();
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
