@@ -151,7 +151,7 @@ async function constellation(label, options, phone) {
     if (!phone) assert.equal(await page.getAttribute(".oly-tab[aria-current]", "data-group"), "world", `the menu marks where ${dialog} belongs`);
     await page.click(`${dialog} ${close}`);
     assert.equal(await page.locator("dialog[open]").count(), 0);
-    if (!phone) assert.equal(await page.getAttribute(".oly-tab[aria-current]", "data-group"), "chat");
+    if (!phone) await page.waitForFunction(() => document.querySelector(".oly-tab[aria-current]").dataset.group === "chat");
   }
   // Who made her stands at the bottom, and each name leads to its page.
   if (!phone) for (const url of ["https://github.com/Kshot3000", "https://x.com/kshot9000"]) {
