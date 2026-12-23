@@ -2018,8 +2018,8 @@ async fn stream_body(
         return Err("Local Qwen runtime returned an error".into());
     }
     let mut gate = stream_gate::StreamGate::new();
-    gate.hint = body["messages"].as_array().and_then(|all| all.iter().rev().find(|m| m["role"] == "user"))
-        .and_then(|m| m["content"].as_str()).and_then(own_words::hint_of);
+    if let Some(question) = body["messages"].as_array().and_then(|all| all.iter().rev().find(|m| m["role"] == "user"))
+        .and_then(|m| m["content"].as_str()) { gate.asked(question); }
     let mut server_timings: Option<Value> = None;
     let mut first_token_ms: Option<u64> = None;
     let mut lines = stream_gate::SseLines::default();
@@ -2053,13 +2053,14 @@ async fn stream_body(
                     }
                     if let Some(event) = stream_progress(&chunk, &mut reasoned, budget) { emit(event); }
                     for event in gate.push_chunk(&chunk)? { emit(event.into()); }
-                    if gate.recited { break 'read; }
+                    if gate.recited || gate.enough { break 'read; }
                     if chunk["choices"][0]["delta"]["content"].as_str().is_some_and(|text| text.contains('\n')) && gate.stop_going_round() { break 'read; }
                 }
                 None => {}
             }
         }
     }
+    gate.tidy(true);
     Ok((gate, turn_timings(server_timings.as_ref(), first_token_ms)))
 }
 
