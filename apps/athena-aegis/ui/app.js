@@ -161,6 +161,8 @@ import { asksForServings, scaleRecipe } from "./recipe-scale.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { PACES, PACE_NAMES, answerSetting, paceAt, parseSettingAsk } from "./settings-asks.mjs";
 import { opensThat, PAGES as SETTINGS_PAGES, parseHowTo, parseSettingsPage } from "./pc-howto.mjs";
+import { parseOwnHowTo, parseTalkAsk } from "./own-howto.mjs";
+import { groupOf } from "./groups.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
 import { copyAnswer, createWays, letterFrom, listPlan, sign, waysFor, waysForChat } from "./answer-keep.mjs";
 import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
@@ -684,7 +686,12 @@ function toMessage(index){
   }
   updateLatestControl();
 }
-function glowOnce(node){node.dataset.found="";setTimeout(()=>{delete node.dataset.found;},2400);}
+let glowing=0;
+function glowOnce(node){
+  // One thing glows at a time.
+  clearTimeout(glowing);for(const lit of document.querySelectorAll("[data-found]"))delete lit.dataset.found;
+  node.dataset.found="";glowing=setTimeout(()=>{delete node.dataset.found;},2400);
+}
 function renderSearch(){
   const query=el.searchQuery.value.trim();
   const {results,truncated}=query?findConversationMatches(state.threads,query):
@@ -1163,6 +1170,14 @@ function messageActions(thread,m){
     // Only this one, when several came due together.
     snooze.addEventListener("click",()=>handleMoveRequest({action:"snooze",it:true,when:{by:SNOOZE_MS}},"Snooze for 10 minutes",thread,{keepDraft:el.prompt.value},{kind:"told",told:[rang.mine],together:rang.told}));
     bar.prepend(snooze);
+  }
+  // OWN-HOWTO-1: "Show me" lights up the place her answer speaks of.
+  const place=thread.messages.at(-1)===m&&shownFor.get(m);
+  if(place&&placeOf(place)){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent="Show me";
+    go.addEventListener("click",()=>showPlace(place));
+    bar.prepend(go);
   }
   const page=thread.messages.at(-1)===m&&!childHere&&settingsFor.get(m);
   if(page){
@@ -3498,6 +3513,52 @@ const openSettings=page=>openSettingsPage(page).then(()=>"",error=>String(error?
 async function handleSettingsPage(page,content,t,options={}){
   answerLocally(t,content,childHere?"Ask a grown-up to open Windows Settings.":await openSettings(page)||(page==="home"?"Windows Settings is open.":`Windows Settings is open at *${SETTINGS_PAGES[page]}*.`),"pc",options);
 }
+// OWN-HOWTO-1: how her own app is used, with the real steps (own-howto.mjs).
+const shownFor=new WeakMap();
+/** What "Show me" would light up now, or null when it is not on this screen. */
+function placeOf(show){
+  if(show.page)return $("oly-explore")?.closest(".oly-pages")??null;
+  const id=show.card??show.menu;
+  if(id){const node=$(id);return node&&!node.hidden&&!node.disabled?node:null;}
+  const seen=[...document.querySelectorAll(show.light)].filter(node=>node.checkVisibility()&&!node.closest("[hidden]"));
+  return (show.last?seen.at(-1):seen[0])??null;
+}
+function showPlace(show){
+  const node=placeOf(show);
+  if(!node)return;
+  if(show.page){olympus.open(show.page);return;}
+  if(show.menu){
+    // After this press is over, or the list would close again at once.
+    setTimeout(()=>{$("oly-more").open=true;node.focus({preventScroll:true});glowOnce(node);});
+    return;
+  }
+  if(show.card){
+    const group=groupOf(`app:${show.card}`);
+    if(group)olympus.open(group,node.closest(".oly-part")?.id.slice("settings-".length)??"all");
+    node.scrollIntoView({block:"center"});
+  }else node.scrollIntoView({block:"nearest"});
+  node.focus({preventScroll:true});glowOnce(node.closest(".ability-box")??node);
+}
+function handleOwnHowTo(how,content,t,options={}){
+  let answer=how.answer,show=how.show;
+  if(childHere&&show?.card&&!CHILD_SCREENS.includes(show.card)){answerLocally(t,content,CHILD_ANSWER,"access",options);return;}
+  if(how.id==="not-talking")answer=!voiceAvailable()?voiceSilenceReason({status:state.neuralVoice,persona:"athena"})
+    :state.voice.autoSpeak?"My voice is on. Check that the sound of this PC is on and loud enough, and that it plays through the right speakers."
+    :"I read an answer aloud when you press **Listen** under it. Say “read your answers aloud” and I read every one.";
+  // What is not on this device is not promised.
+  if(show?.needs&&$(show.needs).hidden){
+    answer=how.id==="photo"?photoBlind(state.model):state.hearing.reason||"I can't hear on this device yet.";show=null;
+  }
+  answerLocally(t,content,answer,"access",options);
+  if(show){shownFor.set(t.messages.at(-1),show);renderMessages();}
+}
+/** "Start voice mode", "stop listening": done, as the Talk button does it. */
+function handleTalkAsk({on},content,t,options={}){
+  const done=()=>{el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();};
+  if(on&&($("voice-in").hidden||!state.hearing.available)){answerLocally(t,content,state.hearing.reason||"I can't hear on this device yet.","access",options);return;}
+  if(on===talking()){done();infoBriefly(on?"I am listening.":state.wake&&state.wakeReady?"I only listen for my name now. “Stop listening for your name” ends that too.":"The microphone is off.");return;}
+  done();toggleVoiceIn();
+}
 function handleHowTo(how,content,t,options={}){
   answerLocally(t,content,how.answer,"pc",options);
   if(how.page){settingsFor.set(t.messages.at(-1),how.page);renderMessages();}
@@ -4810,6 +4871,12 @@ async function sendMessage(options={}){
   if(appRequest){const at=current();if(at&&handleAppRequest(appRequest,content,at,options))return;}
   const thisPc=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseThisPc(said,{playing:!!music.player.playing}):null;
   if(thisPc){const at=current();if(at&&await handleThisPc(thisPc,content,at,options))return;}
+  // OWN-HOWTO-1: a question about her own screen gets the real steps, not a guess.
+  const ownOk=!task&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
+  const talkAsk=ownOk?parseTalkAsk(said):null;
+  if(talkAsk){const at=current();if(at){handleTalkAsk(talkAsk,content,at,options);return;}}
+  const ownHow=ownOk?parseOwnHowTo(said):null;
+  if(ownHow){const at=current();if(at){handleOwnHowTo(ownHow,content,at,options);return;}}
   const inWindows=!task&&onPc()&&!current()?.document&&!current()?.photo&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure;
   const settingsRequest=inWindows?parseSettingsPage(said)??(opensThat(said)?settingsFor.get(current()?.messages.at(-1)):null):null;
   if(settingsRequest){const at=current();if(at){await handleSettingsPage(settingsRequest,content,at,options);return;}}
@@ -5401,7 +5468,10 @@ async function sayPace(){
   await player().speakChunk([{text:inLanguage("This is how fast I speak now."),index:0}],0).catch(()=>{});
 }
 let paceAsked=0;
+// What the owner had chosen before asking her to think more or less; a choice by hand ends it.
+let thoughtBefore=null;
 $("reasoning-select").addEventListener("change",event=>{
+  thoughtBefore=null;
   state.reasoning=saveReasoningSettings({level:event.target.value});
   renderReasoning();renderStatus();
   info(state.reasoning.level==="default"
@@ -5569,12 +5639,18 @@ const settingsHost={
   choose(set,to){
     if(set==="sounds"){if(tones.on!==to)$("drawer-sounds").click();}
     else if(set==="graphics")setGraphics(to);
-    else if(set==="think"){const pick=$("reasoning-select");pick.value=to;pick.dispatchEvent(new Event("change"));}
+    else if(set==="think"){
+      // "Think normally" leads back to what the owner had chosen before asking for more or less.
+      const pick=$("reasoning-select"),back=to==="default"&&thoughtBefore!==null?thoughtBefore:to;
+      const before=to==="default"?null:thoughtBefore??pick.value;
+      pick.value=back;pick.dispatchEvent(new Event("change"));thoughtBefore=before;
+    }
     else if(set==="quick"){if(platform==="android")return "Quick replies are part of Athena on the PC.";tick("quick-replies",to);}
     else if(!nativeAvailable())return "This browser preview shows no notices. Open the installed Athena app.";
     else tick("reminder-notices",to);
     return "";
   },
+  thinking:()=>({level:state.reasoning.level,name:REASONING_LABELS[state.reasoning.level]??"Automatic"}),
   graphics:()=>graphics,
   voiceProblem:()=>voiceAvailable()?"":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}),
   aloud(on){if(state.voice.autoSpeak!==on)$("nav-voice").click();},
@@ -6081,7 +6157,7 @@ if(packApi.available){
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
   asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
-  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
+  said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,
   parsePhysicsRequest,parseRoomRequest,parseWorldRequest,parseStudioRequest,parseJobRequest,parsePulseRequest,parseAddonRequest,parseConnectionRequest,
   parsePageRequest,parseSiteRequest,parseSkyRequest,parseNowRequest,parseMoleculeRequest,parseMusicRequest,parseGraphRequest,parseHandsRequest,

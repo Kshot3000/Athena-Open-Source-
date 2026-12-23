@@ -5358,4 +5358,6 @@ export default {
   "How long she thinks before she answers": "Combien de temps elle réfléchit avant de répondre",
   "Greetings and simple facts are answered at once": "Les salutations et les faits simples reçoivent une réponse immédiate",
   "Open setting: {}. {}": "Ouvrir le réglage : {}. {}",
+  "I keep your chats on this device already.": "Je garde déjà vos discussions sur cet appareil.",
+  "My thinking is back on {}, where you had it.": "Ma réflexion est de nouveau sur {}, comme vous l'aviez réglée.",
 };

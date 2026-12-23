@@ -936,6 +936,8 @@ export function createOlympus(root, host) {
   $("talk-open").addEventListener("click", () => { showTalk(); host.focusAsk(); });
   // The + menu closes once something in it is chosen, or on a press elsewhere.
   const more = $("more");
+  // The list stands over the Ask bar, however tall that is, and never leaves the window.
+  more.querySelector("summary").addEventListener("click", () => { more.querySelector(".oly-more-list").style.maxHeight = `${Math.max(160, Math.round(more.closest("form").getBoundingClientRect().top - 28))}px`; });
   document.addEventListener("click", event => {
     if (more.open && !event.target.closest(".oly-more > summary")) more.open = false;
   });

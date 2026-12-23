@@ -395,3 +395,25 @@ Proof: `tests/ask-part-browser.mjs`.
 - Without a search there are no numbers, and only the five chats used last.
   "Choose files" and "Choose photos" stand with Files and Photos.
 - Proof: `node tests/find-browser.mjs <folder>`.
+
+## Questions about her own app (OWN-HOWTO-1)
+
+- Her model has never seen her screens and made buttons up. "How do I print an
+  answer", "where are my reminders", "why can't you hear me" are answered by
+  the app, from one table in `ui/own-howto.mjs`, with the words that stand on
+  the real buttons. `tests/own-howto.test.mjs` fails when a button named there
+  is renamed.
+- "Show me" under such an answer lights up the place: a card of Explore or
+  Settings, a button of the main screen, or a line of the + list. A switch is
+  shown and never turned over. Where the place is not on screen, the button is
+  left out.
+- What depends on the device is looked up first: no "Ask about a photo" with a
+  brain that can't see, and the real reason when she can't hear or speak.
+- A question that could be about Windows ("how do I change the language") has
+  to name her to count; without that the answers about Windows keep it. Words
+  that only sound like a question about the app ("can I talk to you") stay with
+  her. Both lists are in the test.
+- "Start voice mode" and "stop listening" do what the Talk button does.
+- What a search or "Show me" leads to glows once (`glowOnce` in `ui/app.js`).
+  Where nothing may move, it wears a still ring for as long.
+
