@@ -8,6 +8,7 @@ import { IDEAS, PUZZLE_KEY, colourName, expected, isRight, parsePuzzleRequest, p
 import { curveOf, gameWords, moveNote, parseReviewRequest, readGame, readMoves, tally, tallyWords, turningPoint } from "./chess-review.mjs";
 import { createChessScene } from "./chess-scene.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
+import { beside } from "./view-frame.mjs";
 
 const PARTS = ["canvas", "form", "say", "modes", "status", "words", "facts", "moves", "strength", "side", "idea", "ask", "promote", "hint", "back", "fresh", "above", "danger", "close", "show", "next", "curve", "line", "area", "marks", "at", "first", "before", "after", "last", "turning", "from"];
 const wait = ms => new Promise(done => setTimeout(done, ms));
@@ -43,7 +44,7 @@ export function createChess(root, host) {
   // --- The board.
   function openScene() { pending ??= takeBack(ui.canvas).then(() => createChessScene(ui.canvas, { phone: host.phone, onSquare: tap, mayLift, onLift, onDrop, onLand: name => host.tone?.(name) })).then(made => { scene = made; panels(); lay(); if (above) scene.look(true); wake(); }).catch(() => { root.dataset.scene = "off"; }); }
   function wake() { if (scene && root.open) scene.start({ motion: host.motion, voice: host.voiceLevel }); }
-  function panels() { const wide = root.clientWidth > 760, px = parseFloat(getComputedStyle(root).getPropertyValue("font-size")) / 16 || 1; scene?.setPanels(wide ? { left: 24 * px, right: root.querySelector(".pulse-info").offsetWidth + 40 * px, top: 78 * px, bottom: 84 * px } : { left: 0, right: 0, top: 4, bottom: 4 }); }
+  function panels() { const wide = root.clientWidth > 760, px = parseFloat(getComputedStyle(root).getPropertyValue("font-size")) / 16 || 1; scene?.setPanels(wide ? { left: 24 * px, right: beside(root, root.querySelector(".pulse-info")) + 40 * px, top: 78 * px, bottom: 84 * px } : { left: 0, right: 0, top: 4, bottom: 4 }); }
   function lay() { scene?.sit(seat()); scene?.set(position(), mode === "puzzle" ? { w: [], b: [] } : captured(board())); lights(); }
   function lights() {
     if (!scene) return; const at = board(), list = [], was = at.history({ verbose: true }).at(-1), add = (look, square) => list.push([look, square]); if (was) { add("last", was.from); add("last", was.to); } if (at.isCheck()) add("check", position().find(p => p.type === "k" && p.color === at.turn()).square);

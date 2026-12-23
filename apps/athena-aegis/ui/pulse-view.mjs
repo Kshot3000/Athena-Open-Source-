@@ -12,6 +12,7 @@ import { screenInput } from "./aegis-screen.mjs";
 import { language } from "./language.mjs";
 import { createPulseScene } from "./pulse-scene.mjs";
 import { restWhenClosed, takeBack } from "./rest.mjs";
+import { beside } from "./view-frame.mjs";
 
 /** Reading time for a caption nobody is speaking. */
 export const readingTime = text => Math.max(3200, text.split(/\s+/).length * 330);
@@ -103,13 +104,13 @@ export function createPulse(root, host) {
   const side = root.querySelector(".pulse-side"), bar = root.querySelector(".pulse-bar"), foot = root.querySelector(".pulse-foot");
   function panels() {
     const wide = !narrow.matches, info = [ui.detail, ui.read].find(node => !node.hidden);
-    const left = wide ? side.offsetLeft + side.offsetWidth : 0, right = wide && info ? root.clientWidth - info.offsetLeft : 0;
+    const left = wide ? side.offsetLeft + side.offsetWidth : 0, right = wide && beside(root, info) ? root.clientWidth - info.offsetLeft : 0;
     // Her words stand in the free part too, and the tunnel keeps clear of them.
     root.style.setProperty("--free-left", `${left + 18}px`); root.style.setProperty("--free-right", `${right + 18}px`);
     const low = ui.caption.hidden ? foot : ui.caption;
     scene?.setPanels(wide ? { left, right, top: bar.offsetTop + bar.offsetHeight, bottom: root.clientHeight - low.offsetTop } : { left: 0, right: 0, top: 0, bottom: 0 });
   }
-  new ResizeObserver(panels).observe(root);
+  new ResizeObserver(panels).observe(root); addEventListener("resize", panels);
   /** "Whole month" is offered wherever the whole month is not what is seen. */
   function paintWhole() {
     ui.whole.hidden = selected === null && (scene?.whole ?? true);
