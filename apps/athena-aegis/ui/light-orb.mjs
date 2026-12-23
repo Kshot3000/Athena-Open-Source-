@@ -182,11 +182,11 @@ export function createOrb(canvas) {
     /** What the graphics card calls itself, to choose how much to draw. */
     card: String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? ""),
     get lost() { return lost; },
-    draw({ size, seconds, level, color, sharpness = 1, deep = false, ...values }) {
+    draw({ size, seconds, level, color, sharpness = 1, deep = false, phone = false, ...values }) {
       if (lost || !flat) return;
       if (deep && !asked) void ready.then(refine);
       const tell = deep && fine || flat;
-      const pixels = Math.min(tell === fine ? ORB.deep : ORB.most, Math.round(size * Math.min(2, globalThis.devicePixelRatio || 1) * sharpness));
+      const pixels = Math.min(phone ? ORB.phone : tell === fine ? ORB.deep : ORB.most, Math.round(size * Math.min(2, globalThis.devicePixelRatio || 1) * sharpness));
       if (canvas.width !== pixels) canvas.width = canvas.height = pixels;
       gl.viewport(0, 0, pixels, pixels);
       gl.useProgram(tell.program);

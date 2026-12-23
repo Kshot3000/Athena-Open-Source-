@@ -362,6 +362,7 @@
 }
 @media (prefers-reduced-motion:reduce){.oly-scene>*,.scene-days li{animation:none}.oly-weather{transition:none}}
 @media (prefers-reduced-motion:reduce){.olympus *,.sidebar{animation:none!important;transition:none!important}}
+:root:not([data-motion=running],[data-motion=resting]) :is(.olympus *,.sidebar){animation:none!important}
 .olympus:not([data-live=true]) *{animation-play-state:paused!important}
 @media (forced-colors:active){.oly-glyph{background:ButtonText}.oly-glass{border:1px solid ButtonText}}
 

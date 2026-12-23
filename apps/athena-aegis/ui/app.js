@@ -1848,10 +1848,11 @@ function renderModels(){
   for(const row of platform==="windows"?pcFirst(rows):rows){
     const card=document.createElement("div");card.className="reasoning-row model-row";
     const title=document.createElement("label");
-    title.textContent=row.name+(row.isActive?" · ACTIVE":"")+(row.isDefault?" · DEFAULT":"")
-      +(platform==="windows"&&row.id===BIG_MODEL_ID?" · RECOMMENDED BIG BRAIN":"");
+    title.textContent=row.name+(row.isActive?" · in use":"")
+      +(platform==="windows"&&row.id===BIG_MODEL_ID?" · recommended for a strong PC":"");
     const meta=document.createElement("small");
-    meta.textContent=`${row.status} · ${row.tier} tier · ${row.size} ${row.quant} · ${row.licence||"licence unlisted"} · `
+    meta.textContent=[row.isDefault?"Comes with Athena":"",`${row.size} ${row.quant}`,row.licence||"licence unlisted"].filter(Boolean).join(" · ");
+    meta.title=`${row.status} · ${row.tier} tier · `
       +(row.scores?`eval mean ${row.scores.mean} across ${row.scores.splits} splits`:"no eval scores logged");
     card.append(title,meta);
     if(platform==="windows"&&row.id===BIG_MODEL_ID){
@@ -1870,7 +1871,7 @@ function renderModels(){
       }else{
         // GLIMMER-APP-1: a PC brain shows what the owner can do with it now;
         // its download is offered below, beside where its file goes.
-        if(key!=="select"&&isPcChoice(row.id,platform))continue;
+        if(key!=="select"&&isPcChoice(row.id,platform)||key==="select"&&row.isActive)continue;
         const reason=plan?plan.reason:row.actions[key].reason;
         button.disabled=true;
         button.textContent=`${label} — ${reason}`;

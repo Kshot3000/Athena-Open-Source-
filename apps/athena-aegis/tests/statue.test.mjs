@@ -195,9 +195,9 @@ test("her face is her own painting in one blue light, whatever she is doing", ()
 test("a phone draws one orb of light and nothing else", () => {
   const view = read("../ui/olympus.mjs"), size = name => statSync(new URL(`../ui/assets/olympus/${name}.webp`, import.meta.url)).size;
   assert.match(view, /const simple = host\.platform === "android"/);
-  assert.match(view, /if \(!simple\) for \(const \{ id, name, icon \} of ORB_GROUPS\)/, "it has no ring of orbs");
+  assert.match(view, /if \(!simple\) for \(const \{ id, name \} of ORB_GROUPS\)/, "it has no stars round it");
   assert.match(view, /if \(!simple\) \{ rekindle\(marble, formHer\); void formHer\(\); \}/, "nor is her figure loaded");
-  assert.ok(ORB.most <= 800 && size("olympus-night") < 150_000);
+  assert.ok(ORB.phone <= 800 && size("olympus-night") < 150_000);
   const grain = grainPixels(64);
   assert.equal(grain.length, 64 * 64 * 4);
   assert.ok(Math.max(...grain) === 255 && Math.min(...grain) === 0, "its clouds use the whole range");

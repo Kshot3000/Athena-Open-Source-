@@ -125,9 +125,9 @@ export function pickOnPage(document, x, y) {
     return under.matches("canvas") ? { target: under, surface: under, press: false } : null;
   }
   const stage = under?.closest("#oly-stage"); if (!stage) return null;
-  // Orbs are small and always moving, so the nearest one comes to the hand.
+  // Stars are small, so the nearest one comes to the hand.
   let best = null;
-  for (const orb of stage.querySelectorAll("#oly-nodes [data-entity]")) {
+  for (const orb of stage.querySelectorAll("#oly-nodes button")) {
     const box = orb.getBoundingClientRect(), far = Math.hypot(box.left + box.width / 2 - px, box.top + box.height / 2 - py);
     if (far < ORB_REACH && (!best || far < best.far)) best = { orb, far };
   }

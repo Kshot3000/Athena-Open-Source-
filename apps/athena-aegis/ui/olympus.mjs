@@ -67,7 +67,7 @@ export function placeHome({ width, height, below = 0, u = 16, phone = false }) {
   const zone = x - across / 2 - u * 1.2, top = u * 2.8, deep = height - top - u * 4.2;
   const put = ([right, down], left) => ({ x: left ? u * .4 + right * zone : width - u * .4 - right * zone, y: top + down * deep });
   const both = pick => [true, false].flatMap(left => pick.map(at => put(at, left)));
-  if (phone || zone < u * 9 || deep < u * 16) return { x, y, across, ring: [], small: [] };
+  if (phone || zone < u * 9 || deep < u * 18.5) return { x, y, across, ring: [], small: [] };
   const roomy = zone >= u * 14.5 && deep >= u * 27;
   return { x, y, across, ring: both(roomy ? SKY.map(({ big }) => big) : FEW), small: roomy ? both(SKY.flatMap(({ small }) => small)) : [] };
 }
@@ -551,7 +551,7 @@ export function createOlympus(root, host) {
     core_.style.transform = `translate3d(${(spot.x - size / 2).toFixed(2)}px,${(spot.y - size / 2).toFixed(2)}px,0)`;
     $("presence").style.setProperty("--level", Math.max(0, Math.min(1, .35 + level)).toFixed(3));
     const graphics = graphicsNow(), coarse = graphics === "light" ? .62 : detail.sharpness;
-    core?.draw({ ...look, size, sharpness: coarse, deep: graphics === "ultra" && size > 300, seconds, heat, sound, level });
+    core?.draw({ ...look, size, sharpness: coarse, deep: graphics === "ultra" && !simple && size > 300, phone: simple, seconds, heat, sound, level });
     // Olympus rests while there are words to read, and on the light setting.
     const awake = view === "home" || view === "voice";
     if (night && (!painted || awake && graphics !== "light" && (graphics === "ultra" || turn % 2 === 0)))

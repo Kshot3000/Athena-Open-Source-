@@ -86,7 +86,7 @@ test("lines join only files that share a folder", () => {
 
 test("the view ships without samples, and its art is local and script-free", () => {
   const view = read("../ui/olympus.mjs") + read("../ui/olympus-entities.mjs");
-  assert.doesNotMatch(view, /innerHTML|https?:\/\/|fetch\(|sample/i);
+  assert.doesNotMatch(view, /innerHTML|https?:\/\/(?!www\.w3\.org\/2000\/svg)|fetch\(|sample/i);
   const folder = new URL("../ui/assets/olympus/", import.meta.url);
   for (const name of readdirSync(folder).filter(name => name.endsWith(".svg")))
     assert.doesNotMatch(readFileSync(new URL(name, folder), "utf8"), /<script|on\w+=|href=|<image/i, name);
