@@ -8,7 +8,7 @@
  */
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
 import { admitNow, admitNowPlace, aroundNow, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
-  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, weatherDetail, weatherWords } from "./now-feeds.mjs";
+  placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
@@ -108,7 +108,7 @@ const moving = coin => Math.abs(coin.price - 1) > 0.25 || Math.abs(coin.change ?
 export function planCards(request, look, place) {
   const news = (topic, more = {}) => ({ id: `news-${topic}`, title: labelOf(topic), kind: "news", load: () => look.news(topic), say: d => d.items.length ? `${topic === "top" ? "Top stories" : labelOf(topic)}. ${headlineSpeech(d.items)}` : `No ${labelOf(topic)} headlines came back.`, write: d => `${topic === "top" ? "Top stories" : labelOf(topic)} right now, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}`, ...more });
   const search = (query, more = {}) => ({ id: "search", title: `News: ${query}`, kind: "news", deeper: query, load: () => look.search(query), say: d => d.items.length ? `Here is the latest on ${query}. ${headlineSpeech(d.items)}` : `I found no headlines about ${query} in the last week.`, write: d => d.items.length ? `The latest on ${query}, from Google News. These are headlines, not checked facts.\n\n${headlineList(d.items)}` : `I found no headlines about ${query} in the last week.`, ...more });
-  const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", when, load: async () => look.weather(await place()), say: d => weatherWords(d.place, d.items[0], when, more.wear), ...more });
+  const weather = (when = "now", more = {}) => ({ id: "weather", title: "Weather", kind: "weather", when, load: async () => look.weather(await place()), say: d => (more.sun ? sunWords(d.place, d.items[0], when, more.sun) : weatherWords(d.place, d.items[0], when, more.wear)), ...more });
   const markets = (more = {}) => ({ id: "markets", title: "Markets", kind: "prices", load: () => look.quotes(INDEXES.map(i => i.symbol)), say: d => `Markets. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Markets: ${marketsWords(d.items)}`, ...more });
   const stocks = { id: "stocks", title: "Widely held stocks", kind: "prices", load: () => look.quotes(WATCH), say: d => marketsWords(d.items) };
   const crypto = (more = {}) => ({ id: "crypto", title: "Crypto", kind: "prices", load: async () => { const all = await look.crypto(); return { ...all, items: all.items.filter(moving) }; }, say: d => `Crypto. ${marketsWords(d.items.slice(0, 3))}`, write: d => `Crypto, change over 24 hours: ${marketsWords(d.items.slice(0, 8))}`, ...more });
@@ -117,7 +117,7 @@ export function planCards(request, look, place) {
     write: d => d.items.length ? `${league ? leagueLabel(league) : "Scores"}, from ESPN:\n\n${d.items.slice(0, 8).map(g => `- ${gameWords(g)}`).join("\n")}` : `No ${league ? leagueLabel(league) : ""} games close to today.`.replace("  ", " "), ...more });
 
   switch (request.kind) {
-    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: true }) })] };
+    case "weather": return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: true }), ...(request.sun && { sun: request.sun }) })] };
     case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
     case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
     case "team": return { topic: "sports", cards: [

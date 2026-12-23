@@ -45,14 +45,14 @@ import { loadConversations, saveConversations, savedHistoryBlocker, keepConversa
 import { conversationTitle, givenTitle, chatName } from "./chat-title.mjs";
 import { greetingPlan, ownerNameFromNotes, loadLastSeen, saveLastSeen, momentLabel } from "./athena-greeting.mjs";
 import { splitAsks } from "./two-asks.mjs";
-import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
+import { parseRoutineCommand, repeatThat, planRoutine, pickRoutine, routineListReply, routineLine, routineNotices, whenWords, whatWords, nextTimes, retime, loadRoutines, saveRoutines } from "./routines.mjs";
 import { isDay } from "./reminder-times.mjs";
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { SNOOZE_MS, TOLD_FOR_MS, newDue, parseMoveRequest, planMove, toldText } from "./reminder-moves.mjs";
 import { createReminders } from "./reminders-view.mjs";
-import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
+import { asksTimeLeft, isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
@@ -138,7 +138,7 @@ import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-sou
 import { createDiagrams } from "./diagram-view.mjs";
 import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
-import { documentFrom, onlyTheText, thenDocument, titleFrom, wantsDocument } from "./answer-document.mjs";
+import { documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
 import { parseThisPc, stateReply, volumeReply } from "./this-pc.mjs";
 import { listNode, printSheet } from "./print-sheet.mjs";
@@ -478,13 +478,16 @@ function scrollToLatest(){
 
 // The owner asked for a chat, so a full-screen view steps aside for it.
 const toChat=()=>olympus.open("chat");
+const CHATS_SHOWN=60;
 function renderThreads(){
   // A chat that began with "hi" takes the name of what it turned out to be about.
   const open=current();
   if(open&&open.title!=="New conversation"&&!state.busy)open.title=chatName(open.title,open.messages);
   el.threads.replaceChildren();
   el.historyCount.textContent=state.threads.length + (state.threads.length===1?" chat":" chats");
-  for(const t of state.threads){
+  // A long history is drawn a piece at a time; Find reaches all of it.
+  const shown=Math.max(state.chatsShown??CHATS_SHOWN,state.threads.findIndex(t=>t.id===state.selectedId)+1);
+  for(const t of state.threads.slice(0,shown)){
     const button=document.createElement("button");
     button.type="button";
     button.className="thread" + (state.selectedId===t.id?" selected":"");
@@ -504,6 +507,11 @@ function renderThreads(){
     const row=document.createElement("div");row.className="thread-row";row.hidden=button.hidden;row.append(button);
     if(!childHere)row.append(deleteButton(t,()=>el.threads));
     el.threads.append(row);
+  }
+  if(state.threads.length>shown){
+    const more=document.createElement("button");more.type="button";more.className="thread thread-more";more.textContent="Show older chats";
+    more.addEventListener("click",()=>{const first=shown;state.chatsShown=shown+100;renderThreads();el.threads.children[first]?.querySelector("button")?.focus();});
+    el.threads.append(more);
   }
   if(state.dropped)el.threads.insertBefore(droppedRow("div"),el.threads.children[state.dropped.index]??null);
   // Whoever has a chat worth keeping is asked once whether to keep them.
@@ -2365,8 +2373,10 @@ function persistConversations(completed=false){
     ?"Saving paused: a chat is too large to save. Previously saved chats are unchanged. Open Memory to keep that chat in memory only."
     :result.problem?"Saving paused to protect saved chats that could not be read."
     :!result.saved?"This device would not save the conversation. It lasts until the app closes."
-    :result.omitted?`Kept the newest ${result.kept} conversations on this device; ${result.omitted} older ones were left out to stay within storage limits.`
+    :result.omitted&&!state.toldOmitted?`Kept the newest ${result.kept} conversations on this device; ${result.omitted} older ones were left out to stay within storage limits.`
     :null;
+  // Once is enough: it is not news after every answer.
+  if(result.omitted&&result.saved)state.toldOmitted=true;
   if(notice)info(notice);
   return notice;
 }
@@ -2521,6 +2531,11 @@ function toldJust(t){
 function reminderLately(t=current()){
   const last=t?.messages.at(-1);if(last?.source!=="reminder")return null;
   return reminderAbout.get(last)??(toldText(last.content)?{kind:"told",told:toldJust(t)}:null);
+}
+/** The one reminder her last answer was about, set or just told. */
+function justSpoken(){
+  const lately=reminderLately(),one=lately?.told??lately?.ids?.map(id=>state.reminders.find(r=>r.id===id)).filter(Boolean)??[];
+  return one.length===1?one[0]:null;
 }
 /** Puts what came due in the chat; several at once are one "snooze". */
 function tellReminders(t,said,ts){
@@ -2685,6 +2700,8 @@ function handleRoutineCommand(command,content,t,options={}){
     const plan=planRoutine(state.routines,command,{now:new Date(),reach});
     if(!plan.ok&&(plan.reason==="aegis"||plan.reason==="secret"))return rejectLocalCommand(plan,t,options);
     reaches=plan.reply.includes(reach);reply=reaches?reachOnce(plan.reply,reach):plan.reply;made=plan.ok;state.routines=plan.routines;
+    // "Make that every day": the one-time reminder becomes the repeating one.
+    if(plan.ok&&command.from&&state.reminders.some(r=>r.id===command.from)){state.reminders=state.reminders.filter(r=>r.id!==command.from);void persistReminders();}
   }else if(command.action==="list")reply=routineListReply(state.routines);
   else if(command.action==="cancel_all"){
     reply=state.routines.length?`Cancelled all your routines (${state.routines.length}).`:"You have no routines to cancel.";dropRoutines([...state.routines]);
@@ -3726,7 +3743,7 @@ const studio=createStudio($("studio"),{
 });
 $("nav-studio").addEventListener("click",()=>{closeMenu();studio.open();});
 /** False when nothing she wrote is there to be saved. */
-const inStudio=(made,done)=>done?`“${made.title}” is in the Studio. Press “Save as Word” there to keep it as a file.`:"She is still writing something in the Studio. Ask again when it is done.";
+const inStudio=(made,done)=>done?`“${made.title}” is in the Studio. Press “Save as ${made.kind==="sheet"?"Excel":"Word"}” there to keep it as a file.`:"She is still writing something in the Studio. Ask again when it is done.";
 /** What she just wrote, kept as a document because the same message asked for it. */
 function documentFromReply(reply,ask,t){
   // "Make it shorter" has no name in it; what was asked for first does.
@@ -3739,6 +3756,22 @@ function handleDocumentRequest(content,t,options){
   if(!made)return false;
   const done=studio.take(made,ask);
   answerLocally(t,content,inStudio(made,done),"studio",options);
+  return true;
+}
+/** The table she just wrote, as it stands. Anything else she turns into one herself. */
+function handleSheetRequest(content,t,options){
+  const last=t.messages.findLast(m=>m.role==="assistant"&&m.content.length>20),ask=t.messages.slice(0,t.messages.indexOf(last)).findLast(m=>m.role==="user")?.content,made=last&&sheetFrom(last.content,titleFrom(ask));
+  if(made){answerLocally(t,content,inStudio(made,studio.take(made,ask)),"studio",options);return true;}
+  return !!last&&state.model.state==="ready"&&!state.readingDocument&&!state.recapping&&handleStudioRequest({kind:"sheet",brief:`Make a spreadsheet from this. ${content}`,count:0},content,t,options);
+}
+/** "Add one about whale sharks", right after her slides. */
+function handleOneMore({about,named},content,t,options){
+  if(!studio.work||!named&&t.messages.at(-1)?.source!=="studio"||named&&!t.messages.slice(-6).some(m=>m.source==="studio")||screenInput(content).length)return false;
+  const adding=studio.extend(about);if(!adding)return false;
+  const work=studio.work,one=STUDIO_KINDS[work.kind].one;
+  answerLocally(t,content,`I'm adding a ${one} about ${about} to “${work.title}”.`,"studio",options);
+  const message=t.messages.at(-1);
+  void adding.then(done=>{message.content=done?`“${work.title}” has a new ${one} about ${about}. It is the last one, and you can change it there.`:`The ${one} about ${about} is not finished. ${studio.status}`;persistConversations();renderAll();});
   return true;
 }
 function handleStudioRequest(request,content,t,options={}){
@@ -4267,7 +4300,8 @@ async function sendMessage(options={}){
   if(filled==="drop"){const rt=current();if(rt)sayReminder(answerReminder(content,`All right, no ${openAsk.kind}.`,null,rt,options));return;}
   if(filled)said=filled;
   // Before one-time reminders, which would only say that they can't repeat.
-  const routineCommand=!task&&parseRoutineCommand(said);
+  const spoken=task||state.editing||options.replaceTail||options.restoreOnFailure?null:justSpoken();
+  const routineCommand=!task&&(repeatThat(said,spoken)??parseRoutineCommand(said));
   if(routineCommand){const rt=current();if(rt)handleRoutineCommand(routineCommand,content,rt,options);return;}
   const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListRequest(said,lists,listLately(),new Date()):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
@@ -4279,7 +4313,7 @@ async function sendMessage(options={}){
   else if(listRequest){const lt=current();if(lt&&handleListRequest(listRequest,content,lt,options))return;}
   const moveRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseMoveRequest(said,new Date(),reminderLately(),state.reminders):null;
   if(moveRequest){const mt=current();if(mt)handleMoveRequest(moveRequest,content,mt,options);return;}
-  const reminderCommand=!task&&parseReminderCommand(said,new Date());
+  const reminderCommand=!task&&(parseReminderCommand(said,new Date())??(asksTimeLeft(said,state.reminders)?{action:"list"}:null));
   if(reminderCommand){const rt=current();if(rt)handleReminderCommand(reminderCommand,content,rt,options);return;}
   const unfinished=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?leftOpen(said):null;
   if(unfinished){const rt=current();if(rt)sayReminder(answerReminder(content,openQuestion(unfinished),{kind:"open",open:unfinished},rt,options));return;}
@@ -4389,6 +4423,9 @@ async function sendMessage(options={}){
   if(pastAsk!==null){const pt=current();if(pt){answerLocally(pt,content,pastReply(pastAsk,state.threads,{now:new Date(),current:pt.id,kept:state.keepConversations,private:m=>!!m.care||parsePastAsk(m.content)!==null||!!careNeeded(m.content)||screenInput(m.content).length>0}),undefined,options);return;}}
   // ANSWER-DOC-1: what she just wrote, as a Word document.
   if(!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&wantsDocument(said)){const dt=current();if(dt&&handleDocumentRequest(content,dt,options))return;}
+  if(!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&wantsSheet(said)){const xt=current();if(xt&&handleSheetRequest(content,xt,options))return;}
+  const more=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&state.model.state==="ready"&&!state.recapping?oneMore(said):null;
+  if(more){const xt=current();if(xt&&handleOneMore(more,content,xt,options))return;}
   const studioRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseStudioRequest(asked):null;
   if(studioRequest&&(!studioRequest.brief||state.model.state==="ready"&&!state.readingDocument&&!state.recapping)){const mt=current();if(mt&&handleStudioRequest(studioRequest,content,mt,options))return;}
   const workshopRequest=!studioRequest&&!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseWorkshopRequest(said):null;

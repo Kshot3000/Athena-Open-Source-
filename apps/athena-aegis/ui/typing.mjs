@@ -28,6 +28,12 @@ function mended(word) {
   return known.get(lower);
 }
 
+// "Remind me tomorrow at 730": three or four digits after "at" are a clock where
+// a time is wanted, and 350 in a recipe is not.
+const TIMED = /\b(?:remind|reminder|wake me|alarm|calendar|appointment|schedule|meeting|(?:move|change|push|make) (?:it|that))\b/i, OVEN = /\b(?:oven|bak(?:e|ing)|roast\w*|preheat|degrees)\b/i;
+const CLOCK = /\b(at|by|to|around|for) (1[0-2]|[1-9])([0-5]\d)(?= ?(?:[ap]\.?m\b|$|[.!?,]|(?:to|on|for|in|about|that|tomorrow|tonight|today|and|instead|please|every|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b))/gi;
+const clocks = text => (TIMED.test(text) && !OVEN.test(text) ? text.replace(CLOCK, (all, word, hour, minute, at, whole) => (/^(?:by|to|for)$/i.test(word) && !(/^for$/i.test(word) && /\balarm for $/i.test(whole.slice(0, at + 4))) && !/^ ?[ap]\.?m\b/i.test(whole.slice(at + all.length)) && !/^(?:move|change|push|make)\b/i.test(whole) ? all : `${word} ${hour}:${minute}`)) : text);
+
 /** The words as they were meant. Long texts, code, addresses and quotes stay as they are. */
 export function asTyped(text) {
   const raw = String(text ?? "");
@@ -42,5 +48,5 @@ export function asTyped(text) {
     if (!right) return word;
     return /^\p{Lu}/u.test(word) ? right.charAt(0).toUpperCase() + right.slice(1) : right;
   });
-  return out.replace(/^(lets) (?=play|go|do|see|talk|make|start|try|have)/i, (all, word) => `${word.slice(0, 3)}'s `);
+  return clocks(out).replace(/^(lets) (?=play|go|do|see|talk|make|start|try|have)/i, (all, word) => `${word.slice(0, 3)}'s `);
 }

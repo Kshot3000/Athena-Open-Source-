@@ -50,7 +50,7 @@ test("an unsavable chat behind a small new one still cannot erase saved history"
 
 test("ordinary trimming still saves when the stopped chat would fit alone",()=>{
   const disk = fixture();
-  const big = id => ({id,messages:[{...reply,content:"y".repeat(900_000)}]});
+  const big = id => ({id,messages:[{...reply,content:"y".repeat(STORE_LIMITS.maxBytes*.6)}]});
   const result = saveConversations([big("new"),big("old")],disk);
   assert.equal(result.saved,true);
   assert.equal(result.kept,1);

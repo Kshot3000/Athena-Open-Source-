@@ -121,6 +121,8 @@ const WEATHER = [
   `(?:do i need|should i (?:bring|take)) (?:an umbrella|a coat|a jacket)${WHEN}(?: (?:in|at) (.+?))?${WHEN}`,
   `how (?:hot|cold|warm) is it(?: going to be| gonna be)?${WHEN}(?: (?:in|at|near|around) (.+?))?${WHEN}`,
 ].map(make);
+// "What time is sunset", "when does it get dark tomorrow in Denver".
+const SUN = make(`(?:(?:what time|when|what)(?:'s|s| is| does| will| do| did)? (?:it |the )?|(?:the )?)(?:(sunrise|sun ?up|dawn)|(sunset|sundown|dusk)|sun (?:will )?(?:(?:come|rise|go|get)s?(?: (up))?|(set|go(?:es)? down)s?)|(?:gets?|be|going to (?:get|be)) (?:(light)|(dark)))(?: time)?${WHEN}(?: (?:in|at|near) (.+?))?${WHEN}`);
 // Nothing but the day may follow on its own: "what should I wear to a wedding" is another question.
 const WEAR = /^(?:what|how) should (?:i|we|the kids) (?:wear|dress)(?: outside)?(?: (?:today|tonight|tomorrow|this weekend|right now))?$|(?:[,.?]| and| so)+ (?:(?:what|how) (?:should|do|can) (?:i|we|they|the kids) (?:wear|dress|put on)|should (?:i|we|they|the kids) (?:wear|take|bring) an? (?:coat|jacket|umbrella|sweater|hat))\b.*$/i;
 const PLACE_FIRST = make(`([\\p{L}][\\p{L}'., -]{1,38}?) (?:weather|forecast)${WHEN}`.replaceAll("\\p{L}", "A-Za-zÀ-ɏ"));
@@ -149,6 +151,9 @@ export function parseNowRequest(text) {
   // "What's the weekend weather and what should I wear, we're going to the zoo".
   const wear = WEAR.exec(ask), sky = wear ? ask.slice(0, wear.index).trim() : ask;
   if (wear && !sky) return { ...weather(ask, ""), wear: true };
+  const sun = SUN.exec(ask);
+  // "Dawn" alone is a name.
+  if (sun && /\b(?:what time|when|time|today|tomorrow|tonight)\b/i.test(ask) && !/^what (?:is|was) an? /i.test(ask)) { const asked = weather(ask, sun[7]); return asked && { ...asked, sun: sun[2] || sun[4] ? "set" : sun[6] ? "dark" : "rise" }; }
   for (const pattern of WEATHER) {
     const hit = pattern.exec(sky);
     if (hit) { const asked = weather(sky, hit[1]); return asked && wear ? { ...asked, wear: true } : asked; }
