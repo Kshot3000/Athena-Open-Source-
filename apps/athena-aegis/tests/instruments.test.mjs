@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { INSTRUMENTS, TUNES, fitsStrings, nearest, parsePlayRequest, playAnswer, readTune, toPhrase, tuneNotes } from "../ui/instrument-source.mjs";
+import { INSTRUMENTS, TUNES, chordName, fitsStrings, nearest, parsePlayRequest, playAnswer, readTune, toPhrase, tuneNotes } from "../ui/instrument-source.mjs";
 import { choose, createGenie, createMind, goOn, keyOf, readWeights, toEvents, toNotes } from "../ui/instrument-minds.mjs";
 import { plainView } from "../ui/everyday-asks.mjs";
 
@@ -13,6 +13,11 @@ test("asking for an instrument, a tune or a duet opens the right one", () => {
     assert.deepEqual(parsePlayRequest(plainView(text)), { mode, instrument, tune }, text);
   for (const text of ["play some music", "play chess", "teach me Spanish", "who invented the piano", "what is a canon", "write a lullaby", "play a video", "remind me to play the piano at 5", "who wrote Jingle Bells", "sing me a lullaby"]) assert.equal(parsePlayRequest(plainView(text)), null, text);
   for (const { id } of TUNES) for (const mode of ["teach", "listen"]) assert.doesNotMatch(playAnswer({ mode, tune: id, instrument: "piano" }), /undefined|null/);
+});
+
+test("keys that sound together get the name a musician gives them", () => {
+  for (const [name, ...pitches] of [["C major", 60, 64, 67], ["C major over E", 52, 60, 67], ["A minor", 57, 60, 64, 69], ["G seventh", 55, 59, 62, 65], ["C sixth", 48, 52, 55, 57], ["A minor seventh", 45, 48, 52, 55], ["B diminished", 59, 62, 65], ["F♯ minor", 54, 57, 61]]) assert.equal(chordName(pitches), name);
+  for (const pitches of [[], [60], [60, 67], [60, 72, 84], [60, 61, 62]]) assert.equal(chordName(pitches), "", String(pitches));
 });
 
 test("every tune has as much under it as in it, and stays in reach", () => {

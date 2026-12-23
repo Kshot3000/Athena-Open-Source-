@@ -14,6 +14,9 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 // Tauri sends the policy with pages only, so a worker is not held to it.
 const csp = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8")).app.security.csp;
 const system = /"athena" => Ok\(\s*"([\s\S]*?)"\),/.exec(readFileSync(new URL("../src-tauri/src/lib.rs", import.meta.url), "utf8"))[1].replace(/\\\n\s*/g, "");
+// ATHENA_SHARP=1 draws the 3D views with every pixel, as a strong graphics card
+// does, however slow the machine that runs the proof is.
+const sharp = process.env.ATHENA_SHARP === "1", served = (file, body) => sharp && file.endsWith("pace.mjs") ? String(body).replace("get sharpness() { return SHARPNESS[step]; }", "get sharpness() { return 1; }").replaceAll("return SHARPNESS[step];", "return 1;") : body;
 export const llm = process.env.ATHENA_LLM;
 export const DESKTOP = { viewport: { width: 1440, height: 860 } }, PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/140 Mobile Safari/537.36" };
 
@@ -34,7 +37,7 @@ export async function launch(folder, { native = () => { throw new Error("Not in 
     const context = await browser.newContext({ acceptDownloads: true, permissions, ...options });
     await context.route("**/*", async route => {
       const path = decodeURIComponent(new URL(route.request().url()).pathname);
-      try { const file = path === "/" ? "index.html" : path; await route.fulfill({ body: await readFile(join(ui, file)), headers: { "content-type": TYPES[extname(file)] ?? "application/octet-stream", ...(file.endsWith(".html") && { "content-security-policy": csp }) } }); }
+      try { const file = path === "/" ? "index.html" : path; await route.fulfill({ body: served(file, await readFile(join(ui, file))), headers: { "content-type": TYPES[extname(file)] ?? "application/octet-stream", ...(file.endsWith(".html") && { "content-security-policy": csp }) } }); }
       catch { await route.fulfill({ status: 404, body: "" }); }
     });
     const page = await context.newPage(), errors = [], calls = [];

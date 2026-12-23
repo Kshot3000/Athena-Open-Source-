@@ -3188,6 +3188,7 @@ export default {
   "Close instruments": "Instrumente schließen",
   "Free play": "Freies Spiel",
   "Duet": "Duett",
+  "Hear it back": "Noch einmal anhören",
   "Easy keys": "Leichte Tasten",
   "Play for me": "Spiel mir vor",
   "Piano": "Klavier",
