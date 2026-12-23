@@ -3,6 +3,7 @@
 // Tones stand in for speech and a script supplies words and translations. For
 // the real chain set ATHENA_MIC_WAV, ATHENA_LANGUAGES (a server for the two
 // speech commands: POST /hear and POST /speak?lang=xx) and ATHENA_LLM.
+import { openAbility } from "./open-ability.mjs";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -48,7 +49,7 @@ for (const [label, options] of [["desktop", DESKTOP], ["phone", PHONE]]) {
   const { page, errors, shot, say, lastReply } = await app.open(options, { permissions: ["microphone"] });
   await page.evaluate(() => { const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices); globalThis.tracks = []; navigator.mediaDevices.getUserMedia = async want => { const stream = await real({ audio: { ...want.audio, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); tracks.push(stream.getTracks()[0]); return stream; }; });
   const open = () => page.evaluate(() => tracks.filter(track => track.readyState === "live").length);
-  await page.click("#mobile-menu"); await page.click("#nav-translate"); await page.waitForSelector("#translate[open]"); await page.waitForSelector("[data-translate=get]:not([hidden])"); assert.match(await page.textContent("[data-translate=status]"), /needs one download first/);
+  await openAbility(page, "nav-translate"); await page.waitForSelector("#translate[open]"); await page.waitForSelector("[data-translate=get]:not([hidden])"); assert.match(await page.textContent("[data-translate=status]"), /needs one download first/);
   await page.click("[data-translate=start]"); assert.equal(await open(), 0, "nothing listens before the download is there"); await page.click("[data-translate=close]"); pack = true;
   await say("I need to talk to someone who speaks Spanish"); await page.waitForSelector("#translate[open]"); assert.match(await lastReply(), /English and Spanish/); await page.waitForTimeout(300); await shot(`${label}-start`); assert.equal(await open(), 0, "opening it leaves the microphone closed");
   await page.click("[data-translate=start]"); await turns(page, 1); await shot(`${label}-first`); await turns(page, 4); quiet = true;

@@ -1,27 +1,27 @@
 /* WATER-1. The bar and buttons are pulse.css. */
 .water {background:#04101c}
-.water h2 {text-shadow:0 1px 8px #020812}
+.water h2 {text-shadow:0 1px calc(8*var(--a-px)) #020812}
 .water h2:focus {outline:none}
 .water .pulse-bar {justify-content:space-between}
 .water [data-water=canvas] {position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .water[data-scene=off] [data-water=canvas] {display:none}
-.water-ring {position:absolute;left:50%;top:46%;width:min(56vmin,440px);aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s}
+.water-ring {position:absolute;left:50%;top:46%;width:min(56vmin,calc(440*var(--a-px)));aspect-ratio:1;transform:translate(-50%,-50%);display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s}
 .water[data-breathing] .water-ring,.water-ring:has(p:not(:empty)) {opacity:1}
-.water-ring i {position:absolute;inset:0;border-radius:50%;border:2px solid #f3e3c0;opacity:0;transform:scale(calc(.58 + var(--full,0)*.42));background:radial-gradient(circle,#04101c8c 40%,#62e5ff1f 72%,#62e5ff57);box-shadow:0 0 calc(18px + var(--full,0)*46px) #62e5ff9c,inset 0 0 34px #62e5ff52;transition:opacity .8s}
+.water-ring i {position:absolute;inset:0;border-radius:50%;border:2px solid #f3e3c0;opacity:0;transform:scale(calc(.58 + var(--full,0)*.42));background:radial-gradient(circle,#04101c8c 40%,#62e5ff1f 72%,#62e5ff57);box-shadow:0 0 calc(calc(18*var(--a-px)) + var(--full,0)*calc(46*var(--a-px))) #62e5ff9c,inset 0 0 calc(34*var(--a-px)) #62e5ff52;transition:opacity .8s}
 .water[data-breathing] .water-ring i {opacity:1}
-.water-ring p {position:relative;margin:0;font:500 clamp(20px,3.6vmin,30px)/1.25 "Cinzel",Georgia,serif;color:#fff;text-shadow:0 1px 10px #020812,0 0 24px #020812}
-.water-ring strong {position:relative;min-height:1.2em;font-size:clamp(26px,5vmin,42px);line-height:1.2;font-weight:500;color:#ffe2a8;font-variant-numeric:tabular-nums;text-shadow:0 1px 10px #020812}
-.water-status {position:absolute;left:50%;top:76px;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));margin:0;text-align:center;font-size:15px;line-height:1.5;color:#eaf4fa;text-shadow:0 1px 6px #020812,0 0 18px #020812}
+.water-ring p {position:relative;margin:0;font:500 clamp(calc(20*var(--a-px)),3.6vmin,calc(30*var(--a-px)))/1.25 "Cinzel",Georgia,serif;color:#fff;text-shadow:0 1px calc(10*var(--a-px)) #020812,0 0 calc(24*var(--a-px)) #020812}
+.water-ring strong {position:relative;min-height:1.2em;font-size:clamp(calc(26*var(--a-px)),5vmin,calc(42*var(--a-px)));line-height:1.2;font-weight:500;color:#ffe2a8;font-variant-numeric:tabular-nums;text-shadow:0 1px calc(10*var(--a-px)) #020812}
+.water-status {position:absolute;left:50%;top:calc(76*var(--a-px));transform:translateX(-50%);width:min(calc(560*var(--a-px)),calc(var(--view-w) - calc(32*var(--a-px))));margin:0;text-align:center;font-size:var(--a-type);line-height:1.5;color:#eaf4fa;text-shadow:0 1px calc(6*var(--a-px)) #020812,0 0 calc(18*var(--a-px)) #020812}
 .water[data-counting] .water-status {clip-path:inset(50%)}
-.water .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px}
-.water-note {margin:0 14vw;text-wrap:balance;padding:6px 16px;border-radius:14px;background:#04101cb0;text-align:center;font-size:13px;line-height:1.5;color:#d4e3ec;text-shadow:0 1px 5px #020812,0 0 14px #020812}
+.water .pulse-foot {display:flex;flex-wrap:wrap;justify-content:center;gap:calc(10*var(--a-px)) calc(18*var(--a-px))}
+.water-note {margin:0 14vw;text-wrap:balance;padding:calc(6*var(--a-px)) calc(16*var(--a-px));border-radius:calc(14*var(--a-px));background:#04101cb0;text-align:center;font-size:var(--a-type-small);line-height:1.5;color:#d4e3ec;text-shadow:0 1px 5px #020812,0 0 calc(14*var(--a-px)) #020812}
 .water .pulse-tools button {background:#0b1f31e0;white-space:nowrap}
 .water .pulse-tools button[aria-pressed=true] {border-color:var(--energy);background:#173a4e}
-.water .pulse-tools .water-start {background:linear-gradient(180deg,#f0d9a6,var(--olympian));color:#101a26;border-color:#f3e3c0}
+.water .pulse-tools .water-start {background:var(--a-gold);color:#101a26;border-color:#f3e3c0}
 @media (max-width:760px) {
  .water-note {margin:0}
  .water-ring {top:42%;width:74vmin}
- .water .pulse-foot {gap:8px 14px}
- .water .pulse-tools button {padding:6px 12px;font-size:13px}
+ .water .pulse-foot {gap:calc(8*var(--a-px)) calc(14*var(--a-px))}
+ .water .pulse-tools button {padding:calc(6*var(--a-px)) calc(12*var(--a-px));font-size:var(--a-type-small)}
  .water .pulse-tools:last-child {flex-basis:100%}
 }

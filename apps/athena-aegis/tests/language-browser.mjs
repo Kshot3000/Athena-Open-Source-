@@ -13,7 +13,7 @@ const [chosen = "es-ES", shots] = process.argv.slice(2);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2" };
 const ours = new Set(Object.values((await import(`../ui/lang/${chosen.slice(0, 2)}.mjs`)).default));
 const html = await readFile(join(ui, "index.html"), "utf8");
-const screens = ["", ...[...html.matchAll(/id="([\w-]+)" class="sidebar-link" aria-haspopup="dialog"/g)].map(m => m[1])];
+const screens = ["", ...[...html.matchAll(/id="([\w-]+)" class="ability" aria-haspopup="dialog"/g)].map(m => m[1])];
 const browser = await chromium.launch(), faults = [], english = new Map(), widths = new Map();
 for (const locale of ["en-US", chosen]) {
 const code = locale.slice(0, 2);

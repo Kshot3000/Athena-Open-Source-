@@ -57,6 +57,7 @@ for (const [name, [width, height]] of Object.entries(shapes)) {
 
 // Back: one thing at a time, and only then out of the app.
 while (await back());
+await page.locator("#mobile-menu").click();
 await page.locator("#oly-find").click();
 assert.equal(await back(), true);
 assert.equal(await page.locator("#oly-panel").isHidden(), true, "back closes Find");

@@ -9,7 +9,7 @@ const [css, html] = await Promise.all([read("panels.css"), read("index.html")]);
 
 test("the panes come after the views and before high contrast", () => {
   const links = [...html.matchAll(/<link rel="stylesheet" href="\.\/([^"]+)">/g)].map(m => m[1]);
-  assert.deepEqual(links.slice(-3), ["panels.css", "olympus.css", "access.css"]);
+  assert.deepEqual(links.slice(-5), ["panels.css", "view-frame.css", "dialogs.css", "olympus.css", "access.css"]);
 });
 
 test("every picture the panes use is in the app", async () => {

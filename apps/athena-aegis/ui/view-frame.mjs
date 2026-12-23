@@ -1,0 +1,63 @@
+// VIEW-FRAME-1: one frame for every full-screen view.
+//
+// A view opens beside the tabs on a PC, so they stay in sight and can be
+// pressed; on a small window it covers everything. Every view has the same
+// button in the same place, top left, that says where it leads: back to the
+// chat. The views know nothing about this: they still call showModal() and
+// listen for "cancel" and "close", whatever opens or closes them.
+
+const ARROW = `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M12 4 6 10l6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const WORDS = "Back to chat";
+/** From this width on there is room for the tabs and a view. Also in view-frame.css. */
+export const BESIDE = "(min-width: 1100px)";
+export const VIEWS = "dialog.pulse, dialog.world";
+
+/** Give one view the common frame. */
+export function frameView(view) {
+  const bar = view.querySelector(":scope > .pulse-bar, :scope > .w-bar"), close = bar?.querySelector(".pulse-close, [data-w=close]");
+  if (!close || close.dataset.frame) return false;
+  close.dataset.frame = "back";
+  close.removeAttribute("aria-label");
+  close.innerHTML = `${ARROW}<span>${WORDS}</span>`;
+  // First on screen is first for the keyboard. What had the focus on opening
+  // keeps it, so Enter never closes a view that was just opened.
+  if (!view.querySelector("[autofocus]")) {
+    const first = [...bar.querySelectorAll("input,select,textarea")].find(field => !field.closest("[hidden]")) ?? bar.querySelector("h1,h2");
+    if (first) { if (/^H/.test(first.tagName)) first.tabIndex = -1; first.setAttribute("autofocus", ""); }
+  }
+  bar.prepend(close);
+  return true;
+}
+
+/** Which view Escape is meant for: the last one opened, unless a dialog that
+ *  blocks the page is on top of it. */
+export const topView = (opened, blocked) => blocked ? null : opened.filter(view => view.open).at(-1) ?? null;
+
+/** @param toChat shows the chat, whichever tab is under the view */
+export function frameViews(document = globalThis.document, toChat = () => {}) {
+  const window = document.defaultView, wide = window.matchMedia(BESIDE), views = [...document.querySelectorAll(VIEWS)].filter(frameView);
+  let opened = [];
+  for (const view of views) {
+    const cover = view.showModal.bind(view);
+    view.showModal = () => {
+      // One view at a time: the way back always leads to the chat.
+      for (const other of opened) if (other !== view && other.open) other.close();
+      opened = [view];
+      if (!wide.matches) return cover();
+      view.dataset.beside = "";
+      view.show();
+    };
+    // Escape leaves her where the view was opened; the button says "chat" and means it.
+    view.querySelector("[data-frame=back]").addEventListener("click", () => { if ("beside" in view.dataset) toChat(); }, { capture: true });
+    view.addEventListener("close", () => { opened = opened.filter(other => other !== view); delete view.dataset.beside; });
+  }
+  // A blocking dialog hears Escape from the browser; one beside the tabs does not.
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+    const view = topView(opened.filter(one => "beside" in one.dataset), document.querySelector("dialog:modal"));
+    if (!view) return;
+    event.preventDefault();
+    if (view.dispatchEvent(new window.Event("cancel", { cancelable: true }))) view.close();
+  });
+  return views.length;
+}

@@ -68,7 +68,7 @@ async function run(label, options) {
   // 1. She does it once, asking as she always does.
   await reply(step("a", "get_weather", { place: "Denver, CO", latitude: 39.74, longitude: -104.99 }), step("b", "read_file", { path: "today.md" }),
     { content: "Light snow after 3 PM, and your dentist is at 15:30. Leave early." });
-  await say("What does my day look like?");
+  await say("Check the weather in Denver and my file today.md, and tell me when to leave.");
   await allow.click();
   // Reading files asks too on a fresh install.
   await page.waitForFunction(() => /today\.md/.test(document.querySelector("#oly-aegis").textContent) || rig.ran.includes("tool_read_file"));
@@ -101,7 +101,7 @@ async function run(label, options) {
   const sent = await page.evaluate(() => rig.asked.at(-1));
   assert.equal(sent.tools, undefined, "she is offered no further step");
   assert.deepEqual(sent.messages.map(m => m.role), ["user", "assistant", "tool", "assistant", "tool"]);
-  assert.equal(sent.messages[0].content, "What does my day look like?");
+  assert.equal(sent.messages[0].content, "Check the weather in Denver and my file today.md, and tell me when to leave.");
   await shot("answer");
 
   // 4. From its orb, with an unsent draft kept. A "no" runs nothing.

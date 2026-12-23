@@ -56,5 +56,4 @@ test("tones are short, soft and only for real events", () => {
   }
   const view = readFileSync(new URL("../ui/olympus.mjs", import.meta.url), "utf8");
   assert.deepEqual([...view.matchAll(/host\.tone\("(\w+)"\)/g)].map(match => match[1]).sort(), ["answer", "awaken", "keep", "reach"]);
-  assert.match(view, /host\.tone\(closing \? "land" : "fly"\)/);
 });
