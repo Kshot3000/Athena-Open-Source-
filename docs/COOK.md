@@ -25,7 +25,7 @@ Press **Talk** and say:
 
 ## Timers
 
-A timer of a minute or more is also a [reminder](REMINDERS.md), so it still rings when you leave the kitchen. In the kitchen a bell rings for up to a minute, even with **Sounds** off, but not while she takes notes, translates or writes down what you say. Shorter timers run only while Athena is open. One that rings after you closed the kitchen also stands in the chat with its name.
+A timer of a minute or more is also a [reminder](REMINDERS.md), so it still rings when you leave the kitchen. In the kitchen a bell rings for up to a minute, even with **Sounds** off, but not while she takes notes, translates or writes down what you say. The screen says which timer is done. Her voice says it too when she reads along, or when you asked for that timer by voice; with reading aloud off, a timer you typed or started with a button ends with the bell alone. Shorter timers run only while Athena is open. One that rings after you closed the kitchen also stands in the chat with its name.
 
 ## How it understands
 

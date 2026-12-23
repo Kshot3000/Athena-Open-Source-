@@ -115,3 +115,11 @@ test("the other things are made ready while the first one stands", () => {
   assert.match(kit, /export function warmed\(/); assert.doesNotMatch(kit.slice(kit.indexOf("export function warmed("), kit.indexOf("const depths")), /introduced|\.render\(/, "warming draws nothing");
   assert.match(kit, /\$\{map \? "map" : ""\}/, "a shadow of something with a picture is its own program");
 });
+
+test("what a chosen thing waited for can be read, so a wait seen on a real PC can be told apart", () => {
+  // Alien, round 5: silk moved 0.8 s after it was chosen, with every program built beforehand. Here that wait is 0.07 s, so it is the graphics driver's.
+  const view = read("../ui/physics-view.mjs"), scene = read("../ui/physics-scene.mjs"), kit = read("../ui/stage-kit.mjs");
+  assert.match(kit, /return \{ built: Math\.round\(between - from\), used: Math\.round\(performance\.now\(\) - between\) \};/);
+  assert.match(scene, /void finish\.ready\(\)\.then\(took => \{ if \(mine === waits\) \{ waits = 0; waited = took \?\? null;/);
+  assert.match(view, /waited: picture\?\.waited \?\? null,/);
+});
