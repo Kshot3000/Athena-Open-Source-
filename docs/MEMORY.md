@@ -211,6 +211,28 @@ four everyday questions send the same eight; a question about an old note
 brings it in and seven stay; a line from an earlier chat stays for the next
 question and for a new chat, and goes when earlier chats are switched off).
 
+## A food allergy in a note (ALLERGY-KEPT-1, 2026-12-23)
+
+A note such as "My son Max is allergic to eggs" is not only handed to her model.
+When somebody then asks for dinner ideas, whether a food is all right, or a recipe,
+the app answers itself, with the same checked answers as when the allergy stands in
+the question, and says first that it keeps to the note. Where no checked answer
+fits, such as a recipe for lasagna, she says that she will not make one up and
+where the food hides. Her model is not asked, because on a real PC it offered
+soft boiled eggs to a child allergic to eggs with the rule in front of it.
+
+- It counts for a note about the people of the house: "I", "we", "my son", "my
+  wife". "My friend Dana is allergic to shellfish" changes nothing.
+- It counts for the nine foods a US label must name. A note about cats, pollen
+  or penicillin changes nothing.
+- An allergy named earlier in the same chat counts the same way, for whoever has it.
+- "no allergy this time" in the question sets it aside for that question.
+- Only a clear question about a meal, a food or a recipe is taken. "Dinner is
+  at 6", the calendar, a search and a baking mishap are left as they were.
+
+The code is `allergyKept` in `ui/allergy-meals.mjs`; `allergyKnown` in `ui/app.js`
+hands it the notes and the last twelve things typed in the chat.
+
 ## Limits
 
 - English only.

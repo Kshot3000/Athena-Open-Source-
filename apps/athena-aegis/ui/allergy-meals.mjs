@@ -76,7 +76,7 @@ export function allergies(said) {
   };
   words.forEach((word, i) => {
     if (/^allerg(?:ic|y|ies)$/.test(word)) { if (words[i + 1] === "to") forward(i + 2, true); else { backward(i - 1, true); forward(i + 1, false); } }
-    if (word === "free") backward(i - 1, false);
+    if (word === "free" && words[i + 1] !== "range") backward(i - 1, false);
     // "can't have eggs" and "doesn't eat fish". "Don't have any eggs" is an empty fridge, not an allergy.
     const before = words[i - 1] ?? "", cant = /^(?:cant|cannot|shouldnt|mustnt)$/.test(before) || before === "to" && words[i - 2] === "allowed" && /^(?:not|isnt|arent)$/.test(words[i - 3] ?? "");
     if (/^(?:have|eat|tolerate|do)$/.test(word) && cant || /^(?:eat|eats|tolerate|tolerates)$/.test(word) && /^(?:doesnt|dont)$/.test(before)) forward(words[i + 1] === "any" ? i + 2 : i + 1, false);
@@ -94,7 +94,7 @@ const listed = names => names.length > 1 ? `${names.slice(0, -1).join(", ")} and
 /** The fruit named beside the nine, or null when something else was named that cannot be seen in a dish. */
 const fruitBeside = ({ unknown, others }) => !unknown ? [] : others.length && others.every(name => FRUIT.test(name)) ? others : null;
 
-// [the dish, the allergens in it as written, true when it is beans, lentils or soy]
+// [the dish, the allergens in it as written, true when it is beans, lentils or soy, the same dish with no fruit on it]
 const MEALS = {
   dinner: [
     ["**Tacos**, 25 minutes. Ground beef with chili powder, cumin and salt in corn tortillas, with lettuce, tomato and salsa.", ""],
@@ -124,15 +124,15 @@ const MEALS = {
     ["**Quesadillas** with beans and cheese.", "wheat milk", true],
   ],
   breakfast: [
-    ["**Oatmeal** cooked with water, with banana and cinnamon.", "wheat"],
+    ["**Oatmeal** cooked with water, with banana and cinnamon.", "wheat", false, "**Oatmeal** cooked with water, with cinnamon and a little brown sugar."],
     ["**Scrambled eggs** with fried potatoes.", "egg"],
     ["**Yogurt** with berries.", "milk"],
     ["**Toast** with jam, or with avocado.", "wheat milk egg soy sesame"],
     ["**A smoothie** of banana, berries and orange juice.", ""],
-    ["**Bacon with fried potatoes** and fruit.", ""],
+    ["**Bacon with fried potatoes** and fruit.", "", false, "**Bacon with fried potatoes.**"],
     ["**Rice cakes** with mashed avocado or banana.", ""],
     ["**A hash of potatoes, peppers and onions**, fried in oil.", ""],
-    ["**Corn tortillas** with beans, avocado and salsa.", "", true],
+    ["**Corn tortillas** with beans, avocado and salsa.", "", true, "**Corn tortillas** with beans and rice."],
   ],
 };
 const HIDES = {
@@ -170,7 +170,8 @@ export function allergyMeals(text) {
   const week = WEEK.test(said); if (!week && !IDEAS.test(said)) return null;
   const named = allergies(said), { kinds } = named, fruit = fruitBeside(named); if (!fruit || !kinds.length) return null;
   const meal = /\b(?:breakfasts?|brunch)\b/.test(said) ? "breakfast" : /\blunch/.test(said) ? "lunch" : "dinner"; if (week && meal !== "dinner") return null;
-  const fits = MEALS[meal].filter(([dish, has]) => !kinds.some(kind => has.split(" ").includes(kind)) && !(fruit.length && FRUITY.test(dish)));
+  // ALLERGY-NET-1: with a fruit named, a breakfast is offered the way it is made without fruit.
+  const fits = MEALS[meal].map(([dish, has, beans, plainer]) => [fruit.length && plainer ? plainer : dish, has, beans]).filter(([dish, has]) => !kinds.some(kind => has.split(" ").includes(kind)) && !(fruit.length && FRUITY.test(dish)));
   // Beans, lentils, chickpeas and soy are no peanuts, but they are of its family, so with a peanut or soy allergy they come last.
   const careful = kinds.includes("peanut") || kinds.includes("soy"), order = careful ? [...fits.filter(dish => !dish[2]), ...fits.filter(dish => dish[2])] : fits;
   const seen = new Set(), picked = order.filter(([dish]) => { const name = /^\*\*(.+?)\*\*/.exec(dish)[1]; return seen.has(name) ? false : !!seen.add(name); }).slice(0, week ? 7 : 6);
@@ -217,7 +218,7 @@ const FOODS = [
   [/\b(?:shrimp|crab|lobster|prawns?|crawfish|crayfish)\b/, { shellfish: yes("That is shellfish.") }],
   [/\b(?:salmon|tuna|cod|tilapia|sushi|sashimi)\b/, { fish: yes("That is fish.") }],
 ];
-const SHAPE = /\b(?:is|are|can|could|may|does|do|should|will|would)\b/, ABOUT = /\b(?:ok|okay|safe|alright|all right|fine|allowed|eat|eats|have|has|contains?|in it|in them|made (?:with|of|from))\b/;
+const SHAPE = /\b(?:is|are|can|could|may|does|do|should|will|would)\b/, ABOUT = /\b(?:ok|okay|safe|alright|all right|fine|allowed|eat|eats|have|has|contains?|in it|in them|made (?:with|of|from))\b|\b(?:is|are) .{1,40}? free\b(?! range)/;
 // "can he eat rice", "is rice ok for dinner", "does rice have egg in it": a food that is in no table still gets the way to tell.
 const EATS = /\b(?:can|could|may|should) (?:he|she|i|we|they|you|my \w+|a \w+|someone|somebody|kids?|children) (?:still )?eat\b|\b(?:is|are) .{2,40}? (?:ok|okay|safe|alright|all right|fine|allowed)\b.*\b(?:dinner|lunch|breakfast|supper|snack|to eat)\b|\b(?:dinner|lunch|breakfast|supper|snack)\b.*\b(?:is|are) .{2,40}? (?:ok|okay|safe|alright|all right|fine|allowed)\b|\b(?:does|do) .{2,40}? (?:have|contain) (?:any )?(?:egg|peanut|nut|milk|dairy|wheat|soy|fish|shellfish|sesame)/;
 const NOT_A_FOOD = /\b(?:dogs?|cats?|pupp\w+|kittens?|restaurants?|order\w*|take ?out|menu|vaccin\w+|flu|shots?|mmr|medicin\w+|medication|pills?|benadryl|zyrtec|claritin|tylenol|ibuprofen|antihistamine|outgrow\w*|grow out|tests?|testing|doctor|allergist|school|daycare|fly|flight|plane|kiss\w*|touch\w*|smell\w*|recipes?|how (?:do|to|long|much|many)|bak\w+|substitut\w+|replace\w*|instead of|ideas?)\b/;
@@ -237,6 +238,102 @@ export function allergyFood(text) {
     const rest = kinds.filter(kind => !lines.some(([named]) => named === kind));
     return `**${lines.some(([, known]) => known.is) ? "No." : "Not without reading the label."}**\n\n${dots([...lines.map(([kind, known]) => `${title(kind)} ${known.text}`), ...rest.map(kind => `${title(kind)} I know no rule for this food. It hides in ${HIDES[kind]}`)])}${beside}\n\n${LABEL}`;
   }
-  if (found.length || !EATS.test(said)) return null;
+  if (!found.length && !EATS.test(said)) return null;
   return `**I can't promise that for any food. This is how to tell.**\n\nPlain, single foods have ${none(kinds)} in them by nature: fresh fruit and vegetables, plain meat, rice and potatoes. Whatever is mixed, breaded, baked or bought ready can.\n\n${hides(kinds)}${beside}\n\n${LABEL}`;
+}
+
+// ALLERGY-NET-1 (round 8 on a real PC, 2026-12-23). The four allergy questions that still reached her model were all
+// answered wrongly: "breakfast ideas, my son is allergic to eggs and strawberries" got "Whole grain toast with
+// avocado and soft boiled eggs" and a "frittata made without eggs"; "egg free pasta recipe" got "400g pasta" and no
+// word about the egg in pasta; "allergic to eggs and corn" got pasta twice; meatballs for eggs and peanuts got
+// bread crumbs. Her model had the rule in its note every time. So no question about food that names an allergy goes
+// to her model any more: where no checked answer fits, the app says so, and says what it does know.
+// Kids with Food Allergies, a division of the Asthma and Allergy Foundation of America, "Recipes and Diet"
+// (kidswithfoodallergies.org): a recipe collection that can be searched by the ingredients to avoid. Read 2026-12-23.
+const PLURAL = { egg: "eggs", peanut: "peanuts", treenut: "tree nuts", milk: "milk", wheat: "wheat", soy: "soy", fish: "fish", shellfish: "shellfish", sesame: "sesame" };
+// What somebody is allergic to and nobody eats.
+const NOT_EATEN = /^(?:cats?|dogs?|pets?|animals?|horses?|pollen|dust|mites?|mold|mould|grass|hay|ragweed|trees?|bees?|wasps?|stings?|bites?|latex|nickel|penicillin|amoxicillin|antibiotics?|aspirin|ibuprofen|sulfa|medicines?|medications?|drugs?|perfumes?|smoke|sun|cold|everything|nothing|something|anything|it|them|that|this|what|which|me|him|her|work|school|mondays?)$/;
+// Words that ask for something to eat, to make or to buy.
+const WANTS = /\b(?:recipes?|ideas?|suggest\w*|options?|menus?|meal plan|dinners?|suppers?|lunch(?:es)?|lunchbox(?:es)?|breakfasts?|brunch|meals?|snacks?|desserts?|treats?|appetizers?|potluck|picnic|(?:what|which) (?:foods?|snacks?|brands?|candy|cereals?|restaurants?)|what (?:can|could|should|do|does|shall|would|to) .{0,40}?\b(?:eat|have|make|cook|bake|fix|serve|pack|feed|give|bring|buy|order|get)|how (?:do|to|can|could|should|would) (?:i |we |you )?(?:make|cook|bake|prepare)|(?:make|cook|bake|fix) (?:me|us|him|her|them|it|this|that|these|those|something|a|an|some)|(?:is|are) .{2,40}? (?:ok|okay|safe|alright|all right|fine|allowed|free\b(?! range))|can (?:he|she|i|we|they|you|my \w+|a \w+) (?:still )?(?:eat|have)|(?:does|do) .{2,40}? (?:have|contain) (?:any )?(?:eggs?|peanuts?|nuts?|milk|dairy|wheat|soy|fish|shellfish|sesame)\b(?! allerg)|substitut\w+|instead of|replace\w*|swap\w*|foods? to avoid|(?:safe|ok) (?:foods?|snacks?|brands?|candy))\b/;
+// An allergy that is spoken of, with nothing to eat asked for.
+const ELSEWHERE = /^(?:please )?(?:remember|note|keep in mind|dont forget|forget|remind)\b|\b(?:dogs?|cats?|pupp\w+|kittens?|pets?|vaccin\w+|flu shots?|shots?|mmr|medicin\w+|medications?|pills?|benadryl|zyrtec|claritin|tylenol|ibuprofen|antihistamines?|outgrow\w*|grow out|tests?|testing|tested|fly|flying|flights?|planes?|kiss\w*|touch\w*|smell\w*|essay|poem|story|joke|song|remind me|(?:shopping|grocery) list|to (?:my|the|our) list|timer|symptoms?)\b/;
+const NOT_THIS_TIME = /\b(?:no allerg\w+ (?:this time|here|today)|not for the allerg\w+|without the allerg\w+|ignore the allerg\w+)\b/;
+const eaten = others => others.filter(name => !name.split(" ").some(word => NOT_EATEN.test(word)));
+
+const net = (kinds, others, fixed) => {
+  const parts = ["**I won't make this one up.** Where a food must be left out for an allergy, I only give answers that were checked beforehand. What I write freely can name a wrong ingredient, and here a wrong one is dangerous."];
+  if (kinds.length) parts.push(`**What I know for certain:**\n\n${hides(kinds)}`);
+  if (others.length) parts.push(aboutFruit(others, `Read every list of ingredients for ${listed(others)} yourself, and ask the allergist where ${others.length > 1 || /s$/.test(others[0]) ? "they hide" : "it hides"}.`));
+  if (!kinds.length && !others.length) parts.push("Tell me which food it is. I have checked answers for the nine that a US label must name in plain words: milk, egg, fish, shellfish, tree nuts, peanuts, wheat, soy and sesame.");
+  if (kinds.length) {
+    const to = `allergic to ${listed(kinds.map(kind => PLURAL[kind]))}`, works = ask => !!fixed(ask);
+    const meals = ["dinner ideas", "lunch ideas", "breakfast ideas", "a week of dinners"].filter(meal => works(`${meal}, ${to}`));
+    const asks = [...meals.slice(0, 1).map(meal => `*${meal}, ${to}*${meals.length > 1 ? ` (the same works for ${listed(meals.slice(1))})` : ""}`), ...(works(`is pasta ok to eat, ${to}`) ? [`*is pasta ok to eat, ${to}* (or any other food, one at a time)`] : []),
+      ...(kinds.length === 1 && kinds[0] === "egg" && !others.length ? ["a cake without eggs", "meatballs without egg"].filter(works).map(ask => `*${ask}*`) : [])];
+    if (asks.length) parts.push(`**Ask me like this, and the answer is a checked one:**\n\n${dots(asks)}`);
+  }
+  parts.push("**For a recipe**, start from one you already trust, or from a collection made for allergies: Kids with Food Allergies (kidswithfoodallergies.org) has one that can be searched by the foods to leave out. Then check every ingredient on its label.");
+  return [...parts, LABEL].join("\n\n");
+};
+const CHECKED = ask => allergyMeals(ask) ?? allergyFood(ask);
+
+/**
+ * The last word on food for somebody with an allergy: when no checked answer fits, a plain no, and what is known.
+ * @param {string} text what the owner typed
+ * @param {(text: string) => string|null} fixed the checked answers, to name the questions that have one
+ * @returns {string|null}
+ */
+export function allergyNet(text, fixed = CHECKED) {
+  const said = plain(text); if (!said || said.length > 600 || AFTER.test(said) || ELSEWHERE.test(said) || NOT_THIS_TIME.test(said) || !WANTS.test(said)) return null;
+  const named = allergies(said);
+  // "can't have gluten or eggs": one of the nine named a few words after "can't have", behind something else.
+  const after = /\b(?:(?:cant|cannot|shouldnt|mustnt|not allowed to) (?:have|eat)|(?:doesnt|dont) (?:eat|tolerate)) (.{0,60})/.exec(said)?.[1] ?? "";
+  const loose = named.kinds.length ? [] : Object.keys(NAMES).filter(kind => after.split(/[ ,]+/).some(word => (TOKEN[word] ?? "").split(" ").includes(kind)));
+  if (!/\ballerg/.test(said) && !named.kinds.length && !loose.length) return null;
+  const kinds = named.kinds.length ? named.kinds : loose, others = eaten(named.others);
+  // "I'm allergic to pollen, what can I do" names nothing that is eaten.
+  return !kinds.length && !others.length && named.others.length ? null : net(kinds, others, fixed);
+}
+
+// ALLERGY-KEPT-1: the allergy was named earlier in this chat, or stands in one of her notes, and now only "dinner
+// ideas" or "lasagna recipe" is typed. Her model sees the note and writes freely, which is how eggs get on the list.
+// So the checked answer is given for the allergy she knows of, and a recipe from her own head is not written. It says
+// why, and how to ask without it. Only what would otherwise go to her model comes here, and only a clear question
+// about a meal, a food or a recipe: "dinner is at 6" and "print the recipe" are left alone.
+// A note counts when it is about the people of the house: "My friend Dana is allergic to shellfish" is not a rule for every dinner.
+const OF_THE_HOUSE = /\b(?:i|im|we|were|our|my (?:son|daughter|kids?|child(?:ren)?|baby|toddler|boys?|girls?|twins|wife|husband|partner|boyfriend|girlfriend|fiancee?|family|mom|mum|mother|dad|father|stepson|stepdaughter|grandson|granddaughter))\b/;
+const A_DISH = /\b(?:dinners?|suppers?|lunch(?:es)?|lunchbox(?:es)?|breakfasts?|brunch|meals?|snacks?|desserts?|treats?|appetizers?|potluck|picnic|cook\w*|bak(?:e|es|ed|ing)|soups?|stews?|salads?|casseroles?|tacos?|burritos?|burgers?|curry|stir ?fry|omelet\w*|quiche|smoothies?|frosting|icing|dough|batter|chicken|beef|pork|turkey|ham|rice|potato(?:es)?|beans|vegetables?|fruit)\b/;
+// A place, a word, a number, the calendar, or something to do with a recipe that is already there.
+const NOT_THE_PLATE = /\b(?:near me|nearby|restaurants?|order\w*|take ?out|deliver\w*|open (?:now|today|late)|online|look up|search\w*|google|websites?|links?|how do you say|translat\w+|in (?:spanish|french|german|italian|portuguese|japanese|chinese|english)|spell\w*|means?|meaning|calories|protein|carbs|price|cost|budget|cheap\w*|dollars?|history|invented|word for|calendar|schedule|appointment|email|text|message|invite\w*|spreadsheets?|slides?|documents?|flowcharts?|diagrams?|charts?|print\w*|pin|save|open|close|follow|scale|double|halve|triple|convert|walk me through|next step|recipe card|it says|but we|turned into|(?:this|the|that|my|your|our|moms|grandmas) recipe|in the background|leftovers?|left over|left out|sat out|from yesterday|from last night|expired|spoil\w*|gone? bad|still good|keep \w+ warm|too much|before (?:swimming|bed|a workout|working out|running)|after (?:swimming|a workout|working out|running))\b/;
+const A_MEAL_WORD = /\b(?:dinners?|suppers?|lunch(?:es)?|lunchbox(?:es)?|breakfasts?|brunch|meals?|snacks?|desserts?|treats?|appetizers?|potluck|picnic)\b/;
+// "How do I make cookies" asks for a recipe. "How do I make hard cookies soft again" does not.
+const HOW_TO_MAKE = /\bhow (?:do|to|can|could|should|would) (?:i |we |you )?(?:make|cook|bake|prepare) (?!.*\b(?:again|soft\w*|warm\w*|fun|last|longer|stick\w*|thicker|thinner|less|more|rise|fluff\w*|crisp\w*|moist\w*|taste|better)\b)/;
+
+/**
+ * A question about a meal, a food or a recipe with no allergy in it, when one was named before.
+ * @param {string} text what the owner typed
+ * @param {{text: string, from: "chat"|"note"}[]} known what was said earlier in this chat, and her notes
+ * @param {(text: string) => string|null} fixed the checked answers, tried on the words with the allergy added
+ * @returns {string|null}
+ */
+export function allergyKept(text, known = [], fixed = CHECKED) {
+  const said = plain(text); if (!said || said.length > 160 || !known.length || /\ballerg/.test(said) || AFTER.test(said) || ELSEWHERE.test(said) || NOT_THE_PLATE.test(said)) return null;
+  // "and what about rice", right after a question about the allergy.
+  const about = /^(?:(?:and|so|ok|okay|then)[, ]+)*(?:what|how) about (.{2,40})$/.exec(said), dish = A_DISH.test(said) || FOODS.some(([food]) => food.test(said));
+  // Without a checked answer: a recipe, or ideas for a meal, are what she will not write from her own head.
+  const recipe = /\brecipes?\b/.test(said) || dish && HOW_TO_MAKE.test(said) || A_MEAL_WORD.test(said) && (IDEAS.test(said) || /\bwhat (?:can|could|should|do|shall|would) (?:i|we) (?:bring|take|buy|get)\b/.test(said));
+  // Something must be asked for. "My cookies are flat" and "how do I make hard cookies soft again" are a mishap, not a wish.
+  if (!(about ? dish : (dish || recipe) && WANTS.test(said) && !(/\bhow (?:do|to|can|could|should|would) (?:i |we |you )?(?:make|cook|bake|prepare)\b/.test(said) && !HOW_TO_MAKE.test(said)))) return null;
+  const kinds = new Set(), others = new Set(); let chat = false;
+  for (const { text: earlier, from } of known) {
+    const then = plain(earlier); if (!/\ballerg/.test(then) || then.length > 600 || from !== "chat" && !OF_THE_HOUSE.test(then)) continue;
+    const was = allergies(then); if (!was.kinds.length) continue;
+    was.kinds.forEach(kind => kinds.add(kind)); eaten(was.others).forEach(name => others.add(name)); chat ||= from === "chat";
+  }
+  if (!kinds.size || about && !chat) return null;
+  const all = Object.keys(NAMES).filter(kind => kinds.has(kind)), names = listed([...all.map(kind => PLURAL[kind]), ...others]);
+  const asked = about ? `is ${about[1]} ok to eat` : String(text).trim().replace(/[?.!\s]+$/, "");
+  // A checked answer needs a dish to be about, and no other rule beside the allergy: "find me a recipe" and "a dessert for a diabetic" get none.
+  const answer = (dish && !DIET.test(said) ? fixed(`${asked}, allergic to ${names}`) : null) ?? (about || recipe ? net(all, [...others], fixed) : null);
+  return answer && `**${chat ? "Earlier in this chat you named" : "Your notes name"} an allergy to ${names}, so I am keeping to it.** If this is not for that person, ask again and add *no allergy this time*.\n\n${answer}`;
 }

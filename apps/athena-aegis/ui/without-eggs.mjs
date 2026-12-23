@@ -71,7 +71,7 @@ const SMALL = /\b(?:cookies?|muffins?|brownies?|bars|pancakes?|waffles?|banana b
 const NOT = /\b(?:dogs?|cats?|pupp\w+|kittens?|chickens?|hens?|easter|dye|boil\w*|scrambl\w+|omelet\w*|fried eggs?|poach\w*|restaurants?|order|buy|store|shop|price|cost|calories|protein|breakfast|dinner|lunch|supper|salad|mayo\w*|vaccin\w+|flu shot|essay|poem|story|joke|remind me|shopping list|grocery list|vegan)\b/;
 
 // Wheat is in the flour, and soy is in most oil and chocolate: those go to the model with the hint for both.
-const OTHER = /\b(?:wheat|gluten|celiac|coeliac|soy|soya|sesame|corn|cocoa|chocolate allerg\w*|allerg\w+ to chocolate)\b/;
+const OTHER = /\b(?:wheat|gluten|celiac|coeliac|soy|soya|sesame|corn|cocoa|chocolate allerg\w*|allerg\w+ to chocolate|diabet\w+|sugar ?free|low (?:carb|sugar)|keto)\b/;
 const MILK = /\b(?:milk|dairy|lactose|butter|casein|whey)\b/, NUTS = /\b(?:nuts?|peanuts?|almonds?|walnuts?|hazelnuts?|pecans?|cashews?|pistachios?)\b/;
 
 const cake = (milk, nuts) => `**A chocolate cake with no egg in it at all**, and no milk or butter in the batter:
