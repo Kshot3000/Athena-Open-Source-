@@ -50,3 +50,11 @@ test("Maps: the download is the gold button, and on a phone the way back stands 
   // The line she speaks in stands over the page, so the page begins under it, and it never lies on a button.
   assert.match(css, /\.streets-get\.start \{[^}]*padding:calc\(56\*var\(--a-px\)\)/);
 });
+
+// Meeting notes opened on her face, one sentence and a button. It now also says what will happen, in four steps.
+test("Meeting notes says what will happen before the microphone opens", () => {
+  const steps = [...view("meeting").match(/<section class="meeting-welcome"[\s\S]*?<\/section>/)[0].matchAll(/<li>([^<]+)<\/li>/g)].map(found => found[1]);
+  assert.deepEqual(steps, ["Put this device where it hears everyone", "What is said appears as words", "Decisions and things to do are picked out", "Finish, and save the notes as Word"]);
+  steps.forEach(known);
+  assert.match(view("meeting"), /data-meeting="start">Start taking notes<\/button>\s*<ol class="start-steps">/, "under the button, in the common look of first pages");
+});

@@ -85,3 +85,15 @@ test("the page is wired in", () => {
   assert.match(app, /webTools:!privacy\.offline&&/);
   for (const command of ["online_visits", "online_clear", "stay_offline", "forget_native"]) assert.match(read("../src-tauri/src/lib.rs"), new RegExp(`went_online::${command}`));
 });
+
+// PRIVACY-GLANCE-1: the page answers first, with a figure under each heading, and what is empty is one line
+// that opens to the names. Before, 17 names stood in one sentence of five lines.
+test("the page answers with a figure first, and what is empty is one line that opens", () => {
+  const html = read("../ui/index.html"), view = read("../ui/privacy-view.mjs"), css = read("../ui/privacy.css");
+  assert.match(html, /data-privacy="keptHeading">What she remembers<\/h3><\/header>\s*<p class="privacy-figure" data-privacy="keptSum"><strong translate="no"><\/strong><span><\/span><\/p>/);
+  assert.match(html, /<p class="privacy-figure" data-privacy="onlineSum" hidden>/, "no figure until the app has answered");
+  assert.match(html, /<details class="privacy-empty" data-privacy="empty"><summary data-privacy="emptySum"><\/summary><ul class="privacy-chips" data-privacy="emptyList"><\/ul><\/details>/);
+  assert.match(view, /if \(count\) kinds\+\+;/, "a kind counts when it holds something"); assert.match(view, /new Set\(online\.visits\.map\(visit => describeVisit\(visit\)\.site\)\)\.size; ui\.onlineSum\.hidden = !sites;/, "sites, not requests, as in her spoken answer");
+  assert.match(css, /\.privacy-figure strong \{font:500 calc\(46\*var\(--a-px\)\)/);
+  for (const pack of ["de", "es", "fr", "it", "pt"]) { const words = read(`../ui/lang/${pack}.mjs`); for (const text of ["kind of thing kept", "kinds of things kept", "site contacted in the last {} days", "sites contacted in the last {} days", "Nothing kept in one other place", "Nothing kept in {} other places"]) assert.ok(words.includes(`  "${text}": "`), `${pack}: ${text}`); }
+});

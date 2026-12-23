@@ -42,9 +42,12 @@ try {
   await open("nav-calendar", "calendar"); assert.equal(await gold("calendar", ".pulse-form button[type=submit]"), true, "Add");
   await page.evaluate(() => { document.getElementById("calendar").dataset.panel = "true"; });
   assert.equal(await gold("calendar", ".jobs-main", { className: "jobs-main", into: ".pulse-bar" }), true, "Add it"); assert.equal(await gold("calendar", ".pulse-form button[type=submit]"), false, "Add, with the panel open"); await shut();
+  // Meeting notes: Start taking notes, and never the question field's Ask: every state there has its own (Finish, Write notes, Save as Word).
+  await open("nav-meeting", "meeting"); assert.equal(await gold("meeting", "[data-meeting=start]"), true, "Start taking notes"); assert.equal(await gold("meeting", ".pulse-form button[type=submit]"), false, "Ask about this meeting");
+  assert.equal(await page.locator("#meeting .start-steps li").count(), 4, "what will happen, in four steps"); assert.equal(await page.locator("#meeting .start-steps").isVisible(), true); await shot("meeting"); await shut();
   // Maps: Download (PR 506), still gold.
   await open("nav-map", "map"); assert.equal(await gold("map", "[data-map=go]"), true, "Download a map"); await shut();
   assert.deepEqual(errors, []);
   await context.close();
-  console.log("The main action is the gold button in Translator, Right now, Wikipedia, Lessons, Studio, Calendar and Maps, one for each state, and the Translator's empty sides greet.");
+  console.log("The main action is the gold button in Translator, Right now, Wikipedia, Lessons, Studio, Calendar, Meeting notes and Maps, one for each state, and the Translator's empty sides greet.");
 } finally { await app.close(); }
