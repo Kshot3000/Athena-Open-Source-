@@ -135,12 +135,8 @@ export function briefPlan({ now, lastBriefDay = null, followUps = [], reminders 
     }
     if (agenda) lines.unshift(agenda);
   }
-  if (followUps.length) {
-    lines.push(followUps.length === 1
-      ? "I asked you something and did not hear back."
-      : `I asked you ${followUps.length} things and did not hear back.`);
-  }
-  const heading = daily ? "Your day" : followUps.length ? "Still open" : review ? "To review" : "";
+  // What she asked and what there is to review stand on one button, so they need no sentence.
+  const heading = lines.length ? "Your day" : "";
   return { daily, day, heading, lines, followUps };
 }
 

@@ -1030,7 +1030,8 @@ function listenButton(m){
   listen.type="button";listen.className="message-listen";
   const speaking=state.speaking===m;
   const listenLabel=speechListenLabel({speaking,streamState:state.speechStream,isStreamMessage:state.speechMessage===m});
-  listen.textContent=listenLabel.label;
+  // The sign is drawn beside the word, so the word itself can be translated.
+  listen.textContent=listenLabel.label;listen.dataset.glyph=listenLabel.glyph;
   listen.setAttribute("aria-label",listenLabel.ariaLabel);
   if(listenLabel.interrupted)listen.dataset.speechInterrupted="true";
   listen.addEventListener("click",()=>toggleSpeak(m));
@@ -2155,53 +2156,49 @@ async function loadRegistry(){
 // ATHENA-ALIVE-1: her greeting, the Memory panel, and persistence.
 function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current());
-  const plan=greetingPlan({now:new Date(),lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
-    memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?"missing":state.model.state,
+  const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
+  const plan=greetingPlan({now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
+    memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
     ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)});
   $("athena-greeting-line").textContent=plan.line;
-  const now=new Date(),review=lessons.due();
-  const brief=briefPlan({now,agenda:[childHere?"":agendaToday(now),listGreeting(lists)].filter(Boolean).join(" "),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,
-    followUps:openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed})});
+  const brief=briefPlan({now,agenda:[childHere?"":agendaToday(now),listGreeting(lists)].filter(Boolean).join(" "),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,followUps});
   // The daily brief already names today's reminders; do not say it twice.
   const reminders=brief.daily&&remindersToday(state.reminders,now).length?"":reminderGreeting(state.reminders,now);
   $("athena-greeting-detail").textContent=[plan.detail,reminders].filter(Boolean).join(" ");
   renderBrief(brief,review);
   $("lessons-due").textContent=review?`${review} to review`:"";
 }
-// ATHENA-PROACTIVE-2: her daily brief and the questions she left open.
+// ATHENA-PROACTIVE-2: her daily brief, and one button for what is still open:
+// the last question she asked, or else what there is to review. It stands
+// where the suggestion stands, so the orb keeps its size.
+let nextKey="";
 function renderBrief(brief,review=0){
-  const box=$("athena-brief"),list=$("athena-follow-ups");
-  box.hidden=!brief.lines.length&&!review;
+  $("athena-brief").hidden=!brief.lines.length;
   $("athena-brief-heading").textContent=brief.heading;
   $("athena-brief-lines").textContent=brief.lines.join(" ");
-  list.replaceChildren();
-  if(review){
-    const li=document.createElement("li"),text=document.createElement("span"),go=document.createElement("button");
-    text.textContent=review===1?"One question from your lessons is ready to go over.":`${review} questions from your lessons are ready to go over.`;
-    go.type="button";go.textContent="Review";go.setAttribute("aria-label","Review your lessons");
+  const box=$("athena-follow-ups"),open=brief.followUps[0],key=open?`${open.key} ${open.title}`:review?`review ${review}`:"";
+  if(key===nextKey)return;
+  nextKey=key;box.hidden=!key;box.replaceChildren();
+  if(!key)return;
+  const go=document.createElement("button");go.type="button";
+  if(!open){
+    go.textContent=review===1?"Review a question from your lessons":`Review ${review} questions from your lessons`;
     go.addEventListener("click",()=>lessons.open({action:"review"}));
-    li.append(text,go);list.append(li);
+    box.append(go);return;
   }
-  for(const f of brief.followUps){
-    const li=document.createElement("li");
-    const text=document.createElement("span");
-    const title=document.createElement("strong");title.textContent=f.title;
-    text.append(title,document.createTextNode(": “"+f.question+"”"));
-    const resume=document.createElement("button");resume.type="button";resume.textContent="Pick it up";
-    resume.setAttribute("aria-label","Pick up the chat: "+f.title);
-    resume.addEventListener("click",()=>{
-      if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
-      const t=state.threads.find(x=>x.id===f.threadId);if(t&&!state.pendingSend&&!state.busy)selectConversation(t);
-    });
-    const dismiss=document.createElement("button");dismiss.type="button";dismiss.textContent="Dismiss";
-    dismiss.setAttribute("aria-label","Dismiss the follow-up for: "+f.title);
-    dismiss.addEventListener("click",()=>{
-      state.followUpsDismissed.add(f.key);
-      if(!saveDismissed(state.followUpsDismissed))info("This device would not save that. The follow-up returns next launch.");
-      renderGreeting();
-    });
-    li.append(text,resume,dismiss);list.append(li);
-  }
+  go.textContent=`Pick up “${open.title}”`;go.title=open.question;
+  go.addEventListener("click",()=>{
+    if(state.busy||state.pendingSend){info("Wait for the current response before changing chats.");return;}
+    const t=state.threads.find(x=>x.id===open.threadId);if(t)selectConversation(t);
+  });
+  const dismiss=document.createElement("button");dismiss.type="button";dismiss.textContent="×";dismiss.title="Dismiss";
+  dismiss.setAttribute("aria-label","Dismiss the follow-up for: "+open.title);
+  dismiss.addEventListener("click",()=>{
+    state.followUpsDismissed.add(open.key);
+    if(!saveDismissed(state.followUpsDismissed))info("This device would not save that. The follow-up returns next launch.");
+    renderGreeting();
+  });
+  box.append(go,dismiss);
 }
 function renderMemory(){
   $("memory-count").textContent=String(state.memory.length);$("memory-count").hidden=!state.memory.length;
@@ -2222,8 +2219,8 @@ function renderMemory(){
   $("history-heading").textContent="Recent chats";
   el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
   $("storage-disclosure").textContent=state.keepConversations
-    ?"Chat history is saved on this device. Drafts last until the app closes."
-    :"Conversations are cleared when the app closes.";
+    ?"Saved on this device":"They go when Athena closes";
+  $("chats-kept").setAttribute("aria-pressed",String(state.keepConversations));
   $("keep-conversations").checked=state.keepConversations;
   $("memory-keep-hint").textContent=state.keepConversations
     ?"On: conversations are kept on this device. Turning this off erases them."
@@ -2613,7 +2610,7 @@ async function runTaughtTask(task,id,steps,recordings,documents){
 function startTaughtTask(task){
   if(answering())return"Stop the current answer before running a task.";
   if(state.editing)return"Finish or cancel your edit first.";
-  if(state.model.state!=="ready")return"Load her model first. She needs it to answer from the results.";
+  if(state.model.state!=="ready")return"Wake her up first. She needs her brain to answer from the results.";
   const kept=el.prompt.value,ask=`run ${task.name}`;
   el.prompt.value=ask;
   void sendMessage({keepDraft:kept}).finally(()=>{
@@ -4988,7 +4985,7 @@ function olympusSignals(){return{
   // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
   working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
   worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
-  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready"},loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready",arriving:firstRun?.arriving()},loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
 paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
@@ -5016,6 +5013,7 @@ const olympus=createOlympus($("olympus"),{
   dismissRefusal:()=>{state.aegisBlock=0;renderPanel();},
   dismissError:()=>{state.turnError="";state.voiceError="";state.hearingError="";syncOlympus();},
   retryModel:()=>void(firstRun?.needed()?firstRun.open():startModel()),
+  carryOn:()=>void firstRun?.carryOn(),
   openDiagnostics:()=>openAppTarget("nav-diagnostics"),
   // The open conversation, for its panel: which one, how long, and whether
   // an answer is being written.
@@ -5100,6 +5098,11 @@ $("keep-conversations").addEventListener("change",event=>{
     if(state.historyProblem)info("Saved chats are already on this device. Saving is paused to protect them.");
   }
   persistConversations();renderMemory();
+});
+// The same switch in Settings. When saving is paused, Memory says why and what turning it off erases.
+$("chats-kept").addEventListener("click",()=>{
+  if(state.keepConversations&&state.historyProblem){$("nav-memory").click();$("keep-conversations").focus();return;}
+  const box=$("keep-conversations");box.checked=!state.keepConversations;box.dispatchEvent(new Event("change"));
 });
 $("reminder-notices").addEventListener("change",event=>{
   state.reminderNotices=!!event.target.checked;
@@ -5206,7 +5209,7 @@ if(packApi.available){
   // FIRST-RUN-1: the window that takes a new PC or phone to a first answer. Setting up is for grown-ups.
   if(!childHere){
     const place=platform==="android"?"phone":"PC";
-    firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
+    firstRun=mountFirstRun($("first-run"),{place,api:packApi,check:checkPc,moved:()=>renderStatus(),changed:packChanged,finished:()=>{void packList.refresh();renderStatus();},
       awake:()=>state.model.state==="ready",failed:()=>state.model.state==="error"&&!state.startingModel?state.model.description:"",wake:()=>void startModel(),
       draft:()=>el.prompt.value.trim(),ask:text=>{el.prompt.value=text;el.prompt.dispatchEvent(new Event("input",{bubbles:true}));el.prompt.focus();}});
     $("first-run-open").textContent=`Check this ${place} and set up Athena`;

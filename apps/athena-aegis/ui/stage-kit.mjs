@@ -16,6 +16,25 @@ export async function readied(T, renderer, scene, camera, { into = null, materia
   renderer.setRenderTarget(into); const built = [renderer.compileAsync(scene, camera), renderer.compileAsync(room, camera)]; renderer.setRenderTarget(was);
   // A lost picture never says that it is done.
   await Promise.race([Promise.all(built), new Promise(done => setTimeout(done, 8000))]); sheet.dispose();
+  await introduced(renderer, scene, camera, into);
+}
+const nextPicture = () => new Promise(done => requestAnimationFrame(done));
+/** Draws every material once, on one dot, a few in each picture of the page.
+ *  Its images go to the graphics card then, and the driver finishes what it
+ *  only does at the first use. All at once in the first picture, that stopped
+ *  the page for a quarter of a second on a fast PC. */
+export async function introduced(renderer, scene, camera, into = null, { most = 6, wait = nextPicture, clock = () => performance.now() } = {}) {
+  const kinds = new Map(); scene.traverse(thing => { for (const material of [thing.material ?? []].flat()) if (material.visible) kinds.set(material, [...kinds.get(material) ?? [], thing]); });
+  const shadows = renderer.shadowMap.autoUpdate, port = into?.viewport.clone(); for (const material of kinds.keys()) material.visible = false; renderer.shadowMap.autoUpdate = false; into?.viewport.set(0, 0, 1, 1);
+  try {
+    let from = clock();
+    for (const [material, things] of kinds) {
+      if (renderer.getContext().isContextLost()) break;
+      const culled = things.map(thing => thing.frustumCulled), was = renderer.getRenderTarget(); material.visible = true; for (const thing of things) thing.frustumCulled = false;
+      try { renderer.setRenderTarget(into); renderer.render(scene, camera); } finally { renderer.setRenderTarget(was); material.visible = false; things.forEach((thing, i) => { thing.frustumCulled = culled[i]; }); }
+      if (clock() - from > most) { await wait(); from = clock(); }
+    }
+  } finally { for (const material of kinds.keys()) material.visible = true; renderer.shadowMap.autoUpdate = shadows; if (port) into.viewport.copy(port); }
 }
 
 /** The last steps of a picture: smooth edges, glow, screen colours. A phone

@@ -182,7 +182,6 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .status-dot{display:block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--runtime-color)}
 .sidebar:is([data-activity="loading"],[data-activity="thinking"],[data-activity="streaming"]) .status-dot{
  animation:status-breathe 2.8s ease-in-out infinite alternate var(--motion-play)}
-.side-disclosure{margin:2px 0 0;color:var(--muted);font-size:12px}
 .menu-backdrop{display:none}
 
 /* Main workspace */
@@ -716,18 +715,11 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 #athena-greeting-detail{font-size:12px;line-height:1.7;color:#bfcfdd;margin-top:4px}
 #athena-greeting-detail:empty{display:none}
 .has-messages .athena-greeting{display:none}
-/* ATHENA-PROACTIVE-2: daily brief and open follow-ups under her greeting. */
+/* ATHENA-PROACTIVE-2: daily brief under her greeting. */
 .athena-brief{margin-top:8px;font-size:12px;line-height:1.6;color:#bfcfdd}
 .athena-brief[hidden]{display:none}
 .athena-brief-heading{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:#eec96f}
 .athena-brief-heading:empty{display:none}
-.athena-follow-ups{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
-.athena-follow-ups:empty{display:none}
-.athena-follow-ups li{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;text-align:left}
-.athena-follow-ups strong{color:#dfe6ef;font-weight:600}
-.athena-follow-ups button{flex:none;background:none;border:1px solid #eec96f55;color:#eec96f;border-radius:6px;padding:2px 9px;font-size:12px;cursor:pointer}
-.athena-follow-ups button:hover,.athena-follow-ups button:focus-visible{border-color:#eec96f;background:#eec96f14}
-.athena-follow-ups button + button{border-color:#bfcfdd44;color:#bfcfdd}
 .memory-list{list-style:none;margin:14px 0;padding:0;display:grid;gap:6px;max-height:40vh;overflow:auto}
 .memory-list li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid #eec96f33;border-radius:8px;background:#0b1626;font-size:12px;color:#dfe6ef}
 .memory-list button{flex:none;background:none;border:1px solid #eec96f55;color:#eec96f;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer}

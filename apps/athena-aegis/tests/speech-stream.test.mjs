@@ -170,15 +170,15 @@ test("presence never claims speaking once playback has stopped", () => {
 
 test("listen label: speaking reads Stop, interrupted reads Replay, everything else Listen", () => {
   assert.deepEqual(speechListenLabel({ speaking: true, streamState: "speaking", isStreamMessage: true }),
-    { label: "■ Stop", ariaLabel: "Stop speaking", interrupted: false });
+    { label: "Stop", glyph: "■", ariaLabel: "Stop speaking", interrupted: false });
   const replay = speechListenLabel({ speaking: false, streamState: "interrupted", isStreamMessage: true });
-  assert.equal(replay.label, "↻ Replay");
+  assert.equal(replay.label, "Replay");
   assert.equal(replay.interrupted, true);
   assert.match(replay.ariaLabel, /from the start/);
   // An interrupted partial on ANOTHER message must not relabel this one.
-  assert.equal(speechListenLabel({ streamState: "interrupted", isStreamMessage: false }).label, "▶ Listen");
+  assert.equal(speechListenLabel({ streamState: "interrupted", isStreamMessage: false }).label, "Listen");
   for (const s of ["idle", "done", "error"])
-    assert.equal(speechListenLabel({ streamState: s, isStreamMessage: true }).label, "▶ Listen");
+    assert.equal(speechListenLabel({ streamState: s, isStreamMessage: true }).label, "Listen");
   assert.throws(() => speechListenLabel({ streamState: "bogus" }), TypeError);
   assert.throws(() => speechListenLabel({ speaking: "yes" }), TypeError);
 });

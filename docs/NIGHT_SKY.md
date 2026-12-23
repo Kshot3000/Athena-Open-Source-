@@ -45,7 +45,8 @@ Drawn rather than measured, on purpose:
 that moment. The Moon wobbles as it really does and light falls into its
 craters from the side the Sun is on. Venus and Mercury show their phases, and
 Saturn's rings the tilt they have that day. Jupiter's four big moons stand where
-they are. During an eclipse the Earth's shadow crosses the Moon, or the Moon
+they are, all of them in the picture; "Look closer" once more shows Jupiter
+alone. During an eclipse the Earth's shadow crosses the Moon, or the Moon
 covers part of the Sun. The Sun is shown as through a dark filter.
 
 Limits: storms on Jupiter drift, so the red spot may really be at another
@@ -62,7 +63,8 @@ If the Sun is up when you ask, she shows the coming night and says so. Where
 the Sun never gets far enough down, she says that instead. Scrub the bar, or
 press "Run the night", to watch the sky turn. The bar runs from midday to
 midday, coloured by how high the Sun is. Press the date to choose another day,
-from 1700 to 2199.
+from 1700 to 2199. "What did the sky look like in Chicago on July 20, 1969" and
+"show me the night sky over Tokyo" work too. Such a place is not kept as yours.
 
 ## Files
 
