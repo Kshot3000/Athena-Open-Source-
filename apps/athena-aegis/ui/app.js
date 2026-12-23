@@ -10,7 +10,7 @@ import { researchFeed, nowFeed, readWebPage, jobReadyNotice, siteCall, connectio
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { createLanguagePage, createTongues, inLanguage, openByName, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, openByName, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -50,7 +50,7 @@ import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBri
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
 import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
-import { NEURAL_VOICE, readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
+import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { EDIT_LABELS, beginEdit, editInvolvesCommand, editRetitlesTitle, editableUserIndex, planEditSend } from "./message-edit.mjs";
 import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.mjs";
@@ -746,6 +746,7 @@ function renderPanel(){
   const nameEl=$("sidebar-model-name");
   const modelName=model.model||modelForPlatform(platform)||"Qwen";
   if(nameEl&&nameEl.textContent!==modelName) nameEl.textContent=modelName;
+  if($("model-now").textContent!==modelName) $("model-now").textContent=modelName;
   const loadWord=model.state==="ready"?"Ready":loading?"Loading…":
     model.state==="error"?"Unavailable":model.state==="disconnected"?"Disconnected":"Not loaded";
   const blockLine=(model.model===modelForPlatform(platform)?"Default":"Selected")+" · "+loadWord;
@@ -1261,19 +1262,10 @@ function renderVoice(){
   $("nav-voice").classList.toggle("selected",on&&supported);
   $("nav-voice").setAttribute("aria-pressed",String(on));
   renderPlaybackControl();
-  // There is no voice to pick: Kokoro bf_isabella or silence. The
-  // select stays disabled naming her one voice, and the hint is
-  // Kokoro itself or the native reason it cannot speak.
-  const select=$("voice-select"),hint=$("voice-hint");
-  if(!select||!hint) return;
-  select.innerHTML="";select.disabled=true;
-  const option=document.createElement("option");
-  option.value=NEURAL_VOICE.voice;
-  option.textContent=supported?`Athena — Kokoro-82M (${NEURAL_VOICE.voice})`:"Athena — Kokoro-82M unavailable";
-  select.appendChild(option);
-  hint.textContent=supported
-    ?`Athena speaks only in her Kokoro-82M voice (${NEURAL_VOICE.voice}), generated on this device.`
-    :voiceSilenceReason({status:state.neuralVoice,persona:"athena"});
+  // There is no voice to pick: Kokoro bf_isabella or silence. The card says
+  // which one, or the native reason she cannot speak.
+  const line=$("nav-voice").querySelector(".ability-line");
+  setWords(line,supported?"Read her answers aloud":voiceSilenceReason({status:state.neuralVoice,persona:"athena"}));
 }
 // APP-FACE-1 slice 2: the composer Voice-in control, wired to the
 // voice-in.mjs decision layer (slice 1). The button is the owner's
@@ -1813,9 +1805,9 @@ function renderReasoning(){
   $("reasoning-select").value=state.reasoning.level;
 }
 function renderToolPermissions(){
-  // HARNESS-GAP-TOOLS-2 settings UI: one select per declared tool,
+  // HARNESS-GAP-TOOLS-2 settings UI: one choice of three per declared tool,
   // rendered from TOOLS so a new tool appears here automatically.
-  // The selects set the flags gateToolCall consults; writes and
+  // They set the flags gateToolCall consults; writes and
   // direct page reads still ask under Allow.
   const box=$("tool-permissions");
   if(!box) return;
@@ -1824,23 +1816,17 @@ function renderToolPermissions(){
     if(["file-move","app-open"].includes(id)&&platform!=="windows")continue;
     // Her chat has no shell, so there is nothing to set here.
     if(id==="shell")continue;
-    const row=document.createElement("div");row.className="reasoning-row tool-row";
-    const label=document.createElement("label");
-    label.htmlFor=`tool-perm-${id}`;label.textContent=TOOLS[id].label;
-    const select=document.createElement("select");
-    select.id=`tool-perm-${id}`;select.dataset.tool=id;
-    select.setAttribute("aria-label",`${TOOLS[id].label} permission`);
+    const row=document.createElement("div"),name=document.createElement("span"),choice=document.createElement("div");
+    row.className="tool-row";name.id=`tool-perm-${id}`;name.textContent=TOOLS[id].label;
+    choice.className="oly-choice";choice.setAttribute("role","radiogroup");choice.setAttribute("aria-labelledby",name.id);
     for(const permission of PERMISSIONS){
-      const option=document.createElement("option");
-      option.value=permission;option.textContent=permission[0].toUpperCase()+permission.slice(1);
-      select.appendChild(option);
+      const label=document.createElement("label"),pick=document.createElement("input"),word=document.createElement("span");
+      pick.type="radio";pick.name=name.id;pick.value=permission;pick.checked=state.toolPermissions[id]===permission;
+      word.textContent=permission[0].toUpperCase()+permission.slice(1);
+      pick.addEventListener("change",()=>{state.toolPermissions=saveToolPermissions({...state.toolPermissions,[id]:permission});});
+      label.append(pick,word);choice.append(label);
     }
-    select.value=state.toolPermissions[id];
-    select.addEventListener("change",event=>{
-      state.toolPermissions=saveToolPermissions({...state.toolPermissions,[id]:event.target.value});
-      renderToolPermissions();
-    });
-    row.append(label,select);box.appendChild(row);
+    row.append(name,choice);box.appendChild(row);
   }
 }
 async function runModelActionFromUi(action,targetId){
@@ -1906,6 +1892,7 @@ function renderModels(){
     meta.textContent=[row.isDefault?"Comes with Athena":"",`${row.size} ${row.quant}`,row.licence||"licence unlisted"].filter(Boolean).join(" · ");
     meta.title=`${row.status} · ${row.tier} tier · `
       +(row.scores?`eval mean ${row.scores.mean} across ${row.scores.splits} splits`:"no eval scores logged");
+    const does=document.createElement("div");does.className="model-does";
     card.append(title,meta);
     if(platform==="windows"&&row.id===BIG_MODEL_ID){
       const about=document.createElement("small");about.textContent=BIG_MODEL_NOTE;card.append(about);
@@ -1917,7 +1904,7 @@ function renderModels(){
       button.textContent=label;
       button.title=key==="select"?"Load this model with the native runtime":"Unload the active model";
       button.addEventListener("click",()=>void runModelActionFromUi(key,row.id));
-      card.appendChild(button);
+      does.append(button);
     }
     // APP-PC-MODELS-1: a PC edition that is not bundled says where its
     // file comes from, and offers the native picker to choose it.
@@ -1939,11 +1926,11 @@ function renderModels(){
         const get=document.createElement("button");get.type="button";get.className="model-action";
         get.textContent="Download";get.setAttribute("aria-label",`Download: ${pc.model}`);
         get.addEventListener("click",()=>startPack(row.id));
-        card.append(get);
+        does.append(get);
       }
-      card.append(choose);
+      does.append(choose);
     }
-    box.appendChild(card);
+    card.append(does);box.appendChild(card);
   }
 }
 // Set once the Downloads list is there: starts a pack and shows its progress.
@@ -4320,7 +4307,8 @@ $("quick-replies").addEventListener("change",event=>{
   infoBriefly(state.quickReplies?"Quick replies on.":"Quick replies off. Every message gets her full brain.");
 });
 // Models: the real list, on the Settings page.
-$("nav-model").addEventListener("click",()=>{closeMenu();olympus.open("settings");$("model-settings").scrollIntoView({block:"start"});$("model-settings").focus({preventScroll:true});});
+$("nav-model").addEventListener("click",()=>{closeMenu();olympus.open("settings","models");});
+$("nav-permissions").addEventListener("click",()=>{closeMenu();olympus.open("settings","permissions");});
 $("info-button").addEventListener("click",()=>el.dialog.showModal());
 $("dialog-close").addEventListener("click",()=>el.dialog.close());
 $("about-done").addEventListener("click",()=>el.dialog.close());
@@ -4386,6 +4374,7 @@ function openDownloads(){$("nav-model").click();$("pack-settings").scrollIntoVie
 const languagePage=createLanguagePage($("language"),{
   voice:()=>nativeAvailable()?tongues.about():null,downloads:openDownloads,busy:forgetBusy,notify:info,restart(){syncComposerDraft();persistConversations();location.reload();}});
 $("nav-language").addEventListener("click",()=>{closeMenu();languagePage.open();});
+$("language-now").textContent=LANGUAGES.find(({code})=>code===language)?.name??"";
 // PROFILE-1: a page for the people, and what a child's profile leaves out.
 // Native code refuses the same things; this keeps them from being offered.
 const profiles=createProfiles($("profiles"),{
@@ -4450,8 +4439,7 @@ function handleAccessRequest(request,content,t,options={}){
 }
 $("drawer-motion").addEventListener("click",event=>{
   motionHeld=!motionHeld;
-  event.currentTarget.querySelector(".sidebar-link-label").textContent=motionHeld?"Resume motion":"Pause motion";
-  event.currentTarget.setAttribute("aria-pressed",String(motionHeld));
+  event.currentTarget.setAttribute("aria-pressed",String(!motionHeld));
   syncMotion();
 });
 window.addEventListener("focus",()=>syncMotion(true));
@@ -4479,9 +4467,8 @@ const showManual=manualDialog({
 });
 function openAppTarget(id){
   const target=$(id);
-  if(id==="tool-permissions"||id==="reasoning-select"){
-    olympus.open("settings");target.scrollIntoView({block:"center"});
-    (target.querySelector("select")||target).focus();
+  if(id==="reasoning-select"){
+    olympus.open("settings","models");target.scrollIntoView({block:"center"});target.focus();
   }else target.click();
 }
 // OLYMPUS-APP-1: the constellation reads these live sources each time it
@@ -4493,10 +4480,7 @@ const taskOrbs=()=>state.tasks.map(task=>({runner:`task:${task.name}`,name:task.
 // TONES-1: soft sounds for real events. Never over her voice or his.
 const talkingNow=()=>talking()||state.speechStream==="speaking"||Boolean(playingSound());
 const tones=createTones({storage:deviceStorage(),quiet:()=>talkingNow()||document.hidden});
-const renderSounds=()=>{
-  $("drawer-sounds").setAttribute("aria-pressed",String(!tones.on));
-  $("drawer-sounds").querySelector(".sidebar-link-label").textContent=tones.on?"Mute sounds":"Turn sounds on";
-};
+const renderSounds=()=>$("drawer-sounds").setAttribute("aria-pressed",String(tones.on));
 $("drawer-sounds").addEventListener("click",()=>{if(tones.set(!tones.on))tones.play("answer");renderSounds();});
 renderSounds();
 // ULTRA-1: how richly the main screen is drawn. Automatic reads the graphics card.

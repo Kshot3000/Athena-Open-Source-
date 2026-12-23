@@ -867,12 +867,6 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
  .composer-buttons>.send-button,.composer-buttons>.cancel-button{flex:1 1 100%}
 }
 
-/* On small phones the top bar and Inspector give way to the drawer.
-   Keep motion and denial controls reachable there and in chat. */
-#drawer-motion{display:none}
-@media(max-width:600px){
-  #drawer-motion{display:flex;min-height:44px}
-}
 #dismiss-denial{
   min-height:44px;margin-inline-start:auto;padding:6px 10px;
   border:1px solid #bd8177;border-radius:12px;background:#291e29;color:#ffe6df

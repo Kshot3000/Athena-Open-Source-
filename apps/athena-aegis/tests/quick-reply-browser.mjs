@@ -9,7 +9,7 @@ import { mkdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openPage } from "./open-ability.mjs";
+import { openAbility } from "./open-ability.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
 const ui = fileURLToPath(new URL("../ui/", import.meta.url));
@@ -120,7 +120,7 @@ async function run(label, options) {
   await page.waitForFunction(() => /Qwen3\.5-4B is loaded beside Qwen3\.8-27B/.test(document.querySelector("#quick-replies-hint").textContent));
 
   // The switch as the owner sees it.
-  await openPage(page, "settings");
+  await openAbility(page, "nav-model");
   const row = page.locator("#quick-replies-row");
   await row.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);

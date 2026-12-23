@@ -227,20 +227,16 @@ test("app wiring: Kokoro only, silence with the reason, every stop path silences
   assert.doesNotMatch(appJs, /\.prefetch\(/, "a prefetch still runs ahead of the chunk waited on");
 });
 
-test("app wiring: Aegis Listen, the picker, and the voice-on clip stay honest", () => {
+test("app wiring: Aegis Listen, the Voice card, and the voice-on clip stay honest", () => {
   const toggle = appJs.slice(appJs.indexOf("function toggleSpeak("),
     appJs.indexOf("function stopSpeech("));
   assert.match(toggle, /if\(m\.mode!=="athena"\)\{[\s\S]*?info\(voiceSilenceReason\(\{status:state\.neuralVoice,persona:m\.mode\}\)\);[\s\S]*?return;/,
     "Listen on Aegis is not silent with its reason");
   const render = appJs.slice(appJs.indexOf("function renderVoice(){"),
     appJs.indexOf("function renderVoiceIn()"));
-  assert.match(render, /select\.disabled=true;/);
-  assert.doesNotMatch(render, /select\.disabled=false|disabled=voices/);
-  assert.match(render, /Athena speaks only in her Kokoro-82M voice/);
-  assert.match(render, /:voiceSilenceReason\(\{status:state\.neuralVoice,persona:"athena"\}\);/,
-    "the unavailable hint is not the native reason");
-  assert.doesNotMatch(appJs, /voice-select"\)\?\.addEventListener\("change"/,
-    "a disabled one-voice select still has a picker handler");
+  assert.match(render, /supported\?"Read her answers aloud":voiceSilenceReason\(\{status:state\.neuralVoice,persona:"athena"\}\)\);/,
+    "the card of a voice that cannot speak does not give the native reason");
+  assert.doesNotMatch(appJs, /voice-select/, "she has one voice, so there is nothing to pick");
   // The cast clip confirms voice-on; a clip that cannot play is a
   // visible notice, never another voice. Turning off always works.
   assert.match(appJs, /playClip\("athenaVoiceOn",\{onError:\(\)=>info\(clipNotice\)\}\)/);
