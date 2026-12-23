@@ -342,3 +342,76 @@ The five steps are `PACES` in `ui/settings-asks.mjs` (0.75 to 1.3). The page
 sends the step with every passage, and `speed_for` in `speech_out.rs` keeps it
 between 0.7 and 1.4, where words stay clear. The translator keeps the natural
 speed.
+
+A new speed in the middle of an answer is heard from her next passage (PACE-2):
+`remake` in `ui/neural-voice.mjs` throws away what was made ahead at the old
+speed and makes it again. The passage sounding at that moment ends as it began,
+because a voice that changes speed inside a sentence sounds broken.
+
+## How soon she begins (VOICE-WARM-1 and SPEAK-SOONER-1, 2026-12-23)
+
+Two things kept her silent longer than the words on the screen.
+
+**Her voice was loaded by the first answer that needed it.** Loading takes as
+long as saying two sentences (3.7 s on four slow cores; the same words were
+made in 0.78 s once she was loaded), and the first answer after every start of
+Athena waited for it. `athena_voice_warm` in `speech_out.rs` loads her ahead
+and makes one word that is thrown away. The page asks for it once (`warmVoice`
+in `ui/app.js`): at the start when answers are read aloud or her name wakes
+her, when reading aloud is switched on, and when Talk begins. A first press of
+Listen with reading aloud off still loads her then.
+
+**A long first sentence was said only when all of it was written and made.**
+She now begins with its first part where a speaker takes a breath (`breath` in
+`ui/speech-stream.mjs`): at a colon, a semicolon or a dash, at a comma before a
+joining word ("…, and they…", "…, which…"), or after the opening part of a
+sentence that begins with one ("If your dog ate chocolate, call…"). Not in a
+row of things ("fever, body aches and a cough"), not between two describing
+words ("a flat, safe place"), not before a figure ("March 3, 1809"), and not
+for less than 30 letters. The rest of that sentence follows as a passage of
+its own. Of 40 real answers of the small model, 10 begin this way.
+
+Later in an answer she is given whole sentences, as before. Only when she has
+said all that is written and is silent, because the writing is slower than her
+voice, does she take the next part of a sentence instead of waiting for its end.
+
+What the page sees runs 96 letters behind the writing (`HOLD_BYTES` in
+`stream_gate.rs`, which lets nothing through that has not been read for
+secrets). That wait is not hers and stays.
+
+A short form caught half written ("U.S" before its second full stop) is no
+end of a sentence any more. Taken for one, "…Research, U." was read early, the
+finished answer did not begin that way, and she read all of it a second time.
+
+## What stops her, and what she reads on through (VOICE-TURNS-1, 2026-12-23)
+
+One voice at a time, and quiet within a quarter of a second of being stopped.
+`tests/voice-turns-browser.mjs` holds her to it in the real page: every sound
+that starts, ends or is cut is written down with its time and its words.
+
+| The owner | Her voice |
+|---|---|
+| asks something new, presses Try again, sends a changed question | stops at once; the new answer is read from its start, and no more of the old one |
+| starts a new chat or opens another one | stops |
+| presses the button under another answer | stops, and reads that answer |
+| presses Stop, Stop speaking, or Escape | stops. Escape does only that on this press; a second Escape closes what is open |
+| types "stop" | stops, and the word is not sent to her as a question |
+| changes a question without sending it yet | goes on until it is sent |
+| types a question while she is still writing | finishes writing, then stops for the new answer |
+
+A passage that was still being made when she was stopped is never heard: its
+sound is thrown away when it arrives. New chat while she is still writing an
+answer is refused with a line that says to press Stop first.
+
+## Tables aloud (TABLE-ALOUD-1, 2026-12-23)
+
+A listener has no columns to look down. From three columns on, a row is read
+as its first cell and then each value with the name of its column: "Seats.
+Small car: four. Van: seven." The names are not read out as a row of their own.
+With two columns a row is "name: value" and the two headings are said once. An
+empty cell is "blank", so nothing shifts. A column without a name gives the
+bare value. The rule is the `table` case of `spokenBlock` in `ui/voice.mjs`.
+
+While a table is still being written its last line is left out of what she
+reads early (`feed` in `ui/speech-stream.mjs`): the row being written has empty
+places, and they were read as "blank" before she began the answer again.

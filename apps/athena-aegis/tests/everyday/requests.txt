@@ -1120,3 +1120,59 @@ quick | so tired of cooking lol
 quick | i dont feel like cooking tonight
 quick | windshield is iced over no scraper
 quick | my husband and my uncle always fight about politics at dinner
+# LEFTOVERS-WARM-1: the day after the feast, and a baby's milk.
+quick | left the ham out all night
+quick | soup sat out for 4 hours
+quick | can i leave the ham out overnight
+quick | how long can food sit out at a party
+quick | can i eat turkey after 5 days
+quick | how do i reheat mashed potatoes
+quick | how to reheat stuffing
+quick | can i reheat gravy
+quick | how do i reheat turkey without drying it out
+quick | can i warm the ham up in the crock pot
+quick | breast milk sat out for 3 hours is it still good
+quick | how long is formula good for
+quick | can i microwave breast milk
+quick | can i refreeze breast milk
+chat | how do i heat up the house
+chat | can i leave food out for santa
+chat | whats the formula for the area of a circle
+# KIDS-MEDICINE-1: a child's dose is never the model's guess.
+quick | how much benadryl for a 2 year old
+quick | can i give my toddler benadryl to sleep on the plane
+quick | how much zyrtec for a 3 year old
+quick | how much claritin for a 5 year old
+quick | can kids take aspirin
+quick | how much melatonin for a 6 year old
+quick | how much miralax for a 4 year old
+chat | how much benadryl for an adult
+chat | how much iron does a child need
+# DATE-ASKS-2: dates and clocks of two places, worked out by the app.
+quick | what's the date next Friday
+quick | what date is next monday
+quick | what day is the 15th
+quick | what was the date last tuesday
+quick | what is the date on friday
+quick | how many days until the 1st
+quick | how many days in february
+quick | how many days are left in the year
+quick | what day of the year is it
+quick | whats the last day of the month
+quick | when is the first monday of february
+quick | what is the last friday of january
+quick | how many business days until friday
+quick | what's 3 business days from today
+quick | how many hours until 8am tomorrow
+quick | what time is 90 minutes after 2:45pm
+quick | how many sleeps until christmas
+quick | when it's 3pm in new york what time is it in london
+quick | what time is it in london when its 3pm in new york
+quick | what is 9am pacific in eastern
+quick | convert 5pm pacific to central
+quick | what's 3pm EST in my time
+quick | what is the time difference between new york and london
+quick | how many hours ahead is tokyo
+quick | what time zone am i in
+quick | when do the clocks change
+quick | when does daylight saving time end

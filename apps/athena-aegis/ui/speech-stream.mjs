@@ -137,14 +137,22 @@ function splitSentences(clean) {
     // "consumerfinance.gov", "report.pdf": the dot inside a name is
     // said as "dot" and never ends the sentence.
     .replace(/([A-Za-z0-9])\.(?=[a-z0-9])/g, `$1${dot}`)
+    // "U.S" caught half written: one capital, a full stop and a capital right
+    // behind it. Taken for an end, "…Research, U." was read early, the finished
+    // answer did not begin that way, and she read all of it a second time.
+    .replace(/\b([A-Z])\.(?=[A-Z])/g, `$1${dot}`)
     // "1 tsp. salt", "Dec. 25", "Mt. Hood": short forms in the
     // middle of a sentence.
     .replace(/\b(tsp|tbsp|Tbsp|oz|lb|lbs|approx|Mt|Ft|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec|Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|vs|No)\.(?=\s[a-z0-9])/g, `$1${dot}`)
     .replace(/\b(Mt|Ft|Jan|Feb|Aug|Sept|Oct|Nov|Dec)\.(?=\s[A-Z0-9])/g, `$1${dot}`)
     .replace(/\b(\d{1,3})\.(?=\s)/g, `$1${dot}`)
-    .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St)\.(?=\s)/g, `$1${dot}`);
+    .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St)\.(?=\s)/g, `$1${dot}`)
+    // "(Samsung, Pixel, etc.) are good": a bracket that closes in mid sentence.
+    .replace(/\.(?=[)\]]+\s+[a-z])/g, dot);
   const sentences = [];
-  const re = /[^.!?…]+[.!?…]+["')\]]*|[^.!?…]+$/g;
+  // "(Samsung, Pixel, etc.). Next": the full stop after the bracket belongs to
+  // this sentence. Left over, it was dropped, and she read on without a pause.
+  const re = /[^.!?…]+[.!?…]+(?:["')\]]+[.!?…]*)?|[^.!?…]+$/g;
   for (const match of masked.matchAll(re)) {
     const s = match[0].split(dot).join(".").trim();
     if (s) sentences.push(s);
@@ -247,6 +255,8 @@ export function speechChunkPlan({ text, gatePassed = false, persona = "athena" }
 //
 // - Only finished sentences are taken. The newest one never is: its
 //   end may still be on its way. Nor is one inside an open link.
+//   The one exception is `breath` below: the first part of a sentence,
+//   when she would otherwise be silent.
 // - What was planned stays. When the finished answer turns out to
 //   begin differently (the app corrects some answers), finish() says
 //   so and the caller reads that answer from its start instead.
@@ -254,33 +264,78 @@ const STILL_MARKUP = /[*_`|#~[\]<>]/;
 const FIRST_WORDS = 30;    // "Sure!" alone would leave a gap after it
 const FULL_ENOUGH = 90;    // shorter ones wait for company while she has more to say
 
+// SPEAK-SOONER-1: where a speaker takes a breath inside a sentence. A long first
+// sentence kept her silent until its last word was written and all of it was
+// made into sound; now she begins with its first part, as a person would.
+// Never before a figure: "March 3, 1809" and "1, 2 or 3" are said in one go.
+// A comma is such a place only where a new part of the sentence begins: before a
+// joining word ("…, and they…", "…, which…"), or after the opening part of a
+// sentence that begins with one ("If your dog ate chocolate, call…"). The comma
+// in "a flat, safe place" or in "fever, body aches and a cough" is not.
+// Never before a figure: "March 3, 1809" and "1, 2 or 3" are said in one go.
+const BREATH = /[;:](?= \D)| [—–](?= )|,(?= (?:and|but|or|so|yet|nor|because|since|although|though|while|whereas|when|whenever|where|which|who|whose|if|unless|until|once|as|then|with|without|after|before|not|especially|including|such|like|for example|for instance|you|it|they|we|he|she|this|that|these|those|there) )/g;
+const OPENER = /^(?:If|When|Whenever|While|Although|Though|Because|Since|As|After|Before|Once|Unless|Until|To|For|In|On|At|With|Without|By|During|From|Whether|Even|Like|Unlike|Given|Based|According|Instead|Despite)\b[^,;:]*,(?= \D)/;
+const BREATH_TAIL = 20;    // ", too." is not worth a breath
+const BREATH_OPEN = 12;    // letters written after it, in a sentence that is not finished
+/**
+ * Where to stop for breath in the first `cap` letters of `words`: after the last
+ * such place that leaves enough to say on both sides, or 0. `open`: the sentence
+ * is still being written. `begins`: `words` are the beginning of their sentence.
+ */
+function breath(words, cap, open, begins) {
+  const ends = [...words.slice(0, cap).matchAll(BREATH)].map(mark => mark.index + mark[0].length);
+  if (begins) ends.push(OPENER.exec(words.slice(0, cap))?.[0].length ?? 0);
+  let cut = 0;
+  for (const end of ends) if (end > cut && end >= FIRST_WORDS && words.length - end >= (open ? BREATH_OPEN : BREATH_TAIL)) cut = end;
+  return cut && !STILL_MARKUP.test(words.slice(0, cut)) ? cut : 0;
+}
+
 export function createGrowingPlan() {
   const chunks = [], planned = [];
+  // What she has already been given of the sentence after `planned`: its first part.
+  let part = "";
   const plan = { speakable: true, chunks, open: true };
   const sentencesOf = text => splitSentences(speechText(text).text);
-  const goesOn = sentences => planned.every((sentence, i) => sentence === sentences[i]);
+  const goesOn = sentences => planned.every((sentence, i) => sentence === sentences[i])
+    && (!part || (sentences[planned.length] ?? "").startsWith(part));
+  const rest = sentence => sentence.slice(part.length).trim();
   const add = texts => { for (const text of texts) chunks.push(Object.freeze({ index: chunks.length, text, final: false })); };
   return Object.freeze({
     plan,
     /**
      * Take the next passage from what is written so far. `ahead` is how many
-     * planned passages she has not begun. Says how many were added.
+     * planned passages she has not begun, `waiting` that she has said them all
+     * and is silent. Says how many were added.
      */
-    feed(draft, ahead = 0) {
+    feed(draft, ahead = 0, waiting = false) {
       if (!plan.open) return 0;
       // An open code block would be read out as words.
       const closed = draft.split("```").length % 2 ? draft : draft.slice(0, draft.lastIndexOf("```"));
-      const sentences = sentencesOf(closed).slice(0, -1);
-      if (!goesOn(sentences)) return 0;
+      // A row of a table is whole only when its line is. The one still being written
+      // has empty places, and they would be read out as "blank" (TABLE-ALOUD-1).
+      const lines = closed.split("\n");
+      if (lines.at(-1).includes("|")) lines.pop();
+      const all = sentencesOf(lines.join("\n")), sentences = all.slice(0, -1);
+      if (!goesOn(all)) return 0;
       const cap = chunks.length ? MAX_CHUNK_CHARS : FIRST_CHUNK_CHARS;
       let text = "", taken = 0, full = false;
-      for (const sentence of sentences.slice(planned.length)) {
-        if (STILL_MARKUP.test(sentence)) break;
-        if (text && text.length + 1 + sentence.length > cap) { full = true; break; }
-        text += (text ? " " : "") + sentence; taken++;
+      for (const [at, sentence] of sentences.slice(planned.length).entries()) {
+        const words = part && !at ? rest(sentence) : sentence;
+        if (STILL_MARKUP.test(words)) break;
+        if (text && text.length + 1 + words.length > cap) { full = true; break; }
+        text += (text ? " " : "") + words; taken++;
+        // The end of a sentence she has begun is said on its own: it is needed soon.
+        if (part) { full = true; break; }
+      }
+      // Her first words, or she has fallen silent because the writing is slow:
+      // the first part of a sentence will do, where there is a place to take a breath.
+      if (chunks.length ? !taken && waiting : !taken || taken === 1 && text.length > cap) {
+        const whole = all[planned.length] ?? "", from = whole.length - whole.slice(part.length).trimStart().length;
+        const cut = breath(whole.slice(from), chunks.length ? FULL_ENOUGH : cap, planned.length === all.length - 1, !part);
+        if (cut) { part = whole.slice(0, from + cut); add([whole.slice(from, from + cut)]); return 1; }
       }
       if (!taken || !full && (chunks.length ? ahead > 0 && text.length < FULL_ENOUGH : text.length < FIRST_WORDS)) return 0;
-      planned.push(...sentences.slice(planned.length, planned.length + taken));
+      planned.push(...sentences.slice(planned.length, planned.length + taken)); part = "";
       const before = chunks.length;
       add(splitLong(text));
       return chunks.length - before;
@@ -289,7 +344,11 @@ export function createGrowingPlan() {
     finish(text) {
       const sentences = sentencesOf(text), same = goesOn(sentences);
       plan.open = false;
-      if (same) add(coalesce(sentences.slice(planned.length).flatMap(splitLong), MAX_CHUNK_CHARS));
+      if (same) {
+        const left = sentences.slice(planned.length);
+        if (part) add(splitLong(rest(left.shift())));
+        add(coalesce(left.flatMap(splitLong), MAX_CHUNK_CHARS));
+      }
       return same;
     },
     /** Nothing more belongs to it: she says what is planned and no more. */
@@ -328,6 +387,6 @@ export function speechBargeIn({ spokenChunks = 0, totalChunks = 0 } = {}) {
     discardQueue: true,
     unspokenChunks: totalChunks - spokenChunks,
     resume: "never-silent",
-    reason: "She stopped speaking. Press Listen to hear it from the start.",
+    reason: "She stopped speaking. Press Replay to hear it from the start.",
   });
 }

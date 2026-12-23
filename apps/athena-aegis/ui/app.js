@@ -70,7 +70,7 @@ import { DOCUMENT_ACCEPT, DOCUMENT_LIMITS, readDocument } from "./document-text.
 import { sourceNames } from "./source-names.mjs";
 import { sourcesRow, stepWords, webSources, withSources } from "./web-sources.mjs";
 import { describeDocument, documentBudget, documentCard, documentForModel, documentSource, pickPassages } from "./document-passages.mjs";
-import { describeAgentStep, AGENT_TOOL_NAMES, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
+import { describeAgentStep, AGENT_TOOL_NAMES, NO_INTERNET, needsInternet, searchHits, agentWindow, canContinueAgent, permissionIdFor, planAgentToolCall, planUndoTidy, prepareAgentStep, runAgentTool } from "./agent-tools.mjs";
 import { doneText, findReply, foundCard, parsePcRequest, pcCall, planPcStep } from "./pc-work.mjs";
 import { VIEWS, openView } from "./view-tool.mjs";
 import { packReply, packsFor, parsePackRequest, shortTitle } from "./pack-ask.mjs";
@@ -298,6 +298,14 @@ const state = {
 // voice that reads Athena's text, PC and phone. No Kokoro means
 // silence with the reason shown — never another voice.
 const voiceAvailable=()=>state.neuralVoice.available;
+// VOICE-WARM-1: her voice is loaded before the first answer that is read aloud,
+// so that answer does not wait for it. Asked once; native does nothing after that.
+let voiceWarm=false;
+function warmVoice(){
+  if(voiceWarm||!voiceAvailable()||!nativeAvailable())return;
+  voiceWarm=true;
+  void globalThis.__TAURI__.core.invoke("athena_voice_warm").catch(()=>{voiceWarm=false;});
+}
 let neuralPlayer=null;
 const tongues=createTongues((name,args)=>globalThis.__TAURI__.core.invoke(name,args));
 const hearWords=audio=>tongues.hear(audio,packSound);
@@ -1399,6 +1407,11 @@ function regenerate(thread,way="again"){
 const modelLoading=()=>state.model.state==="starting"||state.startingModel;
 // WAKE-SELF-1: her own brain can be woken from here. A server the owner runs cannot.
 const canWake=()=>nativeAvailable()&&state.model.runtime_source!=="local_server";
+// OPEN-CALM-1: from the first picture until it is known whether she starts by herself, the
+// screen says that she is waking up. PC test, 2026-12-23: for half a second at every start it
+// said "Asleep" and that Qwen was not running, and then that she was waking up.
+let opening=nativeAvailable();
+const openingUp=()=>opening&&!modelLoading()&&(state.model.state==="preview"||state.model.state==="not_installed")&&state.model.runtime_source!=="local_server"&&!firstRun?.needed();
 // A queued Ask belongs to one exact draft in one conversation. Inputs,
 // shortcuts and tool insertions can all change the composer during load.
 function queuedDraftMatches(){
@@ -1692,8 +1705,8 @@ function toggleVoiceIn(){
     stopMic();
     voiceSession++;wokenByName=false;
     state.aegisBlock=0;state.turnError="";state.hearingError="";
-    // Loading her hearing now keeps the first answer quick.
-    void tongues.warm().catch(()=>{});
+    // Loading her hearing now keeps the first answer quick. She answers aloud, so her voice too.
+    void tongues.warm().catch(()=>{});warmVoice();
     state.voiceIn=voiceInSessionPlan({ownerStarted:true}).state;
     info("Go ahead. Your voice stays on this device and isn't saved.");
     renderVoiceIn();
@@ -1799,7 +1812,7 @@ async function startWake(announce=false){
     if(!state.wake)return;
     state.wakeReady=true;
     // Her hearing is loaded now, so the first answer is quick.
-    void tongues.warm().catch(()=>{});
+    void tongues.warm().catch(()=>{});warmVoice();
     if(announce)info(platform==="android"?"Say “Athena” any time this app is open. Your voice never leaves this device."
       :"Say “Athena” any time, even from another window. Your voice never leaves this device.");
   }catch(error){state.wakeReady=false;info(String(error?.message??error));}
@@ -2114,7 +2127,7 @@ function readEarly(){
   const ahead=e.message?e.growing.plan.chunks.length-state.speechIndex-(state.speechWaits?0:1):0;
   if(ahead>=EARLY_AHEAD)return;
   const text=withoutSaveLine(withoutAside(draft,e.question),e.question);
-  if(untrueDone(text,e.calls,asksForText(e.question))||!e.growing.feed(text,ahead))return;
+  if(untrueDone(text,e.calls,asksForText(e.question))||!e.growing.feed(text,ahead,!!state.speechWaits))return;
   if(e.message){e.message.content=text;return readOn();}
   e.message={role:"assistant",content:text,mode:e.mode,ts:new Date()};
   if(!startSpeechStream(e.message,e.growing.plan)){e.over=true;e.message=null;}
@@ -2388,7 +2401,7 @@ function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current()&&!isPrivate(t));
   const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
   const facts={now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
-    memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
+    memoryCount:state.memory.length,modelState:state.startingModel||openingUp()?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
     ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)},plan=greetingPlan(facts);
   $("athena-greeting-line").textContent=plan.line;
   const brief=briefPlan({now,agenda:[childHere?"":agendaToday(now),listGreeting(lists)].filter(Boolean).join(" "),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,followUps});
@@ -5120,7 +5133,7 @@ async function sendMessage(options={}){
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
     const agentOn=!photo&&!about&&!reshape&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
-    const exchanges=[],steps=[],recordings=[],calls=[],pages=[];
+    const exchanges=[],steps=[],recordings=[],calls=[],pages=[];let offline=false;
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
     let answer,ran=null,shown=null,found=[];
@@ -5176,6 +5189,8 @@ async function sendMessage(options={}){
       steps.push(entry);state.progress.steps=steps;
       let outcome;
       if(!decision.ok){outcome={ok:false,text:decision.reason};entry.state=decision.denied?"denied":"refused";entry.summary=decision.reason;}
+      // NO-INTERNET-1: the internet was just found missing. A second search is not run, and not asked about.
+      else if(offline&&needsInternet(decision)){outcome=NO_INTERNET;entry.state="skipped";entry.summary=NO_INTERNET.seen;}
       else{
         let approved=false;
         if(decision.decision==="ask"){
@@ -5195,7 +5210,8 @@ async function sendMessage(options={}){
           outcome=await runAgentTool(decision.name==="show_on_globe"?(_,{what})=>world.present(what):agentRun,decision,approved,state.toolPermissions,asked,content);
           state.activeTool=null;
           if(id!==state.requestSeq)return;
-          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.text;syncOlympus();
+          entry.state=outcome.ok?"done":"failed";entry.summary=outcome.ok?outcome.summary:outcome.seen??outcome.text;syncOlympus();
+          if(outcome.offline)offline=true;
           if(outcome.recording)recordings.push(outcome.recording);
           if(outcome.document)documents.push(outcome.document);
           if(outcome.web)pages.push(...outcome.web);
@@ -5475,6 +5491,7 @@ $("nav-voice").addEventListener("click",()=>{
   }
   state.voice=saveVoiceSettings({...state.voice,autoSpeak:!state.voice.autoSpeak});
   renderVoice();
+  if(state.voice.autoSpeak)warmVoice();
   if(state.voice.autoSpeak && state.speechStream==="speaking"){
     // Keep the current answer in control of both sound and lip motion.
     infoBriefly("Voice on. Athena will read future answers aloud.");
@@ -5488,7 +5505,8 @@ $("nav-voice").addEventListener("click",()=>{
   }else{stopSpeech();renderMessages();}
 });
 // PACE-1: how fast she speaks. The next words she says are at the new speed.
-function setPace(rate){state.voice=saveVoiceSettings({...state.voice,rate});renderVoice();}
+// PACE-2: also in the middle of an answer, from her next sentence on.
+function setPace(rate){state.voice=saveVoiceSettings({...state.voice,rate});renderVoice();if(state.speechStream==="speaking")neuralPlayer?.remake();}
 $("voice-pace").addEventListener("click",()=>{
   setPace(PACES[(paceAt(state.voice.rate)+1)%PACES.length]);
   void sayPace();
@@ -5564,6 +5582,8 @@ document.addEventListener("keydown",event=>{
     if(state.pendingSend){event.preventDefault();cancelQueuedAsk();renderComposer();return;}
     // Esc stops an answer while it is being written.
     if(state.busy&&!el.cancel.hidden&&!el.cancel.disabled){event.preventDefault();el.cancel.click();}
+    // Esc stops her voice, as "Stop speaking" does. That press does nothing else.
+    else if(!$("read-aloud").hidden){event.preventDefault();$("read-aloud").click();return;}
     if(body.classList.contains("menu-open"))closeMenu(true);
     else olympus.dismiss();
   }
@@ -5814,7 +5834,7 @@ function olympusSignals(){return{
   // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
   working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
   worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
-  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready",arriving:firstRun?.arriving()},loading:modelLoading(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
+  model:{...state.model,missing:!!firstRun?.needed()&&state.model.state!=="ready",arriving:firstRun?.arriving()},loading:modelLoading()||openingUp(),wakes:canWake(),team:jobRunner.working?busyHelpers(jobRunner.working):"",turnError:state.turnError,voiceError:state.voiceError,hearingError:state.hearingError,
 };}
 function olympusSound(){return ear.mode==="turn"||state.voiceIn==="hearing"?Math.min(1,ear.level*9):hearing?Number(hero.dataset.hearing):mouthOpenness(playingSound()?.rms??0);}
 paceViews(()=>({fps:viewFrameRate({platform,busy:state.busy}),busy:state.busy}));
@@ -6077,7 +6097,7 @@ function readVoiceParts(){
   voiceAsked=globalThis.__TAURI__.core.invoke("athena_voice_status")
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
-    .finally(()=>{renderVoice();});
+    .finally(()=>{renderVoice();if(state.voice.autoSpeak||state.wake)warmVoice();});
   void meaning.check().then(()=>{renderMemory();syncMeaning(4000);});
   globalThis.__TAURI__.core.invoke("athena_hearing_status")
     .then(raw=>{
@@ -6112,11 +6132,16 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)deliverDue
 async function autoLoadModel(){
   await refreshStatus(true);
   // Windows started her: her brain waits until somebody needs it.
-  await stay.begun;if(stay.quiet&&state.model.state!=="ready")return;
-  if(nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server")
-    await startModel();
+  await stay.begun;if(stay.quiet&&state.model.state!=="ready"){opening=false;renderStatus();return;}
+  // startModel says at once that she is starting, so nothing else is shown in between.
+  const starting=nativeAvailable()&&state.model.state==="not_installed"&&state.model.runtime_source!=="local_server"?startModel():null;
+  opening=false;renderStatus();
+  await starting;
   // The set-up window opens by itself on the very first launch, and while her brain is missing.
-  if(state.model.runtime_source!=="local_server"){await firstRun?.offer({first:state.lastSeenAt===null&&!state.threads.some(t=>t.messages.length)});renderStatus();}
+  // Her brain can take a while to load and the home screen says "You can ask already": the welcome
+  // stays away once a question is typed, waiting or sent, and while another window is open.
+  const untouched=()=>state.lastSeenAt===null&&!state.threads.some(t=>t.messages.length)&&!state.busy&&!state.pendingSend&&!el.prompt.value.trim()&&!document.querySelector("dialog[open]");
+  if(state.model.runtime_source!=="local_server"){await firstRun?.offer({first:untouched});renderStatus();}
 }
 void autoLoadModel();
 void refreshShared();

@@ -29,6 +29,9 @@ export const CORE_LOOKS = Object.freeze({
   error: look({ color: STEEL, level: -.25, churn: 0, fault: 1 }),
 });
 export const CORE_STATES = Object.freeze(Object.keys(CORE_LOOKS));
+// With her brain switched off she rests: dimmer, paler and slower, her eyes
+// closed. Awake and asleep once looked the same but for one small word.
+const ASLEEP = look({ color: CYAN, level: -.3, churn: .006, fault: .6 });
 
 const PRESENCE = Object.freeze({ speaking: "speaking", listening: "listening", thinking: "thinking" });
 const result = (state, label, detail = "", actions = [], more = {}) =>
@@ -47,11 +50,15 @@ const words = value => typeof value === "string" ? value.replace(/^(?:Error: )+/
  * @param {object}  [s.model]     { state, description, missing, arriving }: `arriving` says how
  *   much of her brain is here ({ running, share, line } from first-run.mjs)
  * @param {boolean} [s.loading]   the model is being loaded
+ * @param {boolean} [s.wakes]     a question wakes her brain by itself
  * @param {string}  [s.team]      what the helpers on a long job are doing now
  * @param {string}  [s.turnError]  why the last request failed
  * @param {string}  [s.hearingError] why she can't hear the owner
  * @param {string}  [s.voiceError] why her voice stopped
  */
+/** What the app says of a brain that is simply not running (src-tauri/src/lib.rs). */
+export const NOT_RUNNING = "Qwen is not running. A verified bundled model and native runtime are required.";
+
 export function olympusState(s = {}) {
   const refusal = words(s.refusal);
   if (refusal) return result("aegis", "Aegis stopped this", plainRefusal(refusal), ["dismiss-aegis"]);
@@ -77,13 +84,16 @@ export function olympusState(s = {}) {
   const waking = s.waking ? "Say “Athena”. The microphone listens only for her name, on this device." : "";
   if (model.state === "ready" && words(s.team)) return result("standby", "Her team is working", [words(s.team), waking].filter(Boolean).join(" "));
   if (model.state === "ready") return result("standby", "Standing by", waking);
+  // PC test, 2026-12-23: asleep, the line over the Ask bar read "Qwen is not running. A verified
+  // bundled model and native runtime are required." That is what the app says of every brain
+  // that is not running, and no news to the owner. A reason of its own is still shown.
   if (model.state === "disconnected" || model.state === "not_installed")
-    return result("standby", "Asleep", (model.state === "not_installed" && description) || "Her brain isn't loaded.", ["retry-model"]);
+    return result("standby", "Asleep", (model.state === "not_installed" && description !== NOT_RUNNING && description) || (s.wakes ? "Ask something and she wakes up." : "Her brain isn't loaded."), ["retry-model"], { asleep: true });
   return result("standby", "Standing by", description);
 }
 
 /** How a mood looks. Her light comes with her brain: `light` is the share that is here. */
-export const lookOf = ({ state, light }) => light === undefined ? CORE_LOOKS[state] : blendLook(CORE_LOOKS.error, CORE_LOOKS.standby, light);
+export const lookOf = ({ state, light, asleep }) => asleep ? ASLEEP : light === undefined ? CORE_LOOKS[state] : blendLook(CORE_LOOKS.error, CORE_LOOKS.standby, light);
 
 /** Move the drawn look toward its target; `share` is 0 to 1. */
 export function blendLook(from, to, share) {

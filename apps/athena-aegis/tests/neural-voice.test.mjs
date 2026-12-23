@@ -328,13 +328,15 @@ test("turning on automatic speech during Listen keeps the answer as the only aud
   const events = [];
   const state = { voice: { autoSpeak: false }, speechStream: "speaking" };
   const noop = () => {};
+  let warmed = 0;
   new Function("$", "state", "closeMenu", "voiceAvailable", "saveVoiceSettings",
-    "renderVoice", "infoBriefly", "playClip", "obelisk", handler)(
+    "renderVoice", "infoBriefly", "playClip", "obelisk", "warmVoice", handler)(
     () => ({ addEventListener: (_, fn) => { toggle = fn; } }), state, noop,
     () => true, value => value, noop, message => events.push(message),
-    () => { events.push("clip"); return { ok: true }; }, { refresh: noop });
+    () => { events.push("clip"); return { ok: true }; }, { refresh: noop }, () => { warmed++; });
   toggle();
   assert.equal(state.voice.autoSpeak, true);
+  assert.equal(warmed, 1, "switched on, her voice is loaded before the next answer needs it");
   assert.equal(events.length, 1);
   assert.match(events[0], /Voice on/);
   state.speechStream = "idle";
@@ -425,4 +427,54 @@ test("closing without statechange cannot leave a stale source on the recreated c
   assert.equal(contexts[0].sources[0].stopped, true);
   assert.equal(await playing, false);
   assert.equal(player.level(), 0);
+});
+
+// PACE-2: a new speed in the middle of an answer. What was made ahead at the old
+// speed is thrown away and made again; the passage sounding now ends as it began.
+test("a new speed is heard from her next passage, and every passage still once", async () => {
+  let pace = 1;
+  const made = [], pending = [], sources = [];
+  const player = createNeuralPlayer({
+    invoke: (c, a) => { made.push(`${a.text}@${pace}`); return new Promise(resolve => pending.push(() => resolve(wav(100 + made.length)))); },
+    makeContext: () => ({
+      state: "running", destination: {},
+      createAnalyser: () => ({ fftSize: 0, connect() {}, getFloatTimeDomainData(d) { d.fill(0.1); } }),
+      decodeAudioData: async buf => ({ duration: 1, bytes: buf.byteLength }),
+      createBufferSource() { const src = { connect() {}, start() { sources.push(src); }, stop() {} }; return src; },
+    }),
+  });
+  const chunks = planOf("One.", "Two.", "Three.", "Four."), give = async () => { pending.shift()(); await flush(); };
+  const first = player.speakChunk(chunks, 0);
+  await flush(); await give();              // One is heard
+  await give();                             // Two is ready, Three is being made
+  assert.deepEqual(made, ["One.@1", "Two.@1", "Three.@1"]);
+  pace = 1.3; player.remake();
+  await give();                             // the old Three comes back and is not used
+  assert.equal(made[3], "Two.@1.3", "the passage after the one sounding is made again");
+  sources[0].onended(); assert.equal(await first, true);
+  const second = player.speakChunk(chunks, 1);
+  await give(); await flush();
+  assert.equal(sources.length, 2); assert.equal(sources[1].buffer.bytes, 44 + 100 + 4, "what she says next is the passage made at the new speed");
+  await give(); sources[1].onended(); assert.equal(await second, true);
+  const third = player.speakChunk(chunks, 2);
+  await flush(); assert.equal(sources.length, 3); await give(); sources[2].onended(); assert.equal(await third, true);
+  const fourth = player.speakChunk(chunks, 3);
+  await flush(); sources[3].onended(); assert.equal(await fourth, true);
+  assert.deepEqual(made, ["One.@1", "Two.@1", "Three.@1", "Two.@1.3", "Three.@1.3", "Four.@1.3"]);
+  // With nothing being read, a new speed has nothing to make again.
+  player.stop(); player.remake(); await flush(); assert.equal(made.length, 6);
+});
+
+// VOICE-WARM-1: her voice was loaded by the first answer that needed it, and that
+// answer waited (3.7 s on four slow cores). Now it is loaded ahead.
+test("her voice is loaded ahead of the first answer that is read aloud", () => {
+  assert.match(speechRs, /pub fn warm\(dir: &std::path::Path\) -> Result<\(\), String>/);
+  assert.match(speechRs, /pub async fn athena_voice_warm\(app: AppHandle\)/);
+  assert.match(libRs, /speech_out::athena_voice_warm/);
+  const warm = appJs.slice(appJs.indexOf("function warmVoice()"), appJs.indexOf("\n}", appJs.indexOf("function warmVoice()")));
+  assert.match(warm, /if\(voiceWarm\|\|!voiceAvailable\(\)\|\|!nativeAvailable\(\)\)return;/, "asked once, and only where she has a voice");
+  assert.match(warm, /\.catch\(\(\)=>\{voiceWarm=false;\}\)/, "a failure is not final: the next answer loads her as before");
+  // At the start when answers are read aloud or her name wakes her, when Talk begins, when her name is switched on.
+  assert.match(appJs, /\.finally\(\(\)=>\{renderVoice\(\);if\(state\.voice\.autoSpeak\|\|state\.wake\)warmVoice\(\);\}\)/);
+  assert.equal(appJs.split("void tongues.warm().catch(()=>{});warmVoice();").length, 3);
 });

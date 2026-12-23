@@ -68,6 +68,22 @@ is kept. These still ask every time:
 
 Set it to Ask to approve each lookup, or Deny to turn lookups off.
 
+## Without internet (NO-INTERNET-1)
+
+When her own web search cannot be reached (the name of the search service is
+not found, or it does not answer in time), the PC is taken to be offline for
+this answer. The step in the chat says "The internet could not be reached just
+now." and no name of a part of the app. Her model is told to answer from what
+it knows, to say in one sentence that it could not check online, and not to
+guess at today's news, prices, scores or weather. Anything else in the same
+answer that would go online is not run and not asked about: it is listed as
+"Did not run". The next question tries again.
+
+A page whose address she names herself proves nothing about the internet, since
+such an address may simply not exist. That failure stays a failure of that page.
+`NO_INTERNET` and `needsInternet` in `ui/agent-tools.mjs`; proof in
+`tests/search-service.test.mjs` and `tests/web-sources-browser.mjs`.
+
 ## Limits
 
 Prices are not trading advice and can lag the market. Coverage is the

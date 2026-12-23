@@ -432,3 +432,47 @@ Proof: `tests/ask-part-browser.mjs`.
 - The orb-still picture is a frame of `light-orb.mjs`. If the owner ever asks
   for another orb, make the picture again from the new one.
 
+## The orb stays calm (ORB-CALM-1)
+
+Three faults measured in pictures of the owner's PC on 2026-12-23:
+
+- **Its light flickered with her voice.** The brightness followed every
+  syllable (140 to 163 within a fifth of a second). The orb now has two
+  measures of a voice. `sound` is quick and reaches only the place of the waves
+  inside (`stir` in `light-orb.mjs`). `hum` is the same sound eased twice
+  (`SWELL`, `EBB` in `olympus.mjs`) and is all that light gets: the orb is
+  brighter while she speaks and swells over a phrase. The small light that each
+  arriving word gave (`pulse`) is eased the same way.
+- **It flew into a chat in jerks.** A PC that ran late for a moment while an
+  answer began was held to 8 pictures a second for every later answer. That
+  rule is for PCs that draw without a graphics chip, where drawing takes the
+  processor from her brain. A PC with a chip now only goes down to 30
+  (`EASED_FPS`, `meetCard` in `pace.mjs`). And the orb's way has its own clock:
+  between two pictures `float` and `place` still move it, which costs next to
+  nothing, so its flight is smooth however few pictures the rest gets.
+- **Asleep looked the same as awake.** With her brain switched off only the
+  small word "Asleep" said so. Now the orb and Athena rest: dimmer, paler,
+  slower, without the gold, her eyes closed (`ASLEEP` in `olympus-state.mjs`).
+  It is not the grey of a fault, and "Waking up" has her light back.
+
+Proof: `tests/orb-calm-browser.mjs` measures all three in the real screen and
+fails on each without its fix; `tests/orb-calm.test.mjs` holds the rules.
+
+Seen on the owner's PC the same day (build 27b66f0): the light moves by 0.5
+between two pictures where it was 22, the flight has steps of 27 px where it
+had 117, and asleep the orb is a quarter dimmer. That second look showed three
+smaller things:
+
+- **On its way up the orb lay behind the first words of the answer.** For half
+  a second they were hard to read. The orb goes pale while it is over the
+  words (`overWords`, `PALE` in `olympus.mjs`) and has its light back when it
+  is beside her. It is still seen all the way, which the owner asked for.
+- **Asleep, the line over the Ask bar was the app's inner sentence** ("Qwen is
+  not running. A verified bundled model and native runtime are required.").
+  That sentence is given for every brain that is not running and is no news
+  (`NOT_RUNNING` in `olympus-state.mjs`). The line now says what helps: "Ask
+  something and she wakes up." A reason of its own is still shown.
+- **Every start said "Asleep" for half a second** before "Waking up". From the
+  first picture until it is known whether she starts by herself, the screen
+  says that she is waking up (OPEN-CALM-1, `openingUp` in `app.js`).
+

@@ -3001,7 +3001,7 @@ pub fn run() {
             went_online::online_visits, went_online::online_clear, went_online::stay_offline, went_online::forget_native,
             pc_check, packs::pack_list, packs::pack_download, packs::pack_pause, packs::pack_remove,
             pc_model_list, pc_select_model, pc_choose_model_file,
-            speech_out::athena_voice_status, speech_out::athena_speak, speech_out::athena_speak_in,
+            speech_out::athena_voice_status, speech_out::athena_speak, speech_out::athena_speak_in, speech_out::athena_voice_warm,
             speech_in::athena_hearing_status, speech_in::athena_hearing_warm, speech_in::athena_hear,
             speech_in::languages::athena_languages, speech_in::languages::athena_languages_warm, speech_in::languages::athena_hear_in,
             made_file::save_made_file,
