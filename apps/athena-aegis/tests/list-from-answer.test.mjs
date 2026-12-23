@@ -174,6 +174,7 @@ test("a receipt is read however she writes it down", () => {
   assert.deepEqual(items("- 2 lb Chicken Breast\n- 1 unit Orange Juice\n- Butter, 1 unit\n- Lemons, 3 items\n- Greek Yogurt 5.49\n- Paper Towels 1 ea"), ["2 lb chicken breast", "orange juice", "Butter", "3 lemons", "Greek yogurt", "Paper Towels"]);
   // What she read from three photos when asked for every line with its price.
   assert.deepEqual(fromPaper("GRK YOGURT 32OZ \u2014 5.49\nLEMONS 3 @ .50 \u2014 1.50\nBUTTER UNSLTD \u2014 4.29\nPOT ROAST \u2014 12.40\nSHAMPOO \u2014 6.49\n\nShopping list\n- GRK YOGURT 32OZ \u2014 1\n- LEMONS \u2014 3\n- BUTTER UNSLTD \u2014 1\n- POT ROAST \u2014 1\n- SHAMPOO \u2014 1", { food: true, name: "Shopping list" }), { items: ["Greek yogurt 32oz", "3 lemons", "butter unsalted", "pot roast"], left: ["shampoo"] });
+  assert.deepEqual(fromPaper("GRK YOGURT 32OZ: 1, $5.49\nLEMONS: 3, $1.50\nGARLIC: 1, $0.79\n\nShopping list:\n1 GRK YOGURT 32OZ\nLemons (3)\n1 Garlic", { food: true, name: "Shopping list" }).items, ["Greek yogurt 32oz", "3 lemons", "Garlic"]);
   for (const none of ["I'm sorry, but I can't see any receipt in this photo. Could you add a clearer one?", "It is blurry, dark, and too small to read.", ""]) assert.deepEqual(items(none), [], none);
 });
 
