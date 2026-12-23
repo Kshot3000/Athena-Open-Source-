@@ -1,0 +1,13 @@
+Earth pictures for World.
+
+day    NASA Earth Observatory, Blue Marble
+night  NASA Earth Observatory, Black Marble
+
+NASA's pictures are free to use with NASA named as the source:
+https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+Both came through EOX::Maps (https://maps.eox.at, layers "bluemarble" and
+"blackmarble", WGS84, zoom 4) on 2026-12-23, were joined, cut again into
+512-pixel tiles in four sizes (0 to 3, named row_column) and saved as WebP.
+Three broken day tiles in Antarctica were filled with white.
+The pictures are composites, not live.

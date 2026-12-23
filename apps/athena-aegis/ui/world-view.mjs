@@ -8,7 +8,7 @@
 import { restAfter } from "./rest.mjs";
 import { DAY, LAYER, LAYERS, TIMELINE_DAYS, admit, ago, atTime, gpsCells, parseAircraft, parseAurora, parseDisasters, parseEvents, parseExploited, parseNews, parseOrbits, parseQuakes } from "./world-feeds.mjs";
 import { countryCalled, countryCentres, countryNamed, outlines, spokenCountry } from "./world-places.mjs";
-import { coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
+import { sunnySide, coordinates, countryShapes, distanceKm, eventsIn, eventsNear, newsFrom, parseAbout, parseFind, parseNearby, parseWeather, placeFacts, placeScript, placeTitle, kilometres, quakeScript, quakesNear, townOf, whereIs } from "./world-place.mjs";
 import { parseWind, strongestWind, windScript } from "./world-wind.mjs";
 import { briefingMessage, briefingScript, recentLayers, recentScript, parseGlobeAsk, parseWorldCommand, planBriefing, worldQuestion } from "./world-brief.mjs";
 
@@ -52,7 +52,7 @@ export function createWorld(dialog, deps) {
         const { createGlobe } = await import("./world-globe.mjs");
         globe = await createGlobe($("globe"), { outlines: outlines(atlas), motion, onFrame: follow, onPick: (id, point) => { if (id) choose(id, { fly: false }); else if (point) void place(point); else choose(null); } });
         globe.onLost(() => { $("no-globe").hidden = false; });
-        globe.setTime(Date.now()); globe.home(-30);
+        globe.setTime(Date.now()); globe.home(sunnySide(Date.now()));
       } catch (error) {
         // The list, the briefing and her voice still work without 3D.
         globe = null; $("no-globe").hidden = false;
@@ -654,7 +654,8 @@ export function createWorld(dialog, deps) {
     if (talk === brief) { brief = 0; turn(); }
   }
   function setLook(look) {
-    $("look").value = look; globe?.setLook(look);
+    for (const button of $("look").children) button.setAttribute("aria-pressed", String(button.value === look));
+    globe?.setLook(look);
     status(look === "thermal" ? "Thermal colours show how bright the picture is, not heat." : "");
   }
   async function question(text, items) {
@@ -682,7 +683,7 @@ export function createWorld(dialog, deps) {
   $("live").addEventListener("click", () => void goLive());
   $("brief").addEventListener("click", () => (dialog.dataset.briefing === "true" ? stopBriefing() : void startBriefing()));
   $("list").addEventListener("click", event => { const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); choose(row.dataset.id); } });
-  $("look").addEventListener("change", event => setLook(event.target.value));
+  $("look").addEventListener("click", event => { const button = event.target.closest("button"); if (button) setLook(button.value); });
   $("card-more").addEventListener("click", event => { const way = event.target.closest("[data-ride]"); if (way) { if (way.dataset.ride) void ride(chosen.id, way.dataset.ride); else { stopBriefing(); choose(null); caption(""); } return; } const row = event.target.closest("[data-id]"); if (row) { stopBriefing(); caption(""); choose(row.dataset.id); } });
   $("back").addEventListener("click", () => go(steer.at - 1));
   $("next").addEventListener("click", () => go(steer.at + 1));

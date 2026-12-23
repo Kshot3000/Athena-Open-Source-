@@ -81,7 +81,7 @@ decision or a licence only the owner can give.
 
 | # | Who | Do | Should happen |
 | --- | --- | --- | --- |
-| 5.1 | Agent | "What's going on in the world?" | World opens, and she tells real, dated events with their places |
+| 5.1 | Agent | "What's going on in the world?" | World opens on a bright Earth with a day and a night side (city lights), and she tells real, dated events with their places. Night vision turns it green |
 | 5.2 | Agent | Find a kettle on a real shop | She stops before anything is bought or sent, and shows what she would press |
 | 5.3 | Agent | A long job: "compare three quiet fans and write it up", use her meanwhile | The job gives way to you and ends with a report that has sources |
 | 5.4 | Owner | Link one real tool that needs a sign-in, only one the owner chooses | The sign-in page opens in the browser and comes back |

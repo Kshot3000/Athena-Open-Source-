@@ -10,6 +10,7 @@ import { createStreams } from "./world-streams.mjs";
 import { isLight } from "./light.mjs";
 
 const ASSETS = new URL("./vendor/cesium/", import.meta.url).href;
+const EARTH = new URL("./vendor/earth/", import.meta.url).href;
 const FAR = 21_000_000;
 // The bundled map blurs below this; the satellite pictures hold up far lower.
 const FLOOR = 250_000, PICTURE_FLOOR = 15_000;
@@ -58,7 +59,7 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   globalThis.CESIUM_BASE_URL = ASSETS;
   const C = await import("./vendor/cesium/index.js");
   const widget = new C.CesiumWidget(host, {
-    baseLayer: C.ImageryLayer.fromProviderAsync(C.TileMapServiceImageryProvider.fromUrl(C.buildModuleUrl("Assets/Textures/NaturalEarthII"))),
+    baseLayer: false,
     // No hosted Cesium service is used, so its logo does not belong here; the
     // engine and the map are credited in the footer.
     creditContainer: document.createElement("div"), orderIndependentTranslucency: false, requestRenderMode: true, maximumRenderTimeChange: Infinity, showRenderLoopErrors: false,
@@ -80,12 +81,15 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
   // LIGHT-1: on a phone, coarser tiles, no air glow, and 30 pictures a second.
   if (light) { scene.globe.maximumScreenSpaceError = 3; scene.skyAtmosphere.show = scene.globe.showGroundAtmosphere = false; scene.msaaSamples = 1; widget.targetFrameRate = 30; }
   widget.resolutionScale = SHARP;
-  widget.imageryLayers.layerAdded.addEventListener(tint);
+  // EARTH-1: NASA's Blue Marble where it is day at the moment shown, and its
+  // Black Marble, with the lights of the cities, where it is night.
+  const earth = (name, maximumLevel, options) => widget.imageryLayers.add(new C.ImageryLayer(new C.UrlTemplateImageryProvider({
+    url: `${EARTH}${name}/{z}/{y}_{x}.webp`, tilingScheme: new C.GeographicTilingScheme(), tileWidth: 512, tileHeight: 512, maximumLevel,
+  }), options));
+  earth("day", 3, { brightness: 1.25, contrast: 0.95, saturation: 1.1, gamma: 1.25 });
+  // Cesium shows the night side at three tenths of its light; this gives it back.
+  earth("night", 3, { dayAlpha: 0, nightAlpha: 1, brightness: 2.1, gamma: 1.15, saturation: 0.75 });
   let pictures = null;
-  function tint(layer) {
-    if (layer.pictures) return;
-    layer.brightness = 0.36; layer.saturation = 0.4; layer.contrast = 1.35; layer.hue = 0.05; }
-  if (widget.imageryLayers.length) tint(widget.imageryLayers.get(0));
 
   // Points closer than a fifth of a degree add weight, not detail, at the
   // heights this view allows.
@@ -197,7 +201,6 @@ export async function createGlobe(host, { outlines, onPick, onFrame, motion }) {
         },
       };
       pictures = new C.ImageryLayer(provider, { minimumTerrainLevel: wide ? 0 : 5, brightness: 0.95, contrast: 1.08, saturation: 0.95 });
-      pictures.pictures = true;
       widget.imageryLayers.add(pictures);
     }
     draw();

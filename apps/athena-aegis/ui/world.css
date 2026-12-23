@@ -23,7 +23,7 @@
 .w-ask input{width:min(calc(520*var(--a-px)),100%);background:#0a1928e6!important}
 .w-ask input::placeholder{color:var(--muted);opacity:1}
 .w-panel,.w-card,.w-consent,.w-athena{background:var(--glass);border:1px solid var(--edge);border-radius:calc(12*var(--a-px));backdrop-filter:blur(calc(12*var(--a-px)))}
-.w-panel{position:absolute;top:calc(76*var(--a-px));bottom:calc(84*var(--a-px));width:calc(272*var(--a-px));overflow:auto;padding:calc(14*var(--a-px));overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#5e7f9780 transparent}
+.w-panel{position:absolute;top:calc(76*var(--a-px));bottom:calc(108*var(--a-px));width:calc(272*var(--a-px));overflow:auto;padding:calc(14*var(--a-px));overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#5e7f9780 transparent}
 .w-panel h2{font-size:var(--a-type);font-weight:700;margin-bottom:calc(8*var(--a-px));color:#f3e3bd}
 .w-panel h2 small{font-weight:500;color:var(--muted);margin-left:calc(6*var(--a-px))}
 .w-layers{left:calc(16*var(--a-px))}.w-events{right:calc(16*var(--a-px));width:calc(304*var(--a-px))}
@@ -64,7 +64,7 @@
 @keyframes w-turn{to{transform:rotate(360deg)}}
 @keyframes w-turn-back{from{transform:scale(.72) rotate(0)}to{transform:scale(.72) rotate(-360deg)}}
 @keyframes w-pulse{from{transform:scale(.25);opacity:1}to{transform:scale(1.7);opacity:0}}
-.w-athena{position:absolute;left:50%;bottom:calc(84*var(--a-px));transform:translateX(-50%);width:min(calc(620*var(--a-px)),calc(100% - calc(660*var(--a-px))));min-width:calc(420*var(--a-px));display:flex;gap:calc(16*var(--a-px));align-items:center;padding:calc(14*var(--a-px)) calc(20*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px));--voice:0}
+.w-athena{position:absolute;left:50%;bottom:calc(108*var(--a-px));transform:translateX(-50%);width:min(calc(620*var(--a-px)),calc(100% - calc(660*var(--a-px))));min-width:calc(420*var(--a-px));display:flex;gap:calc(16*var(--a-px));align-items:center;padding:calc(14*var(--a-px)) calc(20*var(--a-px)) calc(14*var(--a-px)) calc(14*var(--a-px));--voice:0}
 .w-face{position:relative;flex:none;width:calc(84*var(--a-px));height:calc(84*var(--a-px));border-radius:50%}
 .w-face img{width:100%;height:100%;object-fit:cover;border-radius:50%;border:2px solid var(--gold)}
 /* This ring follows the loudness of the audio that is really playing. */
@@ -88,6 +88,7 @@
 .w-consent div{display:flex;gap:calc(10*var(--a-px));margin-top:calc(16*var(--a-px))}
 .w-time{position:absolute;inset:auto 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:2px calc(10*var(--a-px));padding:calc(10*var(--a-px)) calc(16*var(--a-px)) calc(8*var(--a-px));background:linear-gradient(#050b1400,#050b14f2 55%)}
 .w-time input{flex:1;min-width:calc(80*var(--a-px));height:calc(44*var(--a-px));accent-color:var(--gold);background:none}
+.w-look{display:flex;gap:calc(6*var(--a-px))}.world .w-look [aria-pressed=true]{border-color:var(--gold);background:#8a6f3a;color:#fff}
 .w-time output{min-width:calc(148*var(--a-px));font-variant-numeric:tabular-nums;color:#f3e3bd}
 .w-status{color:var(--muted);max-width:calc(260*var(--a-px))}.w-status:empty{display:none}
 .w-credits{font-size:var(--a-type-small);line-height:1.35;color:var(--muted);flex:1 0 100%}
@@ -122,7 +123,7 @@ html[data-motion=paused] .w-reticle i:nth-child(3){display:none}
  .world[data-place=true] .w-athena{display:none}
  .w-athena{bottom:calc(152*var(--a-px));width:calc(100% - calc(24*var(--a-px)));padding:calc(12*var(--a-px));gap:calc(12*var(--a-px))}
  .w-face{width:calc(60*var(--a-px));height:calc(60*var(--a-px))}.w-athena p{font-size:var(--a-type);max-height:10.5em}
- .w-time{flex-wrap:wrap;gap:calc(6*var(--a-px)) calc(8*var(--a-px));padding:calc(10*var(--a-px)) calc(12*var(--a-px))}.w-time input{order:-1;flex:1 0 100%;height:calc(32*var(--a-px))}.w-time output{flex:1;min-width:min-content}.w-time [data-w=look]{max-width:34vw}
+ .w-time{flex-wrap:wrap;gap:calc(6*var(--a-px)) calc(8*var(--a-px));padding:calc(10*var(--a-px)) calc(12*var(--a-px))}.w-time input{order:-1;flex:1 0 100%;height:calc(32*var(--a-px))}.w-time output{flex:1;min-width:min-content}
  .w-status{flex-basis:100%;max-width:none}
 }
 @media(max-height:560px) and (min-width:701px){.w-athena{bottom:calc(70*var(--a-px));padding:calc(8*var(--a-px)) calc(14*var(--a-px)) calc(8*var(--a-px)) calc(8*var(--a-px))}.w-face{width:calc(52*var(--a-px));height:calc(52*var(--a-px))}.w-athena p{font-size:var(--a-type-small);max-height:4.5em}}

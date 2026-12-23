@@ -18,6 +18,8 @@ and `scripts/vendor-world.mjs` is the only way they change.
 - satellite.js 7.2.0, https://github.com/shashwatak/satellite-js, MIT.
 - world-atlas 2.0.2, https://github.com/topojson/world-atlas, ISC. The map
   data is Natural Earth, public domain.
+- NASA Earth Observatory, Blue Marble (day) and Black Marble (night), in
+  `ui/vendor/earth`, tiles by EOX::Maps (https://maps.eox.at).
 
 Adapted in `ui/world-feeds.mjs`, with the full MIT texts and copyright
 notices in `apps/athena-aegis/ui/world-licenses.txt`, which ships with
