@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { withoutEggs } from "../ui/without-eggs.mjs";
+import { mealsWithoutEggs, withoutEggs } from "../ui/without-eggs.mjs";
 import { parseQuickRequest } from "../ui/quick-answers.mjs";
 import { asTyped } from "../ui/typing.mjs";
 import { withDiet } from "../ui/everyday-help.mjs";
@@ -42,7 +42,38 @@ test("Eggs in other questions are not a cake", () => {
 });
 
 test("What the model is told about eggs names what was once offered", () => {
-  const [message] = withDiet([{ role: "user", content: "dinner ideas, my son is allergic to eggs" }], "dinner ideas, my son is allergic to eggs");
-  assert.match(message.content, /custard, quiche or egg noodles, and nothing sold as egg substitute, which is often made from egg white/);
+  const [message] = withDiet([{ role: "user", content: "dinner ideas, my son is allergic to eggs and wheat" }], "dinner ideas, my son is allergic to eggs and wheat");
+  assert.match(message.content, /no omelet, no scrambled, fried or boiled eggs, no frittata[^]*custard, quiche or egg noodles, and nothing sold as egg substitute, which is often made from egg white/);
+  assert.match(message.content, /without gluten: no wheat flour/);
+  // Told what stands in for an egg in a batter, the small model once offered "scrambled eggs made with mashed banana" for dinner.
+  assert.doesNotMatch(message.content, /banana|applesauce|flaxseed/);
   assert.deepEqual(screenInput(message.content), []);
+  const [baking] = withDiet([{ role: "user", content: "what can i bake, he is allergic to eggs and wheat" }], "what can i bake, he is allergic to eggs and wheat");
+  assert.match(baking.content, /In baking, for each egg: 1\/4 cup mashed banana/);
+});
+
+// Asked five times on a real PC, one answer offered scrambled eggs "made with mashed banana" as an omelet substitute.
+test("A meal for an egg allergy is the same every time, and has no egg in it", () => {
+  for (const text of ["dinner ideas for tonight, my son Max is allergic to eggs", "dinner ideas, my son is allergic to eggs", "what can I make for dinner, my daughter has an egg allergy", "egg free dinner ideas", "supper ideas my husband cant eat eggs",
+    "my son is allergic to eggs what should i cook for dinner tonight", "need a meal idea for someone with an egg allergy"]) {
+    const answer = said(text);
+    assert.match(answer, /^\*\*Dinners with no egg in them:\*\*\n\n- \*\*Tacos\*\*[^]*Where egg hides at dinner[^]*Pasta and noodles[^]*Meatballs, meatloaf and lasagna[^]*Mayonnaise[^]*Read every label[^]*egg substitute” are made from egg white\.$/, text);
+    // No dish of eggs among the six, and nothing made with a stand-in for one.
+    const dishes = answer.slice(0, answer.indexOf("**Where egg hides"));
+    assert.doesNotMatch(dishes, /omelet|scrambled|quiche|frittata|substitute|banana|fried rice|pasta|spaghetti|cornbread|meatball|mayo/i, text);
+    assert.equal(dishes.match(/^- /gm).length, 6, text);
+    assert.equal(quick(text).urgent, undefined, text);
+  }
+  assert.match(said("lunch ideas for a kid with an egg allergy"), /^\*\*Lunches with no egg in them:\*\*[^]*in place of mayonnaise[^]*tuna salad, chicken salad, potato salad and coleslaw[^]*Read every label/);
+  assert.match(said("what should i pack for lunch, my daughter can't have eggs"), /^\*\*Lunches with no egg in them/);
+  for (const text of ["breakfast ideas without eggs", "what can he eat for breakfast, he is allergic to eggs"])
+    assert.match(said(text), /^\*\*Breakfasts with no egg in them:\*\*[^]*Oatmeal[^]*Pancakes, waffles and French toast usually have egg in them[^]*Sausages can have it too[^]*say \*pancakes without eggs\*\.$/, text);
+  assert.match(said("pancakes without eggs"), /each egg becomes/);
+});
+
+test("Another allergy beside it, a week, one dish or a question about one food stays with her model", () => {
+  for (const text of ["dinner ideas, my son is allergic to eggs and milk", "dinner ideas, my son is allergic to eggs and peanuts", "dinner ideas, he is allergic to eggs and wheat", "plan a week of dinners, my son is allergic to eggs",
+    "egg free meatloaf recipe for dinner", "is pasta ok for dinner, my son is allergic to eggs", "dinner ideas for tonight", "im out of eggs, dinner ideas", "restaurants for dinner, my son is allergic to eggs", "vegan dinner ideas without eggs",
+    "my dog is allergic to eggs, dinner ideas", "dinner ideas for a birthday party, my son is allergic to eggs", "my son is allergic to eggs", "can he eat mayonnaise, he is allergic to eggs", "how do i make scrambled eggs for dinner",
+    "write a poem about dinner without eggs", "what should we order for dinner, she is allergic to eggs", "dinner ideas for my 9 month old baby, allergic to eggs"]) assert.equal(mealsWithoutEggs(text), null, text);
 });

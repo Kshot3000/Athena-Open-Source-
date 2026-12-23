@@ -22,7 +22,7 @@ pub struct Lexicon {
 }
 
 /// Capitals that are said letter by letter although they also make a word.
-const SPELLED: &[&str] = &["AARP", "ALS", "COO", "EMF", "EMS", "EST", "ETA", "LAX", "LED", "NAACP", "SEC", "WHO"];
+const SPELLED: &[&str] = &["AARP", "ACLU", "ALS", "ASPCA", "COO", "EMF", "EMS", "EST", "ETA", "LAX", "LED", "NAACP", "SEC", "UCLA", "UPS", "USAF", "USDA", "WHO"];
 /// Two capitals are an abbreviation (AI, US, IT, TV), but not these.
 const SHORT_WORDS: &[&str] = &["AN", "AS", "AT", "BE", "BY", "DO", "GO", "HE", "IF", "IN", "IS", "ME", "MY", "NO", "OF", "OH", "OK", "ON", "OR", "SO", "TO", "UP", "WE"];
 /// Short forms whose full stop does not end anything.
@@ -469,6 +469,9 @@ mod tests {
     fn abbreviations_are_still_spelled() {
         let l = shipped();
         for short in ["FBI", "AI", "US", "IT", "WHO", "HTML", "USGS", "ESPN", "NCAA", "PC"] { assert!(is_spelled(&l, short), "{short}"); }
+        // Heard on the owner's PC: "ASPCA" came out as one word. These make a word by their letters and are never said as one.
+        for short in ["ASPCA", "USDA", "UCLA", "ACLU", "USAF", "UPS"] { assert!(is_spelled(&l, short), "{short}"); }
+        assert!(!is_spelled(&l, "ups"), "the small word stays a word");
         for said in ["NASA", "NOT", "GDACS", "EONET", "NOAA"] { assert!(!is_spelled(&l, said), "{said}"); }
         assert_eq!(l.phonemize("WE MADE IT"), "wiː mˈAd ɪt");
         assert_eq!(l.phonemize("U.S. dog"), format!("{} dˈɒɡ", l.spell("US")));

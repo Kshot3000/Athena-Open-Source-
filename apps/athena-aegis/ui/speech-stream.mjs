@@ -203,6 +203,53 @@ function coalesce(pieces, first = FIRST_CHUNK_CHARS) {
   return chunks;
 }
 
+// FIRST-GAP-1: no long silence after a short beginning. Sound is made one passage
+// at a time, while the passage before it is being said. "No." is said in less than
+// half a second, and the 180 letters after it took up to three seconds to make: she
+// said "No." and fell silent. A passage is therefore only as long as she can make
+// while what is already planned is being said, and where a sentence is too long for
+// that, she takes a breath in it (`breath` below), as with her first words.
+// The figures are estimates from Kokoro on two PCs (docs/VOICE.md, "No long silence
+// after a short beginning"); on a slower PC the silence is shorter, not gone.
+const SAY_A_LETTER = 0.065;                 // seconds she takes to say a letter
+const MAKE_A_PASSAGE = [0.35, 0.02];        // seconds to make a passage: a start, and each letter
+const AFTER_SHORT = 60;                     // how far she looks for a breath when there is no time at all
+const BREATH_LATEST = 120;                  // and how far at most, when there is none that soon
+const said = letters => letters * SAY_A_LETTER;
+const made = letters => MAKE_A_PASSAGE[0] + letters * MAKE_A_PASSAGE[1];
+/** How long a passage may be so that it is ready after `lead` seconds of speech. */
+const roomFor = lead => Math.max(AFTER_SHORT, Math.min(MAX_CHUNK_CHARS, Math.floor((lead - MAKE_A_PASSAGE[0]) / MAKE_A_PASSAGE[1])));
+/** The speech still to come once a passage of `letters` has been made, after `lead` seconds of it before. */
+const leadAfter = (lead, letters) => Math.max(lead - made(letters), 0) + said(letters);
+/** Where to take a breath in a sentence that is too long for `cap`: as late as fits, else as soon as there is one. */
+function breathFor(sentence, cap, begins) {
+  for (let reach = cap; reach <= Math.max(cap, BREATH_LATEST); reach += 20) {
+    const cut = breath(sentence, reach, false, begins);
+    if (cut) return cut;
+  }
+  return 0;
+}
+/**
+ * Sentences into passages, in order and word for word. The first is kept short
+ * (`first` letters, or its first part), so that she begins soon. `lead` is the
+ * speech already planned and not yet said, in seconds.
+ */
+function paced(sentences, { first = FIRST_CHUNK_CHARS, lead = 0 } = {}) {
+  const chunks = [], queue = sentences.map(text => ({ text, begins: true }));
+  while (queue.length) {
+    const cap = first && !chunks.length ? first : roomFor(lead);
+    let { text, begins } = queue.shift();
+    if (text.length > cap) {
+      const cut = breathFor(text, cap, begins), [head, ...tail] = cut ? [text.slice(0, cut), text.slice(cut).trim()] : splitLong(text);
+      queue.unshift(...tail.map(text => ({ text, begins: false })));
+      text = head;
+    } else while (queue.length && text.length + 1 + queue[0].text.length <= cap) text += " " + queue.shift().text;
+    chunks.push(text);
+    lead = leadAfter(lead, text.length);
+  }
+  return chunks;
+}
+
 // The chunk plan for one answer. `gatePassed` is the Aegis output
 // gate's verdict on this exact text (the UI renders only passed
 // answers as messages; withheld drafts never become messages and
@@ -236,7 +283,7 @@ export function speechChunkPlan({ text, gatePassed = false, persona = "athena" }
       refused: "empty",
       reason: "Nothing speakable remains after markup is reduced to words.",
     });
-  const pieces = coalesce(splitSentences(clean).flatMap(splitLong));
+  const pieces = paced(splitSentences(clean));
   const chunks = pieces.map((piece, index) => Object.freeze({
     index, text: piece, final: index === pieces.length - 1,
   }));
@@ -293,13 +340,14 @@ function breath(words, cap, open, begins) {
 export function createGrowingPlan() {
   const chunks = [], planned = [];
   // What she has already been given of the sentence after `planned`: its first part.
-  let part = "";
+  // `lead`: the speech planned and not yet said, in seconds, as far as the plan can tell (FIRST-GAP-1).
+  let part = "", lead = 0;
   const plan = { speakable: true, chunks, open: true };
   const sentencesOf = text => splitSentences(speechText(text).text);
   const goesOn = sentences => planned.every((sentence, i) => sentence === sentences[i])
     && (!part || (sentences[planned.length] ?? "").startsWith(part));
   const rest = sentence => sentence.slice(part.length).trim();
-  const add = texts => { for (const text of texts) chunks.push(Object.freeze({ index: chunks.length, text, final: false })); };
+  const add = texts => { for (const text of texts) { chunks.push(Object.freeze({ index: chunks.length, text, final: false })); lead = leadAfter(lead, text.length); } };
   return Object.freeze({
     plan,
     /**
@@ -317,7 +365,9 @@ export function createGrowingPlan() {
       if (lines.at(-1).includes("|")) lines.pop();
       const all = sentencesOf(lines.join("\n")), sentences = all.slice(0, -1);
       if (!goesOn(all)) return 0;
-      const cap = chunks.length ? MAX_CHUNK_CHARS : FIRST_CHUNK_CHARS;
+      // She has said all there was: whatever comes next is late already.
+      if (waiting) lead = 0;
+      const cap = chunks.length ? roomFor(lead) : FIRST_CHUNK_CHARS;
       let text = "", taken = 0, full = false;
       for (const [at, sentence] of sentences.slice(planned.length).entries()) {
         const words = part && !at ? rest(sentence) : sentence;
@@ -329,9 +379,11 @@ export function createGrowingPlan() {
       }
       // Her first words, or she has fallen silent because the writing is slow:
       // the first part of a sentence will do, where there is a place to take a breath.
-      if (chunks.length ? !taken && waiting : !taken || taken === 1 && text.length > cap) {
+      // The same for a whole sentence that could not be made into sound in time (FIRST-GAP-1).
+      const late = taken === 1 && text.length > cap;
+      if (late || !taken && (waiting || !chunks.length)) {
         const whole = all[planned.length] ?? "", from = whole.length - whole.slice(part.length).trimStart().length;
-        const cut = breath(whole.slice(from), chunks.length ? FULL_ENOUGH : cap, planned.length === all.length - 1, !part);
+        const cut = late ? breathFor(whole.slice(from), cap, !part) : breath(whole.slice(from), chunks.length ? FULL_ENOUGH : cap, planned.length === all.length - 1, !part);
         if (cut) { part = whole.slice(0, from + cut); add([whole.slice(from, from + cut)]); return 1; }
       }
       if (!taken || !full && (chunks.length ? ahead > 0 && text.length < FULL_ENOUGH : text.length < FIRST_WORDS)) return 0;
@@ -347,7 +399,7 @@ export function createGrowingPlan() {
       if (same) {
         const left = sentences.slice(planned.length);
         if (part) add(splitLong(rest(left.shift())));
-        add(coalesce(left.flatMap(splitLong), MAX_CHUNK_CHARS));
+        add(chunks.length ? paced(left, { first: 0, lead }) : paced(left));
       }
       return same;
     },
@@ -373,7 +425,7 @@ export function nextSpeechChunk(plan, index) {
 // while Athena was speaking. Synthesis stops now, the partial
 // answer is marked interrupted, the unspoken queue is discarded,
 // and there is no silent resume — an owner replay starts over.
-export function speechBargeIn({ spokenChunks = 0, totalChunks = 0 } = {}) {
+export function speechBargeIn({ spokenChunks = 0, totalChunks = 0, canReplay = true } = {}) {
   for (const [name, value] of [["spokenChunks", spokenChunks], ["totalChunks", totalChunks]])
     if (!Number.isInteger(value) || value < 0)
       throw new TypeError(`speech-stream barge-in: ${name} must be a non-negative integer`);
@@ -387,6 +439,7 @@ export function speechBargeIn({ spokenChunks = 0, totalChunks = 0 } = {}) {
     discardQueue: true,
     unspokenChunks: totalChunks - spokenChunks,
     resume: "never-silent",
-    reason: "She stopped speaking. Press Replay to hear it from the start.",
+    // Replay is the button under that answer. Where it is not on the screen, the line does not name it.
+    reason: canReplay ? "She stopped speaking. Press Replay to hear it from the start." : "She stopped speaking.",
   });
 }

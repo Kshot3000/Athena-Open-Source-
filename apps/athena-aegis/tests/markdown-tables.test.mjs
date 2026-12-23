@@ -122,6 +122,6 @@ test("spoken answers read a table row by row, never the |---| line", async () =>
   // Speech comes from the parsed blocks: the task state and the
   // strikethrough are spoken, not silently dropped.
   // TABLE-ALOUD-1: with two columns a row is its name and its value.
-  assert.equal(text, "Here: Model, Size. Qwen3.5: 4B. done: struck through: old new.");
+  assert.equal(text, "Here. Model, Size. Qwen3.5: 4B. done: struck through: old new.");
   assert.doesNotMatch(text, /\||---|~~|\[x\]/);
 });
