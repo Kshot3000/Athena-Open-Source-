@@ -1,6 +1,7 @@
 // TRACK-1: what people say to have something kept, and answers from what is really there.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { TRACK_KEY, TRACK_LIMITS, answerTrack, asTable, createTrack, daily, parseTrackRequest, readQuick, readTrack, sortOf, urgent, waterTotal } from "../ui/track.mjs";
 import { pastDay, periodOf } from "../ui/track-words.mjs";
 import { steps } from "../ui/track-view.mjs";
@@ -129,4 +130,17 @@ test("such a chat never comes back on the home screen, and her model can't prete
   for (const said of ["I've logged your weight.", "I have recorded your $12 expense.", "I've added that to your journal."]) assert.equal(untrueDone(said), "track", said);
   for (const said of ["You can log your weight in a notebook.", "Many people track their spending.", "I can't add to your journal."]) assert.equal(untrueDone(said), "", said);
   assert.match(whatIsTrue("track"), /nothing has changed/);
+});
+
+// TRACK-NAMED-1: on a real PC "weight 182" typed under Spending was written down as $182.
+test("what names another measure is written down there, not as money", () => {
+  const now = new Date(2026, 11, 23, 13), read = (kind, text) => readQuick(kind, text, now)?.map(row => `${row.kind} ${row.value}${row.low ? `/${row.low}` : ""}${row.text ? ` ${row.text}` : ""}`).join("; ");
+  for (const [text, want] of [["weight 182", "weight 182"], ["my weight is 182 lbs", "weight 182"], ["log my weight 182", "weight 182"], ["blood pressure 120 over 80", "pressure 120/80"], ["bp 120/80", "pressure 120/80"], ["120 over 80", "pressure 120/80"], ["blood sugar 105", "sugar 105"], ["2 glasses of water", "water 2"]])
+    for (const kind of ["money", "sleep"]) assert.equal(read(kind, text), want, `${text} under ${kind}`);
+  // What only sounds like one stays what the page is for.
+  for (const [text, want] of [["12.50 lunch", "money 12.5 lunch"], ["weight loss book 20", "money 20 weight loss book"], ["sugar 4.50", "money 4.5 sugar"], ["water bill 60", "money 60 water bill"], ["water 2", "money 2 water"]]) assert.equal(read("money", text), want, text);
+  // Under its own name it is read too, and the day said with it is kept.
+  assert.equal(read("weight", "weight 182"), "weight 182"); assert.equal(read("pressure", "blood pressure 120 over 80"), "pressure 120/80"); assert.equal(read("weight", "182"), "weight 182");
+  assert.equal(readQuick("money", "weight 182 yesterday", now)[0].at < now.getTime() - 12 * 3_600_000, true);
+  const view = readFileSync(new URL("../ui/track-view.mjs", import.meta.url), "utf8"); assert.match(view, /const moved = added\[0\]\.kind !== kind; if \(moved\) \{ kind = added\[0\]\.kind;/); assert.match(view, /Written down under \$\{NAMES\[kind\]\}\./);
 });

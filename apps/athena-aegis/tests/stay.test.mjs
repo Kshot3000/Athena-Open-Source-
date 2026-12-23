@@ -71,6 +71,24 @@ test("she asks about closing only someone who uses her from outside her window, 
   const later = await made({ native: { asked: true }, uses: ["dictation"] }); assert.equal(later.last("stay_words").ask, false);
 });
 
+test("starting with Windows says that it needs “stay ready”, and gives it back when it goes off", async () => {
+  // STAY-PAIR-1, found on a real PC: the second switch turned the first one on without a word, and off left it on.
+  const h = await made({ native: { asked: true } });
+  assert.equal(await h.stay.startWith(true), "lent"); assert.ok(h.stay.on && h.stay.login === "on");
+  assert.equal(await h.stay.startWith(false), "back"); assert.ok(!h.stay.on && h.stay.login === "off", "both are as they were");
+  assert.equal(await h.stay.startWith(false), "", "nothing to give back twice");
+  // "Stay ready" was the owner's own choice: it stays.
+  const own = await made({ native: { on: true, asked: true } });
+  assert.equal(await own.stay.startWith(true), ""); assert.equal(await own.stay.startWith(false), ""); assert.ok(own.stay.on && own.stay.login === "off");
+  // Switched on for it, then chosen by the owner: it stays too.
+  const chosen = await made({ native: { asked: true } });
+  await chosen.stay.startWith(true); await chosen.stay.turn(true);
+  assert.equal(await chosen.stay.startWith(false), ""); assert.ok(chosen.stay.on);
+  // Windows refuses: nothing is claimed.
+  const no = await made({ native: { asked: true }, refuses: "stay_login" });
+  await assert.rejects(no.stay.startWith(true), /would not save/); assert.ok(!no.stay.on);
+});
+
 test("when Windows will not keep the choice, her window stays open", async () => {
   const h = await made({ uses: ["dictation"], refuses: "stay_set" }); await h.event("close");
   await assert.rejects(h.stay.answer("hide"), /would not save/); assert.equal(h.last("stay_close").how, "stay");

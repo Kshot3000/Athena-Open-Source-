@@ -138,7 +138,7 @@ import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fi
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
 import { LIST_REFUSED, SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest, refusal } from "./lists.mjs";
-import { askForRecipe, asksForRecipe, dishOf, parseCookRequest, recipeAmong } from "./cook.mjs";
+import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
 import { createListsView } from "./lists-view.mjs";
@@ -2336,7 +2336,9 @@ function renderModels(){
     if(!plans.select?.ok&&!row.isActive&&!row.isDefault&&!isPcChoice(row.id,platform))continue;
     const card=document.createElement("div");card.className="reasoning-row model-row";
     const title=document.createElement("label");
-    title.textContent=row.name.replace(/ \([^)]*\)$/u,"")+(row.isActive?" · in use":"")
+    // BRAIN-OFF-1: switched off, her brain was still called "in use" and offered "Switch off" again.
+    const off=row.isActive&&state.model.state!=="ready"&&!modelLoading();
+    title.textContent=row.name.replace(/ \([^)]*\)$/u,"")+(row.isActive?modelLoading()?" · waking up":off?" · switched off":" · in use":"")
       +(platform==="windows"&&row.id===BIG_MODEL_ID?" · recommended for a strong PC":"");
     // What it is like in one line; its build and licence for whoever points at it.
     const meta=document.createElement("small");
@@ -2346,11 +2348,13 @@ function renderModels(){
     card.append(title,meta);
     for(const [key,label] of [["select","Use"],["unload","Switch off"]]){
       if(!plans[key]?.ok)continue;
+      // What is off is switched on again, and nothing is switched off while it wakes.
+      const on=key==="unload"&&off;if(key==="unload"&&row.isActive&&modelLoading()||on&&!canWake())continue;
       const button=document.createElement("button");button.type="button";
       button.className="model-action";
-      button.textContent=label;
-      button.title=key==="select"?"She thinks with this one from now on":"Frees the memory it uses";
-      button.addEventListener("click",()=>void runModelActionFromUi(key,row.id));
+      button.textContent=on?"Switch on":label;
+      button.title=on?"She wakes up and thinks with this one":key==="select"?"She thinks with this one from now on":"Frees the memory it uses";
+      button.addEventListener("click",()=>{if(!on){void runModelActionFromUi(key,row.id);return;}const woken=startModel();renderModels();void woken.then(renderModels);});
       does.append(button);
     }
     // APP-PC-MODELS-1: a PC edition that is not bundled says where its
@@ -2533,6 +2537,7 @@ const reminders=createReminders($("reminders"),{
 $("nav-reminders").addEventListener("click",()=>{closeMenu();reminders.open();});
 function persistReminders(){
   if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
+  ringOnTime();
   const synced=syncReminderNotices();
   renderMemory();renderGreeting();
   return synced;
@@ -2909,9 +2914,17 @@ function tellRung(){
   if(state.voice.autoSpeak&&first&&!mustBeQuiet())startSpeechStream(first);
   renderAll();showRung();
 }
+// TIMER-SECONDS-1: a timer of 20 seconds rings after 20, not at the next look up to 15 seconds later.
+let ringAt=0;
+function ringOnTime(){
+  clearTimeout(ringAt);
+  const next=Math.min(...state.reminders.map(r=>Date.parse(r.due)-Date.now()).filter(left=>left>0));
+  if(next<=20000)ringAt=setTimeout(deliverDueReminders,next+30);
+}
 function deliverDueReminders(){
   // A kitchen timer rings in the kitchen, not in the chat.
   kitchen?.due();
+  ringOnTime();
   if(state.busy){
     // A long answer must not hold back a timer: a line now, the message after it.
     for(const reminder of takeDue(state.reminders,new Date()).due)if(!toldEarly.has(reminder.id)){toldEarly.add(reminder.id);tones.play("answer");info(`Reminder: ${reminder.text}.`);}
@@ -5096,9 +5109,13 @@ async function sendMessage(options={}){
   // Asked plainly, her small model leaves out the amounts and half the steps.
   const recipeWanted=!!toCook||!task&&!about&&!toList&&!toWord&&!attached&&asksForRecipe(question);
   if(recipeWanted)forModel=askForRecipe(forModel,ownTongue(toCook?content:question));
+  // RECIPE-CHANGE-1: "add blueberries" after a recipe. She writes the whole recipe again, so there is one to cook from.
+  const recipeChanged=!recipeWanted&&!task&&!about&&!toList&&!toWord&&!attached&&mode==="athena"&&changesRecipe(question)&&!!recipeAmong(baseMessages,{only:true});
+  if(recipeChanged)forModel=askForChange(forModel,ownTongue(question));
+  const recipeAsked=recipeWanted||recipeChanged;
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0)+(reshape?roomFor(reshape.answer.content,reshape.how):0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),question),question),photo);
+  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,platform==="android"?{room:200}:undefined),question),question),question),question),question),photo);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
   // Nothing to think over when she says her own answer another way.
   const reasoning=reshape?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
@@ -5134,9 +5151,9 @@ async function sendMessage(options={}){
     // APP-AGENT-1 + TOOLS-11: Athena may use the tools her grants
     // allow. Search is available across topics when web access is enabled.
     state.agentCancelled=false;state.turnError="";
-    const {webTools:web,...offers}=toolOffers(),webTools=web&&(!toList||ONLINE.test(toList.ask))&&(!recipeWanted||ONLINE.test(content));
+    const {webTools:web,...offers}=toolOffers(),webTools=web&&(!toList||ONLINE.test(toList.ask))&&(!recipeAsked||ONLINE.test(content));
     // "A packing list for Rome" is no reason to open Rome over it.
-    const views=offers.views&&!toList&&!toWord&&!recipeWanted,openTools=offers.openTools&&!toList&&!toWord&&!recipeWanted;
+    const views=offers.views&&!toList&&!toWord&&!recipeAsked,openTools=offers.openTools&&!toList&&!toWord&&!recipeAsked;
     // Retain the phone intent optimization when web fetching is disabled.
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
@@ -5160,7 +5177,7 @@ async function sendMessage(options={}){
     }
     // QUICK-REPLY-1: the small model answers a greeting or a simple fact at
     // once. If it fails or runs long, her full brain answers as usual.
-    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||about||listed||toList||toWord||recipeWanted||way)||documents.length>0});
+    let quick=takesQuickLane({text:content,enabled:state.quickReplies,platform,mode,reasoning:state.reasoning.level,redo:Boolean(options.restoreOnFailure||options.replaceTail),task:Boolean(task||photo||about||listed||toList||toWord||recipeAsked||way)||documents.length>0});
     if(quick){
       const {recap:_,earlier:__,...own}=continuity;
       try{answer=await chatWithQwenStream(mode,withHelp(withWayHint(withSumHint([{role:"user",content}],content),content),content),"off",event=>onStreamEvent(t,id,event),{said:content,continuity:own,quick:true});}
@@ -6029,14 +6046,15 @@ async function handleStayRequest(request,content,t,options={}){
   const say=reply=>answerLocally(t,content,reply,"access",options);
   if(!stayView||childHere)return say(childHere?CHILD_ANSWER:"That works on a Windows PC.");
   if(request.do==="open"){say(stayAnswer(request,stay));return stayView.open();}
-  const started=["on","blocked"].includes(stay.login);
+  const started=["on","blocked"].includes(stay.login);let pair="";
   try{
-    if(request.do==="stay")await stay.turn(true);else if(request.do==="leave")await stay.turn(false);else await stay.startWith(request.do==="login");
+    if(request.do==="stay")await stay.turn(true);else if(request.do==="leave")await stay.turn(false);else pair=await stay.startWith(request.do==="login");
   }catch(error){return say(String(error?.message??error));}
   if(request.do==="login"&&stay.login==="blocked"){say("Windows has me switched off in its own list of startup apps. I opened that list: switch me on there.");void openSettings("startup");return;}
   say({stay:"Done. Close my window whenever you like. I stay by the clock at the bottom right, and one click on my icon opens me again.",
     leave:started?"Done. When you close my window, I close too, and I no longer start with Windows.":"Done. When you close my window, I close too.",
-    login:"Done. I start with Windows from now on, quietly, by the clock at the bottom right.",nologin:"Done. I no longer start with Windows."}[request.do]);
+    login:`Done. I start with Windows from now on, quietly, by the clock at the bottom right.${pair==="lent"?" For that I also stay by the clock when you close my window.":""}`,
+    nologin:`Done. I no longer start with Windows.${pair==="back"?" When you close my window, I close too, as before.":""}`}[request.do]);
 }
 // On Windows she can shrink to a small launcher that stays on the desktop.
 // Clicking it brings this window back and puts the launcher away.

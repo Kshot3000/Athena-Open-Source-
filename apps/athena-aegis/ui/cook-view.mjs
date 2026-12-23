@@ -39,6 +39,9 @@ export function createCookView(root, host) {
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const star = () => { const svg = document.createElementNS(SVG, "svg"), path = document.createElementNS(SVG, "path"); svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); path.setAttribute("d", STAR); svg.append(path); return svg; };
   let recipe = null, at = 0, got = new Set(), aloud = false, timers = [], beat = 0, asking = 0, writing = "", count = 0;
+  // KITCHEN-QUIET-1: an order that was typed is answered on the screen. On a real PC "20 seconds,
+  // starting now" was said aloud with her voice switched off. Only a spoken order is answered aloud.
+  let byVoice = false;
   const last = () => recipe.steps.length, step = () => recipe?.steps[at - 1];
 
   function say(words, tone = "") { ui.said.textContent = words; ui.said.dataset.tone = tone; }
@@ -147,17 +150,17 @@ export function createCookView(root, host) {
     tell(answer?.trim() || "I can't answer that right now. Try again in a moment.", { spoken });
   }
   const DO = {
-    next: () => go(at + 1, { spoken: true }), back: () => go(at - 1, { spoken: true }), again: read, to: order => order.at > last() ? tell(`This recipe has ${last()} steps.`, { spoken: true }) : go(order.at, { spoken: true }),
-    needs() { if (at) go(0); host.speak(`${recipe.needs.join(". ")}.`); }, wait() { host.hush(); },
+    next: () => go(at + 1, { spoken: byVoice }), back: () => go(at - 1, { spoken: byVoice }), again: read, to: order => order.at > last() ? tell(`This recipe has ${last()} steps.`, { spoken: byVoice }) : go(order.at, { spoken: byVoice }),
+    needs() { if (at) go(0); if (aloud || byVoice) host.speak(`${recipe.needs.join(". ")}.`); }, wait() { host.hush(); },
     timer(order) {
-      const time = step()?.times[0], ms = order.ms ?? time?.ms; if (!ms) return tell("For how long?", { spoken: true });
-      if (ms > 24 * 3_600_000) return tell("My longest kitchen timer is a day.", { spoken: true });
-      start(ms, order.name ?? (time && ms === time.ms ? timerName(step(), recipe.needs, time.label, recipe.title) : "kitchen")); render(); tell(`${words(ms)}, starting now.`, { spoken: true });
+      const time = step()?.times[0], ms = order.ms ?? time?.ms; if (!ms) return tell("For how long?", { spoken: byVoice });
+      if (ms > 24 * 3_600_000) return tell("My longest kitchen timer is a day.", { spoken: byVoice });
+      start(ms, order.name ?? (time && ms === time.ms ? timerName(step(), recipe.needs, time.label, recipe.title) : "kitchen")); render(); tell(`${words(ms)}, starting now.`, { spoken: byVoice });
     },
-    left() { const running = timers.filter(each => each.end > now()); tell(running.length ? running.toSorted((a, b) => a.end - b.end).map(each => `${each.name[0].toUpperCase()}${each.name.slice(1)}, ${words(each.end - now())}.`).join(" ") : "No timer is running.", { spoken: true }); },
-    more(order) { const timer = soonest(); if (!timer) return DO.timer(order); more(timer, order.ms); tell(`${words(order.ms)} more.`, { spoken: true }); },
-    quiet() { const rang = timers.filter(each => each.rang); if (!timers.length) return tell("No timer is running.", { spoken: true }); for (const each of rang.length ? rang : [soonest()]) drop(each); say("The timer is off."); },
-    amount(order) { const found = amountOf(order.what, recipe.needs); return found.length ? tell(`${found.join(", and ")}.`, { spoken: true }) : false; },
+    left() { const running = timers.filter(each => each.end > now()); tell(running.length ? running.toSorted((a, b) => a.end - b.end).map(each => `${each.name[0].toUpperCase()}${each.name.slice(1)}, ${words(each.end - now())}.`).join(" ") : "No timer is running.", { spoken: byVoice }); },
+    more(order) { const timer = soonest(); if (!timer) return DO.timer(order); more(timer, order.ms); tell(`${words(order.ms)} more.`, { spoken: byVoice }); },
+    quiet() { const rang = timers.filter(each => each.rang); if (!timers.length) return tell("No timer is running.", { spoken: byVoice }); for (const each of rang.length ? rang : [soonest()]) drop(each); say("The timer is off."); },
+    amount(order) { const found = amountOf(order.what, recipe.needs); return found.length ? tell(`${found.join(", and ")}.`, { spoken: byVoice }) : false; },
     close: () => at > last() ? done() : root.close(),
   };
   /** Words from the microphone. True when they were for the kitchen, which everything is while this is open. */
@@ -165,7 +168,7 @@ export function createCookView(root, host) {
     if (!root.open) return false; const order = cookWords(text), rang = timers.some(each => each.rang);
     if (!recipe) { if (order?.do === "close") root.close(); else { const dish = !order && !writing && dishSaid(text); if (dish) void write(dish); } return true; }
     if (rang && /^(?:ok(?:ay)?|stop|thanks?|thank you|got it|yes|i(?:'m| am) coming|quiet|enough)\W*(?:athena)?\W*$/i.test(text.trim())) { DO.quiet(); return true; }
-    if (order && DO[order.do](order) !== false) return true;
+    byVoice = true; try { if (order && DO[order.do](order) !== false) return true; } finally { byVoice = false; }
     if (order || isForHer(text) || host.errands(text)) { void ask(text, true); return true; }
     say(`I heard “${text.trim().slice(0, 80)}”. Say “next”, or ask me something.`, "quiet"); return true;
   }

@@ -9,7 +9,9 @@ import { nextDate } from "./named-days.mjs";
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
-export const LEAD_MS = Object.freeze({ min: MINUTE, max: 366 * DAY });
+// TIMER-SECONDS-1: a length of time may be as short as `short` ("set a timer for 20 seconds"
+// did nothing in the chat while the kitchen took it); a time on the clock still needs a minute.
+export const LEAD_MS = Object.freeze({ min: MINUTE, short: 5 * 1000, max: 366 * DAY });
 
 const ONES = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
 const TEENS = ["ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
@@ -180,7 +182,8 @@ export function resolveTime(phrase, now) {
   if (REL_ONLY.test(p)) {
     const lead = spanMs(p);
     if (!Number.isFinite(lead) || lead <= 0) return { due: null, reason: "bad_time" };
-    return lead < LEAD_MS.min ? { due: null, reason: "too_soon" } : check(new Date(now.getTime() + lead), now);
+    if (lead < LEAD_MS.short) return { due: null, reason: "too_soon" };
+    return lead > LEAD_MS.max ? { due: null, reason: "too_far" } : { due: new Date(now.getTime() + lead), reason: "ok" };
   }
 
   const clockMatch = FIND_CLOCK.exec(p);

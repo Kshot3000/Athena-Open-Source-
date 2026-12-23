@@ -286,7 +286,7 @@ export function planMove(reminders, command, now, lately = null) {
 
   const moved = [];
   for (const row of rows) {
-    const length = Date.parse(row.due) - Date.parse(row.set), got = command.action === "restart" ? { due: new Date(now.getTime() + Math.max(length || 0, REMINDER_LIMITS.minLeadMs)) } : newDue(row, command.when, now, !!fromTold);
+    const length = Date.parse(row.due) - Date.parse(row.set), got = command.action === "restart" ? { due: new Date(now.getTime() + Math.max(length || REMINDER_LIMITS.minLeadMs, REMINDER_LIMITS.shortLeadMs)) } : newDue(row, command.when, now, !!fromTold);
     if (!got.due) return no(got.reason, got.reason === "past" ? `That time has already passed.${fromTold ? " Give me a later one." : ` It stays ${dueLabel(new Date(row.due), now)}.`}` : got.reason === "too_far" ? "I hold reminders for up to a year ahead." : `I could not read a time in that. ${HELP}`, { ...lately, ...(fromTold ? {} : { kind: "when", ids: rows.map(r => r.id) }) });
     moved.push([row, Object.freeze({ id: newId(now), text: row.text, due: got.due.toISOString(), set: (fromTold || command.action === "restart" ? now : new Date(row.set)).toISOString() })]);
   }

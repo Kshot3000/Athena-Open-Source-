@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import {
   parseReminderCommand, resolveTime, planReminder, planCancel, planCancelAll, listReply,
   takeDue, deliveryReply, reminderGreeting, dueLabel, decodeReminders, encodeReminders,
-  loadReminders, saveReminders, REMINDER_LIMITS, REMINDER_STORAGE_KEY,
+  loadReminders, saveReminders, timeLeft, REMINDER_LIMITS, REMINDER_STORAGE_KEY,
 } from "../ui/athena-reminders.mjs";
 import { parseMemoryCommand } from "../ui/athena-memory.mjs";
 
@@ -175,7 +175,7 @@ test("the app answers reminders itself and delivers them in the chat", () => {
   assert.ok(appJs.indexOf("parseReminderCommand(said") < appJs.indexOf("parseMemoryCommand(said)"));
   assert.match(appJs, /source:"reminder"/);
   assert.match(appJs, /of sourceNames\(m\)/);   // the names: source-names.test.mjs
-  assert.match(appJs, /function deliverDueReminders\(\)\{\n  \/\/ [^\n]*\n  kitchen\?\.due\(\);\n  if\(state\.busy\)\{[^}]*toldEarly/);
+  assert.match(appJs, /function deliverDueReminders\(\)\{\n  \/\/ [^\n]*\n  kitchen\?\.due\(\);\n  ringOnTime\(\);\n  if\(state\.busy\)\{[^}]*toldEarly/);
   assert.match(appJs, /setInterval\(deliverDueReminders,15000\)/);
   assert.match(appJs, /loadReminders\(deviceStorage\(\),screenInput\)/);
   assert.match(appJs, /if\(!m\.source&&thread\.messages\.at\(-1\)===m/);
@@ -199,12 +199,28 @@ test("everyday ways to ask for a reminder, alarm or timer", () => {
     "don't let me forget to pay rent on Friday": "pay rent @ Friday 25 December at 9:00 am",
     "I need to remember to buy milk tomorrow at 9": "buy milk @ tomorrow at 9:00 am",
     "don't let me forget to pay rent": "no_time",
-    "set a timer for 30 seconds": "too_soon",
+    "set a timer for 30 seconds": "your timer @ today at 1:05 pm",
+    "set a timer for 3 seconds": "too_soon",
     "remind me every day at 9 to take my pills": "repeats",
     "remind me to take my daily vitamins at 8pm": "take my daily vitamins @ today at 8:00 pm",
   })) assert.equal(set(ask), want, ask);
   for (const ask of ["do I have any reminders today", "what's on my list today?", "any reminders?"]) assert.equal(parseReminderCommand(ask, now)?.action, "list", ask);
   for (const ask of ["I need to remember to buy milk", "how do I set a timer", "what is an alarm clock", "wake me when it's over", "set the table for dinner"]) assert.equal(parseReminderCommand(ask, now), null, ask);
+});
+
+// TIMER-SECONDS-1: on a real PC "set a timer for 20 seconds" did nothing in the chat
+// ("My shortest timer is one minute") while the kitchen took the same words.
+test("a timer may be seconds long, and says so", () => {
+  const now = new Date(2026, 11, 22, 13, 5, 10), set = (ask, list = []) => planReminder(list, parseReminderCommand(ask, now), { now });
+  const timer = set("set a timer for 20 seconds");
+  assert.equal(timer.ok, true); assert.equal(Date.parse(timer.reminder.due) - now, 20_000); assert.equal(timer.reply, "I will remind you in 20 seconds: your timer.");
+  for (const [ask, ms] of [["timer for 45 seconds", 45_000], ["start a 30 second timer for the eggs", 30_000], ["remind me in 10 seconds to breathe", 10_000], ["set a timer for 1 minute and 30 seconds", 90_000], ["set a timer for 5 seconds", 5_000]]) assert.equal(Date.parse(set(ask).reminder.due) - now, ms, ask);
+  assert.equal(set("set a timer for 2 seconds").reply, "My shortest timer is five seconds."); assert.equal(set("set a timer for 90 seconds").reply.startsWith("I will remind you today at 1:06 pm: your timer."), true);
+  assert.equal(timeLeft(timer.reminder, new Date(now.getTime() + 8_000)), ", 12 seconds left"); assert.equal(timeLeft(timer.reminder, new Date(now.getTime() + 19_500)), ", 1 second left");
+  // A time on the clock still needs a minute, and "at 1:05" said at 1:05 is tomorrow's or tonight's.
+  assert.notEqual(set("remind me at 1:05 pm to call").reminder?.due, now.toISOString());
+  // The app looks every 15 seconds, so it also rings a near one on the second.
+  assert.match(appJs, /function ringOnTime\(\)\{[^}]*setTimeout\(deliverDueReminders,next\+30\)/); assert.match(appJs, /function persistReminders\(\)\{[^}]*ringOnTime\(\);/);
 });
 
 // REMIND-WORDS-1: a time she misreads rings on the wrong day, and one she
