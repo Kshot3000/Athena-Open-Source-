@@ -201,12 +201,24 @@ export function estimateTokens(content) {
 // validateRequest's job (byte caps), never silently dropped here.
 // ATHENA-RECAP-1: reserveTokens leaves room in the window for her
 // recap of earlier turns (ui/conversation-recap.mjs), when one is sent.
+//
+// LONG-CHAT-FAST-1: once a chat is longer than the window, the window does not
+// slide with every question. Her model keeps what it has already read only as
+// long as the request begins the same way; a window that drops its oldest
+// exchange each time made it read the whole chat again before every answer
+// (a minute a turn on four cores, where it had been a few seconds). So the
+// place where the window begins moves in steps: it stands for several
+// questions, then jumps. Where it stands depends only on how many questions
+// came before it, so the same chat always gives the same window.
+const windowStep = exchanges => exchanges >= 8 ? 4 : exchanges >= 4 ? 2 : 1;
 export function prepareRecentMessages(transcript, content, { reserveTokens = 0, contextTokens } = {}) {
   const budget = historyTokenBudget(contextTokens) - reserveTokens;
   const messages = [{role:"user", content}];
   let total = bytes(content);
   let tokens = estimateTokens(content);
   let from = transcript.length;
+  // Where each kept exchange begins, and what it costs: newest first, like `messages`.
+  const begins = [];
   while (from > 0 && messages.length + 2 <= MAX_MESSAGES) {
     // She may have spoken again unasked after a reply (a reminder, a
     // finished report). It belongs to the exchange it followed.
@@ -223,9 +235,20 @@ export function prepareRecentMessages(transcript, content, { reserveTokens = 0, 
         total + userBytes + assistantBytes > MAX_REQUEST_BYTES ||
         tokens + pairTokens > budget) break;
     messages.push(replies.length === 1 ? replies[0] : assistant, user);
+    begins.push({ ends: from, tokens: pairTokens });
     total += userBytes + assistantBytes;
     tokens += pairTokens;
     from = first - 1;
+  }
+  if (from > 0) {
+    const step = windowStep(begins.length);
+    // The question at `from` is the n-th of the chat. The window begins at one whose number divides by the step.
+    let asked = 0;
+    for (let i = 0; i < from; i++) if (transcript[i]?.role === "user") asked++;
+    for (; asked % step; asked++) {
+      const oldest = begins.pop();
+      messages.length -= 2; tokens -= oldest.tokens; from = oldest.ends;
+    }
   }
   const requestMessages = messages.reverse();
   return {

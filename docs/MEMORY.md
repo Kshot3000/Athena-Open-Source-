@@ -82,6 +82,63 @@ text takes about 13 ms on two cores of the test machine.
 To repeat it, see the top of `eval/memory-meaning.mjs`. The screen proof is
 `tests/meaning-browser.mjs`.
 
+## A chat that goes on for months (KEEP-WHOLE-1, 2026-12-23)
+
+Many people never start a new chat. With "Keep conversations" on, one chat is
+now kept up to 2,000 messages, a thousand questions and their answers
+(`maxMessagesPerThread` in `ui/conversation-store.mjs`). The bound was 200:
+after the hundredth question the oldest messages were still on screen, and the
+line under the Ask bar said "All of it is still here", but they were no longer
+saved, and after the next start the chat began in its middle. Nothing said so.
+
+A chat of 2,000 messages opens in two seconds on four slow cores and types
+without lag (1.5 s for 1,000; 0.7 s for 200). All kept chats together still
+have 2.5 million bytes, and the oldest chats go first when that is full.
+
+Past 2,000 messages the oldest are dropped when the chat is saved, what is
+left begins with a question, and she says so once in that chat: "This chat is
+too long to keep whole. Its oldest messages stay on screen until Athena
+closes, and are not saved after that."
+
+Her model is sent the newest part of a long chat, twelve to fifteen questions
+and answers, and her own short recap of what came before
+(`ui/conversation-recap.mjs`). The recap is written after an answer and is not
+saved, so the first answer after a start works from the newest part alone, and
+the line under the Ask bar says which of the two it was. With the real small
+model: a sister, her city and her dog were named in the first turn; after 23
+other questions she gave all three from her recap, and again after the app was
+closed and opened.
+
+**Her window stands still for four questions (LONG-CHAT-FAST-1).** Her model
+keeps what it has read only as long as a request begins the way the last one
+did. A window that dropped its oldest exchange with every question began
+differently each time, and her recap in front of it changed after every
+answer, so from the 17th question of a chat her model read the whole chat
+again before each answer. In the real app with the small model on four cores,
+a one-sentence answer came after 31 s on average in turns 9 to 16 and after
+83 s in turns 17 to 25.
+
+Now the window begins at every fourth question of the chat
+(`prepareRecentMessages` in `ui/model-bridge.js`): it holds 12 to 15 exchanges,
+stands for four questions and then jumps by four. Her recap is written at the
+jump, once in four turns. Where few exchanges fit because the answers are
+long, the step is two, or one. The same chat always gives the same window:
+where it begins depends only on how many questions came before it. Measured
+the same way after the change: 98 s at a jump, then 30, 22 and 26 s.
+
+After a start the recap is written again in two or three turns; until it is,
+the line under the Ask bar says that her recap does not have everything yet.
+
+An answer that was stopped, or that reached the length of one answer, keeps
+that mark when the chat is saved. After a start it still says "You stopped her
+here." and still offers Go on; before, it stood there ending in the middle of
+a sentence, as if that were all of it.
+
+Proof: `tests/long-chat-browser.mjs` (a hundred kept questions, one more, a
+restart, four more: 210 messages, the first one still "Question 1"; the window
+begins at question 89 for four turns and then at 93; and a stopped answer
+offers Go on after the restart).
+
 ## Limits
 
 - English only.
