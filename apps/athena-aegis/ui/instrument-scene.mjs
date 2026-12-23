@@ -31,7 +31,7 @@ export async function createInstrumentScene(canvas, { phone, motion = () => true
   // --- The sky behind: a band of soft light and stars.
   const sky = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ depthWrite: false, uniforms: { t: clock, beat: { value: 0 }, wide: { value: 1.7 } }, depthTest: false, vertexShader: "varying vec2 u; void main(){u=uv;gl_Position=vec4(position.xy,1.,1.);}",
     fragmentShader: `varying vec2 u; uniform float t, beat, wide; float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);} float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float c(vec2 p){float s=0.,a=.5;for(int i=0;i<${phone ? 2 : 4};i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
-     void main(){vec2 p=(u-.5)*vec2(wide*5.,5.);float d=c(p*1.1+vec2(t*.012,0.)+c(p*.8-t*.01)),band=exp(-pow((p.y+p.x*.16-.55)*1.05,2.));vec3 k=vec3(.008,.02,.042)+band*d*d*(vec3(.03,.17,.27)+vec3(.22,.13,.045)*smoothstep(.45,.85,c(p*1.7+3.))) * (1.+beat*.9);gl_FragColor=vec4(k,1.);
+     void main(){vec2 p=(u-.5)*vec2(wide*5.,5.);float d=c(p*1.1+vec2(t*.012,0.)+c(p*.8-t*.01)),off=(p.y+p.x*.16-.55)*1.05,band=exp(-off*off);vec3 k=vec3(.008,.02,.042)+band*d*d*(vec3(.03,.17,.27)+vec3(.22,.13,.045)*smoothstep(.45,.85,c(p*1.7+3.))) * (1.+beat*.9);gl_FragColor=vec4(k,1.);
      #include <tonemapping_fragment>
      #include <colorspace_fragment>
      }` })); sky.frustumCulled = false; sky.renderOrder = -2; scene.add(sky);

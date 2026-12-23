@@ -163,5 +163,5 @@ export function createPhysics(root, host) {
     return words;
   }
   restWhenClosed(root, ui.canvas, () => { if (!picture) return false; picture.dispose(); pile = pieces = cradle = chaos = orbits = silk = null; picture = loading = null; return true; });
-  mark(); return Object.freeze({ open, close: () => root.close(), get isOpen() { return root.open; }, get state() { return { kind, world: world.id, down, balls: pile ? pile.bodies.length - pile.count : 0, still: pile?.still ?? silk?.still ?? null, waiting: picture?.waiting ?? true, past: pile?.past ?? 0, turning: Boolean(turning), split: chaos?.split ?? 0, worlds: orbits?.bodies.length ?? 0, phase, ready: Boolean(picture) }; } });
+  mark(); return Object.freeze({ open, close: () => root.close(), get isOpen() { return root.open; }, get state() { return { kind, world: world.id, down, balls: pile ? pile.bodies.length - pile.count : 0, still: pile?.still ?? silk?.still ?? null, waiting: picture?.waiting ?? true, waited: picture?.waited ?? null, past: pile?.past ?? 0, turning: Boolean(turning), split: chaos?.split ?? 0, worlds: orbits?.bodies.length ?? 0, phase, ready: Boolean(picture) }; } });
 }

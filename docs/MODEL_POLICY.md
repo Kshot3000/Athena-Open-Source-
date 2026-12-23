@@ -200,6 +200,15 @@ does not ship as default, whatever its launch blog says.
 - The 0.8B and 2B were tried on 30 everyday questions and are not used: the 0.8B gave Michelangelo for the Mona Lisa and called a smile a synonym for happiness, the 2B gave Byron for Frankenstein. The 4B then got 26 of 26 simple facts right. Small hand-read checks, not an eval battery.
 - Not yet run: the second server beside a real 27B or 35B-A3B, and Windows itself. Android has no quick lane.
 
+## Long stories (LONG-STORY-1, 2026-12-23)
+
+- A made-up story of 700 words or more is written part by part on a PC. The app asks for the first three paragraphs, then for the next three with the story so far in front of her, and for the end once about 550 words are left of the length that was asked for. The parts come into one answer as she writes them. Rules and wording are in `ui/write-it.mjs` (`storyInParts`, `nextPart`, `tellInParts`, `freshPart`). A story of more than 2,000 words is told in 2,000. A phone still gets one answer.
+- Why: asked for 1,500 words in one answer on a real PC, the bundled **Qwen3.5-4B** wrote 1,085 and ended in 27 sentences that all began "He thought of"; the next story stopped at 913 words in the middle of a scene.
+- Measured with the pinned 4B on a 4-core CPU, no GPU (llama.cpp b13636), by replaying the app's asks. Two stories with the final rules, each asked for as "about 1500 words": 1,561 and 1,561 words in 4 and 3 parts, each with an end, no sentence told twice, at most 3 sentences in a row that begin alike. Six earlier stories, while the rules were being found, came to 1,135 to 2,327 words and all had an end. Told in one answer on the same machine, three stories came to 1,117 to 1,724 words; one had 12 sentences in a row beginning "He felt the", and the longest ended in a sentence that went round in circles.
+- She counts paragraphs better than words: "about 250 words" alone gave beginnings of 729 and 817 words, "three paragraphs, about 250 words in all" gave 291 to 429 (once 752). An end comes out longer than asked, which is why it is asked for early.
+- What she did wrong on the way, and what the app does about it: words of a note came back in the story ("The trouble was settled, and the story came to its end."), so the notes use no such words and say that they are for her alone; one part was a Wikipedia search instead of the story, so such a part is asked for again without tools; one part began by telling the part before it again word for word, so a sentence the story already has is left out, also while she writes.
+- Not fixed: in one of nine tries she wrote about a man although a girl was asked for. Not yet seen on a real PC: the pause between the parts on a graphics card, and reading aloud across the parts by ear.
+
 ## The shipped registry (as of MODELS-1, 2026-11-17; updated 2026-11-18)
 
 - **qwen3.8-27b** — Qwen 3.8 27B (Q4_K_M), tier `local`,

@@ -77,7 +77,9 @@ for (const [name, options] of SIZES) {
   // A timer is a real reminder, and rings here with every sound switched off.
   await page.getByRole("button", { name: "Start timer, 10 min" }).click(); await page.waitForSelector("#cook .cook-timer"); assert.match(await reminders(), /batter timer|resting timer/); assert.equal(await page.locator("#cook .cook-start:visible").count(), 0);
   await page.click(ui("next")); await step(4); await page.click(ui("next")); await step(5); await page.getByRole("button", { name: "Start timer, 2 min" }).click(); await page.waitForFunction(() => document.querySelectorAll("#cook .cook-timer").length === 2); await page.waitForTimeout(500); await shot(`${name}-3-timers`);
-  await page.evaluate(() => { globalThis.skip += 125_000; }); await page.waitForSelector("#cook .cook-timer[data-rang]"); await page.waitForFunction(() => globalThis.bells > 0); await spoken(/^The .+ timer is done\.$/); await shot(`${name}-4-rings`); assert.deepEqual(await tooWide(page, "#cook, #cook *"), []); assert.ok(await page.evaluate(() => [...document.querySelectorAll("#cook .cook-timer")].every(node => node.getBoundingClientRect().right <= innerWidth)), "a ringing timer fits");
+  await page.evaluate(() => { globalThis.skip += 125_000; }); await page.waitForSelector("#cook .cook-timer[data-rang]"); await page.waitForFunction(() => globalThis.bells > 0);
+  // KITCHEN-QUIET-2: nobody has her read along, so the bell rings, the screen says which timer it is, and her voice stays out of it.
+  await page.waitForFunction(() => /^The .+ timer is done\.$/.test(document.querySelector("#cook .cook-said").textContent)); await page.waitForTimeout(1600); assert.equal(said.length, 0, "a timer started with a button ends with the bell alone"); await shot(`${name}-4-rings`); assert.deepEqual(await tooWide(page, "#cook, #cook *"), []); assert.ok(await page.evaluate(() => [...document.querySelectorAll("#cook .cook-timer")].every(node => node.getBoundingClientRect().right <= innerWidth)), "a ringing timer fits");
   await page.locator("#cook .cook-timer[data-rang] .cook-more").click(); await page.waitForFunction(() => !document.querySelector("#cook .cook-timer[data-rang]") && document.querySelectorAll("#cook .cook-timer").length === 2);
   for (let left = 2; left; left--) { await page.locator("#cook .cook-acts button:last-child").first().click(); await page.waitForFunction(n => document.querySelectorAll("#cook .cook-timer").length === n, left - 1); } assert.doesNotMatch(await reminders(), /timer/);
 
@@ -96,6 +98,9 @@ for (const [name, options] of SIZES) {
     await speak("Start the timer."); await page.waitForSelector("#cook .cook-timer"); await spoken(/^1 minute, starting now\.$/); await shot(`${name}-6-voice`);
     await speak("Add maple syrup to my shopping list."); await page.waitForFunction(() => /maple syrup on your shopping list/.test(document.querySelector("#cook .cook-said").textContent));
     await speak("Go back."); await step(5); assert.equal(asked.length, count, "the family is left alone"); await page.click(ui("talk")); await page.waitForFunction(() => !document.querySelector('#cook [data-cook="talk"]').dataset.ear);
+    // The timer that was asked for by voice is also said when it is done.
+    said.length = 0; await page.evaluate(() => { globalThis.skip += 61_000; }); await page.waitForSelector("#cook .cook-timer[data-rang]"); await spoken(/^The .+ timer is done\.$/);
+    await page.locator("#cook .cook-timer[data-rang] .cook-acts button:last-child").click(); await page.waitForFunction(() => !document.querySelector("#cook .cook-timer"));
   }
 
   // Left and come back to: the same step, and its timers go on.

@@ -31,7 +31,7 @@ export function shapeOf(T, { size, shape }, phone) {
 /** A thrown ball: deep blue light with white and gold waves turning in it. */
 export const orbMaterial = T => new T.ShaderMaterial({ vertexShader: "varying vec3 n,e,q; void main(){ vec4 p=modelViewMatrix*vec4(position,1.0); n=normalize(normalMatrix*normal); e=normalize(-p.xyz); q=position; gl_Position=projectionMatrix*p; }",
   fragmentShader: `varying vec3 n,e,q; void main(){ float f=max(dot(normalize(n),normalize(e)),0.0); vec3 p=q*2.6; p+=0.8*sin(p.yzx*1.7+vec3(0.0,1.3,2.1)); p+=0.5*sin(p.zxy*2.3+vec3(4.0,0.7,1.9)); float w=0.5+0.5*sin(p.x*2.2+p.y*1.3), g=0.5+0.5*sin(p.z*2.6-p.x*1.4+2.0);
-    vec3 c=mix(vec3(0.010,0.05,0.20),vec3(0.05,0.30,0.72),pow(w,2.0)); c+=vec3(0.65,0.95,1.15)*pow(w,14.0)*0.9; c+=vec3(1.5,0.95,0.36)*pow(g,18.0)*0.9; c*=0.55+0.75*f; c+=vec3(0.18,0.62,1.05)*pow(1.0-f,2.4)*1.1; gl_FragColor=vec4(c,1.0); ${OUT} }` });
+    vec3 c=mix(vec3(0.010,0.05,0.20),vec3(0.05,0.30,0.72),w*w); c+=vec3(0.65,0.95,1.15)*pow(w,14.0)*0.9; c+=vec3(1.5,0.95,0.36)*pow(g,18.0)*0.9; c*=0.55+0.75*f; c+=vec3(0.18,0.62,1.05)*pow(1.0-f,2.4)*1.1; gl_FragColor=vec4(c,1.0); ${OUT} }` });
 
 /**
  * Lines of light that fade behind what drew them. All of them are one drawing:

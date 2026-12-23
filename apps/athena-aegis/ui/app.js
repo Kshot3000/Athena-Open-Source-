@@ -176,7 +176,7 @@ import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { createSearchKey } from "./search-key.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
-import { asksForText, withWriteHint } from "./write-it.mjs";
+import { asksForText, storyInParts, tellInParts, withWriteHint } from "./write-it.mjs";
 import { openLists, wantsBoxes, withBoxHint } from "./list-repair.mjs";
 import { withGreetings } from "./greetings.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
@@ -5140,7 +5140,7 @@ async function sendMessage(options={}){
   const recipeAsked=recipeWanted||recipeChanged;
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0)+(reshape?roomFor(reshape.answer.content,reshape.how):0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,platform==="android"?{room:200}:undefined),question),question),question),question),question),photo);
+  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question,undefined,{room:platform==="android"?200:undefined,whole:!!task}),question),question),question),question),question),photo);
   if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
   // Nothing to think over when she says her own answer another way.
   const reasoning=reshape?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
@@ -5276,6 +5276,22 @@ async function sendMessage(options={}){
       exchanges.push({call:answer.tool_call,text:outcome.ok?outcome.text:pageClosed(outcome.text,answer.tool_call.name,exchanges),state:entry.state});
       if(decision.ok)calls.push({name:decision.name,args:decision.args,state:entry.state});
       if(shown?.late){answer={content:shown.answer};break;}
+    }
+    // LONG-STORY-1: what she wrote is the beginning of a long story. The app asks for the parts
+    // after it, each with the story so far, and they come into this one answer as she writes them.
+    const tale=!task&&!quick&&!about&&!shown?storyInParts(question,platform==="android"?{room:200}:undefined):null;
+    if(tale){
+      const asked=agentWindow(plan.messages,exchanges);
+      answer=await tellInParts(tale,answer,asked.length>38?plan.messages:asked,
+        // Asked the same way as the beginning, so what her brain has already read stays read.
+        // What she writes goes through the story's own hands first: a sentence it already has is not shown again.
+        async(messages,plain,onPart)=>{
+          let raw="";
+          const part=await chatWithQwenStream(mode,messages,"off",event=>{if(event.kind==="delta"){raw+=event.text;onPart(raw);onStreamEvent(t,id,{kind:"delta",text:""});}else if(event.kind!=="reset")onStreamEvent(t,id,event);},{said:content,tools:!plain&&agentOn&&canContinueAgent(exchanges),webTools,views,openTools,continuity});
+          return id===state.requestSeq?part:null;
+        },
+        {onStory:text=>{if(id===state.requestSeq&&state.progress)state.progress.draft=text;},stopped:()=>state.agentCancelled});
+      if(!answer||id!==state.requestSeq)return;
     }
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
