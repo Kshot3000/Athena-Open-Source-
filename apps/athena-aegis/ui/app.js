@@ -83,6 +83,7 @@ import { careAnswer, careNeeded, withCareHint } from "./care.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
 import { createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
+import { followMoney, moneyLast } from "./money-abroad.mjs";
 import { createNow } from "./now-view.mjs";
 import { sceneOf } from "./answer-scene.mjs";
 import { createTones } from "./tones.mjs";
@@ -2492,6 +2493,8 @@ function handleMemoryCommand(command,content,t,options={},score=null){
 // so the app works them out (quick-answers.mjs) and Qwen is never asked.
 // What was asked last, also after "another one" or "roll again".
 const askedLast=t=>askedBefore((t?.messages??[]).filter(m=>m.role==="user").slice(-60).map(m=>m.content));
+// MONEY-ABROAD-1: "and in yen?" goes with the sum before it.
+const moneyAsked=t=>moneyLast((t?.messages??[]).filter(m=>m.role==="user").slice(-12).map(m=>m.content));
 function handleQuickRequest({answer,source="exact"},content,t,options={}){
   const mode="athena",message={role:"assistant",content:answer,mode,ts:new Date(),...(source?{source}:{})};
   state.aegisBlock=0;
@@ -4459,7 +4462,7 @@ async function sendMessage(options={}){
   if(pulseTopic){const pt=current();if(pt&&handlePulseRequest(pulseTopic,content,pt,options))return;}
   const skyRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseSkyRequest(asked):null;
   if(skyRequest){const st=current();if(st){handleSkyRequest(skyRequest,content,st,options);return;}}
-  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked):null;
+  const nowRequest=!task&&!seeing&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseNowRequest(asked)??(childHere?null:followMoney(said,moneyAsked(current()))):null;
   if(nowRequest){const nt=current();if(nt&&handleNowRequest(nowRequest,content,nt,options))return;}
   const moleculeRequest=!task&&!seeing&&!options.replaceTail&&!options.restoreOnFailure?parseMoleculeRequest(asked):null;
   if(moleculeRequest){const ot=current();if(ot){handleMoleculeRequest(moleculeRequest,content,ot,options);return;}}

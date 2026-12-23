@@ -96,6 +96,17 @@ now | when's the next Packers game
 now/chat | what time does the game start tonight
 now | how's Tesla doing today
 now | any soccer games on today
+now | how much is a dollar in euros
+now | 50 dollars in pesos
+now | whats 40 bucks in euros
+now | what's the exchange rate for the yen
+now | how many pesos can I get for 100 dollars
+now | how much is 100 euros
+now | convert 50 pounds to dollars
+quick | convert 5 pounds to kilos
+chat | is it cheaper to pay in euros or dollars in Rome
+chat | what is a euro
+chat | how much is 20 dollars in gas
 
 # Molecules
 molecule | show me caffeine

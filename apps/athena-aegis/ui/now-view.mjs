@@ -9,6 +9,7 @@
 import { COINS, INDEXES, LEAGUES, NEWS_TOPICS, TOPICS, WATCH, parseNowQuery } from "./now-ask.mjs";
 import { admitNow, admitNowPlace, aroundNow, changeText, degrees, direction, gameWords, headlineList, headlineSpeech, marketsWords, orderGames, parseCoinSpot, parseCoins, parseCompany, parseHeadlines, parsePlace, parseQuote, parseScores, parseTeams, parseWeather,
   placeLabel, placeTime, priceText, priceWords, skyFor, splitPlace, stamp, teamIn, teamWords, usesFahrenheit, aheadLabel, dayAhead, dayDetail, daysAsked, weatherDetail, sunWords, weatherWords } from "./now-feeds.mjs";
+import { MONEY, bothWays, figure, inWords, moneyItem, moneyName, moneyWords, parseRates, quotedPair, sharedWords } from "./money-abroad.mjs";
 import { ago } from "./world-feeds.mjs";
 import { placeFromZone } from "./sky-math.mjs";
 import { screenInput } from "./aegis-screen.mjs";
@@ -95,6 +96,19 @@ export function createLookups({ feed, zone = () => "", now = Date.now }) {
       if (!value) throw new Error(`I could not find a listed company called ${name}.`);
       return api.quote(value);
     },
+    /** MONEY-ABROAD-1: the live pair, or Coinbase's table when Yahoo has none. */
+    async abroad(request) {
+      const pair = quotedPair(request);
+      let failed;
+      try {
+        const got = await get("quote", pair.symbol, parseQuote), q = got.value;
+        // The amounts are only right if the answer is for the pair that was asked.
+        if (q.type !== "CURRENCY" || q.currency !== pair.other) throw new Error("Yahoo Finance has no price for that pair.");
+        return { ...got, withheld: 0, items: [moneyItem(request, { rate: q.price, line: q.line, time: q.time ?? got.at, source: q.source })] };
+      } catch (error) { failed = error; }
+      try { const got = await get("rates", "", raw => parseRates(raw, pair)); return { ...got, withheld: 0, items: [moneyItem(request, { rate: got.value, time: got.at, source: "Coinbase" })] }; }
+      catch { throw failed; }
+    },
     team: want => many(want.leagues.map(id => ({ name: leagueLabel(id), run: () => api.teamGames(id, want) }))),
     quotes: symbols => many(symbols.map(symbol => ({ name: INDEXES.find(i => i.symbol === symbol)?.name ?? symbol, run: () => api.quote(symbol) }))),
   };
@@ -119,6 +133,7 @@ export function planCards(request, look, place) {
   switch (request.kind) {
     case "weather": return { topic: "weather", cards: [weather(request.when, { big: true, ...(request.wear && { wear: true }), ...(request.sun && { sun: request.sun }) })] };
     case "coin": { const coin = COINS.find(c => c.id === request.id); return { topic: "crypto", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => look.coin(request.id), say: d => priceWords(d.items[0]) }, crypto({ limit: 8 }), search(coin.symbol === "BTC" ? "Bitcoin" : `${coin.id.replace(/-\d+$/, "").replaceAll("-", " ")} crypto`, { limit: 6 })] }; }
+    case "fx": return { topic: "markets", cards: [{ id: "answer", title: "Exchange rate", kind: "fx", big: true, load: () => look.abroad(request), say: d => moneyWords(d.items[0], stamp(d.items[0].time)), write: d => `${moneyWords(d.items[0], stamp(d.items[0].time))} Banks and card companies usually give a little less.` }, markets()] };
     case "quote": case "company": return { topic: "markets", cards: [{ id: "answer", title: "Price", kind: "price", big: true, load: () => request.kind === "quote" ? look.quote(request.symbol) : look.company(request.name), say: d => priceWords(d.items[0]) }, markets()] };
     case "team": return { topic: "sports", cards: [
       { id: "answer", title: request.team, kind: "games", big: true, load: () => look.team(request), say: d => request.leagues.length > 1 && !request.city
@@ -202,6 +217,28 @@ export function createNow(root, host) {
       add(q.kind === "coin" ? "24-hour high" : "High", q.high); add(q.kind === "coin" ? "24-hour low" : "Low", q.low); if (q.before) add("Previous close", q.before);
       if (q.cap) { const pair = make("div"); pair.append(make("dt", "", "Market value"), make("dd", "", `$${new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(q.cap)}`)); facts.append(pair); }
       out.append(facts, make("small", "now-note", "Prices can be delayed. Not financial advice.")); return out;
+    },
+    fx(data) {
+      const item = data.items[0], out = make("div", "now-hero"), name = make("p", "now-name"), row = make("p", "now-row"), facts = make("dl", "now-facts");
+      name.append(make("strong", "", inWords(item.amount, item.from))); row.append(make("span", "now-money", moneyName(item.to, item.value)));
+      out.append(name, make("b", "now-big", figure(item.value, item.to)), row);
+      for (const [one, other] of [...bothWays(item), ["As of", stamp(item.time)]]) { const pair = make("div"); pair.append(make("dt", "", one), make("dd", "", other)); facts.append(pair); }
+      out.append(facts);
+      // The same sum with other numbers, without asking again.
+      const form = make("form", "now-place now-convert"), amount = make("input"), swap = button("Swap", () => ask({ kind: "fx", amount: item.amount, from: item.to, to: item.from })), go = make("button", "", "Convert");
+      const pick = (label, code) => { const list = make("select"); list.setAttribute("aria-label", label); list.append(...MONEY.map(money => ({ code: money.code, name: moneyName(money.code) })).sort((a, b) => a.name.localeCompare(b.name)).map(money => { const option = make("option", "", money.name); option.value = money.code; option.selected = money.code === code; return option; })); return list; };
+      const from = pick("From", item.from), to = pick("To", item.to);
+      amount.type = "text"; amount.inputMode = "decimal"; amount.maxLength = 15; amount.autocomplete = "off"; amount.value = String(item.amount); amount.setAttribute("aria-label", "Amount"); go.type = "submit"; form.append(amount, from, to, go, swap);
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const value = Number(amount.value.replaceAll(",", ""));
+        if (!(value > 0 && value <= 1e12)) return say("Type an amount above zero, such as 50.", "error");
+        if (from.value === to.value) return say("Choose two different currencies.", "error");
+        document.activeElement?.blur?.(); ask({ kind: "fx", amount: value, from: from.value, to: to.value });
+      });
+      out.append(form);
+      if (item.line.length > 1) out.append(lineChart(item.line, { name: `${moneyName(item.one, 1)} in ${moneyName(item.other)}`, format: v => figure(v, item.other), label: i => i === item.line.length - 1 ? "Latest" : "This session" }), make("small", "now-note", `1 ${moneyName(item.one, 1)} in ${moneyName(item.other)}, latest session`));
+      out.append(make("small", "now-note", `${sharedWords(item)} Banks and card companies usually give a little less.`.trim())); return out;
     },
     games(data, card) {
       const out = make("ul", "now-games");
@@ -347,7 +384,7 @@ export function createNow(root, host) {
   }
   // ANSWER-SCENES-1: her own screen can show one answer as a scene. It needs
   // the same permission, and anything that must be asked first opens here.
-  const canAnswer = next => (["weather", "coin", "quote", "company"].includes(next.kind) || next.topic === "weather") &&
+  const canAnswer = next => (["weather", "coin", "quote", "company", "fx"].includes(next.kind) || next.topic === "weather") &&
     (gate => gate.ok && !gate.ask)(planNow(wordsOf(next), { permission: host.permission(), native: host.native() }));
   async function answer(next) {
     const [card] = planCards(next, look, next.kind === "weather" && next.place ? () => look.place(next.place) : homePlace).cards;
