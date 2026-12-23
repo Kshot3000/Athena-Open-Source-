@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { kitchenPrompt, whenDone } from "../ui/cook-view.mjs";
-import { RECIPE_AGAIN, RECIPE_WAY, amountOf, askForChange, askForRecipe, asksForRecipe, changesRecipe, clock, cookWords, dishOf, dishSaid, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, timerName, timesIn } from "../ui/cook.mjs";
+import { RECIPE_AGAIN, RECIPE_WAY, amountOf, askForChange, askForRecipe, asksForRecipe, changesRecipe, clock, cookWords, dishOf, dishSaid, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, soundAmounts, timerName, timesIn } from "../ui/cook.mjs";
 
 // As her real 4B writes it.
 const COOKIES = `Sugar Cookie
@@ -144,6 +144,37 @@ test("what the list asks for and no step uses is said", () => {
   assert.deepEqual(recipe("Whisk the flour and baking powder in a bowl."), ["granulated sugar"]); assert.deepEqual(recipe("Whisk the flour in a bowl."), ["granulated sugar", "baking powder"]);
   // Said by another name, or together: nothing to say.
   for (const step of ["Whisk the flour, sugar and baking powder.", "Whisk the dry ingredients.", "Whisk everything but the milk.", "Whisk the flour and the rest of the dry things."]) assert.equal(recipe(step), undefined, step);
+});
+
+test("nothing seasoned by the pinch is measured by the cup", () => {
+  // The lasagna her small model wrote on a real PC, as it stood in the answer.
+  const lasagna = "# Classic Lasagna\nServes: 8\n\n**Ingredients**\n- 1 lb ground beef\n- 1 cup mozzarella cheese\n- 1/2 cup fresh oregano\n- 1/2 cup butter\n- 1/2 cup milk\n- 1/2 cup salt\n- 1/2 cup pepper\n\n**Instructions**\n1. Brown the beef over medium heat for 8 minutes.\n2. Stir in 1/2 cup milk, 1/2 cup butter, 1/2 cup salt, 1/2 cup pepper, 1/2 cup white wine and 2 cloves garlic.\n3. Bake at 375°F for 45 minutes.";
+  const sound = soundAmounts(lasagna);
+  assert.match(sound, /^- Salt to taste$/m); assert.match(sound, /^- Pepper to taste$/m);
+  assert.match(sound, /^2\. Stir in 1\/2 cup milk, 1\/2 cup butter, salt to taste, pepper to taste, 1\/2 cup white wine and 2 cloves garlic\.$/m);
+  assert.doesNotMatch(sound, /cup (?:salt|pepper)/);
+  assert.equal(sound.replace(/^- (Salt|Pepper) to taste$/gm, (all, name) => `- 1/2 cup ${name.toLowerCase()}`).replace("salt to taste, pepper to taste", "1/2 cup salt, 1/2 cup pepper"), lasagna, "nothing else is touched");
+  for (const [said, kept] of [["- 1 cup kosher salt", "- Kosher salt to taste"], ["- ½ cup salt", "- Salt to taste"], ["- A cup of salt", "- Salt to taste"], ["- 1 1/2 cups sea salt", "- Sea salt to taste"],
+    ["- 1/2 cup of ground black pepper", "- Ground black pepper to taste"], ["- 1/2 cup dried oregano", "- Dried oregano to taste"], ["- 1/2 cup ground cinnamon", "- Ground cinnamon to taste"]])
+    assert.equal(soundAmounts(said), kept, said);
+  // What a cup is right for, and what "to taste" would be wrong for.
+  for (const stays of ["- 1/2 cup butter", "- 1 cup salted butter", "- 2 cups unsalted butter", "- 1 cup chopped red pepper", "- 2 cups bell peppers", "- 2 cups pepper jack cheese", "- 1 cup peppercorns", "- 1/2 cup fresh oregano",
+    "- 1/2 cup basil", "- 1/4 cup chili powder", "- 1/4 cup dried oregano", "- 1 tsp salt", "- 2 tablespoons salt", "- 1/8 cup salt", "- 1 cup salt water", "- 1/2 cup cinnamon sugar", "- 1/2 cup cumin seeds", "- 1 cup vanilla yogurt", "- 1 cup baking soda",
+    "- Salt and black pepper to taste", "1 Tasse Salz"])
+    assert.equal(soundAmounts(stays), stays, stays);
+  // A brine takes its salt by the cup; its pepper still does not.
+  assert.equal(soundAmounts("# Turkey brine\n- 1 cup kosher salt\n- 1/2 cup pepper"), "# Turkey brine\n- 1 cup kosher salt\n- Pepper to taste");
+  // While she writes, an amount at the very end waits: it may go on as "salted butter".
+  assert.equal(soundAmounts("- 1/2 cup salt", { done: false }), "- 1/2 cup salt");
+  assert.equal(soundAmounts("- 1/2 cup salt\n- 1", { done: false }), "- Salt to taste\n- 1");
+  assert.equal(soundAmounts("- 1/2 cup salted butter", { done: false }), "- 1/2 cup salted butter");
+  // The kitchen cooks from the sound recipe, also when the answer in the chat is an older one.
+  const cooked = readRecipe(lasagna, "recipe for lasagna");
+  assert.ok(cooked.needs.includes("Salt to taste") && cooked.needs.includes("Pepper to taste"), cooked.needs.join(" | "));
+  assert.ok(!cooked.steps.some(step => /cup (?:salt|pepper)/.test(step.text)));
+  const app = readFileSync(new URL("../ui/app.js", import.meta.url), "utf8");
+  assert.match(app, /if\(state\.progress\.recipe\)\{state\.progress\.raw=\(state\.progress\.raw\?\?""\)\+event\.text;state\.progress\.draft=soundAmounts\(state\.progress\.raw,\{done:false\}\);\}/, "what is shown and read aloud while she writes is sound too");
+  assert.match(app, /if\(recipeAsked&&answer\.content\)answer=\{\.\.\.answer,content:soundAmounts\(answer\.content\)\};/);
 });
 
 test("a change to the recipe she just wrote asks for the whole recipe again", () => {

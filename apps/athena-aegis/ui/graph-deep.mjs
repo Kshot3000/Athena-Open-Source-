@@ -10,7 +10,8 @@
 const BITS = 200, SHIFT = BigInt(BITS), UNIT = 2 ** BITS, FAR = 1024;
 /** Fixed point: "-0.75" or a plain number to a whole number of 2^-200. */
 export function fixed(value) {
-  if (typeof value === "number") return BigInt(Math.trunc(value * UNIT));
+  // Not a number is no step at all: a view closed while it opens has no width to measure by.
+  if (typeof value === "number") return Number.isFinite(value) ? BigInt(Math.trunc(value * UNIT)) : 0n;
   const [, minus, whole, rest = ""] = /^(-?)(\d+)(?:\.(\d+))?$/.exec(value), all = (BigInt(whole + rest) << SHIFT) / 10n ** BigInt(rest.length); return minus ? -all : all;
 }
 export const plain = value => Number(value) / UNIT;

@@ -31,6 +31,7 @@ A timer of a minute or more is also a [reminder](REMINDERS.md), so it still ring
 
 - The app reads the recipe itself (`ui/cook.mjs`): the ingredients, the steps, which step uses what, and every time in it. What it can't read as a recipe gets no button.
 - Asked for a recipe, her small model answered in two sentences without an amount. So the app adds how to write one (`RECIPE_WAY`): amounts, heat, minutes, and one thing to do in each step. Only her model hears that. She writes it from what she knows and is not offered the internet for it, unless you ask for that.
+- Her small model once wrote "1/2 cup salt" and "1/2 cup pepper" into a lasagna, in the list and in a step. The app reads every recipe before you do (`soundAmounts`): salt and pepper from a quarter cup, and dry spices from half a cup, become "to taste", on the screen while she writes, in her voice and in the kitchen. Brines, cures, pickles and salt dough keep their salt, and so does everything that is not seasoning. English only.
 - "Make that for 2 people" is worked out by the app ([recipe-scale.mjs](../apps/athena-aegis/ui/recipe-scale.mjs)). The kitchen then shows those amounts and says that the steps were written for more.
 - "How do I know the chicken is done?" is answered by the app, from the same chart of foodsafety.gov as in the chat, and never by a guess.
 - With the microphone open she hears the whole kitchen. Only an order, a question about the cooking or her name counts. "Honey, did you feed the dog?" is left alone, but some family talk will still sound like a question to her.
@@ -42,6 +43,7 @@ Nothing new is kept: the recipe is the one in your chat, and the step you are at
 
 - `node --test tests/cook.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/cook-browser.mjs` (from a question to the last step, with timers and voice, on a laptop, a large screen and a phone)
+- `NODE_PATH=$(npm root -g) node tests/sound-amounts-browser.mjs` (the lasagna with salt by the cup, as her model wrote it on a test PC: every picture of the answer while it is written, the finished answer and the kitchen)
 - [PC_TEST.md](PC_TEST.md), the row about cooking, on a real PC
 
 Not yet: starting it in other languages by sentence, and a photo for each step.
