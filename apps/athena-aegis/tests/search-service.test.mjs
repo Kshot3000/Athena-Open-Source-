@@ -97,9 +97,19 @@ test("in the chat a refused search about this year is answered with news headlin
   assert.deepEqual(asked, ["https://html.duckduckgo.com/html/?q=best+board+games+of+2026", wikipediaSearchUrl("best board games of 2026"), newsSearchUrl("best board games of 2026")]);
   assert.equal(out.ok, true);
   assert.match(out.summary, /news headlines/);
-  assert.match(out.text, /refused this search[^]*nobody opened the articles[^]*Do not say what the articles contain, and do not guess an answer[^]*\nGame Informer, December 22, 2026: The Best Board Games of 2026\nGameSpot, December 19, 2026: Top 10 New Board Games Of 2026 & why$/);
+  assert.match(out.text, /turned this search away[^]*nobody opened the articles[^]*Do not say what the articles contain, and do not guess an answer[^]*\nGame Informer, December 22, 2026: The Best Board Games of 2026\nGameSpot, December 19, 2026: Top 10 New Board Games Of 2026 & why$/);
+  // Round 7 on a real PC: five headlines stood in one sentence. And her real model once blamed the settings and listed none.
+  // So she is told that web access is allowed, and given her answer in three parts. 12 of 13 real answers then came out that way.
+  assert.match(out.text, /Web access is allowed here, and nothing is wrong on this PC or in its settings\./);
+  assert.match(out.text, /First this sentence: "The web search service turned me away just now, but a news search gave these headlines:" Second the headlines as they stand, every one of them, one to a line, each line beginning with "- "/);
+  assert.match(out.text, /Third this sentence, and nothing after it: "I have not read these articles, so I can't say what is in them\. The buttons under this answer open them\."/);
   assert.doesNotMatch(out.text, /Chess club|Elsewhere|No Day|Wikipedia|tabletop/);
   assert.deepEqual(out.web, [{ url: article("a"), title: "Game Informer: The Best Board Games of 2026", kind: "found" }, { url: article("c"), title: "GameSpot: Top 10 New Board Games Of 2026 & why", kind: "found" }]);
+  // An answer shows four sources, so she is given four headlines: every one has its button.
+  const many = `<rss><channel>${["e", "f", "g", "h", "i", "j"].map((id, n) => item(`Best board games of 2026, list ${n + 1}`, `Site ${n + 1}`, "Tue, 22 Dec 2026 18:00:00 GMT", article(id))).join("")}</channel></rss>`;
+  const full = (await shop(many)).out;
+  assert.equal(full.web.length, 4);
+  assert.equal(full.text.match(/^Site \d, December 22, 2026: /gm).length, 4);
   // No headline fits, or the feed is no feed: the plain truth, as before.
   for (const feed of ["<rss><channel></channel></rss>", "<html>Before you continue</html>", FEED.replace(/[Bb]oard [Gg]ames/g, "puzzles")]) {
     const { out } = await shop(feed);
