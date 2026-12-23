@@ -202,7 +202,7 @@ const FIX_OUT = /^(?:cancel|delete|remove|scrap|undo|drop)(?: (?:it|that|that on
  * @param {object[]} coming what is on her calendar
  * @param {object|null} just the event her last answer put or moved there
  */
-export function parseCalendarFollow(content, now, coming = [], just = null) {
+export function parseCalendarFollow(content, now = new Date(), coming = [], just = null) {
   const ask = flat(content).replace(LEAD, "").replace(/[?.!\s]+$/, "").replace(/,? (?:please|thanks|thank you)$/i, ""); if (!ask || ask.length > 90) return null;
   if (just) {
     const fixes = FIX.test(ask), text = ask.replace(FIX, "");
