@@ -7,10 +7,13 @@ problem is left after three rounds, she says so.
 
 **While she writes** you see the code in colors and, beside it, the page as it
 takes shape. That look leaves her scripts out, since half a script does nothing,
-and it runs in the same closed box.
+and it runs in the same closed box. A change to a longer program is shown as the
+lines that go and the lines that come.
 
 **The finished app** can be shown as wide as a phone, a tablet or the whole page,
-or made as big as the window (Escape goes back).
+or made as big as the window. Escape goes back, also while the app inside has the
+keyboard, unless the app uses Escape itself. An app a little too tall for its
+place is drawn smaller, so its buttons are in sight; a much longer one scrolls.
 
 **What she makes.** An app is one HTML page that also opens in any browser. A
 script is Python (standard library) or plain JavaScript. A script can read text

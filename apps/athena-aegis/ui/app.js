@@ -149,7 +149,7 @@ import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
-import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
+import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
@@ -3083,7 +3083,7 @@ const jobHost={
   cancelAsk:()=>{if(jobThinking)void cancelQwen().catch(()=>{});},
   fetchText:async url=>(await webFetch({url})).text,
   readPage:readWebPage,hits:searchHits,
-  permission:()=>state.toolPermissions["web-fetch"],permissions:()=>state.toolPermissions,
+  permission:()=>state.toolPermissions["web-fetch"],permissions:()=>state.toolPermissions,rests:()=>searchGate.until,
   // Bytes of reading she has room for beside the question and her prompt.
   room:()=>Math.min(9000,Math.max(3000,(historyTokenBudget(state.model.context_tokens)-250)*3)),
   save:jobs=>{if(!saveJobs(jobs))info("This device would not save the long job. It lasts until the app closes.");},
@@ -3092,12 +3092,12 @@ const jobHost={
     // Never into the middle of an answer or an edit.
     while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
     const t=current();if(!t)return;
-    const message={role:"assistant",content:finishedReply(job),mode:"athena",ts:new Date(),source:"job",job:job.id};
+    const message={role:"assistant",content:finishedReply(job,inLanguage),mode:"athena",ts:new Date(),source:"job",job:job.id};
     t.messages.push(message);
     if(t.title==="New conversation")t.title=conversationTitle(job.topic);
     persistConversations();renderAll();scrollToLatest();
     if(!jobsView.isOpen&&!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
-    if(nativeAvailable())void jobReadyNotice(job.topic).catch(()=>{});
+    if(nativeAvailable())void jobReadyNotice(job.topic,!gaps(job).missing).catch(()=>{});
   },
   wait:ms=>new Promise(done=>setTimeout(done,ms)),now:()=>new Date(),id:identity,
 };
