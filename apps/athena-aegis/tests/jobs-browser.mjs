@@ -28,7 +28,7 @@ function scriptedNative() {
   const commands = {
     qwen_status: () => ({ model: "Qwen3.5-4B", platform: "windows", state: "ready", local_only: true, description: "", context_tokens: 16384 }),
     shared_folders: () => [], writable_folders: () => [{ name: "Reports", path: "Reports" }],
-    tool_web_fetch: ({ url }) => { rig.web.push(url); return { text: "<html><body>" + result("https://www.cycletest.example/hills", "Twelve e-bikes on one steep loop", "Mid-drive bikes went 38 to 52 miles") +
+    tool_web_fetch: ({ url }) => { rig.web.push(url); if (rig.refuse) return { text: url.includes("wikipedia") ? "{}" : "<p>bots use DuckDuckGo too</p>" }; return { text: "<html><body>" + result("https://www.cycletest.example/hills", "Twelve e-bikes on one steep loop", "Mid-drive bikes went 38 to 52 miles") +
       result("https://rideforum.example/t/9", "Long-term owners on hills", "Hub motors, pads and heat") + result("https://prices.example/ebikes", "E-bike prices this winter", "From $1,899") + "</body></html>" }; },
     tool_read_page: ({ url }) => {
       rig.web.push(url);
@@ -152,6 +152,14 @@ async function run(label, options) {
   await press("Delete"); await press("Yes, delete it");
   assert.equal(await page.locator(".jobs-pick").count(), 0);
   if (label === "desktop") await shot("empty");
+
+  // 6. The search service wants to see a person: the report says what it lacks, first, and the owner can hand her a page.
+  await page.evaluate(() => { rig.web = []; rig.refuse = true; }); await page.fill("#jobs-topic", "e-bikes for steep hills"); await page.press("#jobs-topic", "Enter"); await page.waitForSelector(".jobs-plan li:nth-child(4)"); await press("Start"); await page.waitForSelector(".jobs-gap");
+  assert.match(await page.textContent(".jobs-gap"), /Nothing could be answered.*turned away 4 of her searches/s); assert.equal(await page.evaluate(() => rig.web.filter(url => url.includes("duckduckgo")).length), 1, "a refusal is not asked again");
+  await page.locator(".jobs-find input").first().fill("a page"); await page.locator(".jobs-find button[type=submit]").first().click(); assert.match(await page.textContent(".jobs-find .jobs-problem"), /whole address/);
+  await page.locator(".jobs-find input").first().fill("https://www.cycletest.example/hills"); await page.locator(".jobs-find button[type=submit]").first().click();
+  await page.waitForFunction(() => /This report is not complete.*Only one of the 4/s.test(document.querySelector(".jobs-gap")?.textContent)); assert.match(await page.textContent("[data-jobs=line]"), /^Not complete: 1 of 4 answered, 1 page read\. Last worked on/); assert.match(await page.textContent(".jobs-short h4"), /so far/);
+  await press("Try the missing ones later"); assert.match(await page.textContent(".jobs-gap"), /She tries the missing ones again: .*Keep the app open/); await shot("gap");
   assert.deepEqual(errors, []);
   await context.close();
 }

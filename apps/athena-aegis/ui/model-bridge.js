@@ -608,8 +608,8 @@ export function readWebPage(url) {
   return nativeCall("tool_read_page", { url });
 }
 /** LONG-JOBS-1: a system notice that a report is finished, under the owner's reminder-notice switch. */
-export function jobReadyNotice(topic) {
-  return nativeCall("job_ready_notice", { topic });
+export function jobReadyNotice(topic, complete = true) {
+  return nativeCall("job_ready_notice", { topic, complete });
 }
 /** LIVE-NOW-1: one approved lookup and one short word; no URL ever crosses. */
 export function nowFeed(kind, query, latitude, longitude) {

@@ -3,7 +3,7 @@
  * it is added, and the running add-on itself. Layout is jobs.css.
  */
 import { abilityWords, addonAddress, newer, wantsMore } from "./addons.mjs";
-import { createSandbox } from "./workshop-sandbox.mjs";
+import { createSandbox, keepInSight } from "./workshop-sandbox.mjs";
 import { seatForm, startPage } from "./start-page.mjs";
 
 export function createAddonsView(root, host) {
@@ -11,10 +11,10 @@ export function createAddonsView(root, host) {
   const make = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const button = (text, act, className = "") => { const node = make("button", className, text); node.type = "button"; node.addEventListener("click", act); return node; };
   const ui = Object.fromEntries(["form", "topic", "file", "status", "list", "body", "close"].map(name => [name, $(name)]));
-  let selected = null, offer = null, box = null, session = null, drawn = "";
+  let selected = null, offer = null, box = null, fit = null, session = null, drawn = "";
   const all = () => host.addons(), say = (text, tone = "") => { ui.status.textContent = text; ui.status.dataset.tone = tone; };
   const wrong = error => say(String(error?.message ?? error).replace(/^Error: /, ""), "error");
-  const endRun = () => { session?.close(); box?.close(); session = box = null; };
+  const endRun = () => { session?.close(); fit?.close(); box?.close(); session = box = fit = null; };
 
   function renderList() {
     root.dataset.any = String(all().installed.length > 0);
@@ -58,13 +58,15 @@ export function createAddonsView(root, host) {
     endRun(); const stage = ui.body.querySelector(".addon-stage"); if (!stage) return;
     const mine = session = all().session(addon);
     const own = box = createSandbox(stage, { address: host.address, on: async event => {
+      fit?.hear(event);
+      if (event.is === "leave") { ui.body.focus({ preventScroll: true }); return; }
       if (event.is === "data") all().keepData(addon.id, event.data);
       else if (event.is === "wish") { const answer = await mine.wish(event.kind, event.value); if (answer && box === own) own.answer(event, answer); }
       else if (event.is === "file") { const save = button(`Save ${event.file.name}`, async () => { save.remove(); try { const saved = await host.save(event.file.name, event.file.bytes); if (saved) say(`Saved ${saved}.`); } catch (error) { wrong(error); } }, "shop-offer"); ui.body.querySelector(".shop-offer")?.remove(); stage.after(save); }
       else if (event.is === "error") say(`${addon.name} had a problem: ${event.text}`, "error");
     } });
     own.frame.title = addon.name;
-    own.show(addon.source, addon.data, { ask: addon.uses.mind, get: addon.uses.web.length > 0 });
+    fit = keepInSight(own, stage); own.show(addon.source, addon.data, { ask: addon.uses.mind, get: addon.uses.web.length > 0 });
   }
   function renderStore() {
     const actions = make("div", "pulse-actions"), look = button(all().online ? "Look again" : "Look for new ones online", async () => { look.disabled = true; say("Reading the public list"); try { await all().browse(true); say("This is the newest list."); drawn = ""; render(); } catch (error) { wrong(error); look.disabled = false; } });

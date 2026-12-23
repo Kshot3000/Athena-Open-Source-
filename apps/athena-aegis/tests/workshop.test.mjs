@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { appProblems, applyChanges, continuePrompt, decodeWorkshop, encodeWorkshop, fileNameOf, fixPrompt, guardLoops, guardPage, joinCut, kindOfBlock, makePrompt, nameOf, parseWorkshopRequest, readCode, scriptProblems } from "../ui/workshop.mjs";
-import { frameAddress } from "../ui/workshop-sandbox.mjs";
+import { appProblems, applyChanges, changedLines, continuePrompt, decodeWorkshop, encodeWorkshop, fileNameOf, fixPrompt, guardLoops, guardPage, joinCut, kindOfBlock, makePrompt, nameOf, parseWorkshopRequest, readCode, scriptProblems } from "../ui/workshop.mjs";
+import { FIT_LEAST, fitStep, frameAddress } from "../ui/workshop-sandbox.mjs";
 import { createWorkshop, workshopReply } from "../ui/workshop-runner.mjs";
 
 const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -112,4 +112,20 @@ test("the app may frame the sandbox and nothing else", () => {
 test("Python and its library come with the app", async () => {
   const { statSync } = await import("node:fs");
   for (const name of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"]) assert.ok(statSync(new URL(`../ui/vendor/pyodide/${name}`, import.meta.url)).size > 100, name);
+});
+
+test("a change is shown as lines that go and lines that come, while it is still being written", () => {
+  const signs = text => changedLines(text)?.map(({ sign, line }) => sign + line);
+  assert.equal(changedLines("<!doctype html>\n<p>a</p>"), null); assert.equal(changedLines("x <<<< y"), null);
+  assert.deepEqual(signs("<<<<\nold\n  two\n====\nnew\n>>>>\n<<<<\nb\n====\n>>>>"), ["-old", "-  two", "+new", "", "-b"]);
+  assert.deepEqual(signs("<<<<\nold\n=="), ["-old"]); assert.deepEqual(signs("<<<<\na === b\n====\n<p>"), ["-a === b", "+<p>"]);
+});
+
+test("a page a little too tall is drawn smaller, a long one scrolls", () => {
+  const settle = height => { let scale = 1, before = null, done = false, turns = 0; while (!done && turns++ < 12) { const seen = { has: 540 / scale, wants: Math.max(540 / scale, height(540 / scale)) }, next = fitStep(scale, seen, before); before = seen; ({ scale, done } = next); } return scale; };
+  assert.equal(settle(() => 500), 1); assert.ok(Math.abs(settle(() => 640) - 540 / 640) < 0.01); assert.equal(settle(() => 1600), 1);
+  // Its full height and a margin: always 40 more than it gets.
+  assert.equal(settle(view => view + 40), 1);
+  // Centered and taller than its place: it only tells of the half that sticks out below.
+  const centered = settle(view => view + Math.max(0, 740 - view) / 2); assert.ok(centered < 0.74 && centered > FIT_LEAST, centered);
 });

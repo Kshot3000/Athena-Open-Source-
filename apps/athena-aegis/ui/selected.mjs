@@ -107,16 +107,22 @@ export function forPicked(words, picked, { change = false, reply = false } = {})
 }
 
 const QUOTES = [["“", "”"], ["\"", "\""], ["„", "“"], ["«", "»"], ["'", "'"]];
-/** The new text out of her answer, without what a small model likes to say around it. */
-export function newText(answer, before = "", reply = false) {
-  let text = String(answer ?? "").replace(/\r\n/g, "\n").trim();
-  const fence = /^(?:[^\n]{0,120}:\s*\n+)?```[\w-]*\n([\s\S]*?)\n?```\s*(?:\n[\s\S]{0,300})?$/.exec(text); if (fence && !before.includes("```")) text = fence[1].trim();
-  text = text.replace(/^<<<\s*\n?/, "").replace(/\n?\s*>>>$/, "").trim();
+/** An answer without the line that hands it over and the offer that follows it. */
+export function withoutTalk(answer, before = "") {
+  let text = answer;
   // "Here's a friendlier version:" on a line of its own, unless the text began like that.
   const first = /^([^\n]{0,140}):\s*\n+/.exec(text);
   if (first && !flat(before).toLowerCase().startsWith(flat(first[1]).toLowerCase()) && /^(?:sure|certainly|of course|absolutely|okay|here(?:'s| is| are|’s)|the (?:corrected|revised|finished|rewritten|translated|new|shorter|friendlier)|(?:corrected|revised|finished|rewritten|translated|translation|new|shorter|friendlier|improved)\b|hier (?:ist|sind)|aquí|voici|ecco|aqui)/i.test(first[1])) text = text.slice(first[0].length).trim();
   // And what she offers afterwards.
   const parts = text.split(/\n{2,}/); if (parts.length > 1 && !flat(before).toLowerCase().includes(flat(parts.at(-1)).toLowerCase().split(" ").slice(0, 3).join(" ")) && /^(?:let me know|i (?:changed|corrected|fixed|made|kept|replaced|removed|hope)|would you like|do you want|if you(?:'d| would) like|feel free|changes(?: made)?:|\(?note:|---)/i.test(parts.at(-1).replace(/^[*_]+/, ""))) text = parts.slice(0, -1).join("\n\n").replace(/\n+-{3,}\s*$/, "").trim();
+  return text;
+}
+/** The new text out of her answer, without what a small model likes to say around it. */
+export function newText(answer, before = "", reply = false) {
+  let text = String(answer ?? "").replace(/\r\n/g, "\n").trim();
+  const fence = /^(?:[^\n]{0,120}:\s*\n+)?```[\w-]*\n([\s\S]*?)\n?```\s*(?:\n[\s\S]{0,300})?$/.exec(text); if (fence && !before.includes("```")) text = fence[1].trim();
+  text = text.replace(/^<<<\s*\n?/, "").replace(/\n?\s*>>>$/, "").trim();
+  text = withoutTalk(text, before);
   // A reply signed with a name nobody gave her.
   const name = /\n[ \t]*(\p{Lu}[\p{L}.'-]+(?: \p{Lu}[\p{L}.'-]+){0,2})$/u.exec(text);
   if (reply && name && !flat(before).toLowerCase().includes(name[1].toLowerCase())) text = text.slice(0, name.index).trimEnd();

@@ -58,7 +58,9 @@ import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer
 import { renderMarkdown, tickTask } from "./markdown.mjs";
 import { createDraft } from "./draft-view.mjs";
 import { warmUp } from "./warm-up.mjs";
-import { forPicked, newText } from "./selected.mjs";
+import { forPicked, newText, readAsk, withPicked } from "./selected.mjs";
+import { createAskPart, inQuotes } from "./ask-part.mjs";
+import { answerPlace, keepEarlier, onlyTheAnswer, parseTurnBack, roomFor, turnTo, waysAgain, workedOn } from "./answer-takes.mjs";
 import { createQuickAsk, createQuickView, keyWords, parseAnywhereRequest } from "./quick-ask.mjs";
 import { createDictation, parseDictateRequest } from "./dictate.mjs";
 import { createStay, createStayView, parseStayRequest } from "./stay.mjs";
@@ -147,7 +149,7 @@ import { parseLessonRequest } from "./lessons-source.mjs";
 import { createLessons } from "./lessons-view.mjs";
 import { HINT_TOKENS, parseDiagramRequest, withDiagramHint } from "./diagram-source.mjs";
 import { createDiagrams } from "./diagram-view.mjs";
-import { finishedReply, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
+import { finishedReply, gaps, loadJobs, parseJobRequest, saveJobs, statusReply } from "./jobs.mjs";
 import { SITE_STORAGE_KEY, decodeSites, encodeSites, parseSiteRequest } from "./site-rules.mjs";
 import { answerName, documentFrom, oneMore, onlyTheText, sheetFrom, thenDocument, titleFrom, wantsDocument, wantsSheet } from "./answer-document.mjs";
 import { helpsFirst, withFirstHelp } from "./first-help.mjs";
@@ -171,6 +173,7 @@ import { createSearchGate, pageClosed } from "./search-service.mjs";
 import { parsePastAsk, pastReply } from "./past-asks.mjs";
 import { newestReminder, untrueDone, whatIsTrue, withoutAside, withoutSaveLine } from "./true-done.mjs";
 import { asksForText, withWriteHint } from "./write-it.mjs";
+import { openLists, wantsBoxes, withBoxHint } from "./list-repair.mjs";
 import { withGreetings } from "./greetings.mjs";
 import { createSiteRunner, siteReply } from "./site-runner.mjs";
 import { createSitesView } from "./sites-view.mjs";
@@ -479,11 +482,12 @@ const infoBriefly = message => { info(message); setTimeout(() => { if ($("compos
 // CHAT-READ-1: an answer is read from its first line. The view follows it only
 // until the question reaches the top; from there the owner scrolls.
 const endOfChat = () => Math.max(0,el.workspace.scrollHeight-el.workspace.clientHeight);
+// How far to scroll for a question to stand at the top. The first one of a chat already does.
+const topFor = asked => asked===el.messages.firstElementChild?0:asked.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop-20;
 function latestTop(){
   const asked=[...el.messages.querySelectorAll(".message-user")].at(-1);
   if(!asked)return endOfChat();
-  const top=asked.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop;
-  return Math.max(0,Math.min(endOfChat(),top-20));
+  return Math.max(0,Math.min(endOfChat(),topFor(asked)));
 }
 const nearLatest = () => el.workspace.scrollTop>=latestTop()-32;
 let scrolledIn=null;
@@ -497,8 +501,7 @@ function keepRoom(){
   const node=asked&&asked===writtenTo?[...el.messages.querySelectorAll(".message-user")].at(-1):null;
   let need=0;
   if(node){
-    const top=node.getBoundingClientRect().top-el.workspace.getBoundingClientRect().top+el.workspace.scrollTop-20;
-    need=Math.max(0,Math.ceil(el.workspace.clientHeight-(el.workspace.scrollHeight-spare-top)));
+    need=Math.max(0,Math.ceil(el.workspace.clientHeight-(el.workspace.scrollHeight-spare-topFor(node))));
   }
   if(need===spare)return;
   spare=need;el.messages.style.paddingBottom=spare?`${spare}px`:"";
@@ -764,7 +767,7 @@ function tickIn(m,n,done){
 function messageKey(thread,m){
   if(m===thread.messages.at(-1)||m===thread.messages[editableUserIndex(thread.messages)]||state.editing?.message===m)return "";
   if(m.photo||m.steps?.length||m.recordings?.length||m.found?.length||m.job||m.documents?.length||m.recalled?.length||m.memoryProposal||m.source)return "";
-  return JSON.stringify([m.content,m.ts,m.mode,m.quick,m.stats,state.speaking===m||state.speechMessage===m?state.speechStream+(state.speaking===m):""]);
+  return JSON.stringify([m.content,m.ts,m.mode,m.quick,m.stats,answerPlace(m),state.speaking===m||state.speechMessage===m?state.speechStream+(state.speaking===m):""]);
 }
 function messageNode(thread,m){
   const key=messageKey(thread,m),kept=key&&standing.get(m);
@@ -924,7 +927,7 @@ function fillStreamingDraft(text){
   const p=state.progress;
   if(p.writing?.text!==text)p.writing=createDraft(document,text);
   text.classList.add("md");
-  p.writing.show(p.draft);
+  p.writing.show(openLists(p.draft,p));
 }
 function onStreamEvent(thread,id,event){
   if(id!==state.requestSeq||!state.progress)return;
@@ -1082,7 +1085,7 @@ async function copyFrom(m,button){
   }catch{info("This device did not allow copying to the clipboard.");}
 }
 // ANSWER-KEEP-1: the answer as a document, a sheet, a page or a letter.
-const answerWays=createWays($("answer-ways"));
+const answerWays=createWays($("answer-ways")),againWays=createWays($("again-ways"));
 /** An answer as it goes on paper: with the pages it came from at the end. */
 const onPaper=m=>m.web?.length?withSources(onlyTheText(m.content),m.web,inLanguage("Sources")):m.content;
 function useAnswer(way,thread,m){
@@ -1102,8 +1105,32 @@ function listOfAnswer(answer,title){
   if(!put.list){info("That is as many lists as she can keep. Delete one first.");return;}
   listsView.open(put.list,put.full?"This list is full.":put.added.length?"Put on this list from her answer.":"Those were already on it.");
 }
+// ANOTHER-WAY-1: the other answers to this question, one press away.
+function turnAnswer(m,to){
+  if(state.speechMessage===m||state.speaking===m)stopSpeech();
+  if(!turnTo(m,to))return false;
+  persistConversations();renderMessages();return true;
+}
+function answerPager(thread,m){
+  const {at,of}=answerPlace(m);if(of<2)return null;
+  const box=document.createElement("span"),place=document.createElement("span");
+  box.className="message-takes";box.setAttribute("role","group");box.setAttribute("aria-label","Answers to this question");
+  place.textContent=`${at+1} of ${of}`;
+  const [before,after]=[["back","The answer before this one",at-1],["next","The answer after this one",at+1]].map(([way,name,to])=>{
+    const go=document.createElement("button");go.type="button";go.className="message-action";go.dataset.turn=way;go.append(sign(document,way));
+    go.setAttribute("aria-label",name);go.title=name;go.disabled=state.busy||to<0||to>=of;
+    go.addEventListener("click",()=>{
+      if(!turnAnswer(m,to))return;
+      // The arrows are new ones now. The keyboard stays on the same one, or on the other at the end.
+      const bar=el.messages.querySelectorAll(".message")[thread.messages.indexOf(m)];
+      (bar?.querySelector(`[data-turn=${way}]:not(:disabled)`)??bar?.querySelector("[data-turn]:not(:disabled)"))?.focus({preventScroll:true});
+    });
+    return go;
+  });
+  box.append(before,place,after);return box;
+}
 // Listen, Copy and Save or send for every answer; Try again for the newest one,
-// which asks Qwen again with the same message (the old answer is replaced).
+// which asks Qwen the same message again. The answer it had stays one press away.
 function messageActions(thread,m){
   const bar=document.createElement("div");bar.className="message-actions";
   if(state.speaking===m)bar.dataset.speaking="true";
@@ -1166,9 +1193,12 @@ function messageActions(thread,m){
     again.type="button";again.className="message-action";again.append(sign(document,"again"),"Try again");
     again.setAttribute("aria-label","Ask again for a new answer to the same message");
     again.disabled=state.busy||state.model.state!=="ready";
-    again.addEventListener("click",()=>regenerate(thread));
+    const others=waysAgain(m,{room:historyTokenBudget(state.model.context_tokens),thinks:platform!=="android"&&state.reasoning.level!=="high"});
+    if(others.length>1){again.setAttribute("aria-haspopup","menu");again.setAttribute("aria-expanded","false");}
+    again.addEventListener("click",()=>others.length>1?againWays.show(again,others,way=>regenerate(thread,way)):regenerate(thread));
     bar.append(again);
   }
+  const pager=answerPager(thread,m);if(pager)bar.append(pager);
   // QUICK-REPLY-1: say which model gave a quick reply.
   if(m.quick){
     const tag=document.createElement("span");tag.className="reply-stats reply-quick";
@@ -1321,7 +1351,7 @@ function submitPrompt(){
   // never persist a transcript whose old answer is already gone.
   void sendMessage({replaceTail:{index:edit.index,count:plan.removed.length},keepDraft:edit.stash,failureDraft:plan.content,retitle});
 }
-function regenerate(thread){
+function regenerate(thread,way="again"){
   if(state.busy||state.model.state!=="ready"||current()!==thread)return;
   const last=thread.messages.at(-1),ask=thread.messages.at(-2);
   if(last?.role==="user"||ask?.role!=="user")return;
@@ -1336,7 +1366,7 @@ function regenerate(thread){
   const removed=thread.messages.splice(-2,2);
   const keepDraft=el.prompt.value;
   el.prompt.value=ask.content;
-  void sendMessage({restoreOnFailure:removed,keepDraft});
+  void sendMessage({restoreOnFailure:removed,keepDraft,...(way==="think"?{reasoning:"high"}:way!=="again"?{reshape:way}:{})});
 }
 const modelLoading=()=>state.model.state==="starting"||state.startingModel;
 // WAKE-SELF-1: her own brain can be woken from here. A server the owner runs cannot.
@@ -1391,6 +1421,19 @@ function renderSkill(){
   remove.setAttribute("aria-label","Stop using "+skill.name);
   remove.addEventListener("click",()=>{dropSkill();el.prompt.focus();});
   box.append(name,detail,remove);
+}
+// ASK-PART-1: words marked in an answer, for the next question.
+function renderPart(){
+  const box=$("attached-part"),part=current()?.about,words=part?.part?part.text:"",shown=words&&`${words}/${state.busy}`;
+  if((state.partShown??"")===shown)return;
+  state.partShown=shown;box.hidden=!words;box.replaceChildren();
+  if(!words)return;
+  const quote=document.createElement("q"),remove=document.createElement("button");
+  quote.translate=false;quote.textContent=inQuotes(words);
+  remove.type="button";remove.className="oly-round";remove.textContent="×";remove.disabled=state.busy;
+  remove.setAttribute("aria-label","Ask without these words");
+  remove.addEventListener("click",()=>{delete current().about;renderComposer();el.prompt.focus();});
+  box.append(quote,remove);
 }
 /** Returns why the skill was not taken, or "". */
 function takeSkill({name,instructions}){
@@ -1530,7 +1573,7 @@ function renderComposer(){
   el.cancel.textContent=state.pendingSend&&!state.busy?"Cancel":"Stop";
   el.clear.disabled=!el.prompt.value;
   $("document-open").disabled=state.busy;
-  renderAttached();renderSkill();
+  renderAttached();renderSkill();renderPart();
   $("skill-open").disabled=state.busy;
   $("voice-in").disabled=state.busy&&state.voiceIn==="off";
   el.find.disabled=state.busy||!!state.pendingSend;
@@ -2312,14 +2355,21 @@ async function loadRegistry(){
 function renderGreeting(){
   const kept=state.threads.find(t=>t.messages.length&&t!==current()&&!isPrivate(t));
   const now=new Date(),review=lessons.due(),followUps=openFollowUps(state.threads,now,{excludeId:state.selectedId,dismissed:state.followUpsDismissed});
-  const plan=greetingPlan({now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
+  const facts={now,open:!!followUps.length,lastSeenAt:state.lastSeenAt,lastTitle:kept?.title??null,
     memoryCount:state.memory.length,modelState:state.startingModel?"starting":firstRun?.needed()&&state.model.state!=="ready"?firstRun.arriving()?.running?"arriving":"missing":state.model.state,
-    ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)});
+    ownerName:ownerNameFromNotes(state.memory)??(who.active.id===OWNER?null:who.active.name)},plan=greetingPlan(facts);
   $("athena-greeting-line").textContent=plan.line;
   const brief=briefPlan({now,agenda:[childHere?"":agendaToday(now),listGreeting(lists)].filter(Boolean).join(" "),lastBriefDay:state.lastBriefDay,reminders:state.reminders,review,followUps});
   // The daily brief already names today's reminders; do not say it twice.
   const reminders=brief.daily&&remindersToday(state.reminders,now).length?"":reminderGreeting(state.reminders,now);
-  $("athena-greeting-detail").textContent=[plan.detail,reminders].filter(Boolean).join(" ");
+  const detail=$("athena-greeting-detail"),said=plan=>[plan.detail,reminders].filter(Boolean).join(" ");
+  // While she wakes the line has the room of the one that comes after it, so
+  // nothing under it moves when she is awake. That lasts until a chat is open.
+  if(facts.modelState==="starting"&&!current()?.messages.length){
+    const next=inLanguage(said(greetingPlan({...facts,modelState:"ready"})));
+    if(detail.dataset.next!==next){detail.dataset.next=next;detail.style.minHeight="";detail.textContent=next;detail.style.minHeight=`${detail.offsetHeight}px`;}
+  }else if(current()?.messages.length&&detail.dataset.next!==undefined){delete detail.dataset.next;detail.style.minHeight="";}
+  detail.textContent=said(plan);
   renderBrief(brief,review);
   $("lessons-due").textContent=review?`${review} to review`:"";
 }
@@ -3033,7 +3083,7 @@ const jobHost={
   cancelAsk:()=>{if(jobThinking)void cancelQwen().catch(()=>{});},
   fetchText:async url=>(await webFetch({url})).text,
   readPage:readWebPage,hits:searchHits,
-  permission:()=>state.toolPermissions["web-fetch"],permissions:()=>state.toolPermissions,
+  permission:()=>state.toolPermissions["web-fetch"],permissions:()=>state.toolPermissions,rests:()=>searchGate.until,
   // Bytes of reading she has room for beside the question and her prompt.
   room:()=>Math.min(9000,Math.max(3000,(historyTokenBudget(state.model.context_tokens)-250)*3)),
   save:jobs=>{if(!saveJobs(jobs))info("This device would not save the long job. It lasts until the app closes.");},
@@ -3042,12 +3092,12 @@ const jobHost={
     // Never into the middle of an answer or an edit.
     while(state.busy||state.pendingSend||state.editing)await new Promise(done=>setTimeout(done,500));
     const t=current();if(!t)return;
-    const message={role:"assistant",content:finishedReply(job),mode:"athena",ts:new Date(),source:"job",job:job.id};
+    const message={role:"assistant",content:finishedReply(job,inLanguage),mode:"athena",ts:new Date(),source:"job",job:job.id};
     t.messages.push(message);
     if(t.title==="New conversation")t.title=conversationTitle(job.topic);
     persistConversations();renderAll();scrollToLatest();
     if(!jobsView.isOpen&&!mustBeQuiet()&&(state.voice.autoSpeak||talking()))startSpeechStream(message);
-    if(nativeAvailable())void jobReadyNotice(job.topic).catch(()=>{});
+    if(nativeAvailable())void jobReadyNotice(job.topic,!gaps(job).missing).catch(()=>{});
   },
   wait:ms=>new Promise(done=>setTimeout(done,ms)),now:()=>new Date(),id:identity,
 };
@@ -4634,12 +4684,30 @@ async function sendMessage(options={}){
   if(fromComposer&&!state.editing&&!Object.keys(options).length&&openOwnerTool(content))return;
   // TYPED-1: her shortcuts read "wats the weather tmrw" as it was meant.
   let said=asTyped(content);
+  // ASK-PART-1: "add this to my shopping list", said of marked words, is for her
+  // lists. Anything else is a question about them, or a change to them.
+  const marked=!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()?.about?.part?current().about.text:"";
+  if(marked){
+    const own=withPicked(content,marked);
+    if(own){delete current().about;content=own;said=asTyped(own);}
+    else current().about={text:marked,part:true,change:false,...readAsk(content,language)};
+  }
+  // ANOTHER-WAY-1: "go back to the first answer" turns to it.
+  const answered=!state.editing&&!options.replaceTail&&!options.restoreOnFailure?current()?.messages.at(-1):null,turn=answered?parseTurnBack(said,answered):null;
+  if(turn!==null){
+    const same=!turnAnswer(answered,turn);
+    el.prompt.value=options.keepDraft??"";syncComposerDraft();renderComposer();infoBriefly(same?"That is the answer on the screen.":"Here is that answer again.");
+    if(!same&&answersAloud(state.mode))startSpeechStream(answered);
+    return;
+  }
   // SELECT-1: "make this friendlier", about text selected in another program. It
   // is for her model alone, and asking again brings the text back.
   const about=(state.editing?null:options.restoreOnFailure||options.replaceTail?(options.restoreOnFailure??current()?.messages.slice(options.replaceTail.index)??[]).find(m=>m.about)?.about:current()?.about)??null;
   // Her answer is the new text itself, or a letter in the owner's name.
   const rewrites=!!(about?.change||about?.reply);
-  if(about)said="";
+  // An answer worked on is the answer, never a command.
+  const reshape=options.reshape?{how:options.reshape,answer:options.restoreOnFailure.at(-1)}:null;
+  if(about||reshape)said="";
   // CARE-1: before anything else, and without the model or the internet.
   const care=!state.editing&&!options.replaceTail&&!options.restoreOnFailure?careNeeded(options.shown??content,current()?.messages):"";
   if(care){const ct=current();if(ct){handleCare(care,options.shown??content,ct,options);return;}}
@@ -4887,7 +4955,7 @@ async function sendMessage(options={}){
   const attached=!task&&!about&&t.document,documents=[],skill=!task&&!about&&t.skill,way=skill?skillForModel(skill):"";
   let forModel=question;
   if(attached){
-    const picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens),way+question),before:baseMessages.findLast(m=>m.role==="user")?.content});
+    const picked=pickPassages(attached,question,{budget:documentBudget(historyTokenBudget(state.model.context_tokens)-(reshape?roomFor(reshape.answer.content,reshape.how):0),way+question),before:baseMessages.findLast(m=>m.role==="user")?.content});
     documents.push(documentSource(attached,picked,question));
     forModel=documentForModel(attached,picked)+"\n\nThe owner's question about it:\n"+question;
   }
@@ -4899,13 +4967,15 @@ async function sendMessage(options={}){
   // Asked plainly, her small model leaves out the amounts and half the steps.
   const recipeWanted=!!toCook||!task&&!about&&!toList&&!toWord&&!attached&&asksForRecipe(question);
   if(recipeWanted)forModel=askForRecipe(forModel,ownTongue(toCook?content:question));
-  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
+  const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0)+(reshape?roomFor(reshape.answer.content,reshape.how):0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
-  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),question),photo);
-  const notice=recapNotice(plan,recap);
+  plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withBoxHint(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),question),question),photo);
+  if(reshape)plan.messages=workedOn(plan.messages,reshape.answer.content,reshape.how);
+  // Nothing to think over when she says her own answer another way.
+  const reasoning=reshape?"off":options.reasoning??state.reasoning.level,notice=recapNotice(plan,recap);
   // Validate before changing the transcript or clearing the editable draft.
   const continuity={memory:about?[]:memoryPromptNotes(state.memory,{query:question,context:baseMessages.slice(-8).map(m=>m.content),meaning:score,reserveBytes:recalled.reduce((sum,s)=>sum+promptBytes(s),0)}),...(recalled.length?{earlier:recalled.map(s=>({date:statementDate(s.ts),text:s.text}))}:{}),moment:momentLabel(new Date()),...(recap?{recap:recap.text}:{})};
-  try{validateRequest(mode,plan.messages,state.reasoning.level,continuity);}
+  try{validateRequest(mode,plan.messages,reasoning,continuity);}
   catch(error){
     if(options.restoreOnFailure)t.messages.push(...options.restoreOnFailure);
     if(options.restoreOnFailure||options.replaceTail){el.prompt.value=options.failureDraft??options.keepDraft??"";t.draft=el.prompt.value;renderAll();}
@@ -4923,9 +4993,10 @@ async function sendMessage(options={}){
   t.messages.push(userMessage);
   t.draft="";
   startProgress(t,mode);
-  state.progress.draft="";
+  // BOXES-1: tick boxes that were asked for are there, also while she writes.
+  state.progress.draft="";const boxes=state.progress.boxes=!task&&!about&&wantsBoxes(question);
   // A phone thinks and speaks with the same few cores, so there she speaks afterwards.
-  const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites;
+  const mayReadEarly=mode==="athena"&&platform!=="android"&&!task&&!toList&&!toWord&&!toCook&&!diagram&&!rewrites&&!reshape;
   let reading=null;
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;renderAll();
   scrollToLatest();
@@ -4941,7 +5012,7 @@ async function sendMessage(options={}){
     const previousUsedTools=[...t.messages].reverse().find(m=>m.role==="assistant")?.steps?.length>0;
     const intent=state.toolPermissions["web-fetch"]!=="deny"||platform!=="android"||phoneToolIntent(content,{previousUsedTools});
     // Words in a photo must never steer a tool, so a photo turn has none.
-    const agentOn=!photo&&!about&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
+    const agentOn=!photo&&!about&&!reshape&&intent&&!isOwnSum(content)&&!helpsFirst(content)&&!answersHerself(content)&&!stillAboutCare(content,baseMessages)&&nativeAvailable()&&(state.shared.length>0||state.writeShared.length>0||webTools||views||openTools);
     const exchanges=[],steps=[],recordings=[],calls=[],pages=[];
     const readThis=()=>{if(mayReadEarly)beginEarly(early=reading={id,mode,question,calls});};
     readThis();
@@ -4976,7 +5047,7 @@ async function sendMessage(options={}){
       const offer=agentOn&&canContinueAgent(exchanges);
       const work=agentWindow(plan.messages,exchanges);
       setActivity(step?"Writing her answer from what she read":"");
-      answer=await chatWithQwenStream(mode,work,state.reasoning.level,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});
+      answer=await chatWithQwenStream(mode,work,reasoning,event=>onStreamEvent(t,id,event),{said:content,edit:rewrites,tools:offer,webTools,views,openTools,continuity});
       if(id!==state.requestSeq)return;
       if(!answer.tool_call)break;
       // "Let me look that up" is said to its end. The answer comes after it.
@@ -5035,14 +5106,21 @@ async function sendMessage(options={}){
     const stats=replyStats(answer.stats);
     // TRUE-DONE-1: her model copies "I will remind you" from the app's own answers.
     if(rewrites)answer={...answer,content:newText(answer.content,about.text,about.reply)||answer.content};
+    if(reshape){
+      answer={...answer,content:onlyTheAnswer(answer.content,reshape.answer.content)};
+      // It says the same, so it stands on the same pages.
+      if(!documents.length&&reshape.answer.documents)documents.push(...reshape.answer.documents);
+    }
     const untrue=!task&&!about&&!shown&&mode==="athena"?untrueDone(answer.content,calls,asksForText(question)||toList&&linesOf(answer.content,"asked",toList.heading).length>0):"";
-    const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:webSources(pages,answer.content,ownAsk);
-    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task&&!about?withoutSaveLine(withoutAside(answer.content,question),question):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
+    const leaned=quick||untrue?[]:usedEarlier(recalled,answer.content,question),from=untrue?[]:reshape?reshape.answer.web??[]:webSources(pages,answer.content,ownAsk);
+    const written={role:"assistant",content:untrue?whatIsTrue(untrue,state.reminders,due=>dueLabel(due,new Date())):mode==="athena"&&!task&&!about?openLists(withoutSaveLine(withoutAside(answer.content,question),question),{boxes}):answer.content,mode,ts:new Date(),...(steps.length?{steps}:{}),...(recordings.length?{recordings:mergeRecordings(recordings)}:{}),...(documents.length?{documents}:{}),...(found.length?{found}:{}),...(stats?{stats}:{}),...(answer.cut===true?{cut:true}:{}),...(quick&&answer.quick===true?{quick:answer.model}:{}),
       ...(leaned.length?{recalled:leaned}:{}),...(from.length?{web:from}:{}),...(rewrites?{plain:true}:{}),...(skill?{skill:skill.name}:{}),
       ...(task?{source:"task"}:shown?.late?{source:"last30"}:{}),...(calls.length?{did:{ask:question,calls}}:{})};
     const reply=reading?.message?Object.assign(reading.message,written):written;
     // "Cancel it" or "move it to 10:30" said next means the one she just named.
     if(untrue==="reminder"&&state.reminders.length){const last=newestReminder(state.reminders);reply.source="reminder";reminderAbout.set(reply,{kind:"set",ids:[last.id]});}
+    // ANOTHER-WAY-1: what she answered before stays behind the new one.
+    const earlier=options.restoreOnFailure?.at(-1);if(earlier?.role==="assistant"&&!earlier.source&&!reply.source)keepEarlier(reply,earlier);
     t.messages.push(reply);
     if(options.replaceTail){t.messages.splice(options.replaceTail.index,options.replaceTail.count);tailReplaced=true;}
     const put=toList?listFromAnswer(toList,reply):toWord?documentFromReply(reply,question,t):null;if(put)t.messages.push(put);
@@ -5382,7 +5460,7 @@ document.addEventListener("keydown",event=>{
 });
 // PHONE-BACK-1: Android's back gesture, asked by MainActivity.kt.
 if(platform==="android")globalThis.athenaBack=()=>goBack(document,{
-  menu(){if(answerWays.close())return true;if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
+  menu(){if(answerWays.close()||againWays.close()||chatWays.close())return true;if(!body.classList.contains("menu-open"))return false;closeMenu(true);return true;},
   home(){
     if($("oly-more").open){$("oly-more").open=false;return true;}
     if($("olympus").dataset.view==="home"&&$("oly-panel").hidden)return false;
@@ -5709,6 +5787,11 @@ quickAsk=createQuickAsk({
   woken(){stay.wake();stay.tell();},
   page:openPage,focus:()=>el.prompt.focus({preventScroll:true}),show:chat=>{if(current()!==chat)selectConversation(chat);else olympus.showTalk();},
 });
+// ASK-PART-1: the small bar by words marked in an answer.
+createAskPart($("ask-part"),{messages:el.messages,scroller:el.workspace,ways:()=>state.busy||state.pendingSend||state.editing?[]:[
+  {id:"simpler",name:"Explain",use:words=>{if(!current()||answering())return;current().about={text:words,part:true};const keepDraft=el.prompt.value;el.prompt.value=inLanguage("Explain this");void sendMessage({keepDraft});}},
+  {id:"quote",name:"Ask about this",use:words=>{if(!current())return;current().about={text:words,part:true};renderComposer();el.prompt.focus({preventScroll:true});}},
+]});
 const quickView=createQuickView($("anywhere"),quickAsk),anywhere=onPc()&&!childHere;
 $("nav-anywhere").hidden=!anywhere;
 $("nav-anywhere").addEventListener("click",()=>{closeMenu();quickView.open();});
@@ -5966,7 +6049,7 @@ if(packApi.available){
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
-  asTyped,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
+  asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,

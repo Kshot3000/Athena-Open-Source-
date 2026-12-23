@@ -22,6 +22,15 @@ try {
     assert.deepEqual(await places(page), before, `${name}: something moved`);
     assert.deepEqual(errors, []); await context.close();
   }
+  // The line that comes when she is awake can be longer than the one before it. It has its room already.
+  const chat = { id: "t1", title: "Planning the long weekend in the mountains with the kids and the dog", messages: [{ role: "user", content: "plan the weekend", mode: "athena", ts: new Date(Date.now() - 9e6).toISOString() }, { role: "assistant", content: "Here is a plan.", mode: "athena", ts: new Date(Date.now() - 9e6).toISOString() }] };
+  for (const lang of ["en", "de"]) {
+    const { page, errors, shot, context } = await app.open({ viewport: { width: 1396, height: 889 }, reducedMotion: "reduce" }, { init, storage: { "athena.keepConversations": "on", "athena.language.v1": lang, "athena.conversations.v1": JSON.stringify({ v: 1, savedAt: new Date().toISOString(), threads: [chat] }) } });
+    const under = () => page.evaluate(() => [...document.querySelectorAll("#oly-core, #athena-greeting-line, #athena-greeting-detail, .oly-under button")].filter(node => node.checkVisibility()).map(node => Math.round(node.getBoundingClientRect().top)));
+    await page.waitForFunction(() => document.querySelector("#athena-greeting-detail").textContent.length > 10); await page.waitForTimeout(900); const words = await page.textContent("#athena-greeting-detail"), before = await under(); assert.ok(before.length >= 4); await shot(`long-${lang}-waking`);
+    await page.evaluate(() => { globalThis.brain = { state: "ready", description: "" }; }); await page.waitForFunction(words => document.querySelector("#athena-greeting-detail").textContent !== words, words); await page.waitForTimeout(900); await shot(`long-${lang}`);
+    assert.match(await page.textContent("#athena-greeting-detail"), /Planning the long weekend/); assert.deepEqual(await under(), before, `${lang}: something moved`); assert.deepEqual(errors, []); await context.close();
+  }
   // Before the app's own code runs there is a clean page: no picture, no state nobody has checked.
   const bare = await (await app.open({ viewport: { width: 1396, height: 889 } })).context.newPage(); await bare.route("**/app.js*", route => route.abort());
   await bare.goto("http://localhost/"); await bare.waitForTimeout(300); await bare.screenshot({ path: `${app.out}/bare.png` });

@@ -736,7 +736,7 @@ body.aegis-blocked .composer textarea{border-color:#ff6a4d9e;box-shadow:0 0 0 1p
 .athena-greeting p{margin:0}
 #athena-greeting-line{font:500 clamp(17px,2.2vw,22px)/1.35 "Cinzel",Georgia,serif;color:var(--gold,#eec96f);letter-spacing:-.01em}
 #athena-greeting-detail{font-size:12px;line-height:1.7;color:#bfcfdd;margin-top:4px}
-#athena-greeting-detail:empty{display:none}
+#athena-greeting-detail:empty:not([data-next]){display:none}
 .has-messages .athena-greeting{display:none}
 /* ATHENA-PROACTIVE-2: daily brief under her greeting. */
 .athena-brief{margin-top:8px;font-size:12px;line-height:1.6;color:#bfcfdd}

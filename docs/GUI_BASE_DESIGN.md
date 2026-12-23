@@ -342,3 +342,34 @@ has one "…", drawn when it is pointed at and always on a phone: rename, keep a
 the top, save as Word, print, delete. The right mouse button, F2 and Delete do
 the same. A whole chat on paper has each question as a heading over its answer.
 A name being typed stays in its field while she answers.
+
+## Another answer (ANOTHER-WAY-1)
+
+"Try again" under the newest answer asks what should be different: ask again,
+think longer, shorter, more detail, simpler words (`waysAgain` in
+`ui/answer-takes.mjs`; only what makes sense for that answer). For the last
+three her model gets its own answer back with one sentence about what to change,
+without tools and without thinking first, so it starts at once.
+
+No answer is lost. They stay on the message (`takes`), up to six, and the arrows
+"‹ 2 of 3 ›" turn to them; so does "go back to the first answer". The one on the
+screen is the one she goes on from, that is copied, printed and searched.
+
+Proof: `tests/answer-takes-browser.mjs`.
+
+## Boxes that were asked for (BOXES-1)
+
+"With tick boxes", "a checklist for the move": her model is told how to write
+one, and `ui/list-repair.mjs` opens up what still comes as one lump, also while
+she writes. It changes where lines begin, never a word.
+
+## Words marked in an answer (ASK-PART-1)
+
+Marked words in one of her answers get a small bar (`ui/ask-part.mjs`): Explain
+asks at once, Ask about this takes them to the Ask bar, where they stand in
+quotes until the question is sent. What is said of them follows the rules of
+text selected in another program (`ui/selected.mjs`): a question, a change that
+gives the changed words only, or one of her own abilities ("add this to my
+shopping list"). Above the words with a mouse, below them on a phone.
+
+Proof: `tests/ask-part-browser.mjs`.
