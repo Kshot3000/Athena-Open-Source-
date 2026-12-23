@@ -38,7 +38,7 @@ mod windows {
     use serde_json::{json, Value};
     use std::{
         ptr::null_mut,
-        sync::{atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst}, Mutex},
+        sync::{atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering::SeqCst}, Mutex, MutexGuard},
         time::{Duration, Instant},
     };
     use tauri::{window::Color, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -68,12 +68,21 @@ mod windows {
     static INTO: AtomicIsize = AtomicIsize::new(0);
     /// When a key or the mouse was last used, right after she typed.
     static TYPED: AtomicU32 = AtomicU32::new(0);
+    /// What the line says, for a page that comes too late to have heard it.
+    static SAYS: Mutex<Option<Value>> = Mutex::new(None);
+    /// The line's page is there and draws what it is told.
+    static DRAWS: AtomicBool = AtomicBool::new(false);
+    /// The first line waits this long for its page, so that nobody sees it empty.
+    const PATIENCE: Duration = Duration::from_millis(2500);
+
+    fn says() -> MutexGuard<'static, Option<Value>> { SAYS.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) }
 
     fn tell_main(app: &AppHandle, note: Value) { let _ = app.emit_to("main", "dictate", note); }
 
     fn line(app: &AppHandle) -> Result<WebviewWindow, String> {
         let _one = BUILDING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(line) = app.get_webview_window(LABEL) { return Ok(line); }
+        DRAWS.store(false, SeqCst);
         let line = WebviewWindowBuilder::new(app, LABEL, WebviewUrl::App("dictate.html".into()))
             .additional_browser_args(crate::stay::BROWSER)
             .title("Athena is listening")
@@ -96,6 +105,9 @@ mod windows {
     /// At the bottom of the screen in use, without taking the keyboard.
     fn show(app: &AppHandle, zoom: f64) -> Result<(), String> {
         let line = line(app)?;
+        let began = Instant::now();
+        while !DRAWS.load(SeqCst) && began.elapsed() < PATIENCE { std::thread::sleep(Duration::from_millis(10)); }
+        if says().is_none() { return Ok(()); } // over before it was there
         let screen = screen(app, INTO.load(SeqCst) as HWND).ok_or("There is no screen to show it on.")?;
         let (area, scale) = (screen.work_area(), screen.scale_factor() * if zoom.is_finite() { zoom.clamp(1.0, 2.0) } else { 1.0 });
         let (wide, high) = ((WIDTH * scale).min(f64::from(area.size.width)), HEIGHT * scale);
@@ -103,6 +115,7 @@ mod windows {
         let y = f64::from(area.position.y) + f64::from(area.size.height) - high - 24.0 * scale;
         // SAFETY: numbers only, for a window of ours.
         unsafe { SetWindowPos(handle(&line), HWND_TOPMOST, x as i32, y as i32, wide as i32, high as i32, SWP_NOACTIVATE | SWP_SHOWWINDOW); }
+        if says().is_none() { hide(app); }
         Ok(())
     }
     fn hide(app: &AppHandle) {
@@ -196,9 +209,13 @@ mod windows {
     #[tauri::command]
     pub async fn dictate_line(app: AppHandle, window: WebviewWindow, state: Option<Value>, zoom: f64) -> Result<(), String> {
         only(&window, "main")?;
+        *says() = state.clone();
         let Some(state) = state else { hide(&app); return Ok(()) };
-        if !HEARD.swap(true, SeqCst) { show(&app, zoom)?; }
-        app.emit_to(LABEL, "dictate-state", state).map_err(say)
+        app.emit_to(LABEL, "dictate-state", state).map_err(say)?;
+        if HEARD.swap(true, SeqCst) { return Ok(()); }
+        // The first time it waits for its page. What comes next must not wait too.
+        std::thread::spawn(move || { let _ = show(&app, zoom); });
+        Ok(())
     }
     /// She stopped listening and wrote everything. The next press is a new start,
     /// though the line may still say something for a moment.
@@ -209,11 +226,17 @@ mod windows {
         if let Ok(listener) = LISTENER.lock() { if let Some(listener) = listener.as_ref() { listener.without_esc(); } }
         Ok(())
     }
-    /// The line's page is there and wants to know what to say.
+    /// The line's page listens from now on. What was said before is given to it here.
     #[tauri::command]
-    pub fn dictate_hello(app: AppHandle, window: WebviewWindow) -> Result<(), String> {
+    pub fn dictate_hello(window: WebviewWindow) -> Result<Option<Value>, String> {
         only(&window, LABEL)?;
-        tell_main(&app, json!({ "do": "hello" }));
+        Ok(says().clone())
+    }
+    /// It has drawn that, and can be shown.
+    #[tauri::command]
+    pub fn dictate_drawn(window: WebviewWindow) -> Result<(), String> {
+        only(&window, LABEL)?;
+        DRAWS.store(true, SeqCst);
         Ok(())
     }
 

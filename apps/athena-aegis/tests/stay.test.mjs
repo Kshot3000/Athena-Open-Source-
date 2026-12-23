@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { REST_MS, createStay, inOneLine, parseStayRequest } from "../ui/stay.mjs";
+import { REST_MS, createStay, inOneLine, parseStayRequest, stayAnswer } from "../ui/stay.mjs";
 
 const lib = name => readFileSync(new URL(`../src-tauri/src/${name}`, import.meta.url), "utf8");
 
@@ -16,6 +16,13 @@ test("staying, leaving and starting with Windows, in everyday words", () => {
     open: ["always ready", "Open Always ready", "do you start with windows?", "do you run in the background?", "what happens when i close the window?", "are you still running when i close you", "how do i make you start with windows"],
   };
   for (const [want, lines] of Object.entries(said)) for (const line of lines) assert.equal(parseStayRequest(line)?.do, want, line);
+});
+
+test("starting with Windows and staying by the clock are two questions", () => {
+  const says = (line, is) => stayAnswer(parseStayRequest(line), { on: true, login: "off", ...is });
+  for (const line of ["do you start with windows?", "do you open when I turn on my computer?", "how do i make you start with windows"]) { assert.match(says(line), /^No, I only start when you open me\. Say “start with Windows”/, line); assert.match(says(line, { login: "on" }), /^Yes\. I start with Windows/, line); }
+  assert.match(says("do you start with windows?", { login: "blocked" }), /^Not at the moment\. Windows has me switched off/); assert.equal(says("do you start with windows?", { login: null }), "No. This version of me can't start with Windows.");
+  for (const line of ["do you run in the background?", "what happens when i close the window?", "always ready"]) { assert.match(says(line, { login: "on" }), /^Yes\. When you close my window I stay by the clock/, line); assert.match(says(line, { on: false, login: "on" }), /^Not yet\. When you close/, line); }
 });
 
 test("other programs, other windows and other backgrounds are left alone", () => {

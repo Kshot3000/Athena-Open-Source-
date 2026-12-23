@@ -6,14 +6,15 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { launch } from "./view-harness.mjs";
 
-let main, line, word = "", front = true, taken = [], sizes = [], said = [], heard = [], shown = null, done = 0;
+let main, line, word = "", front = true, taken = [], sizes = [], said = [], heard = [], shown = null, done = 0, drawn = [];
 const tell = (page, name, payload = null) => page.evaluate(([name, payload]) => globalThis.heard?.[name]?.({ payload }), [name, payload]);
 const refused = [], native = async (command, args = {}) => {
   if ("zoom" in args && !(Number.isFinite(args.zoom) && args.zoom >= 1)) { refused.push([command, args.zoom]); throw new Error("Rust takes a number here and refuses anything else"); }
   if (command === "set_text_size") return void sizes.push(args.percent);
   if (command === "dictate_keys") return args.keys.find(key => !taken.includes(key)) ?? "";
   if (command === "dictate_line") { shown = args.state; return void await tell(line, "dictate-state", args.state ?? { phase: "start" }); }
-  if (command === "dictate_hello") return void await tell(main.page, "dictate", { do: "hello" });
+  if (command === "dictate_hello") return shown;
+  if (command === "dictate_drawn") return void drawn.push(await line.textContent("#line-text"));
   if (command === "dictate_done") return void done++;
   if (command === "dictate_type") { if (!front) return { how: "elsewhere", count: 0 }; word += args.words; return { how: "typed", count: [...args.words].length }; }
   if (command === "dictate_back") { word = [...word].slice(0, -args.count).join(""); return true; }
@@ -40,7 +41,6 @@ main = await h.open({ viewport: { width: 1396, height: 889 }, ...(process.env.SH
 line = await main.context.newPage(); line.on("pageerror", error => main.errors.push(`line: ${error}`)); await line.setViewportSize({ width: 440, height: 56 });
 await line.exposeFunction("athenaNative", async (command, args) => native(command, args));
 await line.addInitScript(() => { globalThis.heard = {}; globalThis.__TAURI__ = { core: { invoke: (command, args) => globalThis.athenaNative(command, args ?? {}) }, event: { listen: async (name, then) => { globalThis.heard[name] = then; return () => {}; } } }; });
-await line.goto("http://localhost/dictate.html"); await line.waitForTimeout(300); await main.page.bringToFront();
 
 const key = (what, more) => tell(main.page, "dictate", { do: what, ...more }), wait = ms => main.page.waitForTimeout(ms), speak = on => main.page.evaluate(on => globalThis.speak(on), on), mics = () => main.page.evaluate(() => globalThis.mics());
 const until = async (test, what, ms = 8000) => { for (const end = Date.now() + ms; Date.now() < end; await wait(40)) if (await test()) return; throw new Error(`${what}: ${JSON.stringify({ word, shown, said, heard })}`); };
@@ -49,6 +49,10 @@ const shot = name => line.screenshot({ path: join(h.out, `${name}.png`) });
 
 assert.deepEqual(main.calls.find(([command]) => command === "dictate_keys")[1], { keys: ["Alt+Shift+D", "Ctrl+Alt+D", "Ctrl+Alt+Shift+D"], ready: false });
 await until(async () => await mics() === 1, "her name is listened for");
+
+// The first press of all: the line's page comes after her first words, and is shown with them.
+await key("start"); await until(() => shown?.phase === "listen", "she listens"); await wait(700); await line.goto("http://localhost/dictate.html"); await main.page.bringToFront();
+await until(() => drawn.length === 1, "the line is there"); assert.match(drawn[0], /^Speak\. Press Alt \+ Shift \+ D when you are done\.$/, "never empty"); await key("drop"); await until(() => shown === null, "away"); done = 0;
 
 // Hold, speak, let go.
 said = ["um, i can come at five."]; await key("start"); await lineSays(/^Speak\. Press Alt \+ Shift \+ D when you are done\.$/); assert.equal(await mics(), 1, "only one microphone, for the dictation");
