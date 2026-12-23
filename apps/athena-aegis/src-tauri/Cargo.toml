@@ -99,8 +99,9 @@ tauri-plugin-dialog = "2"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_Security", "Win32_Security_Cryptography", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 # REMIND-CLOSED-1: Windows itself holds a reminder until its time. The same
 # version the notification plugin already brings in. Dxgi: the graphics
-# cards for the set-up window (FIRST-RUN-1).
-windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "Foundation_Collections", "UI_Notifications", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+# cards for the set-up window (FIRST-RUN-1). Audio and Com: the volume
+# (THIS-PC-1).
+windows = { version = "0.62", features = ["Data_Xml_Dom", "Foundation", "Foundation_Collections", "UI_Notifications", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # REMIND-CLOSED-1: the date type the notification plugin's schedule takes.
