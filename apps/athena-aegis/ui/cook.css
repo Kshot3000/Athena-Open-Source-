@@ -50,13 +50,13 @@ dialog.pulse.cook button:is(.cook-need,.cook-star,.cook-off,.cook-before):hover 
 dialog.pulse.cook .cook-unsaid button {margin-inline-start:calc(8*var(--a-px));padding-inline:calc(18*var(--a-px))}
 
 /* Before there is a recipe */
-.cook-none {width:min(100%,calc(560*var(--a-px)));margin-inline:auto}
-.cook-none h3 {margin:0 0 calc(20*var(--a-px));font:500 calc(38*var(--a-px))/1.2 var(--a-face-title);color:var(--a-ink)}
-dialog.pulse.cook .cook-none .pulse-form {max-width:none;margin:0}
-.cook-none>p {margin:0;font-size:calc(22*var(--a-px));color:var(--a-ink-2)}
-.cook-none h4 {margin:calc(34*var(--a-px)) 0 calc(6*var(--a-px));font:500 var(--a-type)/1.4 var(--a-face);color:var(--a-ink-3)}
-.cook-none ul {list-style:none;margin:0 0 0 calc(-12*var(--a-px));padding:0}
-dialog.pulse.cook button.cook-before {padding-inline:calc(12*var(--a-px));font-size:calc(20*var(--a-px));text-align:left;overflow-wrap:anywhere}
+.cook-none.start {width:100%;min-height:0;padding-inline:0}
+.cook-none .cook-wait {margin:calc(26*var(--a-px)) 0 0;font-size:calc(22*var(--a-px));color:var(--a-ink-2)}
+/* Recipes she wrote before, side by side under the dishes to begin with */
+.cook-earlier {width:100%;margin-top:calc(22*var(--a-px))}
+.cook-earlier h4 {margin:0 0 calc(8*var(--a-px));font:500 var(--a-type-small)/1.4 var(--a-face);color:var(--a-ink-3)}
+.cook-earlier ul {list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(8*var(--a-px))}
+dialog.pulse.cook button.cook-before {height:auto;min-height:calc(40*var(--a-px));padding:calc(6*var(--a-px)) calc(16*var(--a-px));border-radius:var(--a-round-l);font-size:var(--a-type);text-align:left;white-space:normal;overflow-wrap:anywhere}
 
 /* Timers */
 .cook-timers {grid-row:3;list-style:none;margin:0 auto;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(12*var(--a-px))}

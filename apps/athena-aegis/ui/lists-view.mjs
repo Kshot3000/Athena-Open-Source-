@@ -5,6 +5,7 @@
  * so how far along a list is can be seen without counting.
  */
 import { createRowDrag } from "./drag-rows.mjs";
+import { inLanguage } from "./language.mjs";
 import { AISLES } from "./list-aisles.mjs";
 import { splitItems } from "./list-words.mjs";
 import { FIRST, LAST, LIST_REFUSED, SHOPPING, TODO, refusal } from "./lists.mjs";
@@ -15,6 +16,10 @@ const SVG = "http://www.w3.org/2000/svg", SKY = { wide: 300, high: 560, most: 24
 const SETTLE = 800;
 
 /** Where the stars of a list hang: one winding line from the top, the same every time. */
+/** LISTS-FIRST-1: things to add with one press while a list is new. */
+export const LIST_IDEAS = Object.freeze({ [SHOPPING]: ["Milk", "Eggs", "Bread", "Coffee", "Bananas", "Butter"], [TODO]: ["Call the dentist", "Pay the rent", "Water the plants"] });
+/** Shown while fewer than this many things are on a list. */
+const NEW = 4;
 export function starsOf(id, many) {
   let seed = 7; for (const letter of String(id)) seed = seed * 31 + letter.charCodeAt(0) >>> 0;
   const next = () => (seed = seed * 48271 % 2147483647) / 2147483647; next();
@@ -119,14 +124,19 @@ export function createListsView(root, host) {
     const groups = list === SHOPPING ? [...left.reduce((map, i) => map.set(aisle(i), [...(map.get(aisle(i)) ?? []), i]), new Map())] : [[null, left]]; ui.open.toggleAttribute("data-shelves", shelves);
     ui.open.replaceChildren(...groups.map(([aisle, rows]) => { const ul = make("ul", "lists-items"), shelf = shelves ? shelfName(aisle) : ""; if (aisle !== null) ul.dataset.aisle = aisle; ul.append(...rows.map((row, i) => thing(row, i ? "" : shelf))); if (shelf) ul.setAttribute("aria-label", shelf); return ul; }));
     ui.none.hidden = left.length > 0; ui.none.textContent = left.length ? "" : done.length ? "Everything here is done." : list === SHOPPING ? "Nothing to buy. Write it above, or tell her “we're out of milk”." : list === TODO ? "Nothing to do. Write it above, or tell her “add call Sam to my to-do list”." : "Nothing here yet. Write the first thing above.";
+    // A new list: a picture while it is empty, and things many people need, one press each, until it has a few.
+    const have = new Set(all.map(i => i.text.toLowerCase())), ideas = all.length < NEW ? (LIST_IDEAS[list] ?? []).map(inLanguage).filter(text => !have.has(text.toLowerCase())) : [];
+    ui.art.hidden = all.length > 0; ui.ideas.hidden = !ideas.length; ui.ideas.replaceChildren(...ideas.map(text => { const idea = own(make("button", "lists-idea", text)); idea.type = "button"; return idea; }));
+    ui.hint.hidden = all.length > 0;
     ui.finished.hidden = !done.length; ui.tally.textContent = `Done: ${done.length}`; ui.done.replaceChildren(...done.map(row => thing(row)));
     ui.quick.placeholder = list === TODO ? "Call the plumber" : list === SHOPPING ? "Milk, eggs and bread" : "Write something to add";
   }
 
   // ── The constellation ───────────────────────────────────────
   function drawSky() {
-    const all = book().things(list), stars = starsOf(list, all.length), shown = all.slice(-SKY.most), whole = all.length > 1 && all.every(i => i.done), part = (tag, set) => { const node = document.createElementNS(SVG, tag); for (const [key, value] of Object.entries(set)) node.setAttribute(key, value); return node; };
-    ui.sky.toggleAttribute("data-whole", whole); ui.sky.setAttribute("viewBox", `0 0 ${SKY.wide} ${SKY.high}`);
+    // An empty list shows where its stars will be: five faint ones, waiting.
+    const real = book().things(list), all = real.length ? real : Array.from({ length: 5 }, (_, at) => ({ id: `soon-${at}`, done: 0 })), stars = starsOf(list, all.length), shown = all.slice(-SKY.most), whole = all.length > 1 && all.every(i => i.done), part = (tag, set) => { const node = document.createElementNS(SVG, tag); for (const [key, value] of Object.entries(set)) node.setAttribute(key, value); return node; };
+    ui.sky.toggleAttribute("data-whole", whole); ui.sky.toggleAttribute("data-soon", !real.length); ui.sky.setAttribute("viewBox", `0 0 ${SKY.wide} ${SKY.high}`);
     const old = new Map([...ui.sky.querySelectorAll("[data-star]")].map(node => [node.dataset.star, node]));
     const lines = stars.slice(1).map((to, i) => { const from = stars[i], line = part("line", { x1: from.x, y1: from.y, x2: to.x, y2: to.y }); line.toggleAttribute("data-lit", !!shown[i].done && !!shown[i + 1].done); return line; });
     const marks = stars.map((at, i) => {
@@ -162,6 +172,11 @@ export function createListsView(root, host) {
     event.preventDefault(); const texts = splitItems(ui.quick.value, list === SHOPPING); if (!texts.length || refused(texts)) return;
     settling = 0; const put = book().add(list, texts); ui.quick.value = "";
     say(put.full ? "This list is full." : put.again.length ? put.again.length === 1 ? "That was already on it." : "Those were already on it." : "", { tone: put.full ? "error" : "" }); kept();
+  });
+  ui.ideas.addEventListener("click", event => {
+    const idea = event.target.closest(".lists-idea"); if (!idea) return;
+    // In the words on the button, which are in her owner's language.
+    settling = 0; const put = book().add(list, [idea.textContent]); say(put.full ? "This list is full." : "", { tone: put.full ? "error" : "" }); kept(); (ui.ideas.querySelector(".lists-idea") ?? ui.quick).focus({ preventScroll: true });
   });
   ui.rename.addEventListener("click", () => write("name"));
   ui.remove.addEventListener("click", () => { book().drop(list); list = SHOPPING; writing = null; settling = 0; render(); say("The list is gone.", { undo: true }); kept(); ui.quick.focus({ preventScroll: true }); });

@@ -22,8 +22,11 @@ export function createHomeView(root, host) {
     const address = field("Address of your Home Assistant", "address", { value: "homeassistant.local:8123", maxLength: 300, inputMode: "url" }), token = field("Access token", "token", { type: "password", autocomplete: "new-password", maxLength: 2000 });
     const link = make("button", "jobs-main", "Link my home"), actions = make("div", "pulse-actions"); link.type = "submit"; actions.append(link); form.append(problem, actions);
     form.addEventListener("submit", async event => { event.preventDefault(); link.disabled = true; problem.textContent = ""; try { await home().link(address.value, token.value); token.value = ""; say("Your home is linked."); } catch (error) { problem.textContent = String(error?.message ?? error).replace(/^Error: /, ""); link.disabled = false; } });
-    sheet.append(make("h3", "", "Link your smart home"), make("p", "jobs-lead", "Athena works with Home Assistant, the free program that joins lights, locks, heating and more from any brand. She talks to it straight over your own network."), make("h4", "links-heading", "Where to find the token"), steps, form,
-      make("p", "pulse-note", "The token stays in Athena's settings on this device. Her model and the chat never see it. Unlocking a door or opening a garage always waits for your yes."));
+    // HOME-FIRST-1: a picture and one sentence, then where to find the token beside where to put it.
+    const hello = make("div", "home-hello"), art = make("img", "start-art"), pair = make("div", "home-pair"), where = make("div"); art.src = "./assets/start/home.webp"; art.alt = ""; art.decoding = "async";
+    hello.append(art, make("h3", "", "Link your smart home"), make("p", "jobs-lead", "Athena works with Home Assistant, the free program that joins lights, locks, heating and more from any brand. She talks to it straight over your own network."));
+    where.append(make("h4", "links-heading", "Where to find the token"), steps); pair.append(where, form);
+    sheet.append(hello, pair, make("p", "pulse-note", "The token stays in Athena's settings on this device. Her model and the chat never see it. Unlocking a door or opening a garage always waits for your yes."));
     return sheet;
   }
   function slider(thing) {
