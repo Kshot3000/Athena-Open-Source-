@@ -8,7 +8,7 @@
 // writes 1280 x 800 PNG files. The app has them as 640 x 400 WebP, quality 82,
 // in ui/assets/abilities.
 //
-//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons
+//   CLEAR=1 NODE_PATH=$(npm root -g) node release/ability_pictures.mjs <folder> jobs sites workshop mail links addons cook lists track home room map lessons photos
 //
 // writes the same scenes with nothing behind them, cut to their edges. They
 // stand on the first page of those screens (start-page.mjs) as WebP, quality 86,

@@ -63,6 +63,7 @@
 <link rel="stylesheet" href="./language.css">
 <link rel="stylesheet" href="./light.css">
 <link rel="stylesheet" href="./models-page.css">
+<link rel="stylesheet" href="./photos.css">
 <link rel="stylesheet" href="./panels.css">
 <link rel="stylesheet" href="./view-frame.css">
 <link rel="stylesheet" href="./dialogs.css">
@@ -1797,23 +1798,40 @@
   <p data-first="trouble" role="alert" hidden></p>
   <div class="first-actions"><button type="button" class="primary" data-first="go">Download and wake her</button><button type="button" class="primary" data-first="tour" hidden>Show me around</button><button type="button" data-first="pause" hidden>Pause</button><button type="button" data-first="later">Not now</button></div>
 </dialog>
-<dialog class="tool-library-dialog work-dialog" id="photo-dialog" aria-labelledby="photo-title">
-  <header><h2 id="photo-title">Photos</h2><button type="button" id="photo-close" aria-label="Close photos">×</button></header>
-  <p id="photo-note">Your photos stay on this device. Choose one and ask her about it.</p>
-  <label for="photo-files">Choose photos</label>
-  <input id="photo-files" type="file" multiple accept="image/jpeg,image/png,image/webp">
-  <p id="photo-status" role="status"></p>
-  <button type="button" id="photo-approve" hidden>Allow preview once</button>
-  <canvas id="photo-preview" role="img" aria-label="Selected photo" hidden></canvas>
-  <div id="photo-pages" hidden>
-    <button type="button" id="photo-prev">Previous</button><span id="photo-position"></span><button type="button" id="photo-next">Next</button>
-  </div>
-  <div id="photo-palette"></div>
-  <div id="photo-actions" hidden>
-    <button type="button" id="photo-ask" hidden>Ask Athena about this photo</button>
-    <button type="button" id="photo-rotate">Rotate preview</button>
-    <button type="button" id="photo-add">Add size and colors to draft</button>
-  </div>
+<dialog id="photo-dialog" class="pulse photos" data-any="false" aria-labelledby="photo-title">
+  <header class="pulse-bar">
+    <h2 id="photo-title" tabindex="-1">Photos</h2>
+    <button type="button" id="photo-more" hidden>Choose other photos</button>
+    <button type="button" class="pulse-close" id="photo-close" aria-label="Close photos">×</button>
+  </header>
+  <input id="photo-files" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Choose photos" hidden>
+  <section class="photos-first start">
+    <img class="start-art" src="./assets/start/photos.webp" alt="" decoding="async">
+    <h3>Look at your photos</h3>
+    <p id="photo-note" class="start-words">Your photos stay on this device. Choose one and ask her about it.</p>
+    <div class="pulse-actions"><button type="button" class="photos-gold" id="photo-choose" autofocus>Choose photos</button></div>
+    <p id="photo-drop" class="pulse-note" hidden>or drop them here</p>
+    <ol class="start-steps"><li>Choose one photo or many</li><li>See them large</li><li>Turn one the right way up</li><li id="photo-step-ask">Ask her what is in it</li></ol>
+  </section>
+  <section class="photos-stage" id="photo-stage" tabindex="-1" aria-label="Selected photo">
+    <canvas id="photo-preview" role="img" aria-label="Selected photo" hidden></canvas>
+    <div class="photos-words"><p id="photo-status" role="status"></p><button type="button" class="photos-gold" id="photo-approve" hidden>Allow preview once</button></div>
+    <button type="button" class="photos-step" id="photo-prev" aria-label="Previous photo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
+    <button type="button" class="photos-step" id="photo-next" aria-label="Next photo" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+  </section>
+  <div class="photos-strip" id="photo-strip" role="group" aria-label="The photos you chose" hidden></div>
+  <footer class="photos-foot">
+    <div class="photos-about">
+      <strong id="photo-name"></strong>
+      <p><span id="photo-position"></span><span id="photo-size"></span><span id="photo-palette" role="img" aria-label="Main colors"></span></p>
+    </div>
+    <div class="photos-do" id="photo-actions" hidden>
+      <button type="button" id="photo-add">Put size and colors in my message</button>
+      <button type="button" id="photo-rotate">Turn</button>
+      <button type="button" class="photos-gold" id="photo-ask" hidden>Ask Athena about this photo</button>
+    </div>
+    <p class="photos-why" id="photo-why" hidden></p>
+  </footer>
 </dialog>
 </body>
 </html>

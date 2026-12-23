@@ -33,5 +33,7 @@ test("in every small window the last button of the head is the way out, so the r
     assert.match(inside.trimEnd(), /<\/button>$/u, `something stands after the way out: ${whole.slice(0, 120)}`);
     ways++;
   }
-  assert.ok(ways >= 20, `${ways} ways out`);
+  // Photos was the twentieth. It is a page now (PHOTO-VIEW-1), with the way back all pages have.
+  assert.ok(ways >= 19, `${ways} ways out`);
+  assert.match(page, /<dialog id="photo-dialog" class="pulse photos"[^>]*>\s*<header class="pulse-bar">[\s\S]*?<button type="button" class="pulse-close" id="photo-close" aria-label="Close photos">×<\/button>\s*<\/header>/u);
 });
