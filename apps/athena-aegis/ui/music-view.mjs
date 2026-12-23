@@ -101,7 +101,7 @@ export function createMusic(root, host) {
     const { song } = player, own = song?.piece && pieceById(song.piece).own; root.toggleAttribute("data-song", !!song); root.toggleAttribute("data-loading", player.loading); root.toggleAttribute("data-playing", player.playing);
     if (!song && !starting && onStage()) root.dataset.page = "home"; ui.home.hidden = !onStage();
     ui.name.textContent = song?.name ?? ""; ui.name.translate = Boolean(song?.piece); ui.by.textContent = !song ? "" : player.loading ? own ? "Making it up for you…" : "Opening…" : player.held ? "Waiting while you talk" : [song.by, song.album].filter(Boolean).join(" · "); ui.by.translate = Boolean(song?.piece) || player.loading || player.held; cover(ui.cover, song);
-    press(ui.play, player.playing ? "pause" : "play"); name(ui.play, player.playing ? "Pause" : "Play"); press(ui.back, "back"); press(ui.next, "next"); press(ui.mixed, "mixed", player.mixed); press(ui.once, "once", player.once); press(ui["show-looks"], "looks"); press(ui["show-queue"], "queue"); press(ui.speaker, "speaker");
+    press(ui.play, player.playing ? "pause" : "play"); name(ui.play, player.playing ? "Pause" : "Play music"); press(ui.back, "back"); press(ui.next, "next"); press(ui.mixed, "mixed", player.mixed); press(ui.once, "once", player.once); press(ui["show-looks"], "looks"); press(ui["show-queue"], "queue"); press(ui.speaker, "speaker");
     ui.play.disabled = ui.seek.disabled = !player.length; ui.mixed.disabled = player.songs.length < 2; ui.once.disabled = Boolean(own); ui.volume.value = String(Math.round(player.volume * 100)); ui.volume.style.setProperty("--full", `${ui.volume.value}%`);
     for (const node of ui.scenes.children) node.setAttribute("aria-pressed", String(node.dataset.scene === scene.id)); ui.auto.setAttribute("aria-pressed", String(auto));
     for (const node of root.querySelectorAll(".music-mood")) current(node, Boolean(song) && node.dataset.piece === song.piece); for (const node of root.querySelectorAll(".music-row")) current(node, node.song === song || Boolean(song?.piece) && node.song.piece === song.piece);
@@ -116,7 +116,7 @@ export function createMusic(root, host) {
   function renderChip() {
     const system = globalThis.navigator?.mediaSession; if (system) system.playbackState = !player.song ? "none" : player.playing ? "playing" : "paused"; if (!chip) return;
     const { song } = player; host.chip.hidden = !song || root.open; if (!song) return; const words = chip.open.querySelector("span"); words.textContent = song.name; words.translate = Boolean(song.piece); chip.open.title = song.name; cover(chip.open.querySelector(".music-cover"), song);
-    press(chip.play, player.playing ? "pause" : "play"); name(chip.play, player.playing ? "Pause" : "Play"); press(chip.stop, "stop");
+    press(chip.play, player.playing ? "pause" : "play"); name(chip.play, player.playing ? "Pause" : "Play music"); press(chip.stop, "stop");
   }
 
   async function start(begin) {

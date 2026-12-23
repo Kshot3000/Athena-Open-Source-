@@ -71,7 +71,8 @@ export function greetingPlan(facts) {
   if (count) detail.push(`I am keeping ${count} ${count === 1 ? "note" : "notes"} you asked me to remember.`);
   if (facts.modelState === "starting") detail.push("My model is still waking on this device.");
   else if (facts.modelState === "missing") detail.push("My brain is not on this device yet. One download wakes me.");
-  else if (facts.modelState === "error") detail.push("My model could not start. The banner above says why.");
+  else if (facts.modelState === "arriving") detail.push("My brain is on its way. I wake when it is here.");
+  else if (facts.modelState === "error") detail.push("My model could not start. The note above the message box says why.");
   else if (facts.modelState === "ready" && !title) detail.push("Ask, and I will answer from this device alone.");
   return { line, detail: detail.join(" "), part, returning };
 }

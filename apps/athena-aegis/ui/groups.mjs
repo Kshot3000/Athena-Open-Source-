@@ -12,7 +12,7 @@ export const GROUPS = Object.freeze([
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-wiki", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-music", "nav-water", "nav-room", "nav-hands"]),
   group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-lists", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
-  group("settings", "Settings", "settings", ["nav-voice", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "nav-privacy", "nav-permissions", "nav-backup",
+  group("settings", "Settings", "settings", ["nav-voice", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "chats-kept", "nav-privacy", "nav-permissions", "nav-backup",
     "nav-model", "nav-skills", "nav-links", "nav-addons", "nav-updates", "nav-diagnostics", "nav-license",
     "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
 ]);
@@ -72,7 +72,7 @@ export const WORDS = Object.freeze({
   "nav-skills": "teach instructions prompt custom", "nav-links": "mcp server github integration connector",
   "nav-addons": "plugin extension community install", "nav-updates": "upgrade release download", "nav-diagnostics": "problem error check help broken health",
   "nav-license": "key legal terms", "drawer-motion": "animation stop still battery", "drawer-graphics": "quality fps performance slow gpu ultra",
-  "drawer-sounds": "quiet volume silent tones", "mic-motion": "microphone", "float-athena": "widget overlay launcher window",
+  "chats-kept": "history save conversations erase forget", "drawer-sounds": "quiet volume silent tones", "mic-motion": "microphone", "float-athena": "widget overlay launcher window",
 });
 const SMALL = new Set("a an the i my me to do how can is of for on in with and you she her athena please want".split(" "));
 /** The words of a search that say something: "how do I make a picture" is about "make picture". */

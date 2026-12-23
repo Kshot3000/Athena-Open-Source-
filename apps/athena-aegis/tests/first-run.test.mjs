@@ -17,7 +17,7 @@ test("the advice names only what fits", () => {
   assert.equal(bigger(63.7), null);
   assert.equal(bigger(63.7, ["Intel UHD", 31, false]), null, "built-in graphics share the PC's memory");
   assert.equal(advise(pc(31.8, ["RTX 4090", 24]), packs(["glimmer-30b"])).bigger, null, "already here");
-  const told = (vram, ...ready) => advise(pc(31.8, ["RTX 4090", vram]), packs(ready)).facts.some(([name]) => /Glimmer/.test(name));
+  const told = (vram, ...ready) => advise(pc(31.8, ["RTX 4090", vram]), packs(ready)).note.includes("Glimmer");
   assert.equal(told(24, "glimmer-30b"), true, "a copy another app brought is mentioned");
   assert.equal(told(24), false);
   assert.equal(told(8, "glimmer-30b"), false, "too big for this card");

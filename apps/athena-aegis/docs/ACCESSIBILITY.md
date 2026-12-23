@@ -23,6 +23,8 @@ browser check below picks it up. A panel that scrolls needs `tabindex="0"`.
 ## Proof
 
 - `node --test tests/access.test.mjs`
+- `node tests/hover-browser.mjs` points at every button and link on every
+  screen, in both contrasts, and fails when the words on one are hard to read.
 - `node tests/access-browser.mjs <axe.min.js>` opens every screen four ways
   (normal, at the size a window has with 200% text, high contrast, phone) and
   fails on any axe-core finding or any control that cannot be reached. The first
