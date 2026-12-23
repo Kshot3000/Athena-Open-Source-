@@ -60,6 +60,12 @@ lamps, the smooth edges and the stars come from `ui/stage-kit.mjs`, and the plan
 pictures from `ui/planet-maps.mjs`; any 3D view can use both. A phone gets neither the
 mirror nor the sharp pictures. cannon-es 0.20.0 (MIT) is in `ui/vendor/cannon/`.
 
+A graphics card builds a program for every material the first time it meets it, and
+for silk that took 3 to 4 seconds on a fast PC, with the old thing still standing.
+So `warm()` in the scene has the card build the programs of all the other things
+while the first one stands, one at a time, drawing nothing (`warmed` in the stage
+kit). A new thing needs a line there, made by the same maker as the thing itself.
+
 The small pictures in the list come from the scene itself. After adding a thing, run
 `release/physics_pictures.mjs` again. Nobody has measured the speed on a real phone or
 an older PC.

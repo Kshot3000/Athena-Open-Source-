@@ -44,6 +44,11 @@ from it. This is called perturbation; the restart that keeps every dot right
 was described by Zhuoran in 2021. The picture is made strip by strip so that
 the page never waits, then smoothed twelve times once it rests.
 
+In a flight each picture is 0.62 times as wide as the one before. At most three
+are worked out ahead of what is seen, and the one left furthest behind is given
+up first (`aheadInFlight`, `behindInFlight`). Without that limit a fast card ran
+on to the goal at once and nothing was left for the way: a blur, then one colour.
+
 ## How it works
 
 - `ui/graph-source.mjs`: math.js (Apache-2.0) reads the text and finds the
