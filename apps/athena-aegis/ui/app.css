@@ -182,7 +182,6 @@ button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid va
 .status-dot{display:block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--runtime-color)}
 .sidebar:is([data-activity="loading"],[data-activity="thinking"],[data-activity="streaming"]) .status-dot{
  animation:status-breathe 2.8s ease-in-out infinite alternate var(--motion-play)}
-.side-disclosure{margin:2px 0 0;color:var(--muted);font-size:12px}
 .menu-backdrop{display:none}
 
 /* Main workspace */

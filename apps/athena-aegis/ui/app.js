@@ -2214,8 +2214,8 @@ function renderMemory(){
   $("history-heading").textContent="Recent chats";
   el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
   $("storage-disclosure").textContent=state.keepConversations
-    ?"Chat history is saved on this device. Drafts last until the app closes."
-    :"Conversations are cleared when the app closes.";
+    ?"Saved on this device":"They go when Athena closes";
+  $("chats-kept").setAttribute("aria-pressed",String(state.keepConversations));
   $("keep-conversations").checked=state.keepConversations;
   $("memory-keep-hint").textContent=state.keepConversations
     ?"On: conversations are kept on this device. Turning this off erases them."
@@ -5058,6 +5058,11 @@ $("keep-conversations").addEventListener("change",event=>{
     if(state.historyProblem)info("Saved chats are already on this device. Saving is paused to protect them.");
   }
   persistConversations();renderMemory();
+});
+// The same switch in Settings. When saving is paused, Memory says why and what turning it off erases.
+$("chats-kept").addEventListener("click",()=>{
+  if(state.keepConversations&&state.historyProblem){$("nav-memory").click();$("keep-conversations").focus();return;}
+  const box=$("keep-conversations");box.checked=!state.keepConversations;box.dispatchEvent(new Event("change"));
 });
 $("reminder-notices").addEventListener("change",event=>{
   state.reminderNotices=!!event.target.checked;
