@@ -237,7 +237,7 @@
 .oly-ask{display:flex;align-items:center;gap:var(--a-gap-2);padding:calc(var(--a-u)*.42);border-radius:calc(var(--a-u)*1.9);background:var(--a-panel);border:1px solid var(--a-line-strong);box-shadow:var(--a-shade);transition:border-color var(--a-quick)}
 .oly-ask:focus-within{border-color:var(--a-light)}
 .oly-ask textarea{flex:1;min-width:0;min-height:var(--a-tap);max-height:min(30vh,240px);padding:calc((var(--a-tap) - 1.45em)/2) var(--a-gap-2);border:0;outline:none!important;background:none;color:var(--a-ink);font:400 var(--a-type-lead)/1.45 var(--a-face);resize:none;field-sizing:content}
-.oly-ask textarea::placeholder{color:var(--a-ink-3)}
+.oly-ask textarea::placeholder{color:var(--a-ink-3);white-space:nowrap}
 .oly-ask .oly-button{flex:none}
 .oly-ask #send-button{background:var(--a-gold);border-color:var(--a-gold);color:var(--a-gold-ink)}
 .oly-ask #send-button:disabled{background:none;border-color:transparent;color:var(--a-ink-3);opacity:1;cursor:default}
@@ -394,5 +394,7 @@
    nothing else, and nothing on it blurs what is behind it. */
 .olympus[data-simple=true]::before{background:linear-gradient(#050b1400 60%,#050b14b3 92%),url("./assets/olympus/olympus-night.webp") 50% calc(62vh - .72*max(100vw,520px))/max(100vw,520px) auto no-repeat,var(--a-night)}
 .olympus[data-simple=true]::after,.olympus[data-simple=true] .oly-try{display:none}
+/* The temple stands right behind the words here, so they get a soft shade of night. */
+.olympus[data-simple=true] :is(.oly-under,.oly-voice)::before{content:"";position:absolute;z-index:-1;inset:-14% -6%;background:radial-gradient(closest-side,rgb(4 10 28/.86),rgb(4 10 28/.62) 58%,transparent);pointer-events:none}
 @media (max-height:600px){.olympus[data-simple=true] .oly-under{display:none}}
 html:has(.olympus[data-simple=true]) *,html:has(.olympus[data-simple=true]) *::backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
