@@ -28,7 +28,7 @@ dialog:is(.pulse,.world) :is(.pulse-bar h2,.w-bar h1) {font:500 var(--a-type-tit
 dialog:is(.pulse,.world) button:not(.pulse-cite,.pulse-day,.pulse-story,.pulse-close,.w-close,.w-gold) {min-height:var(--a-tap);background:var(--a-card);border-color:var(--a-line);color:var(--a-ink);border-radius:var(--a-round-s);box-shadow:none;font-size:var(--a-type);font-weight:500;transition:border-color var(--a-quick),background-color var(--a-quick)}
 dialog:is(.pulse,.world) button:not(.pulse-cite,.pulse-day):hover:not(:disabled) {border-color:var(--a-line-strong);box-shadow:none}
 dialog.pulse button[aria-pressed=true]:not(.pulse-story,.pulse-day) {background:var(--a-raised);border-color:var(--a-light);color:var(--a-ink)}
-dialog.pulse .pulse-form button[type=submit],dialog.world .w-gold {min-height:var(--a-tap);background:var(--a-gold);border-color:transparent;border-radius:var(--a-round-s);color:var(--a-gold-ink);font-size:var(--a-type);font-weight:600;box-shadow:none}
+dialog.pulse .pulse-form button[type=submit],dialog.pulse button:is(.room-go,.meeting-gold),dialog.pulse.home-view button.jobs-main,dialog.world .w-gold {min-height:var(--a-tap);background:var(--a-gold);border-color:transparent;border-radius:var(--a-round-s);color:var(--a-gold-ink);font-size:var(--a-type);font-weight:600;box-shadow:none}
 dialog:is(.pulse,.world) :is(.pulse-form,.w-ask) :is(input,select) {min-height:var(--a-tap);background:var(--a-panel);border:1px solid var(--a-line)!important;border-radius:var(--a-round-s)!important;box-shadow:none;color:var(--a-ink);font-size:var(--a-type)}
 dialog:is(.pulse,.world) :is(input,select,textarea):focus-visible {outline:2px solid var(--a-light);outline-offset:1px;box-shadow:none}
 
@@ -71,3 +71,5 @@ dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2
 }
 /* Names in a scene fade out before they reach the title. */
 dialog.pulse :is(.pulse-labels,.sky-labels) {-webkit-mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)));mask-image:linear-gradient(transparent calc(58*var(--a-px)),black calc(84*var(--a-px)))}
+/* The list of add-ons is no box until there is something in it. */
+dialog.pulse .jobs-side:has([data-addons=list]:empty):has([data-addons=status]:empty) {visibility:hidden}

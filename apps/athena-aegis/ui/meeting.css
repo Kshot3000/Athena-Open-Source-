@@ -54,7 +54,8 @@
 .meeting-live strong {font-size:calc(24*var(--a-px));font-weight:500;color:#fff;font-variant-numeric:tabular-nums;min-width:calc(64*var(--a-px))}
 .meeting-live i {--loud:0;width:calc(18*var(--a-px));height:calc(18*var(--a-px));border-radius:50%;background:#7df0a8;box-shadow:0 0 calc(calc(8*var(--a-px)) + var(--loud)*calc(26*var(--a-px))) calc(var(--loud)*calc(7*var(--a-px))) #7df0a8b0}
 .meeting-live[data-on=off] i {background:none;border:2px solid #a9c0cf;box-shadow:none}
-.meeting-welcome {position:absolute;inset:calc(114*var(--a-px)) calc(40*var(--a-px)) calc(40*var(--a-px)) calc(272*var(--a-px));display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:calc(10*var(--a-px))}
+.meeting-welcome {position:absolute;inset:calc(114*var(--a-px)) calc(40*var(--a-px)) calc(40*var(--a-px)) calc(272*var(--a-px));display:flex;flex-direction:column;align-items:center;justify-content:safe center;overflow:auto;text-align:center;gap:calc(10*var(--a-px))}
+@media (max-height:560px) {.meeting-welcome img {display:none}}
 .meeting-welcome img {width:calc(132*var(--a-px));height:calc(132*var(--a-px));border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px var(--olympian),0 0 calc(44*var(--a-px)) #62e5ff50}
 .meeting-welcome h3 {margin:calc(12*var(--a-px)) 0 0;font:500 calc(30*var(--a-px))/1.2 "Cinzel",Georgia,serif;color:#f3e3c0}
 .meeting-welcome p {margin:0;max-width:52ch;line-height:1.55;color:#c3d5e0}
