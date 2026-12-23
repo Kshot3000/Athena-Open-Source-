@@ -11,6 +11,7 @@ A shopping list, a to-do list and any list of your own. Say it in the chat, by v
 - "Remove milk from my shopping list", "Move the tent to my camping list"
 - "What's on my shopping list?", "Do we need milk?", "What do I have to do today?"
 - "I got the eggs", "I called the plumber", "Cross off the second one"
+- "Move call Sam to the top", "Put the tent before the lamp", "Put milk last", "Add pay the rent to the top of my to-do list", "Sort my to-do list alphabetically"
 - "Start a list called Camping with tent and lamp", "Rename my camping list to Lake trip", "Clear my shopping list", "Put it back"
 - "Add pay the rent tomorrow at 5pm to my to-do list" also sets a [reminder](REMINDERS.md)
 
@@ -20,9 +21,15 @@ These sentences are in English for now. The screen is in every language of the m
 
 Press a star to cross something off, press the words to change them, and press × to take it off. **Undo** takes the last change back, in the chat too. The shopping list is in the order of the shop: fruit and vegetables first, then bread, and so on. On the right, the same stars hang as a constellation that turns gold as things get done.
 
+## In your own order
+
+Drag a thing up or down, or onto the name of another list. On a phone, take it by the six dots. With the keyboard, go to the dots and press the up and down keys, or hold Alt and press them anywhere in the row. Esc puts back what you are dragging, and **Undo** puts back what you moved.
+
+The shopping list follows the shelves of an average shop. Drag a thing to another shelf, and she keeps that for next time: once the tortillas stand beside the bread in your shop, they always do on your list. "First" and "last" on the shopping list are for this time only, and end when the thing is crossed off and written again.
+
 ## On your phone too
 
-Say "put my shopping list on my phone", or open **Your devices** under **Memory**. Once the PC and the phone are connected, both have the same lists: write at the desk, cross off in the shop. They go straight from one to the other on your own Wi-Fi, encrypted, with no cloud, and catch up when both are open again. How two lists become one is in [Memory sharing](MEMORY_SHARING.md).
+Say "put my shopping list on my phone", or open **Your devices** under **Memory**. Once the PC and the phone are connected, both have the same lists: write at the desk, cross off in the shop. They go straight from one to the other on your own Wi-Fi, encrypted, with no cloud, and catch up when both are open again. The order and your shelves go along. How two lists become one is in [Memory sharing](MEMORY_SHARING.md).
 
 ## How it understands
 
@@ -31,6 +38,7 @@ The app reads these sentences itself (`ui/lists.mjs`), so they work at once, als
 - What is said in passing ("I called the plumber") crosses something off only when a list says exactly that. Otherwise it stays a conversation.
 - "We're out of eggs" adds eggs. "We're out of time" does not: the last word has to be something a shop sells (`ui/list-aisles.mjs`).
 - "Eggs" and "2 large eggs" become one line that says how many. "200 g butter" and "50 g butter" stay two lines.
+- "Move the meeting after lunch" is about a list only if two things on it say exactly that. Otherwise the calendar hears it.
 - When two things fit, she asks which one. "The brown one", "the first one", "both" and "never mind" answer that. "Milk" means the "4 cups milk", not the oat milk.
 - "Milk eggs and bread" and "2 cups flour 3 eggs" are said without a pause and are still three things and two things. "Banana bread" is one: only plain staples and amounts are taken apart.
 - A small model can write the same few lines of a list again and again. The app stops reading then, keeps the list once, and leaves out a form that nobody filled in (`stop_going_round` in `src-tauri/src/stream_gate.rs`).
@@ -42,11 +50,12 @@ The app reads these sentences itself (`ui/lists.mjs`), so they work at once, als
 
 ## Where it is kept
 
-On this device, and on any you connect, under `athena.lists.v1`, one set for each profile. `athena.lists.gone.v1` holds the numbers of what was removed, never the words. **Privacy** shows and deletes it, and a backup includes it. Up to 40 lists of 300 things. What reads as a password or as an order to Athena is refused, also when it comes from a page or a recipe she was reading.
+On this device, and on any you connect, under `athena.lists.v1`, one set for each profile. Beside each thing is its place, once you have moved it, and beside the lists the words whose shelf you have shown her. `athena.lists.gone.v1` holds the numbers of what was removed, never the words. **Privacy** shows and deletes it, and a backup includes it. Up to 40 lists of 300 things. What reads as a password or as an order to Athena is refused, also when it comes from a page or a recipe she was reading.
 
 ## Checking it
 
-- `node --test tests/lists.test.mjs tests/list-from-answer.test.mjs`
+- `node --test tests/lists.test.mjs tests/lists-order.test.mjs tests/list-from-answer.test.mjs`
 - `NODE_PATH=$(npm root -g) node tests/lists-browser.mjs` (chat and screen, on a laptop, a large screen and a phone)
+- `NODE_PATH=$(npm root -g) node tests/lists-order-browser.mjs` drags with a mouse and a finger, and moves with the keyboard
 
-Not yet: changing the order by hand, and other languages in the chat.
+Not yet: an order of the shelves themselves, and other languages in the chat.

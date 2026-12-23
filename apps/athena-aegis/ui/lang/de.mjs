@@ -4732,4 +4732,11 @@ export default {
   "New files only, each with your yes": "Nur neue Dateien, jede mit deinem Ja",
   "Paste something long": "Etwas Langes einfügen",
   "How she works in this chat": "Wie sie in diesem Chat arbeitet",
+  "Moved.": "Verschoben.",
+  "Moved. It goes on this shelf from now on.": "Verschoben. Ab jetzt gehört es in dieses Regal.",
+  "Moved to {}.": "Verschoben nach {}.",
+  "That list is full.": "Jene Liste ist voll.",
+  "Move it with the up and down keys": "Mit den Tasten nach oben und unten verschieben",
+  "First": "Zuerst",
+  "Last": "Zuletzt",
 };

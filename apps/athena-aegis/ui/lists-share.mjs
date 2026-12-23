@@ -7,6 +7,8 @@
  *
  * - The last change wins, for what a thing says and for whether it is done
  *   apart: "12 eggs" written at the PC survives crossing off eggs in the shop.
+ * - Where a thing stands is a third such value: moved to the top at the PC, it is
+ *   first in the shop too. So is the shelf the owner taught her for a word.
  * - What was removed stays removed. Only its number and the time are kept.
  * - The same words written on both devices are one thing, and two lists of the
  *   owner's own with the same name are one list. The older one stays, and `into`
@@ -26,7 +28,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** The later of two values, each with its time. A tie is settled the same way everywhere. */
 const later = (a, at, b, bt) => (at !== bt ? at > bt : a >= b) ? a : b;
 const oneName = (a, b) => ({ id: a.id, name: later(a.name, a.changed, b.name, b.changed), at: a.at, changed: Math.max(a.changed, b.changed) });
-const oneThing = (a, b) => ({ id: a.id, list: a.list, text: later(a.text, a.changed, b.text, b.changed), at: a.at, done: later(a.done, a.ticked, b.done, b.ticked), changed: Math.max(a.changed, b.changed), ticked: Math.max(a.ticked, b.ticked) });
+const oneThing = (a, b) => ({ id: a.id, list: a.list, text: later(a.text, a.changed, b.text, b.changed), at: a.at, done: later(a.done, a.ticked, b.done, b.ticked), changed: Math.max(a.changed, b.changed), ticked: Math.max(a.ticked, b.ticked), ...spotOf(a, b) });
+const spotOf = (a, b) => { const words = row => JSON.stringify([row.place ?? 0, row.shelf ?? ""]), won = (a.placed ?? 0) !== (b.placed ?? 0) ? (a.placed ?? 0) > (b.placed ?? 0) ? a : b : words(a) >= words(b) ? a : b; return won.placed ? { place: won.place, placed: won.placed, ...(won.shelf && { shelf: won.shelf }) } : {}; };
+const oneShelf = (a, b) => a.at !== b.at ? a.at > b.at ? a : b : a.shelf >= b.shelf ? a : b;
 const wordsOf = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() || text;
 
 /** By number: every row either side holds, one for each number. */
@@ -54,7 +58,7 @@ export function mergeLists(mine, sent, { screen = () => [], now = Date.now() } =
   const none = { ok: false, whole: mine, added: 0, waiting: 0, refused: 0, changed: false };
   if (!sent || !["items", "lists", "gone"].every(part => Array.isArray(sent[part]))) return none;
   const theirs = readLists(JSON.stringify({ ...sent, v: 1 })), here = readLists(JSON.stringify({ ...mine, v: 1 }));
-  if ([...theirs.items, ...theirs.lists, ...theirs.gone].some(row => Math.max(row.at, row.changed ?? 0, row.ticked ?? 0, row.done || 0) > now + AHEAD)) return none;
+  if ([...theirs.items, ...theirs.lists, ...theirs.gone, ...theirs.shelves ?? []].some(row => Math.max(row.at, row.changed ?? 0, row.ticked ?? 0, row.placed ?? 0, row.done || 0) > now + AHEAD)) return none;
 
   // What is gone, and where a list that became part of another one went.
   const gone = new Map();
@@ -91,7 +95,9 @@ export function mergeLists(mine, sent, { screen = () => [], now = Date.now() } =
     const all = [...items.values()].filter(i => i.list === list), news = all.filter(i => !held.has(i.id)).sort((a, b) => !!a.done - !!b.done || byAge(b, a));
     for (const item of news.slice(Math.max(0, LIST_LIMITS.items - (all.length - news.length)))) { items.delete(item.id); waiting += 1; }
   }
-  const whole = readLists(JSON.stringify({ v: 1, items: [...items.values()], lists: [...lists.values()], gone: [...gone.values()] }));
+  // "Delete everything" on one device takes what was taught before it with it.
+  const wiped = gone.get("shelves")?.at ?? 0, shelves = [...join(here.shelves ?? [], theirs.shelves ?? [], oneShelf).values()].filter(row => row.at > wiped);
+  const whole = readLists(JSON.stringify({ v: 1, items: [...items.values()], lists: [...lists.values()], shelves, gone: [...gone.values()] }));
   const added = whole.items.filter(i => !i.done && !held.has(i.id) && !said.has(`${i.list} ${wordsOf(i.text)}`)).length;
   return { ok: true, whole, added, waiting, refused, changed: !same(whole, here) };
 }
@@ -115,5 +121,5 @@ export function restoredLists(items, storage) {
   const id = old => { if (!left.has(old)) return old; if (!fresh.has(old)) fresh.set(old, makeId()); return fresh.get(old); };
   return { ...items, [LISTS_KEY]: JSON.stringify({ v: 1,
     items: whole.items.map(item => ({ ...item, id: id(item.id), list: id(item.list), changed: now, ticked: now })),
-    lists: whole.lists.map(list => ({ ...list, id: id(list.id), changed: now })) }) };
+    lists: whole.lists.map(list => ({ ...list, id: id(list.id), changed: now })), shelves: whole.shelves?.map(row => ({ ...row, at: now })) }) };
 }

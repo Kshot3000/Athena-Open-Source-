@@ -109,7 +109,8 @@ test("a thing moves to another list and back", () => {
   assert.equal(say("undo", camping), "Tent: back on your shopping list."); assert.deepEqual(texts(camping), ["Rope"]); assert.deepEqual(texts().sort(), ["Milk", "Tent"]);
   assert.equal(say("move milk to my shopping list", null), "Milk is on your shopping list already.");
   assert.equal(say("move the lamp to my camping list", null), "I can't find the lamp on your lists."); assert.equal(say("move the tent and the lamp to my camping list", null), "I moved tent from your shopping list to your Camping list. I can't find the lamp on your lists.");
-  for (const said of ["move milk to the top", "move my dentist appointment to Friday", "move the car to the garage"]) assert.equal(say(said), null, said);
+  assert.equal(say("move milk to the top"), "Milk is first on your shopping list now.");
+  for (const said of ["move my dentist appointment to Friday", "move the car to the garage"]) assert.equal(say(said), null, said);
 });
 
 // LISTS-5, from family use on the PC, 2026-12-23.

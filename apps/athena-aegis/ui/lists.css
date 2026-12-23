@@ -30,7 +30,7 @@ dialog.pulse.lists .pulse-form {order:0;flex:none;max-width:none;margin:calc(10*
 .lists-scroll {overflow:auto;min-height:0;margin-left:calc(-10*var(--a-px));padding:calc(4*var(--a-px)) calc(12*var(--a-px)) calc(4*var(--a-px)) calc(10*var(--a-px));}
 .lists-scroll:focus-visible {outline:2px solid var(--a-light);outline-offset:-2px;border-radius:var(--a-round-s)}
 .lists-items {list-style:none;margin:0;padding:0}
-.lists-items+.lists-items {margin-top:calc(10*var(--a-px))}
+[data-shelves]>.lists-items+.lists-items {margin-top:calc(10*var(--a-px))}
 .lists-item {display:flex;align-items:center;gap:calc(4*var(--a-px));border-radius:var(--a-round-s);margin-left:calc(-10*var(--a-px))}
 .lists-item:is(:hover,:focus-within) {background:#9cc8ff0d}
 /* Where a run of things is in the shop, beside its first one. */
@@ -54,6 +54,24 @@ dialog.pulse.lists button.lists-off:hover {color:var(--a-ink)}
  .lists-shelf {margin-right:calc(8*var(--a-px));transition:opacity var(--a-quick)}
  .lists-item:is(:hover,:focus-within) .lists-shelf {opacity:0}
 }
+/* LISTS-6: by hand. The gap shows where it lands, the words follow the pointer. */
+dialog.pulse.lists button.lists-grip {flex:none;width:calc(34*var(--a-px));height:var(--a-tap);min-height:0;padding:0;border-width:0;background:radial-gradient(circle,var(--a-ink-3) calc(1.3*var(--a-px)),#0000 calc(1.8*var(--a-px))) 0 0/calc(6*var(--a-px)) calc(6*var(--a-px)) content-box content-box;touch-action:none;cursor:grab;padding:calc(13*var(--a-px)) calc(11*var(--a-px))}
+@media (hover:hover) {
+ dialog.pulse.lists button.lists-grip {position:absolute;left:calc(-5*var(--a-px));top:50%;translate:0 -50%;width:calc(24*var(--a-px));padding-inline:calc(7*var(--a-px));background-size:calc(5*var(--a-px)) calc(6*var(--a-px))}
+ .lists-item:not(:hover,:focus-within) .lists-grip {opacity:0}
+}
+.lists[data-moving],.lists[data-moving] * {cursor:grabbing!important;user-select:none}
+.lists[data-moving] :is(.lists-off,.lists-shelf,.lists-grip) {visibility:hidden}
+.lists-item[data-held] {background:#8fe0ff14;box-shadow:inset 0 0 0 1px #8fe0ff66}
+.lists-item[data-held]>* {opacity:.28}
+.lists[data-moving] .lists-items[data-aisle] {position:relative}
+.lists-shelf-name {position:absolute;right:calc(8*var(--a-px));top:calc(14*var(--a-px));list-style:none;font-size:var(--a-type-small);color:var(--a-ink-3);pointer-events:none}
+.lists-items[data-over]>.lists-shelf-name {color:var(--a-light)}
+.lists-items[data-over]:only-child>.lists-shelf-name {color:var(--a-ink-3)}
+.lists-side [data-drop] .lists-name {background:#8fe0ff26!important;box-shadow:inset 0 0 0 1px var(--a-light)}
+.drag-ghost {position:fixed;left:calc(14*var(--a-px));top:calc(-18*var(--a-px));z-index:9;max-width:calc(320*var(--a-px));padding:calc(9*var(--a-px)) calc(16*var(--a-px));border:1px solid var(--a-line-strong);border-radius:var(--a-pill);background:var(--a-raised);color:var(--a-ink);font:var(--a-type)/1.3 var(--a-face);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;box-shadow:0 10px 30px #0008}
+/* A finger would cover it. */
+.drag-ghost[data-touch] {left:auto;right:calc(100% + 26*var(--a-px));top:calc(-46*var(--a-px))}
 .lists-none {margin:calc(8*var(--a-px)) calc(12*var(--a-px)) calc(14*var(--a-px)) 0;font-size:var(--a-type);line-height:1.55;color:var(--a-ink-2)}
 .lists-finished {margin-top:calc(12*var(--a-px));border-top:1px solid var(--a-line);padding-top:calc(4*var(--a-px))}
 .lists-finished summary {min-height:var(--a-tap);display:flex;align-items:center;gap:calc(10*var(--a-px));padding-left:calc(6*var(--a-px));font-size:var(--a-type-small);color:var(--a-ink-2);cursor:pointer;border-radius:var(--a-round-s);list-style:none}
