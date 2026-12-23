@@ -235,7 +235,7 @@ const state = {
   // ATHENA-VOICE-1: her own neural voice, when the native side has it.
   // ATHENA-HEARS-1: whether this device can turn speech into words.
   hearing:{available:false,reason:"Checking for speech recognition on this device…"},
-  neuralVoice:{available:false,reason:"Checking for Athena's Kokoro voice… She stays silent until it is ready."},neuralFailed:false
+  neuralVoice:{available:false,checking:true,reason:"Checking for Athena's Kokoro voice… She stays silent until it is ready."},neuralFailed:false
 };
 // Kyle's rule (2026-12-12): Kokoro-82M bf_isabella is the only
 // voice that reads Athena's text, PC and phone. No Kokoro means
@@ -726,7 +726,7 @@ function renderMessages(){
     dots.className="progress-dots";dots.setAttribute("aria-hidden","true");
     dots.textContent="●●●";
     const label=document.createElement("span");
-    label.id="chat-progress-label";label.textContent=p.label;
+    label.id="chat-progress-label";label.textContent=state.progress.waits||p.label;
     text.append(dots,label);
     right.prepend(heading);right.append(text);node.append(avatar,right);el.messages.append(node);
   }
@@ -757,7 +757,7 @@ function tickProgress(){
   const p=progressFor(Date.now()-state.progress.startedAt,state.progress.phase,state.progress.step);
   const label=document.getElementById("chat-progress-label");
   const clock=document.getElementById("chat-progress-elapsed");
-  if(label)label.textContent=p.label;
+  if(label)label.textContent=state.progress.waits||p.label;
   if(clock)clock.textContent=p.elapsed;
   olympus.progress(state.progress.draft?null:p.share);
 }
@@ -845,8 +845,9 @@ function resolveApproval(ok){
   const pending=state.approval;if(!pending)return;
   state.approval=null;pending.resolve(ok);syncOlympus();
 }
-function setActivity(text){
+function setActivity(text,waits=""){
   body.dataset.athenaActivity=text?"working":"idle";
+  if(state.progress){state.progress.waits=waits;tickProgress();}
 }
 async function refreshShared(){
   state.shared=await sharedFolders();
@@ -1678,7 +1679,11 @@ function speakNextChunk(){
   });
   trackVoiceLevel();
 }
+let voiceAsked=null;
 function startSpeechStream(m){
+  // A reminder that came due while she was closed is ready before her voice
+  // is: it waits for that answer instead of failing on it.
+  if(state.neuralVoice.checking&&voiceAsked){void voiceAsked.then(()=>{if(!speakingAloud()&&!mustBeQuiet())startSpeechStream(m);});return false;}
   stopMic();stopClip();
   // Listening to a different answer while one is speaking stops
   // the current stream first (the machine has no speaking->start).
@@ -2323,7 +2328,7 @@ async function runTaughtTask(task,id,steps,recordings,documents){
     return {reply:stoppedReply(task,run.index,run.reason)};
   }
   const card={label:`Run “${task.name}”`,state:"ask"};
-  state.progress.steps=[card];setActivity("Waiting for your approval");
+  state.progress.steps=[card];setActivity("Waiting for your approval","Waiting for your approval");
   const approved=await askApproval(card,run.preview);
   if(!live())return null;
   if(!approved){steps.length=0;steps.push({...card,state:"declined"});return {reply:declinedReply(task)};}
@@ -2926,7 +2931,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
     if(request.action!=="open"||request.sure)show();
     const needs=request.action==="open"?false:request.action==="find"?!state.shared.length:!state.pcFolders.length;
     if(needs){
-      setActivity("Waiting for you to allow your folders");
+      setActivity("Waiting for you to allow your folders","Windows is showing a question from Athena about your folders. Answer it there.");syncOlympus();
       state.pcFolders=await allowPcFolders();state.shared=await sharedFolders();renderShared();
     }
     if(needs&&!state.pcFolders.length)reply="I need your OK to look in your folders first. Ask me again when you want to allow it.";
@@ -2942,7 +2947,7 @@ async function handlePcRequest(request,content,t,keepDraft=""){
       else{
         let approved=false;
         if(plan.decision==="ask"&&live()){
-          entry.state="ask";setActivity("Waiting for your approval");
+          entry.state="ask";setActivity("Waiting for your approval","Waiting for your approval");
           if(world.isOpen)world.close();
           approved=await askApproval(entry,plan.preview);
         }
@@ -4070,7 +4075,7 @@ async function sendMessage(options={}){
       else{
         let approved=false;
         if(decision.decision==="ask"){
-          entry.state="ask";setActivity("Waiting for your approval");
+          entry.state="ask";setActivity("Waiting for your approval","Waiting for your approval");
           // The approval is in the chat, so an open globe steps aside for it.
           if(world.isOpen)world.close();
           approved=await askApproval(entry,decision.preview);
@@ -4078,7 +4083,7 @@ async function sendMessage(options={}){
           if(state.agentCancelled)throw new Error("Generation cancelled");
         }
         if(decision.decision==="ask"&&!approved){
-          outcome={ok:false,text:"The owner did not allow this step. Answer without it, and say what you could not check."};
+          outcome={ok:false,text:"The owner saw this step and said no to it, so nothing was done. That is a decision, not a missing permission: do not ask for access and do not say how to grant it. Say that you left it undone, then answer without it."};
           entry.state="declined";
         }else{
           entry.state="running";setActivity(decision.label);renderMessages();
@@ -4505,7 +4510,7 @@ function olympusSignals(){return{
   activity:state.looking?"thinking":presence?.activity,writing:!!state.progress?.draft,refusal:state.aegisBlock?state.aegisReason:"",
   approval:state.approval&&{label:state.approval.step.label,preview:state.approval.preview,request:state.approval},
   voiceIn:talking()?state.voiceIn:"off",waking:ear.active&&ear.mode==="name",
-  step:state.looking?"Asking the live source":state.progress?.steps?.findLast(step=>step.state==="running")?.label,
+  step:state.looking?"Asking the live source":state.progress?.waits||state.progress?.steps?.findLast(step=>step.state==="running")?.label,
   // ATHENA-LIGHT-1: the orbs of the tool call running now, and how the last one ended.
   working:[...teamOf(jobRunner.working).filter(helper=>helper.active).map(helper=>`helper:${helper.key}`),...(state.looking?["app:nav-now"]:orbsOf(state.activeTool,{folders:state.shared,apps:READY_TOOLS.filter(tool=>tool.target),views:VIEWS,task:state.activeTool?.task}))],
   worked:state.lookedUp||state.progress?.steps?.findLast(step=>step.state!=="skipped")?.state==="done",
@@ -4702,7 +4707,7 @@ $("reminder-notices").addEventListener("change",event=>{
 });
 // ATHENA-VOICE-1: ask the native core whether her own voice is installed.
 function readVoiceParts(){
-  globalThis.__TAURI__.core.invoke("athena_voice_status")
+  voiceAsked=globalThis.__TAURI__.core.invoke("athena_voice_status")
     .then(raw=>{state.neuralVoice=readVoiceStatus(raw);})
     .catch(()=>{state.neuralVoice=readVoiceStatus(null);})
     .finally(()=>{renderVoice();});
