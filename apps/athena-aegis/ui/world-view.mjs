@@ -316,7 +316,7 @@ export function createWorld(dialog, deps) {
     $("card-title").textContent = c.title;
     $("card-facts").replaceChildren(...c.facts.map(f => { const li = document.createElement("li"); li.textContent = f; return li; }));
     $("card-source").textContent = [c.source, c.time === null ? "" : told(c)].filter(Boolean).join(", ") + (c.layer === "news" && c.country ? `. Placed at the centre of ${spokenCountry(c.country)}.` : "");
-    $("card-url").textContent = c.url; $("card-url").hidden = !c.url;
+    $("card-url").title = c.url ?? ""; $("card-url").hidden = !c.url;
   }
 
   // ── Following something that moves ───────────────────────────────
@@ -803,6 +803,7 @@ export function createWorld(dialog, deps) {
   $("next").addEventListener("click", () => go(steer.at + 1));
   $("hold").addEventListener("click", hold);
   $("card-close").addEventListener("click", () => { if (chosen?.layer === "place") { stopBriefing(); caption(""); } choose(null); });
+  $("card-url").addEventListener("click", () => { if (chosen?.url) deps.page(chosen.url); });
   $("card-ask").addEventListener("click", () => { if (chosen) { const c = chosen; stopBriefing(); void question(`Tell me more about this: ${c.title}. ${c.facts.join(". ")}`, [c]); } });
   $("ask").addEventListener("submit", event => { event.preventDefault(); const text = $("input").value; $("input").value = ""; void command(text); });
   $("mute").addEventListener("click", () => { muted = !muted; if (muted) deps.voice.stop(); renderVoice(); });

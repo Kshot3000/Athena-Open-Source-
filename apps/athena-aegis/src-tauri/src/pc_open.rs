@@ -209,6 +209,24 @@ pub(crate) fn open_web(address: &str) -> Result<(), String> {
     { launch(url.as_str()) }
 }
 
+/// LINK-OPEN-1: a page the owner chose to open, after seeing its address.
+/// It leaves the device like any other request, so it is written down in
+/// Privacy and stays closed while Athena is set to stay offline.
+#[tauri::command]
+pub async fn page_open(address: String) -> Result<(), String> {
+    let url = page(&address)?;
+    crate::went_online::leaving(&url)?;
+    tauri::async_runtime::spawn_blocking(move || open_web(url.as_str())).await.map_err(|_| "The tool was interrupted".to_string())?
+}
+/// A plain web page: no program, no file, no name or password inside.
+fn page(address: &str) -> Result<reqwest::Url, String> {
+    let wrong = || "That is not a web address.".to_string();
+    if address.len() > 2000 || address.chars().any(char::is_control) { return Err(wrong()); }
+    let url = reqwest::Url::parse(address).map_err(|_| wrong())?;
+    if !["https", "http"].contains(&url.scheme()) || url.host_str().is_none_or(str::is_empty) || !url.username().is_empty() || url.password().is_some() { return Err(wrong()); }
+    Ok(url)
+}
+
 /// Ask Windows for the Start menu's own list. No request text is in here.
 #[cfg(windows)]
 pub fn installed() -> Vec<App> {
@@ -245,6 +263,14 @@ mod tests {
         assert!(parse_apps("oops").is_empty());
         assert_eq!(plain(r"\\?\C:\a b.pdf"), r"C:\a b.pdf");
         assert_eq!(plain(r"\\?\UNC\nas\a.pdf"), r"\\nas\a.pdf");
+    }
+
+    #[test]
+    fn a_page_is_a_web_address_and_nothing_else() {
+        assert_eq!(page("https://en.wikipedia.org/wiki/Mercury_(planet)?a=b#c").unwrap().host_str(), Some("en.wikipedia.org"));
+        for wrong in ["", "calc.exe", "C:\\Windows\\System32\\calc.exe", "file:///C:/a.exe", "javascript:alert(1)", "ms-settings:display", "shell:startup", "\\\\nas\\a.exe",
+            "https://me:secret@bank.example/", "https://", "https://a.example/\n--flag"] { assert!(page(wrong).is_err(), "{wrong}"); }
+        assert!(page(&format!("https://a.example/{}", "x".repeat(2000))).is_err());
     }
 
     #[test]
