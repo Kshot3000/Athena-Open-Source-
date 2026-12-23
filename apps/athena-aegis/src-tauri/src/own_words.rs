@@ -95,8 +95,8 @@ pub fn before(text: &str, at: usize) -> &str {
 /// sentence that begins like one of these is left out, unless the owner asked
 /// about that very thing. Each row: how the sentence begins, what has to
 /// follow in it (or nothing), and the words of a question that make it an answer.
-const ASIDES: [(&str, &str, &str); 13] = [
-    (r"^i (?:cannot|can't|can not|am unable to|am not able to) (?:verify|check|see|access|read|open) (?:\w+ ){0,5}?(?:in|on|from) your (?:own )?(?:devices?|documents?|files?|notes?|folders?)\b", "",
+const ASIDES: [(&str, &str, &str); 17] = [
+    (r"^i (?:cannot|can't|can not|am unable to|am not able to) (?:verify|check|see|access|read|open) (?:\w+ ){0,5}?(?:in|on|from) your (?:own |specific |particular )?(?:devices?|documents?|files?|notes?|folders?|recipe cards?|kitchen|pantry|inventory)\b", "",
      r"\b(?:my|our|the) (?:\w+ )?(?:devices?|documents?|files?|notes?|folders?|pc|computer|recipes?)\b|\b(?:sav(?:e|ed|ing)|remember\w*|stored?)\b"),
     (r"^you (?:should|can|could|may want to) check your own (?:notes|files|documents)\b", "",
      r"\b(?:my|our) (?:\w+ )?(?:notes?|files?|documents?|recipes?)\b|\b(?:sav(?:e|ed|ing)|remember\w*|stored?)\b"),
@@ -120,6 +120,18 @@ const ASIDES: [(&str, &str, &str); 13] = [
      r"\b(?:documents?|files?|attach\w*|pdf|tools?|sources?|upload\w*)\b"),
     (r"^would you like me to (?:check|search|look up|find out|see) (?:if|whether|when) (?:the|a|your) (?:stores?|shops?) (?:is|are) open\b", "",
      r"\b(?:stores?|shops?|open|buy|hours|closed?|closes)\b"),
+    // Seen on the test PC, 2026-12-23: "Please note that I do not have access to specific recipes or your kitchen inventory."
+    (r"^(?:please note(?: that)?,? )?i (?:do not|don't|cannot|can't) have access to (?:\w+ ){0,6}?(?:recipes?|inventory|kitchen|pantry|files?|documents?|records?)\b", "",
+     r"\b(?:access|files?|documents?|inventory|pantry|fridge|records?|do you have|can you (?:see|read|open))\b"),
+    // "I know Max is allergic to eggs, and I have no record of his allergy in our shared files."
+    (r"^(?:i know [^.,]{0,60}, (?:and|but) )?i have no record of (?:\w+ ){0,6}?(?:in|on|from) (?:our|your|the|my) (?:shared )?(?:files?|documents?|notes?|memory|records?)\b", "",
+     r"\b(?:records?|remember\w*|memory|files?|documents?|sav(?:e|ed|ing)|stored?|did i tell|do you know)\b"),
+    // "Cite: [Source] lines 45-52 for xanthan gum substitution ratios." A source with a blank for its name is none.
+    (r"^(?:cite|citation|sources?|references?)\s*:\s*\[(?:source|filename|file|document|title)[^\]]*\]", "",
+     r"\b(?:instructions?|prompt)\b"),
+    // "I cannot confirm this number from any document you've shared, so treat any specific figure as unverified."
+    (r"^i (?:cannot|can't|can not|am unable to) (?:confirm|verify|check) (?:this|that|the|these|those|any) (?:\w+ ){0,4}?(?:from|in|against|with) (?:any |the |your )?(?:documents?|files?) (?:you|that you|supplied|provided|shared)", "",
+     r"\b(?:documents?|files?|attach\w*|pdf|upload\w*|shared?)\b"),
     (r"^(?:this|the) (?:answer|information) (?:is|was|comes) (?:from general knowledge|not verified|unverified)\b", r"^[^,;:]*[.!]?$",
      r"\b(?:sources?|cit(?:e|es|ed|ing|ations?)|verif\w+|sure|true|certain|proof|prove|evidence|how do you know|where did you)\b"),
 ];
@@ -274,6 +286,11 @@ mod tests {
             ("This answer is from general knowledge.", "what can i bake"),
             ("I cannot verify recipes currently in your devices or documents, so I am answering from general knowledge.", "what can i bake"),
             ("You should check your own notes to see if you have specific recipes stored there.", "what can i bake"),
+            ("Please note that I do not have access to specific recipes or your kitchen inventory.", "what can i bake"),
+            ("I cannot verify the ingredients on your specific recipe cards.", "what can i bake"),
+            ("I know Max is allergic to eggs, and I have no record of his allergy in our shared files.", "dinner ideas for tonight"),
+            ("Cite: [Source] lines 45-52 for xanthan gum substitution ratios.", "what can i bake"),
+            ("I cannot confirm this number from any document you've shared, so treat any specific figure as unverified.", "what is inflation right now"),
         ] {
             assert!(aside(said, question, true), "{said}");
             for mut text in [format!("{good}\n\n{said}"), format!("{said} {good}"), format!("{said}\n\n{good}"), format!("{good} {said}")] {
@@ -308,9 +325,17 @@ mod tests {
             ("This information is not verified.", "are you sure about that"),
             ("I cannot read the files in your folder until you share it.", "what is in my documents folder"),
             ("You can check your own notes under Memory.", "what did i save about the trip"),
+            ("I do not have access to your files until you choose a folder.", "can you see my files"),
+            ("I don't have access to your fridge inventory, so tell me what is in it.", "what do i have in my pantry"),
+            ("I have no record of that in my memory.", "do you remember my wifi password"),
+            ("I cannot confirm that number from the document you shared.", "is the total in the pdf i attached right"),
         ] { assert!(!aside(said, &question.to_lowercase(), true), "{said}"); }
         for said in [
             "I will not name names, but someone ate the last cookie.",
+            "I do not have access to a crystal ball, but rain looks likely.",
+            "Cite: Smith 2019, page 4.",
+            "I have no record of a faster marathon than that one.",
+            "I cannot confirm the score until the game ends.",
             "I don't claim to be a doctor.",
             "I do not mention it to worry you.",
             "I will answer in three parts.",

@@ -53,6 +53,8 @@ fn word_before(before: &str) -> String {
     word.into_iter().rev().collect::<String>().to_lowercase()
 }
 /// The word right after, as written: "calories" of "1950 calories".
+const NOT_ONE_THING: [&str; 20] = ["new", "more", "other", "extra", "additional", "total", "and", "people", "men", "women", "children", "staff", "square",
+    "calorie", "word", "page", "seat", "member", "piece", "point"];
 fn word_after(after: &str) -> &str {
     let Some(rest) = after.strip_prefix(' ') else { return "" };
     &rest[..rest.find(|c: char| !c.is_alphabetic()).unwrap_or(rest.len())]
@@ -381,7 +383,9 @@ fn years(text: &str) -> String {
             let to_a_year = |rest: &str| rest.strip_prefix(" to ").is_some_and(|next| next.len() >= 4 && next.chars().take(4).all(|c| c.is_ascii_digit()));
             let joined = last_year.is_some_and(|end| matches!(&t[end..found.start()], " to " | " and " | ", " | " or " | ", and " | " through " | " until "));
             let called = BEFORE_A_YEAR.contains(&word_before(before).as_str()) || SEASON_OF.is_match(before) || before.ends_with("c. ") || before.ends_with("ca. ")
-                || joined || to_a_year(after) || before.ends_with('(') && after.starts_with(')');
+                || joined || to_a_year(after) || before.ends_with('(') && after.starts_with(')')
+                // "Cochrane's 1828 lighthouse", "Darwin's 1859 book": a name's, and one thing after it.
+                || OF_A_NAME.is_match(before) && word_after(after).len() > 2 && !NOT_ONE_THING.contains(&word_after(after));
             // "in 1250 words", "1200 to 1500 calories": things that were counted.
             let rest = if to_a_year(after) { &after[8..] } else { after };
             let next = word_after(rest);
@@ -409,6 +413,8 @@ rules! {
     FLUID = r"(\d\s?)fl\.?\s?oz\b(\.?)";
     CUP = r"((?:\d/\d{1,2}|[½¼¾⅓⅔⅛⅜⅝⅞]|\b[1-9])\s)[cC]\b(\.?)";
     MOUNT = r"\b(Mt|Ft)\.\s([A-Z])";
+    VERSUS = r"\bvs\b\.?";
+    OF_A_NAME = r"\b[A-Z][A-Za-z.\-]+'s $";
     HOURS_MINUTES = r"\b(\d+)\s?h(?:rs?)?\s?(\d+)\s?m(?:ins?)?\b";
     MILLIONS = r"\b(\d+(?:\.\d+)?)M\b";
     QUANTITY = r"(?:(\d+)\s)?(\d+/\d+|\d*[½¼¾⅓⅔⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]|\d+(?:\.\d+)?|one|a|an)\s$";
@@ -468,6 +474,8 @@ fn units(text: &str) -> String {
         (recipe && (part || !ends_in_digit(before) && !before.ends_with(['.', ',', '/', ':', '$']))).then(|| format!("{}{}", got(c, 1), if one { "cup" } else { "cups" }))
     });
     let t = each(&MOUNT, &t, |c, _, _| Some(format!("{} {}", if got(c, 1) == "Mt" { "Mount" } else { "Fort" }, got(c, 2))));
+    // "cats vs. dogs" was "cats V's dogs" on the test PC.
+    let t = each(&VERSUS, &t, |c, before, after| (before.ends_with(' ') && after.starts_with(' ')).then(|| "versus".to_string()).filter(|_| got(c, 0).len() < 4));
     each(&ABOUT, &t, |c, _, after| Some(format!("approximately{}", if got(c, 0).ends_with('.') && ended(after) { "." } else { "" })))
 }
 
@@ -754,7 +762,9 @@ mod tests {
             ("12/25/2026", "December 25th, twenty twenty six"), ("on 1/2/27", "on January 2nd, twenty twenty seven"), ("January 5 or 6", "January 5th or 6th"),
             ("a 65\" TV", "a 65 inch TV"), ("a 3/8\" wrench", "a three eighths of an inch wrench"), ("It is 65\" wide", "It is 65 inches wide"),
             ("3/4 c. milk", "three quarters of a cup milk"), ("2 c flour", "2 cups flour"), ("350 C for an hour", "350°C for an hour"), ("8 fl oz", "8 fluid ounces"),
-            ("Mt. Everest and Ft. Worth", "Mount Everest and Fort Worth"), ("WWII and WWI", "World War two and World War one"),
+            ("Mt. Everest and Ft. Worth", "Mount Everest and Fort Worth"), ("cats vs. dogs", "cats versus dogs"), ("Ali vs Frazier", "Ali versus Frazier"),
+            ("Cochrane's 1828 lighthouse", "Cochrane's eighteen twenty eight lighthouse"), ("the team's 1500 fans", "the team's 1500 fans"), ("Walmart's 1500 new stores", "Walmart's 1500 new stores"),
+            ("Darwin's 1859 book", "Darwin's eighteen fifty nine book"), ("the town's 1850 people", "the town's 1850 people"), ("Ohio's 1850 people", "Ohio's 1850 people"), ("WWII and WWI", "World War two and World War one"),
             ("Area = 5 m × 4 m = 20 m²", "Area equals 5 m times 4 m equals 20 m squared"), ("18/24 is 3/4.", "18 over 24 is three quarters."),
             ("open 24/7, so 1 + 1 = 2", "open 24/7, so 1 plus 1 equals 2")]);
     }

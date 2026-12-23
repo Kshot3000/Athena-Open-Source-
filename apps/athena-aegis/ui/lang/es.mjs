@@ -2686,6 +2686,7 @@ export default {
   "Reminders appear while Athena is open; if the app is closed then, I will tell you when you next open it.": "Los recordatorios salen con Athena abierta; si está cerrada, te lo diré cuando la abras.",
   "That time has already passed. Give me a later one.": "Esa hora ya pasó. Dame una posterior.",
   "You asked me to remind you: {}.": "Me pediste que te recordara: {}.",
+  "The rest is on the screen.": "El resto está en la pantalla.",
   "One reminder is set, {}.": "Hay un recordatorio, {}.",
   "{} reminders are set; the next is {}.": "Hay {} recordatorios; el próximo es {}.",
   "BodyParts3D, © The Database Center for Life Science, CC BY 4.0, as prepared by Human Atlas. Made smaller for Athena.": "BodyParts3D, © The Database Center for Life Science, CC BY 4.0, preparado por Human Atlas. Reducido para Athena.",
