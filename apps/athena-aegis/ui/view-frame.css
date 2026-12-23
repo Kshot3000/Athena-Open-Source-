@@ -49,6 +49,7 @@ dialog.pulse .pulse-story::before {top:calc(10px + var(--a-type)*.45)}
 
 /* The title stands beside the way back; other buttons end at the right. */
 dialog.pulse .pulse-bar {justify-content:flex-start}
+dialog.now {grid-template-columns:minmax(0,1fr)}
 dialog.pulse .pulse-bar:is(:not(:has(.pulse-form)),:has(.pulse-form[hidden])) h2 {margin-right:auto}
 @media (min-width:1041px) {
  dialog.pulse .pulse-bar {top:var(--view-gap)}

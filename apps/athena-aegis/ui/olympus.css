@@ -41,7 +41,8 @@
 .oly-tab[data-working=true] .oly-glyph{color:var(--a-light);filter:drop-shadow(0 0 6px var(--a-light))}
 .oly-new{margin-bottom:var(--a-gap-3);border-color:#f1cc7466;color:#f6dc9c}
 .oly-new:hover{border-color:var(--a-gold);color:#fff}
-.oly-recent{flex:1 1 0;min-height:0;display:flex;flex-direction:column;margin-top:var(--a-gap-3)}
+/* In a low window the whole menu scrolls, so the list never lies over a tab. */
+.oly-recent{flex:1 0 148px;min-height:0;display:flex;flex-direction:column;margin-top:var(--a-gap-3)}
 .oly-recent-head{display:flex;align-items:center;justify-content:space-between;padding-left:var(--a-gap-3);color:var(--a-ink-3);font-size:var(--a-type-small)}
 .oly-recent-head .oly-round{border:0;background:none;color:inherit;width:40px;height:40px}
 .oly-recent-head .oly-glyph{width:18px;height:18px}
@@ -69,6 +70,8 @@
 .oly-stage{position:relative;flex:1;min-height:0}
 .olympus:not([data-view=home],[data-view=voice]) .oly-stage{display:none}
 .oly-core{position:absolute;left:0;top:0;z-index:4;pointer-events:none;will-change:transform}
+/* In a conversation it is the Talk button, on top of the Ask bar. */
+.olympus:not([data-view=home],[data-view=voice]) .oly-core{z-index:6}
 .oly-core canvas{width:100%;height:100%;display:block}
 /* The ring fills with what the runtime reports: prompt read, reasoning used. */
 .oly-core::after{content:"";position:absolute;inset:17.6%;border-radius:50%;opacity:0;transition:opacity .4s;background:conic-gradient(var(--a-gold) calc(var(--share,0)*1turn),#c5a66b2e 0);
@@ -159,6 +162,10 @@
 .olympus .message-content.md th{color:var(--a-ink-2);font-weight:600}
 /* What waits for his yes is asked once, on the card above the Ask bar. */
 .olympus :is(.agent-step-ask,.agent-step-preview){display:none}
+.olympus .agent-steps:is(details:not([open])){padding:0;border-color:transparent;background:none}
+.olympus .agent-steps summary{color:var(--a-ink-3);font-size:var(--a-type-small);letter-spacing:0}
+/* While she waits for a yes or no, nothing is running. */
+.olympus[data-asks=true] .progress-content{display:none}
 /* Beside the words, never on them. */
 .olympus .jump-latest{bottom:var(--a-gap-2);left:min(calc(50% + var(--a-u)*23.5),calc(100% - 52px));display:grid;place-items:center;width:44px;min-height:44px;padding:0;border-radius:50%;transform:none;background:var(--a-panel);border-color:var(--a-line-strong);color:var(--a-ink);font-size:20px}
 .olympus .jump-latest span{margin:0;color:inherit}
@@ -236,6 +243,9 @@
 .oly-ask #voice-in[aria-pressed=true]{border-color:var(--a-gold);background:none;color:#f6dc9c;box-shadow:none}
 .oly-note{min-height:1.5em;color:var(--a-ink-3);font-size:var(--a-type-small);text-align:center;margin-top:calc(var(--a-gap-2)*-1)!important}
 #composer-model{display:none}
+.oly-note #composer-hint::before{content:none}
+/* The card or the orb already says it. */
+:is(.oly-console:has(>:is(.oly-aegis,.oly-fault):not([hidden])),.olympus[data-view=voice]) .oly-note{visibility:hidden}
 .oly-more{position:relative;flex:none}
 .oly-more summary.oly-button{display:grid;place-items:center;width:var(--a-tap);padding:0;border-color:transparent;font-size:24px;font-weight:400;list-style:none}
 .oly-more summary::-webkit-details-marker{display:none}
