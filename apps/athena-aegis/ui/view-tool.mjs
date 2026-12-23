@@ -21,6 +21,7 @@ import { parseBodyRequest } from "./body-source.mjs";
 import { parseWaterRequest } from "./water-source.mjs";
 import { parsePhysicsRequest } from "./physics-source.mjs";
 import { parseRoomRequest } from "./room-source.mjs";
+import { parseMusicRequest } from "./music-source.mjs";
 import { planPulse } from "./pulse-view.mjs";
 
 /** Name for the model to the name the owner knows. Same list as VIEW_NAMES in src-tauri/src/agent_tools.rs. */
@@ -94,7 +95,7 @@ export function openView({ view, subject = "" }, { sky, solar, places, anatomy, 
     case "chess": return opened(chess.open(), "Opened Chess");
     case "molecule": return opened(molecules.open(moleculeRequest(about), tour), "Opened Molecules");
     case "graph": return opened(graphs.open(graphRequest(about), tour), "Opened Graphs");
-    case "music": hushMic(); return opened(music.open({ play: /\b(?:play|lyre|song|tune|calm|relax\w*)\b/i.test(about) }), "Opened Music");
+    case "music": hushMic(); return opened(music.open(parseMusicRequest(about) ?? { play: /\b(?:play|song|tune|calm|relax\w*)\b/i.test(about) }), "Opened Music");
     case "last_30_days": {
       const plan = planPulse(about, { permission: permission(), native: true });
       if (!plan.ok) fail(plan.reason);

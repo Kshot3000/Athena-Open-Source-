@@ -379,6 +379,7 @@
     <nav id="threads" aria-labelledby="history-heading" class="threads"></nav>
     <div id="keep-ask" class="oly-keep" hidden><p>Chats go when Athena closes.</p><button type="button" id="keep-chats">Keep them</button><button type="button" id="drop-chats">Let them go</button></div>
   </div>
+  <div class="oly-playing" id="music-chip" role="group" aria-label="Music" hidden><button type="button" data-chip="open"><i class="music-cover"></i><span></span></button><button type="button" data-chip="play" aria-label="Pause" title="Pause"></button><button type="button" data-chip="stop" aria-label="Stop the music" title="Stop the music"></button></div>
   <nav class="oly-tabs oly-tabs-end" aria-label="Find and settings">
     <button type="button" class="oly-tab" id="oly-find" aria-expanded="false" aria-controls="oly-panel" aria-keyshortcuts="Control+K Meta+K"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-search.svg)" aria-hidden="true"></span><span>Find</span></button>
     <button type="button" class="oly-tab" data-group="settings"><span class="oly-glyph" style="--icon:url(./assets/olympus/app-settings.svg)" aria-hidden="true"></span><span>Settings</span></button>
@@ -843,31 +844,54 @@
   <section class="lessons-body" data-lessons="body" tabindex="-1" aria-label="Your lesson" hidden></section>
 </dialog>
 
-<dialog id="music" class="pulse music" aria-labelledby="music-title">
+<dialog id="music" class="pulse music" aria-labelledby="music-title" data-page="home">
   <canvas data-music="canvas" aria-hidden="true"></canvas>
   <header class="pulse-bar">
     <h2 id="music-title" tabindex="-1" autofocus>Music</h2>
+    <button type="button" data-music="home">All music</button>
     <button type="button" class="pulse-close" data-music="close" aria-label="Close music">×</button>
   </header>
   <p data-music="status" role="status" aria-live="polite"></p>
-  <section class="pulse-panel music-welcome" data-music="welcome" aria-label="Choose what to play">
-    <img src="./assets/goddess/athena-hologram-face.webp" alt="" width="320" height="320">
-    <h3>What shall we hear?</h3>
-    <p>Choose songs from this device. They stay here and are not saved.</p>
-    <div class="pulse-actions"><button type="button" class="music-gold" data-music="choose">Choose songs</button><button type="button" data-music="lyre"></button></div>
-    <input type="file" data-music="files" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.opus" multiple hidden aria-label="Songs">
-  </section>
-  <footer class="pulse-foot">
-    <p class="music-now"><strong data-music="name"></strong><span data-music="clock"></span></p>
-    <div class="sky-bar"><div class="sky-track"></div><input type="range" min="0" step="1" value="0" data-music="seek" aria-label="Place in the song"></div>
-    <div class="pulse-tools">
-      <button type="button" data-music="back" hidden>Previous</button>
-      <button type="button" class="music-gold" data-music="play">Play</button>
-      <button type="button" data-music="next" hidden>Next</button>
-      <label class="music-volume">Volume <input type="range" min="0" max="100" value="80" data-music="volume"></label>
-      <button type="button" data-music="more">Choose songs</button>
+  <div class="music-page" data-music="page" role="region" aria-label="Choose what to play" tabindex="0">
+    <section class="music-made" aria-labelledby="music-made">
+      <h3 id="music-made">Made up for you</h3>
+      <p>Athena composes these the moment you choose one, on recordings of real instruments. No two are the same.</p>
+      <div class="music-moods" data-music="moods"></div>
+    </section>
+    <section aria-labelledby="music-known">
+      <h3 id="music-known">Pieces she knows</h3>
+      <ol class="music-rows" data-music="known"></ol>
+    </section>
+    <section class="music-own" aria-labelledby="music-own">
+      <div class="music-own-head"><h3 id="music-own">Your songs</h3><p data-music="hint" hidden></p><button type="button" data-music="forget" hidden>Forget the folder</button></div>
+      <div class="music-drop">
+        <i data-music="note" aria-hidden="true"></i>
+        <p>Drop songs here or choose them. They stay on this device.</p>
+        <input type="search" data-music="find" placeholder="Find a song" aria-label="Find a song" autocomplete="off" hidden>
+        <div class="pulse-actions"><button type="button" data-music="choose">Choose songs</button><button type="button" data-music="folder" hidden>Choose a folder</button></div>
+      </div>
+      <ol class="music-rows" data-music="mine" tabindex="0" aria-label="Your songs" hidden></ol>
+      <input type="file" data-music="files" accept="audio/*,.mp3,.m4a,.flac,.wav,.ogg,.opus" multiple hidden aria-label="Songs">
+    </section>
+  </div>
+  <div class="music-card" data-music="card" aria-hidden="true"><strong></strong><span></span></div>
+  <aside class="pulse-panel music-panel" data-music="queue" aria-label="Playing next" hidden><h3>Playing next</h3><ol class="music-rows" data-music="coming"></ol></aside>
+  <aside class="pulse-panel music-panel" data-music="looks" aria-label="Visuals" hidden><h3>Visuals</h3><div class="music-scenes" data-music="scenes" role="group" aria-label="Visuals"></div><button type="button" data-music="auto">Change by itself</button></aside>
+  <footer class="pulse-foot music-bar">
+    <div class="music-line"><span data-music="at"></span><div class="sky-bar"><div class="sky-track"></div><input type="range" min="0" step="1" value="0" data-music="seek" aria-label="Place in the song"></div><span data-music="long"></span></div>
+    <button type="button" class="music-now" data-music="now" aria-label="Show the visuals"><i class="music-cover" data-music="cover"></i><span><strong data-music="name"></strong><small data-music="by"></small></span></button>
+    <div class="music-keys" role="group" aria-label="Playing">
+      <button type="button" data-music="mixed" aria-label="Shuffle" title="Shuffle"></button>
+      <button type="button" data-music="back" aria-label="Previous" title="Previous"></button>
+      <button type="button" class="music-gold" data-music="play" aria-label="Play" title="Play"></button>
+      <button type="button" data-music="next" aria-label="Next" title="Next"></button>
+      <button type="button" data-music="once" aria-label="Repeat this one" title="Repeat this one"></button>
     </div>
-    <div class="pulse-tools" data-music="scenes" role="group" aria-label="Visuals"><button type="button" data-music="auto">Change by itself</button></div>
+    <div class="music-more">
+      <button type="button" data-music="show-looks" aria-expanded="false" aria-label="Visuals" title="Visuals"></button>
+      <button type="button" data-music="show-queue" aria-expanded="false" aria-label="Playing next" title="Playing next"></button>
+      <label class="music-volume"><span class="sr-only">Volume</span><i data-music="speaker" aria-hidden="true"></i><input type="range" min="0" max="100" value="80" data-music="volume" aria-label="Volume"></label>
+    </div>
   </footer>
 </dialog>
 

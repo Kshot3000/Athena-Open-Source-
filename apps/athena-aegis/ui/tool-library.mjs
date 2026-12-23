@@ -147,7 +147,7 @@ export const READY_TOOLS = Object.freeze([
   },
   {
     "name": "Music",
-    "description": "Play your own songs and watch them move",
+    "description": "Music she makes up for you, famous pieces and your own songs",
     "target": "nav-music"
   },
   {
