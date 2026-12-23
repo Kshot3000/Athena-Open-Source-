@@ -78,7 +78,7 @@ export function createCookView(root, host) {
       if (!each.rang) {
         each.rang = now(); each.bell = 0; if (each.id) host.forget(each.id); each.id = null;
         // The bell first, then what it is for.
-        if (root.open) setTimeout(() => { if (root.open && timers.includes(each)) host.speak(done); }, 1300); else host.rang(done);
+        if (root.open) setTimeout(() => { if (root.open && timers.includes(each)) host.speak(done); }, 1300); else host.rang(`${each.name} timer`, done);
       }
       if (now() - each.rang < (root.open ? RINGS : ELSEWHERE) && now() - each.bell >= EVERY) { each.bell = now(); host.bell(); }
     }
@@ -115,9 +115,10 @@ export function createCookView(root, host) {
     ui.title.textContent = recipe ? recipe.title : "Cook with me"; ui.title.translate = !recipe; ui.form.hidden = ui.go.hidden = !recipe; ui.none.hidden = !!recipe;
     ui.voice.setAttribute("aria-pressed", String(aloud)); ui.voice.hidden = !host.voice() || !recipe; sync();
     for (const part of [ui.where, ui.step]) part.hidden = !recipe;
-    if (!recipe) { for (const part of [ui.uses, ui.needs, ui.times, ui.changed]) part.hidden = true; ui.times.replaceChildren(); drawTimers(); return drawNone(); }
+    if (!recipe) { for (const part of [ui.uses, ui.needs, ui.times, ui.changed, ui.unsaid]) part.hidden = true; ui.times.replaceChildren(); drawTimers(); return drawNone(); }
     const each = step();
     ui.changed.hidden = !!at || !recipe.from || recipe.from === recipe.serves; ui.changed.textContent = ui.changed.hidden ? "" : `The steps were written for ${recipe.from}. Where one names an amount, go by this list.`;
+    ui.unsaid.hidden = !!at || !recipe.unsaid; ui.missing.textContent = ui.unsaid.hidden ? "" : `Not in any step: ${recipe.unsaid.join(", ")}.`;
     ui.where.textContent = each ? `Step ${at} of ${last()}` : at ? "" : recipe.serves ? recipe.serves === 1 ? "For 1 person" : `For ${recipe.serves} people` : "";
     ui.step.textContent = each ? each.text : at ? "Enjoy your meal." : "Get these ready"; ui.step.translate = !each; ui.step.dataset.long = !each ? "" : each.text.length > 150 ? "very" : each.text.length > 80 ? "yes" : "";
     ui.uses.hidden = !each?.uses.length; ui.uses.replaceChildren(...(each?.uses ?? []).map(words => own(make("li", "", words))));
@@ -188,6 +189,7 @@ export function createCookView(root, host) {
   ui.talk.addEventListener("click", () => { const wrong = host.talk(); if (wrong) say(wrong, "error"); sync(); });
   ui.form.addEventListener("submit", event => { event.preventDefault(); const words = ui.question.value.trim(); if (!words) return; ui.question.value = ""; const order = cookWords(words); if (!order || DO[order.do](order) === false) void ask(words); });
   ui.write.addEventListener("submit", event => { event.preventDefault(); const dish = ui.dish.value; ui.dish.value = ""; void write(dish); });
+  ui.when.addEventListener("click", () => void ask(`When do I add the ${recipe.unsaid.join(" and the ")}?`));
   ui.close.addEventListener("click", () => root.close());
   root.addEventListener("keydown", event => { if (!recipe || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || /^(?:INPUT|TEXTAREA|BUTTON)$/.test(event.target.tagName)) return; if (["Enter", " ", "ArrowRight", "PageDown"].includes(event.key)) { event.preventDefault(); go(at + 1); } else if (["ArrowLeft", "PageUp"].includes(event.key)) { event.preventDefault(); go(at - 1); } });
   root.addEventListener("close", () => { asking++; host.awake(false); host.leave(); host.hush(); });

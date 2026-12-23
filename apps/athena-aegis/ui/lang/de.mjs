@@ -5084,6 +5084,8 @@ export default {
   "For 1 person": "Für 1 Person",
   "For {} people": "Für {} Personen",
   "The steps were written for {}. Where one names an amount, go by this list.": "Die Schritte wurden für {} geschrieben. Nennt einer eine Menge, gilt diese Liste.",
+  "Not in any step: {}.": "In keinem Schritt genannt: {}.",
+  "Ask when to add that": "Fragen, wann das dazukommt",
   "Get these ready": "Das brauchst du",
   "Enjoy your meal.": "Guten Appetit.",
   "Start cooking": "Loslegen",

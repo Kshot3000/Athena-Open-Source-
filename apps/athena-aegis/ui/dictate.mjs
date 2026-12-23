@@ -145,7 +145,6 @@ export function createDictation(host) {
     release() { if (on && held) void stop(); },
     stop() { void stop(); },
     drop,
-    hello() { if (line) show(line); },
   };
   return {
     get key() { return key; }, get on() { return settings.on; }, get failed() { return failed; }, get listening() { return on; }, get used() { return settings.used; }, get last() { return last; },
