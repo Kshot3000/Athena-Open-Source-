@@ -5135,6 +5135,7 @@ el.searchQuery.addEventListener("keydown",event=>{
   }
 });
 $("open-photos").addEventListener("click",()=>$("nav-photos").click());
+for(const button of $("oly-more").querySelectorAll("[data-sign]"))button.prepend(sign(document,button.dataset.sign));
 $("attach-file").accept=DOCUMENT_ACCEPT;
 $("attach-document").addEventListener("click",()=>$("attach-file").click());
 $("attach-file").addEventListener("change",event=>{const file=event.target.files[0];event.target.value="";void attachDocument(file);});

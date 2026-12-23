@@ -308,16 +308,16 @@
         <details id="oly-more" class="oly-more">
           <summary class="oly-button" aria-label="Add something">+</summary>
           <div class="oly-more-list">
-            <button id="open-photos" type="button" aria-haspopup="dialog" aria-controls="photo-dialog">Photos</button>
-            <button id="attach-document" type="button">Ask about a document</button>
-            <button id="attach-photo" type="button" hidden>Ask about a photo</button>
-            <button id="look-screen" type="button" title="One picture of your screen, without Athena in it. It stays on this device." hidden>Look at my screen</button>
-            <button id="document-open" type="button" aria-haspopup="dialog" aria-controls="document-dialog">Add text</button>
-            <button id="skill-open" type="button" aria-haspopup="dialog" aria-controls="skill-dialog">Add skill</button>
-            <button id="share-folder" type="button" title="Let Athena read a folder you choose (read-only)" hidden>Share a folder</button>
-            <button id="share-folder-writing" type="button" title="Let Athena create new text files in a folder you choose (new files only, each approved by you)" hidden>Share a folder for writing</button>
+            <button id="attach-photo" type="button" data-sign="photo" hidden><strong>Ask about a photo</strong><small>A receipt, a plant, a page</small></button>
+            <button id="open-photos" type="button" data-sign="photo" aria-haspopup="dialog" aria-controls="photo-dialog"><strong>Photos</strong><small>See and turn them on this device</small></button>
+            <button id="attach-document" type="button" data-sign="word"><strong>Ask about a document</strong><small>PDF, Word or plain text</small></button>
+            <button id="look-screen" type="button" data-sign="screen" title="One picture of your screen, without Athena in it. It stays on this device." hidden><strong>Look at my screen</strong><small>One picture of it, only now</small></button>
+            <button id="share-folder" type="button" data-sign="folder" hidden><strong>Share a folder</strong><small>She can read it and changes nothing</small></button>
+            <button id="share-folder-writing" type="button" data-sign="write" hidden><strong>Share a folder for writing</strong><small>New files only, each with your yes</small></button>
+            <button id="document-open" type="button" data-sign="text" aria-haspopup="dialog" aria-controls="document-dialog"><strong>Add text</strong><small>Paste something long</small></button>
+            <button id="skill-open" type="button" data-sign="skill" aria-haspopup="dialog" aria-controls="skill-dialog"><strong>Add skill</strong><small>How she works in this chat</small></button>
             <button id="vision-look" type="button" aria-pressed="false" aria-describedby="composer-hint" hidden>Look <small id="vision-look-state">Off</small></button>
-            <button id="clear-prompt" type="button">Clear draft</button>
+            <button id="clear-prompt" type="button" data-sign="clear"><strong>Clear draft</strong></button>
           </div>
         </details>
         <label for="prompt" class="sr-only">Ask Athena</label>
