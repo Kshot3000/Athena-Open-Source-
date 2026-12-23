@@ -4777,4 +4777,11 @@ export default {
   "New files only, each with your yes": "Solo file nuovi, ognuno con il tuo sì",
   "Paste something long": "Incolla qualcosa di lungo",
   "How she works in this chat": "Come lavora in questa chat",
+  "Moved.": "Spostato.",
+  "Moved. It goes on this shelf from now on.": "Spostato. D’ora in poi va in questo reparto.",
+  "Moved to {}.": "Spostato in {}.",
+  "That list is full.": "Quell’elenco è pieno.",
+  "Move it with the up and down keys": "Spostalo con i tasti su e giù",
+  "First": "Per primo",
+  "Last": "Per ultimo",
 };

@@ -4777,4 +4777,11 @@ export default {
   "New files only, each with your yes": "Só arquivos novos, cada um com o seu sim",
   "Paste something long": "Cole algo longo",
   "How she works in this chat": "Como ela trabalha nesta conversa",
+  "Moved.": "Movido.",
+  "Moved. It goes on this shelf from now on.": "Movido. De agora em diante vai nesta prateleira.",
+  "Moved to {}.": "Movido para {}.",
+  "That list is full.": "Essa lista está cheia.",
+  "Move it with the up and down keys": "Mova-o com as teclas para cima e para baixo",
+  "First": "Primeiro",
+  "Last": "Por último",
 };
