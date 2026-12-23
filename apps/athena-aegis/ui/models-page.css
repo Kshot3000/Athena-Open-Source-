@@ -4,7 +4,7 @@
 .brains p{margin:0}
 .brain-pc{display:flex;flex-wrap:wrap;gap:var(--a-gap-1) var(--a-gap-3);margin-top:var(--a-gap-4)!important;padding:var(--a-gap-3) var(--a-gap-4);border-radius:var(--a-round-m);background:var(--a-panel);font-size:var(--a-type);line-height:1.5;color:var(--a-ink-2)}
 .brain-pc strong{font-weight:600;color:var(--a-ink)}
-.brain-pc span+span::before,.brain-facts span+span::before{content:"·";margin-right:var(--a-gap-3);color:var(--a-ink-3)}
+.brain-pc span:not(:last-child)::after,.brain-facts span:not(:last-child)::after{content:"·";margin-left:var(--a-gap-3);color:var(--a-ink-3)}
 .olympus .brains h3{margin:var(--a-gap-5) 0 var(--a-gap-2);font:600 var(--a-type-lead)/1.4 var(--a-face);letter-spacing:0;color:var(--a-ink)}
 .brain{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:var(--a-gap-1) var(--a-gap-4);padding:var(--a-gap-4) 0;border-top:1px solid var(--a-line)}
 .brain>*{grid-column:1}

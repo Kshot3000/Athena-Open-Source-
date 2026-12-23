@@ -79,3 +79,8 @@ test("everything the page says is there in all her languages", async () => {
     assert.deepEqual([...says].filter(text => inTongue(text) === null), [], code);
   }
 });
+
+test("the brain she uses stays on the list where no download is known", () => {
+  const { mine, more, other } = brainRows({ model: { id: "qwen3.5-4b", state: "off" } });
+  assert.deepEqual([mine.map(r => [r.id, r.active, r.state]), more, other], [[["qwen3.5-4b", true, "off"]], [], []]);
+});

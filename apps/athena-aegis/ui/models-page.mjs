@@ -43,9 +43,10 @@ export function brainRows({ ids = PC_MODEL_IDS, packs = [], pcModels = [], pc = 
     const pack = packs.find(p => p.kind === "model" && p.model === id) ?? packs.find(p => p.id === id);
     const eyes = packs.find(p => p.kind === "vision" && p.model === id) ?? null;
     const file = pcModels.find(m => m.id === id);
-    // The app names her first brain before its file is here.
+    // The app names her first brain before its file is here, so its download
+    // counts first; where there is none to ask, the app's word does.
     const picked = file?.picked === true, running = model.id === id && model.state !== "off";
-    const here = running || picked || (pack ? packReady(pack) || file?.source === "owner_file" : file ? file.source !== "missing" : phone);
+    const here = running || picked || (pack ? packReady(pack) || file?.source === "owner_file" : file ? file.source !== "missing" : phone || model.id === id);
     const active = here && model.id === id;
     const bytes = (pack?.total ?? 0) + (eyes?.total ?? 0), done = (pack?.done ?? 0) + (eyes?.done ?? 0);
     return {

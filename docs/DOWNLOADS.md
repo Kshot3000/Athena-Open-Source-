@@ -7,7 +7,7 @@ local data folder, so an app update never downloads them again.
 | Pack | Size | Where it goes |
 | --- | --- | --- |
 | Qwen3.5 4B, the everyday brain | 2.7 GB | `models/` |
-| Qwen3.5 0.8B, only in the app for slower phones | 533 MB | `models/` |
+| Qwen3.5 0.8B, only on a phone | 533 MB | `models/` |
 | Athena's voice (Kokoro) | 366 MB | `voice/kokoro/` |
 | Hearing (Whisper base.en) | 161 MB | `voice/hearing/` |
 | Remembering by meaning (all-MiniLM-L6-v2) | 91 MB | `meaning/` |
@@ -18,6 +18,15 @@ local data folder, so an app update never downloads them again.
 | Seeing photos, with Muse Glimmer | 1.7 GB | `models/` |
 | Qwen3.8 27B | 16.6 GB | `models/` |
 | Qwen4 35B-A3B, two files | 35.2 GB | `models/` |
+| Qwen3.5 9B | 5.7 GB | `models/` |
+| Seeing photos, with Qwen3.5 9B | 918 MB | `models/` |
+| Gemma 4 12B | 7.0 GB | `models/` |
+| Seeing photos, with Gemma 4 12B | 175 MB | `models/` |
+| gpt-oss 20B | 12.1 GB | `models/` |
+
+The brains stand on the page Settings, Models, with their photo file as one
+download. Everything else stands below them on the same page. What the page says
+about each brain is in `docs/MODEL_POLICY.md`, "Choosing her brain".
 
 Her everyday brain, voice, hearing, memory and eyes, 4 GB together, are what a new Windows installation needs. The folder on Windows is
 `%LOCALAPPDATA%\com.kshot.athenaaegissystems`.
@@ -47,9 +56,11 @@ Both downloads are small, and everything above comes from inside the app, once.
 
 - **Windows:** the small installer (`release/build_easy_installer.py`).
 - **Android (PHONE-SMALL-1):** a small APK (`build_android.py pack --small`).
-  The phone offers only what it uses: its one brain, voice, hearing and
-  remembering by meaning, 3.4 GB together, and the other languages if wanted. The Lite app for slower phones has
-  Qwen3.5 0.8B instead of the 4B, 1.2 GB together. They go to the app's private
+  The phone offers only what it uses: its brain, voice, hearing and
+  remembering by meaning, 3.4 GB together, and the other languages if wanted. The
+  standard app can also fetch the small Qwen3.5 0.8B and switch to it under Models;
+  a phone with less than 7 GB of memory starts with that one. The Lite app for slower
+  phones has only Qwen3.5 0.8B, 1.2 GB together. They go to the app's private
   folder, which Android does not back up. The screen stays on while a download
   runs, because Android stops an app's work soon after it goes dark. If it is
   cut off anyway, it carries on from the same place.
@@ -69,9 +80,9 @@ things to ask. It is also under Downloads in the menu.
 1. It looks at the PC: total memory, free space, and the graphics cards
    Windows lists, with the memory each has to itself. `pc_check` in
    `src-tauri/src/pc_check.rs` reads these. They are not kept or sent.
-2. It says what suits the PC. Everyone starts with Qwen3.5 4B. Glimmer 30B is
-   offered with 24 GB of video memory, Qwen4 35B-A3B with 12 GB of video
-   memory and 64 GB of memory. These rules come from file sizes, not from
+2. It says what suits the PC. Everyone starts with Qwen3.5 4B. Qwen3.5 9B
+   is offered with 8 GB of video memory, Glimmer 30B with 24 GB, Qwen4 35B-A3B
+   with 12 GB of video memory and 64 GB of memory. These rules come from file sizes, not from
    speed tests.
 3. One button downloads what is missing: brain, voice, hearing, eyes for photos
    and memory. A larger brain is an extra the owner ticks. She wakes once her
@@ -91,8 +102,8 @@ Athena" and its button says only "Download" and the size, because nothing in it
 wakes her.
 
 The phone app opens the same window. It shows memory and free space, asks for
-Wi-Fi, and says to keep Athena on the screen while she downloads. Each phone app
-has one brain, so nothing larger is offered. The Lite app says that its small
+Wi-Fi, and says to keep Athena on the screen while she downloads. A phone
+starts with one brain, so nothing larger is offered there. The Lite app says that its small
 brain gets more facts wrong, and names the standard app on a phone with 8 GB of
 memory or more. The standard app says so below that.
 

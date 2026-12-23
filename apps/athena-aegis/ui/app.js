@@ -2455,8 +2455,8 @@ async function readPcModels(read=listPcModels){
 }
 async function getBrain(row,ids){
   if(!await packDesk.run(...ids))return;
-  if(row.here){info(`${row.name} can see photos now.`);return;}
-  freshBrain=row.id;renderModels();info(`${row.name} is here. Press Use to think with it.`);
+  if(row.here){infoBriefly(`${row.name} can see photos now.`);return;}
+  freshBrain=row.id;renderModels();infoBriefly(`${row.name} is here. Press Use to think with it.`);
 }
 function mountModelsPage(){
   const native=nativeAvailable(),pc=platform==="windows"&&native;
