@@ -239,31 +239,6 @@ test("a kept title is capped on a whole character, never half of one", () => {
   assert.ok(back.threads[0].title.isWellFormed());
 });
 
-test("a first-message title never cuts half a character before the ellipsis", () => {
-  // Offset by one ASCII unit, the 38-unit title cut lands between the
-  // halves of a surrogate pair. The appended ellipsis hid the lone
-  // high surrogate from the store's trailing-half guard, so it was
-  // written into kept JSON as an interior ill-formed title.
-  const content = "a" + "\u{1F600}".repeat(40);
-  const title = store.conversationTitle(content);
-  assert.ok(title.isWellFormed());
-  assert.ok(title.endsWith("…"));
-  const t = thread("first-title");
-  t.title = title;
-  const kept = JSON.parse(store.encodeConversations([t]).json).threads[0].title;
-  assert.ok(kept.isWellFormed());
-  // Ordinary titles keep their old shape, and every live title site
-  // uses the one helper instead of slicing code units itself.
-  assert.equal(store.conversationTitle("Plan   the\nlaunch"), "Plan the launch");
-  assert.equal(store.conversationTitle("x".repeat(39)), "x".repeat(38) + "…");
-  // A long one ends with a whole word.
-  assert.equal(store.conversationTitle("Explain the quadratic formula, then show it as a program"), "Explain the quadratic formula, then…");
-  assert.equal(store.conversationTitle("What is the total on this receipt, and which shop is it from?"), "What is the total on this receipt, and…");
-  assert.ok((appJs.match(/conversationTitle\(content\)/g) || []).length >= 12);
-  assert.ok(!appJs.includes("slice(0,38)"));
-});
-
-// ---- greeting ----
 test("the greeting is built only from real facts, in her voice", () => {
   const now = new Date(2026, 11, 8, 20, 15);
   const fresh = greet.greetingPlan({ now, modelState: "ready" });

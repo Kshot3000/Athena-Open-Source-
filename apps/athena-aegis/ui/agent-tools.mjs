@@ -179,7 +179,7 @@ export function describeAgentStep(name, args) {
   if (name === "wikipedia") return `Look up “${args.question}” in Wikipedia`;
   if (name === "list_folder") return `Look in ${where}`;
   if (name === "write_file") return `Create ${args.path}`;
-  if (name === "web_fetch") return `Fetch ${fetchStepName(args.url)}`;
+  if (name === "web_fetch") return searchQuery(args.url) !== null ? "Search the web" : `Read the page ${fetchStepName(args.url)}`;
   if (name === "get_weather") return `Weather for ${args.place}`;
   if (name === "show_view") return `Open ${VIEWS[args.view]}${args.subject ? ` on “${args.subject}”` : ""}`;
   if (name === "show_on_globe") return `Show on the globe: ${args.what}`;
@@ -193,11 +193,11 @@ export function describeAgentStep(name, args) {
  */
 function approvalPreview(name, args) {
   if (name === "write_file") return Object.freeze({
-    title: `Create ${args.path} — ${utf8.encode(args.content).length} bytes, new file only. This is the complete content:`,
+    title: `Make a new file called ${args.path}? This is all that goes in it:`,
     body: args.content });
   if (name === "web_fetch") return Object.freeze({
-    title: searchQuery(args.url) !== null ? "Search the web? Review the query and full URL." : "Fetch this page from the internet? The complete URL:",
-    body: searchQuery(args.url) !== null ? JSON.stringify(searchQuery(args.url)) + "\n" + args.url : args.url });
+    title: searchQuery(args.url) !== null ? "Search the web for this?" : "Read this web page?",
+    body: searchQuery(args.url) !== null ? `${JSON.stringify(searchQuery(args.url))}\nThese words go to ${new URL(args.url).host.replace(/^(?:www|html)\./, "")}. The full address: ${args.url}` : args.url });
   if (name === "get_weather") return Object.freeze({
     title: "Ask the National Weather Service for this weather?",
     body: `${args.place} (${args.latitude}, ${args.longitude})\nOnly this place goes to api.weather.gov, for its forecast and nearest station.` });
