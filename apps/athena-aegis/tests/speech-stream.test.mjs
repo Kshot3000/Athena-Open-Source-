@@ -337,3 +337,16 @@ test("a table that is still being written is never read with empty places", () =
     assert.equal(growing.plan.chunks.map(chunk => chunk.text).join(" "), speechText(table).text, "every word once");
   }
 });
+
+test("a full stop after a bracket or a quote is kept, and a bracket in mid sentence is no sentence end", () => {
+  const passages = text => speechChunkPlan({ text, gatePassed: true, persona: "athena" }).chunks.map(chunk => chunk.text);
+  for (const text of [
+    "It varies by brand (Samsung, Pixel, etc.). If you have a document, share it.",
+    "Phones of many makers (Samsung, Pixel, etc.) are good. Pick one that fits your hand.",
+    'He said "go." Then he left (quickly). And that was it.',
+    'She asked "why?". Nobody knew [not even he].',
+  ]) assert.equal(passages(text).join(" "), text, "every sign she was given is in what she says");
+  const growing = createGrowingPlan();
+  growing.feed("Phones of many makers (Samsung, Pixel, etc.) are good for this and that. Pick one that fits. Then", 0);
+  assert.deepEqual(growing.plan.chunks.map(chunk => chunk.text), ["Phones of many makers (Samsung, Pixel, etc.) are good for this and that."]);
+});

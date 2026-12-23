@@ -142,9 +142,13 @@ function splitSentences(clean) {
     .replace(/\b(tsp|tbsp|Tbsp|oz|lb|lbs|approx|Mt|Ft|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec|Mon|Tue|Tues|Wed|Thu|Thur|Thurs|Fri|vs|No)\.(?=\s[a-z0-9])/g, `$1${dot}`)
     .replace(/\b(Mt|Ft|Jan|Feb|Aug|Sept|Oct|Nov|Dec)\.(?=\s[A-Z0-9])/g, `$1${dot}`)
     .replace(/\b(\d{1,3})\.(?=\s)/g, `$1${dot}`)
-    .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St)\.(?=\s)/g, `$1${dot}`);
+    .replace(/\b(Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St)\.(?=\s)/g, `$1${dot}`)
+    // "(Samsung, Pixel, etc.) are good": a bracket that closes in mid sentence.
+    .replace(/\.(?=[)\]]+\s+[a-z])/g, dot);
   const sentences = [];
-  const re = /[^.!?…]+[.!?…]+["')\]]*|[^.!?…]+$/g;
+  // "(Samsung, Pixel, etc.). Next": the full stop after the bracket belongs to
+  // this sentence. Left over, it was dropped, and she read on without a pause.
+  const re = /[^.!?…]+[.!?…]+(?:["')\]]+[.!?…]*)?|[^.!?…]+$/g;
   for (const match of masked.matchAll(re)) {
     const s = match[0].split(dot).join(".").trim();
     if (s) sentences.push(s);
