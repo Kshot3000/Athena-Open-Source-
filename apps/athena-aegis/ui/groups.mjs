@@ -11,7 +11,7 @@ export const GROUPS = Object.freeze([
   group("create", "Create", "studio", ["nav-studio", "nav-draw", "nav-workshop", "nav-graphs", "nav-play"]),
   group("learn", "Learn", "lessons", ["nav-lessons", "nav-wiki", "nav-translate", "nav-body", "nav-molecules", "nav-physics"]),
   group("play", "Play", "chess", ["nav-chess", "nav-music", "nav-water", "nav-room", "nav-hands"]),
-  group("day", "My day", "calendar", ["nav-calendar", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
+  group("day", "My day", "calendar", ["nav-calendar", "nav-reminders", "nav-mail", "nav-meeting", "nav-jobs", "nav-sites", "nav-home"]),
   group("settings", "Settings", "settings", ["nav-voice", "nav-wake", "nav-language", "nav-access", "nav-profiles", "nav-memory", "nav-privacy", "nav-permissions", "nav-backup",
     "nav-model", "nav-skills", "nav-tools", "nav-links", "nav-addons", "nav-updates", "nav-diagnostics", "nav-license",
     "drawer-motion", "drawer-graphics", "drawer-sounds", "mic-motion", "float-athena"]),
@@ -41,12 +41,12 @@ export function groupOf(entity) {
 // Something to say for each ability, in the words a person would use. The home
 // screen offers one or two of them and Explore shows them on the cards.
 export const TRY = Object.freeze({
-  "nav-now": "How is the weather today?", "nav-world": "What's going on in the world?",
-  "nav-sky": "What's in the sky tonight?", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of electric cars", "nav-places": "Take me to a real place",
-  "nav-studio": "Make slides about the ocean", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Graph y = sin(x)", "nav-play": "Open the instruments",
-  "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up volcanoes on Wikipedia", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
-  "nav-physics": "Open the physics playground", "nav-chess": "Let's play chess", "nav-music": "Open music", "nav-water": "Breathe with me",
-  "nav-calendar": "What's on my calendar?", "nav-mail": "Do I have new mail?", "nav-jobs": "Research the best telescopes", "nav-translate": "Open the translator",
+  "nav-now": "What's the weather?", "nav-world": "Brief me on the world",
+  "nav-sky": "Show me the night sky", "nav-solar": "Fly to Mars", "nav-pulse": "Last 30 days of AI", "nav-places": "Take me to a real place",
+  "nav-studio": "Make slides about Rome", "nav-draw": "Sketch the water cycle", "nav-workshop": "Make me a tip calculator", "nav-graphs": "Graph y = sin(x)", "nav-play": "Open the instruments",
+  "nav-lessons": "Teach me about volcanoes", "nav-wiki": "Look up Mars on Wikipedia", "nav-body": "Show me the human heart", "nav-molecules": "Show me a water molecule",
+  "nav-physics": "Build a block tower", "nav-chess": "Let's play chess", "nav-music": "Open music", "nav-water": "Breathe with me",
+  "nav-calendar": "What's on my calendar?", "nav-reminders": "What are my reminders?", "nav-mail": "Do I have new mail?", "nav-jobs": "Research telescopes", "nav-translate": "Open the translator",
 });
 
 /** The cards with a picture of the real screen, assets/abilities/<name>.webp. The others show their icon. */
@@ -64,10 +64,10 @@ export const WORDS = Object.freeze({
   "nav-translate": "language spanish french speak interpreter foreign travel", "nav-body": "anatomy heart brain bones organ muscle skeleton health", "nav-molecules": "chemistry atom protein science drug",
   "nav-physics": "gravity simulation science experiment blocks", "nav-chess": "board opponent strategy", "nav-music": "song player visualizer sound mp3 audio listen",
   "nav-water": "relax meditation calm breathing stress sleep", "nav-room": "ar augmented reality camera hologram", "nav-hands": "gesture camera wave touchless",
-  "nav-calendar": "appointment schedule event meeting date reminder", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
+  "nav-calendar": "appointment schedule event meeting date", "nav-reminders": "alarm timer remind alert routine repeat daily notify", "nav-mail": "email inbox message gmail outlook send reply", "nav-meeting": "record transcript minutes summary call",
   "nav-jobs": "research agent background task report team helpers automate", "nav-sites": "browser web form shop buy booking internet", "nav-home": "smart house light thermostat door assistant",
   "nav-voice": "speak talk sound kokoro mute", "nav-wake": "hey listen microphone wake word", "nav-language": "spanish french german italian portuguese translate menu",
-  "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes reminders",
+  "nav-access": "font size captions blind vision contrast keyboard zoom", "nav-profiles": "kids child family user account", "nav-memory": "remember forget notes",
   "nav-privacy": "data delete internet network security online", "nav-permissions": "allow ask deny rights safe web files tools", "nav-backup": "export restore save move transfer", "nav-model": "qwen glimmer ai llm faster smarter brain",
   "nav-skills": "teach instructions prompt custom", "nav-tools": "features list everything", "nav-links": "mcp server github integration connector",
   "nav-addons": "plugin extension community install", "nav-updates": "upgrade release download", "nav-diagnostics": "problem error check help broken health",

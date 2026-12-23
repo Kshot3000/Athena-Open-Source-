@@ -46,8 +46,8 @@ await Promise.all([morning(), ...[["desktop", DESKTOP], ["phone", PHONE]].map(as
   // By hand, in the chat that is open, ended by the owner's own question.
   await say("run my morning routine"); await until("Here is your routine"); await page.waitForFunction(() => [...document.querySelectorAll("#messages .message .message-content")].filter(node => /calendar today/.test(node.textContent)).length > 1); await say("what is 2 + 2"); await wait(9000); assert.match(await lastReply(), /4/);
   // Memory lists them, and Cancel ends one.
-  await page.evaluate(() => document.querySelector("#nav-memory").click()); await page.locator("#routine-list").scrollIntoViewIfNeeded(); assert.equal(await page.locator("#routine-list li").count(), 2); assert.deepEqual(await tooWide(page, "#memory-dialog, #routine-list li"), []); await shot(`${label}-memory`);
-  await page.locator("#routine-list button").first().click(); assert.equal(await page.locator("#routine-list li").count(), 1); await page.click("#memory-close");
+  await page.evaluate(() => document.querySelector("#nav-reminders").click()); await page.locator("#routine-list").scrollIntoViewIfNeeded(); assert.equal(await page.locator("#routine-list li").count(), 2); assert.deepEqual(await tooWide(page, "#memory-dialog, #routine-list li"), []); await shot(`${label}-memory`);
+  await page.locator("#routine-list button").first().click(); assert.equal(await page.locator("#routine-list li").count(), 1); await page.click("[data-remind=close]");
   await say("stop reminding me to take my pills"); await wait(300); assert.match(await lastReply(), /Cancelled\. I will no longer remind you every day at 8:00 pm: take my pills/); assert.equal(JSON.parse(await page.evaluate(() => localStorage.getItem("athena.routines.v1"))).routines.length, 0);
   assert.deepEqual(errors, []); console.log(`${label}: made, waited, ran, reminded, stopped, cancelled`);
 })]);

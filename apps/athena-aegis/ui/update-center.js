@@ -33,16 +33,16 @@ const notes = $("update-notes");
 let heldVersion=null, capabilities=null, available=null, busy=false, autoChecking=false, capabilityPending=false, capabilityRequest=0;
 function show(message){status.textContent=message;}
 function capabilityMessage(){
-  if(!capabilities?.enabled)return capabilities?.message??"Signed-update service unavailable.";
+  if(!capabilities?.enabled)return capabilities?.message??"Updates cannot be checked right now.";
   if(heldVersion)return "Athena "+heldVersion+" is downloaded and checked. It goes in when you close Athena, or now if you like.";
-  if(available?.available)return "Signed update "+available.version+" is available. Installation requires your confirmation.";
+  if(available?.available)return "Version "+available.version+" is out. It goes in only when you say so.";
   const cached=loadCheckState().availableVersion;
-  return cached ? "Signed update "+cached+" was found previously. Select Check for updates to verify before installing." : capabilities.message;
+  return cached ? "Version "+cached+" was found earlier. Press Check for updates to get it." : capabilities.message;
 }
 function refresh(){
   check.disabled=busy || autoChecking || capabilityPending || !capabilities?.enabled;
   install.disabled=busy || autoChecking || capabilityPending || !capabilities?.enabled || !(available?.available || heldVersion);
-  install.textContent=heldVersion?"Restart and update now":"Install signed release";
+  install.textContent=heldVersion?"Restart and update now":"Install the update";
   if(auto){auto.checked=autoUpdateOn();auto.disabled=!capabilities?.enabled;}
   progress.hidden=!busy;
   check.setAttribute("aria-busy",String(busy || autoChecking || capabilityPending));
@@ -79,28 +79,28 @@ async function loadCapability(){
     capabilities=result;
     if(!capabilities.enabled){available=null;renderBadge(saveCheckState(recordInstalled(loadCheckState())));}
     else renderBadge();
-    version.textContent="Installed application version: "+capabilities.current_version;
+    version.textContent="You have version "+capabilities.current_version;
     if(!busy&&!autoChecking)show(capabilityMessage());
     details.textContent=capabilities.platform==="android"
-      ?"Android updates require an APK signed with the same app signing identity and Android installer approval. Use the supported release channel for this installation."
-      :capabilities.enabled ? "The official update feed supplies signed Windows packages."
-      : "Signed in-app updates are unavailable for this installation. Use the official release channel for Athena and its Aegis security layer.";
-  }catch(error){if(request!==capabilityRequest)return;capabilities=null;available=null;renderBadge({availableVersion:null});version.textContent="Installed application version: unavailable";details.textContent="Signed-update status could not be read, so no update is offered here. Use the official release channel for Athena and its Aegis security layer.";if(!busy&&!autoChecking)show("Cannot read signed-update status: "+String(error));}
+      ?"On Android a new version must carry the same signature as this one, and Android asks you before it goes in."
+      :capabilities.enabled ? "New versions come from Athena's own page and must carry her signature."
+      : "This copy cannot update itself. Newer versions are on Athena's own page.";
+  }catch(error){if(request!==capabilityRequest)return;capabilities=null;available=null;renderBadge({availableVersion:null});version.textContent="Your version could not be read";details.textContent="No update is offered here until that works again. Newer versions are on Athena's own page.";if(!busy&&!autoChecking)show("Updates cannot be checked: "+String(error));}
   finally{if(request===capabilityRequest){capabilityPending=false;refresh();}}
 }
-open.addEventListener("click",()=>{dialog.showModal();if(autoChecking)show("Checking for signed updates automatically…");void loadCapability();});
+open.addEventListener("click",()=>{dialog.showModal();if(autoChecking)show("Looking for a new version…");void loadCapability();});
 close.addEventListener("click",()=>dialog.close());
 check.addEventListener("click",async()=>{
   if(busy || autoChecking || capabilityPending || !capabilities?.enabled)return;
-  busy=true;available=null;show("Checking the official signed release feed…");refresh();
+  busy=true;available=null;show("Looking for a new version…");refresh();
   try{
     const result=await checkSignedUpdate();
     available=result;
     noteCheckResult(result);
     showNotes(result);
-    show(result.available?"Signed update "+result.version+" is available. Installation requires your confirmation."
-      :"No newer signed application release is available.");
-  }catch(error){show("Update check unavailable: "+String(error));}
+    show(result.available?"Version "+result.version+" is out. It goes in only when you say so."
+      :"You have the newest version.");
+  }catch(error){show("Could not look for updates: "+String(error));}
   finally{busy=false;refresh();}
 });
 install.addEventListener("click",async()=>{
@@ -110,20 +110,20 @@ install.addEventListener("click",async()=>{
     +"She closes, updates and opens again. Her brain, voice and hearing stay on this PC. "
     +"Chats you have not chosen to keep are lost.");
   if(!approved)return;
-  busy=true;show(heldVersion?"Starting the update…":"Downloading and verifying the signed update…");refresh();
+  busy=true;show(heldVersion?"Starting the update…":"Downloading and checking the update…");refresh();
   let bytes=0,total=null;
   try{
     await installSignedUpdate(event=>{
       if(event.event==="started"){total=event.total_bytes??null;}
       if(event.event==="progress"){bytes+=event.bytes||0;}
-      if(event.event==="finished"){show("Download finished. Applying the signed update…");return;}
-      show(total?"Downloading signed package: "+Math.min(100,Math.floor(bytes*100/total))+"%":
-        "Downloading signed package: "+Math.floor(bytes/1048576)+" MiB");
+      if(event.event==="finished"){show("Download finished. Putting it in…");return;}
+      show(total?"Downloading: "+Math.min(100,Math.floor(bytes*100/total))+"%":
+        "Downloading: "+Math.floor(bytes/1048576)+" MiB");
     });
     available=null;
     renderBadge(saveCheckState(recordInstalled(loadCheckState())));
-    show("Signed update installed. The Windows installer handles restart.");
-  }catch(error){available=null;heldVersion=null;show("Update failed. The existing app should remain in place: "+String(error));}
+    show("The update is in. Windows starts her again.");
+  }catch(error){available=null;heldVersion=null;show("The update did not go in, and this version stays: "+String(error));}
   finally{busy=false;refresh();}
 });
 refresh();
@@ -178,8 +178,8 @@ async function autoCheck(){
       available=null;
       if(outcome.available)void holdUpdate();
       if(dialog.open)show(outcome.available
-        ? "Signed update "+outcome.version+" is available. Select Check for updates to verify before installing."
-        : "No newer signed application release is available.");
+        ? "Version "+outcome.version+" is out. Press Check for updates to get it."
+        : "You have the newest version.");
     }else if(outcome.reason==="disabled"){
       // A disabled channel can never install the update a persisted
       // mark describes; clear the mark instead of badging it forever.
@@ -187,7 +187,7 @@ async function autoCheck(){
     }
     // A not-due re-evaluation is a no-op: it announces nothing and
     // leaves the status the user is reading untouched.
-  }catch{if(request!==capabilityRequest)return;renderBadge({availableVersion:null});if(dialog.open)show("Automatic update check unavailable. Select Check for updates to retry.");}
+  }catch{if(request!==capabilityRequest)return;renderBadge({availableVersion:null});if(dialog.open)show("Could not look for updates by myself. Press Check for updates to try again.");}
   finally{
     autoChecking=false;refresh();
     // Superseded by a dialog capability read that finished while this

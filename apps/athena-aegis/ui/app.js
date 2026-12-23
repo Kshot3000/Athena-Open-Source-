@@ -19,7 +19,7 @@ import { observeAthenaClip, loadVoiceSettings, playClip, saveVoiceSettings, spee
 import { REASONING_LABELS, loadReasoningSettings, saveReasoningSettings } from "./reasoning.mjs";
 import { progressFor } from "./chat-progress.mjs";
 import { PERMISSIONS, TOOLS, TOOL_IDS, loadToolPermissions, saveToolPermissions } from "./tool-layer.mjs";
-import { activeModelIdFor, catalogView, isPcChoice, pcFirst, BIG_MODEL_ID, BIG_MODEL_NOTE } from "./model-catalog.mjs";
+import { activeModelIdFor, catalogView, isPcChoice, pcFirst, BIG_MODEL_ID, MODEL_NOTES } from "./model-catalog.mjs";
 import { planModelAction } from "./model-manage.mjs";
 import { findConversationMatches } from "./conversation-search.mjs";
 import { createWorld } from "./world-view.mjs";
@@ -48,6 +48,7 @@ import { parseRoutineCommand, planRoutine, pickRoutine, routineListReply, routin
 import { createRoutineRunner } from "./routine-runner.mjs";
 import { openFollowUps, briefPlan, remindersToday, dayKey, loadBriefDay, saveBriefDay, loadDismissed, saveDismissed } from "./athena-brief.mjs";
 import { noticeSchedule, noticeHint, whenLabel, loadNoticeSetting, saveNoticeSetting } from "./reminder-notices.mjs";
+import { createReminders } from "./reminders-view.mjs";
 import { isKind, parseReminderCommand, planReminder, planCancel, planCancelAll, listReply, takeDue, deliveryReply, reminderGreeting, dueLabel, loadReminders, saveReminders } from "./athena-reminders.mjs";
 import { resolvePresence, presenceChanged } from "./athena-presence.mjs";
 import { readVoiceStatus, voiceEngineFor, voiceSilenceReason, createNeuralPlayer, mouthOpenness } from "./neural-voice.mjs";
@@ -176,7 +177,7 @@ const platform = /Android/i.test(navigator.userAgent) ? "android" : "windows";
 // LIGHT-1: phones draw every view the simple way.
 if(platform==="android")document.documentElement.dataset.light="on";
 // On the chat already, whatever she shows there stays.
-frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");});
+frameViews(document,()=>{if($("olympus").dataset.group)olympus.open("chat");},view=>olympus.showView(view?.id));
 const mobileLayout = matchMedia("(max-width: 820px)");
 // PRIVACY-1: "Delete everything" finishes here, before anything is read back.
 try{finishForgetting(deviceStorage(),sessionStorage);}catch{/* Nothing was being deleted. */}
@@ -883,6 +884,9 @@ function renderShared(){
   box.append(stop);
 }
 // LINK-OPEN-1: every address in the app opens through this one window.
+// Kshot 2026-12-22: "built by my github and X account", at the foot of the menu.
+// A child reads the names; pages on the internet stay closed there.
+for(const link of document.querySelectorAll(".oly-made [data-page]"))if(childHere)link.disabled=true;else link.addEventListener("click",()=>openPage(link.dataset.page));
 const openPage=createPageOpener({dialog:$("open-page"),copy:copyText,canOpen:()=>onPc(),open:openWebPage});
 async function copyText(text,button){
   try{
@@ -1119,7 +1123,7 @@ function renderAttached(){
   if(photo&&doc===photo)box.append(photoThumb(photo));
   box.append(name);
   if(!doc||reading&&reading.thread===t)return;
-  const detail=document.createElement("span");detail.textContent=doc===photo?"No tools until removed":describeDocument(doc);
+  const detail=document.createElement("span");detail.textContent=doc===photo?"She answers from this photo until you take it away":describeDocument(doc);
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
   remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
@@ -1716,7 +1720,7 @@ function interruptSpeech(event){
   state.speaking=null;state.speechPlan=null;state.speechIndex=0;
   state.speechStream=speechStreamTransition(state.speechStream,event);
   if(event!=="barge_in"){state.speechMessage=null;}
-  info(decision.reason);
+  infoBriefly(decision.reason);
   renderSpeechStream();renderMessages();
   return m;
 }
@@ -1868,7 +1872,7 @@ function renderModels(){
   box.replaceChildren();
   if(!state.registry){
     const note=document.createElement("p");note.className="model-note";
-    note.textContent="Loading the bundled model catalogue…";
+    note.textContent="Loading…";
     box.appendChild(note);return;
   }
   let rows;const activeModelId=activeModelIdFor(state.registry,state.model.model);
@@ -1876,7 +1880,7 @@ function renderModels(){
     rows=catalogView(state.registry,{platform,activeModelId,statusModelName:state.model.model});
   }catch{
     const note=document.createElement("p");note.className="model-note";
-    note.textContent="The bundled model catalogue is unreadable in this build.";
+    note.textContent="The list of brains cannot be read. Installing Athena again puts it back.";
     box.appendChild(note);return;
   }
   for(const row of platform==="windows"?pcFirst(rows):rows){
@@ -1888,21 +1892,18 @@ function renderModels(){
     const title=document.createElement("label");
     title.textContent=row.name.replace(/ \([^)]*\)$/u,"")+(row.isActive?" · in use":"")
       +(platform==="windows"&&row.id===BIG_MODEL_ID?" · recommended for a strong PC":"");
+    // What it is like in one line; its build and licence for whoever points at it.
     const meta=document.createElement("small");
-    meta.textContent=[row.isDefault?"Comes with Athena":"",`${row.size} ${row.quant}`,row.licence||"licence unlisted"].filter(Boolean).join(" · ");
-    meta.title=`${row.status} · ${row.tier} tier · `
-      +(row.scores?`eval mean ${row.scores.mean} across ${row.scores.splits} splits`:"no eval scores logged");
+    meta.textContent=MODEL_NOTES[row.id]??"";
+    title.title=`${row.size} ${row.quant} · ${row.licence||"licence unlisted"}`;
     const does=document.createElement("div");does.className="model-does";
     card.append(title,meta);
-    if(platform==="windows"&&row.id===BIG_MODEL_ID){
-      const about=document.createElement("small");about.textContent=BIG_MODEL_NOTE;card.append(about);
-    }
-    for(const [key,label] of [["select","Use"],["unload","Unload"]]){
+    for(const [key,label] of [["select","Use"],["unload","Switch off"]]){
       if(!plans[key]?.ok)continue;
       const button=document.createElement("button");button.type="button";
       button.className="model-action";
       button.textContent=label;
-      button.title=key==="select"?"Load this model with the native runtime":"Unload the active model";
+      button.title=key==="select"?"She thinks with this one from now on":"Frees the memory it uses";
       button.addEventListener("click",()=>void runModelActionFromUi(key,row.id));
       does.append(button);
     }
@@ -1912,11 +1913,12 @@ function renderModels(){
     if(pc){
       const where=document.createElement("small");
       where.textContent=pc.source==="owner_file"
-        ?`Your file: ${pc.file}`
-        :`Not on this PC yet. ${startPack?"Download it":"Download it below"}, choose its GGUF file, or put ${pc.expected_file} in Athena's models folder.`;
+        ?"On this PC"
+        :`Not on this PC yet. ${startPack?"Download it":"Download it below"}, or choose its file if you already have it.`;
+      where.title=pc.source==="owner_file"?pc.file:pc.expected_file;
       const choose=document.createElement("button");choose.type="button";choose.className="model-action";
       choose.textContent=pc.source==="owner_file"?"Choose a different file…":"Choose file…";
-      choose.title=`Pick the ${pc.model} GGUF file on this PC`;
+      choose.title=`Pick the file of ${pc.model} on this PC`;
       choose.addEventListener("click",async()=>{
         try{state.pcModels=await choosePcModelFile(row.id);}catch(error){info(String(error?.message||error));}
         renderModels();
@@ -2009,26 +2011,9 @@ function renderMemory(){
     li.append(text,forget);list.append(li);
   }
   $("memory-empty").hidden=state.memory.length>0;
-  const now=new Date(),reminderList=$("reminder-list");reminderList.replaceChildren();
-  for(const reminder of state.reminders){
-    const li=document.createElement("li");
-    const text=document.createElement("span");text.textContent=dueLabel(new Date(reminder.due),now)+": "+reminder.text;
-    const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";
-    cancel.setAttribute("aria-label","Cancel reminder: "+reminder.text);
-    cancel.addEventListener("click",()=>{state.reminders=state.reminders.filter(r=>r!==reminder);persistReminders();});
-    li.append(text,cancel);reminderList.append(li);
-  }
-  $("reminder-empty").hidden=state.reminders.length>0;
-  const routineList=$("routine-list");routineList.replaceChildren();
-  for(const routine of state.routines){
-    const li=document.createElement("li");
-    const text=document.createElement("span");text.textContent=routineLine(routine);
-    const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancel";
-    cancel.setAttribute("aria-label","Cancel routine: "+routineLine(routine));
-    cancel.addEventListener("click",()=>dropRoutines([routine]));
-    li.append(text,cancel);routineList.append(li);
-  }
-  $("routine-empty").hidden=state.routines.length>0;
+  reminders.draw();
+  const waiting=state.reminders.length+state.routines.length;
+  $("reminder-count").textContent=String(waiting);$("reminder-count").hidden=!waiting;
   $("memory-forget-all").disabled=state.memory.length===0;
   $("history-heading").textContent="Recent chats";
   el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
@@ -2081,6 +2066,22 @@ const share=createMemoryShare({
   receive:notes=>{state.memory=notes;const saved=saveMemory(notes);renderMemory();renderGreeting();syncMeaning();return saved;},
   notify:text=>{if(!state.busy&&!state.pendingSend)info(text);},
 });
+// REMINDERS-1: the window that shows them and makes one from a line and a time.
+const reminders=createReminders($("reminders"),{
+  now:()=>new Date(),reminders:()=>state.reminders,
+  routines:()=>state.routines.map(routine=>({id:routine.id,when:whenWords(routine),what:whatWords(routine)})),
+  add(command){
+    const now=new Date(),reach=reminderReach();
+    const plan=command.action==="set"?planReminder(state.reminders,command,{findings:screenInput(command.text),now,whenClosed:reach})
+      :planRoutine(state.routines,command,{now,reach});
+    if(plan.ok&&command.action==="set"){state.reminders=plan.reminders;void persistReminders();}
+    else if(plan.ok){state.routines=plan.routines;void persistRoutines();}
+    return plan;
+  },
+  cancel(reminder){state.reminders=state.reminders.filter(r=>r!==reminder);void persistReminders();},
+  stop(id){dropRoutines(state.routines.filter(routine=>routine.id===id));},
+});
+$("nav-reminders").addEventListener("click",()=>{closeMenu();reminders.open();});
 function persistReminders(){
   if(!saveReminders(state.reminders)) info("Reminder changes are temporary. Previously saved reminders may return when you reopen Athena.");
   const synced=syncReminderNotices();
@@ -4297,8 +4298,8 @@ $("reasoning-select").addEventListener("change",event=>{
   state.reasoning=saveReasoningSettings({level:event.target.value});
   renderReasoning();renderStatus();
   info(state.reasoning.level==="default"
-    ?"Reasoning: model default."
-    :"Reasoning: "+REASONING_LABELS[state.reasoning.level]+" — applies to your next message.");
+    ?"She decides herself how long to think."
+    :"Thinking: "+REASONING_LABELS[state.reasoning.level]+", from your next message on.");
 });
 $("quick-replies").addEventListener("change",event=>{
   state.quickReplies=saveQuickReplies(event.target.checked,deviceStorage());

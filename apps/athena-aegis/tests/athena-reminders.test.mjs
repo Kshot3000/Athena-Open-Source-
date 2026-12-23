@@ -180,7 +180,7 @@ test("the app answers reminders itself and delivers them in the chat", () => {
   assert.match(appJs, /loadReminders\(deviceStorage\(\),screenInput\)/);
   assert.match(appJs, /if\(!m\.source&&thread\.messages\.at\(-1\)===m/);
   assert.match(html, /id="reminder-list"/);
-  assert.match(html, /Athena speaks up when one comes due/);
+  assert.match(html, /<dialog id="reminders"[^]*?<form data-remind="add"[^]*?id="reminder-list"[^]*?id="routine-list"[^]*?<\/dialog>/);
 });
 
 // RELIABLE-1: the model has no reminders, so a phrasing missed here is a

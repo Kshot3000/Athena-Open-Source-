@@ -59,7 +59,7 @@ test("update center sequencing: no capability read during a manual operation, st
     element("nav-updates").listeners.click();await tick();await tick();
     assert.equal(capCalls,capCallsBeforeCheck,"no capability read may start while a manual check is in flight");
     assert.match(element("update-current-version").textContent,/1\.0\.0/,"busy dialog reopen must not re-render the version from a competing read");
-    assert.match(element("update-details").textContent,/official update feed supplies/,"busy dialog reopen must not replace the details from a competing read");
+    assert.match(element("update-details").textContent,/New versions come from/,"busy dialog reopen must not replace the details from a competing read");
     const releaseCheck=holdCheckResolve;holdCheckResolve=false;
     releaseCheck(result);await pending;await tick();
     assert.equal(element("update-install").disabled,false,"a completed check must leave a working install path (capabilities intact)");
@@ -76,8 +76,8 @@ test("update center sequencing: no capability read during a manual operation, st
     element("nav-updates").listeners.click();await tick();await tick();
     const releaseCap=holdCapResolve;holdCapResolve=null;
     releaseCap(cap);await tick();await tick();await tick();
-    assert.match(element("update-status").textContent,/Installation requires your confirmation/,"the dialog must settle on the capability message for the phase-1 manual result, not the stale auto-check outcome");
-    assert.doesNotMatch(element("update-status").textContent,/Select Check for updates to verify before installing/,"stale auto-check outcome must not overwrite the dialog status");
+    assert.match(element("update-status").textContent,/It goes in only when you say so/,"the dialog must settle on the capability message for the phase-1 manual result, not the stale auto-check outcome");
+    assert.doesNotMatch(element("update-status").textContent,/Press Check for updates to get it/,"stale auto-check outcome must not overwrite the dialog status");
     assert.equal(element("nav-updates-badge").hidden,false,"the auto-check's persisted mark must still badge once the dialog read has settled");
 
     // Phase 3 (settle after a FAILED superseding read): the next
@@ -86,7 +86,7 @@ test("update center sequencing: no capability read during a manual operation, st
     // fails and nulls capabilities, and its own error announcement is
     // suppressed by the in-flight auto-check. Releasing the held read
     // must settle the dialog on the unavailable notice, not leave the
-    // "Checking for signed updates automatically…" placeholder up.
+    // "Looking for a new version…" placeholder up.
     storage.set(KEY,JSON.stringify({lastCheckAt:null,availableVersion:null}));
     capMode="hold";
     timer();await tick();
@@ -95,8 +95,8 @@ test("update center sequencing: no capability read during a manual operation, st
     element("nav-updates").listeners.click();await tick();await tick();
     const releaseCap3=holdCapResolve;holdCapResolve=null;
     releaseCap3(cap);await tick();await tick();await tick();
-    assert.match(element("update-status").textContent,/Signed-update service unavailable/, "a failed superseding read must settle the dialog on the unavailable notice");
-    assert.doesNotMatch(element("update-status").textContent,/Checking for signed updates automatically/, "the placeholder must not outlive the superseded auto-check");
+    assert.match(element("update-status").textContent,/Updates cannot be checked right now/, "a failed superseding read must settle the dialog on the unavailable notice");
+    assert.doesNotMatch(element("update-status").textContent,/Looking for a new version/, "the placeholder must not outlive the superseded auto-check");
 
     // Phase 4 (superseded auto-check ERROR path): restore the dialog
     // with a healthy capability read, then make the next automatic
@@ -111,7 +111,7 @@ test("update center sequencing: no capability read during a manual operation, st
     timer();
     element("nav-updates").listeners.click();
     await tick();await tick();await tick();
-    assert.doesNotMatch(element("update-status").textContent,/Automatic update check unavailable/, "a superseded auto-check error must not be announced over the dialog");
-    assert.match(element("update-status").textContent,/was found previously/, "the settle must show the dialog's capability message after a superseded error");
+    assert.doesNotMatch(element("update-status").textContent,/Could not look for updates by myself/, "a superseded auto-check error must not be announced over the dialog");
+    assert.match(element("update-status").textContent,/was found earlier/, "the settle must show the dialog's capability message after a superseded error");
   }finally{Object.assign(globalThis,old)}
 });

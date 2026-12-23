@@ -232,9 +232,14 @@ export const READY_TOOLS = Object.freeze([
     "target": "nav-skills"
   },
   {
-    "name": "Memory and reminders",
-    "description": "Review saved notes, reminders and chat retention",
+    "name": "Memory",
+    "description": "Review saved notes and chat retention",
     "target": "nav-memory"
+  },
+  {
+    "name": "Reminders",
+    "description": "See, add and cancel reminders, once or every day",
+    "target": "nav-reminders"
   },
   {
     "name": "Voice",

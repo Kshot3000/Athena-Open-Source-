@@ -88,7 +88,11 @@ export function mountPhotos({permissions,prompt,canEdit,closeMenu,canAsk=()=>fal
       status.textContent=error.constructor===Error?error.message:"Cannot open this photo. Try a smaller JPEG or PNG.";
     }
   }
-  $("nav-photos").addEventListener("click",()=>{closeMenu();dialog.showModal();});
+  $("nav-photos").addEventListener("click",()=>{
+    $("photo-note").textContent=canAsk()?"Your photos stay on this device. Choose one and ask her about it."
+      :"Your photos stay on this device. The brain she uses now cannot see them yet, but she can use their size and colors. Seeing photos is in Settings, under Models.";
+    closeMenu();dialog.showModal();
+  });
   $("photo-close").addEventListener("click",()=>dialog.close());
   dialog.addEventListener("close",()=>{
     clear();files=[];picker.value="";status.textContent="";

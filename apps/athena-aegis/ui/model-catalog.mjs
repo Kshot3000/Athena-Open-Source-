@@ -85,6 +85,15 @@ export const PC_MODEL_IDS = Object.freeze(["qwen3.5-4b", "glimmer-30b", "qwen3.8
 export const BIG_MODEL_ID = "glimmer-30b";
 export const BIG_MODEL_NOTE = "Her recommended big brain. It needs a graphics card with 24 GB of memory to answer quickly, and it always thinks a little before it speaks. Its maker, Meta, says it is not for anyone under 18.";
 
+/** What each brain is like, for someone choosing one. */
+export const MODEL_NOTES = Object.freeze({
+  "qwen3.5-4b": "Comes with Athena. Small and quick.",
+  "qwen3.5-0.8b": "The smallest one, for a phone with little memory.",
+  [BIG_MODEL_ID]: BIG_MODEL_NOTE,
+  "qwen3.8-27b": "Another big brain, for a strong graphics card.",
+  "qwen4-35b-a3b": "The largest one. For a PC with 64 GB of memory and a graphics card with 12 GB.",
+});
+
 /** The PC's own brains first, everyday one on top; the rest as registered. */
 export function pcFirst(rows) {
   const rank = (row) => (PC_MODEL_IDS.indexOf(row.id) + 1) || PC_MODEL_IDS.length + 1;

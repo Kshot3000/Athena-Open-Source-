@@ -148,7 +148,18 @@ async function constellation(label, options, phone) {
     await page.fill("#prompt", words);
     await page.press("#prompt", "Enter");
     await page.waitForSelector(dialog + "[open]");
+    if (!phone) assert.equal(await page.getAttribute(".oly-tab[aria-current]", "data-group"), "world", `the menu marks where ${dialog} belongs`);
     await page.click(`${dialog} ${close}`);
+    assert.equal(await page.locator("dialog[open]").count(), 0);
+    if (!phone) assert.equal(await page.getAttribute(".oly-tab[aria-current]", "data-group"), "chat");
+  }
+  // Who made her stands at the bottom, and each name leads to its page.
+  if (!phone) for (const url of ["https://github.com/Kshot3000", "https://x.com/kshot9000"]) {
+    await page.locator(`.oly-made [data-page="${url}"]:visible`).click();
+    await page.waitForSelector("#open-page[open]");
+    assert.ok((await page.textContent("#open-page")).includes(url));
+    await page.keyboard.press("Escape");
+    await page.waitForSelector("#open-page[open]", { state: "detached" }).catch(() => {});
     assert.equal(await page.locator("dialog[open]").count(), 0);
   }
   // The menu stays beside a view, and a chat asked for there comes to the front.
@@ -361,10 +372,17 @@ async function coreStates(label, options, phone, orb = false) {
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "standby");
   await page.click("#messages >> text=/Listen|Replay/");
   await page.waitForSelector("#read-aloud", { state: "visible" });
-  // The orb moves over when this button appears beside it.
-  const beside = () => page.evaluate(() => { const [orb, seat] = ["oly-core", "oly-seat"].map(id => { const { x, width } = document.getElementById(id).getBoundingClientRect(); return x + width / 2; }); return orb - seat; });
-  for (let i = 0; i < 12 && Math.abs(await beside()) > 3; i++) await page.waitForTimeout(100);
-  assert.ok(Math.abs(await beside()) <= 3, `the orb is ${await beside()} pixels away from its place beside "Stop speaking"`);
+  // On a PC it floats above her head. In a narrow window it sits in the Ask bar
+  // and moves over when this button appears beside it.
+  const beside = () => page.evaluate(() => {
+    const middle = id => { const { x, y, width, height } = document.getElementById(id).getBoundingClientRect(); return [x + width / 2, y + height / 2]; };
+    const above = document.getElementById("olympus").dataset.orb === "above", orb = middle("oly-core"), place = middle(above ? "oly-touch" : "oly-seat");
+    return { above, off: Math.hypot(orb[0] - place[0], orb[1] - place[1]) };
+  });
+  for (let i = 0; i < 40 && (await beside()).off > 3; i++) await page.waitForTimeout(100);
+  const { above, off } = await beside();
+  assert.ok(off <= 3, `the orb is ${off} pixels away from its place`);
+  assert.equal(above, label === "desktop");
   await page.click("#read-aloud");
   await page.waitForFunction(() => document.querySelector("#olympus").dataset.state === "standby");
 
@@ -446,6 +464,7 @@ async function phoneHome() {
     assert.ok(orb.left >= 0 && orb.right <= width && orb.top > 40 && orb.bottom < foot.top, `the orb has its own place: ${JSON.stringify(orb)}`);
     assert.ok(Math.abs(orb.left + orb.width / 2 - width / 2) < 2 && Math.abs(orb.width - orb.height) < 1, "round and in the middle");
   };
+  assert.match(await page.innerText(".oly-made-here"), /^Built by\s+Kshot3000\s+@kshot9000$/);
   await inside(); await shot("closed");
   await page.setViewportSize(OPEN); await inside(); await shot("open");
   await page.setViewportSize({ width: 411, height: 500 }); await inside(); await shot("keyboard");
