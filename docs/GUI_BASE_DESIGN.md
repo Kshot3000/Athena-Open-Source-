@@ -282,6 +282,23 @@ one is pointed at or reached with the keyboard.
   Studio, the print window and the letter each ask in their own place.
 - An answer of a few words, and the app's own "I set your timer", have no such button.
 
+### The Talk screen
+
+While somebody talks with her the orb has the middle and the words stand under it. She shows
+what she heard ("How do birds find their way home?") while she thinks and answers, so a word
+she got wrong is seen at once. Then her own words stand there, one passage at a time, and each
+lights up as she says it (`ui/talk-words.mjs`, TALK-WORDS-1). Kokoro gives no times for words.
+They are worked out from the recording that plays: letters give the length, and the pauses in
+the sound belong to the commas and full stops. Against eight recordings of her voice and a
+speech recognizer that writes down times, less its own steady delay of a quarter second, half
+the words were within 0.05 seconds and nine in ten within 0.15.
+
+A touch on the orb does what fits: it ends her answer while she speaks, sends what was said so
+far while the owner speaks (no need to wait for the pause), and ends the talk while nobody does.
+The text keeps its height, so nothing under the orb moves from one state to the next. Captions
+stay away there, because the words are already on the screen. In high contrast the words she has
+said are underlined.
+
 ### When her brain stops
 
 The program that holds her model can end by itself, for example after the computer slept.

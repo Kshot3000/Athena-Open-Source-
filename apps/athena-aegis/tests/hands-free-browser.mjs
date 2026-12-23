@@ -21,7 +21,9 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/ja
 const ask = async (path, body) => Buffer.from(await (await fetch(server + path, { method: "POST", body })).arrayBuffer());
 const HERS = 22, OWNER = 16, GUEST = 3;
 
-const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
+// Drawing her in 3D without a graphics card holds the page up so long that the
+// microphone loses sound, which is this machine and not the app.
+const browser = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--disable-3d-apis"], ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}) });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...(process.env.STILL ? { reducedMotion: "reduce" } : {}) });
 await context.route("**/*", async route => {
   const path = decodeURIComponent(new URL(route.request().url()).pathname);
