@@ -102,7 +102,7 @@ export function createScene(box, sky, { close, more, talk }) {
       parts.push(days);
     }
     const foot = make("footer");
-    foot.append(make("small", "", scene.source), button("Conversation", talk, "oly-button"), button("More", more, "oly-button"));
+    foot.append(make("small", "", scene.source), button("Back to the chat", talk, "oly-button"), button("More", more, "oly-button"));
     box.replaceChildren(...parts, foot);
     box.setAttribute("aria-label", `${scene.title}: her answer`);
     box.hidden = false;

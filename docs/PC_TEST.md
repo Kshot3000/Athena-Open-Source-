@@ -19,7 +19,7 @@ decision or a licence only the owner can give.
 | 0.1 | Owner | Accept Microsoft's Build Tools licence on the PC, if it has no compiler yet | `cl` and `cargo` run |
 | 0.2 | Agent | Close Hermes, LM Studio and games | Graphics memory is free: two programs holding a 16 GB model will not fit |
 | 0.3 | Agent | Clean clone of `main`, then the native tests: `cargo test --lib --features neural-voice` | All pass. This is the first full build with the voice on Windows |
-| 0.4 | Agent | `python release/build_easy_installer.py` | One installer, about 105 MB |
+| 0.4 | Agent | `python release/build_easy_installer.py` | One installer, about 120 MB |
 
 ## 1. Install and first five minutes
 
@@ -35,6 +35,7 @@ decision or a licence only the owner can give.
 | 1.7 | Agent | Close and open again | She is ready without a set-up window. Note the seconds |
 | 1.8 | Agent | End Athena from Task Manager while her brain is loaded | `llama-server.exe` ends with her and graphics memory is free again |
 | 1.9 | Agent | Install a newer build over it | Downloads, chats and settings are still there |
+| 1.9b | Agent | `python tests/update_on_windows.py` in `apps/athena-aegis`. A stand-in window opens twice for about a minute | Three lines: a wrongly signed update stays out, the right one goes in on closing, the files stay. Athena herself is not touched |
 | 1.10 | Agent | Uninstall, on a copy or at the very end | The app is gone. Read what it says about the large files |
 
 ## 2. Speed and looks
@@ -242,6 +243,9 @@ decision or a licence only the owner can give.
 | 4.179 | Owner | With her window not maximised, drag its lower edge up as far as it goes, slowly, and watch the menu column at the left. Then snap her window to a quarter of the screen (Win+Left, then Win+Up), and drag it tall again | At every height "Find", "Settings" and "Built by" with both accounts stay on the screen. First the list of recent chats gets shorter, then the rows of the menu stand a little closer, then the list goes and "Recent chats" with its magnifier stays (it opens every chat). No row is ever cut in half, and nothing needs scrolling. Made tall again, the list is back. In the small window the greeting under the orb stands between the two lower stars, not under their rays |
 | 4.182 | Owner | Say "cook pancakes with me", press **Start cooking** and go to the third step. Type, one after the other: "how long do I cook them", "how hot should the pan be", "how many steps are left", "how many tablespoons in a cup". Type "ingredients", then press the gold button. Type "double it" at a step with amounts under it, then "original amounts". Now press **Talk** and say "Read to me", "Next", "Be quiet", "Next", "Set a timer for twenty seconds", and "Stop" when it rings, then "Go back" | The answers stand under the step at once, and one about another step names that step. The gold button says "Back to step 3" and goes there. The amounts double where they stand, with a line "Now for 8 people", and come back exactly. After "Be quiet" she says nothing more, and the button still says Listening; "Stop" ends the ringing and she still hears "Go back" |
 | 4.181 | Owner | Rest the mouse on the magnifier beside "Recent chats", on the "+" beside the Ask bar, on the cross of a small window and on a link in an answer. Then press Tab until the magnifier is ringed. | A small night-blue box says "Find a chat", "Add something", "Close ..." and the whole address of the link. The grey box of Windows never comes, not even after a longer wait. A click takes the box away. |
+| 4.184 | Agent | Type half a question, then press Ctrl+3, Ctrl+8, Ctrl+comma and Ctrl+1. Open World and press Ctrl+2. Rest the mouse on the tab Play. | Files, My day, Settings and the chat open, and the half question is still there. World closes and Explore opens. Play shows "Ctrl 7", the other tabs show no key. |
+| 4.183 | Owner | With Talk or by typing, one after the other: "running low on dish soap", "milk eggs and bread", "make the eggs 3", "is butter on my list?", then press **Put it there**. "Never mind the ham", "got the milk and eggs", "clear it out", then press **Put it back**. Then "make a list", "camping", "a tent", "two lamps", "that's all". Last: "I need coffee" in a new chat | Each is answered at once and in good English, and the list shows it. After "make a list" she asks for the name, and then takes one thing after another. "I need coffee" is answered by her and goes on no list |
+| 4.185 | Owner | Look at the home screen in the morning around sunrise, at noon, around sunset and late in the evening. When the Moon is up outside, rest the mouse on the Moon above Athena, then press it. | The sky behind the temple is warm at sunrise and sunset, clear blue at noon and dark at night, and every word is easy to read. The Moon has the shape it has outside; its hint says the phase, and a press opens Night sky with the Moon close up. The orb and Athena move as smoothly as before. |
 
 ## 5. Out on the internet
 

@@ -52,12 +52,12 @@ notes and `ui/earlier-chats.mjs` picks from the chats.
 - **Private chats stay out.** A chat about health, a hard time, a gift that is
   a surprise, or with "don't tell anyone" in it is never quoted in another chat.
 - **Off switch:** Memory panel, "Use what I said in earlier chats when it
-  helps". Without "Keep conversations" she can only look back within the
+  helps". Without "Keep chats" she can only look back within the
   session.
 
 ## One chat, or all of them
 
-Chats go when Athena closes unless "Keep conversations" is on. After the first
+Chats go when Athena closes unless "Keep chats" is on. After the first
 chat one line under Recent chats asks once: "Keep them" or "Let them go".
 
 The × beside a chat, or "delete this chat", takes that chat off the device at
@@ -105,7 +105,7 @@ To repeat it, see the top of `eval/memory-meaning.mjs`. The screen proof is
 
 ## A chat that goes on for months (KEEP-WHOLE-1, 2026-12-23)
 
-Many people never start a new chat. With "Keep conversations" on, one chat is
+Many people never start a new chat. With "Keep chats" on, one chat is
 now kept up to 2,000 messages, a thousand questions and their answers
 (`maxMessagesPerThread` in `ui/conversation-store.mjs`). The bound was 200:
 after the hundredth question the oldest messages were still on screen, and the

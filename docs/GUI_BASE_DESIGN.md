@@ -679,6 +679,19 @@ finished. Owner, 2026-12-23: "improving User experience and interface".
 - The same style as the "Esc" of Find: a key is named by its cap, not drawn
   as a button.
 
+The tabs have keys too (TAB-KEYS-1, `ui/tab-keys.mjs`): Ctrl+1 to Ctrl+8 in
+their order, Ctrl+comma for Settings. The place of the key counts, so they work
+on a French keyboard as well. A tab shows its key only while it is pointed at,
+or the menu would be full of numbers. A new tab gets the next number, in
+`index.html`, in the list of keys under Accessibility and in all languages.
+
+## It is a chat (words)
+
+On screen a talk with her in writing is a "chat", never a "conversation" or a
+"session". The one exception is the translator view, where two people do have a
+conversation. `"New conversation"` in the code is the mark of a chat without a
+name, not a text for the screen.
+
 ## The Chats window, by day (CHATS-BY-DAY-1)
 
 - The window behind the magnifier beside "Recent chats" (Ctrl+F) has the calm
@@ -764,3 +777,30 @@ in a small box in her colours.
   its hint too. A finger gets none.
 - It stands under its thing, above it at the bottom of the window, by the
   pointer over a large area, and never leaves the window.
+
+## The sky follows the owner's day (SKY-HOUR-1)
+
+Olympus stays a night scene, but its sky is the owner's real one. The first
+light and the sunset glow behind the temple while they happen outside, dusk is
+violet, the day is a clear dark blue with fewer stars, and deep night looks as
+it always did. Tonight's Moon stands in the free sky above Athena.
+
+- `ui/sky-hour.mjs` says how the sky looks at one moment, from the height of
+  the Sun and the place of the Moon (`sky-math.mjs`, the same numbers as Night
+  sky). `ui/night.mjs` draws it. It is read once a minute, and every change
+  comes over a few seconds.
+- The place is the one chosen in Night sky, or else the city of the PC's time
+  zone. Nothing is asked of the internet and nothing new is kept.
+- What is true about the Moon: whether it is up, how high, its phase, the side
+  its light comes from, and how its face is turned. Where it stands on the
+  screen is drawn, so that it is always in the free sky: it rises on one side
+  of her, is highest over her head and sets on the other side. By day it is
+  pale. It is not drawn where the orb is, nor in a window without her column.
+- The Moon can be pressed (`.oly-moon`): Night sky opens with the Moon close
+  up. Its hint says the phase.
+- Every word on the home screen keeps a contrast of 4.5 or more at every hour.
+  `tests/sky-hour-browser.mjs` measures it on the screen. The rock under the
+  temple stays dark for that reason. Measure again after any change to the
+  colours in `LOW` and `BLUSH`.
+- With light graphics or without motion the sky is one still picture that is
+  drawn again each minute. On a phone the sky stays the still night.

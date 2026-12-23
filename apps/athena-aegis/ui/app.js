@@ -92,7 +92,7 @@ import { asTyped } from "./typing.mjs";
 import { parseAppRequest, parsePageRequest } from "./app-asks.mjs";
 import { careAnswer, careNeeded, stillAboutCare, withCareHint } from "./care.mjs";
 import { parseSkyRequest } from "./sky-math.mjs";
-import { createSky } from "./sky-view.mjs";
+import { SKY_PLACE_KEY, createSky } from "./sky-view.mjs";
 import { parseNowRequest } from "./now-ask.mjs";
 import { followMoney, moneyLast } from "./money-abroad.mjs";
 import { createNow } from "./now-view.mjs";
@@ -140,7 +140,7 @@ import { createTranslator } from "./translate-view.mjs";
 import { clockWords, dayName, dayStart, eventNotices, eventWords, findEvents, fixedReason, freeReply, lookReply, movedTo, nextReply, parseCalendarFollow, parseCalendarRequest, timeWords } from "./calendar-source.mjs";
 import { createCalendarBook } from "./calendar-book.mjs";
 import { createCalendarView } from "./calendar-view.mjs";
-import { LIST_REFUSED, SHOPPING, TODO, answerList, answerWhich, createLists, listGreeting, listsForModel, nameFor, parseListRequest, refusal } from "./lists.mjs";
+import { LIST_REFUSED, SHOPPING, TODO, answerList, createLists, listGreeting, listsForModel, listSteps, nameFor, parseListAsk, parseListRequest, refusal } from "./lists.mjs";
 import { askForChange, askForRecipe, asksForRecipe, changesRecipe, dishOf, parseCookRequest, recipeAmong, soundAmounts } from "./cook.mjs";
 import { createCookView } from "./cook-view.mjs";
 import { ONLINE, PAPER_WAY, askFirst, askForList, fromPaper, linesOf, readBefore, recipeNeeds } from "./list-from-answer.mjs";
@@ -174,6 +174,7 @@ import { chatDocument, chatNode, inOrder } from "./chat-paper.mjs";
 import { byDay, litPieces, newestWords, plainLine, usedLast, watchEdges, whenFull, whenShort } from "./chat-days.mjs";
 import { watchMenu } from "./menu-fits.mjs";
 import { createHints } from "./hints.mjs";
+import { tabForKey } from "./tab-keys.mjs";
 import { brainGone, createSelfWake, wakeWords } from "./self-wake.mjs";
 import { withWayHint } from "./how-far.mjs";
 import { isOwnSum, withSumHint } from "./own-sum.mjs";
@@ -1250,6 +1251,14 @@ function messageActions(thread,m){
     go.addEventListener("click",()=>void handlePcRequest(redo[1],redo[2]??redo[0],thread,el.prompt.value));
     bar.prepend(go);
   }
+  // LIST-TALK-1: her question about a list is answered with one press as well.
+  if(m.source==="list"&&thread.messages.at(-1)===m)for(const step of listSteps(m,lists).reverse()){
+    const go=document.createElement("button");
+    go.type="button";go.className="message-action message-action-next";go.textContent=step.label??step.thing;go.disabled=state.busy||!!state.pendingSend;
+    if(step.thing)go.translate=false;
+    go.addEventListener("click",()=>handleListRequest(step.ask,step.said,thread,{keepDraft:el.prompt.value}));
+    bar.prepend(go);
+  }
   // A recipe is one press away from the shopping list.
   if(!m.source&&!m.cut&&thread.messages.at(-1)===m&&recipeNeeds(m.content).length>2){
     const shop=document.createElement("button");
@@ -1386,7 +1395,8 @@ function cancelEdit(announce){
   renderMessages();renderComposer();
   if(announce){infoBriefly(EDIT_LABELS.cancelled);el.prompt.focus({preventScroll:true});}
 }
-const listOrMove=text=>parseListRequest(text,lists,listLately())||parseMoveRequest(text,new Date(),reminderLately(),state.reminders);
+const notForList=text=>parseCalendarRequest(text)||parseReminderCommand(text,new Date())||parseMemoryCommand(text)||parseTaskCommand(text,state.tasks);
+const listOrMove=text=>parseListAsk(text,current()?.messages.at(-1),lists,{taken:notForList})||parseMoveRequest(text,new Date(),reminderLately(),state.reminders);
 const isLocalCommandText=raw=>{const text=asTyped(raw);return Boolean(parseMemoryCommand(text)||parseRoutineCommand(text)||listOrMove(text)||parseReminderCommand(text,new Date())||parseTaskCommand(text,state.tasks));};
 // Only a plain composer Ask (or the queued composer draft it becomes)
 // may trigger the owner tool shortcuts; programmatic plain sends — the
@@ -1484,7 +1494,7 @@ function renderAttached(){
   const detail=document.createElement("span");detail.textContent=doc===photo?"She answers from this photo until you take it away":describeDocument(doc);
   const remove=document.createElement("button");remove.type="button";remove.className="oly-round";remove.textContent="×";
   remove.setAttribute("aria-label","Stop asking about "+doc.name);remove.disabled=state.busy;
-  remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this conversation.");});
+  remove.addEventListener("click",()=>{delete t.document;delete t.photo;renderComposer();el.prompt.focus();info(doc.name+" is no longer part of this chat.");});
   box.append(detail);
   if(ask){const first=document.createElement("button");first.type="button";first.className="oly-button attached-ask";first.textContent=ask;first.addEventListener("click",()=>askNow(first.textContent));box.append(first);}
   box.append(remove);
@@ -2538,14 +2548,14 @@ function renderMemory(){
   $("reminder-count").textContent=String(waiting);$("reminder-count").hidden=!waiting;
   $("memory-forget-all").disabled=state.memory.length===0;
   $("history-heading").textContent="Recent chats";
-  el.threads.setAttribute("aria-label",state.keepConversations?"Conversations on this device":"Temporary conversations");
+  el.threads.setAttribute("aria-label",state.keepConversations?"Chats on this device":"Temporary chats");
   $("storage-disclosure").textContent=state.keepConversations
     ?"Saved on this device":"They go when Athena closes";
   $("chats-kept").setAttribute("aria-pressed",String(state.keepConversations));
   $("keep-conversations").checked=state.keepConversations;
   $("memory-keep-hint").textContent=state.keepConversations
-    ?"On: conversations are kept on this device. Turning this off erases them."
-    :"Off: conversations are cleared when the app closes.";
+    ?"On: chats are kept on this device. Turning this off erases them."
+    :"Off: chats are cleared when the app closes.";
   $("about-chat-storage").textContent=state.keepConversations?"Saved on this device":"They go when Athena closes";
   $("earlier-chats").checked=state.earlier.on&&meaning.available;
   $("earlier-chats").disabled=!meaning.available;
@@ -2553,7 +2563,7 @@ function renderMemory(){
     ?"Needs the recall by meaning file, which this copy of Athena does not have. She matches your notes by words instead."
     :!state.earlier.on?"Off: Athena uses only your notes and the chat that is open."
     :state.keepConversations?"On: she finds things you told her in any chat kept on this device, and shows you which."
-    :"On: she finds things you told her in this session's chats. Keep conversations to let her look further back.";
+    :"On: she finds things you told her in the chats you have open now. Keep your chats to let her look further back.";
   if(state.keepConversations&&state.historyProblem){
     // Only a storage failure can read differently next launch; damaged
     // or newer data pauses until it is erased, and say so plainly.
@@ -2677,8 +2687,8 @@ function persistConversations(completed=false){
   const notice=result.problem==="oversized"
     ?"Saving paused: a chat is too large to save. Previously saved chats are unchanged. Open Memory to keep that chat in memory only."
     :result.problem?"Saving paused to protect saved chats that could not be read."
-    :!result.saved?"This device would not save the conversation. It lasts until the app closes."
-    :result.omitted&&!state.toldOmitted?`Kept the newest ${result.kept} conversations on this device; ${result.omitted} older ones were left out to stay within storage limits.`
+    :!result.saved?"This device would not save the chat. It lasts until the app closes."
+    :result.omitted&&!state.toldOmitted?`Kept the newest ${result.kept} chats on this device; ${result.omitted} older ones were left out to stay within storage limits.`
     // KEEP-WHOLE-1: the chat on screen is kept without its oldest messages. Said once for each chat.
     :(result.shortenedIds||[]).includes(state.selectedId)&&!toldShortened.has(state.selectedId)?"This chat is too long to keep whole. Its oldest messages stay on screen until Athena closes, and are not saved after that."
     :null;
@@ -3943,7 +3953,7 @@ const forgetKept={
   // ATHENA-MEANING-1: as in the Memory panel, chats so far are not brought up either.
   notes(){state.memory=[];forgetInChats(state.threads.map(t=>t.id));persistMemory();},
   chats(){
-    if(!setKeepConversations(false))return "This device would not delete the saved conversations.";
+    if(!setKeepConversations(false))return "This device would not delete the saved chats.";
     state.historyProblem=null;state.unsavableChatIds=[];state.memoryOnlyChatIds.clear();
     state.threads=[];state.editing=null;state.statements=[];saveEarlier();kitchen?.forget();
     if(state.keepConversations&&!setKeepConversations(true))state.keepConversations=false;
@@ -4176,7 +4186,7 @@ function briefMaterial(brief,budget){
   const t=current();
   if(t?.document)return{name:t.document.name,pick:question=>documentForModel(t.document,pickPassages(t.document,question,{budget}))};
   const last=/\b(?:this|that|it|above|our (?:chat|conversation))\b/i.test(brief)&&t?.messages.findLast(m=>m.role==="assistant"&&!m.source)?.content;
-  return last?{name:"your conversation",pick:()=>last.slice(0,budget)}:null;
+  return last?{name:"your chat",pick:()=>last.slice(0,budget)}:null;
 }
 // MAKE-2: pictures are painted by a program of their own (pictures.rs), so
 // she can go on talking meanwhile. They stay in the app's own data folder.
@@ -4425,7 +4435,8 @@ function recipeUnder(t,m){
   recipesRead.set(m,{content:m.content,recipe});return recipe;
 }
 /** "Add eggs to my shopping list" is no question about the sauce. */
-const kitchenErrand=text=>{const said=asTyped(text);return !!current()&&!!(parseListRequest(said,lists,listLately(),new Date())||parseReminderCommand(said,new Date()));};
+// "And eggs" goes on after a list. "How much milk do I need" is about the pan, also right after one.
+const kitchenErrand=text=>{const said=asTyped(text);return !!current()&&!!(parseListRequest(said,lists)||["add","undo"].includes(parseListAsk(said,current().messages.at(-1),lists)?.do)||parseReminderCommand(said,new Date()));};
 kitchen=createCookView($("cook"),{
   now:()=>Date.now(),
   ask:(prompt,said)=>askAside(prompt,"off",said),leave:stopAside,
@@ -4544,7 +4555,7 @@ function handleListRequest(request,content,t,options={}){
   if(!got)return false;
   if(got.refused){rejectLocalCommand({reason:got.refused,reply:got.reply},t,options);return true;}
   state.aegisBlock=0;
-  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{}),...(got.asking?{asking:got.asking}:{})};
+  const message={role:"assistant",content:got.reply,mode:"athena",ts:new Date(),source:"list",...(got.list?{list:got.list}:{}),...(got.asking?{asking:got.asking}:{}),...(got.list?{named:got.named??[]}:{}),...(got.back?{back:true}:{})};
   t.messages.push({role:"user",content,mode:"athena",ts:now},message);
   if(t.title==="New conversation")t.title=conversationTitle(content);
   el.prompt.value=options.keepDraft??"";t.draft=el.prompt.value;
@@ -4973,7 +4984,7 @@ async function sendMessage(options={}){
   // TICK-2: what is left of her checklist is read off it, and "I packed the passport" ticks it.
   const ticksRead=!task&&!about&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure&&current()&&!listLately()?answerTicks(said,current(),state.earlier.on?state.threads.filter(t=>t!==current()&&!isPrivate(t)&&!state.earlier.aside.has(t.id)):[]):null;
   if(ticksRead){tellTicks(ticksRead,content,current(),options);return;}
-  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?answerWhich(said,current()?.messages.at(-1)?.asking,lists)??parseListRequest(said,lists,listLately(),new Date()):null;
+  const listRequest=!task&&!state.editing&&!options.replaceTail&&!options.restoreOnFailure?parseListAsk(said,current()?.messages.at(-1),lists,{taken:notForList}):null;
   // LISTS-3: she answers first, and the app takes the list out of it. Nothing
   // below may read the sentence as something else.
   const toList=listRequest&&current()?herFirst(listRequest,current()):null;
@@ -5728,6 +5739,9 @@ document.addEventListener("keydown",event=>{
     if(event.key.toLowerCase()==="f"&&!state.busy){
       event.preventDefault();openSearch();
     }
+    // TAB-KEYS-1: Ctrl+1 to 8 open the tabs in their order, Ctrl+comma opens Settings.
+    const tab=event.shiftKey?null:tabForKey(event,document.querySelectorAll(".oly-tab[data-group]"));
+    if(tab){event.preventDefault();tab.click();}
     // OWN-WINDOW-1: Ctrl+P prints the open chat. The browser's own printing shows an empty sheet.
     if(event.key.toLowerCase()==="p"&&!event.shiftKey){
       event.preventDefault();const open=$("olympus").dataset.view==="chat"&&current();if(open)useChat("print",open);
@@ -6022,6 +6036,9 @@ const olympus=createOlympus($("olympus"),{
   },
   // OLYMPUS-STATE-1: the real signals behind the core's state.
   signals:olympusSignals,
+  // SKY-HOUR-1: the sky behind her is the one over the place chosen in Night sky, or over the PC's time zone.
+  skyPlace:math=>{try{return math.admitPlace(JSON.parse(deviceStorage().getItem(SKY_PLACE_KEY)));}catch{return null;}},
+  moon:()=>{closeMenu();sky.open({target:"body:Moon",near:true});},
   // PHONE-SPEED-1: the budget goes to Qwen while she answers (pace.mjs).
   graphics:()=>graphics,
   pace:card=>({fps:heroFrameRate({platform,busy:state.busy,graphics:graphics==="ultra"||graphics==="auto"&&strongCard(card)?"ultra":"standard"}),busy:state.busy}),
@@ -6251,7 +6268,7 @@ $("keep-conversations").addEventListener("change",event=>{
   state.keepConversations=!!event.target.checked;
   if(!setKeepConversations(state.keepConversations)){
     state.keepConversations=keepConversationsEnabled();
-    info("Conversation storage could not be updated. Previous chats may still be on this device.");
+    info("This device would not save that choice. Earlier chats may still be on it.");
   }
   else if(!state.keepConversations){
     // Off erased the store by the owner's choice; the session's
@@ -6401,7 +6418,7 @@ if(packApi.available){
 // SMOOTH-CHAT-1: her readers practise once while nobody is waiting, so the first
 // question of the day doesn't stop the orb. They only read.
 setTimeout(()=>void warmUp([said=>openByName(said,READY_TOOLS),
-  asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListRequest,parseMoveRequest,
+  asTyped,parseTurnBack,careNeeded,parseProfileRequest,said=>parseTaskCommand(said,[]),splitAsks,parseRoutineCommand,parseListAsk,parseMoveRequest,
   parseReminderCommand,screenInput,parseCalendarRequest,said=>parseCalendarFollow(said,new Date()),thenDocument,parseMailRequest,parseMemoryCommand,parseScreenRequest,parseBackupRequest,
   said=>parsePackRequest(said,knownPacks),parseAccessRequest,parseSettingAsk,parseAnywhereRequest,parseDictateRequest,parseStayRequest,parsePrivacyRequest,parseSkillRequest,parseAppRequest,parseTalkAsk,parseOwnHowTo,parseThisPc,parseHowTo,parseSettingsPage,parseQuickRequest,plainView,parsePlayRequest,
   parseLessonRequest,parseSolarRequest,parsePlacesRequest,parseBodyRequest,parseWaterRequest,parseWikiRequest,parseDrawRequest,parseMapRequest,

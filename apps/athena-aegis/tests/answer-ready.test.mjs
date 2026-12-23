@@ -65,7 +65,7 @@ test("the menu names the keys for New chat and Find, while the mouse or the keyb
   assert.match(page, /id="oly-find"[^>]*aria-keyshortcuts="Control\+K Meta\+K">.*?<span>Find<\/span><kbd aria-hidden="true">Ctrl K<\/kbd><\/button>/);
   // Hidden until the menu is used, so the column stays calm; never on a phone, which has no such keys.
   assert.match(look, /\.oly-tab kbd\{display:none;[^}]*font-size:max\(12px,[^}]*opacity:0;/);
-  assert.match(look, /@media \(min-width:821px\) and \(hover:hover\)\{\.oly-tab kbd\{display:inline\}#workspace-menu:is\(:hover,:focus-within\) \.oly-tab kbd\{opacity:1\}\}/);
+  assert.match(look, /@media \(min-width:821px\) and \(hover:hover\)\{\.oly-tab kbd\{display:inline\}#workspace-menu:is\(:hover,:focus-within\) :is\(#new-chat,#oly-find\) kbd\{opacity:1\}/);
   // The keys do what the hints say.
   assert.match(read("ui/app.js"), /if\(event\.key\.toLowerCase\(\)==="n"\)\{\s*event\.preventDefault\(\);toChat\(\);newConversation\(\);/);
   assert.match(read("ui/olympus.mjs"), /event\.key\.toLowerCase\(\) !== "k"/);

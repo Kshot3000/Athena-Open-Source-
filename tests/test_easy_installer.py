@@ -113,10 +113,77 @@ class Builder(unittest.TestCase):
         with mock.patch.dict(os.environ, clear=True), self.assertRaisesRegex(ValueError, "TAURI_SIGNING_PRIVATE_KEY"):
             self.easy.build("x86_64-pc-windows-msvc", b64(PLAIN_KEY))
 
+    def test_the_owner_can_sign_afterwards(self):
+        later = self.easy.configuration([], [], b64(PLAIN_KEY), sign_now=False)
+        self.assertFalse(later["bundle"]["createUpdaterArtifacts"])
+        self.assertEqual(later["plugins"]["updater"]["pubkey"], b64(PLAIN_KEY))
+        with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
+            self.easy.main(["--sign-later"])
+
+    def test_the_builders_user_name_stays_at_home(self):
+        flags = self.easy.rust_flags({"RUSTFLAGS": "-C debuginfo=0"}).split("\x1f")
+        self.assertEqual(flags[:2], ["-C", "debuginfo=0"])
+        self.assertEqual(flags[-1], f"--remap-path-prefix={self.easy.REPO}=athena")
+        self.assertEqual(self.easy.rust_flags({"CARGO_ENCODED_RUSTFLAGS": "a b\x1fc"}).split("\x1f")[:2], ["a b", "c"])
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp) / "a.exe"
+            with mock.patch.object(self.easy.Path, "home", return_value=r"C:\Users\Some One"):
+                for text in (r"x C:\Users\some one\.cargo\a.rs", "C:/Users/Some One/a", r'"C:\\Users\\Some One\\a"'):
+                    for code in ("utf-8", "utf-16-le"):
+                        program.write_bytes(b"MZ\0" + text.encode(code))
+                        self.assertTrue(self.easy.names_the_builder(program), text)
+                program.write_bytes(rb"cargo\registry\src\a.rs C:\Users\Someone\a")
+                self.assertFalse(self.easy.names_the_builder(program))
+
     def test_a_silent_athena_is_never_built_for_people(self):
         with self.assertRaises(SystemExit) as stop, mock.patch("sys.stderr"):
             self.easy.main(["--without-voice-engine"])
         self.assertEqual(stop.exception.code, 2)
+
+
+class Release(unittest.TestCase):
+    """prepare_release.py: the files of one release, checked against each other."""
+    def setUp(self):
+        self.release = load("prepare_release")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.version = self.release.app_version(APP)
+        self.installer = self.dir / f"Athena-{self.version}-windows-x64-setup.exe"
+        self.installer.write_bytes(b"MZ" * 5000)
+        self.key = self.dir / "athena-update.key.pub"
+        self.key.write_text(b64(PLAIN_KEY), encoding="utf-8")
+
+    def sign(self, number=b"k" * 8):
+        line = base64.b64encode(b"ED" + number + b"s" * 64).decode()
+        text = signature(self.version).replace("A" * 100, line)
+        self.installer.with_name(self.installer.name + ".sig").write_text(b64(text), encoding="utf-8")
+
+    def prepare(self, source="a" * 40):
+        return self.release.prepare(self.installer, self.key, source, self.dir / "out", "First one.")
+
+    def test_a_release_carries_its_feed_its_hash_and_its_page(self):
+        self.sign()
+        self.assertEqual(self.prepare(), sorted([self.installer.name, self.installer.name + ".sha256", "latest.json", "notes.md"]))
+        feed = json.loads((self.dir / "out/latest.json").read_text(encoding="utf-8"))
+        self.assertEqual(feed["platforms"]["windows-x86_64"]["url"],
+                         f"https://github.com/Kshot3000/Athena-Open-Source-/releases/download/v{self.version}/{self.installer.name}")
+        page = (self.dir / "out/notes.md").read_text(encoding="utf-8")
+        self.assertIn(hashlib.sha256(self.installer.read_bytes()).hexdigest(), page)
+        self.assertIn("early test build", page)
+        self.assertNotIn("{{", page)
+        self.assertNotIn("<!--", page)
+
+    def test_an_unsigned_or_wrongly_signed_installer_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "not signed"):
+            self.prepare()
+        self.sign(b"another!")
+        with self.assertRaisesRegex(ValueError, "another key"):
+            self.prepare()
+        self.sign()
+        with self.assertRaisesRegex(ValueError, "full commit"):
+            self.prepare("abc123")
+        self.assertFalse((self.dir / "out").exists())
 
 
 if __name__ == "__main__":

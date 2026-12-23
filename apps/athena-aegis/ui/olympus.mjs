@@ -13,6 +13,7 @@ import { CHATS_FIRST, findThings, isQuestion } from "./find-things.mjs";
 import { FIRST, ORB_GROUPS, STARS, TRY, WORDS, groupOf, wordsOf } from "./groups.mjs";
 import { ORB, createOrb } from "./light-orb.mjs";
 import { createNight } from "./night.mjs";
+import { PLAIN, easeSky, moonSpot, readSky } from "./sky-hour.mjs";
 import { CORE_LOOKS, blendLook, lookOf, olympusState } from "./olympus-state.mjs";
 import { STATUE, createStatue, gestureOf, groundOf, headPose, statuePose } from "./statue.mjs";
 import { toneOf } from "./athena-head.mjs";
@@ -41,6 +42,8 @@ const SWELL = 300, EBB = 600; // the orb's light meets a voice this slowly, and 
 const PALE = .7;              // how much of its light the orb gives up while it crosses the words of a chat
 const AURA = 900;             // her own light is slower than her voice, so she glows and never flickers
 const FOLDER_FILES = 400;     // files taken from one chosen folder
+const HOURS = 1400;            // milliseconds for the light in the sky to change
+const MOON = 1.7;              // half the width of the Moon, in sizes of the type
 const SUGGEST = 14000;        // milliseconds each idea stays on the home screen
 const ASKS = "ask";           // the row that takes a search to her
 const OWN = new Set(["file", "photo", "session", "memory"]);
@@ -156,6 +159,33 @@ export function createOlympus(root, host) {
     void night?.ready.then(() => { sky.hidden = night.lost; root.dataset.night = night.lost ? "still" : "alive"; if (!frame) draw(); });
   };
   if (!simple) { rekindle(sky, wakeNight); wakeNight(); }
+  // SKY-HOUR-1: the light of the owner's real hour and tonight's Moon, read again every minute.
+  let hour = PLAIN, hourNow = null, moon = null;
+  function readHour(read) {
+    hourNow = read();
+    // Without a running picture the sky changes at once, in one still frame.
+    if (!running() || graphicsNow() === "light") { hour = hourNow; painted = false; if (!frame) draw(); }
+    const words = `${hourNow.name[0].toUpperCase()}${hourNow.name.slice(1)}. See it up close`;
+    if (moonlit.title !== words) { moonlit.title = words; moonlit.setAttribute("aria-label", words); }
+  }
+  // The Moon is a way in too: it opens Night sky with the Moon close up.
+  const moonlit = action("", () => host.moon?.(), "oly-moon");
+  moonlit.hidden = true;
+  her.append(moonlit);
+  if (!simple) void readSky({ place: host.skyPlace ?? (() => null) }).then(read => {
+    readHour(read);
+    const again = () => { if (!document.hidden) readHour(read); };
+    setInterval(again, 60_000); document.addEventListener("visibilitychange", again);
+  }, () => {});
+  /** The Moon in the free sky above her, unless the orb is there. */
+  function placeMoon() {
+    const u = parseFloat(getComputedStyle(root).fontSize) || 16, { width, tall, waist } = standing(u), radius = u * MOON;
+    if (!hour.face || !width || root.clientWidth <= 820) return null;
+    const left = her.offsetLeft, top = her.offsetTop;
+    const at = moonSpot(hour, { left: left + u, right: left + width - u * 1.5, top: top + u * 2.5, bottom: top + waist - tall * .485 - u * 2 }, radius);
+    const orb = Math.hypot(middle.offsetLeft + spot.x - at.x, middle.offsetTop + spot.y - at.y) - spot.across / 2 - radius;
+    return { ...at, radius, shown: Math.max(0, Math.min(1, orb / (u * 4))) };
+  }
   sky.addEventListener("webglcontextlost", () => { sky.hidden = true; root.dataset.night = "still"; });
   /** How much may be drawn: the owner's choice, his card and how it copes. */
   const graphicsNow = () => graphicsLevel({ choice: host.graphics?.() ?? "auto", card: core?.card, sharpness: detail.sharpness });
@@ -472,7 +502,7 @@ export function createOlympus(root, host) {
     else if (searching) { /* Her own row below takes it from here. */ }
     else if (type === "file") parts.push(action("Choose files", () => $("file-input").click()));
     else if (type === "photo") parts.push(action("Choose photos", () => $("photo-input").click()));
-    else if (type === "session") parts.push(action("Start a conversation", host.startConversation));
+    else if (type === "session") parts.push(action("Start a chat", host.startConversation));
     box.replaceChildren(...parts);
   }
 
@@ -679,7 +709,7 @@ export function createOlympus(root, host) {
     const { file } = entity.ref;
     const ask = () => action("Ask about this", () => void host.attachDocument(file));
     if (isDocumentPath(file.name)) {
-      showCard(entity, "Attach it to your conversation and ask anything about it. It stays on this device.", ask());
+      showCard(entity, "Attach it to your chat and ask anything about it. It stays on this device.", ask());
       return;
     }
     try {
@@ -729,8 +759,12 @@ export function createOlympus(root, host) {
     core?.draw({ ...look, size, sharpness: coarse, large: graphics === "ultra", phone: simple, seconds, heat, sound: hum, stir: sound, level });
     // Olympus rests while there are words to read, and on the light setting.
     const awake = view === "home" || view === "voice";
+    moon = night ? placeMoon() : null;
+    const there = Boolean(moon) && !night.lost && view === "home" && moon.shown * hour.moon > .3;
+    if (moonlit.hidden === there) moonlit.hidden = !there;
+    if (there) moonlit.style.cssText = `left:${(moon.x - her.offsetLeft).toFixed(1)}px;top:${(moon.y - her.offsetTop).toFixed(1)}px;width:${(moon.radius * 2.6).toFixed(1)}px`;
     if (night && (!painted || (awake || flying()) && graphics !== "light" && (graphics === "ultra" || turn % 2 === 0)))
-      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse,
+      painted = night.draw({ width: root.clientWidth, height: root.clientHeight, seconds, level, tint: look.color, look: gaze, sharpness: graphics === "ultra" ? 1 : .72 * coarse, sky: hour, moon,
         orb: { x: middle.offsetLeft + spot.x, y: middle.offsetTop + spot.y, across: spot.across } });
     if (scene.open) scene.paint(performance.now());
     // She is small and calm, so every second picture of her is enough.
@@ -842,6 +876,7 @@ export function createOlympus(root, host) {
     if (statue && !form) host.tone("awaken");
     if (statue) form = Math.min(1, form + passed / GATHER);   // a slow PC forms her just as soon
     heat += elapsed / 1000 * look.churn;
+    if (hourNow && hour !== hourNow) hour = Math.abs(hour.moon - hourNow.moon) + Math.abs(hour.stars - hourNow.stars) + Math.abs(hour.low[0] - hourNow.low[0]) < .002 ? hourNow : easeSky(hour, hourNow, 1 - Math.exp(-elapsed / HOURS));
     seconds += elapsed / 1000 * (1 + look.swirl * .8 - look.fault * .85);
     if (!simple) lookAbout(now, elapsed);
     for (const axis of ["x", "y"]) gaze[axis] += (aim[axis] - gaze[axis]) * (1 - Math.exp(-elapsed / 420));
