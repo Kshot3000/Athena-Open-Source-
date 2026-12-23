@@ -489,8 +489,16 @@ old one.
   brighter than its own blur is a line (`crest`): the folds of her gown, the
   threads, her fingers. Where the blurred painting ends is her outline
   (`brink`). Her face is still her own painting in one blue light.
-- **The gold stays gold.** Crown, owl, belt and bracelets never go dull
-  (`metal`), because they are what makes her Athena at a glance.
+- **The gold stays gold.** Crown, brooch, belt and bracelets never go dull
+  (`metal`), because they are what makes her Athena at a glance. Her owl is
+  blue light like her, with gold lines. Gold is told from the painting: more
+  red than blue. Her belt is the exception (`BELT`): there the painting holds a
+  pale gold on a pale ground, which blended into silver at the 356 dots of
+  height a PC shows her (seen on the owner's PC, round 7). Within the belt
+  everything warmer than her gown is gold.
+- **Squares are written out** (`sq`). `pow(x, 2.)` is not defined for a number
+  below zero, and a graphics chip may answer with nothing: half a ring, or her
+  light gone on one side.
 - **She is projected.** A plate of light lies under her (`plate`, fitted to
   her column by `reach`), fine lines three screen dots apart travel through her
   (`dots`), and the night is deeper right behind her (`veil`), so the temple
