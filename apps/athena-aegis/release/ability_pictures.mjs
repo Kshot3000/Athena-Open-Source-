@@ -92,7 +92,7 @@ const SCENES = {
 
   cook: () => svg(`<ellipse cx="320" cy="322" rx="190" ry="30" fill="#ff9a3c" opacity=".5" filter="url(#soft)"/>
       ${range(9, at => { const x = 212 + at * 27, tall = 30 + 16 * chance(at); return `<path d="M${x - 9} 330q-7-14 9-${tall}q16 ${tall - 14} 9 ${tall}z" fill="url(#fire)" filter="url(#glow)"/>`; })}
-      ${range(3, at => `<path d="M${268 + at * 52} ${122 - at % 2 * 10}c-22-26 22-40 0-${66 + at % 2 * 12}" fill="none" stroke="#d6f1ff" stroke-width="7" stroke-linecap="round" opacity="${[.5, .75, .5][at]}" filter="url(#glow)"/>`)}
+      <g filter="url(#glow)">${range(3, at => `<path d="M${268 + at * 52} ${122 - at % 2 * 10}c-22-26 22-40 0-${66 + at % 2 * 12}" fill="none" stroke="#d6f1ff" stroke-width="7" stroke-linecap="round" opacity="${[.5, .75, .5][at]}"/>`)}</g>
       <path d="M196 196h-34q-12 0-12 12v8q0 12 12 12h34M444 196h34q12 0 12 12v8q0 12-12 12h-34" fill="none" stroke="#a9dcff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="M192 160h256v96q0 44-44 44H236q-44 0-44-44z" fill="url(#pane)" stroke="#d6f1ff" stroke-width="3.5"/><path d="M194 198q32-15 63 0t63 0t63 0t63 0v58q0 42-42 42H236q-42 0-42-42z" fill="url(#gold)" opacity=".62"/>
       ${range(7, at => `<circle cx="${222 + at * 33}" cy="${226 + 44 * chance(at + 5)}" r="${4 + 6 * chance(at + 9)}" fill="#fff6dc" opacity=".72"/>`)}

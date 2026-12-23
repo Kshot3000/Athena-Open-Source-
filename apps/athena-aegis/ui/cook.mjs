@@ -138,8 +138,8 @@ export function timesIn(text) {
   const out = [], said = OTHERS.reduce((all, [from, to]) => all.replace(from, to), String(text)).replace(/(\d) ?(?:½|1\/2)/g, "$1.5").replace(/(\d) ?(?:¼|1\/4)/g, "$1.25").replace(/½|1\/2/g, "0.5");
   for (const m of said.matchAll(RANGE)) {
     const before = said.slice(0, m.index).toLowerCase(), unit = /(sec|min|hour|hr|day|week)/i.exec(m[2])?.[1].toLowerCase(); if (!unit || unit === "day" || unit === "week") continue;
-    // "Every 10 minutes", "the last 10 minutes", "10 minutes before it is done" are not a time to wait.
-    if (/\b(?:every|last|final|first|within|than|another day|up to \d+ days?|total(?: time)?:?)\s*$/.test(before) || /^\s*(?:before|ahead|earlier|per pound|a pound|per kg|old)\b/i.test(said.slice(m.index + m[0].length))) continue;
+    // "Every 10 minutes", "the last 10 minutes", "10 minutes before it is done" are not a time to wait. "Rest for 2 minutes before serving" is.
+    if (/\b(?:every|last|final|first|within|than|another day|up to \d+ days?|total(?: time)?:?)\s*$/.test(before) || /^\s*(?:ahead|earlier|per pound|a pound|per kg|old)\b/i.test(said.slice(m.index + m[0].length)) || !/\bfor\s*(?:about |at least |another )?$/.test(before) && /^\s*before\b/i.test(said.slice(m.index + m[0].length))) continue;
     const low = m[1] && (NUMBERS.includes(m[1].toLowerCase()) ? NUMBERS.indexOf(m[1].toLowerCase()) : Number(m[1])), ms = low ? low * ({ sec: 1000, min: 60_000 }[unit] ?? 3_600_000) : spanMs(m[2]);
     if (ms >= 15_000 && ms <= 24 * 3_600_000 && !out.some(each => each.ms === ms)) out.push({ label: flat(m[0]), ms });
   }
@@ -246,4 +246,5 @@ export function asksForRecipe(text) {
  * sentences without an amount in them. Only her model hears this.
  */
 export const RECIPE_WAY = "Write one full recipe for a home kitchen: its name as a heading, how many it serves, then \"Ingredients\" as bullets with an amount for each, then \"Instructions\" as numbered steps. One thing to do in each step, with the heat and the minutes where they matter. Use everything in the list and nothing that is not in it. No tips after it.";
-export const askForRecipe = question => `${question}\n\n${RECIPE_WAY}`;
+/** `language` is the name of the menus' language, when that is not English. */
+export const askForRecipe = (question, language = "") => `${question}\n\n${RECIPE_WAY}${language ? ` Write all of it in ${language}.` : ""}`;

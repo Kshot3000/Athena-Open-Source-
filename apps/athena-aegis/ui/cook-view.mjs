@@ -4,6 +4,7 @@
  * and its timer. It is worked with one finger, with Enter, or by voice: while
  * it is open, what she hears is about the cooking and nothing else.
  */
+import { safeInside } from "./cooking-times.mjs";
 import { amountOf, clock, cookWords, dishSaid, isForHer, timerName } from "./cook.mjs";
 
 const STAR = "M12 1.6c.8 6.3 2.3 7.9 10.4 10.4-8.1 2.5-9.6 4.1-10.4 10.4-.8-6.3-2.3-7.9-10.4-10.4 8.1-2.5 9.6-4.1 10.4-10.4z", SVG = "http://www.w3.org/2000/svg";
@@ -11,15 +12,21 @@ const STAR = "M12 1.6c.8 6.3 2.3 7.9 10.4 10.4-8.1 2.5-9.6 4.1-10.4 10.4-.8-6.3-
 const RINGS = 60_000, ELSEWHERE = 9000, EVERY = 4000, SOONEST = 60_000, ROUND = 2 * Math.PI * 54;
 const EAR = { listening: "Listening", hearing: "Listening", transcribing: "One moment" };
 
+/** "How do I know the chicken is done?" is answered from the chart, and never by a guess. */
+export function whenDone(question, needs) {
+  if (!/\b(?:done|cooked|safe|raw|pink|undercooked|(?:internal|inside|core) temp(?:erature)?|(?:meat|chicken|turkey|beef|pork|fish|salmon) temp(?:erature)?|temp(?:erature)? (?:for|of|should) (?:the )?(?:meat|chicken|turkey|beef|pork|fish|salmon|burgers?))\b/i.test(question) || /\b(?:oven|pan|skillet|oil|water|grill|when (?:will|does)|how long|pasta|rice|noodles|potato(?:es)?|cake|bread|vegetables|onions?|cookies)\b/i.test(question)) return "";
+  const words = question.toLowerCase().match(/[a-z]{4,}/g) ?? [], named = safeInside(needs.filter(need => words.some(word => need.toLowerCase().includes(word)))), list = named.length ? named : safeInside(needs);
+  return list.map(each => `${list.length > 1 ? `${each.food}: d` : "D"}one at ${each.inside} in the middle${each.rest ? ", then let it rest for 3 minutes" : ""}.`).join(" ");
+}
 /** What she is asked while they cook. */
 export function kitchenPrompt(recipe, at, question) {
-  const step = recipe.steps[at - 1];
-  return `I am cooking "${recipe.title}" right now${recipe.serves ? `, for ${recipe.serves}` : ""}.\nIngredients:\n${recipe.needs.map(need => `- ${need}`).join("\n")}\nSteps:\n${recipe.steps.map((each, i) => `${i + 1}. ${each.text}`).join("\n")}\n${step ? `I am at step ${at}.` : at ? "I have done every step." : "I have not started yet."}\n\nMy question: ${question}\n\nAnswer in one or two short sentences, like a calm cook standing beside me. Say what to do now.`;
+  const step = recipe.steps[at - 1], safe = safeInside([...recipe.needs, question]).map(each => `${each.food}: ${each.inside} in the middle${each.rest ? ", then 3 minutes of rest" : ""}.`).join(" ");
+  return `I am cooking "${recipe.title}" right now${recipe.serves ? `, for ${recipe.serves}` : ""}.\nIngredients:\n${recipe.needs.map(need => `- ${need}`).join("\n")}\nSteps:\n${recipe.steps.map((each, i) => `${i + 1}. ${each.text}`).join("\n")}\n${step ? `I am at step ${at}.` : at ? "I have done every step." : "I have not started yet."}${safe ? `\nSafe to eat at: ${safe}` : ""}\n\nMy question: ${question}\n\nAnswer that question in one or two short sentences, like a calm cook standing beside me. Be exact: name the amount, the setting of the stove, the minutes, or what to look for. Do not repeat the step.`;
 }
 
 /**
  * @param {HTMLDialogElement} root
- * @param {object} host `ask(prompt)` her model or null, `leave()` stops it, `errands(words)` and `errand(words)` what belongs in the chat, `speak(words)`, `hush()`, `aloud()` whether she reads by herself,
+ * @param {object} host `ask(prompt, question)` her model or null, `leave()` stops it, `errands(words)` and `errand(words)` what belongs in the chat, `speak(words)`, `hush()`, `aloud()` whether she reads by herself,
  * `talk()` and `ear()` the microphone, `recent()` recipes from the chats, `write(dish)` has her write one, `remind(words, due)`
  * and `forget(id)` and `reminded(id)` the reminder behind a timer, `bell()` for a timer and `tick()` for a star, `rang(words)` a timer that
  * ended while this was closed, `voice()` and `canTalk()` what there is, `now()`, `awake(on)` keeps the screen lit
@@ -132,8 +139,9 @@ export function createCookView(root, host) {
     const mine = ++asking; host.hush();
     // A list or a reminder is done in the chat, which also says it aloud.
     if (host.errands(question)) { const done = await host.errand(question); if (mine === asking) say(done); return; }
+    const sure = recipe && whenDone(question, recipe.needs); if (sure) return tell(sure, { spoken });
     say("Thinking…", "wait");
-    const answer = recipe ? await host.ask(kitchenPrompt(recipe, at, question)).catch(() => null) : null; if (mine !== asking) return;
+    const answer = recipe ? await host.ask(kitchenPrompt(recipe, at, question), question).catch(() => null) : null; if (mine !== asking) return;
     tell(answer?.trim() || "I can't answer that right now. Try again in a moment.", { spoken });
   }
   const DO = {

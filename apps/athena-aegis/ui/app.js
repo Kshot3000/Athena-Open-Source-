@@ -10,7 +10,7 @@ import { researchFeed, pcState, pcVolume, openSettingsPage, nowFeed, readWebPage
 import { createAccess, parseAccessRequest } from "./access.mjs";
 import { createBackup, parseBackupRequest } from "./locked-backup.mjs";
 import { OWNER, who } from "./who.mjs";
-import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, setWords, startLanguage } from "./language.mjs";
+import { LANGUAGES, createLanguagePage, createTongues, inLanguage, language, languageOf, openByName, replyLanguage, setWords, startLanguage } from "./language.mjs";
 import { BRAIN_ASKED, CHILD_ANSWER, CHILD_SCREENS, closeForChild, createProfiles, parseProfileRequest } from "./profiles-view.mjs";
 import { KEPT, beginForgetting, finishForgetting, onlineAnswer, parsePrivacyRequest } from "./privacy.mjs";
 import { createPrivacy } from "./privacy-view.mjs";
@@ -3854,12 +3854,12 @@ function handleRoomRequest(request,content,t,options={}){
 // MAKE-1: one question to the model from a full-screen view, outside the
 // conversation. Null means it was not her turn, so the view asks again.
 let asideAsking=false;
-async function askAside(prompt,level="off"){
+async function askAside(prompt,level="off",said=undefined){
   if(state.busy||state.pendingSend||state.recapping||state.model.state!=="ready")return null;
   const id=++state.requestSeq;
   state.busy=true;asideAsking=true;syncMotion();renderComposer();
   try{
-    const answer=await chatWithQwenStream("athena",[{role:"user",content:prompt}],level);
+    const answer=await chatWithQwenStream("athena",[{role:"user",content:prompt}],level,undefined,said===undefined?undefined:{said});
     return id===state.requestSeq?answer.content:null;
   }finally{
     asideAsking=false;state.busy=false;syncMotion();renderAll();
@@ -4133,7 +4133,7 @@ function recipeUnder(t,m){
 const kitchenErrand=text=>{const said=asTyped(text);return !!current()&&!!(parseListRequest(said,lists,listLately(),new Date())||parseReminderCommand(said,new Date()));};
 kitchen=createCookView($("cook"),{
   now:()=>Date.now(),
-  ask:prompt=>askAside(prompt),leave:stopAside,
+  ask:(prompt,said)=>askAside(prompt,"off",said),leave:stopAside,
   speak:text=>speakInView(inLanguage(text)),hush:()=>{if(state.speechStream==="speaking")stopSpeech();},
   voice:voiceAvailable,aloud:()=>state.voice.autoSpeak||talking(),
   canTalk:()=>!$("voice-in").hidden,ear:()=>talking()&&!state.busy?state.voiceIn:"",
@@ -4176,6 +4176,8 @@ kitchen=createCookView($("cook"),{
 // The screen may go dark again once the window was away.
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&kitchen.isOpen)kitchen.light();});
 $("nav-cook").addEventListener("click",()=>{closeMenu();kitchen.open();});
+/** What to write it in, when that is not English. */
+const ownTongue=words=>LANGUAGES.find(each=>each.code===replyLanguage(words))?.name??"";
 /** Opens the kitchen and returns true, or says what her model has to write first: `{ ask }`. */
 function handleCookRequest(request,content,t,options={}){
   const dish=options.cook??request.dish??"",photo=t.photo&&!t.photo.message;
@@ -4826,7 +4828,7 @@ async function sendMessage(options={}){
   if(toList)forModel=askForList(forModel,toList.heading,toList.list===SHOPPING);
   // Asked plainly, her small model leaves out the amounts and half the steps.
   const recipeWanted=!!toCook||!task&&!about&&!toList&&!toWord&&!attached&&asksForRecipe(question);
-  if(recipeWanted)forModel=askForRecipe(forModel);
+  if(recipeWanted)forModel=askForRecipe(forModel,ownTongue(toCook?content:question));
   const plan=prepareRecentMessages(baseMessages,forModel,{reserveTokens:(recalled.length?EARLIER_RESERVE_TOKENS:0)+(recap?RECAP_RESERVE_TOKENS:0)+(diagram?HINT_TOKENS:0)+(photo?PHOTO_TOKENS:0),contextTokens:state.model.context_tokens});
   const photoSeen=photo&&plan.messages.includes(photo.message);
   plan.messages=about?withCutEnd(plan.messages,baseMessages):withPhoto(withHelp(withWayHint(withSumHint(withGreetings(withWriteHint(withDiagramHint(withCareHint(withCutEnd(plan.messages,baseMessages),baseMessages),diagram),question),question),question),question),question),photo);

@@ -1,6 +1,7 @@
 // COOK-1: reading a recipe, what each step needs, and what is said with floury hands.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { kitchenPrompt, whenDone } from "../ui/cook-view.mjs";
 import { RECIPE_WAY, amountOf, askForRecipe, asksForRecipe, clock, cookWords, dishOf, dishSaid, isForHer, parseCookRequest, fitsDish, readRecipe, recipeAmong, timerName, timesIn } from "../ui/cook.mjs";
 
 // As her real 4B writes it.
@@ -88,7 +89,7 @@ test("asking to cook, in people's own words", () => {
 test("a question for one recipe gets the whole recipe", () => {
   for (const said of ["recipe for fluffy pancakes", "how do i make lasagna", "sugar cookie recipe", "easy salmon recipe for 2", "how do I glaze a ham for christmas dinner", "how to make mashed potatoes for 9", "give me a chili recipe", "how do you make gravy from scratch"]) assert.ok(asksForRecipe(said), said);
   for (const said of ["how do i make money", "how do i make friends", "how do i make a table in word", "5 dinner recipes", "recipe ideas for chicken", "how long do i cook a turkey", "what can i make with chicken", "how do i make coffee stains go away", "save this recipe", "print the recipe", "this recipe says 2 eggs but i have 1", "find me a recipe online", "how do i make a fire", "how much rice for 4"]) assert.ok(!asksForRecipe(said), said);
-  assert.equal(askForRecipe("recipe for pancakes"), `recipe for pancakes\n\n${RECIPE_WAY}`);
+  assert.equal(askForRecipe("recipe for pancakes"), `recipe for pancakes\n\n${RECIPE_WAY}`); assert.ok(askForRecipe("Rezept für Pfannkuchen", "Deutsch").endsWith(" Write all of it in Deutsch."));
   assert.equal(dishOf("how do I make mashed potatoes for 9 people?"), "Mashed potatoes"); assert.equal(dishOf("easy sugar cookie recipe please"), "Sugar cookie"); assert.equal(dishOf("what's the weather"), "");
 });
 
@@ -120,4 +121,18 @@ test("in the other languages of her menus: the headings, the minutes and the wor
 test("an answer to What are we cooking", () => {
   for (const [said, dish] of [["Chili.", "Chili"], ["Let's make chicken soup", "chicken soup"], ["um, maybe some banana bread", "banana bread"], ["I want to bake cookies", "cookies"], ["Cook lasagna with me", "lasagna"], ["how do i make pancakes?", "Pancakes"], ["bibimbap", "bibimbap"]]) assert.equal(dishSaid(said).toLowerCase(), dish.toLowerCase(), said);
   for (const said of ["Who wants juice?", "Honey, did you feed the dog?", "I have to be at the school before four o'clock today", ""]) assert.equal(dishSaid(said), "", said);
+});
+
+test("a rest before serving is a time to wait, and minutes before the end are not", () => {
+  assert.equal(timesIn("Take it off the heat and let it rest for 2 minutes before serving.")[0].ms, 120_000);
+  assert.deepEqual(timesIn("Add the cheese 10 minutes before it is done."), []);
+});
+
+test("whether meat is done comes from the chart", () => {
+  const needs = ["1 lb ground beef", "2 cups chicken broth", "4 tortillas"];
+  assert.equal(whenDone("how do I know the meat is done?", needs), "Done at 160°F (71°C) in the middle."); assert.equal(whenDone("is it still pink", ["2 chicken breasts"]), "Done at 165°F (74°C) in the middle.");
+  assert.equal(whenDone("is the salmon done", ["2 salmon fillets", "1 lb shrimp", "2 pork chops"]), "Done at 145°F (63°C) in the middle."); assert.match(whenDone("when is it safe to eat", ["2 salmon fillets", "2 pork chops"]), /^Fish: done at 145.*Pork chops and roasts: done at 145.*rest for 3 minutes\.$/);
+  for (const [question, things] of [["how hot should the pan be", needs], ["is the pasta done", needs], ["is it done", ["2 cups flour", "1 egg"]], ["can I use turkey instead", needs]]) assert.equal(whenDone(question, things), "", question);
+  const asked = kitchenPrompt({ title: "Tacos", serves: 4, needs, steps: [{ text: "Brown the beef." }] }, 1, "is this too hot?"); assert.match(asked, /I am at step 1\.\nSafe to eat at: Ground meat and sausage: 160°F/); assert.doesNotMatch(asked, /165/);
+  assert.match(kitchenPrompt({ title: "Tacos", needs, steps: [] }, 0, "can I use ground turkey instead?"), /Ground poultry: 165°F/);
 });
