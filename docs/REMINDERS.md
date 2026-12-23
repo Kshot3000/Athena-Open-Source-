@@ -30,7 +30,7 @@ A line under the Ask bar that says why something could not be done ("That time h
 - Roughly said is read as said: "at about 5", "at 5ish", "at 5 or so", "in about 20 minutes", "in an hour or so", "sometime tomorrow". "By 5" at the start is no later than five, so at five; after the thing ("remind me to be home by 5") it says when the thing is due, and she asks when to remind.
 - The moment belongs to the thing when a time is already said ("remind me at 5 to take the chicken out before dinner") and after "until", "for" and "by" ("stay off my phone until after work").
 - These live in `ui/reminder-times.mjs`, the one place every tool reads a time from, so moving works with them ("move it to after dinner", "push it to 6ish"), and so do reminders that come back ("remind me every day after lunch to stretch", which used to be set for 9 in the morning with "after lunch" in its words) and two asks in one sentence ("what's the weather and remind me after work to buy milk").
-- Proofs: `tests/remind-words.test.mjs` (210 sentences, 55 of them talk that must stay with her), `tests/remind-words-browser.mjs` (the real page with its clock set). Not seen on a real PC (PC_TEST 4.170).
+- Proofs: `tests/remind-words.test.mjs` (210 sentences, 55 of them talk that must stay with her), `tests/remind-words-browser.mjs` (the real page with its clock set). Not seen on a real PC (PC_TEST 4.171).
 
 ## Another time
 

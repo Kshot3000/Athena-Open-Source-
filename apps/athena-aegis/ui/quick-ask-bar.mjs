@@ -6,6 +6,8 @@
 import { loadAccess } from "./access.mjs";
 import { deviceStorage } from "./device-storage.mjs";
 import { startLanguage } from "./language.mjs";
+import { createRecall, recallInto } from "./ask-again.mjs";
+import { isStop } from "./hands-free.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 
 const $ = id => document.getElementById(id), native = globalThis.__TAURI__;
@@ -17,6 +19,15 @@ const COPY = /^(?:please )?copy (?:that|it|this|(?:the|your)(?: last)? answer)(?
 const DOING = { think: "Thinking…", listening: "I'm listening.", hearing: "I'm listening.", transcribing: "One moment…" };
 const PLACE = { rest: "Ask Athena anything", other: "Ask something else", picked: "What should I do with it?" };
 let now = { phase: "rest" }, sent = "", high = 0, drawn = null;
+// ASK-AGAIN-1: the up arrow brings back what was asked from this bar since it was loaded.
+const asked = [], again = createRecall(() => asked);
+// BAR-AHEAD-1: what was sent while she was still answering. It waits in the box and
+// goes out when she has finished, as in her window. Changed meanwhile, it is a draft again.
+let ahead = "";
+const AHEAD = "Your next question goes out when she has finished.";
+const waits = () => !!ahead && words.value.trim() === ahead;
+/** The line under her answer: what waits, what she says about it, or what she is doing. */
+function line() { $("quick-note").textContent = waits() && ["think", "write", "wait"].includes(now.phase) ? AHEAD : now.note || (now.text ? "" : DOING[now.ear] ?? DOING[now.phase] ?? ""); }
 
 // The bar stays loaded, so a change of the text size reaches it with what she shows.
 let size = 100;
@@ -45,7 +56,7 @@ function draw(next) {
   }
   $("quick-picked").hidden = !next.picked || busyNow(next); $("quick-start").textContent = next.picked ?? ""; $("quick-put").hidden = !next.put;
   $("quick-you").textContent = next.you ?? "";
-  $("quick-note").textContent = next.note || (next.text ? "" : DOING[next.ear] ?? DOING[next.phase] ?? "");
+  line();
   const busy = busyNow(next), any = !!(next.you || next.text || $("quick-note").textContent);
   out.hidden = !any; out.setAttribute("aria-busy", String(busy));
   $("quick-foot").hidden = !any || !!next.ear && !next.text; $("quick-copy").hidden = busy || !next.text; $("quick-fresh").hidden = busy;
@@ -58,23 +69,32 @@ function draw(next) {
   if (next.refused || next.phase === "done") sent = "";
   typed();
   if (next.phase === "write" && follow) out.scrollTop = out.scrollHeight; else if (before.phase !== next.phase && next.phase === "think") out.scrollTop = 0;
+  // Her turn has ended: what waited goes out now.
+  if (!busy && ahead) { if (waits()) setTimeout(() => { if (waits()) ask(); else ahead = ""; }); else ahead = ""; }
 }
-function typed() { $("quick-send").hidden = !words.value.trim() || !$("quick-stop").hidden; fit(); }
+function typed() { if (ahead && !waits()) { ahead = ""; line(); } $("quick-send").hidden = !words.value.trim() || !$("quick-stop").hidden; fit(); }
 async function copy(text, button = $("quick-copy")) {
   try { await navigator.clipboard.writeText(text); const label = button.textContent; button.textContent = "Copied"; setTimeout(() => { button.textContent = label; }, 1400); }
   catch { $("quick-note").textContent = "This device did not allow copying to the clipboard."; fit(); }
 }
 function ask(text = words.value.trim(), what = "ask") {
-  if (!text || !$("quick-stop").hidden) return;
-  words.value = "";
+  if (!text) return;
+  if (!$("quick-stop").hidden) {
+    // She is still answering. "Stop" is meant for that answer; anything else waits for its turn.
+    if (what !== "ask" || now.phase === "ok") return;
+    if (isStop(text)) { ahead = ""; words.value = ""; typed(); return void tell("stop"); }
+    ahead = text; line(); const out = $("quick-out"); fit(); out.scrollTop = out.scrollHeight; return;
+  }
+  ahead = ""; words.value = "";
   if (now.text && COPY.test(text)) { typed(); return void copy(now.text); }
+  if (what === "ask" && asked.at(-1) !== text) asked.push(text);
   sent = what === "ask" ? text : ""; void tell(what, text); draw({ ...now, phase: "think", you: text, text: "", note: "", refused: false, picked: "", put: false });
 }
 const close = () => run("quick_ask_hide", { back: true });
 
 $("quick-form").addEventListener("submit", event => { event.preventDefault(); ask(); });
 words.addEventListener("input", typed);
-words.addEventListener("keydown", event => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); ask(); } });
+words.addEventListener("keydown", event => { if (recallInto(again, event, words)) return; if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); ask(); } });
 addEventListener("keydown", event => { if (event.key === "Escape" && !event.isComposing) { event.preventDefault(); void close(); } });
 for (const button of document.querySelectorAll("[data-do]")) button.addEventListener("click", () => ask(button.textContent, button.dataset.do));
 $("quick-drop").addEventListener("click", () => { void tell("unselect"); words.focus(); });

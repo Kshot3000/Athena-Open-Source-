@@ -5,6 +5,8 @@ Windows only. Press **Alt + Shift + Space** in any program. A small bar opens ov
 - The bar opens on the screen you are looking at. Drag it by its edge, and it stays where you put it.
 - **Copy** takes the answer with you. **Open in Athena** shows the same chat in her own window.
 - It is a real chat with her: "add milk to my shopping list", "remind me at 5 to call Sam", "what's on my calendar tomorrow". Another question within ten minutes goes on in the same chat.
+- Sent while she is still answering, your next question waits in the bar and goes out by itself when she has finished (BAR-AHEAD-1, 2026-12-23); a line under her answer says so. Change it meanwhile and it is a draft again. Typing "stop" stops the answer under way. Before, Enter did nothing while she answered.
+- The up arrow in the empty bar brings back what you asked from it before, the newest first; down comes forward again and ends at the empty bar (ASK-AGAIN-1). Words of your own are never replaced.
 - An empty bar goes away when you click elsewhere. One with an answer stays, so that you can read it beside your work.
 - What she opens (a map, a game, the settings) is in her own window, so that comes to the front. The same when she needs your OK for something.
 - The key works while Athena runs, minimized or [by the clock](STAY_READY.md) too. When she is closed, nothing listens.
